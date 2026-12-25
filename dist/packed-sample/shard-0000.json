@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "uor.tensor-shard.v1",
+  "shardId": "shard-0000",
+  "catalogKappa": "blake3:92c8300d088b934bb486537932d394dbc0d33267b5a9ce08bb03537435070ead",
+  "layerRange": [
+    0,
+    1
+  ],
+  "alignmentBytes": 64,
+  "tiles": [
+    {
+      "tileId": "blk.0.attn_qkv.weight:r0-128",
+      "kappa": "blake3:e800a4dcc5dac1076a17992f6b9b057970bf3ba4ddb36c776c0cce1fa135900d",
+      "codec": 0,
+      "byteLength": 8704,
+      "layer": 0,
+      "expert": null,
+      "role": "attn_qkv",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        128
+      ],
+      "rowRange": [
+        0,
+        128
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    },
+    {
+      "tileId": "blk.0.ffn_gate_inp.weight:r0-8",
+      "kappa": "blake3:621052e5425d7e77ac0654bd0e76b5745418614744e01ed89046a17fcf3bcf51",
+      "codec": 0,
+      "byteLength": 4096,
+      "layer": 0,
+      "expert": null,
+      "role": "router_gate",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        8
+      ],
+      "rowRange": [
+        0,
+        8
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    },
+    {
+      "tileId": "blk.0.experts.0.up.weight:r0-128",
+      "kappa": "blake3:bb01cf8d1d9fcf762c4b233073997ea2da21f3ce2b90502eee602e82eb05aa2e",
+      "codec": 0,
+      "byteLength": 8704,
+      "layer": 0,
+      "expert": 0,
+      "role": "moe_gate_up",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        128
+      ],
+      "rowRange": [
+        0,
+        128
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    },
+    {
+      "tileId": "blk.0.experts.1.up.weight:r0-128",
+      "kappa": "blake3:755d304843cd6d152e5d32d8c42bf612d27de2f2e28876bc89ad236b0f70a72f",
+      "codec": 0,
+      "byteLength": 8704,
+      "layer": 0,
+      "expert": 1,
+      "role": "moe_gate_up",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        128
+      ],
+      "rowRange": [
+        0,
+        128
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    },
+    {
+      "tileId": "blk.1.attn_qkv.weight:r0-128",
+      "kappa": "blake3:15829638b13f71d24de299077db402580a2cc8de1b4ef6f8fe2eecd9915e6771",
+      "codec": 0,
+      "byteLength": 8704,
+      "layer": 1,
+      "expert": null,
+      "role": "attn_qkv",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        128
+      ],
+      "rowRange": [
+        0,
+        128
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    },
+    {
+      "tileId": "blk.1.experts.0.up.weight:r0-128",
+      "kappa": "blake3:c35b3b40e8d1928b53115377be7959ef44e54663bedc2b1ae371e476688127c9",
+      "codec": 0,
+      "byteLength": 8704,
+      "layer": 1,
+      "expert": 0,
+      "role": "moe_gate_up",
+      "ggmlType": "Q8_0",
+      "shape": [
+        64,
+        128
+      ],
+      "rowRange": [
+        0,
+        128
+      ],
+      "superBlockBytes": 34,
+      "verifyPolicy": "ingest_only"
+    }
+  ],
+  "shardKappa": "blake3:a861dc8d153678a71d17a5ba7f868b2876cde2a028bd297b45cb81ad4ebfbf52"
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uor.foundation/schemas/uor.tensor-catalog.v1.schema.json",
+  "title": "UOR Tensor Catalog v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "catalogKappa",
+    "modelId",
+    "architecture",
+    "hostRequirements",
+    "shards",
+    "totals"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "uor.tensor-catalog.v1" },
+    "catalogKappa": {
+      "type": "string",
+      "pattern": "^blake3:[0-9a-f]{64}$"
+    },
+    "modelId": { "type": "string", "minLength": 1 },
+    "rekorLogIndex": { "type": "integer", "minimum": 0 },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "totalParams", "activeParams", "layers", "hiddenDim", "quantization"],
+      "properties": {
+        "family": { "type": "string" },
+        "totalParams": { "type": "integer", "minimum": 1 },
+        "activeParams": { "type": "integer", "minimum": 1 },
+        "layers": { "type": "integer", "minimum": 1 },
+        "hiddenDim": { "type": "integer", "minimum": 1 },
+        "experts": { "type": "integer", "minimum": 1 },
+        "activeExperts": { "type": "integer", "minimum": 1 },
+        "quantization": { "type": "string" }
+      }
+    },
+    "hostRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["abiVersion", "arenaBytes", "ringSlots", "slotBytes"],
+      "properties": {
+        "abiVersion": { "const": "uor.wasm-host.abi.v3" },
+        "arenaBytes": { "type": "integer", "minimum": 67108864 },
+        "ringSlots": { "type": "integer", "minimum": 4 },
+        "slotBytes": { "type": "integer", "minimum": 262144 },
+        "requiresSharedArrayBuffer": { "type": "boolean" }
+      }
+    },
+    "shards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shardId", "shardKappa", "layerRange", "tileCount", "byteLength"],
+        "properties": {
+          "shardId": { "type": "string" },
+          "shardKappa": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$" },
+          "layerRange": {
+            "type": "array",
+            "prefixItems": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "minimum": 0 }],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "tileCount": { "type": "integer", "minimum": 1 },
+          "byteLength": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shardCount", "tileCount", "totalBytes"],
+      "properties": {
+        "shardCount": { "type": "integer", "minimum": 1 },
+        "tileCount": { "type": "integer", "minimum": 1 },
+        "totalBytes": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

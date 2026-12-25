@@ -1,0 +1,111 @@
+{
+  "receiptKappa": "blake3:1f9693b5a3093cfb91d4bba5d0a3288a20f2e777829a7b3d1d0a0ff03428d001",
+  "schemaVersion": "uor.harness-sweep.v1",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) 6985P-C",
+    "arch": "x64",
+    "kernel": "6.12.105+",
+    "node": "v18.20.4"
+  },
+  "policySweep": [
+    {
+      "verifyPolicy": "ingest_only",
+      "ringSlots": 8,
+      "effectiveGBs": 1.21,
+      "l1HitRate": 1.1,
+      "evictions": 81,
+      "p95StallMs": 0.083,
+      "totalVerifyMs": 0,
+      "l2BatchRpcs": 84,
+      "l2CoalescedExtents": 87,
+      "kvSpillWriteBytes": 294912
+    },
+    {
+      "verifyPolicy": "ingest_only",
+      "ringSlots": 24,
+      "effectiveGBs": 1.351,
+      "l1HitRate": 20,
+      "evictions": 48,
+      "p95StallMs": 0.07,
+      "totalVerifyMs": 0,
+      "l2BatchRpcs": 59,
+      "l2CoalescedExtents": 64,
+      "kvSpillWriteBytes": 294912
+    },
+    {
+      "verifyPolicy": "every_load",
+      "ringSlots": 8,
+      "effectiveGBs": 0.288,
+      "l1HitRate": 0,
+      "evictions": 82,
+      "p95StallMs": 0.858,
+      "totalVerifyMs": 71.11,
+      "l2BatchRpcs": 84,
+      "l2CoalescedExtents": 87,
+      "kvSpillWriteBytes": 294912
+    },
+    {
+      "verifyPolicy": "every_load",
+      "ringSlots": 24,
+      "effectiveGBs": 0.341,
+      "l1HitRate": 22.2,
+      "evictions": 46,
+      "p95StallMs": 0.817,
+      "totalVerifyMs": 55.4,
+      "l2BatchRpcs": 56,
+      "l2CoalescedExtents": 62,
+      "kvSpillWriteBytes": 294912
+    }
+  ],
+  "classSweep": [
+    {
+      "vramClass": "S",
+      "description": "rank-two-selector",
+      "effectiveGBs": 0.963,
+      "l1HitRate": 0,
+      "rollingChecksum": 5704
+    },
+    {
+      "vramClass": "F",
+      "description": "tiled-dyadic-factors",
+      "effectiveGBs": 0.395,
+      "l1HitRate": 25,
+      "rollingChecksum": 0
+    },
+    {
+      "vramClass": "M",
+      "description": "mixed",
+      "effectiveGBs": 1.224,
+      "l1HitRate": 2.5,
+      "rollingChecksum": -3644
+    },
+    {
+      "vramClass": "U",
+      "description": "pseudorandom-literal",
+      "effectiveGBs": 0.573,
+      "l1HitRate": 0,
+      "rollingChecksum": -6784
+    },
+    {
+      "vramClass": "R",
+      "description": "repeated-literals",
+      "effectiveGBs": 1.872,
+      "l1HitRate": 90,
+      "rollingChecksum": -3576
+    },
+    {
+      "vramClass": "D",
+      "description": "dense-with-sparse-edits",
+      "effectiveGBs": 0.547,
+      "l1HitRate": 0,
+      "rollingChecksum": 240
+    },
+    {
+      "vramClass": "W",
+      "description": "recurring-dense-bases",
+      "effectiveGBs": 0.582,
+      "l1HitRate": 0,
+      "rollingChecksum": -2100
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "uor-tensor-harness",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser + WASM32 streaming harness importing prism-code, afflom/vRAM (verdant-memory + verdant-tensor + uor-matmul), and afflom/vTensor",
+  "dependencies": {
+    "prism-code": "0.11.19"
+  },
+  "scripts": {
+    "serve": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "pack:synthetic": "node tools/pack-gguf.mjs --synthetic",
+    "sweep": "node automation/operate.mjs",
+    "build:wasm": "cargo build --release --target wasm32-unknown-unknown",
+    "prism:verify-vram": "prism-code verify vendor/vram --json"
+  },
+  "engines": {
+    "node": ">=18.20.0"
+  }
+}

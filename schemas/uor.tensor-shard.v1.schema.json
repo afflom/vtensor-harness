@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uor.foundation/schemas/uor.tensor-shard.v1.schema.json",
+  "title": "UOR Tensor Shard v1",
+  "description": "Tier-2 shard manifest mapping logical tensor slices and MoE expert row groups to 2-4 MB kappa-addressed raw codec=0 tiles aligned to GGML super-blocks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "shardId",
+    "catalogKappa",
+    "shardKappa",
+    "layerRange",
+    "alignmentBytes",
+    "tiles"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "uor.tensor-shard.v1" },
+    "shardId": { "type": "string", "minLength": 1 },
+    "catalogKappa": {
+      "type": "string",
+      "pattern": "^blake3:[0-9a-f]{64}$"
+    },
+    "shardKappa": {
+      "type": "string",
+      "pattern": "^blake3:[0-9a-f]{64}$"
+    },
+    "layerRange": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "integer", "minimum": 0 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "alignmentBytes": {
+      "type": "integer",
+      "enum": [32, 64, 128, 256, 4096],
+      "default": 64
+    },
+    "tiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/TensorTile" }
+    }
+  },
+  "$defs": {
+    "TensorTile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tileId",
+        "kappa",
+        "codec",
+        "byteLength",
+        "layer",
+        "role",
+        "ggmlType",
+        "shape",
+        "rowRange",
+        "superBlockBytes"
+      ],
+      "properties": {
+        "tileId": { "type": "string", "minLength": 1 },
+        "kappa": {
+          "type": "string",
+          "pattern": "^blake3:[0-9a-f]{64}$"
+        },
+        "codec": {
+          "type": "integer",
+          "const": 0,
+          "description": "0 = raw uncompressed Tier-2 tile for zero-copy OPFS-to-ring streaming"
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 4096,
+          "maximum": 8388608
+        },
+        "layer": { "type": "integer", "minimum": 0 },
+        "expert": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Null for dense/shared weights; 0..N-1 for sparse MoE expert weights"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "attn_qkv",
+            "attn_out",
+            "router_gate",
+            "moe_gate_up",
+            "moe_down",
+            "ffn_gate_up",
+            "ffn_down",
+            "embed_tokens",
+            "lm_head",
+            "norm"
+          ]
+        },
+        "ggmlType": {
+          "type": "string",
+          "enum": ["Q4_0", "Q4_K", "Q5_K", "Q6_K", "Q8_0", "F16", "BF16", "F32"]
+        },
+        "shape": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "rowRange": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "integer", "minimum": 1 }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "superBlockBytes": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "verifyPolicy": {
+          "type": "string",
+          "enum": ["ingest_only", "every_load"],
+          "default": "ingest_only"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "offset", "length"],
+            "properties": {
+              "url": { "type": "string", "minLength": 1 },
+              "offset": { "type": "integer", "minimum": 0 },
+              "length": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "uor-tensor-harness"
+version = "0.1.0"
+edition = "2026"
+
+[model]
+name = "tensor-streaming-harness"
+spec = "uor.tensor-streaming.v1"
+abi = "uor.wasm-host.abi.v3"
+entry = "prism/harness-model.json"
+
+[runtime]
+engine = "prism-code"
+profile = "browser-worker-v1"
+archive = "dist/uor-tensor-harness.holo"
+
+[controller]
+# Mirrors afflom/vRAM extent-bounded read coalescing + Credit-AIMD bounds
+max_coalesced_extent_bytes = 16777216
+coalesce_gap_bytes = 65536
+region_group_pages = 64
+initial_credits = 4
+max_credits = 16

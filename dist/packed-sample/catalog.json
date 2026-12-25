@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "uor.tensor-catalog.v1",
+  "catalogKappa": "blake3:92c8300d088b934bb486537932d394dbc0d33267b5a9ce08bb03537435070ead",
+  "modelId": "synthetic-moe-2l-q8",
+  "architecture": {
+    "family": "moe-transformer",
+    "totalParams": 23808,
+    "activeParams": 11904,
+    "layers": 2,
+    "hiddenDim": 64,
+    "quantization": "Q8_0"
+  },
+  "hostRequirements": {
+    "abiVersion": "uor.wasm-host.abi.v3",
+    "arenaBytes": 268435456,
+    "ringSlots": 48,
+    "slotBytes": 4194304,
+    "requiresSharedArrayBuffer": true
+  },
+  "shards": [
+    {
+      "shardId": "shard-0000",
+      "shardKappa": "blake3:a861dc8d153678a71d17a5ba7f868b2876cde2a028bd297b45cb81ad4ebfbf52",
+      "layerRange": [
+        0,
+        1
+      ],
+      "tileCount": 6,
+      "byteLength": 47616
+    }
+  ],
+  "totals": {
+    "shardCount": 1,
+    "tileCount": 6,
+    "totalBytes": 47616
+  }
+}

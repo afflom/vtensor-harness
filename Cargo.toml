@@ -1,0 +1,35 @@
+[package]
+name = "uor-tensor-harness"
+version = "0.1.0"
+edition = "2021"
+description = "WASM32 + native harness binding afflom/vRAM Prism kernels, verdant-tensor, uor-matmul, and afflom/vTensor"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+native-host = ["dep:verdant-memory", "dep:vtensor-backend"]
+
+[dependencies]
+# Portable `#![no_std]` Prism-generated crates from vendor/vram (compile on wasm32 + native)
+uor-matmul = { version = "=0.1.0", registry = "verdant" }
+verdant-tensor = { version = "=2.20.0", registry = "verdant" }
+vram_mixed_read = { version = "=0.1.0", registry = "verdant" }
+vram_read_window = { version = "=0.1.0", registry = "verdant" }
+vram_representation = { version = "=0.1.0", registry = "verdant" }
+vram_selector_admission = { version = "=0.1.0", registry = "verdant" }
+vram_word = { version = "=0.1.0", registry = "verdant" }
+vram_empty_group = { version = "=0.1.0", registry = "verdant" }
+
+# Portable `#![no_std]` Prism-generated crates from vendor/vtensor (compile on wasm32 + native)
+vtensor_matrix = { version = "0.1.0", path = "vendor/vtensor/generated/matrix/packages/rust-core/vtensor_matrix" }
+vtensor_matrix_q8 = { version = "0.1.0", path = "vendor/vtensor/generated/matrix/packages/rust-core/vtensor_matrix_q8" }
+vtensor_layout = { version = "0.1.0", path = "vendor/vtensor/generated/layout/packages/rust-core/vtensor_layout" }
+vtensor_transfer = { version = "0.1.0", path = "vendor/vtensor/generated/layout/packages/rust-core/vtensor_transfer" }
+vtensor_buffer_region = { version = "0.1.0", path = "vendor/vtensor/generated/layout/packages/rust-core/vtensor_buffer_region" }
+vtensor_allocation = { version = "0.1.0", path = "vendor/vtensor/generated/layout/packages/rust-core/vtensor_allocation" }
+
+# Optional native Linux / GGML host integration
+verdant-memory = { path = "vendor/vram/device", optional = true }
+vtensor-backend = { version = "0.1.0", path = "vendor/vtensor/crates/conformance", optional = true }

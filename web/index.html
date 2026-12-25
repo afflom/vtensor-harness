@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UOR Tensor Streaming Harness (uor.tensor-streaming.v1)</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0c0f14; --panel: #151a23; --border: #263042; --text: #e6edf3; --muted: #9aa7b8; --accent: #58a6ff; --ok: #3fb950; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    main { max-width: 1020px; margin: 2rem auto; padding: 0 1.25rem; }
+    h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+    .sub { color: var(--muted); margin: 0 0 1.25rem; font-size: 0.92rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; margin-bottom: 1.15rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input, select { width: 100%; box-sizing: border-box; background: #0c0f14; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.6rem; font-size: 0.88rem; }
+    button { background: var(--accent); color: #08111d; border: 0; border-radius: 8px; padding: 0.65rem 1.15rem; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin-right: 0.5rem; }
+    button.secondary { background: #222b3a; color: var(--text); border: 1px solid var(--border); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pill { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--border); margin-right: 0.4rem; }
+    .ok { color: var(--ok); border-color: #264d32; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem; }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+    .kpi .lbl { font-size: 0.75rem; color: var(--muted); }
+    pre { background: #090c10; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; overflow: auto; font-size: 0.82rem; max-height: 440px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UOR Tensor Streaming Harness</h1>
+    <p class="sub">OPFS <code>FileSystemSyncAccessHandle</code> + Coalesced Extents + <code>SharedArrayBuffer</code> RingArena + Credit-AIMD + <code>prism-code</code> UORC v6 &amp; BLAKE3 + <code>vTensor</code></p>
+
+    <div style="margin-bottom: 1rem;" id="env-badges"></div>
+
+    <div class="card" style="margin-bottom: 1.15rem;">
+      <div class="grid">
+        <div>
+          <label>Layers</label>
+          <input id="layers" type="number" value="12" min="1" max="64" />
+        </div>
+        <div>
+          <label>Active / Total Experts</label>
+          <select id="moe">
+            <option value="4:32">4 / 32 (Fast Sweep)</option>
+            <option value="8:128">8 / 128 (30B-A3B Shape)</option>
+          </select>
+        </div>
+        <div>
+          <label>Tile Size</label>
+          <select id="tileBytes">
+            <option value="262144">256 KiB</option>
+            <option value="1048576">1 MiB</option>
+            <option value="2097152" selected>2 MiB</option>
+          </select>
+        </div>
+        <div>
+          <label>BLAKE3 Verify Policy</label>
+          <select id="verifyPolicy">
+            <option value="ingest_only" selected>ingest_only (OPFS trusted)</option>
+            <option value="every_load">every_load (L2 -> L1 verify)</option>
+          </select>
+        </div>
+        <div>
+          <label>vRAM Page Pattern &amp; KV Spill</label>
+          <select id="vramClass">
+            <option value="M" selected>M (Mixed + 4-page KV spill)</option>
+            <option value="S">S (Rank-2 Selector)</option>
+            <option value="F">F (Tiled Dyadic)</option>
+            <option value="U">U (Pseudorandom)</option>
+            <option value="R">R (Repeated)</option>
+            <option value="D">D (Dense + Sparse Edits)</option>
+            <option value="W">W (Recurring Dense Bases)</option>
+          </select>
+        </div>
+        <div>
+          <label>Optional Local .gguf Model</label>
+          <input id="ggufFile" type="file" accept=".gguf" />
+        </div>
+        <div>
+          <label>Optional Compiled vTensor.wasm</label>
+          <input id="wasmFile" type="file" accept=".wasm" />
+        </div>
+      </div>
+      <button id="runBtn">Run Streaming Benchmark</button>
+      <span id="status" style="margin-left: 0.75rem; color: var(--muted); font-size: 0.88rem;"></span>
+    </div>
+
+    <div class="kpis" id="kpis" style="display:none;">
+      <div class="kpi"><div class="val" id="kpi-gbs">-</div><div class="lbl">Effective GB/s</div></div>
+      <div class="kpi"><div class="val" id="kpi-hit">-</div><div class="lbl">L1 Ring Hit Rate</div></div>
+      <div class="kpi"><div class="val" id="kpi-stall">-</div><div class="lbl">p95 ring_wait Stall</div></div>
+      <div class="kpi"><div class="val" id="kpi-coal">-</div><div class="lbl">Coalesced Extents / RPCs</div></div>
+      <div class="kpi"><div class="val" id="kpi-kv">-</div><div class="lbl">KV Spill Read/Write</div></div>
+    </div>
+
+    <pre id="output">Click "Run Streaming Benchmark" to ingest synthetic 30B-A3B MoE tiles (or a selected .gguf file packed into UORC v6) into OPFS and stream through RingArena.</pre>
+  </main>
+
+  <script type="module">
+    import { runStreamingBenchmark } from '../src/harness/runner.mjs';
+    import { packGgufToUorc } from '../src/packer/gguf-uorc-packer.mjs';
+    import { blake3Hex } from '../node_modules/prism-code/src/blake3.mjs';
+
+    const badges = document.getElementById('env-badges');
+    const isolated = self.crossOriginIsolated;
+    const hasSab = typeof SharedArrayBuffer !== 'undefined';
+    const hasOpfs = Boolean(navigator.storage?.getDirectory);
+    badges.innerHTML = [
+      `<span class="pill ${isolated ? 'ok' : ''}">crossOriginIsolated: ${isolated}</span>`,
+      `<span class="pill ${hasSab ? 'ok' : ''}">SharedArrayBuffer: ${hasSab}</span>`,
+      `<span class="pill ${hasOpfs ? 'ok' : ''}">OPFS: ${hasOpfs}</span>`,
+    ].join('');
+
+    const runBtn = document.getElementById('runBtn');
+    const status = document.getElementById('status');
+    const output = document.getElementById('output');
+    const kpis = document.getElementById('kpis');
+
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      status.textContent = 'Preparing tiles & OPFS slabs...';
+      try {
+        const layers = Number(document.getElementById('layers').value);
+        const [activeExperts, experts] = document.getElementById('moe').value.split(':').map(Number);
+        const tileBytes = Number(document.getElementById('tileBytes').value);
+        const verifyPolicy = document.getElementById('verifyPolicy').value;
+        const vramPageClass = document.getElementById('vramClass').value;
+
+        const wasmInput = document.getElementById('wasmFile').files?.[0];
+        const wasmBytes = wasmInput ? await wasmInput.arrayBuffer() : null;
+
+        const ggufInput = document.getElementById('ggufFile').files?.[0];
+        let packedBundle = null;
+        if (ggufInput) {
+          status.textContent = `Packing ${ggufInput.name} into UORC v6 tiles...`;
+          const buf = await ggufInput.arrayBuffer();
+          packedBundle = packGgufToUorc(buf, { modelId: ggufInput.name, maxTileBytes: tileBytes });
+        }
+
+        const receipt = await runStreamingBenchmark({
+          layers,
+          experts,
+          activeExperts,
+          tokens: 2,
+          tileBytes,
+          arenaBytes: 64 * 1024 * 1024,
+          ringOffset: 8 * 1024 * 1024,
+          ringSlots: 14,
+          slotBytes: 4 * 1024 * 1024,
+          verifyPolicy,
+          vramPageClass,
+          kvSpillPages: 4,
+          blake3HexFn: blake3Hex,
+          wasmBytes,
+          packedBundle,
+          onProgress: ({ step, total, window }) => {
+            status.textContent = `Streaming step ${step}/${total} (AIMD window=${window})`;
+          },
+        });
+
+        kpis.style.display = 'grid';
+        document.getElementById('kpi-gbs').textContent = `${receipt.streaming.effectiveGBs} GB/s`;
+        document.getElementById('kpi-hit').textContent = `${receipt.streaming.l1HitRate}%`;
+        document.getElementById('kpi-stall').textContent = `${receipt.streaming.p95StallMs} ms`;
+        document.getElementById('kpi-coal').textContent = `${receipt.streaming.l2CoalescedExtents} / ${receipt.streaming.l2BatchRpcs}`;
+        document.getElementById('kpi-kv').textContent = `${Math.round((receipt.kvSpill.writeBytes + receipt.kvSpill.readBytes) / 1024)} KiB`;
+
+        output.textContent = JSON.stringify(receipt, null, 2);
+        status.textContent = 'Completed';
+      } catch (err) {
+        output.textContent = String(err?.stack || err);
+        status.textContent = 'Failed';
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

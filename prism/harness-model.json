@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "uor.prism-model.v1",
+  "uri": "uor://afflom/prisms/tensor-streaming-harness",
+  "title": "UOR Tensor Streaming Harness (uor.tensor-streaming.v1)",
+  "status": "local-draft-pending-prism-mcp",
+  "facets": {
+    "identity": {
+      "name": "tensor-streaming-harness",
+      "abiVersion": "uor.wasm-host.abi.v3",
+      "spec": "uor.tensor-streaming.v1"
+    },
+    "stateMachine": {
+      "initial": "IDLE",
+      "states": ["IDLE", "INGESTING", "PREFETCHING", "COMPUTING", "BACKPRESSURE", "COMPLETE"],
+      "transitions": [
+        { "from": "IDLE", "event": "CATALOG_LOADED", "to": "INGESTING" },
+        { "from": "INGESTING", "event": "SLABS_READY", "to": "PREFETCHING" },
+        { "from": "PREFETCHING", "event": "SLOT_READY", "to": "COMPUTING" },
+        { "from": "PREFETCHING", "event": "CREDIT_EXHAUSTED", "to": "BACKPRESSURE" },
+        { "from": "BACKPRESSURE", "event": "SLOT_RELEASED", "to": "PREFETCHING" },
+        { "from": "COMPUTING", "event": "STEP_RELEASED", "to": "PREFETCHING" },
+        { "from": "COMPUTING", "event": "TRACE_COMPLETE", "to": "COMPLETE" }
+      ]
+    },
+    "flowControl": {
+      "profile": "uor.flow-control.v1",
+      "initialCredits": 4,
+      "minCredits": 1,
+      "maxCredits": 16,
+      "additiveIncrease": 1,
+      "multiplicativeDecrease": 0.5
+    },
+    "storage": {
+      "provider": "UorBrowserProvider",
+      "l1": "wasm32-ring-256mb",
+      "l2": "opfs-sync-access-handle-slabs",
+      "index": "indexeddb-kappa-map",
+      "kernelCache": "cache-api"
+    }
+  }
+}
