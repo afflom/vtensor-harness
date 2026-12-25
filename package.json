@@ -16,7 +16,8 @@
     "start": "node tools/chat.mjs",
     "chat:check": "node tools/chat.mjs --check",
     "pack:model": "node tools/pack-gguf.mjs",
-    "chat:install": "bash tools/install-chat.sh"
+    "chat:install": "bash tools/install-chat.sh",
+    "pages:build": "bash pages/build.sh"
   },
   "engines": {
     "node": ">=18.20.0"

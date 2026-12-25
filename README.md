@@ -1,5 +1,23 @@
 # vTensor Harness
 
+**[Open Llama Chat in your browser](https://afflom.github.io/vtensor-harness/)**
+
+The Pages app runs llama.cpp in a WebAssembly worker through [wllama](https://github.com/ngxson/wllama/tree/4.1.0/examples/main). No install, account, API key or local server is required. The page opens the Llama Chat model manager.
+
+1. Choose **Open local model** to import a single GGUF from your device. For a pack created by `npm run pack:model`, select the layout, metadata and all UORC bundles together. The app checks the archive seals, labels and reconstructed model digest. A successful import opens a chat.
+2. Alternatively, download a recommended model or use **Hugging Face** for a public GGUF. Start with SmolLM2 135M Instruct (about 88 MiB) for a small test. Choose **Load model**, then **Start chat**.
+3. To switch models, open **Models** and unload the current one. You can remove cached weights there. To adjust context or inspect available capabilities, expand **Runtime and load settings**.
+
+Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves the code and both WASM builds. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Pages can run single-threaded without cross-origin isolation. Browser inference uses wllama's compute backend. The Linux vTensor plugin and the separate OPFS ring benchmark are described below.
+
+### Publishing from main
+
+GitHub Pages serves `/ (root)` on `main`. The static entry point, `_app/`, icons, manifest and service worker are checked in. Keep `.nojekyll` so GitHub publishes the underscore-prefixed files. Rebuild with `npm ci` and `npm run pages:build` on Linux using Node 22, Bash, curl, GNU tar, sha256sum, shasum, patch and rsync. Then run `npm test` and commit the generated assets together with the sources. No GitHub Actions build step is required.
+
+[Build inputs](pages/build.sh) pin wllama 4.1.0, its matching llama.cpp checkout and both WASM packages by digest. [The integration patch](pages/browser.patch) uses the upstream chat-only UI, adds a file picker and compact model preset, and scopes the service worker cache to this project. [Local import](src/packer/local-model.mjs) uses the harness's pack format. See [licenses](pages/licenses/). The downloadable models have their own licenses. No weights are distributed in this site.
+
+## Native Linux and benchmark tools
+
 Run [Llama Chat](https://github.com/ggml-org/llama.cpp/tree/9a080f44b503c64f66c84a6274b9d9ee5d5b09d5/tools/server) with the [vTensor GGML backend](https://github.com/afflom/vTensor). The unmodified `llama-server` serves the UI, loads the model, tokenizes prompts and generates replies. This repository stages the runtime, checks backend selection and handles optional UORC input.
 
 | Task | Command | Execution |
@@ -9,7 +27,7 @@ Run [Llama Chat](https://github.com/ggml-org/llama.cpp/tree/9a080f44b503c64f66c8
 | Benchmark storage | `npm run serve` | Browser OPFS worker, RingArena and direct projection or optional WASM |
 | Compare workloads | `npm run sweep` | Node memory slabs, BLAKE3-sealed sweep receipt |
 
-## Start Llama Chat
+### Start native Llama Chat
 
 Use Linux, Node.js 22 or later for the pinned Prism dependency, a compatible shared llama.cpp build, the vTensor plugin and a local GGUF with a tokenizer. Choose an instruction-tuned model for conversations. The synthetic benchmark fixture cannot generate text.
 
@@ -36,7 +54,7 @@ The launcher requires the child server to announce its own listening address and
 
 `chat:check` also submits a short prompt with a three-token limit and requires generated text, a finish reason and the final SSE marker. Run `npm run --silent chat:check -- --model "$MODEL" > check.json` for machine-readable output. Server logs go to stderr. The result records observed buffers and server timings when available. This smoke test checks the integration. It does not certify every GGML operation, response quality or large-model performance.
 
-## Build and stage the runtime
+### Build and stage the runtime
 
 Skip this section if the runtime already contains `bin/llama-server`, `lib/libvtensor_backend.so` and `host-lib/` with matching shared libraries. Use the [vTensor build instructions](https://github.com/afflom/vTensor#run-vtensor-with-llamacpp-on-linux) for its SDK and ABI requirements. Build in the respective source trees. The harness Cargo manifest is for the separate WASM bridge.
 
@@ -59,7 +77,7 @@ The upstream prebuilt UI may require network access at build time. To build UI a
 
 The installer requires a new destination and leaves the source builds untouched. It excludes the reference CPU plugin because GGML scans the executable and working directories. The launcher sets `GGML_BACKEND_PATH` and `LD_LIBRARY_PATH` for the child process only. Use a new runtime directory to test a different build.
 
-## Run from UORC archives
+### Run native chat from UORC archives
 
 For a supported GGUF under 2 GiB with enough RAM for the input and packed output, choose a new or empty directory outside the checkout.
 

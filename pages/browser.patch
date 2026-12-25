@@ -1,0 +1,265 @@
+--- a/examples/main/build.sh
++++ b/examples/main/build.sh
+@@ -46,7 +46,9 @@
+ 
+ cd $APP
+ export WLLAMA_ROOT=$ROOT
+-export VITE_PUBLIC_APP_NAME=wllama
++export VITE_PUBLIC_APP_NAME="Llama Chat"
++export VITE_PUBLIC_AGENTIC=false
++export VITE_PUBLIC_HUGGING_FACE=false
+ if [ "$MODE" = "dev" ]; then
+   npx vite dev --config vite.config.wllama.ts
+ else
+--- a/llama.cpp/ui/apps/chat/src/service-worker/index.ts
++++ b/llama.cpp/ui/apps/chat/src/service-worker/index.ts
+@@ -3,7 +3,8 @@
+ import { assets, immutable } from '$app/manifest';
+ import { self } from '$app/service-worker';
+ 
+-const CACHE = `llama-ui-${version}`;
++const PREFIX = `vtensor-chat-${self.registration.scope}-`;
++const CACHE = PREFIX + version;
+ // sw.js is the legacy worker path; it must always come from the network, as must config.json,
+ // which a host may change between two loads of the same build
+ const PRECACHE = [
+@@ -30,7 +31,7 @@
+ 		caches
+ 			.keys()
+ 			.then((keys) =>
+-				Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
++				Promise.all(keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE).map((key) => caches.delete(key)))
+ 			)
+ 	);
+ });
+--- a/examples/main/overlay/src/routes/models/+page.svelte
++++ b/examples/main/overlay/src/routes/models/+page.svelte
+@@ -2,8 +2,6 @@
+ 	// replaces the upstream models manager: wllama downloads the models in the browser
+ 	import WllamaModels from '#lib/wllama/components/WllamaModels.svelte';
+ 	import { APP_NAME } from '#lib/constants/index.ts';
+-
+-	const LINK_CLASS = 'text-(--fg-default) underline underline-offset-2';
+ </script>
+ 
+ <svelte:head>
+@@ -16,24 +14,10 @@
+ 		class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-[calc(var(--page-top)+1rem)] md:px-8 md:pt-12"
+ 	>
+ 		<div class="flex min-w-0 flex-col gap-1">
+-			<h1 class="text-heading tracking-tight">Wllama</h1>
+-
++			<h1 class="text-heading tracking-tight">{APP_NAME}</h1>
+ 			<p class="text-body-sm text-muted-foreground">
+-				This is a demo of
+-				<a
+-					class={LINK_CLASS}
+-					href="https://github.com/ngxson/wllama"
+-					rel="noopener noreferrer"
+-					target="_blank">wllama</a
+-				>, based on the source code of
+-				<a
+-					class={LINK_CLASS}
+-					href="https://github.com/ggml-org/llama.cpp/tree/master/ui"
+-					rel="noopener noreferrer"
+-					target="_blank">llama-ui</a
+-				>, the web UI of llama.cpp.
+-				<br />
+-				The models run in your browser: they are downloaded once, then cached in the browser storage.
++				Choose a model to start chatting. Inference runs on this device with wllama.
++				Models stay in this browser until you clear them.
+ 			</p>
+ 		</div>
+ 
+--- a/examples/main/overlay/src/lib/wllama/actions.ts
++++ b/examples/main/overlay/src/lib/wllama/actions.ts
+@@ -3,7 +3,8 @@
+ 
+ import { toastError } from './errors';
+ import { getWllamaServer } from './wllama-server';
+-import { goto } from '$app/navigation';
++import { goto } from '#lib/utils/navigation.ts';
++import { resolve } from '$app/paths';
+ import { ROUTES } from '#lib/constants/index.ts';
+ import { modelsStore } from '#lib/stores/index.ts';
+ import { toast } from 'svelte-sonner';
+@@ -51,7 +52,7 @@
+ 
+ export async function startChat(id: string) {
+ 	await modelsStore.selectModelById(id).catch(() => {});
+-	await goto(ROUTES.START);
++	await goto(resolve(ROUTES.START));
+ }
+ 
+ export async function removeFromCache(id: string) {
+--- a/examples/main/overlay/src/lib/wllama/config.ts
++++ b/examples/main/overlay/src/lib/wllama/config.ts
+@@ -22,9 +22,16 @@
+ 
+ export const DEFAULT_LOAD_PARAMS: LoadParams = {
+ 	nBatch: 128,
+-	nContext: 16384,
++	nContext: 2048,
+ 	nThreads: -1
+ };
+ 
+ // edit models.json and run update-models.mjs to change this list (sizes are baked in to avoid HF API calls)
+-export const PRESET_MODELS = generatedModels as PresetModel[];
++export const PRESET_MODELS = [
++	{
++		repo: 'bartowski/SmolLM2-135M-Instruct-GGUF',
++		url: 'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf',
++		size: 91893088, modalities: [], tools: false, thinking: false
++	},
++	...generatedModels.filter(m => m.size < 3 * 1024 ** 3)
++] as PresetModel[];
+--- a/examples/main/overlay/src/lib/wllama/wllama-server.ts
++++ b/examples/main/overlay/src/lib/wllama/wllama-server.ts
+@@ -252,6 +252,25 @@
+ 		await this.refresh();
+ 	}
+ 
++	// Local imports use the same OPFS cache and model registry as downloads.
++	async importLocal(name: string, blob: Blob) {
++		await this.ready;
++		const url = 'local://device/' + name;
++		const id = modelIdFromUrl(url);
++		if (this.getModel(id)) throw new Error('This model name is already in use. Rename the file or remove the cached model.');
++		const cache = this.modelManager.cacheManager;
++		const key = await cache.getNameFromURL(url);
++		try {
++			await cache.write(key, blob.stream(), { originalURL: url, originalSize: blob.size, etag: '' });
++		} catch (e) {
++			await cache.delete(key);
++			throw e;
++		}
++		await this.refresh();
++		if (!this.getModel(id)?.cached) throw new Error('Could not cache this model.');
++		return id;
++	}
++
+ 	// checks that the URL is a GGUF file, then adds it to the custom models
+ 	async addCustomModel(url: string, mmprojUrl?: string): Promise<void> {
+ 		const cleanUrl = url.replace(/\?.*/, '');
+--- a/examples/main/overlay/src/lib/wllama/components/WllamaModelCard.svelte
++++ b/examples/main/overlay/src/lib/wllama/components/WllamaModelCard.svelte
+@@ -102,7 +102,7 @@
+ 		</div>
+ 
+ 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-muted-foreground">
+-			<span>{repo}</span>
++			<span>{model.url.startsWith('local:') ? 'On this device' : repo}</span>
+ 			<span>&middot;</span>
+ 			<span>{formatFileSize(model.size)}</span>
+ 
+--- a/examples/main/overlay/src/lib/wllama/components/WllamaModels.svelte
++++ b/examples/main/overlay/src/lib/wllama/components/WllamaModels.svelte
+@@ -1,4 +1,6 @@
+ <script lang="ts">
++	import { localModel } from '../local-model.mjs';
++	import { toastError } from '../errors';
+ 	import * as actions from '../actions';
+ 	import { DEFAULT_LOAD_PARAMS, type LoadParams } from '../config';
+ 	import { getWllamaServer } from '../wllama-server';
+@@ -25,6 +27,26 @@
+ 		}
+ 	});
+ 
++	let picker: HTMLInputElement;
++	let importing = $state(false);
++	async function importFiles() {
++		const files = Array.from(picker.files ?? []);
++		picker.value = '';
++		if (!files.length) return;
++		importing = true;
++		try {
++			const { name, blob } = await localModel(files);
++			const id = await getWllamaServer().importLocal(name, blob);
++			await modelsStore.fetch(true);
++			await actions.loadModel(id);
++			if (getWllamaServer().getLoadedId() === id) await actions.startChat(id);
++		} catch (e) {
++			toastError('Unable to import model', e);
++		} finally {
++			importing = false;
++		}
++	}
++
+ 	let showAddDialog = $state(false);
+ 	let paramsOpen = $state(false);
+ 	let pendingConfirm = $state<{ title: string; description: string; onConfirm: () => void } | null>(
+@@ -36,7 +58,7 @@
+ 	};
+ 
+ 	// same rule as before: no download, load or removal while a model is loaded or busy
+-	const blocked = $derived(!!wllamaStore.loadedId || wllamaStore.busy || wllamaStore.isDownloading);
++	const blocked = $derived(importing || !!wllamaStore.loadedId || wllamaStore.busy || wllamaStore.isDownloading);
+ 	const paramsLocked = $derived(!!wllamaStore.loadedId || wllamaStore.busy);
+ 	const customModels = $derived(wllamaStore.models.filter((m) => m.isUserAdded));
+ 	const presetModels = $derived(wllamaStore.models.filter((m) => !m.isUserAdded));
+@@ -62,7 +84,28 @@
+ </script>
+ 
+ <div class="flex flex-col gap-8 pb-10">
+-	<WllamaRuntimeInfo />
++	<section class="flex flex-col gap-3">
++		<div class="flex flex-wrap items-center gap-3">
++			<input hidden bind:this={picker} multiple type="file" accept=".gguf,.json,.bin,.uorc" onchange={importFiles} />
++			<Button disabled={blocked} onclick={() => picker.click()}>
++				{importing ? 'Importing…' : 'Open local model'}
++			</Button>
++			<Button disabled={blocked} onclick={() => (showAddDialog = true)} variant="outline">
++				<Plus /> Hugging Face
++			</Button>
++		</div>
++		<p class="text-body-sm text-muted-foreground">
++			Select a single GGUF or all files from a vTensor UORC pack. You can also download a model below.
++		</p>
++	</section>
++	{#if customModels.length}
++		<section class="flex flex-col gap-3">
++			<h2 class="text-title">Your models</h2>
++			{#each customModels as model (model.id)}
++				<WllamaModelCard {blocked} {confirm} {model} />
++			{/each}
++		</section>
++	{/if}
+ 
+ 	<Collapsible.Root bind:open={paramsOpen}>
+ 		<Collapsible.Trigger class="flex items-center gap-2">
+@@ -71,10 +114,11 @@
+ 			{:else}
+ 				<ChevronRight class="size-icon-md" />
+ 			{/if}
+-			<h2 class="text-title">Load parameters</h2>
++			<h2 class="text-title">Runtime and load settings</h2>
+ 		</Collapsible.Trigger>
+ 
+ 		<Collapsible.Content class="flex flex-col gap-3 pt-3">
++			<WllamaRuntimeInfo />
+ 			<p class="text-body-sm text-muted-foreground">
+ 				Used the next time a model is loaded. The sampling settings (temperature, ...) are in the
+ 				chat settings.
+@@ -125,22 +169,6 @@
+ 	</Collapsible.Root>
+ 
+ 	<section class="flex flex-col gap-3">
+-		<div class="flex items-center gap-4">
+-			<h2 class="text-title">Custom models</h2>
+-			<Button onclick={() => (showAddDialog = true)} size="sm" variant="tertiary">
+-				<Plus />
+-				Add GGUF
+-			</Button>
+-		</div>
+-
+-		{#each customModels as model (model.id)}
+-			<WllamaModelCard {blocked} {confirm} {model} />
+-		{:else}
+-			<p class="text-body-sm text-muted-foreground">No custom model yet.</p>
+-		{/each}
+-	</section>
+-
+-	<section class="flex flex-col gap-3">
+ 		<h2 class="text-title">Recommended models</h2>
+ 
+ 		{#each presetModels as model (model.id)}
