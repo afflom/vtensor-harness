@@ -12,7 +12,11 @@
     "pack:synthetic": "node tools/pack-gguf.mjs --synthetic",
     "sweep": "node automation/operate.mjs",
     "build:wasm": "cargo build --release --target wasm32-unknown-unknown",
-    "prism:verify-vram": "prism-code verify vendor/vram --json"
+    "prism:verify-vram": "prism-code verify vendor/vram --json",
+    "start": "node tools/chat.mjs",
+    "chat:check": "node tools/chat.mjs --check",
+    "pack:model": "node tools/pack-gguf.mjs",
+    "chat:install": "bash tools/install-chat.sh"
   },
   "engines": {
     "node": ">=18.20.0"

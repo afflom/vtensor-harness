@@ -1,25 +1,90 @@
-# UOR Tensor Streaming Harness (`uor.tensor-streaming.v1`)
+# vTensor Harness
 
-End-to-end browser + WASM32 + CLI streaming harness built directly on **`prism-code@0.11.19`**, **`afflom/vRAM`**, and **`afflom/vTensor`**.
+Run [Llama Chat](https://github.com/ggml-org/llama.cpp/tree/9a080f44b503c64f66c84a6274b9d9ee5d5b09d5/tools/server) with the [vTensor GGML backend](https://github.com/afflom/vTensor). The unmodified `llama-server` serves the UI, loads the model, tokenizes prompts and generates replies. This repository stages the runtime, checks backend selection and handles optional UORC input.
 
-## Architecture & Modules
+| Task | Command | Execution |
+| --- | --- | --- |
+| Chat | `npm start -- --model /path/to/model.gguf` | Browser UI and local Linux inference |
+| Verify inference | `npm run chat:check -- --model /path/to/model.gguf` | Short streaming completion, JSON result, automatic shutdown |
+| Benchmark storage | `npm run serve` | Browser OPFS worker, RingArena and direct projection or optional WASM |
+| Compare workloads | `npm run sweep` | Node memory slabs, BLAKE3-sealed sweep receipt |
 
-- **`src/lib.rs` & `Cargo.toml`** — Portable `wasm32-unknown-unknown` + optional `native-host` Rust bridge binding:
-  - `vtensor_buffer_region::run` & `vtensor_matrix_q8` from `vendor/vtensor`
-  - `vram_read_window::run`, `vram_mixed_read::run`, `vram_word::run`, and `vram_empty_group::run` from `vendor/vram`
-  - `uor.wasm-host.abi.v3` slot-addressed ring imports (`kappa_probe`, `ring_prefetch`, `ring_wait`, `ring_release`) and `vtensor_project_slot` export
-- **`src/packer/gguf-uorc-packer.mjs` & `tools/pack-gguf.mjs`** — GGUF v2/v3 parser and UORC v6 (`MAGIC_V6`, BLAKE3-sealed) packer built on `prism-code/src/uorc.mjs` (`writeObjects` / `readObjects`), `canonicalJson`, and `blake3Hex`, outputting GGML super-block-aligned `codec=0` tiles plus `uor.tensor-catalog.v1` and `uor.tensor-shard.v1` manifests.
-- **`src/provider/`** — `UorBrowserProvider` (`uor-browser-provider.mjs`), Dedicated Worker OPFS `FileSystemSyncAccessHandle` slab store + IndexedDB `κ` index (`opfs-worker.mjs`), and `vRAM`-style extent-bounded coalesced read planner (`coalesced-slab-reader.mjs`).
-- **`src/host/`** — Fixed 256 MiB `RingArena` (`ring-arena.mjs`) and pluggable `VTensorAdapter` (`vtensor-adapter.mjs`).
-- **`src/harness/runner.mjs` & `automation/operate.mjs`** — Coalesced Credit-AIMD prefetch runner with bidirectional KV-cache / `SavedState` spill & restore, plus automated regime and `vRAM` (`S`/`F`/`M`/`U`/`R`/`D`/`W`) workload sweeps producing BLAKE3-sealed `uor.harness-sweep.v1` receipts.
-- **`web/index.html` & `server.mjs`** — `COOP`/`COEP` + HTTP `Range` browser benchmark UI supporting synthetic 30B-A3B MoE runs, local `.gguf` UORC v6 packing, and drop-in compiled `vTensor.wasm`.
+## Start Llama Chat
 
-## Commands
+Use Linux, Node.js 22 or later for the pinned Prism dependency, a compatible shared llama.cpp build, the vTensor plugin and a local GGUF with a tokenizer. Choose an instruction-tuned model for conversations. The synthetic benchmark fixture cannot generate text.
 
-```bash
-npm test                 # 7 integration & unit tests
-npm run pack:synthetic   # Pack a synthetic MoE Q8_0 GGUF v3 into UORC v6 + catalog/shard JSON
-npm run sweep            # Run ingest_only vs every_load + S/F/M/U/R/D/W sweep -> dist/sweep-receipt.json
-npm run serve            # Start COOP/COEP + Range dev server on http://localhost:8787
-npm run build:wasm       # Build wasm32-unknown-unknown guest (requires cargo/rustc)
+If you already have a staged runtime, point `VTENSOR_HOME` at its root. Otherwise follow [Build and stage the runtime](#build-and-stage-the-runtime) first.
+
+```sh
+npm ci
+export VTENSOR_HOME="$HOME/.local/share/vtensor"
+MODEL=/path/to/model.gguf
+npm run chat:check -- --model "$MODEL"
+npm start -- --model "$MODEL"
 ```
+
+Open [Llama Chat](http://127.0.0.1:8080/) after the launcher reports readiness. Stop with Ctrl+C. The server runs offline with one slot and listens on loopback. Other local processes can access the API without a key. Use a trusted machine.
+
+- `--runtime DIR` overrides `VTENSOR_HOME`. The default is `~/.local/share/vtensor`.
+- `--port 8080`, `--context 2048`, `--alias NAME` and `--timeout 180` control the port, context tokens, model ID and startup/check time limit in seconds. The default model ID is the input basename without the `.gguf` suffix.
+- The OpenAI-compatible base URL is `http://127.0.0.1:8080/v1` for clients on the same host, including an existing Open WebUI server. A container has its own loopback interface. No second UI is required.
+- `/health`, `/v1/models`, `/v1/chat/completions` and `/metrics` are stock llama.cpp endpoints.
+
+### What the check proves
+
+The launcher requires the child server to announce its own listening address and log vTensor model and compute buffer allocations. It then checks health, the Llama Chat page and model discovery. It stops on missing evidence, including a CPU-only fallback. A changed upstream log format may require updating the checks in [llama-server.mjs](src/host/llama-server.mjs).
+
+`chat:check` also submits a short prompt with a three-token limit and requires generated text, a finish reason and the final SSE marker. Run `npm run --silent chat:check -- --model "$MODEL" > check.json` for machine-readable output. Server logs go to stderr. The result records observed buffers and server timings when available. This smoke test checks the integration. It does not certify every GGML operation, response quality or large-model performance.
+
+## Build and stage the runtime
+
+Skip this section if the runtime already contains `bin/llama-server`, `lib/libvtensor_backend.so` and `host-lib/` with matching shared libraries. Use the [vTensor build instructions](https://github.com/afflom/vTensor#run-vtensor-with-llamacpp-on-linux) for its SDK and ABI requirements. Build in the respective source trees. The harness Cargo manifest is for the separate WASM bridge.
+
+For a compatible vTensor checkout targeting llama.cpp revision `9a080f44`, set `VTENSOR_SRC` and `LLAMA_SRC` to absolute checkout paths. Run these commands from the harness root.
+
+```sh
+(cd "$VTENSOR_SRC" && cargo build --locked --release -p vtensor-backend)
+test "$(git -C "$LLAMA_SRC" rev-parse HEAD)" = 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5 || exit 1
+build="$LLAMA_SRC/build-vtensor-chat"
+cmake -S "$LLAMA_SRC" -B "$build" -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_NATIVE=OFF \
+  -DLLAMA_BUILD_SERVER=ON -DLLAMA_USE_PREBUILT_UI=ON
+cmake --build "$build" --config Release --target llama-server --parallel
+npm run chat:install -- "$build/bin" \
+  "${CARGO_TARGET_DIR:-$VTENSOR_SRC/target}/release/libvtensor_backend.so" \
+  "$HOME/.local/share/vtensor"
+```
+
+The upstream prebuilt UI may require network access at build time. To build UI assets locally, use the [upstream build options](https://github.com/ggml-org/llama.cpp/blob/9a080f44b503c64f66c84a6274b9d9ee5d5b09d5/CMakeLists.txt) with `-DLLAMA_BUILD_UI=ON -DLLAMA_USE_PREBUILT_UI=OFF`.
+
+The installer requires a new destination and leaves the source builds untouched. It excludes the reference CPU plugin because GGML scans the executable and working directories. The launcher sets `GGML_BACKEND_PATH` and `LD_LIBRARY_PATH` for the child process only. Use a new runtime directory to test a different build.
+
+## Run from UORC archives
+
+For a supported GGUF under 2 GiB with enough RAM for the input and packed output, choose a new or empty directory outside the checkout.
+
+```sh
+PACKED="$HOME/models/my-model-uorc"
+npm run pack:model -- "$MODEL" "$PACKED"
+npm run chat:check -- --packed "$PACKED" --alias my-model
+npm start -- --packed "$PACKED" --alias my-model
+```
+
+The packer writes sealed UORC v6 tensor bundles, the catalog and shard, plus two files needed for inference. `gguf-metadata.bin` preserves the header, tokenizer, padding and any other bytes outside tensor ranges. `gguf-layout.json` maps unpadded ranges to bundle objects and records bundle labels and the original GGUF's BLAKE3 digest. Older packs lacking these files must be regenerated from the original model.
+
+The launcher checks the layout, each archive seal and label, and the reconstructed GGUF digest. It reads one archive at a time and writes a private temporary GGUF. Set `TMPDIR` to a volume with room for the full model. The launcher removes its temporary directory after shutdown, interruption or a failed check. Use trusted model sources and manifests. The digests check consistency with the supplied layout.
+
+The existing in-memory packer supports F32, F16, BF16, Q4_0, Q8_0, Q4_K, Q5_K and Q6_K. Use direct `--model` for larger files or additional llama.cpp formats. Native inference reads the complete GGUF through llama.cpp. Live OPFS and RingArena paging remain separate browser benchmarks.
+
+## Streaming benchmarks
+
+```sh
+npm test                 # Unit and integration tests without model downloads
+npm run serve            # Browser benchmark on http://127.0.0.1:8787
+npm run pack:synthetic   # Synthetic MoE Q8_0 GGUF v3 to dist/packed-sample
+npm run sweep            # Node memory-slab results in dist/sweep-receipt.json
+```
+
+The [browser benchmark](web/index.html) uses a dedicated OPFS worker, IndexedDB, a SharedArrayBuffer ring and Credit-AIMD prefetching. It measures throughput, ring hit rate, stalls and KV spill. The [Node sweep](automation/operate.mjs) compares verification policies, ring sizes and seven vRAM workload classes. These are storage and projection measurements, separate from the server's token timings.
+
+The optional `npm run build:wasm` and `npm run prism:verify-vram` commands depend on the vendor trees and offline registries referenced by Cargo.toml and .cargo/config.toml. Those trees are absent from the original ZIP. Neither is required to launch native chat.

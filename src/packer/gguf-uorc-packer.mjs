@@ -213,6 +213,7 @@ export function packGgufToUorc(ggufBuffer, {
   const bytes = ggufBuffer instanceof Uint8Array ? ggufBuffer : new Uint8Array(ggufBuffer);
   const parsed = parseGgufHeader(bytes);
 
+  const sourceRanges = [];
   const rawTiles = [];
   const tileMeta = [];
   let maxLayer = 0;
@@ -224,6 +225,12 @@ export function packGgufToUorc(ggufBuffer, {
     const cols = t.shape[0];
     const rows = t.shape.slice(1).reduce((a, b) => a * b, 1);
     const rowBytes = (cols / t.blockElements) * t.superBlockBytes;
+    if (!Number.isSafeInteger(rowBytes) || rowBytes <= 0 ||
+        !Number.isSafeInteger(t.fileOffset) || t.fileOffset < parsed.dataOffset ||
+        !Number.isSafeInteger(t.byteLength) || t.byteLength <= 0 ||
+        t.fileOffset + t.byteLength > bytes.byteLength) {
+      throw new Error('Invalid GGUF tensor range: ' + t.name);
+    }
     const rowsPerTile = Math.max(1, Math.floor(maxTileBytes / rowBytes));
 
     for (let r0 = 0; r0 < rows; r0 += rowsPerTile) {
@@ -241,6 +248,7 @@ export function packGgufToUorc(ggufBuffer, {
 
       const kappa = `blake3:${blake3Hex(tileBytes)}`;
       const tileId = `${t.name}:r${r0}-${rEnd}`;
+      sourceRanges.push({ offset: sliceStart, length: rawLen });
       rawTiles.push({ tileId, kappa, bytes: tileBytes });
       tileMeta.push({
         tileId,
@@ -333,6 +341,7 @@ export function packGgufToUorc(ggufBuffer, {
     catalogManifest: catalogBody,
     shardManifest,
     rawTiles,
+    sourceRanges,
     uorcBundles,
   };
 }

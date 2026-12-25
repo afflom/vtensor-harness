@@ -1,3 +1,4 @@
+import { writeModelLayout } from '../src/packer/model-layout.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,13 +8,21 @@ import { canonicalJson } from '../src/prism/runtime.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const [inputArg, outDirArg] = process.argv.slice(2);
 
-const outDir = path.resolve(outDirArg || path.join(__dirname, '..', 'dist', 'packed-sample'));
+if (!inputArg) throw new Error('Supply a local GGUF path or --synthetic');
+const synthetic = inputArg === '--synthetic';
+const outDir = path.resolve(outDirArg || path.join(__dirname, '..', 'dist', synthetic ? 'packed-sample' : 'packed-model'));
+if (!synthetic && fs.existsSync(outDir) && fs.readdirSync(outDir).length) {
+  throw new Error('Choose an empty output directory for the packed model');
+}
 fs.mkdirSync(outDir, { recursive: true });
 
 let ggufBytes;
 let modelId;
-if (inputArg && inputArg !== '--synthetic') {
+if (!synthetic) {
   const fullIn = path.resolve(inputArg);
+  if (fs.statSync(fullIn).size >= 2 ** 31) {
+    throw new Error('The in-memory packer reads files under 2 GiB. Use npm start -- --model FILE for large GGUFs.');
+  }
   ggufBytes = fs.readFileSync(fullIn);
   modelId = path.basename(fullIn, path.extname(fullIn));
 } else {
@@ -52,6 +61,8 @@ for (const bundle of packed.uorcBundles) {
     bundle.archiveBytes
   );
 }
+
+if (!synthetic) writeModelLayout(outDir, ggufBytes, packed);
 
 console.log(canonicalJson({
   ok: true,

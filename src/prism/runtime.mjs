@@ -15,4 +15,4 @@ export {
   compileGuest,
   createPrism,
   memoryCapabilityStore,
-} from 'prism-code';
+} from '../../node_modules/prism-code/src/index.mjs';

@@ -23,11 +23,15 @@ const server = http.createServer((req, res) => {
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
-  const urlPath = new URL(req.url, `http://localhost:${PORT}`).pathname;
+  const urlPath = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
   const relPath = urlPath === '/' ? 'web/index.html' : urlPath.replace(/^\/+/, '');
   const fullPath = path.resolve(__dirname, relPath);
 
-  if (!fullPath.startsWith(__dirname) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+  // Keep local model packs and runtime files outside the benchmark web surface.
+  const relative = path.relative(__dirname, fullPath);
+  const isAsset = /^(web|src|schemas|node_modules|dist\/packed-sample)\//.test(relative)
+    || relative === 'dist/sweep-receipt.json';
+  if (!isAsset || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found');
     return;
@@ -70,6 +74,6 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(fullPath).pipe(res);
 });
 
-server.listen(PORT, () => {
-  console.log(`uor-tensor-harness dev server listening on http://localhost:${PORT} (COOP/COEP + Range enabled)`);
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`uor-tensor-harness dev server listening on http://127.0.0.1:${PORT} (COOP/COEP + Range enabled)`);
 });
