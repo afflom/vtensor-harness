@@ -6,7 +6,7 @@ export { planPages, pageOptions, paging } from '../prism/paging.mjs';
 import { browserLimits } from '../prism/browser.mjs';
 export { browserLimits, needsSharedMemory, admitBrowser } from '../prism/browser.mjs';
 import { KappaStore } from './kappa-store.mjs';
-import { frame } from '../prism/transport.mjs';
+import { addressedFrame, frame } from '../prism/transport.mjs';
 import { debit } from '../prism/admission.mjs';
 import { RingArena } from './ring-arena.mjs';
 import { VTensorAdapter } from './vtensor-adapter.mjs';
@@ -22,7 +22,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   const store = new KappaStore();
   const pending = new Map();
   const arena = new RingArena({
-    useWasm: true, ringSlots, slotBytes, ringOffset, arenaBytes: ringOffset + capacity,
+    useWasm: true, packTiles: true, ringSlots, slotBytes, ringOffset, arenaBytes: ringOffset + capacity,
     async tileLoader(key, view) {
       const bytes = pending.get(key) ?? await store.resolve(key);
       view.set(bytes);
@@ -38,8 +38,17 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   });
   const reserve = weights && sequenceGrants(weights, budgets.outputTokens);
   let delivered = 0;
+  let reusedAddressBytes = 0;
   const paged = { expert: 0, row: 0, bytes: 0 };
   let occupied = 0n;
+  const counters = () => ({
+    packedTiles: arena.metrics.packedTiles,
+    hits: arena.metrics.l1Hits,
+    reads: arena.metrics.l2Hits,
+    stalls: credits.stats.backpressureEvents,
+    reusedAddressBytes,
+    ...store.stats(),
+  });
 
   async function transfer(blob, offset, size, role) {
     if (role) await checkPage(role, offset, size, blob, pages);
@@ -51,6 +60,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     const end = offset + Math.min(size, blob.size - offset);
     debit('transportBytes', budgets.transportBytes ?? size, end - offset);
     const out = new Uint8Array(end - offset);
+    let payload;
     const base = role ? offset : 0;
     let tile = Math.floor((offset - base) / slotBytes);
     const limit = Math.ceil((end - base) / slotBytes);
@@ -67,12 +77,16 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
           key = entry.key;
           if (entry.bytes) pending.set(key, entry.bytes);
           const id = arena.ring_prefetch(key, tileLength);
-          pinned = await arena.ring_wait(id);
+          pinned = await arena.ring_wait(id, key);
           occupied = kernels.uor_ring_occupancy_set(occupied, id, true);
           const begin = Math.max(offset, start);
           const length = Math.min(end, start + pinned.byteLength) - begin;
           // vTensor returns the address for this subrange of the pinned slot.
-          out.set(arena.slotView(id, begin - start, length), begin - offset);
+          const relative = pinned.offset - arena.slots[id].offset + begin - start;
+          out.set(arena.slotView(id, relative, length), begin - offset);
+          // The payload is identical only when this one tile covers both
+          // complete extents. Subviews and concatenations get a new address.
+          if (length === tileLength && length === out.length) payload = key;
           if (pinned.stallMs > credits.stallThresholdMs) credits.onBackpressure();
           else credits.onConfirm(pinned);
         } catch (error) {
@@ -95,13 +109,13 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
     delivered += out.length;
     if (role) { paged[role]++; paged.bytes += out.length; }
-    return out.buffer;
+    return { buffer: out.buffer, payload };
   }
 
   // Serialize worker requests, with bounded concurrent tiles inside each wave.
   let tail = Promise.resolve();
   let failed;
-  const read = (blob, offset, size, role) => {
+  const enqueue = (blob, offset, size, role) => {
     const job = tail.then(() => {
       if (failed) throw new Error('Weight reader closed after failed transfer', { cause: failed });
       return transfer(blob, offset, size, role);
@@ -110,20 +124,28 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     return job;
   };
   return {
-    read,
+    async read(blob, offset, size, role) {
+      return (await enqueue(blob, offset, size, role)).buffer;
+    },
     async send(blob, offset, size, name, role) {
-      return frame(await read(blob, offset, size, role), name, offset, size, role);
+      const { buffer, payload } = await enqueue(blob, offset, size, role);
+      if (!payload) return frame(buffer, name, offset, size, role);
+      reusedAddressBytes += buffer.byteLength;
+      return addressedFrame(buffer, payload, name, offset, size, role);
     },
     grant(request, context) {
       if (failed) throw Error('Weight reader closed after failed transfer');
       if (!delivered) throw new Error('Model has no addressed weights');
       if (!reserve) throw Error('Unbound model identity');
-      const before = { ...paged };
+      const before = { ...paged, ...counters() };
       return reserve(request, context, () => {
-        if (pages) return { expert: paged.expert - before.expert, row: paged.row - before.row, bytes: paged.bytes - before.bytes };
+        if (!pages) return;
+        const after = { ...paged, ...counters() };
+        for (const name of Object.keys(after)) after[name] -= before[name];
+        return after;
       });
     },
-    stats: () => ({ ...store.stats(), failed: Boolean(failed), delivered, paged: { ...paged }, hits: arena.metrics.l1Hits, reads: arena.metrics.l2Hits,
-      stalls: credits.stats.backpressureEvents, inFlight: credits.inFlight })
+    stats: () => ({ ...counters(), failed: Boolean(failed), delivered,
+      paged: { ...paged }, inFlight: credits.inFlight })
   };
 }

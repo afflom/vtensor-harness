@@ -1,0 +1,15 @@
+--- a/llama.cpp/common/common.cpp
++++ b/llama.cpp/common/common.cpp
+@@ -1597,6 +1597,12 @@
+         return COMMON_CONTEXT_SEQ_RM_TYPE_RS;
+     }
+ 
++    // A hybrid sequence with no recurrent snapshots can only rewind by
++    // restoring the whole state. Avoid decoding synthetic tokens at launch.
++    if (llama_model_is_hybrid(llama_get_model(ctx))) {
++        return COMMON_CONTEXT_SEQ_RM_TYPE_FULL;
++    }
++
+     common_context_seq_rm_type res = COMMON_CONTEXT_SEQ_RM_TYPE_PART;
+ 
+     llama_memory_clear(mem, true);

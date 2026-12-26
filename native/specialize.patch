@@ -1,0 +1,18 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -666,6 +666,7 @@
+     C12(u64, u64, u64, u64),
+ }
+ 
++#[inline(always)]
+ pub fn f0(v0: Adt0) -> R<Adt1> {
+     let m1 = v0;
+     match m1 {
+@@ -2504,6 +2505,7 @@
+     }
+ }
+ 
++#[inline(always)]
+ pub fn run(p0: Adt0) -> R<Adt1> {
+     f0(p0)
+ }

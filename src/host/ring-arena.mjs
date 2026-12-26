@@ -24,6 +24,7 @@ export class RingArena {
     l2Probe = null,
     tileLoader = null,
     collectWaitSamples = false,
+    packTiles = false,
   } = {}) {
     if (![arenaBytes, ringOffset, ringSlots, slotBytes].every(Number.isSafeInteger) ||
         slotBytes < 1 || ringSlots < 1 || ringOffset < 0 || arenaBytes > 0xffffffff) {
@@ -43,12 +44,14 @@ export class RingArena {
 
     this.l2Probe = l2Probe;
     this.tileLoader = tileLoader;
+    this.packTiles = packTiles;
 
     this.slots = Array.from({ length: ringSlots }, (_, id) => ({
       id,
       offset: ringOffset + id * slotBytes,
       state: SLOT_STATE.FREE,
       kappa: null,
+      extents: new Map(),
       byteLength: 0,
       refCount: 0,
       reservations: 0,
@@ -63,6 +66,7 @@ export class RingArena {
       l2Hits: 0,
       misses: 0,
       evictions: 0,
+      packedTiles: 0,
       totalWaitMs: 0,
       waitSamplesMs: collectWaitSamples ? [] : null,
     };
@@ -97,9 +101,8 @@ export class RingArena {
     if (!victim) {
       throw new Error('RingArena exhausted: all slots pinned or prefetching');
     }
-    if (victim.kappa) {
-      this.kappaToSlot.delete(victim.kappa);
-    }
+    for (const key of victim.extents.keys()) this.kappaToSlot.delete(key);
+    victim.extents.clear();
     victim.kappa = null;
     victim.byteLength = 0;
     victim.state = SLOT_STATE.FREE;
@@ -114,24 +117,38 @@ export class RingArena {
     const existingId = this.kappaToSlot.get(kappa);
     if (existingId !== undefined) {
       const existing = this.slots[existingId];
-      if (existing.byteLength !== byteLength) throw new Error('Inconsistent cached tile length');
+      if (existing.extents.get(kappa)?.byteLength !== byteLength) throw new Error('Inconsistent cached tile length');
       existing.reservations++;
       existing.lastUsedTick = ++this.tick;
       this.metrics.l1Hits += 1;
       return existingId;
     }
 
-    const slot = this._allocateSlot();
+    // Several independent κ extents may share a physical vRAM slot.
+    // Never append to a pinned, reserved or in-flight slot. Reclaiming a
+    // slot invalidates its whole index before any of its bytes are reused.
+    let slot;
+    if (this.packTiles && byteLength < this.slotBytes) {
+      for (const candidate of this.slots) {
+        if (candidate.state !== SLOT_STATE.READY || candidate.refCount || candidate.reservations ||
+            candidate.byteLength > this.slotBytes - byteLength) continue;
+        if (!slot || slot.byteLength < candidate.byteLength) slot = candidate;
+      }
+    }
+    if (slot) this.metrics.packedTiles++;
+    else slot = this._allocateSlot();
+    const start = slot.byteLength;
+    slot.extents.set(kappa, { start, byteLength });
     // A completed prefetch can still be waiting in an AIMD queue. It may
     // not be reused until every pending consumer has taken its reference.
     slot.reservations = 1;
-    slot.kappa = kappa;
-    slot.byteLength = byteLength;
+    slot.kappa = slot.extents.size === 1 ? kappa : null;
+    slot.byteLength += byteLength;
     slot.state = SLOT_STATE.PREFETCHING;
     slot.lastUsedTick = ++this.tick;
     this.kappaToSlot.set(kappa, slot.id);
 
-    const view = this.slotView(slot.id, 0, byteLength);
+    const view = this.slotView(slot.id, start, byteLength);
     if (this.tileLoader) {
       slot.pending = Promise.resolve().then(() => this.tileLoader(kappa, view, slot))
         .then((writtenBytes) => {
@@ -165,10 +182,12 @@ export class RingArena {
     return new Uint8Array(this.buffer, address, length);
   }
 
-  async ring_wait(slotId) {
+  async ring_wait(slotId, key) {
     const slot = this.slots[slotId];
     if (!slot) throw new Error(`Invalid slotId ${slotId}`);
     if (slot.state === SLOT_STATE.FREE) throw new Error('Unassigned ring slot');
+    const extent = slot.extents.get(key ?? slot.kappa);
+    if (!extent) throw new Error('Unbound tile in vRAM slot');
     const t0 = performance.now();
     if (slot.pending) {
       await slot.pending;
@@ -185,8 +204,8 @@ export class RingArena {
     slot.lastUsedTick = ++this.tick;
     return {
       slotId: slot.id,
-      offset: slot.offset,
-      byteLength: slot.byteLength,
+      offset: slot.offset + extent.start,
+      byteLength: extent.byteLength,
       stallMs: dt,
     };
   }

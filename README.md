@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.6.0/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.6.0/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.6.1/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.6.1/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -54,6 +54,10 @@ The agent verifies the graph and weight identities against `/health`, reads only
 The [Prism MCP](https://prism.uor.foundation/mcp) validates the twelve facets, compiles the portable guest and verifies the flow [checkpoint](prism/flow.json). Each client checks the [emission and replays](prism/emission.json) against the graph and sealed SIMD128 package locally. Requests and weights do not go to the modeling service. A missing required observation refuses the operation.
 
 Shard lengths and BLAKE3 identities determine the ordered weight root. The browser binds immutable snapshots before resharding. Each indexed read must match the tensor role, stride and extent. Frames carry the payload address and a view address for the graph, file, position and role. Native vTensor uses mapped local files. The verified root binds every compute grant. Native page faults are handled by the OS and are not reported as browser ring transfers.
+
+Several κ-addressed extents can share a vRAM slot. The reader only appends to unpinned slots with no reservations. Eviction removes every address in a slot. Whole-tile transfers carry their existing payload identity. The receiver hashes every frame independently. WASM workers park on the barrier generation while the producer waits for data. OpenTelemetry records per-request source bytes, reused address bytes, packed tiles and hits.
+
+Both hosts derive the full-restore rule for hybrid sequences with no recurrent snapshots without decoding probe tokens. Native vTensor reuses a prepared input when Prism assigns consecutive experts the same activation address. Verdant defines the complete BF16 conversion table. At build time, the compiler specializes the generated grouped-product dispatcher for each known request tag. The lockfile, source checkout and original arithmetic stay intact. A dense fill can be performed in one operation when the certified literal has a uniform byte pattern and the entire extent matches the vTensor region.
 
 Storage bytes, transported bytes and compute units have independent accounts. The i32 admission guest composes wide debits across limbs. The model declares the logical context. The runtime allocates physical resources as needed. Optional deployment budgets in [config.json](config.json) are explicit controls. The file cannot select a model or override context.
 

@@ -17,7 +17,7 @@ async function run(blob, wasm, plan, declared) {
   await w.loadModel([blob], pageOptions(opts, plan));
   try {
     const loaded = reader.stats();
-    // llama.cpp probes sequence removal with two identical token IDs.
+    // This non-hybrid fixture still probes removal with two identical tokens.
     // Each of the fixture's matrices routes both to the same two experts.
     if (plan && (loaded.paged.expert !== 2 * plan.tensors || loaded.paged.row ||
         loaded.paged.bytes !== plan.indexedBytes / 2)) throw Error('Unexpected probe reads');
@@ -34,6 +34,10 @@ async function run(blob, wasm, plan, declared) {
     const text = reply.choices[0].text;
     show(JSON.stringify({ mode: plan ? 'paged' : 'resident', context: info.n_ctx, prompt: reply.usage.prompt_tokens, probe: loaded.paged, text, pages }));
     if (plan && (!pages.expert || !pages.bytes || pages.row)) throw Error('Unexpected page accounting');
+    if (plan && (!pages.packedTiles || !pages.hits || pages.reusedAddressBytes !== pages.bytes ||
+        pages.sourceBytes >= pages.bytes || pages.hits + pages.reads !== pages.expert)) {
+      throw Error('Expected verified page reuse for this fixture');
+    }
     if (reader.stats().inFlight) throw Error('Outstanding transfer');
     if (reply.usage.prompt_tokens <= 2048) throw Error('No KV growth exercised');
     return { text, tokens: reply.usage.prompt_tokens };

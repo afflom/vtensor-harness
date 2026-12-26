@@ -44,6 +44,12 @@ test('download resumptions authenticate both the prefix and suffix before public
   const expected = {bytes:data.length,kappa:kappa(data),url:'https://example.org/test.gguf'};
   await writeFile(path+'.part','abc');
   await assert.rejects(acquire(path,expected,{fetcher:async()=>new Response(data)}),/response/);
+  for (const range of ['bytes 2-5/6', 'bytes 3-4/6', 'bytes 3-5/7']) {
+    await assert.rejects(acquire(path,expected,{fetcher:async()=>new Response('def',{
+      status:206, headers:{'Content-Range':range}
+    })}),/response/);
+    assert.equal(await readFile(path+'.part','utf8'),'abc');
+  }
   const fetcher = async (_,opts) => {
     assert.equal(opts.headers.Range,'bytes=3-');
     return new Response('def',{status:206,headers:{'Content-Range':'bytes 3-5/6'}});

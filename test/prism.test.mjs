@@ -61,6 +61,12 @@ test('κ deduplicates content across offsets and files, preserving the view', as
   assert.equal(reader.stats().reads, 1);
   assert.equal(reader.stats().uniqueBytes, 256);
   assert.equal(reader.stats().duplicateTiles, 1);
+  assert.equal(reader.stats().reusedAddressBytes, 512);
+  for (const [offset, length] of [[1, 128], [0, 512], [300, 256], [512, 0]]) {
+    const msg = await reader.send(new Blob([bytes]), offset, length, 'partial');
+    assert.deepEqual(receive(msg, 'partial', offset, length), bytes.slice(offset, offset + length));
+  }
+  assert.equal(reader.stats().reusedAddressBytes, 512);
   assert.deepEqual(receive(a, 'a', 256, 256), bytes.slice(256));
   assert.throws(() => receive(a, 'b', 0, 256), /mismatch/);
   new Uint8Array(a.buffer)[1]++;
@@ -86,7 +92,8 @@ test('content is checked again when an evicted placement is resolved', async () 
   let byte = 3;
   const source = { size: 8, slice() { return new Blob([new Uint8Array(8).fill(byte)]); } };
   await reader.read(source, 0, 8);
-  await reader.read(new Blob(['different']), 0, 8);
+  await reader.read(new Blob([new Uint8Array(geometry.slotBytes)]), 0, 8);
+  assert.equal(reader.stats().reads, 2);
   byte++;
   await assert.rejects(reader.read(source, 0, 8), /backing changed/);
 });
@@ -147,4 +154,29 @@ test('Prism flow proof caps credits and rejects any changed dependency or limit'
   const fixture = JSON.parse(readFileSync('prism/flow.json'));
   fixture.checkpoint.steps[2].requires = [];
   assert.throws(() => bindFlow(fixture), /checkpoint/);
+});
+
+test('multiple κ extents share one slot without losing reservation or eviction safety', async () => {
+  const ring = new RingArena({ arenaBytes: 8, ringOffset: 0, ringSlots: 1, slotBytes: 8,
+    packTiles: true, tileLoader: (key, view) => { view.fill(key.charCodeAt(0)); } });
+  const pin = async key => ring.ring_wait(ring.ring_prefetch(key, 4), key);
+  const a = await pin('a');
+  assert.throws(() => ring.ring_prefetch('b', 4), /exhausted/);
+  ring.ring_release(a.slotId);
+  const b = await pin('b');
+  assert.equal(a.slotId, b.slotId);
+  assert.equal(b.offset, 4);
+  assert.equal(ring.metrics.packedTiles, 1);
+  assert.deepEqual([...ring.bytes], [97,97,97,97,98,98,98,98]);
+  assert.throws(() => ring.ring_prefetch('a', 5), /length/);
+  const reserved = ring.ring_prefetch('a', 4);
+  ring.ring_release(b.slotId);
+  assert.throws(() => ring.ring_prefetch('c', 4), /exhausted/);
+  assert.equal((await ring.ring_wait(reserved, 'a')).offset, 0);
+  ring.ring_release(reserved);
+  const c = await pin('c');
+  assert.deepEqual([...ring.kappaToSlot.keys()], ['c']);
+  assert.equal(c.offset, 0);
+  await assert.rejects(ring.ring_wait(c.slotId, 'b'), /Unbound/);
+  ring.ring_release(c.slotId);
 });

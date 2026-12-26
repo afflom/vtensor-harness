@@ -7,6 +7,7 @@ import { payloadKappa, payloadReady } from '../src/prism/payload.mjs';
 import { planPages, pageOptions, paging, checkPage } from '../src/prism/paging.mjs';
 import { observePlan } from '../src/prism/browser.mjs';
 import { receive } from '../src/prism/transport.mjs';
+import { createTelemetry } from '../src/telemetry.mjs';
 import { createWeightReader } from '../src/host/weight-reader.mjs';
 
 function tensor(name, offset, shape) {
@@ -71,7 +72,10 @@ test('selected CPU pages travel through vTensor with exact extents and authentic
     assert.throws(() => receive(msg,'weights',offset,size,role==='row'?'expert':'row'), /mismatch/);
   }
   assert.equal(reader.stats().sourceBytes-before,528);
-  assert.deepEqual(grant.release(), {expert:1,row:1,bytes:528});
+  assert.equal(reader.stats().reusedAddressBytes, 16);
+  const { expert, row, bytes, sourceBytes, reusedAddressBytes } = grant.release();
+  assert.deepEqual({expert,row,bytes,sourceBytes,reusedAddressBytes},
+    {expert:1,row:1,bytes:528,sourceBytes:528,reusedAddressBytes:16});
   await assert.rejects(reader.send(source,0,513,'weights','expert'),/storageBytes/);
 });
 
@@ -90,4 +94,36 @@ test('Pages bundles the CPU paging kernel and a matching deployment profile', ()
     .find(bytes=>bytes.includes(paging.buffer));
   assert.ok(runtime && runtime.includes('vtensor_page'));
   assert.equal(product.paging,paging.profile);
+});
+
+test('indexed pages reuse addressed subranges without another source read', async t => {
+  const bytes = Uint8Array.from({length:4160}, (_,i)=>i%251);
+  const source = new Blob([bytes]);
+  const pages = await planPages({ size:bytes.length, open:async()=>[source],
+    files:[{metadata:{originalURL:'weights'}}] },pageFixture());
+  const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:1, slotBytes:512, ringOffset:2**21}, {}, pages, kappa(bytes));
+  const telemetry = createTelemetry();
+  t.after(() => telemetry.shutdown());
+  const row = async offset => {
+    const msg = await reader.send(source, offset, 16, 'weights', 'row');
+    assert.deepEqual(receive(msg,'weights',offset,16,'row'),bytes.slice(offset,offset+16));
+  };
+  await row(3136);
+  await telemetry.run('inference.chat', async op => {
+    op.grant(reader.grant({max_tokens:1}, 128));
+    for (const offset of [3152,3168,3136,3168,3152]) await row(offset);
+  });
+  const { spans: [{ attributes }] } = await telemetry.snapshot();
+  assert.equal(attributes['vtensor.paging.rows'], 5);
+  assert.equal(attributes['vtensor.storage.source_bytes'], 32);
+  assert.equal(attributes['vtensor.transport.reused_address_bytes'], 80);
+  assert.equal(attributes['vtensor.ring.packed_tiles'], 2);
+  assert.equal(attributes['vtensor.ring.hits'], 3);
+  const stats = reader.stats();
+  assert.equal(stats.packedTiles, 2);
+  assert.equal(stats.sourceBytes, 48);
+  assert.equal(stats.reusedAddressBytes, 96);
+  assert.equal(stats.hits, 3);
+  assert.equal(stats.inFlight, 0);
 });

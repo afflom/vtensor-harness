@@ -1,0 +1,77 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1203,2 +1203,6 @@
+     let mut prepared = reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
++    // Prism returns byte addresses within this one immutable activation
++    // input. Routed experts can share the very same encoded activation.
++    // The output is staged until all input visits have completed.
++    let mut prepared_at = None;
+     for (column, values) in (0..visits).zip(results.chunks_exact_mut(rows as usize)) {
+@@ -1219,3 +1223,6 @@
+         offsets.push(dest);
+-        prepare(&activations, activation, &mut prepared)?;
++        if prepared_at != Some(activation) {
++            prepare(&activations, activation, &mut prepared)?;
++            prepared_at = Some(activation);
++        }
+         execution.fill(values, |first, chunk| {
+@@ -1285,2 +1292,21 @@
+ 
++// The complete BF16 alphabet is finite. Materialize the certified
++// conversion once, including its result for every exceptional bit pattern.
++// No weight row, tensor pointer or model-dependent value is retained.
++const BF16_STORAGE: u64 = 30;
++fn bf16_alphabet() -> Result<&'static [Result<f32, BackendError>], BackendError> {
++    type Alphabet = Result<Vec<Result<f32, BackendError>>, BackendError>;
++    static TABLE: OnceLock<Alphabet> = OnceLock::new();
++    TABLE
++        .get_or_init(|| {
++            let mut values = reserved(usize::from(u16::MAX) + 1)?;
++            for code in u16::MIN..=u16::MAX {
++                values.push(decode_float(BF16_STORAGE, code.into()));
++            }
++            Ok(values)
++        })
++        .as_deref()
++        .map_err(|e| *e)
++}
++
+ fn decode_float(storage: u64, word: u64) -> Result<f32, BackendError> {
+@@ -1786,2 +1812,25 @@
+     let destination_data = graph_tensor_data(tensor)?;
++    // C9 is Prism's constant fill. A contiguous run of identical bytes
++    // has one physical effect. Strided layouts retain the per-site plan.
++    if constant && matches!(mode, CopyMode::C9(..)) && bytes != 0 {
++        let word = &literal[..bytes as usize];
++        let mut span = word.len();
++        let mut dense = true;
++        for (&extent, &stride) in tensor.ne.iter().zip(&tensor.nb) {
++            dense &= extent == 1 || stride == span;
++            span = span
++                .checked_mul(usize::try_from(extent).map_err(BackendError::overflow)?)
++                .ok_or(BackendError::Overflow)?;
++        }
++        if dense && span > 0 && word.iter().all(|byte| *byte == word[0]) {
++            tensor_fields!(GraphPlan::C4(count, ..) = plan);
++            require_tensor(
++                count.checked_mul(bytes) == Some(span as u64) && tensor_span(tensor)? == span,
++            )?;
++            // SAFETY: graph_tensor_data validated this entire nonempty span,
++            // with one byte pattern supplied by the admitted literal above.
++            unsafe { ptr::write_bytes(destination_data, word[0], span) };
++            return Ok(());
++        }
++    }
+     let mut block = workspace(bytes, 0_u8)?;
+@@ -2521,2 +2570,11 @@
+                 return Ok(());
++            }
++            if self.ty as u64 == super::BF16_STORAGE && self.nb[0] == size_of::<u16>() {
++                super::require_tensor(self.block_lanes == 1 && self.block_bytes == self.nb[0])?;
++                let bytes = self.blocks(offset, out.len())?;
++                let table = super::bf16_alphabet()?;
++                for (dst, word) in out.iter_mut().zip(bytes.as_chunks::<2>().0) {
++                    *dst = table[usize::from(u16::from_ne_bytes(*word))]?;
++                }
++                return Ok(());
+             }

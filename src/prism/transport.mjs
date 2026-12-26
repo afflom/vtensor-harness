@@ -6,7 +6,12 @@ import { address, modelKappa } from './admission.mjs';
 // The payload is location independent. Its view also commits to the request
 // coordinates so a valid frame cannot be replayed at a different offset.
 export function frame(buffer, name, offset, requested, role = 'weight') {
-  const payload = kappa(new Uint8Array(buffer));
+  return addressedFrame(buffer, kappa(new Uint8Array(buffer)), name, offset, requested, role);
+}
+
+// Only the sender owns the pinned tile. The receiving worker always derives
+// the payload from its own bytes, even when the sender already has the address.
+export function addressedFrame(buffer, payload, name, offset, requested, role = 'weight') {
   const view = address({ modelKappa, payload, name, offset, requested, role, length: buffer.byteLength });
   return { buffer, payload, view };
 }

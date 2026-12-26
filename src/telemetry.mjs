@@ -74,6 +74,13 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
     let ended = false;
     let first = true;
     let usage, release;
+    function recordStorage({ reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles,
+      reusedAddressBytes, packedTiles }) {
+      span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
+        'vtensor.ring.backpressure': stalls, 'vtensor.storage.source_bytes': sourceBytes,
+        'vtensor.ring.packed_tiles': packedTiles, 'vtensor.transport.reused_address_bytes': reusedAddressBytes,
+        'vtensor.storage.unique_bytes': uniqueBytes, 'vtensor.storage.duplicate_tiles': duplicateTiles });
+    }
     function recordPages(page) {
       if (!page) return;
       span.setAttributes({ 'vtensor.paging.experts': page.expert, 'vtensor.paging.rows': page.row,
@@ -114,14 +121,11 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         tokenBudget.record(grant.units, labels, context);
         span.setAttribute('vtensor.compute.admitted_tokens', grant.units);
       },
-      ring({ delivered, reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles, paged }) {
+      ring(snapshot) {
         if (ended) return;
-        this.bytes(delivered);
-        // Sequence-removal probes run during load, before a chat grant exists.
-        recordPages(paged);
-        span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
-          'vtensor.ring.backpressure': stalls, 'vtensor.storage.source_bytes': sourceBytes,
-          'vtensor.storage.unique_bytes': uniqueBytes, 'vtensor.storage.duplicate_tiles': duplicateTiles });
+        this.bytes(snapshot.delivered);
+        recordPages(snapshot.paged);
+        recordStorage(snapshot);
       },
       chunk(value) {
         if (ended) return;
@@ -135,7 +139,11 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       end(outcome = 'ok') {
         if (ended) return;
         ended = true;
-        recordPages(release?.());
+        const delta = release?.();
+        if (delta) {
+          recordPages(delta);
+          recordStorage(delta);
+        }
         for (const [kind, count] of [['input', usage?.prompt_tokens], ['output', usage?.completion_tokens]]) {
           if (!Number.isSafeInteger(count) || count < 0) continue;
           tokens.record(count, { 'gen_ai.token.type': kind }, context);

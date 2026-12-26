@@ -1,3 +1,4 @@
+import { SLOT_BYTES } from '../protocol/constants.mjs';
 import { basename, join } from 'node:path';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
@@ -18,7 +19,7 @@ async function size(path) {
 
 async function verify(path, shard, signal) {
   if (await size(path) !== shard.bytes) throw Error('Unexpected length for ' + basename(path));
-  return verifyShard(createReadStream(path, { signal }), shard, signal);
+  return verifyShard(createReadStream(path, { signal, highWaterMark: Math.min(shard.bytes, SLOT_BYTES) }), shard, signal);
 }
 
 // Resume only an exact suffix. A partial response can never become a shard
@@ -31,7 +32,7 @@ export async function acquire(path, shard, { signal, fetcher = fetch, progress }
   // Read an existing prefix once, then feed each new block to storage
   // and to the same streaming verifier. No full second read after download.
   async function* blocks() {
-    if (start) yield* createReadStream(temp, { signal, end: start - 1 });
+    if (start) yield* createReadStream(temp, { signal, end: start - 1, highWaterMark: Math.min(start, SLOT_BYTES) });
     if (start === shard.bytes) return;
     const url = new URL(shard.url);
     if (url.protocol !== 'https:') throw Error('HTTPS required for weights');

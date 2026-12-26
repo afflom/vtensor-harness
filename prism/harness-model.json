@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -193,7 +193,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.6.0",
+      "version": "0.6.1",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -226,7 +226,14 @@
         "l2": "opfs-sync-access-handle-slabs",
         "index": "indexeddb-kappa-map",
         "kernelCache": "cache-api",
-        "chatSource": "Immutable GGUF snapshots bound to the ordered shard κ root. Browser OPFS and native file mappings share this identity."
+        "chatSource": "Immutable GGUF snapshots bound to the ordered shard κ root. Browser OPFS and native file mappings share this identity.",
+        "placement": {
+          "address": "payload κ plus an exact vTensor subrange",
+          "packing": "best fit within a ready, unreserved and unpinned slot",
+          "eviction": "invalidate every assigned κ before reclaiming the slot",
+          "verification": "independently recompute κ on worker receipt and after source re-read",
+          "nativeRead": "stream cached shard extents with a vRAM slot as the high water mark"
+        }
       },
       "execution": {
         "weightAddress": "vtensor_buffer_region",
@@ -281,7 +288,17 @@
           "bundleKappa": "blake3:46cd7e5c689db3e602f85887b29853e47da4d7d711bc3633d50d9f06d5cd9d97",
           "bridgeKappa": "blake3:dcf1fdc39c3c2824da0e1529f537234e5e988d29ad4d0e87243efd8d07794238"
         },
-        "projectionQuote": "vtensor_projection_work"
+        "projectionQuote": "vtensor_projection_work",
+        "reuse": {
+          "scope": "immutable input within the admitted operation",
+          "rowProduct": "share consecutive identical Prism activation addresses, retain the certified expert and output offsets",
+          "floatStorage": "index the complete BF16 domain by storage word using Verdant-generated projections",
+          "transport": "reuse an exact whole-tile payload address at source, verify independently at receiver",
+          "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode",
+          "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
+          "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
+          "groupedProducts": "Specialize the generated Verdant request dispatcher at each fixed tag. Preserve codebook, signs, quantization, product and reduction order."
+        }
       },
       "observability": {
         "sdk": "OpenTelemetry",
@@ -298,11 +315,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "5473b782d715519697d8e22aebb54ba7c1c4f49aaeb1babefe75d944a6424f1e",
+          "providerSha256": "aa75c6ad613feb3497b77482d25d2c758a651c32672f66dee587cc6d9bd46522",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:8b1afe70cc272e06ccfaa9a83c5b120e55743db4b91ea320453b8f4e6ee43795"
+        "patchKappa": "blake3:9135ff51a73515778a7f4715cb072bcde2c2ed3bcc145ceb1019c07e94bcacb6"
       },
       "cost": {
         "scope": "per operation",
@@ -797,5 +814,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:b3fc2a83249081f877441f53d526fb57ba3181d5dfa31f650c782e28f682f44b"
+  "modelKappa": "blake3:aa381148b508d1b6b455bd6982674ffccd573dfc69cb8edbd2870577f806c070"
 }

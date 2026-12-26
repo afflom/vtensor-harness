@@ -1,0 +1,20 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -608,12 +608,15 @@
+ 
+         // exit barrier (full seq-cst fence)
+         atomic_fetch_add_explicit(&tp->n_barrier_passed, 1, memory_order_seq_cst);
++        __builtin_wasm_memory_atomic_notify((int *) &tp->n_barrier_passed, n_threads - 1);
+         return;
+     }
+ 
+-    // wait for other threads
++    // A JSPI page read can suspend the producer. Park the other WASM
++    // workers on this barrier generation. The atomic comparison inside
++    // wait32 covers a notification racing the preceding load.
+     while (atomic_load_explicit(&tp->n_barrier_passed, memory_order_relaxed) == n_passed) {
+-        ggml_thread_cpu_relax();
++        __builtin_wasm_memory_atomic_wait32((int *) &tp->n_barrier_passed, n_passed, -1);
+     }
+ 
+     // exit barrier (full seq-cst fence)
