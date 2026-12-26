@@ -1,4 +1,4 @@
-import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
+import { payloadKappa as kappa } from '../prism/payload.mjs';
 import { address } from '../prism/admission.mjs';
 
 // Like holowhat's OPFS KappaStore, keep placements, never a second weight
@@ -21,14 +21,15 @@ export class KappaStore {
   async identify(blob, start, length) {
     let views = this.#views.get(blob);
     if (!views) this.#views.set(blob, views = new Map());
-    const known = views.get(start);
+    const coordinate = start + "/" + length;
+    const known = views.get(coordinate);
     if (known) {
       if (known.length !== length) throw new Error('Inconsistent weight view');
       return { key: known.key };
     }
     const bytes = await this.#read(blob, start, length);
     const key = kappa(bytes);
-    views.set(start, { key, length });
+    views.set(coordinate, { key, length });
     if (!this.#placements.has(key)) {
       this.#placements.set(key, { blob, start, length });
       this.#uniqueBytes += length;
@@ -49,7 +50,7 @@ export class KappaStore {
   // Captures exactly the observed views. This is not a digest of unread bytes.
   root() {
     return address(Array.from(this.#views.values(), views =>
-      [...views.entries()].sort(([a], [b]) => a - b)));
+      [...views.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)));
   }
 
   stats() {

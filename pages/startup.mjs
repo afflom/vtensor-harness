@@ -47,7 +47,7 @@ export function parseConfig(data, base) {
   const models = data.models.map(m => {
     const url = modelUrl(m.url, base);
     const id = m.id ?? fileId(url);
-    if (typeof id !== 'string' || !id.trim() || id.trim() !== id ||
+    if ((m.paging != null && (typeof m.paging !== 'string' || !m.paging)) || typeof id !== 'string' || !id.trim() || id.trim() !== id ||
         (m.size != null && (!Number.isSafeInteger(m.size) || m.size <= 0)) ||
         (m.minThreads != null && (!Number.isSafeInteger(m.minThreads) || m.minThreads < 1)) ||
         (m.workerTargetMiB != null && (!Number.isSafeInteger(m.workerTargetMiB) || m.workerTargetMiB < 1)) ||

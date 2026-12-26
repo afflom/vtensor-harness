@@ -1,0 +1,212 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -156,14 +156,10 @@
+ add_executable(wllama ${WLLAMA_SRC})
+ 
+ # must match LIBLLAMA_VERSION in scripts/build_worker.sh
+-execute_process(COMMAND git rev-list --count HEAD
+-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
+-    OUTPUT_VARIABLE LIBLLAMA_BUILD_NUMBER OUTPUT_STRIP_TRAILING_WHITESPACE
+-    COMMAND_ERROR_IS_FATAL ANY)
+-execute_process(COMMAND git rev-parse --short=7 HEAD
+-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
+-    OUTPUT_VARIABLE LIBLLAMA_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE
+-    COMMAND_ERROR_IS_FATAL ANY)
++file(STRINGS src/workers-code/generated.ts WLLAMA_VERSION_LINE REGEX "^export const LIBLLAMA_VERSION")
++string(REGEX MATCH "b([0-9]+)-([0-9a-f]+)" VERSION_MATCH "${WLLAMA_VERSION_LINE}")
++set(LIBLLAMA_BUILD_NUMBER "${CMAKE_MATCH_1}")
++set(LIBLLAMA_COMMIT "${CMAKE_MATCH_2}")
+ set_source_files_properties(cpp/wllama.cpp PROPERTIES
+     COMPILE_DEFINITIONS "LIBLLAMA_VERSION=\"b${LIBLLAMA_BUILD_NUMBER}-${LIBLLAMA_COMMIT}\"")
+ target_link_libraries(wllama PRIVATE ggml llama mtmd ${CMAKE_THREAD_LIBS_INIT})
+--- a/cpp/wllama-context.h
++++ b/cpp/wllama-context.h
+@@ -1150,10 +1150,10 @@
+     {
+       if (n_rpc > 0)
+         throw std::runtime_error("moe_disk does not work with rpc workers");
+-      if (params.moe_cache_size == 0)
+-        throw std::runtime_error("moe_disk needs moe_cache_mib");
+-      // the experts can only be read through the MoE cache, see docs/moe-cache.md of llama.cpp
+-      params.n_ubatch = std::min(params.n_ubatch, 32);
++      if (!wllama_fs_use_async() || params.n_gpu_layers != 0 || params.moe_cache_size != 0)
++        throw std::runtime_error("vTensor paging requires async reads and the CPU backend");
++      params.load_mode = LLAMA_LOAD_MODE_NONE;
++      params.warmup = false;
+     }
+     if (n_rpc > 0)
+     {
+@@ -1166,8 +1166,7 @@
+     {
+       if (moe_disk)
+       {
+-        // weights only, the cache does not hold the biases (gpt-oss)
+-        static const std::string pattern = std::string(LLM_FFN_EXPS_REGEX) + "\\.weight$";
++        static const std::string pattern = std::string("(") + LLM_FFN_EXPS_REGEX + "|^per_layer_token_embd)\\.weight$";
+         params.tensor_buft_overrides.push_back({pattern.c_str(), wllama_moe_disk_buft(model_paths)});
+       }
+       else if (moe_cpu)
+--- a/cpp/wllama-patch.cpp
++++ b/cpp/wllama-patch.cpp
+@@ -327,6 +327,15 @@
+ // the buffer holds no memory: the base is a fake address, the experts are only read with get_tensor
+ static const uintptr_t MOE_DISK_BASE = 0x1000;
+ 
++// Sparse reads have no read-ahead. The selected span is the exact charge.
++EM_ASYNC_JS(size_t, vtensor_page, (const char *path, double pos, double count, double dest, int expert), {
++  const name = _stripModelsPrefix(UTF8ToString(Number(path)));
++  const bytes = await readFileBytes(name, pos, count, expert ? "expert" : "row");
++  if (bytes.length !== count) return 0;
++  getHeapU8().set(bytes, dest);
++  return count;
++});
++
+ static void moe_disk_get_tensor(ggml_backend_buffer_t, const ggml_tensor *tensor, void *data, size_t offset, size_t size)
+ {
+   auto it = s_moe_disk_weights.find(ggml_get_name(tensor));
+@@ -335,7 +344,9 @@
+   size_t done = 0;
+   while (done < size)
+   {
+-    ssize_t n = js_file_read(it->second.path, (off_t)(it->second.offs + offset + done), size - done, (char *)data + done);
++    const size_t count = std::min(size - done, (size_t) tensor->nb[tensor->ne[2] > 1 ? 2 : 1]);
++    ssize_t n = vtensor_page(it->second.path.c_str(), (double)it->second.offs + offset + done,
++                             count, (double)(uintptr_t)((char *)data + done), tensor->ne[2] > 1);
+     if (n <= 0)
+       GGML_ABORT("moe_disk: failed to read %s", ggml_get_name(tensor));
+     done += n;
+@@ -374,7 +385,7 @@
+   };
+   static ggml_backend_buffer_type buft = {
+       /* .iface = */ {
+-          /* .get_name         = */ [](ggml_backend_buffer_type_t) { return "MoEDisk"; },
++          /* .get_name         = */ [](ggml_backend_buffer_type_t) { return "vTensorPages"; },
+           /* .alloc_buffer     = */ [](ggml_backend_buffer_type_t buft, size_t size) { return ggml_backend_buffer_init(buft, buffer_iface, nullptr, size); },
+           /* .alloc_buffer_n   = */ nullptr,
+           /* .get_alignment    = */ [](ggml_backend_buffer_type_t) { return (size_t)32; },
+--- a/llama.cpp/src/llama-model-loader.cpp
++++ b/llama.cpp/src/llama-model-loader.cpp
+@@ -1881,6 +1881,11 @@
+ 
+         size_t n_size = ggml_nbytes(cur);
+ 
++        // The buffer indexes immutable GGUF extents. It has no resident payload.
++        if (cur->buffer && strcmp(ggml_backend_buffer_name(cur->buffer), "vTensorPages") == 0) {
++            size_done += n_size;
++            continue;
++        }
+         const bool from_mapping = use_mmap || lazy.has(cur);
+ 
+         if (from_mapping) {
+--- a/llama.cpp/src/llama-moe-cache.cpp
++++ b/llama.cpp/src/llama-moe-cache.cpp
+@@ -406,6 +406,9 @@
+ 
+ // the scheduler only reads host weights, so the experts of other CPU buffers can only be read from the cache
+ static bool llama_moe_cache_needs_cache(const ggml_tensor * t) {
++    if (t && t->buffer && strcmp(ggml_backend_buffer_name(t->buffer), "vTensorPages") == 0) {
++        return false; // CPU kernels fetch the selected data themselves.
++    }
+     return t != nullptr && llama_moe_cache_is_cpu_weight(t) && !ggml_backend_buffer_is_host(t->buffer);
+ }
+ 
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1730,6 +1730,36 @@
+     }
+ }
+ 
++static bool vtensor_paged(const struct ggml_tensor * t) {
++    return t && t->buffer && strcmp(ggml_backend_buffer_name(t->buffer), "vTensorPages") == 0;
++}
++
++// Gather in the caller thread so the async file callback runs on the JSPI stack.
++// Preserve GGML's own row decoding for every supported quantization.
++static void vtensor_get_rows(const struct ggml_compute_params * params, struct ggml_tensor * dst) {
++    if (params->ith != 0) return;
++    struct ggml_tensor table = *dst->src[0], ids = *dst->src[1], out = *dst;
++    GGML_ASSERT(table.ne[2] == 1 && table.ne[3] == 1 && ids.type == GGML_TYPE_I32);
++    GGML_ASSERT(ids.ne[1] == 1 && ids.ne[2] == 1 && ids.ne[3] == 1);
++    GGML_ASSERT(table.nb[1] <= params->wsize && ggml_is_contiguous(&table));
++    struct ggml_compute_params one = *params;
++    one.nth = 1;
++    int32_t zero = 0;
++    table.ne[1] = ids.ne[0] = out.ne[1] = 1;
++    table.data = params->wdata;
++    ids.data = &zero;
++    out.src[0] = &table;
++    out.src[1] = &ids;
++    for (int64_t i = 0; i < dst->src[1]->ne[0]; ++i) {
++        int32_t row;
++        memcpy(&row, (char *)dst->src[1]->data + i*ids.nb[0], sizeof(row));
++        GGML_ASSERT(row >= 0 && row < dst->src[0]->ne[1]);
++        ggml_backend_tensor_get(dst->src[0], table.data, row*table.nb[1], table.nb[1]);
++        out.data = (char *)dst->data + i*dst->nb[1];
++        ggml_compute_forward_get_rows(&one, &out);
++    }
++}
++
+ static void ggml_compute_forward_mul_mat_id(
+         const struct ggml_compute_params * params,
+               struct ggml_tensor * dst) {
+@@ -1868,11 +1898,24 @@
+         }
+ 
+         // tiled takes over if profitable for this expert (see tiled.h)
+-        if (ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
++        const bool paged = vtensor_paged(src0);
++        if (!paged && ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
+             continue;
+         }
+ 
+-        const char * src0_cur = (const char *) src0->data + cur_a * nb02;
++        const char * src0_cur;
++        if (paged) {
++            // One expert per graph workspace. Do not overwrite it until every
++            // compute thread has finished the previous matrix.
++            char * page = (char *)params->wdata + params->wsize - GGML_PAD(nb02, 64);
++            GGML_ASSERT(page >= (char *)wdata_cur && ggml_is_contiguous(src0));
++            ggml_barrier(params->threadpool);
++            if (ith == 0) ggml_backend_tensor_get(src0, page, cur_a * nb02, nb02);
++            ggml_barrier(params->threadpool);
++            src0_cur = page;
++        } else {
++            src0_cur = (const char *) src0->data + cur_a * nb02;
++        }
+         const void * wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+         const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 
+@@ -2091,7 +2134,8 @@
+             } break;
+         case GGML_OP_GET_ROWS:
+             {
+-                ggml_compute_forward_get_rows(params, tensor);
++                if (vtensor_paged(tensor->src[0])) vtensor_get_rows(params, tensor);
++                else ggml_compute_forward_get_rows(params, tensor);
+             } break;
+         case GGML_OP_GET_ROWS_BACK:
+             {
+@@ -3242,6 +3286,12 @@
+             }
+         }
+ 
++        if (vtensor_paged(node->src[0])) {
++            GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_GET_ROWS);
++            size_t bytes = node->src[0]->nb[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1];
++            GGML_ASSERT(bytes <= SIZE_MAX - 63 && cur <= SIZE_MAX - GGML_PAD(bytes, 64));
++            cur += GGML_PAD(bytes, 64);
++        }
+         work_size = MAX(work_size, cur);
+     }
+ 
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -586,6 +586,7 @@
+ }
+ 
+ static bool ggml_backend_cpu_device_supports_buft(ggml_backend_dev_t dev, ggml_backend_buffer_type_t buft) {
+-    return ggml_backend_buft_is_host(buft) || ggml_backend_cpu_is_extra_buffer_type(buft);
++    return ggml_backend_buft_is_host(buft) || ggml_backend_cpu_is_extra_buffer_type(buft) ||
++           strcmp(ggml_backend_buft_name(buft), "vTensorPages") == 0;
+     GGML_UNUSED(dev);
+ }

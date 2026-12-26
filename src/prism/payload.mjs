@@ -1,0 +1,14 @@
+import { createBLAKE3 } from '../../node_modules/hash-wasm/dist/index.esm.js';
+import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
+
+// One independent hasher per worker. Use Prism directly during initialization.
+// The SIMD-independent WASM implementation must agree before it can take over.
+let blake3;
+export const payloadReady = createBLAKE3().then(hasher => {
+  const vector = Uint8Array.from({length: 32769}, (_, i) => i);
+  if ('blake3:' + hasher.init().update(vector).digest() !== kappa(vector)) {
+    throw new Error('Prism payload address mismatch');
+  }
+  blake3 = hasher;
+});
+export const payloadKappa = bytes => blake3 ? 'blake3:' + blake3.init().update(bytes).digest() : kappa(bytes);

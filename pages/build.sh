@@ -21,11 +21,19 @@ get https://registry.npmjs.org/@wllama/wllama-compat/-/wllama-compat-4.1.0.tgz c
 
 tar -xzf wllama.tar.gz --strip-components=1
 mkdir -p llama.cpp compat
-tar -xzf llama.tar.gz -C llama.cpp --strip-components=1 --wildcards '*/ui' '*/LICENSE'
+tar -xzf llama.tar.gz -C llama.cpp --strip-components=1
 tar -xzf wasm.tgz --strip-components=1 package/esm
 tar -xzf compat.tgz -C compat --strip-components=1 package/wasm
 patch --batch -p1 < "$repo/pages/browser.patch"
 patch --batch -p1 < "$repo/pages/weights.patch"
+
+# Build the CPU runtime from the same pinned sources as the JS glue.
+patch --batch -p1 < "$repo/pages/paging.patch"
+emcc --version | grep -F '4.0.20' >/dev/null || { echo 'Use Emscripten 4.0.20' >&2; exit 1; }
+emcmake cmake -B build -DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm -DLLAMA_WASM_MEM64=OFF \
+  -DGGML_RPC=ON -DGGML_WEBGPU=OFF -DLLAMA_BUILD_COMMON=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target wllama --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}"
+node scripts/pack_wasm.js build/wllama.wasm esm/wasm/wllama.wasm
 
 bash "$repo/pages/overlay.sh" "$scratch"
 bash examples/main/build.sh build

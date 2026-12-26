@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
+import { payloadKappa, payloadReady } from '../src/prism/payload.mjs';
+import { planPages, pageOptions, paging } from '../src/prism/paging.mjs';
+import { observePlan } from '../src/prism/browser.mjs';
+import { receive } from '../src/prism/transport.mjs';
+import { createWeightReader } from '../src/host/weight-reader.mjs';
+
+function tensor(name, offset, shape) {
+  const raw = Buffer.alloc(16 + name.length + 8 * shape.length);
+  raw.writeBigUInt64LE(BigInt(name.length));
+  raw.write(name, 8);
+  raw.writeUInt32LE(shape.length, 8 + name.length);
+  shape.forEach((v,i) => raw.writeBigUInt64LE(BigInt(v), 12 + name.length + i*8));
+  return { name, offset, raw };
+}
+
+test('index derives bounded expert and row memory without opening payloads', async () => {
+  const files = [{ size: 4160, metadata: { originalURL: 'weights' } }];
+  const cached = { files, open: async () => files, size: 4160 };
+  const header = { dataStart: 64, alignment: 32, tensors: [
+    tensor('blk.0.ffn_up_exps.weight', 0, [32,4,4]),
+    tensor('output.weight', 2048, [16,16]),
+    tensor('per_layer_token_embd.weight', 3072, [4,64]),
+  ] };
+  const gguf = { readHeader: async () => header };
+  const pages = await planPages(cached, gguf);
+  assert.deepEqual(pages, { indexedBytes: 3072, residentBytes: 1600, workspaceBytes: 512, tensors: 2 });
+  const options = pageOptions({ n_ctx: 512, n_batch: 16, rpc_workers: 5 }, pages);
+  const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
+    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+1600} };
+  const facts = observePlan(plan);
+  assert.ok(facts.pagingRuntime && facts.workerPlan && facts.pagingPlan && facts.residentBound);
+  assert.equal(observePlan({ ...plan, jspi:false }).pagingRuntime,false);
+  assert.equal(observePlan({ ...plan, pages:null }).pagingPlan,false);
+  assert.equal(observePlan({ ...plan, options:{ ...options, rpc_workers:1 }}).pagingPlan,false);
+  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+1599} }).residentBound,false);
+  header.tensors.push(header.tensors[0]);
+  await assert.rejects(planPages(cached,gguf),/extent|Duplicate/);
+});
+
+test('selected CPU pages travel through vTensor with exact extents and authenticated roles', async () => {
+  const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
+    { ringSlots:2, slotBytes:256, ringOffset:2**21 }, {}, { tensors:2, workspaceBytes:512 });
+  const data = Uint8Array.from({length:8192},(_,i)=>i%251);
+  const source = new Blob([data]);
+  await reader.read(source,0,8);
+  const grant = reader.grant({max_tokens:1}, 128);
+  const before = reader.stats().sourceBytes;
+  for (const [role, size] of [['expert',512],['row',16]]) {
+    const msg = await reader.send(source, 512, size, 'weights',role);
+    assert.deepEqual(receive(msg,'weights',512,size,role), data.slice(512,512+size));
+    assert.throws(() => receive(msg,'weights',512,size,role==='row'?'expert':'row'), /mismatch/);
+  }
+  assert.equal(reader.stats().sourceBytes-before,528);
+  assert.deepEqual(grant.release(), {expert:1,row:1,bytes:528});
+  await assert.rejects(reader.send(source,0,513,'weights','expert'),/storageBytes/);
+});
+
+test('accelerated payload addressing agrees with Prism for empty, unaligned and multi-chunk ranges', async () => {
+  await payloadReady;
+  const data = Uint8Array.from({length:1048577}, (_,i) => (i*17)%257);
+  for (const length of [0,1,64,1023,1024,1025,65536,1048576]) {
+    const view=data.subarray(1, length+1);
+    assert.equal(payloadKappa(view), kappa(view));
+  }
+});
+
+test('Pages bundles the CPU paging kernel and a matching deployment profile', () => {
+  const path = '_app/immutable/assets/';
+  const runtime = readdirSync(path).filter(f=>f.endsWith('.wasm')).map(f=>readFileSync(path+f))
+    .find(bytes=>bytes.includes(paging.buffer));
+  assert.ok(runtime && runtime.includes('vtensor_page'));
+  const config=JSON.parse(readFileSync('config.json'));
+  for(const model of config.models) if(model.paging) assert.equal(model.paging,paging.profile);
+});

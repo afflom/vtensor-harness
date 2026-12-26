@@ -328,7 +328,7 @@
 -import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
 +import { deployment, fileId, loadOptions } from './startup.mjs';
 +import { isSupportSIMD, isSupportExceptions, isSupportMultiThread, canUseAsyncFileRead } from './browser-probes.mjs';
-+import { admitBrowser, createWeightReader, needsSharedMemory } from './weight-reader.mjs';
++import { admitBrowser, createWeightReader, needsSharedMemory, pageOptions, planPages, paging } from './weight-reader.mjs';
 +import bridgeUrl from './harness.wasm?url';
 +import { prepareWeights } from './shards.mjs';
 +import * as gguf from './gguf';
@@ -363,7 +363,7 @@
  	private loadedId: string | null = null;
  	private loadingId: string | null = null;
  	private loadPromise: Promise<void> | null = null;
-@@ -119,6 +125,37 @@
+@@ -119,6 +125,38 @@
  		return this.loadedId;
  	}
  
@@ -372,13 +372,14 @@
 +	}
 +
 +	private async plan(action: 'download' | 'load', entry: ModelEntry, wllama: Wllama,
-+		parent?: unknown, approved?: boolean, wasmBytes?: ArrayBuffer) {
++		parent?: unknown, approved?: boolean, wasmBytes?: ArrayBuffer, pages?: Awaited<ReturnType<typeof planPages>>) {
 +		const preset = deployment.models.find(m => m.url === entry.url);
 +		const size = entry.cached?.size ?? entry.size;
-+		const options = loadOptions(this.loadParams, preset, size);
++		const options = pageOptions(loadOptions(this.loadParams, preset, size), pages);
++		const jspi = !wllama.getWorkerResources().compat && typeof WebAssembly.Suspending === 'function';
 +		if (needsSharedMemory(preset, size, options)) options.n_threads ??= 2;
 +		await this.check(action, {
-+			size, options, preset, approved, wasmBytes, cached: entry.cached,
++			size, options, preset, approved, wasmBytes, pages, jspi, cached: entry.cached,
 +			source: entry.url, sidecar: entry.mmprojUrl, origin: location.origin,
 +			budgets: deployment.budgets, ring: deployment.ring,
 +			threads: crossOriginIsolated && await isSupportMultiThread(),
@@ -401,7 +402,7 @@
  	getWllama(): Wllama | null {
  		return this.loadedId ? this.wllama : null;
  	}
-@@ -171,7 +208,11 @@
+@@ -171,7 +209,11 @@
  
  	// rebuild the list from the presets, the custom models and the cache
  	async refresh(): Promise<void> {
@@ -414,7 +415,7 @@
  		const progress = new Map(this.entries.map((m) => [m.id, m.downloadProgress]));
  		const entries: ModelEntry[] = [];
  		const add = (m: UserAddedModel & Partial<Caps>, isUserAdded: boolean) => {
-@@ -194,8 +235,7 @@
+@@ -194,8 +236,7 @@
  			});
  		};
  		for (const m of loadJson<UserAddedModel[]>(CUSTOM_MODELS_KEY, [])) add(m, true);
@@ -424,7 +425,7 @@
  		// cached models that are in no list (e.g. a custom model removed from the list)
  		// getModels() also returns the mmproj files as models, skip them
  		for (const c of cachedModels) {
-@@ -206,7 +246,7 @@
+@@ -206,7 +247,7 @@
  		this.notifyChange();
  	}
  
@@ -433,7 +434,7 @@
  		const entry = this.getModel(id);
  		if (!entry || entry.cached || this.downloads.has(id)) return;
  		const abort = new AbortController();
-@@ -219,13 +259,30 @@
+@@ -219,13 +260,30 @@
  		this.downloads.set(id, abort);
  		setProgress(0);
  		try {
@@ -471,7 +472,7 @@
  		} finally {
  			this.downloads.delete(id);
  			setProgress(-1);
-@@ -240,16 +297,42 @@
+@@ -240,16 +298,42 @@
  	async removeFromCache(id: string): Promise<void> {
  		const entry = this.getModel(id);
  		if (!entry?.cached) return;
@@ -516,7 +517,7 @@
  	}
  
  	// checks that the URL is a GGUF file, then adds it to the custom models
-@@ -285,7 +368,7 @@
+@@ -285,7 +369,7 @@
  	// load and unload
  
  	// loads a cached model, the model loaded before is unloaded first (one model at a time)
@@ -525,7 +526,7 @@
  		if (this.loadedId === id) return;
  		if (this.loadPromise) {
  			await this.loadPromise.catch(() => {});
-@@ -293,8 +376,9 @@
+@@ -293,8 +377,9 @@
  		}
  		const entry = this.getModel(id);
  		if (!entry) throw new Error(`Unknown model: ${id}`);
@@ -536,7 +537,7 @@
  		try {
  			await this.loadPromise;
  		} finally {
-@@ -302,26 +386,53 @@
+@@ -302,26 +387,61 @@
  		}
  	}
  
@@ -568,14 +569,22 @@
 +			const response = await fetch(bridgeUrl);
 +			if (!response.ok) throw new Error('Cannot load the vTensor bridge');
 +			const wasmBytes = await response.arrayBuffer();
-+			const options = await this.plan('load', entry, wllama, parent, undefined, wasmBytes);
++			const preset = deployment.models.find(m => m.url === entry.url);
++			const indexed = preset?.paging === paging.profile ||
++				(!preset?.paging && !wllama.getWorkerResources().compat && typeof WebAssembly.Suspending === 'function');
++			const pages = indexed ? await telemetry().run('vtensor.plan', async op => {
++				const plan = await planPages(entry.cached!, gguf);
++				op.pages(plan);
++				return plan;
++			}, parent) : undefined;
++			const options = await this.plan('load', entry, wllama, parent, undefined, wasmBytes, pages);
 +			const weights = await telemetry().run('cache.prepare', async op => {
 +				const weights = await prepareWeights(entry.cached!, gguf);
 +				op.bytes(entry.cached!.size);
 +				return weights;
 +			}, parent);
 +			const reader = await telemetry().run('vtensor.bind', () =>
-+				createWeightReader(wasmBytes, deployment.ring, deployment.budgets), parent);
++				createWeightReader(wasmBytes, deployment.ring, deployment.budgets, pages), parent);
 +			await this.unload();
 +			await telemetry().run('inference.initialize', async op => {
 +				try {
@@ -601,7 +610,7 @@
  		}
  		this.wllama = wllama;
  		this.loadedId = entry.id;
-@@ -353,6 +464,7 @@
+@@ -353,6 +473,7 @@
  		const id = this.loadedId;
  		if (!id || !this.wllama) return;
  		const wllama = this.wllama;

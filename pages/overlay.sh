@@ -4,6 +4,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "${1:?Expected the prepared wllama directory}"
 npm --prefix "$repo" run prism:check
+node "$repo/pages/check-runtime.mjs"
 node "$repo/pages/bind-worker.mjs"
 overlay=examples/main/overlay/src/lib/wllama
 cp "$repo/pages/"{startup.mjs,shards.mjs,ModelStart.svelte} "$overlay/"

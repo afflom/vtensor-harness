@@ -9,13 +9,21 @@
          );
          if (this.useAsyncFile) {
            this.fileBlobs.set(file.name, file.blob);
-@@ -2442,11 +2442,10 @@
+@@ -2435,18 +2435,17 @@
+       });
+     });
+   }
+-  fileReadResponse(name, offset, size) {
++  fileReadResponse(name, offset, size, role) {
+     return __async(this, null, function* () {
+       try {
+         const blob = this.fileBlobs.get(name);
          if (!blob) {
            throw new Error(`blob not found for name="${name}"`);
          }
 -        const chunk = blob.slice(offset, offset + size);
 -        const buffer = yield chunk.arrayBuffer();
-+        const frame = yield this.readWeight(blob, offset, size, name);
++        const frame = yield this.readWeight(blob, offset, size, name, role);
          this.worker.postMessage(
 -          { verb: "fs.read_res", args: [buffer] },
 -          { transfer: [buffer] }
@@ -24,6 +32,17 @@
          );
        } catch (err) {
          this.logger.error("fileReadResponse failed, terminating worker:", err);
+@@ -2547,8 +2546,8 @@
+       return;
+     }
+     if (verb === FILE_READ_REQ_EVENT) {
+-      const [name, offset, size] = args;
+-      this.fileReadResponse(name, offset, size).catch(() => {
++      const [name, offset, size, role] = args;
++      this.fileReadResponse(name, offset, size, role).catch(() => {
+       });
+       return;
+     }
 @@ -4241,6 +4240,8 @@
            workerResources,
            ownRpcWorkers

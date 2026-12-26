@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/tensor-streaming-harness",
   "title": "UOR Tensor Streaming Harness",
   "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "facets": {
     "humanStakeholder": {
       "goal": "Run local tensor workloads with visible resource use and explicit admission failures",
@@ -42,6 +42,10 @@
       {
         "id": "unavailable-host",
         "control": "Deny undeclared operations, incomplete facet evidence and incompatible worker or ring plans before dispatch"
+      },
+      {
+        "id": "stale-page",
+        "control": "Verify payload, view, role and range for each selected page before the CPU kernel consumes it"
       }
     ],
     "opl": {
@@ -50,7 +54,8 @@
         "Receipt",
         "View",
         "Result",
-        "Browser"
+        "Browser",
+        "IndexedWeight"
       ],
       "processes": [
         "Admit",
@@ -83,6 +88,11 @@
           "from": "Admit",
           "to": "Browser",
           "label": "checks"
+        },
+        {
+          "from": "Transfer",
+          "to": "IndexedWeight",
+          "label": "reads the selected expert or embedding row"
         }
       ]
     },
@@ -127,7 +137,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.2.0",
+      "version": "0.3.0",
       "identity": {
         "name": "tensor-streaming-harness",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -169,7 +179,28 @@
         ],
         "browserGraph": "wllama-cpu",
         "nativeGraph": "vtensor-backend",
-        "benchmark": "vtensor_project_slot"
+        "benchmark": "vtensor_project_slot",
+        "paging": {
+          "profile": "vtensor-indexed-cpu-v1",
+          "operations": {
+            "expert": "MUL_MAT_ID",
+            "row": "GET_ROWS"
+          },
+          "buffer": "vTensorPages",
+          "tensors": {
+            "expert": "\\.ffn_(up|down|gate|gate_up)_(ch|)exps\\.weight$",
+            "row": "^per_layer_token_embd\\.weight$"
+          },
+          "workingSet": "One selected expert or embedding row in the CPU graph workspace, reused only after readers finish",
+          "rpcWorkers": 0,
+          "gpuLayers": 0,
+          "requires": [
+            "JSPI",
+            "asyncWeightReader",
+            "simd"
+          ],
+          "readAhead": false
+        }
       },
       "observability": {
         "sdk": "OpenTelemetry",
@@ -311,7 +342,8 @@
             "on": {
               "load": [
                 "asyncWeightReader",
-                "bridge"
+                "bridge",
+                "pagingPlan"
               ],
               "generate": [
                 "addressedWeights"
@@ -446,7 +478,8 @@
                 "opfs",
                 "fetch",
                 "simd",
-                "exceptions"
+                "exceptions",
+                "pagingRuntime"
               ],
               "import": [
                 "opfs"
@@ -455,7 +488,8 @@
                 "opfs",
                 "fetch",
                 "simd",
-                "exceptions"
+                "exceptions",
+                "pagingRuntime"
               ],
               "benchmark": [
                 "opfs",
@@ -482,7 +516,7 @@
           "uor_ring_is_empty",
           "vtensor_work_units"
         ],
-        "residentBound": "When configured, residentBytes bounds the known model payload plus staging arena. The CPU graph also allocates unmeasured work buffers.",
+        "residentBound": "When configured, residentBytes bounds admitted weight and arena bytes. Use backing length until indexed extents are measured. Reserve the largest selected matrix or row for paged CPU work, and account for dense weights separately. Context and CPU graph buffers are additional.",
         "verificationPolicies": [
           "ingest_only",
           "every_load"
@@ -510,5 +544,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:7acd917a5145b477f5e41fd47904acdc12f87d94979f6b56790975cea3398a3a"
+  "modelKappa": "blake3:c15f43267f1d0933d48bbbe65a546997a29f3bf53f25deef088a2c565e3bbf0d"
 }

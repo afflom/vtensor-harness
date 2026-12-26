@@ -80,6 +80,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
       },
+      pages({ indexedBytes, residentBytes, workspaceBytes, tensors }) {
+        span.setAttributes({ 'vtensor.paging.indexed_bytes': indexedBytes, 'vtensor.paging.resident_bytes': residentBytes,
+          'vtensor.paging.workspace_bytes': workspaceBytes, 'vtensor.paging.tensors': tensors });
+      },
       facets({ mask, failures, allowed }) {
         if (ended) return;
         span.setAttributes({ 'prism.facet.mask': mask, 'prism.admitted': allowed });
@@ -118,7 +122,9 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       end(outcome = 'ok') {
         if (ended) return;
         ended = true;
-        release?.();
+        const page = release?.();
+        if (page) span.setAttributes({ 'vtensor.paging.experts': page.expert, 'vtensor.paging.rows': page.row,
+          'vtensor.paging.read_bytes': page.bytes });
         for (const [kind, count] of [['input', usage?.prompt_tokens], ['output', usage?.completion_tokens]]) {
           if (!Number.isSafeInteger(count) || count < 0) continue;
           tokens.record(count, { 'gen_ai.token.type': kind }, context);

@@ -1,3 +1,4 @@
+import { paging } from './paging.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import { browserDecision, debit } from './admission.mjs';
 
@@ -33,7 +34,7 @@ function validBridge(bytes) {
 // browser name, approximate device RAM, or a successful previous model load.
 export function observePlan({ options = {}, ring = {}, budgets = {}, size, preset, threads,
   cached, source, sidecar, origin, blob, approved, reader, context, local, wasmBytes,
-  arenaBytes, verifyPolicy, asyncWeightReader, simd, exceptions } = {}) {
+  arenaBytes, verifyPolicy, asyncWeightReader, simd, exceptions, pages, jspi } = {}) {
   const shape = { ...desiredState.storage.ring, ...ring };
   const { ringSlots, slotBytes, ringOffset } = shape;
   const capacity = ringSlots * slotBytes;
@@ -41,6 +42,9 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
   // WebAssembly memories allocate complete 64 KiB pages.
   const arenaFootprint = Math.ceil(end / 65536) * 65536;
   const workers = options.rpc_workers;
+  const indexed = options.moe_disk === true;
+  const required = preset?.paging != null;
+  const payload = indexed ? pages?.residentBytes : size;
   const stats = reader?.stats();
   let storageGrant = false;
   try {
@@ -52,9 +56,16 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
       end <= (arenaBytes ?? end) && (arenaBytes ?? end) < addressSpace && Number.isSafeInteger(arenaBytes ?? end),
     workerPlan: positive(options.n_ctx) && positive(options.n_batch) &&
       (options.n_threads === undefined || positive(options.n_threads)) &&
-      (workers === undefined || (positive(workers) && workers <= limits.maxRpcWorkers)),
+      (workers === undefined || (indexed ? workers === paging.rpcWorkers : positive(workers) && workers <= limits.maxRpcWorkers)),
+    pagingRuntime: (!required || preset.paging === paging.profile) && (!(indexed || required) ||
+      paging.requires.every(key => ({ JSPI: jspi, asyncWeightReader, simd })[key] === true)),
+    pagingPlan: indexed ? positive(pages?.tensors) && positive(pages.indexedBytes) &&
+      positive(pages.workspaceBytes) && pages.workspaceBytes <= capacity &&
+      pages.residentBytes === size - pages.indexedBytes + pages.workspaceBytes &&
+      pages.residentBytes < addressSpace && workers === paging.rpcWorkers &&
+      options.n_gpu_layers === paging.gpuLayers : !required,
     residentBound: budgets.residentBytes === undefined ||
-      (positive(size) && positive(budgets.residentBytes) && size <= budgets.residentBytes - arenaFootprint),
+      (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint),
     storageGrant, asyncWeightReader, simd, exceptions,
     threadMode: !needsSharedMemory(preset, size, options) ||
       (threads === true && options.n_threads > 1),
@@ -134,7 +145,9 @@ export async function admitBrowser(action, plan, sdk, parent) {
       const details = decision.failures.map(f => f.facet + ' (' + f.missing.join(', ') + ')').join(', ');
       const missing = new Set(decision.failures.flatMap(f => f.missing));
       let reason = 'Required browser capabilities are unavailable.';
-      if (missing.has('residentBound')) reason = 'The model and staging memory exceed the configured budget, or the model size is unknown. Choose a smaller model or review budgets.residentBytes.';
+      if (missing.has('pagingRuntime')) reason = 'Indexed CPU paging requires the matching runtime with WebAssembly JSPI, SIMD and asynchronous file access.';
+      else if (missing.has('pagingPlan')) reason = 'The indexed tensor layout or working set does not fit this CPU runtime.';
+      else if (missing.has('residentBound')) reason = 'The model and staging memory exceed the configured budget, or the model size is unknown. Choose a smaller model or review budgets.residentBytes.';
       else if (missing.has('threadMode')) reason = 'This model needs shared memory and multiple threads. Check browser isolation and the thread setting.';
       else if (missing.has('workerPlan')) reason = 'The worker plan exceeds the runtime limits. Check the context, batch and worker settings.';
       else if (missing.has('opfs')) reason = 'This browser cannot open local storage. Enable site storage and reload.';
