@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.1/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.1/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.2/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.2/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -51,6 +51,19 @@ npm run agent -- --task "Review this context contract for missing edge cases." s
 
 The agent verifies the graph and weight identities against `/health`, reads only explicitly named tracked files, and streams a review through the local API. It sends complete files. Suggestions go to stdout and are never executed automatically. Run independent tasks as separate invocations. Use `--system` to provide a task-specific role and `--port` to select a different local port.
 
+### Local agent pipelines
+
+Run `node tools/agent.mjs --pipeline` with one JSON object per line on standard input. Send an ID, task, optional role in `system` and optional tracked file paths in `files`. For example, with the matching local API running, use
+
+```sh
+node tools/agent.mjs --pipeline <<'TASKS'
+{"id":"reuse","system":"Review numerical correctness.","task":"Which inputs must match before reusing prepared weights?","files":["prism/products/rows.rs"]}
+{"id":"cost","task":"Check how cached input is charged.","files":["src/prism/grant.mjs"]}
+TASKS
+```
+
+The process reads each task in turn. It emits a JSON line containing `id`, `modelKappa`, `content` and confirmed `usage` only after the stream closes successfully. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
+
 ## Admission, cost and telemetry
 
 The [Prism MCP](https://prism.uor.foundation/mcp) validates the twelve facets, compiles the portable guest and verifies the flow [checkpoint](prism/flow.json). Each client checks the [emission and replays](prism/emission.json) against the graph and sealed SIMD128 package locally. Requests and weights do not go to the modeling service. A missing required observation refuses the operation.
@@ -64,6 +77,14 @@ Both hosts derive the full-restore rule for hybrid sequences with no recurrent s
 Storage bytes, transported bytes and compute units have independent accounts. The i32 admission guest composes wide debits across limbs. Admission reserves output credit. The first accepted response confirms delivery. Completion requires a terminal choice, validated usage and confirmation of outstanding views. Cancellation and failure use separate transitions. A receipt distinguishes reported input, cache and generated tokens from reserved output. The model declares the logical context. The runtime allocates physical resources as needed. Optional deployment budgets in [config.json](config.json) are explicit controls. The file cannot select a model or override context.
 
 Both applications initialize OpenTelemetry before model acquisition. Spans include facet decisions, model traffic, inference lifetime and token usage. Prompt and reply contents are excluded. Export is opt-in through `telemetry.endpoint` in the browser or `OTEL_EXPORTER_OTLP_ENDPOINT` on Linux. The local API also exposes llama.cpp Prometheus metrics at `/metrics`.
+
+### One row program for three environments
+
+[The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits, then expands each selected block once per worker segment. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
+
+Run `node tools/check-portable.mjs` with the Rust targets declared in the graph installed. It emits a Rust library for each target under `.local/products/`. A bare-metal caller can prepare an immutable block, apply it to independent activation blocks and finish each accumulator in order. Board storage, scheduling and end-to-end inference remain outside the portable row library.
+
+[Atlas source identities](prism/atlas.json) record the formal reference separately from weights, arithmetic and host builds. Run `node tools/atlas-source.mjs PATH_TO_LEXLEAN` on the recorded revision to compare every source and Lean output against its manifest. This check establishes file identity. It does not prove the learned weights or infer model correctness from the Atlas.
 
 ## Build and verification
 

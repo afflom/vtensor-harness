@@ -2,6 +2,7 @@
 // tile of rows. Both targets read the same binary32 samples from disk.
 #include "ggml.h"
 #include <cassert>
+#include <ctime>
 #include <cstdlib>
 #include <random>
 #include <cstdio>
@@ -150,8 +151,16 @@ int main(int argc, char ** argv) {
         load(name.c_str(), bytes.data(), bytes.size());
         ggml_backend_tensor_set(weights, bytes.data(), 0, bytes.size());
         ggml_backend_tensor_set(x, input.data(), 0, ggml_nbytes(x));
+        const auto start = std::clock();
         assert(ggml_backend_graph_compute(backend,graph) == GGML_STATUS_SUCCESS);
         ggml_backend_tensor_get(y, out.data(), 0, ggml_nbytes(y));
+        const auto finish = std::clock();
+        if (argc > 2) {
+            auto * log = fopen(argv[2], "a");
+            assert(log && start != std::clock_t(-1) && finish != std::clock_t(-1));
+            fprintf(log,"%s %.9f\n",name.c_str(),double(finish-start)/CLOCKS_PER_SEC);
+            fclose(log);
+        }
         for (float value : out) emit(value);
         ggml_backend_buffer_free(buffer);
         ggml_free(ctx);

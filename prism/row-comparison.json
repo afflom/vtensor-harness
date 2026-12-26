@@ -1,0 +1,247 @@
+{
+  "modelKappa": "blake3:3a1fec69234b17cedb7733c4308e71fd99a58435abc43e7b530ef1f0d8514d16",
+  "previous": "caf8830e646bf07881a2634fd50a8c7a3b93c46d59aa4215941c1c6528dd29ef",
+  "current": "2cbfd3e58b7421393e1f1880993ef2adf3facea2a1aed605793aa33494e5dc74",
+  "scope": "Linux GGML matrix graph compute and output retrieval only. Process CPU seconds. Current, previous, previous, current in separate processes on a shared host. Each case covers the same row and input geometry from native/check-products.cpp. Exact words required on both libraries and WebAssembly. No token throughput extrapolation.",
+  "seconds": {
+    "0-2048": {
+      "previous": [
+        0.089108,
+        0.094219
+      ],
+      "current": [
+        0.000846,
+        0.000897
+      ]
+    },
+    "8-8192": {
+      "previous": [
+        0.027563,
+        0.02289
+      ],
+      "current": [
+        0.014653,
+        0.025321
+      ]
+    },
+    "8-2048": {
+      "previous": [
+        0.007101,
+        0.006185
+      ],
+      "current": [
+        0.003314,
+        0.005322
+      ]
+    },
+    "30-2048": {
+      "previous": [
+        0.088136,
+        0.104046
+      ],
+      "current": [
+        0.005964,
+        0.009847
+      ]
+    },
+    "8-256": {
+      "previous": [
+        0.000786,
+        0.000826
+      ],
+      "current": [
+        0.0004,
+        0.000757
+      ]
+    },
+    "21-2048": {
+      "previous": [
+        0.004703,
+        0.004906
+      ],
+      "current": [
+        0.002629,
+        0.004333
+      ]
+    },
+    "18-2048": {
+      "previous": [
+        0.00497,
+        0.005081
+      ],
+      "current": [
+        0.002709,
+        0.004196
+      ]
+    },
+    "21-512": {
+      "previous": [
+        0.001231,
+        0.001245
+      ],
+      "current": [
+        0.000667,
+        0.000964
+      ]
+    },
+    "13-512": {
+      "previous": [
+        0.004842,
+        0.004829
+      ],
+      "current": [
+        0.000426,
+        0.000667
+      ]
+    },
+    "13-2048": {
+      "previous": [
+        0.019323,
+        0.018816
+      ],
+      "current": [
+        0.001794,
+        0.002577
+      ]
+    },
+    "12-2048": {
+      "previous": [
+        0.017821,
+        0.016531
+      ],
+      "current": [
+        0.001768,
+        0.002581
+      ]
+    },
+    "14-4096": {
+      "previous": [
+        0.051356,
+        0.047504
+      ],
+      "current": [
+        0.003686,
+        0.00482
+      ]
+    },
+    "8-4096": {
+      "previous": [
+        0.012823,
+        0.011998
+      ],
+      "current": [
+        0.006521,
+        0.010509
+      ]
+    },
+    "14-256": {
+      "previous": [
+        0.003436,
+        0.003005
+      ],
+      "current": [
+        0.000256,
+        0.000371
+      ]
+    },
+    "12-4096": {
+      "previous": [
+        0.035241,
+        0.030635
+      ],
+      "current": [
+        0.003631,
+        0.005217
+      ]
+    },
+    "12-512": {
+      "previous": [
+        0.004414,
+        0.003614
+      ],
+      "current": [
+        0.000647,
+        0.00071
+      ]
+    },
+    "12-8192": {
+      "previous": [
+        0.06869,
+        0.061963
+      ],
+      "current": [
+        0.010627,
+        0.011707
+      ]
+    },
+    "12-256": {
+      "previous": [
+        0.002269,
+        0.002059
+      ],
+      "current": [
+        0.000375,
+        0.000399
+      ]
+    },
+    "20-2048": {
+      "previous": [
+        0.010785,
+        0.010056
+      ],
+      "current": [
+        0.009136,
+        0.010419
+      ]
+    }
+  },
+  "nativePrompt": {
+    "scope": "Independent Linux /completion probes from fresh processes with the same host libraries, local model, and cold test vector as verification.json. Only the provider library differed. Each run matched the selected ID and top-five log probabilities of scenarios.cold. The server reports elapsed prompt time after loading. The model file cache was shared and a separate local inference job was active.",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "scores": [
+      [
+        49276,
+        [
+          [
+            49276,
+            -0.28921228647232056
+          ],
+          [
+            1249,
+            -3.0134592056274414
+          ],
+          [
+            2861,
+            -3.4374516010284424
+          ],
+          [
+            198,
+            -3.8061017990112305
+          ],
+          [
+            1244,
+            -4.8815460205078125
+          ]
+        ]
+      ]
+    ],
+    "runs": [
+      {
+        "provider": "previous",
+        "promptMs": 54264.378
+      },
+      {
+        "provider": "current",
+        "promptMs": 26612.462
+      },
+      {
+        "provider": "current",
+        "promptMs": 38529.015
+      },
+      {
+        "provider": "previous",
+        "promptMs": 58420.992
+      }
+    ]
+  }
+}

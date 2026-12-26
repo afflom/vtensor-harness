@@ -1,0 +1,185 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1,4 +1,7 @@
+ //! Native effects realizing the Prism plans at the imported GGML boundary.
++
++#[path = "rows.rs"]
++mod rows;
+ 
+ use crate::abi::*;
+ use std::cell::UnsafeCell;
+@@ -674,7 +677,15 @@
+             Ok(Some(ExecutionPlan::Standard(plan)))
+         }
+         GraphResponse::C0(GraphPlan::C8) => Err(InvalidTensor),
+-        GraphResponse::C0(plan @ (GraphPlan::C3(..) | GraphPlan::C4(..) | GraphPlan::C6(..))) => {
++        // A contiguous F32 row belongs to the same typed C0 planner
++        // as a packed product. Preserve C3 storage conversions and transposes.
++        GraphResponse::C0(plan @ GraphPlan::C3(..))
++            if !matches!(route, Route::C5)
++                || !weight.is_some_and(|w| w.ty == 0 && w.nb[0] == size_of::<f32>() && w.nb[1] >= w.nb[0]) =>
++        {
++            Ok(Some(ExecutionPlan::Standard(plan)))
++        }
++        GraphResponse::C0(plan @ (GraphPlan::C4(..) | GraphPlan::C6(..))) => {
+             Ok(Some(ExecutionPlan::Standard(plan)))
+         }
+         GraphResponse::C0(GraphPlan::C5(67)) => typed_plan(vtensor_typed::Adt0::C0(
+@@ -777,20 +788,6 @@
+     let mut result = reserved(count)?;
+     result.resize(count, initial);
+     Ok(result)
+-}
+-
+-fn rounded_dot<'a>(
+-    [product, widen, add, narrow]: [u64; 4],
+-    weights: &[f32],
+-    activations: impl Iterator<Item = &'a f32>,
+-) -> Result<f32, BackendError> {
+-    let wide = |op, a, b| checked_word!(linear::evaluate_wide(op, a, b));
+-    let mut sum = 0;
+-    for (&weight, &activation) in weights.iter().zip(activations) {
+-        let term = linear::evaluate_f32_scalar(product, weight, activation)?;
+-        sum = wide(add, sum, wide(widen, term.to_bits().into(), 0)?)?;
+-    }
+-    Ok(f32::from_bits(wide(narrow, sum, 0)? as u32))
+ }
+ 
+ fn execute_matrix(tensor: &Tensor, plan: GraphPlan) -> Result<(), BackendError> {
+@@ -855,13 +852,16 @@
+                 let (right, output) = rest.split_at_mut(right_count as usize);
+                 if let Instruction::C6(product, widen, add, narrow) = instruction {
+                     let stages = [product, widen, add, narrow];
+-                    for (index, value) in output.iter_mut().enumerate() {
+-                        let start = index / n * k;
+-                        *value = rounded_dot(
+-                            stages,
+-                            &left[start..start + k],
+-                            right.iter().skip(index % n).step_by(n),
+-                        )?;
++                    // The C3 program has already performed its prescribed
++                    // conversions. Gather each column once for all rows.
++                    let mut column = workspace(k as u64, 0.0_f32)?;
++                    for j in 0..n {
++                        for (dst, src) in column.iter_mut().zip(right.iter().skip(j).step_by(n)) {
++                            *dst = *src;
++                        }
++                        for (row, value) in left.chunks_exact(k).zip(output.iter_mut().skip(j).step_by(n)) {
++                            *value = rows::ordered(stages, row, &column).ok_or(BackendError::InvalidTensor)?;
++                        }
+                     }
+                 } else {
+                     linear::multiply_matrix_rows_f32(m, k, n, left, right, output)?;
+@@ -1161,17 +1161,18 @@
+     plan: RowProductPlan,
+ ) -> Result<(), BackendError> {
+     use vtensor_matrix_q8::Adt4::C0 as Stages;
++    use linear::GroupedWeightEncoding::{AffineFour, AffineFive, SignedSix};
+     let RowProductPlan::C0(inner, weight_bytes, .., precision, kind, ref arithmetic) = plan;
+     macro_rules! packed {
+         ($encode:expr, $read:expr, $dot:expr) => {
+-            packed!(@lanes $encode, $read, |w, inputs, slots, output| {
++            packed!(@lanes $encode, $read, |w, inputs, slots, output, _scratch| {
+                 for (&slot, value) in slots.iter().zip(output) {
+                     *value = ($dot)(w, &inputs[slot])?;
+                 }
+                 Ok(())
+             })
+         };
+-        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident| $body:block) => {
++        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident, $acc:ident| $body:block) => {
+             execute_block_rows(
+                 execution,
+                 0,
+@@ -1192,7 +1193,7 @@
+                     }
+                     Ok(())
+                 },
+-                |source, at, $inputs, $slots, $output, _| {
++                |source, at, $inputs, $slots, $output, _, $acc| {
+                     let $w = source.region(at, weight_bytes as usize)?;
+                     $body
+                 },
+@@ -1214,7 +1215,7 @@
+                     input.decode(at, prepared)?;
+                     round_activations(prepared, precision)
+                 },
+-                |source, at, inputs, slots, output, weights| {
++                |source, at, inputs, slots, output, weights, _| {
+                     source.decode(at, weights)?;
+                     for (&slot, value) in slots.iter().zip(output) {
+                         *value = TensorInput::dot_decoded(&inputs[slot], weights, stages)?;
+@@ -1227,8 +1228,38 @@
+             PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind)) => packed!(
+                 @lanes linear::encode_grouped_q8_block,
+                 grouped_activation,
+-                |w, inputs, slots, output| {
++                |w, inputs, slots, output, _scratch| {
+                     linear::dot_codebook_rows(w, kind, inputs, slots, output, exact_codebook_product)?;
++                    Ok(())
++                }
++            ),
++            PackedWeight::Grouped(format @ (AffineFour | AffineFive | SignedSix)) => packed!(
++                @lanes linear::encode_grouped_q8_block,
++                grouped_activation,
++                |w, inputs, slots, output, scratch| {
++                    let encoding = match format {
++                        AffineFour => rows::Encoding::AffineFour,
++                        AffineFive => rows::Encoding::AffineFive,
++                        SignedSix => rows::Encoding::SignedSix,
++                        _ => return Err(BackendError::InvalidTensor),
++                    };
++                    // One workspace per worker, retained across certified rows.
++                    scratch.clear();
++                    scratch.try_reserve(slots.len())?;
++                    scratch.resize(slots.len(), rows::Accumulator::default());
++                    let width = encoding.bytes();
++                    require_tensor(w.len().is_multiple_of(width) && !w.is_empty() &&
++                        slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
++                    for (index, block) in w.chunks_exact(width).enumerate() {
++                        let weight = rows::Block::prepare(encoding, block).ok_or(BackendError::InvalidTensor)?;
++                        for (sum, &slot) in scratch.iter_mut().zip(slots) {
++                            let x = &inputs[slot][index];
++                            sum.apply(&weight, x.scale, &x.codes, &x.sums);
++                        }
++                    }
++                    for (dest, sum) in output.iter_mut().zip(scratch.iter()) {
++                        *dest = sum.finish().ok_or(BackendError::InvalidTensor)?;
++                    }
+                     Ok(())
+                 }
+             ),
+@@ -1260,6 +1291,7 @@
+             &[usize],
+             &mut [f32],
+             &mut [f32],
++            &mut Vec<rows::Accumulator>,
+         ) -> Result<(), BackendError>
+         + Sync,
+ ) -> Result<(), BackendError> {
+@@ -1334,6 +1366,7 @@
+     if live != 0 {
+         execution.fill(&mut results[..live], |first, chunk| {
+             let mut scratch = workspace(scratch_width, 0.0_f32)?;
++            let mut accumulators = Vec::new();
+             let mut i = groups.partition_point(|g| g.0 <= first) - 1;
+             let mut consumed = 0;
+             while consumed < chunk.len() {
+@@ -1351,6 +1384,7 @@
+                     &distinct[slot + lane..slot + lane + stop],
+                     &mut chunk[consumed..consumed + stop],
+                     &mut scratch,
++                    &mut accumulators,
+                 )?;
+                 consumed += stop;
+                 if at + stop == width * height {
+@@ -2677,7 +2711,8 @@
+             stages: Option<[u64; 4]>,
+         ) -> Result<f32, BackendError> {
+             if let Some(stages) = stages {
+-                return super::rounded_dot(stages, weights, activations.iter());
++                return super::rows::ordered(stages, weights, activations)
++                    .ok_or(BackendError::InvalidTensor);
+             }
+             let mut value = [0.0];
+             multiply_matrix_rows_f32(1, weights.len(), 1, weights, activations, &mut value)?;

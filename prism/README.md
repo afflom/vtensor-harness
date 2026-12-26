@@ -55,6 +55,12 @@ The [live sequence contract](frontier.patch) binds the latest output row to the 
 
 The host reinitializes the request sampler, including history and biases, for each hit. It can generate a different token while reporting zero prefill. A strict extension retains the existing state and adds the suffix. The release check compares the result with ordinary generation from the original prompt with caching disabled. A multi-token generation advances the live state past the original prompt. This contract gives no replay credit for an older state.
 
+## Row provenance and reuse
+
+The graph binds the row source and [Atlas reference](atlas.json) separately in `execution.rowProgram`. The Atlas manifest points to a specific [LexLean source tree](https://github.com/UOR-Foundation/LexLean/tree/1a96a19cc5de88d6edaeba05fcd74376678abc74/examples/uor-atlas). The model root comes from the ordered shard identities. The program identity comes from the [shared row operations](products/rows.rs). These are distinct pieces of provenance. The numerical evidence is a comparison against independent Verdant operations and the previous provider on the same Qwen rows.
+
+A prepared block contains only the signed coefficients, minima and scales of a validated encoded view. Its lifetime is the current set of visits to that view. Each new activation contributes to its own accumulator. Eight independent sums and their ordered fold are part of the pinned grouped affine program. They do not set a batch size. The native planner forwards row-addressable binary32 inputs to vTensor and preserves the C3 conversion instructions for BF16 and strided matrices. The [reference checks](products/reference.rs) run during the provider build and include every binary16 scale pattern.
+
 ## Addresses and costs
 
 For an immutable byte string the address is the Prism BLAKE3 κ. For a structured record the input is the UTF-8 encoding of Prism canonical JSON. The same bytes can have several placements. Each placement is a way to resolve the address.

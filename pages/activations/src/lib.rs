@@ -64,3 +64,45 @@ pub unsafe extern "C" fn prism_delta_product(
     )
     .unwrap_or_else(|_| core::arch::wasm32::unreachable());
 }
+
+mod rows;
+
+// GGML guarantees contiguous rows, but Q8 intermediates may be unaligned.
+#[no_mangle]
+pub unsafe extern "C" fn prism_ordered(n: usize, a: *const f32, b: *const f32) -> f32 {
+    assert!(a.is_aligned() && b.is_aligned());
+    let left = core::slice::from_raw_parts(a, n);
+    let right = core::slice::from_raw_parts(b, n);
+    rows::ordered(rows::ORDERED, left, right).unwrap_or_else(|| core::arch::wasm32::unreachable())
+}
+
+macro_rules! grouped {
+    ($name:ident, $kind:ident) => {
+        #[no_mangle]
+        pub unsafe extern "C" fn $name(
+            n: usize,
+            stride: usize,
+            weights: *const u8,
+            input: *const linear::GroupedQ8Block,
+            input_stride: usize,
+        ) -> f32 {
+            let format = rows::Encoding::$kind;
+            assert_eq!(input_stride, size_of::<linear::GroupedQ8Block>());
+            assert_eq!(stride, format.bytes());
+            assert!(n > 0 && n.is_multiple_of(rows::LANES));
+            let count = n / rows::LANES;
+            let bytes = core::slice::from_raw_parts(weights, count.checked_mul(stride).unwrap());
+            let mut sum = rows::Accumulator::default();
+            for (i, data) in bytes.chunks_exact(stride).enumerate() {
+                let weight = rows::Block::prepare(format, data)
+                    .unwrap_or_else(|| core::arch::wasm32::unreachable());
+                let x = input.add(i).read_unaligned();
+                sum.apply(&weight, x.scale, &x.codes, &x.sums);
+            }
+            sum.finish().unwrap_or_else(|| core::arch::wasm32::unreachable())
+        }
+    };
+}
+grouped!(prism_q4_k, AffineFour);
+grouped!(prism_q5_k, AffineFive);
+grouped!(prism_q6_k, SignedSix);

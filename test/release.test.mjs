@@ -36,3 +36,29 @@ test('both build targets, npm metadata and download links select one release', (
   assert.equal(source,'vTensor');
   assert.equal(revision,graph.facets.desiredState.runtime.native.vTensor);
 });
+
+test('the admitted Atlas and row program are identical to the published sources',async ()=>{
+  const {kappa}=await import('../node_modules/prism-code/src/blake3.mjs');
+  const {rowProgram} = graph.facets.desiredState.execution;
+  const program = 'prism/products/rows.rs';
+  assert.equal(kappa(readFileSync(program)),rowProgram.program);
+  assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
+  for (const path of ['native/provider.sh','pages/activations/build.sh']) {
+    assert.ok(readFileSync(path,'utf8').includes(program));
+  }
+  assert.match(readFileSync('prism/products/lib.rs','utf8'),/^#!\[no_std\]/);
+  const measurements = JSON.parse(readFileSync('prism/row-comparison.json'));
+  assert.equal(measurements.modelKappa,graph.modelKappa);
+  assert.equal(measurements.current,graph.facets.desiredState.runtime.native.providerSha256);
+  assert.notEqual(measurements.previous,measurements.current);
+  for (const sample of Object.values(measurements.seconds)) {
+    assert.ok(sample.previous.length && sample.previous.length===sample.current.length);
+    assert.ok([...sample.previous,...sample.current].every(n=>Number.isFinite(n) && n>=0));
+  }
+  const check = JSON.parse(readFileSync('prism/verification.json'));
+  const {weights,scores,runs} = measurements.nativePrompt;
+  assert.equal(weights,product.root);
+  assert.deepEqual(scores,check.scenarios.cold.scores);
+  assert.deepEqual(runs.map(r=>r.provider),['previous','current','current','previous']);
+  assert.ok(runs.every(r=>Number.isFinite(r.promptMs) && r.promptMs>0));
+});

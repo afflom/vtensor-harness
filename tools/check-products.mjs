@@ -1,6 +1,6 @@
 // Run in the repository root after --verify with Emscripten active.
 import { fixtureOutput } from './fixture-output.mjs';
-import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -92,7 +92,34 @@ try {
   } finally {
     await Promise.all(opened.map((f) => f.close()));
   }
-  const expected = run('./check', [resolve('.local/build/provider/release/libvtensor_backend.so')]);
+  const provider = resolve('.local/build/provider/release/libvtensor_backend.so');
+  const expected = run('./check', [provider, 'current.cpu']);
+  if (process.argv[4]) {
+    const reference = resolve(process.argv[4]);
+    const prior = run('./check', [reference, 'previous.cpu']);
+    if (prior !== expected) {
+      const before = prior.trim().split('\n'), after = expected.trim().split('\n');
+      const count = before.indexOf('recurrent') / shapes.size;
+      for (const [index,name] of [...shapes.keys()].entries()) {
+        const at = index*count;
+        const diff = before.slice(at,at+count).filter((word,i)=>word!==after[at+i]);
+        if (diff.length) console.error(name,diff.length,'changed vs reference');
+      }
+    }
+    assert.ok(prior === expected, 'Changed product or recurrent output relative to the supplied reference');
+    // Reverse the order, retaining process CPU time independently of wall time.
+    assert.ok(run('./check', [reference, 'previous.cpu']) === expected);
+    assert.ok(run('./check', [provider, 'current.cpu']) === expected);
+    const timings = {};
+    for (const tag of ['previous','current']) {
+      for (const line of (await readFile(join(cwd,tag + '.cpu'),'utf8')).trim().split('\n')) {
+        const [shape,time] = line.split(' ');
+        const sample = timings[shape] ??= { previous: [], current: [] };
+        sample[tag].push(Number(time));
+      }
+    }
+    await writeFile('.local/qwen-row-cpu.json', JSON.stringify(timings,null,2) + '\n');
+  }
   run('em++', [
     '-std=c++17',
     '-O1',

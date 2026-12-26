@@ -13,7 +13,8 @@ trap 'rm -rf -- "$root"' EXIT
 tree=$root/vtensor
 mkdir "$tree"
 git -C "${VTENSOR_SRC:?Set VTENSOR_SRC to an afflom/vTensor checkout}" archive "$binding" | tar x -C "$tree"
-for stage in reuse visits lanes virtual; do
+cp prism/products/rows.rs "$tree/crates/conformance/src/"
+for stage in reuse visits lanes virtual products; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider
@@ -63,5 +64,19 @@ fs.writeFileSync(file, result);
 NODE
 patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/verdant.patch"
 printf 'paths = ["grouped", "../verdant/crates/verdant-tensor"]\n' > .cargo/specialize.toml
-cargo --config .cargo/specialize.toml build --locked --release -p vtensor-backend
+cargo --config .cargo/specialize.toml build --locked --release -p vtensor-backend --message-format=json-render-diagnostics > artifacts.jsonl
+# Identify the reference implementation used by this exact build, even when
+# the Cargo cache contains several revisions of the same crate.
+reference=$(node --input-type=module -e '
+  import {readFileSync} from "node:fs";
+  const libraries = readFileSync("artifacts.jsonl","utf8").trim().split("\n")
+    .map(line=>JSON.parse(line))
+    .filter(a=>a.reason==="compiler-artifact" && a.target.name==="verdant_tensor")
+    .flatMap(a=>a.filenames.filter(name=>name.endsWith(".rlib")));
+  if (libraries.length !== 1) throw Error("Expected one Verdant reference");
+  console.log(libraries[0]);
+')
+rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
+  --extern "verdant_tensor=$reference" "$repo/prism/products/reference.rs" -o "$root/check-rows"
+"$root/check-rows"
 sha256sum "$CARGO_TARGET_DIR/release/libvtensor_backend.so"

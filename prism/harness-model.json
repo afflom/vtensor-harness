@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -213,7 +213,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.1",
+      "version": "0.7.2",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -334,7 +334,7 @@
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
           "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order.",
-          "browserProducts": "WASM SIMD128 F32 products widen before ordered binary64 addition. Bind GGML Q4_K, Q5_K and Q6_K directly to the Verdant-compatible lane order. Compare the exact output words of both CPU providers.",
+          "browserProducts": "Both CPU hosts execute the ordered F32 and grouped Q4_K, Q5_K and Q6_K row profiles of the shared program. Round each F32 product before widening. Preserve Verdant lane order and compare exact words with the independent evaluator.",
           "frontier": {
             "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
             "effect": "On equality, resample the borrowed logits with the newly initialized sampler. On strict extension, evaluate only the suffix. Invalidate before decode, clear or restore.",
@@ -366,13 +366,26 @@
             "stop",
             "length",
             "tool_calls"
-          ]
+          ],
+          "agent": "Admit JSON Lines tasks in order on one release-matched loopback process. Verify usage and terminal stream before returning each result. Never execute output."
         },
         "activations": {
           "source": "vTensor typed vector activation program and the Verdant binary32 evaluators locked by the native provider",
           "browser": "Linked directly into the CPU WebAssembly module. Each row uses complete SIMD128 groups and the certified scalar profile for its remaining lanes.",
           "verification": "Identical binary32 input and output words for SiLU, sigmoid, softplus and SwiGLU on both CPU providers. Exact returned log probabilities for the shared Qwen verification prompt.",
           "recurrent": "Both providers bind recurrent key and query projections to Verdant multiply_matrix_rows_f32 with exact UOR contraction over the live square state. Width comes from the state tensor."
+        },
+        "rowProgram": {
+          "program": "blake3:436904114b40b826c59181f91c5639ec7e702f56ee28ff342bd7e7031f1100e7",
+          "atlas": "blake3:df294e30ca477665a0e30c30473ee034e0f4943b937ae3b7f33f4178793757cd",
+          "provenance": "The Atlas reference names the formal source separately from the model root and executable program. The checked Verdant and vTensor sources define the numerical profiles.",
+          "inputs": "Admit by exact weight view, encoding, extent and arithmetic profile. For each immutable block prepare coefficients once for all selected activation lanes. Apply new inputs separately. Refuse malformed extents and nonfinite scales.",
+          "targets": [
+            "wasm32-unknown-unknown",
+            "x86_64-unknown-linux-gnu",
+            "thumbv7em-none-eabihf"
+          ],
+          "embedded": "Allocation-free no_std row products. Board owns memory, admission and scheduling. No full model board runtime is claimed."
         }
       },
       "observability": {
@@ -391,11 +404,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "caf8830e646bf07881a2634fd50a8c7a3b93c46d59aa4215941c1c6528dd29ef",
+          "providerSha256": "2cbfd3e58b7421393e1f1880993ef2adf3facea2a1aed605793aa33494e5dc74",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:4b658d3fc73d032423eae280a22ede780cd254581d0c4b8c28ef2aaa03f3b559"
+        "patchKappa": "blake3:220c7672131d5be73d1e47e7b707c86843e57fdf44fbb0d2caeb0b62fd0b0439"
       },
       "cost": {
         "scope": "per operation",
@@ -897,5 +910,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:8df6190dabf9bc1a630105fcc895e827c64c8ed1289626944a12aa2e6b9dd014"
+  "modelKappa": "blake3:3a1fec69234b17cedb7733c4308e71fd99a58435abc43e7b530ef1f0d8514d16"
 }
