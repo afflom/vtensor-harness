@@ -29,6 +29,7 @@ patch --batch -p1 < "$repo/pages/weights.patch"
 # Build the CPU runtime from the same pinned sources as the JS glue.
 patch --batch --fuzz=0 -p1 < "$repo/prism/context.patch"
 patch --batch --fuzz=0 -p1 < "$repo/prism/sequence.patch"
+patch --batch --fuzz=0 -p1 < "$repo/prism/frontier.patch"
 patch --batch -p1 < "$repo/pages/paging.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/barrier.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/gather.patch"

@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -213,7 +213,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.0",
+      "version": "0.7.1",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -334,7 +334,12 @@
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
           "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order.",
-          "browserProducts": "WASM SIMD128 F32 products widen before ordered binary64 addition. Bind GGML Q4_K, Q5_K and Q6_K directly to the Verdant-compatible lane order. Compare the exact output words of both CPU providers."
+          "browserProducts": "WASM SIMD128 F32 products widen before ordered binary64 addition. Bind GGML Q4_K, Q5_K and Q6_K directly to the Verdant-compatible lane order. Compare the exact output words of both CPU providers.",
+          "frontier": {
+            "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
+            "effect": "On equality, resample the borrowed logits with the newly initialized sampler. On strict extension, evaluate only the suffix. Invalidate before decode, clear or restore.",
+            "settlement": "Count cached input separately from prefill and generated output. Require exact matching distributions on both hosts and zero browser requests for weight views on a confirmed repeat."
+          }
         },
         "sequence": {
           "steps": [
@@ -390,7 +395,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:9b821d92121d09d6d1f28ca608e3dd15ab35db9fb42f6ee64a74ef946ccf2497"
+        "patchKappa": "blake3:4b658d3fc73d032423eae280a22ede780cd254581d0c4b8c28ef2aaa03f3b559"
       },
       "cost": {
         "scope": "per operation",
@@ -892,5 +897,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:542bbf23b2c36aee57dff9d1b39f43e2c03490534e1a00bc65c3e528090f513a"
+  "modelKappa": "blake3:8df6190dabf9bc1a630105fcc895e827c64c8ed1289626944a12aa2e6b9dd014"
 }

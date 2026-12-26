@@ -86,3 +86,26 @@ test('OTel records settlement without exporting private values or request addres
   assert.throws(()=>{receipt.usage.prompt=4;});
   assert.doesNotMatch(JSON.stringify(span),/blake3|private/);
 });
+
+test('a fully cached stream charges the new output and exports zero prefill',async t=>{
+  const sdk = createTelemetry();
+  t.after(()=>sdk.shutdown());
+  const reserve = sequenceGrants(product.root);
+  const tokens = cost.usage.prompt_tokens;
+  const reply = {choices:[],usage:{...cost.usage,prompt_tokens_details:{cached_tokens:tokens}}};
+  const grant = reserve(request,product.context);
+  const exec = grant.observe(sdk.begin('gen_ai.chat'));
+  const frames = [begin,end,reply].map(v=>'data: '+JSON.stringify(v)+'\n\n');
+  await Readable.from([...frames,'data: [DONE]\n\n']).pipe(observeReply(true,exec)).toArray();
+  const record = exec.end();
+  const {spans:[span]} = await sdk.snapshot();
+  assert.equal(record.usage.generated,cost.usage.completion_tokens);
+  assert.equal(record.usage.remaining,request.max_tokens-record.usage.generated);
+  assert.equal(span.attributes['vtensor.compute.prefill_tokens'],0);
+  assert.equal(span.attributes['vtensor.compute.cached_tokens'],tokens);
+  const invalid = reserve(request,product.context);
+  invalid.chunk(end);
+  reply.usage.prompt_tokens_details.cached_tokens++;
+  assert.throws(()=>invalid.chunk(reply),/Invalid Qwen usage/);
+  assert.equal(invalid.finish('error').usage,null);
+});

@@ -19,6 +19,7 @@ tar xzf "$archive" --strip-components=1 -C "$root/llama.cpp"
 patch --batch --fuzz=0 -d "$root" -p1 < native/qwen-tokenizer.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/ple.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/sequence.patch
+patch --batch --fuzz=0 -d "$root" -p1 < prism/frontier.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/demand.patch
 cmake -S "$root/llama.cpp" -B "$root/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
   "-DCMAKE_C_FLAGS=-ffile-prefix-map=\"$root/llama.cpp\"=llama.cpp" \

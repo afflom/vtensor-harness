@@ -43,6 +43,33 @@ async function run(blob, wasm, plan, declared) {
     }
     if (reader.stats().inFlight) throw Error('Outstanding transfer');
     if (plan && reply.usage.prompt_tokens <= info.n_ubatch) throw Error('No KV growth exercised');
+    if (plan) {
+      // Reuse an output row from a multi-token batch. Replacing the last
+      // word must invalidate that row even if the input length is unchanged.
+      async function probe(prompt, cache_prompt = true) {
+        const options = { prompt, cache_prompt, max_tokens: 1, temperature: 0, logprobs: 5 };
+        const lease = reader.grant(options, info.n_ctx);
+        try {
+          const result = await w.createCompletion(options);
+          lease.chunk(result);
+          const { usage, costs } = lease.finish('ok');
+          return { usage, costs, scores: JSON.stringify(result.choices[0].logprobs.content) };
+        } finally {
+          if (!lease.receipt) lease.finish('error');
+        }
+      }
+      const first = 'The little cat';
+      const next = 'The little dog';
+      const a = await probe(first);
+      const b = await probe(first);
+      if (a.usage.prefill <= 1 || a.scores !== b.scores || b.usage.prefill !== 0 ||
+          b.usage.cached !== a.usage.prompt || b.costs.gathers) throw Error('Invalid multi-token repeat');
+      const c = await probe(next);
+      const d = await probe(next, false);
+      if (!c.usage.prefill || !c.costs.gathers || c.scores !== d.scores ||
+          d.usage.prefill !== d.usage.prompt || !d.costs.gathers) throw Error('Invalid changed prefix');
+      show(JSON.stringify({ first: a.usage, repeat: b.usage, changed: c.usage, independent: d.usage }));
+    }
     return { text, tokens: reply.usage.prompt_tokens };
   } finally {
     await w.exit();

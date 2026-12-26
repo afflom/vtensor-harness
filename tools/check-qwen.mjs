@@ -44,20 +44,35 @@ async function nativeProbe() {
       onReady: async ({ info, send, signal }) => {
         assert.equal(info.meta.n_ctx, product.context);
         assert.equal(info.meta.n_ctx_train, product.context);
-        const reply = await send(
-          '/completion',
-          {
-            prompt: vector.prompt,
-            temperature: vector.temperature,
-            n_predict: vector.max_tokens,
-            n_probs: vector.logprobs,
-          },
-          signal,
-        );
-        assert.equal(reply.statusCode, 200);
-        const blocks = [];
-        for await (const b of reply) blocks.push(b);
-        answer = JSON.parse(Buffer.concat(blocks));
+        async function run(options = {}) {
+          const start = performance.now();
+          const reply = await send(
+            '/completion',
+            {
+              prompt: vector.prompt,
+              temperature: vector.temperature,
+              n_predict: vector.max_tokens,
+              n_probs: vector.logprobs,
+              ...options,
+            },
+            signal,
+          );
+          assert.equal(reply.statusCode, 200);
+          const blocks = [];
+          for await (const b of reply) blocks.push(b);
+          const result = JSON.parse(Buffer.concat(blocks));
+          return { ...result, elapsedMs: performance.now() - start };
+        }
+        const cold = await run();
+        const winner = cold.completion_probabilities[0].id;
+        const prompt = [...vector.prompt, winner];
+        answer = {
+          cold,
+          repeat: await run(),
+          resample: await run({ logit_bias: { [winner]: false } }),
+          extend: await run({ prompt }),
+          extendedRepeat: await run({ prompt }),
+        };
       },
     });
   } finally {
@@ -153,20 +168,27 @@ try {
         const info = w.getLoadedContextInfo();
         if (info.n_ctx !== plan.context || info.n_ctx_train !== plan.context)
           throw Error('Unexpected Qwen context');
-        const opts = vector;
-        const lease = reader.grant(opts, plan.context);
-        const result = await w.createCompletion(opts);
-        console.log('qtest completed', result.usage);
-        lease.chunk(result);
-        const receipt = lease.finish('ok');
-        const repeat = reader.grant(opts, plan.context);
-        const second = await w.createCompletion(opts);
-        repeat.chunk(second);
+        async function run(options = {}) {
+          const opts = { ...vector, ...options };
+          const lease = reader.grant(opts, plan.context);
+          const start = performance.now();
+          const result = await w.createCompletion(opts);
+          const elapsedMs = performance.now() - start;
+          lease.chunk(result);
+          const receipt = lease.finish('ok');
+          console.log('qtest completed', elapsedMs, JSON.stringify(receipt.usage));
+          return { result, receipt, elapsedMs };
+        }
+        const cold = await run();
+        const winner = cold.result.choices[0].logprobs.content[0].id;
+        const prompt = [...vector.prompt, winner];
         return {
-          result,
-          receipt,
-          second,
-          repeat: repeat.finish('ok'),
+          cold,
+          repeat: await run(),
+          resample: await run({ logit_bias: { [winner]: false } }),
+          extend: await run({ prompt }),
+          extendedRepeat: await run({ prompt }),
+          reference: await run({ cache_prompt: false, max_tokens: vector.max_tokens + 1 }),
           verifiedBytes: snapshot.verifiedBytes,
         };
       } finally {
@@ -175,30 +197,60 @@ try {
     },
     { model, vector, config: JSON.parse(readFileSync(repo + 'config.json')) },
   );
-  const first = output.result.choices[0].logprobs.content;
-  const repeated = output.second.choices[0].logprobs.content;
   const distribution = (rows) => rows.map((row) => [row.id, row.top_logprobs.map((t) => [t.id, t.logprob])]);
+  const browserRows = ({ result }) => distribution(result.choices[0].logprobs.content);
+  const scenarios = {};
+  for (const [name, result] of Object.entries(native)) {
+    const page = output[name];
+    assert.equal(page.receipt.modelKappa, modelKappa);
+    const { cached, prefill, generated } = page.receipt.usage;
+    assert.equal(generated, vector.max_tokens);
+    assert.equal(cached, result.timings.cache_n);
+    assert.equal(prefill, result.timings.prompt_n);
+    assert.equal(cached, name === 'cold' ? 0 : vector.prompt.length + Number(name === 'extendedRepeat'));
+    const scores = browserRows(page);
+    assert.deepEqual(scores, distribution(result.completion_probabilities), name);
+    scenarios[name] = {
+      scores, cached, prefill,
+      nativeMs: result.elapsedMs, browserMs: page.elapsedMs,
+      gatheredBytes: page.receipt.costs.gatheredBytes,
+    };
+    if (name !== 'cold' && name !== 'extend') {
+      assert.equal(prefill, 0);
+      assert.equal(page.receipt.costs.gathers, 0);
+      assert.equal(page.receipt.costs.sourceBytes, 0);
+      assert.equal(page.receipt.costs.acceptedBytes, 0);
+    }
+  }
+  assert.equal(scenarios.cold.prefill, vector.prompt.length);
+  assert.equal(scenarios.extend.cached, vector.prompt.length);
+  assert.equal(scenarios.extend.prefill, 1);
+  assert.equal(scenarios.extendedRepeat.cached, vector.prompt.length + 1);
+  assert.deepEqual(scenarios.extendedRepeat.scores, scenarios.extend.scores);
+  assert.notEqual(scenarios.resample.scores[0][0], scenarios.cold.scores[0][0]);
+  assert.equal(output.reference.receipt.usage.cached, 0);
+  assert.deepEqual(browserRows(output.reference), [...scenarios.cold.scores, ...scenarios.extend.scores]);
   const report = {
     modelKappa,
     weights: product.root,
     wasmSha256: createHash('sha256').update(artifact).digest('hex'),
     executableSha256: createHash('sha256').update(readFileSync(nativePath)).digest('hex'),
     vector,
-    native: distribution(native.completion_probabilities),
-    browser: distribution(first),
-    repeated: distribution(repeated),
+    native: distribution(native.cold.completion_probabilities),
+    browser: browserRows(output.cold),
+    repeated: browserRows(output.repeat),
+    reference: browserRows(output.reference),
+    scenarios,
     verifiedBytes: output.verifiedBytes,
-    cold: output.receipt.costs,
-    warm: output.repeat.costs,
+    cold: output.cold.receipt.costs,
+    warm: output.repeat.receipt.costs,
   };
   writeFileSync('.local/qwen-comparison.json', JSON.stringify(report, null, 2) + '\n');
-  assert.equal(output.receipt.modelKappa, modelKappa);
-  assert.equal(output.repeat.modelKappa, modelKappa);
   assert.equal(report.browser.length, vector.max_tokens);
   assert.equal(report.browser[0][1].length, vector.logprobs);
   assert.ok(report.verifiedBytes < product.size);
   assert.ok(report.cold.acceptedBytes && report.cold.sourceBytes);
-  assert.equal(report.warm.gatheredBytes, report.cold.gatheredBytes);
+  assert.equal(report.warm.gatheredBytes, 0);
   assert.equal(report.warm.acceptedBytes, 0);
   assert.equal(report.warm.sourceBytes, 0);
   assert.deepEqual(report.repeated, report.browser);

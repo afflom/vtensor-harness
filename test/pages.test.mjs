@@ -31,7 +31,9 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.ok(report.verifiedBytes < product.size && report.cold.sourceBytes > 0);
   assert.equal(report.warm.sourceBytes,0);
   assert.equal(report.warm.acceptedBytes,0);
-  assert.equal(report.cold.gatheredBytes,report.warm.gatheredBytes);
+  assert.ok(report.cold.gatheredBytes > 0);
+  assert.equal(report.warm.gatheredBytes,0);
+  assert.equal(report.warm.gathers,0);
   for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU']) {
     const {samples,differences} = activations.comparisons[op];
     assert.ok(samples > 0);
@@ -49,6 +51,26 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   for (const [, url] of worker.matchAll(/path:[`"']([^`"']+)/g)) {
     // The upstream cache manifest explicitly excludes the legacy sw.js.
     if (url !== 'sw.js') assert.ok(existsSync(url), url);
+  }
+});
+
+test('the two hosts agree on reuse, resampling and incremental decoding', () => {
+  const report = JSON.parse(readFileSync('prism/verification.json'));
+  const { cold, repeat, resample, extend, extendedRepeat } = report.scenarios;
+  const length = report.vector.prompt.length;
+  assert.deepEqual(cold.scores,report.native);
+  assert.deepEqual(repeat.scores,cold.scores);
+  assert.notEqual(resample.scores[0][0],cold.scores[0][0]);
+  assert.deepEqual(extendedRepeat.scores,extend.scores);
+  assert.deepEqual(report.reference,[...cold.scores,...extend.scores]);
+  assert.equal(cold.prefill,length);
+  assert.equal(cold.cached,0);
+  assert.equal(extend.prefill,extend.scores.length);
+  assert.equal(extend.cached,length);
+  for (const probe of [repeat,resample,extendedRepeat]) {
+    assert.equal(probe.cached,probe === extendedRepeat ? length + extend.prefill : length);
+    assert.equal(probe.prefill,0);
+    assert.equal(probe.gatheredBytes,0);
   }
 });
 

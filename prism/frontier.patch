@@ -1,0 +1,202 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -382,5 +382,10 @@
+     }
+ 
++    // A borrowed row in ctx_tgt, valid only for this live, single-sequence
++    // prompt. Sampling builds its own candidates. No answers or KV copies.
++    int frontier_row = -1;
++
+     bool prompt_load(server_prompt_cache & prompt_cache, const server_tokens & tokens, const std::vector<common_adapter_lora_info> & lora_new) {
++        frontier_row = -1;
+         bool res = prompt_cache.load(prompt, tokens, lora_new, ctx_tgt, ctx_dft, id);
+         if (!res) {
+@@ -394,4 +399,5 @@
+         SLT_TRC(*this, "clearing prompt with %zu tokens\n", prompt.tokens.size());
+ 
++        frontier_row = -1;
+         mem.seq_rm(id, -1, -1);
+ 
+@@ -3261,4 +3267,5 @@
+                         size_t n_packed = 0;
+                         llama_tokens packed;
++                        slot->frontier_row = -1;
+                         nread = llama_state_seq_load_file(ctx_tgt, filepath.c_str(), slot->id, nullptr, 0, &n_packed);
+                         if (nread != 0) {
+@@ -4006,4 +4013,5 @@
+                         // keep track how many tokens we can reuse from the previous state
+                         int n_past = 0;
++                        bool live = false;
+ 
+                         // empty prompt passed -> release the slot and send empty response
+@@ -4163,5 +4171,10 @@
+                             const bool has_new_tokens = (n_past < slot.task->n_tokens());
+ 
+-                            if (n_past > 0 && n_past <= slot.prompt.n_tokens()) {
++                            // Exact token equality through the end of the live state
++                            // also admits a strict extension without rewinding GDN.
++                            live = slot.frontier_row >= 0 && admits_frontier(slot) &&
++                                   n_past > 0 && n_past == slot.prompt.n_tokens() &&
++                                   llama_memory_seq_pos_max(llama_get_memory(ctx_tgt), slot.id) == pos_next - 1;
++                            if (!live && n_past > 0 && n_past <= slot.prompt.n_tokens()) {
+                                 const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
+                                 if (pos_min == -1) {
+@@ -4258,6 +4271,11 @@
+                         }
+ 
++                        const bool resample = live && n_past == slot.task->n_tokens();
++                        if (!resample) {
++                            slot.frontier_row = -1;
++                        }
++
+                         // [TAG_PROMPT_LOGITS]
+-                        if (n_past == slot.task->n_tokens() && n_past > 0) {
++                        if (!resample && n_past == slot.task->n_tokens() && n_past > 0) {
+                             SLT_WRN(slot, "need to evaluate at least 1 token for each active slot (n_past = %d, task.n_tokens() = %d)\n", n_past, slot.task->n_tokens());
+                             n_past--;
+@@ -4281,4 +4299,12 @@
+                                 send_partial_response(slot, {}, false, true);
+                             }
++                        }
++
++                        if (resample) {
++                            slot.stats.n_gen = 0;
++                            slot.init_sampler();
++                            slot.state = SLOT_STATE_GENERATING;
++                            sample_next(slot, slot.frontier_row);
++                            return;
+                         }
+                     } // end of SLOT_STATE_STARTED
+@@ -4646,4 +4672,8 @@
+         // note: the sync is done here too, so that the wait is also covered by the yield
+         int ret = 0;
++        // Even an unsuccessful decode may overwrite the borrowed output.
++        for (auto & slot : slots) {
++            slot.frontier_row = -1;
++        }
+         queue_tasks.yield_to_queue([&]() {
+             ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
+@@ -4751,4 +4781,62 @@
+     }
+ 
++    bool admits_frontier(const server_slot & slot) const {
++        const auto & task = *slot.task;
++        return slots.size() == 1 && !spec && !mctx && slot.lora.empty() &&
++               task.type == SERVER_TASK_TYPE_COMPLETION && !task.is_child() && !task.is_parent() &&
++               task.params.cache_prompt && !task.params.sampling.backend_sampling &&
++               !task.params.n_cache_reuse && !slot.need_embd() && !slot.prompt.tokens.has_mtmd;
++    }
++
++    bool accept_special_token(const server_slot & slot, llama_token token) const {
++        return params_base.special ||
++            slot.task->params.sampling.preserved_tokens.find(token) != slot.task->params.sampling.preserved_tokens.end();
++    }
++
++    void sample_next(server_slot & slot, int tok_idx) {
++        llama_token id;
++        {
++            scoped_timer timer(t_sampl, n_sampl);
++            id = common_sampler_sample(slot.smpl.get(), slot.ctx_tgt, tok_idx);
++        }
++
++        slot.i_batch = -1;
++
++        common_sampler_accept(slot.smpl.get(), id, true);
++
++        // here we have synchronized the llama_context (due to the sampling above), so we can do time measurement
++        const int64_t t_now = ggml_time_us();
++
++        slot.stats.n_gen += 1;
++
++        if (slot.stats.n_gen == 1) {
++            slot.stats.update_prompt_last();
++            slot.t_print_last = t_now;
++            slot.n_gen_last = 0;
++        }
++
++        slot.stats.update_gen_last();
++
++        completion_token_output result;
++        result.tok          = id;
++        result.text_to_send = common_token_to_piece(slot.ctx_tgt, result.tok, accept_special_token(slot, result.tok));
++        result.prob         = 1.0f; // TODO: set it here instead of doing inside populate_token_probs
++
++        if (slot.task->params.sampling.n_probs > 0) {
++            populate_token_probs(slot, result, slot.task->params.post_sampling_probs, params_base.special, tok_idx);
++        }
++
++        if (!process_token(result, slot)) {
++            // release slot because of stop condition
++            slot.print_timings();
++            send_final_response(slot);
++            slot.release();
++
++            return;
++        }
++
++        slot.print_timings_tg();
++    }
++
+     void post_decode(int32_t n_batch_tokens, int32_t off) {
+         // for checking if a given batch index is inside the current sub-batch
+@@ -4766,9 +4854,4 @@
+             }
+         });
+-
+-        auto accept_special_token = [&](server_slot & slot, llama_token token) {
+-            return params_base.special ||
+-                slot.task->params.sampling.preserved_tokens.find(token) != slot.task->params.sampling.preserved_tokens.end();
+-        };
+ 
+         iterate(slots, [&](server_slot & slot) {
+@@ -4827,46 +4910,8 @@
+             const int tok_idx = slot.i_batch - off;
+ 
+-            llama_token id;
+-            {
+-                scoped_timer timer(t_sampl, n_sampl);
+-                id = common_sampler_sample(slot.smpl.get(), slot.ctx_tgt, tok_idx);
+-            }
+-
+-            slot.i_batch = -1;
+-
+-            common_sampler_accept(slot.smpl.get(), id, true);
+-
+-            // here we have synchronized the llama_context (due to the sampling above), so we can do time measurement
+-            const int64_t t_now = ggml_time_us();
+-
+-            slot.stats.n_gen += 1;
+-
+-            if (slot.stats.n_gen == 1) {
+-                slot.stats.update_prompt_last();
+-                slot.t_print_last = t_now;
+-                slot.n_gen_last = 0;
+-            }
+-
+-            slot.stats.update_gen_last();
+-
+-            completion_token_output result;
+-            result.tok          = id;
+-            result.text_to_send = common_token_to_piece(slot.ctx_tgt, result.tok, accept_special_token(slot, result.tok));
+-            result.prob         = 1.0f; // TODO: set it here instead of doing inside populate_token_probs
+-
+-            if (slot.task->params.sampling.n_probs > 0) {
+-                populate_token_probs(slot, result, slot.task->params.post_sampling_probs, params_base.special, tok_idx);
+-            }
+-
+-            if (!process_token(result, slot)) {
+-                // release slot because of stop condition
+-                slot.print_timings();
+-                send_final_response(slot);
+-                slot.release();
+-
+-                return;
+-            }
+-
+-            slot.print_timings_tg();
++            if (admits_frontier(slot)) {
++                slot.frontier_row = tok_idx;
++            }
++            sample_next(slot, tok_idx);
+         });
+ 
