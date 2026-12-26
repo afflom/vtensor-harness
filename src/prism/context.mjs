@@ -1,0 +1,51 @@
+import graph from '../../prism/harness-model.json' with { type: 'json' };
+
+export const contextPolicy = graph.facets.desiredState.execution.context;
+const valid = n => Number.isSafeInteger(n) && n > 0 && n <= 0x7fffffff;
+
+// The GGUF reader preserves the encoded key and type in each raw record.
+function field(header, key, type) {
+  const entries = header.kvs.filter(k => k.key === key);
+  if (entries.length !== 1) throw new Error('Expected one GGUF field ' + key);
+  const { raw } = entries[0];
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const at = 8 + Number(view.getBigUint64(0, true));
+  if (view.getUint32(at, true) !== type) throw new Error('Unexpected GGUF field type for ' + key);
+  return new DataView(raw.buffer, raw.byteOffset + at + 4, raw.byteLength - at - 4);
+}
+
+export function declaredContext(header) {
+  const name = field(header, 'general.architecture', 8);
+  const count = Number(name.getBigUint64(0, true));
+  if (!count || count !== name.byteLength - 8) throw new Error('Invalid GGUF architecture');
+  const architecture = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name.buffer, name.byteOffset + 8, count));
+  const length = field(header, contextPolicy.metadata.replace('{architecture}', architecture), 4);
+  const tokens = length.getUint32(0, true);
+  if (length.byteLength !== 4 || !valid(tokens)) throw new Error('Invalid GGUF context');
+  return tokens;
+}
+
+export function contextEvidence(options, info, declared) {
+  const p = contextPolicy;
+  return {
+    contextPlan: p.source === 'GGUF' && p.mode === 'model' && options.n_ctx === p.modelContextArgument &&
+      options.ctx_shift === p.shift && options.n_parallel === p.parallelSequences,
+    contextIdentity: valid(declared) && info?.n_ctx === declared && info.n_ctx_train === declared &&
+      valid(info.n_batch) && valid(info.n_ubatch),
+  };
+}
+
+// A grant accounts for the largest possible output. Keep an open request
+// open in llama.cpp so generation ends at EOS or the real context boundary.
+export function outputPlan(request, context, budget) {
+  if (!valid(context)) throw new RangeError('Invalid model context');
+  const values = [request.max_completion_tokens, request.max_tokens, request.n_predict].filter(v => v != null);
+  if (new Set(values).size > 1) throw new Error('Conflicting generation limits');
+  const requested = values[0];
+  if (requested !== undefined && requested !== -1 && !valid(requested)) throw new RangeError('Invalid generation limit');
+  if (budget != null && !valid(budget)) throw new RangeError('Invalid output budget');
+  const limit = budget == null ? context : Math.min(context, budget);
+  const open = requested === undefined || requested === -1;
+  const units = open ? limit : requested;
+  return { limit, units, maxTokens: open && budget == null ? -1 : units };
+}

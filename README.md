@@ -7,29 +7,35 @@ The Pages app runs llama.cpp in a WebAssembly worker through [wllama](https://gi
 If an existing installation shows **Update available**, choose **Reload** in that notification to activate the new worker. An ordinary refresh can keep the previous app active. This update preserves cached models.
 
 1. On your first visit, choose **Download & start** to fetch both GGUF shards (18.54 GB total). The page may reload once to enable shared memory. On later visits the app loads cached weights automatically. Wait for **Running locally** before sending your prompt.
-2. Qwen requires WebAssembly JSPI, relaxed SIMD, shared memory, sufficient local storage and RAM for the dense part of the model and its context. The Pages service worker supplies isolation headers so wllama can use multiple CPU workers. Every model uses CPU workers with WebGPU disabled. The weight reader bounds staging memory, but llama.cpp still allocates model, context and compute buffers. Browser and device limits can still prevent loading. Use **Other models** for a lighter option such as SmolLM2 135M Instruct (about 88 MiB). Choose **Load model**, then **Start chat**.
+2. Qwen requires WebAssembly JSPI, relaxed SIMD, shared memory, sufficient local storage and RAM for the dense part of the model and its context. The Pages service worker supplies isolation headers so wllama can use multiple CPU workers. Every model uses CPU workers with WebGPU disabled. The weight reader bounds staging memory, but llama.cpp still allocates model, context and compute buffers. Browser and device limits can still prevent loading. The app reports a failed contract and leaves the selected model unchanged.
 3. [Models](https://afflom.github.io/vtensor-harness/#/models) also supports public Hugging Face GGUFs and **Open local model** for a single GGUF. For a pack created by `npm run pack:model`, select the layout, metadata and all UORC bundles together. The app checks archive seals, labels and the reconstructed model digest. A successful import opens a chat.
 4. Use **Models** to unload models, delete cached weights or adjust **Runtime and load settings**.
 
-Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves both wllama builds and the harness WASM bridge. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Small models can run single-threaded without cross-origin isolation. The browser uses vTensor for weight addressing and wllama for graph execution. Linux uses the vTensor GGML plugin for inference.
+Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves one JSPI CPU build and the harness WASM bridge. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Small models can run single-threaded without cross-origin isolation. The browser uses vTensor for weight addressing and wllama for graph execution. Linux uses the vTensor GGML plugin for inference.
 
 ### Runtime configuration
 
-Edit [config.json](config.json) at the site root and reload the page. Changing the catalog requires no JavaScript rebuild. The browser revalidates the file on startup and retains the last valid copy for offline use. The build preserves this file.
+Edit [config.json](config.json) at the site root and reload the page. Changing the catalog requires no JavaScript rebuild. The browser revalidates the file on startup and stops if the configuration is unavailable or invalid. The build preserves this file.
 
 - Set `defaultModel` to a catalog ID. Set it to `null` to open Models. Explicit model selections and chat links take precedence.
 - Each entry in `models` takes a public HTTPS or relative GGUF `url`. For split weights use the first shard. An explicit `id` keeps saved chats associated with the same model. Omit it to derive an ID from the filename and Hugging Face owner.
 - Optional `size` is the initial byte estimate including all shards and any `mmprojUrl`. Download progress and cached files supply measured sizes. A low browser quota estimate triggers a warning. Storage writes can still fail. [Shard preparation](pages/shards.mjs) handles multi-file models with shards larger than the WASM file offset limit using file-backed slices. Individual tensors must still fit within one WASM memory.
-- Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools` and `minThreads` per model as needed. The `load` object provides initial thread, batch and context settings. Users can override them in Models, subject to each model's minimum thread count.
+- Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools` and `minThreads` per model as needed. Omit `load` to use browser CPU concurrency and the llama.cpp batch scheduler. Optional `load.nThreads` and `load.nBatch` set explicit values. The app rejects `load.nContext` and ignores legacy load settings stored by previous versions.
 
 ### Memory and execution
 
-- The default model requires `paging` set to the profile in [the Prism graph](prism/harness-model.json). Compatible local and custom models without a profile use automatic detection. Only the CPU JSPI build supports indexed paging. The compatibility build can still run resident models.
+- The default model requires `paging` set to the profile in [the Prism graph](prism/harness-model.json). The planner examines every GGUF. Indexed tensors require paging and dense tensors remain resident. All models require JSPI and relaxed SIMD. The app never retries with a different worker layout or compatibility module.
 - For resident models, `workerTargetMiB` divides the measured model size by the target and rounds up to a whole number of workers. wllama assigns complete layers, so individual buffers can exceed this target. Multi-threading is required. Keep the result within wllama's limit of 16 workers.
 - The top-level `ring` settings control byte offsets and capacity independently of model choice. `ringOffset` must clear the compiled module's heap base. `ringSlots` must be between 1 and 64. Each slot holds at most `slotBytes`. Omit these settings for the [protocol defaults](src/protocol/constants.mjs). The browser reserves the offset plus the slot count times the slot size, rounded up to whole WASM pages.
 - Optional `budgets.storageBytes` limits the payload area of the staging ring. `budgets.transportBytes` limits an individual worker response. `budgets.outputTokens` limits one completion within the loaded context. Omitted limits use the requested ring capacity, the protocol ring capacity and the runtime context respectively. A request that exceeds a limit fails before the corresponding operation.
 - Optional `budgets.residentBytes` bounds the weight estimate plus the page-rounded staging arena. Before download the full file size is the conservative estimate. At load the planner subtracts indexed extents and adds one page of workspace. Set it to an integer number of bytes if the deployment has a known ceiling. When set, unknown model sizes fail admission. Allow additional memory for the CPU graph, context, and workers. The browser cannot guarantee those allocations.
-- If the selected model fails, the startup screen can open a smaller cached model on request. Free disk space alone cannot guarantee that a browser can load the 35B model.
+- A failed load or allocation stops the operation. The user can select another model explicitly in Models.
+
+### Context integrity
+
+The [Prism context contract](src/prism/context.mjs) reads the architecture and context length from GGUF metadata. The default Qwen file declares 1,048,576 tokens. Before activation and generation, the browser requires the training length and effective server slot to equal the declaration. OpenTelemetry records the declared, trained and active lengths and the logical and physical batch sizes. An open output request stays open. The UI does not compact history automatically or retry on overflow.
+
+The CPU allocates an initial KV block from the physical batch size. As tokens arrive it grows the allocation in llama.cpp alignment units. It transfers the live state with llama.cpp's serializer, verifies byte counts and sequence positions and retains the same memory handle for future batches. Growth needs memory for the old state, serialized data and new cache during the transfer. The model window is a logical limit. A wasm32 worker can exhaust memory before filling it. The harness does not promise that a million-token conversation fits on a given device.
 
 ### Browser admission
 
@@ -54,13 +60,13 @@ The two default shards contain 124 indexed tensors totaling 16,368,946,176 bytes
 
 #### Browser regression check
 
-For a repeatable comparison, set `PAGING_FIXTURE` to a local copy of [stories260K.gguf](https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf) when running the Pages build. The [test server](pages/check-inference.mjs) checks the input digest and constructs a four-expert version in memory. It serves only the test assets on loopback and leaves the generated model out of the site.
+For a repeatable comparison, set `PAGING_FIXTURE` to a local copy of [stories260K.gguf](https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf) when running the Pages build. The [test server](pages/check-inference.mjs) checks the input digest and constructs a synthetic four-expert version in memory with a 4,096-token window. It serves only the test assets on loopback and leaves the generated model out of the site.
 
 ```sh
 PAGING_FIXTURE=/path/to/stories260K.gguf npm run pages:build
 ```
 
-Open the printed loopback URL in a JSPI browser and look for **PASS**. The [comparison](pages/check-inference.html) checks the two-token sequence-removal probe in llama.cpp, requires routed reads during generation, checks for outstanding transfers, and compares the text of two greedy eight-token completions. Press Ctrl+C to close the test server. The fixture covers expert routing. Testing per-layer embedding rows also requires a model with that table, such as the default Qwen.
+Open the printed loopback URL in a JSPI browser and look for **PASS**. The [comparison](pages/check-inference.html) checks the two-token sequence-removal probe in llama.cpp, requires routed reads during generation, checks for outstanding transfers, and compares prompt counts and greedy eight-token completions across the former 2,048-token boundary. Press Ctrl+C to close the test server. The fixture covers expert routing. Testing per-layer embedding rows also requires a model with that table, such as the default Qwen.
 
 ### OpenTelemetry
 
@@ -72,7 +78,7 @@ Browser diagnostics stay in memory by default. Open **Models → Runtime and loa
 
 GitHub Pages serves `/ (root)` on `main`. The static entry point, `_app/`, icons, manifest and service worker are checked in. Keep `.nojekyll` so GitHub publishes the underscore-prefixed files. Rebuild with `npm ci` and `npm run pages:build` on Linux using Emscripten 4.0.20, CMake, Make, Node 22, Bash, curl, GNU tar, sha256sum, shasum, patch and rsync. Then run `npm test` and commit the generated assets together with the sources. No GitHub Actions build step is required.
 
-[Build inputs](pages/build.sh) pin wllama 4.1.0, its matching llama.cpp checkout and both npm packages by digest. The build recompiles the main WASM runtime with the paging patch and WebGPU disabled. It retains the upstream compatibility module for resident CPU loads. [The integration patch](pages/browser.patch) uses the upstream chat-only UI, adds a file picker and [configurable startup flow](pages/startup.mjs), and scopes the service worker cache to this project. [Local import](src/packer/local-model.mjs) uses the harness's pack format. See [licenses](pages/licenses/). The downloadable models have their own licenses. No weights are distributed in this site.
+[Build inputs](pages/build.sh) pin wllama 4.1.0, its matching llama.cpp checkout and its npm package by digest. The build recompiles the main WASM runtime with the paging patch and WebGPU disabled. [The integration patch](pages/browser.patch) uses the upstream chat-only UI, adds a file picker and [configurable startup flow](pages/startup.mjs), and scopes the service worker cache to this project. [Local import](src/packer/local-model.mjs) uses the harness's pack format. See [licenses](pages/licenses/). The downloadable models have their own licenses. No weights are distributed in this site.
 
 ## Native Linux and benchmark tools
 
@@ -102,7 +108,7 @@ npm start -- --model "$MODEL"
 Open [Llama Chat](http://127.0.0.1:8080/) after the launcher reports readiness. Stop with Ctrl+C. The server runs offline with one slot and listens on loopback. Other local processes can access the API without a key. Use a trusted machine.
 
 - `--runtime DIR` overrides `VTENSOR_HOME`. The default is `~/.local/share/vtensor`.
-- `--port 8080`, `--context 2048`, `--alias NAME` and `--timeout 180` control the port, context tokens, model ID and startup/check time limit in seconds. The default model ID is the input basename without the `.gguf` suffix.
+- The native launcher requests the GGUF context with fitting and context shifting disabled. `--port 8080`, `--alias NAME` and `--timeout 180` control the port, model ID and startup/check time limit in seconds. The default model ID is the input basename without the `.gguf` suffix.
 - The OpenAI-compatible base URL is `http://127.0.0.1:8080/v1` for clients on the same host, including an existing Open WebUI server. A container has its own loopback interface. No second UI is required.
 - `/health`, `/v1/models`, `/v1/chat/completions` and `/metrics` are stock llama.cpp endpoints.
 

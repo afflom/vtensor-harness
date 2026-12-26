@@ -60,7 +60,7 @@ test('load admission uses actual geometry, cached size, thread mode and vTensor 
   const size = 5 * 2 ** 30;
   const ring = { ringSlots: 4, slotBytes: 2 ** 20, ringOffset: 2 ** 21 };
   const preset = { minThreads: 2, workerTargetMiB: 1024 };
-  const options = loadOptions({ nThreads: -1, nContext: 1024, nBatch: 32 }, preset, size);
+  const options = loadOptions({ nThreads: 2, nBatch: 32 }, preset, size, 4);
   const source = 'https://example.org/model.gguf';
   const residentBytes = size + ring.ringOffset + ring.ringSlots * ring.slotBytes;
   const budgets = parseConfig({ models: [], budgets: { residentBytes } }, source).budgets;

@@ -6,7 +6,7 @@ upstream=${1:?Expected the prepared wllama directory}
 dist="$upstream/examples/main/dist"
 test -f "$dist/index.html"
 test -f "$dist/service-worker.js"
-test "$(find "$dist/_app" -name '*.wasm' | wc -l)" -eq 2
+test "$(find "$dist/_app" -name '*.wasm' | wc -l)" -eq 1
 for dir in _app recommended-mcp; do
   rsync -a --delete "$dist/$dir/" "$repo/$dir/"
 done

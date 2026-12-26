@@ -20,15 +20,17 @@ function tensor(name, offset, shape) {
 test('index derives bounded expert and row memory without opening payloads', async () => {
   const files = [{ size: 4160, metadata: { originalURL: 'weights' } }];
   const cached = { files, open: async () => files, size: 4160 };
-  const header = { dataStart: 64, alignment: 32, tensors: [
+  const kvs = [{key:'general.architecture', raw:Buffer.from('000000000000000008000000010000000000000061','hex')},
+    {key:'a.context_length', raw:Buffer.from('00000000000000000400000000001000','hex')}];
+  const header = { kvs, dataStart: 64, alignment: 32, tensors: [
     tensor('blk.0.ffn_up_exps.weight', 0, [32,4,4]),
     tensor('output.weight', 2048, [16,16]),
     tensor('per_layer_token_embd.weight', 3072, [4,64]),
   ] };
   const gguf = { readHeader: async () => header };
   const pages = await planPages(cached, gguf);
-  assert.deepEqual(pages, { indexedBytes: 3072, residentBytes: 1600, workspaceBytes: 512, tensors: 2 });
-  const options = pageOptions({ n_ctx: 512, n_batch: 16, rpc_workers: 5 }, pages);
+  assert.deepEqual(pages, { context: 1048576, indexedBytes: 3072, residentBytes: 1600, workspaceBytes: 512, tensors: 2 });
+  const options = pageOptions({ n_ctx: 0, n_threads: 2, n_batch: 16, rpc_workers: 5 }, pages);
   const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
     ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+1600} };
   const facts = observePlan(plan);

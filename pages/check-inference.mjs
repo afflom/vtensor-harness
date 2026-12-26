@@ -51,7 +51,15 @@ w.u32(GGUF_MAGIC);
 w.u32(h.version);
 w.u64(tensors.length);
 w.u64(h.kvs.length + 2);
-for (const k of h.kvs) w.bytes(k.raw);
+// The synthetic model needs a context beyond the old deployment limit.
+for (const k of h.kvs) {
+  const raw = Buffer.from(k.raw);
+  if (k.key === 'llama.context_length') {
+    const at = raw.length - 4;
+    raw.writeUInt32LE(raw.readUInt32LE(at) * 2, at);
+  }
+  w.bytes(raw);
+}
 for (const [key, value] of [['llama.expert_count', experts], ['llama.expert_used_count', 2]]) {
   w.str(key);
   w.u32(4);

@@ -7,11 +7,12 @@ npm --prefix "$repo" run prism:check
 node "$repo/pages/check-runtime.mjs"
 node "$repo/pages/bind-worker.mjs"
 overlay=examples/main/overlay/src/lib/wllama
-cp "$repo/pages/"{startup.mjs,shards.mjs,ModelStart.svelte} "$overlay/"
+"$repo/node_modules/.bin/esbuild" "$repo/pages/startup.mjs" --bundle --format=esm --platform=browser --outfile="$overlay/startup.mjs"
+cp "$repo/pages/"{shards.mjs,ModelStart.svelte} "$overlay/"
 # Use the exact feature probes and RPC limit of the pinned runtime.
 cp src/utils.ts src/prism-probes.ts
 printf '\nexport { isSupportSIMD, isSupportExceptions };\n' >> src/prism-probes.ts
-printf "export { isSupportSIMD, isSupportExceptions, isSupportMultiThread, canUseAsyncFileRead, MAX_RPC_WORKERS } from './prism-probes';\n" > src/browser-probes.ts
+printf "export { isSupportSIMD, isSupportExceptions, isSupportMultiThread, isSupportJSPI, isSupportRelaxedSIMD, canUseAsyncFileRead, MAX_RPC_WORKERS } from './prism-probes';\n" > src/browser-probes.ts
 "$repo/node_modules/.bin/esbuild" src/browser-probes.ts --bundle --format=esm --outfile="$overlay/browser-probes.mjs"
 cp "$repo/dist/harness.wasm" "$overlay/"
 "$repo/node_modules/.bin/esbuild" "$repo/src/host/weight-reader.mjs" --bundle --format=esm --platform=browser --outfile="$overlay/weight-reader.mjs"

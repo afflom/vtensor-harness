@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/tensor-streaming-harness",
   "title": "UOR Tensor Streaming Harness",
   "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "facets": {
     "humanStakeholder": {
       "goal": "Run local tensor workloads with visible resource use and explicit admission failures",
@@ -137,7 +137,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "identity": {
         "name": "tensor-streaming-harness",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -200,6 +200,19 @@
             "simd"
           ],
           "readAhead": false
+        },
+        "context": {
+          "source": "GGUF",
+          "metadata": "{architecture}.context_length",
+          "mode": "model",
+          "modelContextArgument": 0,
+          "shift": false,
+          "parallelSequences": 1,
+          "kvAllocation": "grow-with-live-prefix",
+          "runtime": "JSPI",
+          "substitution": false,
+          "output": "explicit-request-or-model-end",
+          "onFailure": "refuse"
         }
       },
       "observability": {
@@ -310,7 +323,8 @@
           "load",
           "generate",
           "benchmark",
-          "cache"
+          "cache",
+          "activate"
         ],
         "limits": {
           "addressBits": 32,
@@ -353,6 +367,12 @@
               ],
               "download": [
                 "asyncWeightReader"
+              ],
+              "activate": [
+                "asyncWeightReader",
+                "bridge",
+                "pagingPlan",
+                "addressedWeights"
               ]
             }
           },
@@ -362,18 +382,28 @@
               "load": [
                 "ringFits",
                 "workerPlan",
-                "residentBound"
+                "residentBound",
+                "contextPlan"
               ],
               "download": [
                 "ringFits",
                 "workerPlan",
-                "residentBound"
+                "residentBound",
+                "contextPlan"
               ],
               "generate": [
-                "contextBound"
+                "contextBound",
+                "contextIdentity"
               ],
               "benchmark": [
                 "ringFits"
+              ],
+              "activate": [
+                "ringFits",
+                "workerPlan",
+                "residentBound",
+                "contextPlan",
+                "contextIdentity"
               ]
             }
           },
@@ -394,6 +424,9 @@
               ],
               "benchmark": [
                 "verifiedIngest"
+              ],
+              "activate": [
+                "cachedSource"
               ]
             }
           },
@@ -423,6 +456,9 @@
               ],
               "generate": [
                 "localExecution"
+              ],
+              "activate": [
+                "cpuOnly"
               ]
             }
           },
@@ -447,6 +483,9 @@
               ],
               "benchmark": [
                 "indexedDB"
+              ],
+              "activate": [
+                "threadMode"
               ]
             }
           },
@@ -464,6 +503,10 @@
               ],
               "generate": [
                 "readerReady"
+              ],
+              "activate": [
+                "storageGrant",
+                "readerReady"
               ]
             }
           },
@@ -479,7 +522,8 @@
                 "fetch",
                 "simd",
                 "exceptions",
-                "pagingRuntime"
+                "pagingRuntime",
+                "strictRuntime"
               ],
               "import": [
                 "opfs"
@@ -489,7 +533,8 @@
                 "fetch",
                 "simd",
                 "exceptions",
-                "pagingRuntime"
+                "pagingRuntime",
+                "strictRuntime"
               ],
               "benchmark": [
                 "opfs",
@@ -497,6 +542,14 @@
               ],
               "cache": [
                 "opfs"
+              ],
+              "activate": [
+                "opfs",
+                "fetch",
+                "simd",
+                "exceptions",
+                "pagingRuntime",
+                "strictRuntime"
               ]
             }
           },
@@ -520,7 +573,8 @@
         "verificationPolicies": [
           "ingest_only",
           "every_load"
-        ]
+        ],
+        "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context."
       }
     },
     "standardsProfile": {
@@ -544,5 +598,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:c15f43267f1d0933d48bbbe65a546997a29f3bf53f25deef088a2c565e3bbf0d"
+  "modelKappa": "blake3:6ef49dd0b82c350d5d487eb17ba0eb5990c16a6686e650064d4260d9ed957718"
 }

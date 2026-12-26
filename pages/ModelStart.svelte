@@ -7,7 +7,6 @@
 	import { modelsStore } from '#lib/stores/index.ts';
 	import { getWllamaServer } from './wllama-server';
 	import { wllamaStore } from './store.svelte';
-	import { loadModel } from './actions';
 	import { browserLimits, needsSharedMemory } from './weight-reader.mjs';
 	import { telemetry } from './telemetry.mjs';
 	import { deployment, formatBytes, startModel } from './startup.mjs';
@@ -17,9 +16,6 @@
 	const id = preset.id;
 	const server = getWllamaServer();
 	let model = $derived(wllamaStore.models.find(m => m.url === preset.url));
-	let alternative = $derived(wllamaStore.models
-		.filter(m => m.cached && m.id !== id && m.size < (model?.size || Infinity))
-		.sort((a, b) => a.size - b.size)[0]);
 	let progress = $derived(model?.downloadProgress ?? -1);
 	let downloadSize = $derived(formatBytes(model?.size ?? preset.size));
 	let advisory = $state(false);
@@ -31,10 +27,10 @@
 	// GitHub Pages cannot set COOP/COEP on the first navigation. Only reload
 	// after the app worker is ready, and consume the intent once on return.
 	async function prepare(download: boolean) {
-		if (!needsSharedMemory(preset, model?.size ?? preset.size, { n_threads: server.getLoadParams().nThreads })) return true;
+		if (!needsSharedMemory(preset, model?.size ?? preset.size, { n_threads: server.getLoadParams().nThreads ?? navigator.hardwareConcurrency })) return true;
 		if (crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return true;
 		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
-			throw new Error(id + ' needs shared memory. Enable service workers and reload, or choose a smaller model.');
+			throw new Error(id + ' needs shared memory. Enable service workers and reload,.');
 		}
 		const ready = await Promise.race([
 			navigator.serviceWorker.ready,
@@ -70,7 +66,7 @@
 		const intent = sessionStorage.getItem(key);
 		sessionStorage.removeItem(key);
 		if (intent && !crossOriginIsolated) {
-			error = 'Shared memory is unavailable. Reload in a supported browser or choose a smaller model.';
+			error = 'Shared memory is unavailable. Reload in a supported browser.';
 		} else {
 			void start(intent === 'download');
 		}
@@ -87,7 +83,7 @@
 		{#if advisory}<p>Browser storage may be limited. Keep enough disk space free.</p>{/if}
 		<progress class="mt-2 w-60" value={progress} max="1" aria-label="Model download"></progress>
 	{:else if model?.status === 'loaded'}
-		<p>{id} · Running locally</p>
+		<p>{id} · Running locally · {server.getRuntimeInfo()?.nCtx.toLocaleString()} context tokens</p>
 	{:else if pending || model?.status === 'loading'}
 		<p>{model?.cached ? 'Loading ' + id + ' from this device…' : 'Preparing the browser…'}</p>
 	{:else}
@@ -101,12 +97,6 @@
 			<Button variant="outline" onclick={() => server.cancelDownload(id)}>Cancel download</Button>
 		{:else if !pending && model?.status !== 'loading'}
 			<Button disabled={wllamaStore.busy} onclick={() => start(true)}>{model?.cached ? 'Load ' + id : 'Download & start · ' + downloadSize}</Button>
-		{/if}
-		{#if error && alternative}
-			<Button class="max-w-full" variant="outline" disabled={wllamaStore.busy}
-				onclick={() => loadModel(alternative.id)}>
-				<span class="truncate">Use cached {alternative.id}</span>
-			</Button>
 		{/if}
 		<Button variant="ghost" onclick={() => goto(resolve(ROUTES.MODELS))}>Other models</Button>
 	</div>

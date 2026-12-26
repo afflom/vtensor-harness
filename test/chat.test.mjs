@@ -90,11 +90,13 @@ test('launcher uses a loopback-only isolated host and refuses competing CPU plug
   fs.writeFileSync(model, '');
   fs.writeFileSync(join(runtime, 'lib/libvtensor_backend.so'), '');
   fs.writeFileSync(join(runtime, 'bin/llama-server'), '', { mode: 0o755 });
-  const args = { runtime, model, alias: 'test', port: 8888, context: 1024 };
+  const args = { runtime, model, alias: 'test', port: 8888 };
   const launch = createLaunch(args);
   assert.equal(launch.args[launch.args.indexOf('--host') + 1], '127.0.0.1');
   assert.equal(launch.env.GGML_BACKEND_PATH, join(runtime, 'lib/libvtensor_backend.so'));
   assert.ok(launch.args.includes(model));
+  assert.equal(launch.args[launch.args.indexOf("--ctx-size") + 1], "0");
+  assert.ok(launch.args.includes("--no-context-shift"));
   fs.writeFileSync(join(runtime, 'bin/libggml-cpu-avx.so'), '');
   assert.throws(() => createLaunch(args), /isolated/);
 });

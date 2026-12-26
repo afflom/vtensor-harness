@@ -1,3 +1,4 @@
+import { outputPlan } from '../prism/context.mjs';
 import { payloadReady } from '../prism/payload.mjs';
 import { checkPage } from '../prism/paging.mjs';
 export { planPages, pageOptions, paging } from '../prism/paging.mjs';
@@ -117,16 +118,13 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       const input = address({ modelKappa, weights: root, request });
       if (running.has(input)) throw new Error('This computation is already running');
       step('transfer');
-      const limit = Math.min(context, budgets.outputTokens ?? context);
-      const requested = request.max_completion_tokens ?? request.max_tokens ?? request.n_predict;
-      const units = requested == null || requested === -1 ? limit : requested;
-      if (units === 0) throw new RangeError('Empty generation budget');
+      const { units, limit, maxTokens } = outputPlan(request, context, budgets.outputTokens);
       debit('computeUnits', limit, units);
       step('compute');
       // Keep request identities local. Never attach them to telemetry.
       running.add(input);
       const before = { ...paged };
-      return { units, release() {
+      return { units, maxTokens, release() {
         step('release');
         running.delete(input);
         if (pages) return { expert: paged.expert - before.expert, row: paged.row - before.row, bytes: paged.bytes - before.bytes };

@@ -1,3 +1,4 @@
+import { declaredContext } from './context.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import { debit } from './admission.mjs';
 
@@ -9,10 +10,14 @@ const roles = Object.entries(paging.tensors).map(([role, pattern]) => [role, new
 export async function planPages(cached, gguf) {
   const blobs = await cached.open();
   const count = cached.files.filter(f => f.metadata.originalURL !== cached.mmprojUrl).length;
+  let context;
   let indexedBytes = 0, workspaceBytes = 0, tensors = 0;
   const names = new Set();
   for (const blob of blobs.slice(0, count)) {
     const h = await gguf.readHeader(blob);
+    if (context === undefined) context = declaredContext(h);
+    else if (h.kvs.some(k => k.key.endsWith('.context_length')) && declaredContext(h) !== context)
+      throw new Error('Inconsistent GGUF context across shards');
     const sorted = h.tensors.slice().sort((a,b) => a.offset-b.offset);
     for (const [i,t] of sorted.entries()) {
       if (names.has(t.name)) throw new Error('Duplicate GGUF tensor');
@@ -36,7 +41,7 @@ export async function planPages(cached, gguf) {
   }
   const residentBytes = cached.size - indexedBytes + workspaceBytes;
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');
-  return { indexedBytes, residentBytes, workspaceBytes, tensors };
+  return { context, indexedBytes, residentBytes, workspaceBytes, tensors };
 }
 
 export function pageOptions(options, pages) {

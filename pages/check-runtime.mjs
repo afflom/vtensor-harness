@@ -14,3 +14,8 @@ for (const op of Object.values(paging.operations)) assert.ok(source.includes('GG
 assert.equal(paging.rpcWorkers, 0);
 assert.equal(paging.gpuLayers, 0);
 assert.equal(paging.readAhead, false);
+
+assert.ok(bytes.includes('vTensor context grew'), 'Missing demand-driven context memory');
+const runtime = readFileSync('esm/index.js', 'utf8');
+assert.ok(!runtime.includes('wllama-compat@') && !runtime.includes('rpc_workers: loadResult.n_rpc_workers'));
+assert.ok(runtime.includes('Missing or invalid Prism CPU plan'));

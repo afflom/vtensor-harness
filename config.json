@@ -1,10 +1,5 @@
 {
   "defaultModel": "Qwen4-35B-A3B",
-  "load": {
-    "nBatch": 128,
-    "nContext": 2048,
-    "nThreads": -1
-  },
   "ring": {
     "ringOffset": 4194304,
     "ringSlots": 8,
@@ -25,8 +20,7 @@
       "heading": "What are we coding?",
       "label": "Coding assistant",
       "systemPrompt": "You are a coding assistant. Help the user write, understand, debug and test code. Follow the conventions of their project. State important assumptions and distinguish suggested tests from tests you ran.",
-      "paging": "vtensor-indexed-cpu-v1",
-      "minThreads": 2
+      "paging": "vtensor-indexed-cpu-v1"
     },
     {
       "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf",

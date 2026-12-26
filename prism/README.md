@@ -29,6 +29,10 @@ The [facet evaluator](../src/prism/facets.mjs) sets a bit for each satisfied con
 
 Run `npm run prism:check` before publishing. It tests every mask, removes each required observation in turn and checks deliberately damaged receipts. The [Pages overlay](../pages/overlay.sh) runs it before bundling. Use `npm test` after staging to check the published guest and checkpoint against the source artifacts.
 
+### Context evidence
+
+`desiredState.execution.context` binds the model-defined context, one chat sequence, no shifting, the JSPI runtime and refusal on failure. A zero context argument asks llama.cpp for the model window. The planner obtains an independent reference from the architecture-specific GGUF field. The `activate` contract requires loaded weights, a matching slot, a matching trained context, actual batch sizes and the load observations. Generation rechecks the live slot. Overflows stay visible and there is no implicit history compaction. The browser reports model capacity separately from the live KV allocation.
+
 ## Addresses and costs
 
 For an immutable byte string the address is the Prism BLAKE3 κ. For a structured record the input is the UTF-8 encoding of Prism canonical JSON. The same bytes can have several placements. Each placement is a way to resolve the address.
@@ -50,10 +54,10 @@ Use [Prism MCP](https://prism.uor.foundation/mcp) for model edits and emission. 
 1. Read `uor://uor/context/agent-operating-context` and `uor://uor/adrs`. Use `prism_model_graph` with `validate_completeness` on the edited model, omitting its old `modelKappa`. Require a complete, semantically valid result without contradictions. Save the returned `prismModel` as `harness-model.json`.
 2. Pass that returned model, including its freshly derived κ, to `prism_compile` with `compile_wasm`. Check the receipt's source and output addresses. Run `prism_run_app` with the same model for both credit cases, the full facet mask and every single-bit omission. Use the state, event name and inputs from the existing vectors in `emission.json`. The event name is the key of `umlEventIndex` for the recorded event number. Keep the validation, compilation and sandbox results. Omit the duplicated model and the redundant `bodyBase64` copy.
 3. Use `prism_flow_run` with `create`, initial credits from the graph, and the ordered step IDs, payload addresses and dependencies in `flow.json`. Bind admission to the new graph κ and transfer and computation to the new executable κ. Use `prism_flow_verify` on the returned flow run. Save the checkpoint and verification together.
-4. Run `npm run prism:check`, rebuild Pages, and run `npm test`. The runtime [binding](../src/prism/admission.mjs) checks identity and replays both sandbox decisions. Change the source graph and re-emit if a decision needs to change.
+4. Run `npm run prism:check`, rebuild Pages, and run `npm test`. The runtime [binding](../src/prism/admission.mjs) checks identity and replays the cost and mask decisions. Change the source graph and re-emit if a decision needs to change.
 
 ## Execution boundary
 
 The graph declares the indexed CPU profile, admitted GGML operations, tensor name patterns, buffer identity, runtime capabilities and the one-page workspace rule in `desiredState.execution.paging`. The [header planner](../src/prism/paging.mjs) measures extents from the actual files. Before switching models, the browser checks the plan against the runtime, ring and optional resident budget. Each on-demand read has storage and transfer bounds and a role-specific view address. The worker recomputes both addresses. The graph's local compute grant remains denominated in output tokens.
 
-The [CPU runtime](../pages/paging.patch) keeps dense weights resident. It reads selected expert matrices and per-layer embedding rows through the vRAM and vTensor ring. Inference math runs in GGML. The JSPI build has no WebGPU backend. The separate compatibility module supports resident models. The native Linux launcher uses the vTensor GGML backend. Neither the model receipt nor the mask certifies memory availability or model quality.
+The [CPU runtime](../pages/paging.patch) keeps dense weights resident. It reads selected expert matrices and per-layer embedding rows through the vRAM and vTensor ring. Inference math runs in GGML. The JSPI build has no WebGPU backend. The browser has one CPU runtime. A missing capability, invalid graph, slot mismatch or failed allocation ends admission or execution. The native Linux launcher uses the vTensor GGML backend. Neither the model receipt nor the mask certifies memory availability or model quality.

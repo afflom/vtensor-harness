@@ -10,7 +10,6 @@ npm run chat:check -- (--model FILE.gguf | --packed DIRECTORY) [options]
 
   --runtime DIR   Linux vTensor installation (VTENSOR_HOME or ~/.local/share/vtensor)
   --alias NAME    Model ID for /v1/models (default: input basename)
-  --context N     Context tokens (default: 2048)
   --port N        Loopback port (default: 8080)
   --timeout N     Startup and check time limit in seconds (default: 180)`;
 
@@ -24,13 +23,12 @@ function integer(name, value, max) {
 async function main() {
   const string = { type: 'string' };
   const { values: args } = parseArgs({ options: {
-    runtime: string, model: string, packed: string, port: string, context: string,
+    runtime: string, model: string, packed: string, port: string,
     alias: string, timeout: string, check: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   } });
   if (args.help) return console.log(help);
   if (Boolean(args.model) === Boolean(args.packed)) throw new Error(help);
   const port = integer('port', args.port ?? '8080', 65535);
-  const context = integer('context', args.context ?? '2048', 1048576);
   const timeout = integer('timeout', args.timeout ?? '180', 86400) * 1000;
   const runtime = args.runtime || process.env.VTENSOR_HOME || join(homedir(), '.local/share/vtensor');
   const alias = args.alias ?? basename(resolve(args.model || args.packed), '.gguf');
@@ -51,7 +49,7 @@ async function main() {
       console.error('Restored and verified ' + modelKappa);
     }
     controller.signal.throwIfAborted();
-    const config = createLaunch({ runtime, model, port, context, alias });
+    const config = createLaunch({ runtime, model, port, alias });
     const result = await runServer(config, { check: args.check, timeout, signal: controller.signal });
     if (result) console.log(JSON.stringify({ ...result, modelKappa }, null, 2));
   } catch (error) {

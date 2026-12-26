@@ -1,3 +1,5 @@
+import { contextPolicy } from '../src/prism/context.mjs';
+import graph from '../prism/harness-model.json' with { type: 'json' };
 // The SvelteKit client hook finishes loading this before creating the router.
 export const deployment = { models: [], defaultModel: null };
 
@@ -22,7 +24,8 @@ export function fileId(url) {
 export function parseConfig(data, base) {
   if (!Array.isArray(data?.models)) throw new Error('Missing model catalog');
   const load = {};
-  for (const key of ['nBatch', 'nContext', 'nThreads']) {
+  if (data.load?.nContext != null) throw new Error('Context is declared by GGUF. Remove load.nContext.');
+  for (const key of ['nBatch', 'nThreads']) {
     const value = data.load?.[key];
     if (value == null) continue;
     if (!Number.isSafeInteger(value) || (value < 1 && !(key === 'nThreads' && value === -1))) {
@@ -66,22 +69,11 @@ export function parseConfig(data, base) {
   return { models, defaultModel: selected ?? null, load, ring, budgets, telemetry: data.telemetry };
 }
 
-export async function readConfig(base, fetcher = fetch, storage = globalThis.localStorage) {
+export async function readConfig(base, fetcher = fetch) {
   const url = new URL('config.json', base).href;
-  const key = 'vtensor-config:' + url;
-  let response;
-  try {
-    response = await fetcher(url, { cache: 'no-cache' });
-  } catch (error) {
-    const cached = storage?.getItem(key);
-    if (cached) return parseConfig(JSON.parse(cached), url);
-    throw error;
-  }
+  const response = await fetcher(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error('Cannot read config.json');
-  const data = await response.json();
-  const config = parseConfig(data, url);
-  try { storage?.setItem(key, JSON.stringify(data)); } catch { /* offline cache is optional */ }
-  return config;
+  return parseConfig(await response.json(), url);
 }
 
 export function formatBytes(bytes) {
@@ -97,13 +89,18 @@ export function applyPrompt(model, messages) {
   messages.unshift({ role: 'system', content: model.systemPrompt });
 }
 
-export function loadOptions(params, preset, bytes = preset?.size) {
-  const threads = Math.max(params.nThreads, preset?.minThreads ?? -1);
-  // wllama initializes a GPU device by default. Disable it for every load,
-  // including local imports and models outside the deployment catalog.
-  const options = { n_batch: params.nBatch, n_ctx: params.nContext,
-    n_threads: threads > 0 ? threads : undefined, n_gpu_layers: 0 };
-  if (preset?.workerTargetMiB && bytes) {
+export function loadOptions(params, preset, bytes = preset?.size, hardware = globalThis.navigator?.hardwareConcurrency) {
+  const { authorization, desiredState } = graph.facets;
+  if (params.nContext != null) throw new Error('Context overrides are disabled');
+  const n_threads = params.nThreads == null || params.nThreads === -1 ? hardware : params.nThreads;
+  if (!Number.isSafeInteger(n_threads) || n_threads < 1 || n_threads > hardware || n_threads < preset?.minThreads)
+    throw new Error('Requested threads do not match the available CPU resources');
+  const options = { n_ctx: contextPolicy.modelContextArgument, ctx_shift: contextPolicy.shift,
+    n_parallel: contextPolicy.parallelSequences, n_threads, n_gpu_layers: authorization.gpuLayers,
+    rpc_workers: desiredState.execution.paging.rpcWorkers };
+  if (params.nBatch != null) options.n_batch = params.nBatch;
+  if (preset?.workerTargetMiB) {
+    if (!bytes) throw new Error('Explicit worker placement requires a measured model size');
     options.rpc_workers = Math.ceil(bytes / (preset.workerTargetMiB * 1024 ** 2));
   }
   return options;

@@ -43,7 +43,51 @@
        });
        return;
      }
-@@ -4241,6 +4240,8 @@
+@@ -3733,9 +3732,7 @@
+ })(LogLevel || {});
+ 
+ // src/wasm-from-cdn.ts
+-var WasmCompatFromCDN = {
+-  wasm: "https://cdn.jsdelivr.net/npm/@wllama/wllama-compat@4.1.0/wasm/wllama.wasm"
+-};
++
+ 
+ // src/wllama.ts
+ var LoggerWithoutDebug = __spreadProps(__spreadValues({}, console), {
+@@ -3930,7 +3927,7 @@
+       parallelDownloads: wllamaConfig.parallelDownloads,
+       allowOffline: wllamaConfig.allowOffline
+     });
+-    this.setCompat("default");
++
+   }
+   logger() {
+     var _a;
+@@ -3959,7 +3956,7 @@
+    * @param _mode @deprecated not used anymore
+    */
+   setCompat(compat, _mode) {
+-    this.compat = compat === "default" ? WasmCompatFromCDN : compat;
++    if (compat) throw new WllamaError("Prism forbids runtime substitution", "load_error");
+   }
+   /**
+    * Check if the model is loaded via `loadModel()`
+@@ -4172,8 +4169,12 @@
+         throw new WllamaError("Module is already initialized", "load_error");
+       }
+       const supportMultiThread = yield isSupportMultiThread();
+-      const hwConccurency = Math.floor((navigator.hardwareConcurrency || 1) / 2);
+-      const nbThreads = (_b = params.n_threads) != null ? _b : hwConccurency;
++      const nbThreads = params.n_threads;
++      if (!Number.isInteger(nbThreads) || nbThreads < 1 || (nbThreads > 1 && !supportMultiThread) ||
++          params.n_ctx !== 0 || params.ctx_shift !== false || params.n_parallel !== 1 ||
++          params.rpc_workers === void 0 || params.n_gpu_layers !== 0) {
++        throw new WllamaError("Missing or invalid Prism CPU plan", "load_error");
++      }
+       this.nbThreads = nbThreads;
+       this.useMultiThread = supportMultiThread && nbThreads > 1;
+       const loraEntries = ((_c = params.lora_adapters) != null ? _c : []).map((a) => __spreadValues({}, a));
+@@ -4241,6 +4242,8 @@
            workerResources,
            ownRpcWorkers
          );
@@ -52,3 +96,88 @@
          yield proxy.moduleInit(modelFiles.all, rpc);
          this.logger().debug("Calling wllamaStart...");
          const startResult = yield proxy.wllamaStart();
+@@ -4263,7 +4266,7 @@
+           moe_disk: params.moe_disk,
+           moe_cache_mib: params.moe_cache_mib,
+           rpc_mem_max: rpcMemMax,
+-          n_ctx: (_h = params.n_ctx) != null ? _h : 1024,
++          n_ctx: params.n_ctx,
+           n_threads: this.useMultiThread ? nbThreads : 1,
+           n_ctx_auto: false,
+           // not supported for now
+@@ -4287,7 +4290,7 @@
+           cache_type_k: params.cache_type_k,
+           cache_type_v: params.cache_type_v,
+           // with unified KV, all sequences share one n_ctx cache, so each request can still use the full context
+-          n_parallel: (_i = params.n_parallel) != null ? _i : 4,
++          n_parallel: params.n_parallel,
+           kv_unified: (_j = params.kv_unified) != null ? _j : true,
+           flash_attn: params.flash_attn,
+           swa_full: params.swa_full,
+@@ -4332,32 +4335,11 @@
+           skip_chat_parsing: params.skip_chat_parsing,
+           prefill_assistant: params.prefill_assistant
+         });
+-        if (!loadResult.success && !loadResult.n_rpc_workers) {
+-          throw new WllamaError("Failed to load model", "load_error");
+-        }
+-        if (!loadResult.success && !this.useMultiThread) {
+-          throw new WllamaError(_Wllama.RPC_NEEDS_MULTI_THREAD, "load_error");
+-        }
++        if (!loadResult.success) throw new WllamaError("Could not allocate the admitted model plan", "load_error");
+       } catch (e) {
+         yield exitWorkers();
+         throw e;
+       }
+-      if (!loadResult.success) {
+-        this.logger().debug(
+-          `The model does not fit in one wasm instance, using ${loadResult.n_rpc_workers} rpc workers`
+-        );
+-        const exitCount = this.exitCount;
+-        yield exitWorkers();
+-        if (this.exitCount !== exitCount + 1) {
+-          throw new WllamaError(
+-            "exit() was called while the model was loading",
+-            "load_error"
+-          );
+-        }
+-        return yield this.loadModel(blobs, __spreadProps(__spreadValues({}, params), {
+-          rpc_workers: loadResult.n_rpc_workers
+-        }));
+-      }
+       const loadedCtxInfo = __spreadProps(__spreadValues({}, loadResult), {
+         metadata: {}
+       });
+@@ -5219,30 +5201,8 @@
+       wasmPath: absoluteUrl(this.pathConfig["default"]),
+       compat: false
+     };
+-    if (isFirefox() ? !isSupportRelaxedSIMD() : needCompat()) {
+-      if (!this.compat) {
+-        this.logger().warn(
+-          "Not using compat mode, the browser does not support JSPI or wasm relaxed SIMD: WebGPU and models over 4GB are disabled"
+-        );
+-      } else {
+-        const isUsingDefault = this.compat.wasm === WasmCompatFromCDN.wasm;
+-        if (isUsingDefault) {
+-          this.logger().warn(
+-            "Compatibility mode is activated, using resources from CDN. To use local resources, please refer to @wllama/wllama-compat package."
+-          );
+-          this.logger().warn(
+-            "IMPORTANT: Performance will be significantly degraded in compatibility mode."
+-          );
+-        }
+-        workerResources.wasmPath = absoluteUrl(this.compat.wasm);
+-        workerResources.jsPath = this.compat.worker;
+-        workerResources.compat = true;
+-      }
+-    }
+-    if (isFirefox() && !isSupportJSPI()) {
+-      this.logger().warn(
+-        'This version of Firefox does not support JSPI, WebGPU and models over 4GB are disabled. Consider updating it, or enabling "javascript.options.wasm_js_promise_integration" in "about:config".'
+-      );
++    if (!isSupportJSPI() || !isSupportRelaxedSIMD()) {
++      throw new WllamaError("JSPI and relaxed SIMD are required", "load_error");
+     }
+     return workerResources;
+   }

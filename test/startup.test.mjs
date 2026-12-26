@@ -25,9 +25,9 @@ test('catalog supports relative weights, custom defaults and no default', () => 
   const { defaultModel } = parseConfig({ models, defaultModel: 'public' }, origin);
   assert.equal(defaultModel.url, origin + 'public.gguf');
   assert.equal(parseConfig({ models }, origin).defaultModel, null);
-  const p = { nContext: 512, nThreads: -1, nBatch: 16 };
-  assert.deepEqual(loadOptions(p, defaultModel), { n_threads: 3, n_gpu_layers: 0, n_ctx: 512, n_batch: 16 });
-  assert.equal(loadOptions({ ...p, nThreads: 5 }, defaultModel).n_threads, 5);
+  const p = { nThreads: -1, nBatch: 16 };
+  assert.deepEqual(loadOptions(p, defaultModel, 0, 6), { n_threads: 6, n_gpu_layers: 0, n_ctx: 0, n_batch: 16, n_parallel: 1, ctx_shift: false, rpc_workers: 0 });
+  assert.equal(loadOptions({ ...p, nThreads: 5 }, defaultModel, 0, 6).n_threads, 5);
   assert.equal(loadOptions(p, preset).n_gpu_layers, 0);
   assert.equal(formatBytes(preset.size), '1.23 MB');
   assert.equal(formatBytes(0), 'Size unknown');
@@ -41,7 +41,7 @@ test('wrong defaults, duplicate presets, invalid URLs and later shards fail clea
   }
 });
 
-test('reload reads changed config and offline fallback stays scoped to its deployment', async () => {
+test('reload reads changed config and rejects stale configuration on network failure', async () => {
   const map = new Map();
   const storage = { getItem: k => map.get(k), setItem: (k,v) => map.set(k,v) };
   const load = id => readConfig(origin + '#/models', async url => {
@@ -51,7 +51,7 @@ test('reload reads changed config and offline fallback stays scoped to its deplo
   assert.equal((await load('one')).defaultModel.id, 'one');
   assert.equal((await load('two')).defaultModel.id, 'two');
   const offline = async () => { throw new Error('offline'); };
-  assert.equal((await readConfig(origin, offline, storage)).defaultModel.id, 'two');
+  await assert.rejects(readConfig(origin, offline, storage), /offline/);
   await assert.rejects(readConfig(origin + 'different/', offline, storage), /offline/);
 });
 
@@ -112,11 +112,11 @@ test('configured prompts apply only once and respect existing instructions', () 
 });
 
 test('worker count uses actual cache size', () => {
-  const params = { nThreads: 2, nContext: 512, nBatch: 16 };
+  const params = { nThreads: 2, nBatch: 16 };
   const workerPreset = { ...preset, workerTargetMiB: 256 };
-  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2).rpc_workers, 2);
-  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2 + 1).rpc_workers, 3);
-  assert.equal(loadOptions(params, preset).rpc_workers, undefined);
+  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2, 2).rpc_workers, 2);
+  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2 + 1, 2).rpc_workers, 3);
+  assert.equal(loadOptions(params, preset, 0, 2).rpc_workers, 0);
   assert.throws(() => parseConfig({ models: [{ ...preset, workerTargetMiB: -1 }] }, origin));
 });
 

@@ -17,14 +17,11 @@ get https://codeload.github.com/ggml-org/llama.cpp/tar.gz/08c00f2becc85024ef5cb4
   e5dba5c3333fcb8cf34e0f2412b71e1995c8ce00c380826edd31f2e0b10ea83a
 get https://registry.npmjs.org/@wllama/wllama/-/wllama-4.1.0.tgz wasm.tgz \
   df8a6c894a2584247534c8a83f92a8b4e0633ad290c84964c4577caac3de366f
-get https://registry.npmjs.org/@wllama/wllama-compat/-/wllama-compat-4.1.0.tgz compat.tgz \
-  9a487cb990da45084a835a871cb8860f87858b0876e55aef06138d6b369a8da2
 
 tar -xzf wllama.tar.gz --strip-components=1
-mkdir -p llama.cpp compat
+mkdir -p llama.cpp
 tar -xzf llama.tar.gz -C llama.cpp --strip-components=1
 tar -xzf wasm.tgz --strip-components=1 package/esm
-tar -xzf compat.tgz -C compat --strip-components=1 package/wasm
 patch --batch -p1 < "$repo/pages/browser.patch"
 patch --batch -p1 < "$repo/pages/weights.patch"
 

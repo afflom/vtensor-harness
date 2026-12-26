@@ -9,11 +9,11 @@ import { planPages, createWeightReader, pageOptions } from './weight-reader.mjs'
 import * as gguf from './gguf.mjs';
 
 const show = text => document.querySelector('#report').textContent += text + '\n';
-const request = { prompt: 'Once upon a time,', max_tokens: 8, temperature: 0 };
-async function run(blob, wasm, plan) {
+const request = { prompt: 'Once upon a time, '.repeat(420), max_tokens: 8, temperature: 0 };
+async function run(blob, wasm, plan, declared) {
   const w = new Wllama({ default: new URL('cpu.wasm', location.href).href });
   const reader = await createWeightReader(wasm, {}, {}, plan);
-  const opts = { n_batch: 16, n_ctx: 512, n_gpu_layers: 0, n_threads: 2, warmup: false, readWeight: reader.send };
+  const opts = { n_ctx: 0, n_parallel: 1, ctx_shift: false, rpc_workers: 0, n_batch: plan ? 256 : declared, n_ubatch: plan ? 256 : declared, n_gpu_layers: 0, n_threads: 2, warmup: false, readWeight: reader.send };
   await w.loadModel([blob], pageOptions(opts, plan));
   try {
     const loaded = reader.stats();
@@ -21,7 +21,9 @@ async function run(blob, wasm, plan) {
     // Each of the fixture's matrices routes both to the same two experts.
     if (plan && (loaded.paged.expert !== 2 * plan.tensors || loaded.paged.row ||
         loaded.paged.bytes !== plan.indexedBytes / 2)) throw Error('Unexpected probe reads');
-    const grant = reader.grant(request, opts.n_ctx);
+    const info = w.getLoadedContextInfo();
+    if (info.n_ctx !== declared || info.n_ctx_train !== declared) throw Error('Context differs from GGUF');
+    const grant = reader.grant(request, info.n_ctx);
     let reply, pages;
     try {
       reply = await w.createCompletion({ ...request, max_tokens: grant.units });
@@ -30,10 +32,11 @@ async function run(blob, wasm, plan) {
     }
     if (reply.usage.completion_tokens !== grant.units) throw Error('Incomplete generation');
     const text = reply.choices[0].text;
-    show(JSON.stringify({ mode: plan ? 'paged' : 'resident', probe: loaded.paged, text, pages }));
+    show(JSON.stringify({ mode: plan ? 'paged' : 'resident', context: info.n_ctx, prompt: reply.usage.prompt_tokens, probe: loaded.paged, text, pages }));
     if (plan && (!pages.expert || !pages.bytes || pages.row)) throw Error('Unexpected page accounting');
     if (reader.stats().inFlight) throw Error('Outstanding transfer');
-    return text;
+    if (reply.usage.prompt_tokens <= 2048) throw Error('No KV growth exercised');
+    return { text, tokens: reply.usage.prompt_tokens };
   } finally {
     await w.exit();
   }
@@ -45,9 +48,9 @@ try {
     files: [{ metadata: { originalURL: 'local' } }], size: blob.size, open: async () => [blob]
   }, gguf);
   show(JSON.stringify(plan));
-  const resident = await run(blob, wasm, null);
-  const paged = await run(blob, wasm, plan);
-  if (!resident || resident !== paged) throw Error('Different completions');
+  const resident = await run(blob, wasm, null, plan.context);
+  const paged = await run(blob, wasm, plan, plan.context);
+  if (!resident.text || resident.text !== paged.text || resident.tokens !== paged.tokens) throw Error('Different completions');
   show('PASS');
 } catch (error) {
   show('FAIL ' + error);

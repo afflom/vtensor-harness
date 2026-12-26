@@ -1,3 +1,4 @@
+import { contextPolicy } from '../prism/context.mjs';
 import { telemetry } from '../telemetry.mjs';
 import { spawn } from 'node:child_process';
 import { accessSync, constants, readdirSync, statSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 
-export function createLaunch({ runtime, model, port, context, alias }) {
+export function createLaunch({ runtime, model, port, alias }) {
   const bin = resolve(runtime, 'bin');
   const server = join(bin, 'llama-server');
   const plugin = resolve(runtime, 'lib/libvtensor_backend.so');
@@ -25,8 +26,8 @@ export function createLaunch({ runtime, model, port, context, alias }) {
     env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: plugin },
     args: [
       '--offline', '--host', '127.0.0.1', '--port', String(port), '--cors-origins', origin,
-      '--model', resolve(model), '--alias', alias, '--ctx-size', String(context),
-      '--parallel', '1', '--gpu-layers', '0', '--fit', 'off', '--no-warmup',
+      '--model', resolve(model), '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument), '--no-context-shift',
+      '--parallel', String(contextPolicy.parallelSequences), '--gpu-layers', '0', '--fit', 'off', '--no-warmup',
       '--ui', '--metrics', '-lv', '4',
     ],
   };

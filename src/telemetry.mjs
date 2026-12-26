@@ -85,6 +85,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
       },
+      contextSize(declared, info) {
+        span.setAttributes({ 'vtensor.context.declared': declared, 'vtensor.context.trained': info.n_ctx_train,
+          'vtensor.context.slot': info.n_ctx, 'vtensor.batch.logical': info.n_batch, 'vtensor.batch.physical': info.n_ubatch });
+      },
       pages({ indexedBytes, residentBytes, workspaceBytes, tensors }) {
         span.setAttributes({ 'vtensor.paging.indexed_bytes': indexedBytes, 'vtensor.paging.resident_bytes': residentBytes,
           'vtensor.paging.workspace_bytes': workspaceBytes, 'vtensor.paging.tensors': tensors });

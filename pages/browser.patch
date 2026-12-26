@@ -78,8 +78,8 @@
 +		Object.assign(deployment, config);
 +		Object.assign(DEFAULT_LOAD_PARAMS, config.load);
 +		telemetry(config.telemetry);
-+	} catch {
-+		deployment.error = 'Cannot load the model catalog. Check config.json or open a local model.';
++	} catch (error) {
++		deployment.error = 'Prism configuration unavailable. ' + (error as Error).message;
 +		telemetry().begin('config.load').end('error');
 +	}
 +	installFetchShim();
@@ -111,6 +111,15 @@
  		object: 'model',
  		owned_by: 'wllama',
  		path: m.url,
+@@ -88,7 +90,7 @@
+ 		build_info: `wllama ${WLLAMA_VERSION}`,
+ 		chat_template: wllama?.getChatTemplate() ?? '',
+ 		default_generation_settings: {
+-			n_ctx: info?.nCtx ?? server.getLoadParams().nContext,
++			n_ctx: info?.nCtx,
+ 			params: DEFAULT_SAMPLING
+ 		},
+ 		modalities: {
 @@ -108,8 +110,8 @@
  
  const listModels: Handler = async () => {
@@ -164,7 +173,7 @@
 +		op.grant(grant);
 +		delete body.max_completion_tokens;
 +		delete body.n_predict;
-+		body.max_tokens = grant.units;
++		body.max_tokens = grant.maxTokens;
 +	} catch (e) {
 +		return error(errorMessage(e), 400);
 +	}
@@ -292,7 +301,7 @@
  export async function removeFromCache(id: string) {
 --- a/examples/main/overlay/src/lib/wllama/config.ts
 +++ b/examples/main/overlay/src/lib/wllama/config.ts
-@@ -1,19 +1,3 @@
+@@ -1,30 +1,6 @@
 -import generatedModels from './models.generated.json';
 -
 -// a model shown on the Models page
@@ -310,25 +319,32 @@
 -}
 -
  export interface LoadParams {
- 	nThreads: number; // -1 means auto
- 	nContext: number;
-@@ -25,6 +9,3 @@
- 	nContext: 16384,
- 	nThreads: -1
- };
+-	nThreads: number; // -1 means auto
+-	nContext: number;
+-	nBatch: number;
++	nThreads?: number;
++	nBatch?: number;
+ }
+ 
+-export const DEFAULT_LOAD_PARAMS: LoadParams = {
+-	nBatch: 128,
+-	nContext: 16384,
+-	nThreads: -1
+-};
 -
 -// edit models.json and run update-models.mjs to change this list (sizes are baked in to avoid HF API calls)
 -export const PRESET_MODELS = generatedModels as PresetModel[];
++export const DEFAULT_LOAD_PARAMS: LoadParams = {};
 --- a/examples/main/overlay/src/lib/wllama/wllama-server.ts
 +++ b/examples/main/overlay/src/lib/wllama/wllama-server.ts
-@@ -1,7 +1,14 @@
+@@ -1,11 +1,18 @@
  // in-page "llama-server": owns the wllama instance and the model cache
  // routes.ts maps the llama-server HTTP API onto this class; the Models page uses it directly
  
 -import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
 +import { deployment, fileId, loadOptions } from './startup.mjs';
-+import { isSupportSIMD, isSupportExceptions, isSupportMultiThread, canUseAsyncFileRead } from './browser-probes.mjs';
-+import { admitBrowser, createWeightReader, needsSharedMemory, pageOptions, planPages, paging } from './weight-reader.mjs';
++import { isSupportSIMD, isSupportExceptions, isSupportMultiThread, isSupportJSPI, isSupportRelaxedSIMD, canUseAsyncFileRead } from './browser-probes.mjs';
++import { admitBrowser, createWeightReader, pageOptions, planPages } from './weight-reader.mjs';
 +import bridgeUrl from './harness.wasm?url';
 +import { prepareWeights } from './shards.mjs';
 +import * as gguf from './gguf';
@@ -337,7 +353,29 @@
  import { toastError } from './errors';
  import { type Model, ModelManager, Wllama } from '@wllama/wllama';
  import { detectThinkingSupport, detectToolUseSupport } from '#lib/utils/index.ts';
-@@ -70,19 +77,18 @@
+-import { WLLAMA_COMPAT, WLLAMA_WASM } from 'virtual:wllama-build';
++import { WLLAMA_WASM } from 'virtual:wllama-build';
+ 
+ export type ModelStatus = 'unloaded' | 'loading' | 'loaded';
+ 
+@@ -32,6 +39,7 @@
+ 	isMultithread: boolean;
+ 	nThreads: number;
+ 	nCtx: number;
++	declared: number;
+ 	hasChatTemplate: boolean;
+ 	supportsImage: boolean;
+ 	supportsAudio: boolean;
+@@ -52,7 +60,7 @@
+ 
+ // same key and format as the old React example, so its custom models are kept
+ const CUSTOM_MODELS_KEY = 'custom_models';
+-const LOAD_PARAMS_KEY = 'wllama_load_params';
++const LOAD_PARAMS_KEY = 'vtensor:cpu:' + location.pathname;
+ const MODEL_CAPS_KEY = 'wllama_model_caps';
+ 
+ function loadJson<T>(key: string, fallback: T): T {
+@@ -70,25 +78,24 @@
  
  // "org/file" for a HF URL (without .gguf and shard suffix), else the file name
  export function modelIdFromUrl(url: string): string {
@@ -363,36 +401,45 @@
  	private loadedId: string | null = null;
  	private loadingId: string | null = null;
  	private loadPromise: Promise<void> | null = null;
-@@ -119,6 +125,38 @@
+ 	private runtimeInfo: RuntimeInfo | null = null;
+ 	private downloads = new Map<string, AbortController>();
+-	private loadParams: LoadParams = { ...DEFAULT_LOAD_PARAMS, ...loadJson(LOAD_PARAMS_KEY, {}) };
++	private loadParams: LoadParams = { ...DEFAULT_LOAD_PARAMS, ...JSON.parse(localStorage.getItem(LOAD_PARAMS_KEY) ?? '{}') };
+ 	private sseListeners = new Set<(ev: ModelsSseEvent) => void>();
+ 	private changeListeners = new Set<() => void>();
+ 	// capabilities read from the loaded models, they matter for the custom models
+@@ -119,6 +126,40 @@
  		return this.loadedId;
  	}
  
 +	private check(action: string, plan: object = {}, parent?: unknown) {
++		if (deployment.error) throw new Error(deployment.error);
 +		return admitBrowser(action, { ...plan, endpoint: deployment.telemetry?.endpoint }, telemetry(), parent);
 +	}
 +
-+	private async plan(action: 'download' | 'load', entry: ModelEntry, wllama: Wllama,
++	private async plan(action: 'download' | 'load', entry: ModelEntry,
 +		parent?: unknown, approved?: boolean, wasmBytes?: ArrayBuffer, pages?: Awaited<ReturnType<typeof planPages>>) {
 +		const preset = deployment.models.find(m => m.url === entry.url);
 +		const size = entry.cached?.size ?? entry.size;
 +		const options = pageOptions(loadOptions(this.loadParams, preset, size), pages);
-+		const jspi = !wllama.getWorkerResources().compat && typeof WebAssembly.Suspending === 'function';
-+		if (needsSharedMemory(preset, size, options)) options.n_threads ??= 2;
-+		await this.check(action, {
-+			size, options, preset, approved, wasmBytes, pages, jspi, cached: entry.cached,
++		const plan = {
++			jspi: isSupportJSPI(), relaxedSimd: isSupportRelaxedSIMD(),
++			size, options, preset, approved, wasmBytes, pages, cached: entry.cached,
 +			source: entry.url, sidecar: entry.mmprojUrl, origin: location.origin,
 +			budgets: deployment.budgets, ring: deployment.ring,
 +			threads: crossOriginIsolated && await isSupportMultiThread(),
 +			simd: await isSupportSIMD(), exceptions: await isSupportExceptions(),
-+			asyncWeightReader: canUseAsyncFileRead(wllama.getWorkerResources().compat)
-+		}, parent);
-+		return options;
++			asyncWeightReader: canUseAsyncFileRead(false)
++		};
++		await this.check(action, plan, parent);
++		return plan;
 +	}
 +
 +	async admit(request: Record<string, unknown>, parent?: unknown) {
 +		const reader = this.weights;
 +		await this.check('generate', {
-+			reader, context: this.runtimeInfo?.nCtx, local: !!this.wllama && !!this.loadedId
++			reader, context: this.runtimeInfo?.nCtx, declared: this.runtimeInfo?.declared,
++			info: this.wllama?.getLoadedContextInfo(), local: !!this.wllama && !!this.loadedId
 +		}, parent);
 +		if (reader !== this.weights) throw new Error('Model changed during admission');
 +		if (!this.weights || !this.runtimeInfo) throw new Error('Missing addressed model');
@@ -402,7 +449,7 @@
  	getWllama(): Wllama | null {
  		return this.loadedId ? this.wllama : null;
  	}
-@@ -171,7 +209,11 @@
+@@ -171,7 +212,11 @@
  
  	// rebuild the list from the presets, the custom models and the cache
  	async refresh(): Promise<void> {
@@ -415,7 +462,7 @@
  		const progress = new Map(this.entries.map((m) => [m.id, m.downloadProgress]));
  		const entries: ModelEntry[] = [];
  		const add = (m: UserAddedModel & Partial<Caps>, isUserAdded: boolean) => {
-@@ -194,8 +236,7 @@
+@@ -194,8 +239,7 @@
  			});
  		};
  		for (const m of loadJson<UserAddedModel[]>(CUSTOM_MODELS_KEY, [])) add(m, true);
@@ -425,7 +472,7 @@
  		// cached models that are in no list (e.g. a custom model removed from the list)
  		// getModels() also returns the mmproj files as models, skip them
  		for (const c of cachedModels) {
-@@ -206,7 +247,7 @@
+@@ -206,7 +250,7 @@
  		this.notifyChange();
  	}
  
@@ -434,7 +481,7 @@
  		const entry = this.getModel(id);
  		if (!entry || entry.cached || this.downloads.has(id)) return;
  		const abort = new AbortController();
-@@ -219,13 +260,30 @@
+@@ -219,13 +263,29 @@
  		this.downloads.set(id, abort);
  		setProgress(0);
  		try {
@@ -446,9 +493,8 @@
 -				}
 -			);
 +			await telemetry().run('model.download', async (op) => {
-+				const runtime = new Wllama({ default: WLLAMA_WASM });
-+				runtime.setCompat(WLLAMA_COMPAT);
-+				await this.plan('download', entry, runtime, op, approved);
++
++				await this.plan('download', entry, op, approved);
 +				abort.signal.throwIfAborted();
 +				const downloaded = await this.modelManager.downloadModel(
 +					{ mmprojUrl: entry.mmprojUrl, url: entry.url },
@@ -466,13 +512,13 @@
 +		} catch (e) {
 +			abort.abort();
 +			if ((e as Error).name === 'QuotaExceededError') {
-+				throw new Error('The browser ran out of storage. Free space or choose a smaller model.');
++				throw new Error('The browser ran out of storage. Free space before retrying.');
 +			}
 +			throw e;
  		} finally {
  			this.downloads.delete(id);
  			setProgress(-1);
-@@ -240,16 +298,42 @@
+@@ -240,18 +300,44 @@
  	async removeFromCache(id: string): Promise<void> {
  		const entry = this.getModel(id);
  		if (!entry?.cached) return;
@@ -490,9 +536,9 @@
  		await this.unload();
 -		await this.modelManager.clear();
 +		await telemetry().run('cache.clear', () => this.modelManager.clear());
-+		await this.refresh();
-+	}
-+
+ 		await this.refresh();
+ 	}
+ 
 +	// Local imports use the same OPFS cache and model registry as downloads.
 +	async importLocal(name: string, blob: Blob, approved = false) {
 +		await this.check('import', { blob, approved });
@@ -511,13 +557,15 @@
 +			await cache.delete(key);
 +			throw e;
 +		}
- 		await this.refresh();
++		await this.refresh();
 +		if (!this.getModel(id)?.cached) throw new Error('Could not cache this model.');
 +		return id;
- 	}
- 
++	}
++
  	// checks that the URL is a GGUF file, then adds it to the custom models
-@@ -285,7 +369,7 @@
+ 	async addCustomModel(url: string, mmprojUrl?: string): Promise<void> {
+ 		const cleanUrl = url.replace(/\?.*/, '');
+@@ -285,7 +371,7 @@
  	// load and unload
  
  	// loads a cached model, the model loaded before is unloaded first (one model at a time)
@@ -526,7 +574,7 @@
  		if (this.loadedId === id) return;
  		if (this.loadPromise) {
  			await this.loadPromise.catch(() => {});
-@@ -293,8 +377,9 @@
+@@ -293,8 +379,9 @@
  		}
  		const entry = this.getModel(id);
  		if (!entry) throw new Error(`Unknown model: ${id}`);
@@ -537,7 +585,7 @@
  		try {
  			await this.loadPromise;
  		} finally {
-@@ -302,26 +387,61 @@
+@@ -302,26 +389,63 @@
  		}
  	}
  
@@ -547,7 +595,9 @@
  		this.loadingId = entry.id;
  		this.setStatus(entry.id, 'loading');
 -		const wllama = new Wllama({ default: WLLAMA_WASM });
+-		wllama.setCompat(WLLAMA_COMPAT);
 +		// Keep native diagnostics out of telemetry. Only classify memory failures for the UI.
++		let declared: number;
 +		let memoryError = false;
 +		const logger = (level: 'log' | 'error' | 'warn' | 'debug') => (...args: unknown[]) => {
 +			if (args.some(v => typeof v === 'string' && /insufficient memory|failed to allocate|out of memory|unable to allocate|not enough space in the buffer/i.test(v))) {
@@ -558,7 +608,7 @@
 +		const wllama = new Wllama({ default: WLLAMA_WASM }, {
 +			logger: { log: logger('log'), debug: logger('debug'), warn: logger('warn'), error: logger('error') }
 +		});
- 		wllama.setCompat(WLLAMA_COMPAT);
++
  		try {
 -			const p = this.loadParams;
 -			await wllama.loadModel(entry.cached!, {
@@ -569,15 +619,13 @@
 +			const response = await fetch(bridgeUrl);
 +			if (!response.ok) throw new Error('Cannot load the vTensor bridge');
 +			const wasmBytes = await response.arrayBuffer();
-+			const preset = deployment.models.find(m => m.url === entry.url);
-+			const indexed = preset?.paging === paging.profile ||
-+				(!preset?.paging && !wllama.getWorkerResources().compat && typeof WebAssembly.Suspending === 'function');
-+			const pages = indexed ? await telemetry().run('vtensor.plan', async op => {
++			const pages = await telemetry().run('vtensor.plan', async op => {
 +				const plan = await planPages(entry.cached!, gguf);
 +				op.pages(plan);
 +				return plan;
-+			}, parent) : undefined;
-+			const options = await this.plan('load', entry, wllama, parent, undefined, wasmBytes, pages);
++			}, parent);
++			declared = pages.context;
++			const plan = await this.plan('load', entry, parent, undefined, wasmBytes, pages);
 +			const weights = await telemetry().run('cache.prepare', async op => {
 +				const weights = await prepareWeights(entry.cached!, gguf);
 +				op.bytes(entry.cached!.size);
@@ -588,7 +636,10 @@
 +			await this.unload();
 +			await telemetry().run('inference.initialize', async op => {
 +				try {
-+					await wllama.loadModel(weights, { ...options, readWeight: reader.send });
++					await wllama.loadModel(weights, { ...plan.options, readWeight: reader.send });
++					const info = wllama.getLoadedContextInfo();
++					op.contextSize(declared, info);
++					await this.check('activate', { ...plan, reader, info, declared }, op);
 +					if (!reader.stats().delivered) throw new Error('No weights passed through the vTensor ring');
 +				} finally {
 +					op.ring(reader.stats());
@@ -603,14 +654,22 @@
 -			toastError(`Cannot load ${entry.id}`, e);
 -			throw e;
 +			const reason = memoryError
-+				? new Error('A browser worker ran out of memory. The weights are cached. Retry with more available memory or choose a smaller model.')
++				? new Error('A browser worker ran out of memory. The weights are cached. The requested context and model were preserved.')
 +				: e;
 +			toastError(`Cannot load ${entry.id}`, reason);
 +			throw reason;
  		}
  		this.wllama = wllama;
  		this.loadedId = entry.id;
-@@ -353,6 +473,7 @@
+@@ -329,6 +453,7 @@
+ 		this.runtimeInfo = {
+ 			hasChatTemplate: !!wllama.getChatTemplate(),
+ 			isMultithread: wllama.isMultithread(),
++			declared,
+ 			nCtx: wllama.getLoadedContextInfo().n_ctx,
+ 			nThreads: wllama.getNumThreads(),
+ 			supportsAudio: wllama.supportInputModality('audio'),
+@@ -353,6 +478,7 @@
  		const id = this.loadedId;
  		if (!id || !this.wllama) return;
  		const wllama = this.wllama;
@@ -752,7 +811,23 @@
  	const paramsLocked = $derived(!!wllamaStore.loadedId || wllamaStore.busy);
  	const customModels = $derived(wllamaStore.models.filter((m) => m.isUserAdded));
  	const presetModels = $derived(wllamaStore.models.filter((m) => !m.isUserAdded));
-@@ -62,7 +86,29 @@
+@@ -48,21 +72,41 @@
+ 		placeholder?: string;
+ 	}[] = [
+ 		{ key: 'nThreads', label: 'Threads', min: 1, placeholder: '(auto)' },
+-		{ key: 'nContext', label: 'Context size', min: 128 },
+-		{ key: 'nBatch', label: 'Batch size', min: 1 }
++		{ key: 'nBatch', label: 'Batch size', min: 1, placeholder: '(runtime)' }
+ 	];
+ 
+ 	function setParam(key: keyof LoadParams, value: string) {
+-		const n = parseInt(value, 10);
+ 		getWllamaServer().setLoadParams({
+ 			...wllamaStore.loadParams,
+-			[key]: Number.isFinite(n) ? n : -1
++			[key]: value === '' ? undefined : Number(value)
+ 		});
+ 	}
  </script>
  
  <div class="flex flex-col gap-8 pb-10">
@@ -783,7 +858,7 @@
  
  	<Collapsible.Root bind:open={paramsOpen}>
  		<Collapsible.Trigger class="flex items-center gap-2">
-@@ -71,10 +117,11 @@
+@@ -71,16 +115,17 @@
  			{:else}
  				<ChevronRight class="size-icon-md" />
  			{/if}
@@ -794,9 +869,26 @@
  		<Collapsible.Content class="flex flex-col gap-3 pt-3">
 +			<WllamaRuntimeInfo />
  			<p class="text-body-sm text-muted-foreground">
- 				Used the next time a model is loaded. The sampling settings (temperature, ...) are in the
+-				Used the next time a model is loaded. The sampling settings (temperature, ...) are in the
++				The next load uses the full model context. Leave fields blank for browser CPU and runtime batch settings. The sampling settings (temperature, ...) are in the
  				chat settings.
-@@ -125,22 +172,6 @@
+ 			</p>
+ 
+-			<div class="grid gap-4 sm:grid-cols-3">
++			<div class="grid gap-4 sm:grid-cols-2">
+ 				{#each PARAM_FIELDS as field (field.key)}
+ 					{@const value = wllamaStore.loadParams[field.key]}
+ 					<div class="flex flex-col gap-2">
+@@ -92,7 +137,7 @@
+ 							onchange={(e) => setParam(field.key, e.currentTarget.value)}
+ 							placeholder={field.placeholder}
+ 							type="number"
+-							value={value < 1 ? '' : value}
++							value={value ?? ''}
+ 						/>
+ 					</div>
+ 				{/each}
+@@ -125,22 +170,6 @@
  	</Collapsible.Root>
  
  	<section class="flex flex-col gap-3">
@@ -819,6 +911,28 @@
  		<h2 class="text-title">Recommended models</h2>
  
  		{#each presetModels as model (model.id)}
+--- a/llama.cpp/ui/apps/chat/src/lib/stores/chat/index.svelte.ts
++++ b/llama.cpp/ui/apps/chat/src/lib/stores/chat/index.svelte.ts
+@@ -1520,16 +1520,9 @@
+ 	 * of the window of `model`, the run's, or else the active conversation's, leaving room for a
+ 	 * response of max_tokens. Null while auto-compact is off or the window is unknown.
+ 	 */
+-	private autoCompactThreshold(model?: string | null): number | null {
+-		const config = settingsStore.config;
+-
+-		if (config[SETTINGS_KEYS.AGENTIC_AUTO_COMPACT] !== true) return null;
+-
+-		return compactionThreshold(
+-			model ? modelsStore.contextSizeOf(model) : modelsStore.activeContextSize,
+-			Number(config[SETTINGS_KEYS.AGENTIC_AUTO_COMPACT_BUDGET_PERCENT]),
+-			Number(config.max_tokens) || 0
+-		);
++	private autoCompactThreshold(_model?: string | null): null {
++		// A Prism chat keeps the full conversation, including on overflow.
++		return null;
+ 	}
+ 
+ 	/**
 --- a/llama.cpp/ui/apps/chat/src/routes/(chat)/+page.svelte
 +++ b/llama.cpp/ui/apps/chat/src/routes/(chat)/+page.svelte
 @@ -3,6 +3,7 @@
@@ -829,7 +943,7 @@
  	import { onMount } from 'svelte';
  
  	const deepLink = useDeepLinkParams(async () => {
-@@ -22,6 +23,9 @@
+@@ -22,9 +23,11 @@
  			await deepLink.handle();
  		} else {
  			await modelsStore.fetch();
@@ -838,7 +952,10 @@
 +			}
  		}
  
- 		await modelsStore.ensureFirstModelSelected();
+-		await modelsStore.ensureFirstModelSelected();
+ 	});
+ </script>
+ 
 --- a/llama.cpp/ui/apps/chat/src/lib/components/app/chat/ChatScreen/ChatScreen.svelte
 +++ b/llama.cpp/ui/apps/chat/src/lib/components/app/chat/ChatScreen/ChatScreen.svelte
 @@ -1,4 +1,6 @@
@@ -898,3 +1015,40 @@
  	</div>
 +	{/if}
  </div>
+--- a/examples/main/overlay/vite.config.wllama.ts
++++ b/examples/main/overlay/vite.config.wllama.ts
+@@ -1,6 +1,6 @@
+ // wraps the upstream vite.config.ts, so it does not need a patch
+ import upstreamConfig from './vite.config';
+-import { existsSync, readFileSync } from 'fs';
++import { readFileSync } from 'fs';
+ import { dirname, resolve } from 'path';
+ import { fileURLToPath } from 'url';
+ import { defineConfig, type Plugin, type UserConfig } from 'vite';
+@@ -9,7 +9,6 @@
+ // the app is staged in examples/main/.build/ui/apps/chat
+ const WLLAMA_ROOT = process.env.WLLAMA_ROOT ?? resolve(__dirname, '../../../../../..');
+ const WLLAMA_WASM = resolve(WLLAMA_ROOT, 'esm/wasm/wllama.wasm');
+-const COMPAT_WASM = resolve(WLLAMA_ROOT, 'compat/wasm/wllama.wasm');
+ 
+ // virtual:wllama-build gives the wasm URLs and the version
+ function wllamaBuildPlugin(): Plugin {
+@@ -20,18 +19,10 @@
+ 			const version = JSON.parse(
+ 				readFileSync(resolve(WLLAMA_ROOT, 'package.json'), 'utf8')
+ 			).version;
+-			const hasCompat = existsSync(COMPAT_WASM);
+-			if (!hasCompat) {
+-				console.warn(
+-					'[wllama] compat wasm not found, the compat build will be loaded from the CDN'
+-				);
+-			}
+ 			return [
+ 				`import wasm from '${WLLAMA_WASM}?url';`,
+-				hasCompat ? `import compatWasm from '${COMPAT_WASM}?url';` : 'const compatWasm = null;',
+ 				`export const WLLAMA_VERSION = ${JSON.stringify(version)};`,
+ 				`export const WLLAMA_WASM = wasm;`,
+-				`export const WLLAMA_COMPAT = compatWasm ? { wasm: compatWasm } : 'default';`
+ 			].join('\n');
+ 		},
+ 		name: 'wllama-build',

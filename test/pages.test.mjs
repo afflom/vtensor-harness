@@ -9,7 +9,7 @@ import { localModel } from '../src/packer/local-model.mjs';
 import { buildSyntheticGguf, packGgufToUorc } from '../src/packer/gguf-uorc-packer.mjs';
 import { writeModelLayout } from '../src/packer/model-layout.mjs';
 
-test('Pages publishes relative Llama Chat assets and both wllama builds', () => {
+test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime', () => {
   assert.ok(existsSync('.nojekyll'));
   const index = readFileSync('index.html', 'utf8');
   assert.equal(JSON.parse(readFileSync('manifest.webmanifest')).name, 'Llama Chat');
@@ -20,7 +20,7 @@ test('Pages publishes relative Llama Chat assets and both wllama builds', () => 
   }
   const assets = '_app/immutable/assets';
   const wasm = readdirSync(assets).filter(file => file.endsWith('.wasm'));
-  assert.equal(wasm.length, 2);
+  assert.equal(wasm.length, 1);
   for (const file of wasm) assert.ok(statSync(join(assets, file)).size > 1_000_000);
   const worker = readFileSync('service-worker.js', 'utf8');
   assert.match(worker, /vtensor-chat-/);

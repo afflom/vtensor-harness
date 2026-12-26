@@ -1,3 +1,4 @@
+import { contextEvidence, contextPolicy } from './context.mjs';
 import { paging } from './paging.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import { browserDecision, debit } from './admission.mjs';
@@ -34,7 +35,7 @@ function validBridge(bytes) {
 // browser name, approximate device RAM, or a successful previous model load.
 export function observePlan({ options = {}, ring = {}, budgets = {}, size, preset, threads,
   cached, source, sidecar, origin, blob, approved, reader, context, local, wasmBytes,
-  arenaBytes, verifyPolicy, asyncWeightReader, simd, exceptions, pages, jspi } = {}) {
+  arenaBytes, verifyPolicy, asyncWeightReader, simd, exceptions, pages, jspi, relaxedSimd, info, declared } = {}) {
   const shape = { ...desiredState.storage.ring, ...ring };
   const { ringSlots, slotBytes, ringOffset } = shape;
   const capacity = ringSlots * slotBytes;
@@ -52,11 +53,13 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
     storageGrant = true;
   } catch { /* report alongside all other failed contracts */ }
   return {
+    ...contextEvidence(options, info, declared),
+    strictRuntime: contextPolicy.runtime === 'JSPI' && contextPolicy.substitution === false && jspi === true && relaxedSimd === true,
     ringFits: [slotBytes, ringSlots, ringOffset, end].every(positive) && ringSlots <= limits.occupancyBits &&
       end <= (arenaBytes ?? end) && (arenaBytes ?? end) < addressSpace && Number.isSafeInteger(arenaBytes ?? end),
-    workerPlan: positive(options.n_ctx) && positive(options.n_batch) &&
-      (options.n_threads === undefined || positive(options.n_threads)) &&
-      (workers === undefined || (indexed ? workers === paging.rpcWorkers : positive(workers) && workers <= limits.maxRpcWorkers)),
+    workerPlan: (options.n_batch === undefined || positive(options.n_batch)) &&
+      positive(options.n_threads) &&
+      (workers === paging.rpcWorkers || (!indexed && positive(workers) && workers <= limits.maxRpcWorkers)),
     pagingRuntime: (!required || preset.paging === paging.profile) && (!(indexed || required) ||
       paging.requires.every(key => ({ JSPI: jspi, asyncWeightReader, simd })[key] === true)),
     pagingPlan: indexed ? positive(pages?.tensors) && positive(pages.indexedBytes) &&
@@ -145,9 +148,12 @@ export async function admitBrowser(action, plan, sdk, parent) {
       const details = decision.failures.map(f => f.facet + ' (' + f.missing.join(', ') + ')').join(', ');
       const missing = new Set(decision.failures.flatMap(f => f.missing));
       let reason = 'Required browser capabilities are unavailable.';
-      if (missing.has('pagingRuntime')) reason = 'Indexed CPU paging requires the matching runtime with WebAssembly JSPI, SIMD and asynchronous file access.';
+      if (missing.has('contextIdentity')) reason = 'The loaded slot and training context must both match the GGUF context.';
+      else if (missing.has('contextPlan')) reason = 'Prism requires the model context with context shifting disabled.';
+      else if (missing.has('strictRuntime')) reason = 'The CPU kernel requires WebAssembly JSPI and relaxed SIMD.';
+      else if (missing.has('pagingRuntime')) reason = 'Indexed CPU paging requires the matching runtime with WebAssembly JSPI, SIMD and asynchronous file access.';
       else if (missing.has('pagingPlan')) reason = 'The indexed tensor layout or working set does not fit this CPU runtime.';
-      else if (missing.has('residentBound')) reason = 'The model and staging memory exceed the configured budget, or the model size is unknown. Choose a smaller model or review budgets.residentBytes.';
+      else if (missing.has('residentBound')) reason = 'The model and staging memory exceed the configured budget, or the model size is unknown. Review budgets.residentBytes.';
       else if (missing.has('threadMode')) reason = 'This model needs shared memory and multiple threads. Check browser isolation and the thread setting.';
       else if (missing.has('workerPlan')) reason = 'The worker plan exceeds the runtime limits. Check the context, batch and worker settings.';
       else if (missing.has('opfs')) reason = 'This browser cannot open local storage. Enable site storage and reload.';
