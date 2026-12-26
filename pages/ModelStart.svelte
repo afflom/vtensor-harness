@@ -7,23 +7,29 @@
 	import { modelsStore } from '#lib/stores/index.ts';
 	import { getWllamaServer } from './wllama-server';
 	import { wllamaStore } from './store.svelte';
-	import { QWEN_ID, downloadSize, startQwen } from './startup.mjs';
+	import { telemetry } from './telemetry.mjs';
+	import { deployment, formatBytes, startModel } from './startup.mjs';
 
-	const key = 'vtensor-start:' + location.pathname;
+	const preset = deployment.defaultModel!;
+	const key = 'vtensor-start:' + location.pathname + ':' + preset.url;
+	const id = preset.id;
 	const server = getWllamaServer();
-	let model = $derived(wllamaStore.models.find(m => m.id === QWEN_ID));
+	let model = $derived(wllamaStore.models.find(m => m.url === preset.url));
 	let progress = $derived(model?.downloadProgress ?? -1);
+	let downloadSize = $derived(formatBytes(model?.size ?? preset.size));
+	let advisory = $state(false);
 	let pending = $state(false);
 	let error = $state('');
 	let mounted = false;
-	const active = () => mounted && modelsStore.selectedModelId === QWEN_ID;
+	const active = () => mounted && modelsStore.selectedModelId === id;
 
 	// GitHub Pages cannot set COOP/COEP on the first navigation. Only reload
 	// after the app worker is ready, and consume the intent once on return.
 	async function prepare(download: boolean) {
+		if (!(preset.minThreads > 1 || (model?.size ?? preset.size) >= 2 ** 32)) return true;
 		if (crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return true;
 		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
-			throw new Error('Qwen needs shared memory. Enable service workers and reload, or choose a smaller model.');
+			throw new Error(id + ' needs shared memory. Enable service workers and reload, or choose a smaller model.');
 		}
 		const ready = await Promise.race([
 			navigator.serviceWorker.ready,
@@ -42,9 +48,12 @@
 		pending = true;
 		error = '';
 		try {
-			await startQwen(server, { approved, prepare, active, storage: navigator.storage });
+			await telemetry().run('model.start', (parent) => startModel(server, preset, {
+				approved, prepare, active, storage: navigator.storage, parent,
+				advise: () => { advisory = true; }
+			}));
 		} catch (e) {
-			if ((e as Error).name !== 'AbortError') error = (e as Error).message || 'Could not start Qwen.';
+			if ((e as Error).name !== 'AbortError') error = (e as Error).message || 'Could not start ' + id;
 		} finally {
 			pending = false;
 		}
@@ -64,28 +73,29 @@
 	});
 </script>
 
-<h1 class="mb-2 text-heading tracking-tight md:text-display">What are we coding?</h1>
+<h1 class="mb-2 text-heading tracking-tight md:text-display">{preset.heading || id}</h1>
 <div class="text-muted-foreground text-sm" aria-live="polite">
 	{#if error}
 		<p class="mx-auto max-w-lg break-words text-destructive">{error}</p>
 	{:else if progress >= 0}
-		<p>Downloading {QWEN_ID} · {(progress * 100).toFixed(1)}% of {downloadSize}</p>
+		<p>Downloading {id} · {(progress * 100).toFixed(1)}% of {downloadSize}</p>
+		{#if advisory}<p>Browser storage may be limited. Keep enough disk space free.</p>{/if}
 		<progress class="mt-2 w-60" value={progress} max="1" aria-label="Model download"></progress>
 	{:else if model?.status === 'loaded'}
-		<p>{QWEN_ID} · Running locally</p>
+		<p>{id} · Running locally</p>
 	{:else if pending || model?.status === 'loading'}
-		<p>{model?.cached ? 'Loading Qwen from this device…' : 'Preparing the browser…'}</p>
+		<p>{model?.cached ? 'Loading ' + id + ' from this device…' : 'Preparing the browser…'}</p>
 	{:else}
-		<p>{QWEN_ID} · Coding assistant</p>
-		<p>Runs locally and needs substantial memory and {downloadSize} of storage.</p>
+		<p>{id}{preset.label ? ' · ' + preset.label : ''}</p>
+		<p>Runs locally. {model?.size ? 'Requires ' + downloadSize + ' of storage plus memory for inference.' : 'Check available storage before downloading.'}</p>
 	{/if}
 </div>
 {#if model?.status !== 'loaded'}
 	<div class="mt-4 flex flex-wrap items-center justify-center gap-2">
 		{#if progress >= 0}
-			<Button variant="outline" onclick={() => server.cancelDownload(QWEN_ID)}>Cancel download</Button>
+			<Button variant="outline" onclick={() => server.cancelDownload(id)}>Cancel download</Button>
 		{:else if !pending && model?.status !== 'loading'}
-			<Button onclick={() => start(true)}>{model?.cached ? 'Load Qwen' : 'Download & start · ' + downloadSize}</Button>
+			<Button onclick={() => start(true)}>{model?.cached ? 'Load ' + id : 'Download & start · ' + downloadSize}</Button>
 		{/if}
 		<Button variant="ghost" onclick={() => goto(resolve(ROUTES.MODELS))}>Other models</Button>
 	</div>

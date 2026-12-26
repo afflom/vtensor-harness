@@ -1,3 +1,4 @@
+import { buildSync } from 'esbuild';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,6 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
+
+// Serve the same telemetry module as Pages to the unbundled browser benchmark.
+const browserTelemetry = buildSync({
+  entryPoints: [path.join(__dirname, 'src/telemetry.mjs')],
+  platform: 'browser', format: 'esm', bundle: true, minify: true, write: false,
+}).outputFiles[0].contents;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -24,6 +31,11 @@ const server = http.createServer((req, res) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
   const urlPath = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
+  if (urlPath === '/src/telemetry.mjs') {
+    res.writeHead(200, { 'Content-Type': MIME['.mjs'] });
+    res.end(browserTelemetry);
+    return;
+  }
   const relPath = urlPath === '/' ? 'web/index.html' : urlPath.replace(/^\/+/, '');
   const fullPath = path.resolve(__dirname, relPath);
 

@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createTelemetry } from '../src/telemetry.mjs';
+
+test('local OTel keeps related spans, usage and durations without content or exception details', async t => {
+  const otel = createTelemetry({ serviceName: 'test', historySize: 3 });
+  t.after(() => otel.shutdown());
+  assert.equal(otel.exporting, false);
+  const op = otel.begin('gen_ai.chat');
+  await otel.run('model.load', child => child.bytes(1024), op);
+  op.chunk({ text: 'private prompt' });
+  op.chunk({ text: 'private reply', usage: { prompt_tokens: 9, completion_tokens: 4 } });
+  op.end();
+  op.end('error');
+  await assert.rejects(otel.run('cache.import', () => { throw new Error('private file path'); }));
+  const report = await otel.snapshot();
+  assert.equal(report.spans.length, 3);
+  const [load, chat, failure] = report.spans;
+  assert.equal(load.parentSpanId, chat.spanId);
+  assert.equal(load.traceId, chat.traceId);
+  assert.equal(chat.events.length, 1);
+  assert.equal(chat.attributes['gen_ai.usage.output_tokens'], 4);
+  assert.equal(failure.attributes['vtensor.outcome'], 'error');
+  assert.doesNotMatch(JSON.stringify(report), /private/);
+  const metric = name => report.metrics.find(m => m.descriptor.name === name);
+  assert.equal(metric('vtensor.bytes').dataPoints[0].value, 1024);
+  assert.equal(metric('vtensor.operation.duration').dataPoints.length, 3);
+  assert.equal(metric('gen_ai.client.token.usage').dataPoints.length, 2);
+  await assert.rejects(otel.run('model.download', () => { throw new DOMException('stop', 'AbortError'); }));
+  const after = await otel.snapshot();
+  assert.equal(after.spans.length, 3);
+  assert.equal(after.spans.at(-1).attributes['vtensor.outcome'], 'cancelled');
+});
+
+test('opt-in OTLP sends real traces and metrics to a loopback collector', async t => {
+  const payloads = new Map();
+  const collector = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    payloads.set(req.url, JSON.parse(body));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+  await new Promise((resolve, reject) => collector.once('error', reject).listen(0, '127.0.0.1', resolve));
+  t.after(() => collector.close());
+  const otel = createTelemetry({ endpoint: 'http://127.0.0.1:' + collector.address().port + '/otlp/' });
+  t.after(() => otel.shutdown());
+  await otel.run('model.download', op => op.bytes(256));
+  await otel.flush();
+  assert.ok(payloads.get('/otlp/v1/traces')?.resourceSpans.length);
+  assert.ok(payloads.get('/otlp/v1/metrics')?.resourceMetrics.length);
+  assert.match(JSON.stringify(payloads.get('/otlp/v1/metrics')), /vtensor.bytes/);
+});
+
+test('remote plain HTTP endpoints and URL credentials are rejected', () => {
+  for (const endpoint of ['http://example.org', 'https://fake:fake@example.org', 'https://example.org/?key=example']) {
+    assert.throws(() => createTelemetry({ endpoint }), /Invalid OTLP/);
+  }
+});

@@ -1,3 +1,4 @@
+import { telemetry } from '../telemetry.mjs';
 import { RingArena } from '../host/ring-arena.mjs';
 import { VTensorAdapter } from '../host/vtensor-adapter.mjs';
 import { CreditAimdController } from '../protocol/credit-aimd.mjs';
@@ -20,7 +21,15 @@ function percentile(sorted, p) {
  * - Bidirectional KV-cache / `SavedState` write-back & read-back lane (`kvSpillPages`).
  * - Supports both synthetic 30B-A3B MoE traces and packed GGUF/UORC manifests (`packedBundle`).
  */
-export async function runStreamingBenchmark({
+export async function runStreamingBenchmark(options) {
+  return telemetry().run('harness.stream', async op => {
+    const receipt = await runBenchmark(options, op);
+    op.bytes(receipt.streaming.streamedBytes);
+    return receipt;
+  });
+}
+
+async function runBenchmark({
   layers = 8,
   experts = 32,
   activeExperts = 4,
@@ -39,9 +48,9 @@ export async function runStreamingBenchmark({
   wasmBytes = null,
   packedBundle = null,
   onProgress = null,
-} = {}) {
+} = {}, parent) {
   const provider = new UorBrowserProvider({ forceMemory });
-  const providerInfo = await provider.init();
+  const providerInfo = await telemetry().run('provider.init', () => provider.init(), parent);
 
   let trace = [];
   let ingestedBytes = 0;
@@ -106,7 +115,10 @@ export async function runStreamingBenchmark({
     }
   }
 
-  await provider.flush();
+  await telemetry().run('provider.flush', async op => {
+    await provider.flush();
+    op.bytes(ingestedBytes);
+  }, parent);
   const ingestMs = performance.now() - tIngest0;
 
   // Wire RingArena with deferred micro-batch loader so multiple Credit-AIMD dispatches
@@ -237,7 +249,7 @@ export async function runStreamingBenchmark({
   }
 
   const runMs = performance.now() - tRun0;
-  await provider.close();
+  await telemetry().run('provider.close', () => provider.close(), parent);
 
   const sortedWaits = [...arena.metrics.waitSamplesMs].sort((a, b) => a - b);
   const streamedBytes = adapter.weightsProcessedBytes;

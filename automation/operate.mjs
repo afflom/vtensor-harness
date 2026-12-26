@@ -1,3 +1,4 @@
+import { telemetry } from '../src/telemetry.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -90,3 +91,4 @@ const fullReport = { receiptKappa, ...reportBody };
 
 fs.writeFileSync(outPath, JSON.stringify(fullReport, null, 2) + '\n');
 console.log(JSON.stringify(fullReport, null, 2));
+await telemetry().shutdown();

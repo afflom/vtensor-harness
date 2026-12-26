@@ -1,37 +1,107 @@
-// wllama expands the first GGUF URL to both shards and checks the full cache.
-export const QWEN_ID = 'Qwen4-35B-A3B';
-export const QWEN = {
-  repo: 'qmint-ai/Qwen4-35B-A3B-GGUF',
-  url: 'https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/resolve/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE/Qwen4-35B-A3B-QM-IQ3_S-1bitPLE-00001-of-00002.gguf',
-  size: 15663161472 + 2880064704,
-  modalities: [],
-  tools: false,
-  thinking: true
-};
-export const downloadSize = (QWEN.size / 1e9).toFixed(2) + ' GB';
+// The SvelteKit client hook finishes loading this before creating the router.
+export const deployment = { models: [], defaultModel: null };
 
-export function applyCodingDefault(id, messages) {
-  if (id !== QWEN_ID || !Array.isArray(messages) ||
-      messages.some(m => m.role === 'system' || m.role === 'developer')) return;
-  messages.unshift({
-    role: 'system',
-    content: 'You are a coding assistant. Help the user write, understand, debug and test code. Follow the conventions of their project. State important assumptions and distinguish suggested tests from tests you ran.'
-  });
+function modelUrl(value, base) {
+  if (typeof value !== 'string' || !value.trim()) throw new Error('Missing model URL');
+  const url = new URL(value, base);
+  if (url.username || url.password || url.hash || !/\.gguf$/i.test(url.pathname) ||
+      !(url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === new URL(base).origin))) {
+    throw new Error('Expected a public GGUF URL');
+  }
+  const shard = url.pathname.match(/-(\d{5})-of-(\d{5})\.gguf$/i);
+  if (shard && (+shard[1] !== 1 || +shard[2] < 1)) throw new Error('Use the first GGUF shard');
+  return url.href;
 }
 
-export async function startQwen(server, { approved, prepare, active, storage }) {
+export function fileId(url) {
+  const { pathname, hostname } = new URL(url);
+  const file = pathname.split('/').pop().replace(/\.gguf$/i, '').replace(/-\d{5}-of-\d{5}$/, '');
+  return ['hf.co', 'huggingface.co'].includes(hostname) ? pathname.split('/')[1] + '/' + file : file;
+}
+
+export function parseConfig(data, base) {
+  if (!Array.isArray(data?.models)) throw new Error('Missing model catalog');
+  const load = {};
+  for (const key of ['nBatch', 'nContext', 'nThreads']) {
+    const value = data.load?.[key];
+    if (value == null) continue;
+    if (!Number.isSafeInteger(value) || (value < 1 && !(key === 'nThreads' && value === -1))) {
+      throw new Error('Invalid runtime setting ' + key);
+    }
+    load[key] = value;
+  }
+  const models = data.models.map(m => {
+    const url = modelUrl(m.url, base);
+    const id = m.id ?? fileId(url);
+    if (typeof id !== 'string' || !id.trim() || id.trim() !== id ||
+        (m.size != null && (!Number.isSafeInteger(m.size) || m.size <= 0)) ||
+        (m.minThreads != null && (!Number.isSafeInteger(m.minThreads) || m.minThreads < 1)) ||
+        (m.gpuLayers != null && (!Number.isSafeInteger(m.gpuLayers) || m.gpuLayers < 0)) ||
+        (m.modalities && (!Array.isArray(m.modalities) || m.modalities.some(x => !['audio', 'image'].includes(x)))) ||
+        ['systemPrompt', 'heading', 'label'].some(k => m[k] != null && typeof m[k] !== 'string')) {
+      throw new Error('Invalid model configuration');
+    }
+    return { ...m, url, id, size: m.size ?? 0, modalities: m.modalities ?? [],
+      mmprojUrl: m.mmprojUrl ? modelUrl(m.mmprojUrl, base) : undefined };
+  });
+  if (['id', 'url'].some(key => new Set(models.map(m => m[key])).size !== models.length)) {
+    throw new Error('Duplicate model ID or URL');
+  }
+  const selected = models.find(m => m.id === data.defaultModel);
+  if (data.defaultModel != null && !selected) throw new Error('Unknown default model');
+  return { models, defaultModel: selected ?? null, load, telemetry: data.telemetry };
+}
+
+export async function readConfig(base, fetcher = fetch, storage = globalThis.localStorage) {
+  const url = new URL('config.json', base).href;
+  const key = 'vtensor-config:' + url;
+  let response;
+  try {
+    response = await fetcher(url, { cache: 'no-cache' });
+  } catch (error) {
+    const cached = storage?.getItem(key);
+    if (cached) return parseConfig(JSON.parse(cached), url);
+    throw error;
+  }
+  if (!response.ok) throw new Error('Cannot read config.json');
+  const data = await response.json();
+  const config = parseConfig(data, url);
+  try { storage?.setItem(key, JSON.stringify(data)); } catch { /* offline cache is optional */ }
+  return config;
+}
+
+export function formatBytes(bytes) {
+  if (!bytes) return 'Size unknown';
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+  const index = Math.min(units.length - 1, Math.floor(Math.log10(bytes) / 3));
+  return Number((bytes / 1000 ** index).toFixed(2)) + ' ' + units[index];
+}
+
+export function applyPrompt(model, messages) {
+  if (!model?.systemPrompt || !Array.isArray(messages) ||
+      messages.some(m => m.role === 'system' || m.role === 'developer')) return;
+  messages.unshift({ role: 'system', content: model.systemPrompt });
+}
+
+export function loadOptions(params, preset) {
+  const threads = Math.max(params.nThreads, preset?.minThreads ?? -1);
+  return { n_batch: params.nBatch, n_ctx: params.nContext,
+    n_threads: threads > 0 ? threads : undefined, n_gpu_layers: preset?.gpuLayers };
+}
+
+export async function startModel(server, preset, { approved, prepare, active, storage, advise, parent }) {
   await server.getModels();
-  const model = server.getModel(QWEN_ID);
-  if (!active() || !model || model.status !== 'unloaded' || model.downloadProgress >= 0) return;
+  const model = server.getModel(preset.id);
+  if (!active() || !model || model.url !== preset.url || model.status !== 'unloaded' || model.downloadProgress >= 0) return;
   if (!model.cached) {
     if (!approved) return;
+    // An estimate can be deliberately rounded or capped by the browser.
     const estimate = await storage?.estimate?.().catch(() => null);
-    if (estimate && estimate.quota - estimate.usage < QWEN.size) {
-      throw new Error('Qwen needs ' + downloadSize + ' of free browser storage. Free up space or choose a smaller model.');
-    }
+    if (estimate && estimate.quota - estimate.usage < model.size) advise?.();
   }
   if (!active() || !(await prepare(!model.cached)) || !active()) return;
-  if (!model.cached) await server.download(QWEN_ID);
-  // A download can outlive the view. Never displace a model the user switched to.
-  if (active() && server.getModel(QWEN_ID)?.cached) await server.load(QWEN_ID);
+  if (!model.cached) await server.download(preset.id, parent);
+  if (!active()) return;
+  if (!server.getModel(preset.id)?.cached) throw new Error('Model download incomplete. Please retry.');
+  await server.load(preset.id, parent);
 }

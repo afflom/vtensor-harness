@@ -1,3 +1,4 @@
+import { telemetry } from '../telemetry.mjs';
 import { spawn } from 'node:child_process';
 import { accessSync, constants, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -87,7 +88,11 @@ async function checkChat({ origin, alias }, signal) {
 }
 
 // An open port or a loaded plugin alone is insufficient evidence of vTensor execution.
-export async function runServer(config, { check, timeout, signal }) {
+export async function runServer(config, options) {
+  return telemetry().run('native.server', op => launch(config, options, op));
+}
+
+async function launch(config, { check, timeout, signal }, parent) {
   const child = spawn(config.server, config.args, {
     // Own signal forwarding so Ctrl+C does not interrupt llama-server twice.
     detached: true, cwd: config.cwd, env: config.env, stdio: ['ignore', 2, 'pipe'],
@@ -114,9 +119,9 @@ export async function runServer(config, { check, timeout, signal }) {
     if (!evidence.has('model') || !evidence.has('compute')) {
       throw new Error('Missing vTensor model or compute buffer evidence. Check the GGML plugin and host ABI.');
     }
-    await inspectServer(config, ready);
+    await telemetry().run('native.inspect', () => inspectServer(config, ready), parent);
     if (check) {
-      const completion = await checkChat(config, ready);
+      const completion = await telemetry().run('native.chat_check', () => checkChat(config, ready), parent);
       return { schemaVersion: 'vtensor.chat-check.v1', model: config.alias, backend: 'vTensor',
         buffers: [...evidence], ui: 'Llama Chat', ...completion };
     }

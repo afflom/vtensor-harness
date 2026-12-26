@@ -1,48 +1,89 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QWEN, QWEN_ID, applyCodingDefault, downloadSize, startQwen } from '../pages/startup.mjs';
+import { applyPrompt, formatBytes, loadOptions, parseConfig, readConfig, startModel } from '../pages/startup.mjs';
+
+const origin = 'https://example.org/any/project/';
+const preset = { id: 'example', url: origin + 'fixture.gguf', size: 1234567, systemPrompt: 'Please help.' };
 
 function fixture(cached = false) {
   const calls = [];
-  const entry = { cached, status: 'unloaded', downloadProgress: -1 };
+  const entry = { ...preset, cached, status: 'unloaded', downloadProgress: -1 };
   const server = {
     async getModels() { return [entry]; },
-    getModel(id) { assert.equal(id, QWEN_ID); return entry; },
+    getModel(id) { assert.equal(id, preset.id); return entry; },
     async download(id) { calls.push(['download', id]); entry.cached = true; },
     async load(id) { calls.push(['load', id]); entry.status = 'loaded'; }
   };
-  const start = (options = {}) => startQwen(server, {
+  const start = (options = {}) => startModel(server, preset, {
     active: () => true, prepare: async () => true, ...options
   });
   return { server, entry, calls, start };
 }
 
-test('new visits do not start a transfer and one confirmation downloads and loads Qwen', async () => {
-  assert.match(QWEN.url, /resolve\/[a-f0-9]{40}\/.*-00001-of-00002\.gguf$/);
-  assert.equal(downloadSize, '18.54 GB');
+test('catalog supports relative weights, custom defaults and no default', () => {
+  const models = [preset, { url: 'public.gguf', gpuLayers: 0, minThreads: 3 }];
+  const { defaultModel } = parseConfig({ models, defaultModel: 'public' }, origin);
+  assert.equal(defaultModel.url, origin + 'public.gguf');
+  assert.equal(parseConfig({ models }, origin).defaultModel, null);
+  const p = { nContext: 512, nThreads: -1, nBatch: 16 };
+  assert.deepEqual(loadOptions(p, defaultModel), { n_threads: 3, n_gpu_layers: 0, n_ctx: 512, n_batch: 16 });
+  assert.equal(loadOptions({ ...p, nThreads: 5 }, defaultModel).n_threads, 5);
+  assert.equal(loadOptions(p, preset).n_gpu_layers, undefined);
+  assert.equal(formatBytes(preset.size), '1.23 MB');
+  assert.equal(formatBytes(0), 'Size unknown');
+});
+
+test('wrong defaults, duplicate presets, invalid URLs and later shards fail clearly', () => {
+  assert.throws(() => parseConfig({ models: [preset], defaultModel: 'missing' }, origin), /Unknown/);
+  assert.throws(() => parseConfig({ models: [preset, preset] }, origin), /Duplicate/);
+  for (const url of ['file:///test.gguf', 'part-00002-of-00002.gguf', 'https://user:pass@example.org/f.gguf']) {
+    assert.throws(() => parseConfig({ models: [{ url }] }, origin));
+  }
+});
+
+test('reload reads changed config and offline fallback stays scoped to its deployment', async () => {
+  const map = new Map();
+  const storage = { getItem: k => map.get(k), setItem: (k,v) => map.set(k,v) };
+  const load = id => readConfig(origin + '#/models', async url => {
+    assert.equal(url, origin + 'config.json');
+    return Response.json({ models: [{ ...preset, id }], defaultModel: id });
+  }, storage);
+  assert.equal((await load('one')).defaultModel.id, 'one');
+  assert.equal((await load('two')).defaultModel.id, 'two');
+  const offline = async () => { throw new Error('offline'); };
+  assert.equal((await readConfig(origin, offline, storage)).defaultModel.id, 'two');
+  await assert.rejects(readConfig(origin + 'different/', offline, storage), /offline/);
+});
+
+test('one confirmation downloads then loads the configured model', async () => {
   const { start, calls } = fixture();
-  await start({ prepare: () => assert.fail('should not reload before confirmation') });
+  await start({ prepare: () => assert.fail('no reload before confirmation') });
+  await start({ approved: true, prepare: async download => !download });
   assert.deepEqual(calls, []);
   await start({ approved: true });
   await start();
-  assert.deepEqual(calls, [['download', QWEN_ID], ['load', QWEN_ID]]);
+  assert.deepEqual(calls, [['download', preset.id], ['load', preset.id]]);
 });
 
-test('cached Qwen starts automatically without a download or free space check', async () => {
+test('cached weights auto-load without quota checks', async () => {
   const { start, calls } = fixture(true);
   await start({ storage: { estimate: () => assert.fail() } });
-  assert.deepEqual(calls, [['load', QWEN_ID]]);
+  assert.deepEqual(calls, [['load', preset.id]]);
 });
 
-test('low quota or a pending isolation reload prevents transfer', async () => {
-  const { start, calls } = fixture();
-  const storage = { estimate: async () => ({ quota: QWEN.size, usage: 1 }) };
-  await assert.rejects(start({ approved: true, storage }), /free browser storage/);
-  await start({ approved: true, prepare: async download => !download });
+test('a low storage estimate is advisory, actual write failures prevent loading', async () => {
+  const { start, server, calls } = fixture();
+  const storage = { estimate: async () => ({ quota: preset.size, usage: 1 }) };
+  const download = server.download;
+  server.download = async () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+  await assert.rejects(start({ approved: true, storage }), { name: 'QuotaExceededError' });
   assert.deepEqual(calls, []);
+  server.download = download;
+  await start({ approved: true, storage, advise: () => calls.push('advised') });
+  assert.deepEqual(calls, ['advised', ['download', preset.id], ['load', preset.id]]);
 });
 
-test('cancel, ongoing downloads and switching models never trigger a competing load', async () => {
+test('cancellation, ongoing downloads and model switches prevent a competing load', async () => {
   const { start, server, entry, calls } = fixture();
   entry.downloadProgress = 0.1;
   await start({ approved: true });
@@ -55,17 +96,17 @@ test('cancel, ongoing downloads and switching models never trigger a competing l
   assert.deepEqual(calls, []);
 });
 
-test('coding prompt applies once to Qwen and respects custom instructions', () => {
+test('configured prompts apply only once and respect existing instructions', () => {
   const conversation = [{ role: 'user', content: 'Hi' }];
-  applyCodingDefault('other', conversation);
+  applyPrompt({}, conversation);
   assert.equal(conversation.length, 1);
-  applyCodingDefault(QWEN_ID, conversation);
-  applyCodingDefault(QWEN_ID, conversation);
+  applyPrompt(preset, conversation);
+  applyPrompt(preset, conversation);
   assert.equal(conversation.length, 2);
-  assert.match(conversation[0].content, /coding assistant/);
+  assert.equal(conversation[0].content, preset.systemPrompt);
   for (const role of ['system', 'developer']) {
     const custom = [{ role, content: 'Existing instructions' }];
-    applyCodingDefault(QWEN_ID, custom);
+    applyPrompt(preset, custom);
     assert.deepEqual(custom, [{ role, content: 'Existing instructions' }]);
   }
 });

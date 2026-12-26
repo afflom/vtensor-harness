@@ -11,11 +11,26 @@ The Pages app runs llama.cpp in a WebAssembly worker through [wllama](https://gi
 
 Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves the code and both WASM builds. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Small models can run single-threaded without cross-origin isolation. Browser inference uses wllama's compute backend. The Linux vTensor plugin and the separate OPFS ring benchmark are described below.
 
+### Runtime configuration
+
+Edit [config.json](config.json) at the site root and reload the page. Changing the catalog requires no JavaScript rebuild. The browser revalidates the file on startup and retains the last valid copy for offline use. The build preserves this file.
+
+- Set `defaultModel` to a catalog ID. Set it to `null` to open Models. Explicit model selections and chat links take precedence.
+- Each entry in `models` takes a public HTTPS or relative GGUF `url`. For split weights use the first shard. An explicit `id` keeps saved chats associated with the same model. Omit it to derive an ID from the filename and Hugging Face owner.
+- Optional `size` is the initial byte estimate including all shards and any `mmprojUrl`. Download progress and cached files supply measured sizes. A low browser quota estimate triggers a warning. Storage writes can still fail. [Shard preparation](pages/shards.mjs) handles multi-file models with shards larger than the WASM file offset limit using file-backed slices. Individual tensors must still fit within one WASM memory.
+- Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools`, `minThreads` and `gpuLayers` per model as needed. The `load` object provides initial thread, batch and context settings. Users can override them in Models, subject to each model's minimum thread count.
+
+### OpenTelemetry
+
+The [shared SDK](src/telemetry.mjs) instruments browser model operations, streaming and non-streaming inference, the native launcher and its chat check, and the benchmark's provider lifecycle. It measures operation durations, outcomes, bytes, time to first chunk and token counts when supplied by the engine. Spans use explicit parent contexts. Prompts, replies, URLs, local filenames and exception messages are excluded. The native server runs separately and handles its own chat traffic.
+
+Browser diagnostics stay in memory by default. Open **Models → Runtime and load settings → Save diagnostics** to save the recent spans and cumulative metrics as JSON. `telemetry.historySize` controls the retained span count. Reloading clears the session. Keep `telemetry.endpoint` null for local use. To enable OTLP/HTTP JSON for a deployment, set it to a collector base URL supporting browser CORS. The SDK appends `/v1/traces` and `/v1/metrics`. Use HTTPS or a loopback collector. Never put credentials in public configuration. Node uses `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` when provided.
+
 ### Publishing from main
 
 GitHub Pages serves `/ (root)` on `main`. The static entry point, `_app/`, icons, manifest and service worker are checked in. Keep `.nojekyll` so GitHub publishes the underscore-prefixed files. Rebuild with `npm ci` and `npm run pages:build` on Linux using Node 22, Bash, curl, GNU tar, sha256sum, shasum, patch and rsync. Then run `npm test` and commit the generated assets together with the sources. No GitHub Actions build step is required.
 
-[Build inputs](pages/build.sh) pin wllama 4.1.0, its matching llama.cpp checkout and both WASM packages by digest. [The integration patch](pages/browser.patch) uses the upstream chat-only UI, adds a file picker and [Qwen startup flow](pages/startup.mjs), and scopes the service worker cache to this project. [Local import](src/packer/local-model.mjs) uses the harness's pack format. See [licenses](pages/licenses/). The downloadable models have their own licenses. No weights are distributed in this site.
+[Build inputs](pages/build.sh) pin wllama 4.1.0, its matching llama.cpp checkout and both WASM packages by digest. [The integration patch](pages/browser.patch) uses the upstream chat-only UI, adds a file picker and [configurable startup flow](pages/startup.mjs), and scopes the service worker cache to this project. [Local import](src/packer/local-model.mjs) uses the harness's pack format. See [licenses](pages/licenses/). The downloadable models have their own licenses. No weights are distributed in this site.
 
 ## Native Linux and benchmark tools
 

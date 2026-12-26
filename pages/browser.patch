@@ -59,27 +59,46 @@
  });
 --- a/examples/main/overlay/src/hooks.client.ts
 +++ b/examples/main/overlay/src/hooks.client.ts
-@@ -2,9 +2,3 @@
+@@ -1,10 +1,22 @@
+ // runs before the app starts: the llama-server API is answered in the page by wllama
  import { installFetchShim } from '#lib/wllama/fetch-shim.ts';
  
- installFetchShim();
--
+-installFetchShim();
++import { DEFAULT_LOAD_PARAMS } from '#lib/wllama/config';
++import { deployment, readConfig } from '#lib/wllama/startup.mjs';
++import { telemetry } from '#lib/wllama/telemetry.mjs';
+ 
 -// opening the site shows the Models page; this runs once, before the hash router reads the URL,
 -// so "New chat" (#/) still opens the chat, and a link to a chat or a page is kept
 -if (window.location.hash === '' || window.location.hash === '#/') {
 -	history.replaceState(history.state, '', '#/models');
--}
++export async function init() {
++	try {
++		const config = await readConfig(location.href);
++		Object.assign(deployment, config);
++		Object.assign(DEFAULT_LOAD_PARAMS, config.load);
++		telemetry(config.telemetry);
++	} catch {
++		deployment.error = 'Cannot load the model catalog. Check config.json or open a local model.';
++		telemetry().begin('config.load').end('error');
++	}
++	installFetchShim();
++	if (!deployment.defaultModel && (!location.hash || location.hash === '#/')) {
++		history.replaceState(history.state, '', '#/models');
++	}
+ }
 --- a/examples/main/overlay/src/lib/wllama/routes.ts
 +++ b/examples/main/overlay/src/lib/wllama/routes.ts
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  // the llama-server HTTP API (router mode), answered by WllamaServer
  // only the routes that Llama Chat calls are here
  
-+import { applyCodingDefault, QWEN_ID } from './startup.mjs';
++import { applyPrompt, deployment } from './startup.mjs';
++import { telemetry } from './telemetry.mjs';
  import { errorMessage, toastError } from './errors';
  import { getWllamaServer, type ModelEntry, type ModelsSseEvent } from './wllama-server';
  import type { ChatCompletionParams } from '@wllama/wllama';
-@@ -63,10 +64,10 @@
+@@ -63,10 +65,10 @@
  function toApiModel(m: ModelEntry, created: number) {
  	return {
  		architecture: { input_modalities: ['text', ...m.modalities] },
@@ -92,25 +111,106 @@
  		object: 'model',
  		owned_by: 'wllama',
  		path: m.url,
-@@ -108,8 +109,8 @@
+@@ -108,8 +110,8 @@
  
  const listModels: Handler = async () => {
  	const server = getWllamaServer();
 -	// only the downloaded models can be used, the others are on the Models page
 -	const models = (await server.getModels()).filter((m) => m.cached);
 +	// Offer the default in chat before the first download.
-+	const models = (await server.getModels()).filter((m) => m.cached || m.id === QWEN_ID);
++	const models = (await server.getModels()).filter((m) => m.cached || m.id === deployment.defaultModel?.id);
  	return json({ data: models.map((m) => toApiModel(m, server.startedAt)), object: 'list' });
  };
  
-@@ -201,6 +202,7 @@
+@@ -189,6 +191,18 @@
+ }
+ 
+ const chatCompletions: Handler = async (req) => {
++	const op = telemetry().begin('gen_ai.chat');
++	try {
++		const response = await generate(req, op);
++		if (!response.ok) op.end(req.signal.aborted ? 'cancelled' : 'error');
++		return response;
++	} catch (e) {
++		op.end(req.signal.aborted ? 'cancelled' : 'error');
++		throw e;
++	}
++};
++
++async function generate(req: Request, op: ReturnType<ReturnType<typeof telemetry>['begin']>) {
+ 	const server = getWllamaServer();
+ 	const body = await req.json();
+ 	const modelId: string | undefined = body.model ?? server.getLoadedId() ?? undefined;
+@@ -196,11 +210,12 @@
+ 
+ 	try {
+ 		// like the router, load the model asked by the request (the server shows a load error)
+-		await server.load(modelId);
++		await server.load(modelId, op);
+ 	} catch (e) {
  		return error(errorMessage(e), 400);
  	}
  	try {
-+		applyCodingDefault(modelId, body.messages);
++		applyPrompt(deployment.models.find(m => m.id === modelId), body.messages);
  		for (const msg of body.messages ?? []) {
  			msg.content = await convertContent(msg.content);
  		}
+@@ -213,7 +228,12 @@
+ 	if (!wllama) return error('Model is not loaded', 503, 'unavailable_error');
+ 
+ 	const abort = new AbortController();
+-	req.signal.addEventListener('abort', () => abort.abort());
++	const cancel = () => {
++		abort.abort();
++		op.end('cancelled');
++	};
++	if (req.signal.aborted) cancel();
++	else req.signal.addEventListener('abort', cancel, { once: true });
+ 
+ 	if (!body.stream) {
+ 		try {
+@@ -222,6 +242,8 @@
+ 				abortSignal: abort.signal,
+ 				stream: false
+ 			});
++			op.chunk(result);
++			op.end();
+ 			return json({ ...result, model: modelId });
+ 		} catch (e) {
+ 			toastError('Chat completion failed', e);
+@@ -246,18 +268,19 @@
+ 		return error(errorMessage(e), 500, 'server_error');
+ 	}
+ 	const stream = new ReadableStream<Uint8Array>({
+-		cancel: () => abort.abort(),
++		cancel,
+ 		async start(controller) {
+ 			try {
+ 				for (let r = first; !r.done; r = await chunks.next()) {
++					op.chunk(r.value);
+ 					controller.enqueue(sse({ ...(r.value as object), model: modelId }));
+ 				}
+ 				controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+ 				controller.close();
++				op.end();
+ 			} catch (e) {
+-				if (abort.signal.aborted) {
+-					controller.close();
+-				} else {
++				if (!abort.signal.aborted) {
++					op.end('error');
+ 					toastError('Chat completion failed', e);
+ 					controller.error(e);
+ 				}
+@@ -265,7 +288,7 @@
+ 		}
+ 	});
+ 	return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+-};
++}
+ 
+ // key: "METHOD /path"
+ const ROUTES: Record<string, Handler> = {
 --- a/examples/main/overlay/src/routes/models/+page.svelte
 +++ b/examples/main/overlay/src/routes/models/+page.svelte
 @@ -2,8 +2,6 @@
@@ -173,60 +273,144 @@
  export async function removeFromCache(id: string) {
 --- a/examples/main/overlay/src/lib/wllama/config.ts
 +++ b/examples/main/overlay/src/lib/wllama/config.ts
-@@ -1,3 +1,4 @@
-+import { QWEN } from './startup.mjs';
- import generatedModels from './models.generated.json';
- 
- // a model shown on the Models page
-@@ -22,9 +23,17 @@
- 
- export const DEFAULT_LOAD_PARAMS: LoadParams = {
- 	nBatch: 128,
--	nContext: 16384,
-+	nContext: 2048,
+@@ -1,19 +1,3 @@
+-import generatedModels from './models.generated.json';
+-
+-// a model shown on the Models page
+-export interface PresetModel {
+-	repo: string;
+-	url: string;
+-	mmprojUrl?: string;
+-	// in bytes, model and mmproj together
+-	size: number;
+-	// input modalities of the mmproj, besides text
+-	modalities: ('image' | 'audio')[];
+-	// read from the chat template, with the detectors of the upstream models manager
+-	tools: boolean;
+-	thinking: boolean;
+-}
+-
+ export interface LoadParams {
+ 	nThreads: number; // -1 means auto
+ 	nContext: number;
+@@ -25,6 +9,3 @@
+ 	nContext: 16384,
  	nThreads: -1
  };
- 
- // edit models.json and run update-models.mjs to change this list (sizes are baked in to avoid HF API calls)
+-
+-// edit models.json and run update-models.mjs to change this list (sizes are baked in to avoid HF API calls)
 -export const PRESET_MODELS = generatedModels as PresetModel[];
-+export const PRESET_MODELS = [
-+	QWEN,
-+	{
-+		repo: 'bartowski/SmolLM2-135M-Instruct-GGUF',
-+		url: 'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf',
-+		size: 91893088, modalities: [], tools: false, thinking: false
-+	},
-+	...generatedModels.filter(m => m.size < 3 * 1024 ** 3)
-+] as PresetModel[];
 --- a/examples/main/overlay/src/lib/wllama/wllama-server.ts
 +++ b/examples/main/overlay/src/lib/wllama/wllama-server.ts
-@@ -1,6 +1,7 @@
+@@ -1,7 +1,11 @@
  // in-page "llama-server": owns the wllama instance and the model cache
  // routes.ts maps the llama-server HTTP API onto this class; the Models page uses it directly
  
-+import { QWEN, QWEN_ID } from './startup.mjs';
- import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
+-import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
++import { deployment, fileId, loadOptions } from './startup.mjs';
++import { prepareWeights } from './shards.mjs';
++import * as gguf from './gguf';
++import { telemetry } from './telemetry.mjs';
++import { DEFAULT_LOAD_PARAMS, type LoadParams } from './config';
  import { toastError } from './errors';
  import { type Model, ModelManager, Wllama } from '@wllama/wllama';
-@@ -70,12 +71,13 @@
+ import { detectThinkingSupport, detectToolUseSupport } from '#lib/utils/index.ts';
+@@ -70,12 +74,10 @@
  
  // "org/file" for a HF URL (without .gguf and shard suffix), else the file name
  export function modelIdFromUrl(url: string): string {
-+	if (url === QWEN.url) return QWEN_ID;
- 	const clean = url.split('?')[0];
- 	const file = (clean.split('/').pop() ?? clean)
- 		.replace(/\.gguf$/i, '')
- 		.replace(/-\d{5}-of-\d{5}$/, '');
- 	const org = clean.match(/^https?:\/\/(?:huggingface\.co|hf\.co)\/+([^/]+)\//);
+-	const clean = url.split('?')[0];
+-	const file = (clean.split('/').pop() ?? clean)
+-		.replace(/\.gguf$/i, '')
+-		.replace(/-\d{5}-of-\d{5}$/, '');
+-	const org = clean.match(/^https?:\/\/(?:huggingface\.co|hf\.co)\/+([^/]+)\//);
 -	return org ? `${org[1]}/${file}` : file;
-+	return org ? `${org[1]}/${file}` : file === QWEN_ID ? `local/${file}` : file;
++	const preset = deployment.models.find(m => m.url === url);
++	if (preset) return preset.id;
++	const id = fileId(url);
++	return deployment.models.some(m => m.id === id) ? 'local/' + id : id;
  }
  
  export class WllamaServer {
-@@ -252,6 +254,25 @@
+@@ -171,7 +173,7 @@
+ 
+ 	// rebuild the list from the presets, the custom models and the cache
+ 	async refresh(): Promise<void> {
+-		const cachedModels = await this.modelManager.getModels();
++		const cachedModels = await telemetry().run('cache.list', () => this.modelManager.getModels());
+ 		const progress = new Map(this.entries.map((m) => [m.id, m.downloadProgress]));
+ 		const entries: ModelEntry[] = [];
+ 		const add = (m: UserAddedModel & Partial<Caps>, isUserAdded: boolean) => {
+@@ -194,8 +196,7 @@
+ 			});
+ 		};
+ 		for (const m of loadJson<UserAddedModel[]>(CUSTOM_MODELS_KEY, [])) add(m, true);
+-		// sorted by size in models.generated.json
+-		for (const m of PRESET_MODELS) add(m, false);
++		for (const m of deployment.models) add(m, false);
+ 		// cached models that are in no list (e.g. a custom model removed from the list)
+ 		// getModels() also returns the mmproj files as models, skip them
+ 		for (const c of cachedModels) {
+@@ -206,7 +207,7 @@
+ 		this.notifyChange();
+ 	}
+ 
+-	async download(id: string): Promise<void> {
++	async download(id: string, parent?: unknown): Promise<void> {
+ 		const entry = this.getModel(id);
+ 		if (!entry || entry.cached || this.downloads.has(id)) return;
+ 		const abort = new AbortController();
+@@ -219,13 +220,26 @@
+ 		this.downloads.set(id, abort);
+ 		setProgress(0);
+ 		try {
+-			await this.modelManager.downloadModel(
+-				{ mmprojUrl: entry.mmprojUrl, url: entry.url },
+-				{
+-					progressCallback: ({ loaded, total }) => setProgress(total > 0 ? loaded / total : 0),
+-					signal: abort.signal
+-				}
+-			);
++			await telemetry().run('model.download', async (op) => {
++				const downloaded = await this.modelManager.downloadModel(
++					{ mmprojUrl: entry.mmprojUrl, url: entry.url },
++					{
++						progressCallback: ({ loaded, total }) => {
++							const current = this.getModel(id);
++							if (current && total > 0) current.size = total;
++							setProgress(total > 0 ? loaded / total : 0);
++						},
++						signal: abort.signal
++					}
++				);
++				op.bytes(downloaded.size);
++			}, parent);
++		} catch (e) {
++			abort.abort();
++			if ((e as Error).name === 'QuotaExceededError') {
++				throw new Error('The browser ran out of storage. Free space or choose a smaller model.');
++			}
++			throw e;
+ 		} finally {
+ 			this.downloads.delete(id);
+ 			setProgress(-1);
+@@ -241,15 +255,37 @@
+ 		const entry = this.getModel(id);
+ 		if (!entry?.cached) return;
+ 		if (this.loadedId === id) await this.unload();
+-		await entry.cached.remove();
++		await telemetry().run('cache.remove', () => entry.cached!.remove());
+ 		this.emit({ event: 'model_remove', model: id });
  		await this.refresh();
  	}
  
+ 	async clearCache(): Promise<void> {
+ 		await this.unload();
+-		await this.modelManager.clear();
++		await telemetry().run('cache.clear', () => this.modelManager.clear());
++		await this.refresh();
++	}
++
 +	// Local imports use the same OPFS cache and model registry as downloads.
 +	async importLocal(name: string, blob: Blob) {
 +		await this.ready;
@@ -236,60 +420,131 @@
 +		const cache = this.modelManager.cacheManager;
 +		const key = await cache.getNameFromURL(url);
 +		try {
-+			await cache.write(key, blob.stream(), { originalURL: url, originalSize: blob.size, etag: '' });
++			await telemetry().run('cache.import', async (op) => {
++				await cache.write(key, blob.stream(), { originalURL: url, originalSize: blob.size, etag: '' });
++				op.bytes(blob.size);
++			});
 +		} catch (e) {
 +			await cache.delete(key);
 +			throw e;
 +		}
-+		await this.refresh();
+ 		await this.refresh();
 +		if (!this.getModel(id)?.cached) throw new Error('Could not cache this model.');
 +		return id;
-+	}
-+
+ 	}
+ 
  	// checks that the URL is a GGUF file, then adds it to the custom models
- 	async addCustomModel(url: string, mmprojUrl?: string): Promise<void> {
- 		const cleanUrl = url.replace(/\?.*/, '');
-@@ -293,6 +314,7 @@
+@@ -285,7 +321,7 @@
+ 	// load and unload
+ 
+ 	// loads a cached model, the model loaded before is unloaded first (one model at a time)
+-	async load(id: string): Promise<void> {
++	async load(id: string, parent?: unknown): Promise<void> {
+ 		if (this.loadedId === id) return;
+ 		if (this.loadPromise) {
+ 			await this.loadPromise.catch(() => {});
+@@ -293,8 +329,9 @@
  		}
  		const entry = this.getModel(id);
  		if (!entry) throw new Error(`Unknown model: ${id}`);
-+		if (id === QWEN_ID && !entry.cached) throw new Error('Open New chat and download Qwen first.');
++		if (id === deployment.defaultModel?.id && !entry.cached) throw new Error('Open New chat and download ' + id + ' first.');
  		if (!entry.cached) throw new Error(`Model is not downloaded: ${id}`);
- 		this.loadPromise = this.doLoad(entry);
+-		this.loadPromise = this.doLoad(entry);
++		this.loadPromise = telemetry().run('model.load', (op) => this.doLoad(entry, op), parent);
  		try {
-@@ -313,7 +335,10 @@
- 			await wllama.loadModel(entry.cached!, {
- 				n_batch: p.nBatch,
- 				n_ctx: p.nContext,
+ 			await this.loadPromise;
+ 		} finally {
+@@ -302,19 +339,21 @@
+ 		}
+ 	}
+ 
+-	private async doLoad(entry: ModelEntry) {
++	private async doLoad(entry: ModelEntry, parent: unknown) {
+ 		await this.unload();
+ 		this.loadingId = entry.id;
+ 		this.setStatus(entry.id, 'loading');
+ 		const wllama = new Wllama({ default: WLLAMA_WASM });
+ 		wllama.setCompat(WLLAMA_COMPAT);
+ 		try {
+-			const p = this.loadParams;
+-			await wllama.loadModel(entry.cached!, {
+-				n_batch: p.nBatch,
+-				n_ctx: p.nContext,
 -				n_threads: p.nThreads > 0 ? p.nThreads : undefined
-+				// Multi-threaded CPU workers let wllama partition Qwen across WASM memories.
-+				...(entry.id === QWEN_ID
-+					? { n_gpu_layers: 0, n_threads: Math.max(2, p.nThreads) }
-+					: { n_threads: p.nThreads > 0 ? p.nThreads : undefined })
- 			});
+-			});
++			const preset = deployment.models.find(m => m.url === entry.url);
++			const weights = await telemetry().run('cache.prepare', async op => {
++				const weights = await prepareWeights(entry.cached!, gguf);
++				op.bytes(entry.cached!.size);
++				return weights;
++			}, parent);
++			await telemetry().run('inference.initialize', () =>
++				wllama.loadModel(weights, loadOptions(this.loadParams, preset)), parent);
  		} catch (e) {
  			this.loadingId = null;
+ 			await wllama.exit().catch(() => {});
+--- a/examples/main/overlay/src/lib/wllama/components/WllamaRuntimeInfo.svelte
++++ b/examples/main/overlay/src/lib/wllama/components/WllamaRuntimeInfo.svelte
+@@ -1,4 +1,16 @@
+ <script lang="ts">
++	import { telemetry } from '../telemetry.mjs';
++	import { Button } from '@ggml-org/llama-ui/ui/button';
++
++	async function saveDiagnostics() {
++		const report = await telemetry().snapshot();
++		const link = document.createElement('a');
++		link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
++		link.download = 'telemetry.json';
++		link.click();
++		setTimeout(() => URL.revokeObjectURL(link.href));
++	}
++
+ 	import { Wllama } from '@wllama/wllama';
+ 	import { Check, X } from '@lucide/svelte';
+ 	import { WLLAMA_VERSION } from 'virtual:wllama-build';
+@@ -42,4 +54,8 @@
+ 			</span>
+ 		{/each}
+ 	</div>
++	<div class="flex flex-wrap gap-2 items-center">
++		<span>OpenTelemetry · {telemetry().exporting ? 'OTLP enabled' : 'Local only'}</span>
++		<Button variant="outline" size="sm" onclick={saveDiagnostics}>Save diagnostics</Button>
++	</div>
+ </section>
 --- a/examples/main/overlay/src/lib/wllama/components/WllamaModelCard.svelte
 +++ b/examples/main/overlay/src/lib/wllama/components/WllamaModelCard.svelte
-@@ -102,7 +102,7 @@
+@@ -22,7 +22,7 @@
+ 		Trash,
+ 		X
+ 	} from '@lucide/svelte';
+-	import { formatFileSize } from '#lib/utils/index.ts';
++	import { formatBytes } from '../startup.mjs';
+ 
+ 	interface Props {
+ 		model: ModelEntry;
+@@ -102,9 +102,9 @@
  		</div>
  
  		<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-muted-foreground">
 -			<span>{repo}</span>
 +			<span>{model.url.startsWith('local:') ? 'On this device' : repo}</span>
  			<span>&middot;</span>
- 			<span>{formatFileSize(model.size)}</span>
+-			<span>{formatFileSize(model.size)}</span>
++			<span>{formatBytes(model.size)}</span>
  
+ 			{#if isDownloading}
+ 				<span>&middot; Downloaded: {percent}%</span>
 --- a/examples/main/overlay/src/lib/wllama/components/WllamaModels.svelte
 +++ b/examples/main/overlay/src/lib/wllama/components/WllamaModels.svelte
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  <script lang="ts">
++	import { deployment } from '../startup.mjs';
 +	import { localModel } from '../local-model.mjs';
 +	import { toastError } from '../errors';
  	import * as actions from '../actions';
  	import { DEFAULT_LOAD_PARAMS, type LoadParams } from '../config';
  	import { getWllamaServer } from '../wllama-server';
-@@ -25,6 +27,26 @@
+@@ -25,6 +28,26 @@
  		}
  	});
  
@@ -316,7 +571,7 @@
  	let showAddDialog = $state(false);
  	let paramsOpen = $state(false);
  	let pendingConfirm = $state<{ title: string; description: string; onConfirm: () => void } | null>(
-@@ -36,7 +58,7 @@
+@@ -36,7 +59,7 @@
  	};
  
  	// same rule as before: no download, load or removal while a model is loaded or busy
@@ -325,11 +580,12 @@
  	const paramsLocked = $derived(!!wllamaStore.loadedId || wllamaStore.busy);
  	const customModels = $derived(wllamaStore.models.filter((m) => m.isUserAdded));
  	const presetModels = $derived(wllamaStore.models.filter((m) => !m.isUserAdded));
-@@ -62,7 +84,28 @@
+@@ -62,7 +85,29 @@
  </script>
  
  <div class="flex flex-col gap-8 pb-10">
 -	<WllamaRuntimeInfo />
++		{#if deployment.error}<p role="alert">{deployment.error}</p>{/if}
 +	<section class="flex flex-col gap-3">
 +		<div class="flex flex-wrap items-center gap-3">
 +			<input hidden bind:this={picker} multiple type="file" accept=".gguf,.json,.bin,.uorc" onchange={importFiles} />
@@ -355,7 +611,7 @@
  
  	<Collapsible.Root bind:open={paramsOpen}>
  		<Collapsible.Trigger class="flex items-center gap-2">
-@@ -71,10 +114,11 @@
+@@ -71,10 +116,11 @@
  			{:else}
  				<ChevronRight class="size-icon-md" />
  			{/if}
@@ -368,7 +624,7 @@
  			<p class="text-body-sm text-muted-foreground">
  				Used the next time a model is loaded. The sampling settings (temperature, ...) are in the
  				chat settings.
-@@ -125,22 +169,6 @@
+@@ -125,22 +171,6 @@
  	</Collapsible.Root>
  
  	<section class="flex flex-col gap-3">
@@ -397,7 +653,7 @@
  	import { APP_NAME } from '#lib/constants/index.ts';
  	import { useDeepLinkParams } from '#lib/hooks/use-deep-link-params.svelte.ts';
  	import { conversationsStore, modelsStore } from '#lib/stores/index.ts';
-+	import { QWEN_ID } from '#lib/wllama/startup.mjs';
++	import { deployment } from '#lib/wllama/startup.mjs';
  	import { onMount } from 'svelte';
  
  	const deepLink = useDeepLinkParams(async () => {
@@ -405,8 +661,8 @@
  			await deepLink.handle();
  		} else {
  			await modelsStore.fetch();
-+			if (!modelsStore.selectedModelId && modelsStore.models.some(m => m.id === QWEN_ID)) {
-+				await modelsStore.selectModelById(QWEN_ID);
++			if (!modelsStore.selectedModelId && modelsStore.models.some(m => m.id === deployment.defaultModel?.id)) {
++				await modelsStore.selectModelById(deployment.defaultModel?.id);
 +			}
  		}
  
@@ -415,7 +671,7 @@
 +++ b/llama.cpp/ui/apps/chat/src/lib/components/app/chat/ChatScreen/ChatScreen.svelte
 @@ -1,4 +1,6 @@
  <script lang="ts">
-+	import { QWEN_ID } from '#lib/wllama/startup.mjs';
++	import { deployment } from '#lib/wllama/startup.mjs';
 +	import { wllamaStore } from '#lib/wllama/store.svelte';
  	import ChatScreenActionScrollDown from './ChatScreenActionScrollDown.svelte';
  	import ChatScreenDialogsAndAlerts from './ChatScreenDialogsAndAlerts.svelte';
@@ -426,7 +682,7 @@
  			class="pointer-events-auto conversation-chat-form"
 -			disabled={hasPropsError || chatStore.isEditing()}
 +			disabled={hasPropsError || chatStore.isEditing() ||
-+				(isEmpty && activeModel.activeModelId === QWEN_ID && wllamaStore.loadedId !== QWEN_ID)}
++				(isEmpty && activeModel.activeModelId === deployment.defaultModel?.id && wllamaStore.loadedId !== deployment.defaultModel?.id)}
  			isAttaching={fileUpload.isReadingMention}
  			isLoading={isCurrentConversationLoading}
  			onFileMention={fileUpload.handleFileMention}
@@ -436,8 +692,8 @@
  <script lang="ts">
  	import { CHAT_FORM_RESIZE_MS } from '#lib/constants/index.ts';
 -	import { serverStore } from '#lib/stores/index.ts';
-+	import QwenStart from '#lib/wllama/QwenStart.svelte';
-+	import { QWEN_ID } from '#lib/wllama/startup.mjs';
++	import ModelStart from '#lib/wllama/ModelStart.svelte';
++	import { deployment } from '#lib/wllama/startup.mjs';
 +	import { modelsStore, serverStore } from '#lib/stores/index.ts';
  
  	interface Props {
@@ -458,8 +714,8 @@
  		isEmpty && 'md:absolute md:inset-x-0 md:bottom-[calc(100%-var(--chat-form-padding-top))]'
  	]}
  >
-+	{#if isEmpty && modelsStore.selectedModelId === QWEN_ID}
-+		<QwenStart />
++	{#if isEmpty && modelsStore.selectedModelId === deployment.defaultModel?.id}
++		<ModelStart />
 +	{:else}
  	<div>
  		<h1 class="mb-2 text-heading tracking-tight md:text-display">Hello there</h1>

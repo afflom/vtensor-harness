@@ -1,3 +1,4 @@
+import { telemetry } from '../src/telemetry.mjs';
 import { parseArgs } from 'node:util';
 import { homedir, tmpdir } from 'node:os';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -46,7 +47,7 @@ async function main() {
       const { restoreModel } = await import('../src/packer/model-layout.mjs');
       temp = mkdtempSync(join(tmpdir(), 'vtensor-chat-'));
       model = join(temp, 'model.gguf');
-      modelKappa = await restoreModel(args.packed, model, controller.signal);
+      modelKappa = await telemetry().run('model.restore', () => restoreModel(args.packed, model, controller.signal));
       console.error('Restored and verified ' + modelKappa);
     }
     controller.signal.throwIfAborted();
@@ -66,4 +67,4 @@ async function main() {
 main().catch(error => {
   console.error('Llama Chat: ' + error.message);
   process.exitCode = 1;
-});
+}).finally(() => telemetry().shutdown());

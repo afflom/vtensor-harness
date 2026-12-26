@@ -32,11 +32,17 @@ test('Pages publishes relative Llama Chat assets and both WASM builds', () => {
   }
 });
 
-test('published chat includes the pinned Qwen model and startup controls', async () => {
-  const { QWEN } = await import('../pages/startup.mjs');
+test('published catalog and prompt are separate from the browser bundle', async () => {
+  const { parseConfig } = await import('../pages/startup.mjs');
+  const { models, defaultModel } = parseConfig(JSON.parse(readFileSync('config.json')), 'https://example.org/app/');
   const chunks = '_app/immutable/chunks';
   const sources = readdirSync(chunks).filter(f => f.endsWith('.js')).map(f => readFileSync(join(chunks, f), 'utf8'));
-  assert.ok(sources.some(js => js.includes(QWEN.url) && js.includes(String(QWEN.size))));
+  for (const model of models) {
+    assert.ok(!sources.some(js => js.includes(model.url)));
+    if (model.systemPrompt) assert.ok(!sources.some(js => js.includes(model.systemPrompt)));
+  }
+  if (defaultModel) assert.ok(!sources.some(js => js.includes(defaultModel.url)));
+  assert.ok(sources.some(js => js.includes('vtensor.operation.duration')));
   assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Other models')));
 });
 
