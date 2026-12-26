@@ -4,6 +4,8 @@
 
 The Pages app runs llama.cpp in a WebAssembly worker through [wllama](https://github.com/ngxson/wllama/tree/4.1.0/examples/main). No install, account, API key or local server is required. New chats open with [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) selected. A coding system prompt applies when you haven't supplied your own. This uses the general Qwen4 model with a [community GGUF quantization](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE).
 
+If an existing installation shows **Update available**, choose **Reload** in that notification to activate the new worker. An ordinary refresh can keep the previous app active. This update preserves cached models.
+
 1. On your first visit, choose **Download & start** to fetch both GGUF shards (18.54 GB total). The page may reload once to enable shared memory. On later visits the app loads cached weights automatically. Wait for **Running locally** before sending your prompt.
 2. Qwen requires WebAssembly JSPI, relaxed SIMD, shared memory, sufficient local storage and RAM for the dense part of the model and its context. The Pages service worker supplies isolation headers so wllama can use multiple CPU workers. Every model uses CPU workers with WebGPU disabled. The weight reader bounds staging memory, but llama.cpp still allocates model, context and compute buffers. Browser and device limits can still prevent loading. Use **Other models** for a lighter option such as SmolLM2 135M Instruct (about 88 MiB). Choose **Load model**, then **Start chat**.
 3. [Models](https://afflom.github.io/vtensor-harness/#/models) also supports public Hugging Face GGUFs and **Open local model** for a single GGUF. For a pack created by `npm run pack:model`, select the layout, metadata and all UORC bundles together. The app checks archive seals, labels and the reconstructed model digest. A successful import opens a chat.
@@ -49,6 +51,16 @@ The [Prism MCP cost model](prism/README.md) separates storage, worker payloads a
 The [GGUF planner](src/prism/paging.mjs) inspects the actual headers, including all shards. The [CPU patch](pages/paging.patch) binds eligible expert matrices and per-layer embedding tables to a virtual GGML buffer. The loader skips those payloads. At execution the CPU asks for each expert with a nonempty routing group or the embedding row selected by its index. A barrier protects the shared expert workspace until every compute thread finishes. The worker validates the UOR payload and its role, file, offset and length before copying the bytes into the graph.
 
 The two default shards contain 124 indexed tensors totaling 16,368,946,176 bytes. The header estimate for the resident remainder plus one selected page is 2,174,869,824 bytes. This excludes the JS staging arena, context, temporary tensors and other worker memory. The whole backing file still occupies local storage. Throughput depends on the number of selected experts and the cost of reading and hashing the selected bytes.
+
+#### Browser regression check
+
+For a repeatable comparison, set `PAGING_FIXTURE` to a local copy of [stories260K.gguf](https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf) when running the Pages build. The [test server](pages/check-inference.mjs) checks the input digest and constructs a four-expert version in memory. It serves only the test assets on loopback and leaves the generated model out of the site.
+
+```sh
+PAGING_FIXTURE=/path/to/stories260K.gguf npm run pages:build
+```
+
+Open the printed loopback URL in a JSPI browser and look for **PASS**. The [comparison](pages/check-inference.html) checks the two-token sequence-removal probe in llama.cpp, requires routed reads during generation, checks for outstanding transfers, and compares the text of two greedy eight-token completions. Press Ctrl+C to close the test server. The fixture covers expert routing. Testing per-layer embedding rows also requires a model with that table, such as the default Qwen.
 
 ### OpenTelemetry
 

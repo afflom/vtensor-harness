@@ -58,3 +58,24 @@ test('remote plain HTTP endpoints and URL credentials are rejected', () => {
     assert.throws(() => createTelemetry({ endpoint }), /Invalid OTLP/);
   }
 });
+
+test('model probes and generation report separate page charges, including cancellation', async t => {
+  const otel = createTelemetry({ serviceName: 'paging' });
+  t.after(() => otel.shutdown());
+  const initialization = { expert: 30, row: 2, bytes: 1321024 };
+  const generation = { expert: 255, row: 12, bytes: 11228544 };
+  await otel.run('model.load', op => op.ring({
+    delivered: 10818880, reads: 33, hits: 10, stalls: 0, sourceBytes: 4493536,
+    uniqueBytes: 4493536, duplicateTiles: 0, paged: initialization
+  }));
+  const chat = otel.begin('gen_ai.chat');
+  let releases = 0;
+  chat.grant({ units: 8, release() { releases++; return generation; } });
+  chat.end('cancelled');
+  chat.end();
+  assert.equal(releases, 1);
+  const { spans } = await otel.snapshot();
+  assert.deepEqual(spans.map(({ attributes: a }) => ({
+    expert: a['vtensor.paging.experts'], row: a['vtensor.paging.rows'], bytes: a['vtensor.paging.read_bytes']
+  })), [initialization, generation]);
+});

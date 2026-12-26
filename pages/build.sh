@@ -2,6 +2,7 @@
 # Build only in a disposable directory. GitHub Pages serves the committed result.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
+if [[ -n ${PAGING_FIXTURE:-} ]]; then PAGING_FIXTURE=$(realpath "$PAGING_FIXTURE"); fi
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 cd "$scratch"
@@ -38,3 +39,6 @@ node scripts/pack_wasm.js build/wllama.wasm esm/wasm/wllama.wasm
 bash "$repo/pages/overlay.sh" "$scratch"
 bash examples/main/build.sh build
 bash "$repo/pages/stage.sh" "$scratch"
+if [[ -n ${PAGING_FIXTURE:-} ]]; then
+  node "$repo/pages/check-inference.mjs" "$PAGING_FIXTURE"
+fi

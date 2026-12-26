@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>vTensor CPU equivalence</title>
+<pre id="report">Comparing resident and paged inference…
+</pre>
+<script type="module">
+import { Wllama } from './runtime.js';
+import { planPages, createWeightReader, pageOptions } from './weight-reader.mjs';
+import * as gguf from './gguf.mjs';
+
+const show = text => document.querySelector('#report').textContent += text + '\n';
+const request = { prompt: 'Once upon a time,', max_tokens: 8, temperature: 0 };
+async function run(blob, wasm, plan) {
+  const w = new Wllama({ default: new URL('cpu.wasm', location.href).href });
+  const reader = await createWeightReader(wasm, {}, {}, plan);
+  const opts = { n_batch: 16, n_ctx: 512, n_gpu_layers: 0, n_threads: 2, warmup: false, readWeight: reader.send };
+  await w.loadModel([blob], pageOptions(opts, plan));
+  try {
+    const loaded = reader.stats();
+    // llama.cpp probes sequence removal with two identical token IDs.
+    // Each of the fixture's matrices routes both to the same two experts.
+    if (plan && (loaded.paged.expert !== 2 * plan.tensors || loaded.paged.row ||
+        loaded.paged.bytes !== plan.indexedBytes / 2)) throw Error('Unexpected probe reads');
+    const grant = reader.grant(request, opts.n_ctx);
+    let reply, pages;
+    try {
+      reply = await w.createCompletion({ ...request, max_tokens: grant.units });
+    } finally {
+      pages = grant.release();
+    }
+    if (reply.usage.completion_tokens !== grant.units) throw Error('Incomplete generation');
+    const text = reply.choices[0].text;
+    show(JSON.stringify({ mode: plan ? 'paged' : 'resident', probe: loaded.paged, text, pages }));
+    if (plan && (!pages.expert || !pages.bytes || pages.row)) throw Error('Unexpected page accounting');
+    if (reader.stats().inFlight) throw Error('Outstanding transfer');
+    return text;
+  } finally {
+    await w.exit();
+  }
+}
+try {
+  const blob = await (await fetch('tiny-moe.gguf')).blob();
+  const wasm = await (await fetch('harness.wasm')).arrayBuffer();
+  const plan = await planPages({
+    files: [{ metadata: { originalURL: 'local' } }], size: blob.size, open: async () => [blob]
+  }, gguf);
+  show(JSON.stringify(plan));
+  const resident = await run(blob, wasm, null);
+  const paged = await run(blob, wasm, plan);
+  if (!resident || resident !== paged) throw Error('Different completions');
+  show('PASS');
+} catch (error) {
+  show('FAIL ' + error);
+  throw error;
+}
+</script>
