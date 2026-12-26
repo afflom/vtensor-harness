@@ -1,3 +1,4 @@
+import { checkHost } from './provider.mjs';
 import { address, debit, modelKappa, operation, checkpointKappa } from './admission.mjs';
 import { contextPolicy, outputPlan } from './context.mjs';
 import { isLabel } from '../../node_modules/prism-code/src/uorc.mjs';
@@ -18,14 +19,15 @@ function charges(value, context, units) {
 
 // One active lease per admitted sequence. The provider confirms delivery with
 // its first valid output frame. Only its terminal reply can confirm compute.
-export function sequenceGrants(weights, budget, provider = nativeGraph) {
+export function sequenceGrants(weights, budget, provider = nativeGraph, activation) {
+  const binding = activation === undefined ? {} : {providerKappa:checkHost(activation,provider,weights)};
   if (!isLabel(6, weights)) throw Error('Missing weight identity');
   if (![browserGraph, nativeGraph].includes(provider)) throw Error('Unknown execution provider');
   const running = new Set();
   return (request, context, measure) => {
     const { units, limit, maxTokens } = outputPlan(request, context, budget);
     debit('computeUnits', limit, units);
-    const input = address({ modelKappa, weights, provider, context, request });
+    const input = address({ modelKappa, weights, provider, ...binding, context, request });
     if (running.has(input)) throw Error('This computation is already running');
     if (running.size >= contextPolicy.parallelSequences) throw Error('No free Qwen sequence');
     const advance = operation();
@@ -76,7 +78,7 @@ export function sequenceGrants(weights, budget, provider = nativeGraph) {
       }
       step(sequence.terminals[outcome][state]);
       running.delete(input);
-      const body = { type: sequence.receipt, modelKappa, checkpointKappa, weights, provider, input,
+      const body = { type: sequence.receipt, modelKappa, checkpointKappa, weights, provider, ...binding, input,
         result, reason, outcome, events, units, usage, chunks, costs };
       Object.freeze(events);
       if (usage) Object.freeze(usage);
@@ -91,6 +93,7 @@ export function sequenceGrants(weights, budget, provider = nativeGraph) {
       // The execution owns its lease even if OTel export is disabled.
       observe(span) {
         if (receipt || observer || chunks) throw Error('Invalid Qwen observer lifetime');
+        if (activation) span.provider(activation);
         span.grant({ units });
         observer = span;
         observer.transition(events[0]);

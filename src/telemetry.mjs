@@ -65,7 +65,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const elapsed = start => (performance.now() - start) / 1000;
 
   // Pass parents explicitly across promises, workers and streaming callbacks.
-  // Only fixed operation names, numeric measurements and outcomes leave this API.
+  // Only operation names, provider identities, numeric measurements and outcomes leave this API.
   function begin(name, parent) {
     const started = performance.now();
     const span = tracer.startSpan(name, {}, parent?.context ?? ROOT_CONTEXT);
@@ -100,6 +100,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         if (ended || !Number.isSafeInteger(count) || count < 0) return;
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
+      },
+      provider({ providerKappa, available, workers, target }) {
+        span.setAttributes({ 'prism.provider.kappa':providerKappa, 'prism.provider.target':target,
+          'vtensor.cpu.available':available, 'vtensor.cpu.workers':workers });
       },
       contextSize(declared, info) {
         span.setAttributes({ 'vtensor.context.declared': declared, 'vtensor.context.trained': info.n_ctx_train,

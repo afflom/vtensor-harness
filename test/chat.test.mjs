@@ -67,6 +67,10 @@ test('the isolated host keeps the entire model context and refuses competing plu
   for (const dir of ['bin','host-lib']) fs.mkdirSync(join(runtime,dir));
   const args = {runtime, model:'/verified/shard.gguf', alias:'test'};
   const launch = createLaunch(args);
+  for(const flag of ['--threads','--threads-batch']) {
+    assert.ok(launch.args.includes(flag));
+    assert.equal(launch.args[launch.args.indexOf(flag)+1],String(launch.activation.available));
+  }
   assert.ok(launch.args.includes('--no-context-shift'));
   assert.equal(launch.args[launch.args.indexOf('--ctx-size')+1],'0');
   assert.ok(launch.socketPath.startsWith(runtime + '/'));

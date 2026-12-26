@@ -36,6 +36,7 @@ patch --batch --fuzz=0 -p1 < "$repo/pages/gather.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/reduction.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/activations.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/delta.patch"
+patch --batch --fuzz=0 -p1 < "$repo/pages/host.patch"
 bash "$repo/pages/activations/build.sh"
 node "$repo/pages/geometry.mjs"
 emcc --version | grep -F '4.0.20' >/dev/null || { echo 'Use Emscripten 4.0.20' >&2; exit 1; }

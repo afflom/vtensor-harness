@@ -55,6 +55,12 @@ The [live sequence contract](frontier.patch) binds the latest output row to the 
 
 The host reinitializes the request sampler, including history and biases, for each hit. It can generate a different token while reporting zero prefill. A strict extension retains the existing state and adds the suffix. The release check compares the result with ordinary generation from the original prompt with caching disabled. A multi-token generation advances the live state past the original prompt. This contract gives no replay credit for an older state.
 
+## Host activation
+
+The [JS planner](../src/prism/provider.mjs) and the [portable host interface](products/provider.rs) encode the same fields. The first three fields are the raw BLAKE3 bytes of the admitted Prism graph, ordered checkpoint and host surface. The final two fields are available workers and granted workers, each a little-endian unsigned 32-bit integer within the positive GGML thread range. Hashing that byte string gives the activation κ. The surface commits to the relevant API URI and resource plan. The graph binds program and runtime identities.
+
+Native and browser execution grants include the activation κ in the request address and terminal receipt. The portable fixture checks the JS digest against the Rust wire format using the same Prism BLAKE3 library. It verifies payload identity before dispatch, checks the live capabilities against the activation and reports rejected operations to the host. A board must supply the address map and enforce membership for each requested view. The fixture exercises that interface on Linux.
+
 ## Row provenance and reuse
 
 The graph binds the row source and [Atlas reference](atlas.json) separately in `execution.rowProgram`. The Atlas manifest points to a specific [LexLean source tree](https://github.com/UOR-Foundation/LexLean/tree/1a96a19cc5de88d6edaeba05fcd74376678abc74/examples/uor-atlas). The model root comes from the ordered shard identities. The program identity comes from the [shared row operations](products/rows.rs). These are distinct pieces of provenance. The numerical evidence is a comparison against independent Verdant operations and the previous provider on the same Qwen rows.

@@ -17,9 +17,10 @@ export function patchSet() {
     const path = join('pages', 'activations', file);
     entries[path] = kappa(readFileSync(path));
   }
-  for (const file of ['lib.rs','rows.rs','reference.rs']) {
+  for (const file of ['lib.rs','provider.rs','rows.rs','reference.rs','grid.rs','grid.bin']) {
     const path = join('prism', 'products', file);
     entries[path] = kappa(readFileSync(path));
   }
+  for (const path of ['native/provider.sh','src/prism/provider.mjs','src/host/llama-server.mjs','src/host/weight-reader.mjs','src/prism/grant.mjs','src/native/api.mjs','pages/startup.mjs','src/telemetry.mjs']) entries[path]=kappa(readFileSync(path));
   return kappa(new TextEncoder().encode(canonicalJson(entries)));
 }

@@ -13,8 +13,22 @@ trap 'rm -rf -- "$root"' EXIT
 tree=$root/vtensor
 mkdir "$tree"
 git -C "${VTENSOR_SRC:?Set VTENSOR_SRC to an afflom/vTensor checkout}" archive "$binding" | tar x -C "$tree"
-cp prism/products/rows.rs "$tree/crates/conformance/src/"
-for stage in reuse visits lanes virtual products; do
+cp prism/products/{rows.rs,grid.bin} "$tree/crates/conformance/src/"
+# Resolve operation and storage IDs from the exact imported GGML declarations.
+node --input-type=module - "$tree" <<'NODE'
+import {readFileSync,writeFileSync} from 'node:fs';
+const root = process.argv[2];
+const catalog=readFileSync(root+'/model/ggml-declarations.toml','utf8');
+const ids=['GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
+const entries=[...catalog.matchAll(/^symbol = "(\w+)"\nvalue = (\d+)$/gm)];
+const definitions=ids.map(id=>{
+  const match=entries.filter(m=>m[1]===id);
+  if(match.length!==1) throw Error('Ambiguous GGML declaration '+id);
+  return 'pub const '+id+': core::ffi::c_int = '+match[0][2]+';';
+});
+writeFileSync(root+'/crates/conformance/src/declarations.rs',definitions.join('\n')+'\n');
+NODE
+for stage in reuse visits lanes virtual products host; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider
@@ -67,15 +81,21 @@ printf 'paths = ["grouped", "../verdant/crates/verdant-tensor"]\n' > .cargo/spec
 cargo --config .cargo/specialize.toml build --locked --release -p vtensor-backend --message-format=json-render-diagnostics > artifacts.jsonl
 # Identify the reference implementation used by this exact build, even when
 # the Cargo cache contains several revisions of the same crate.
-reference=$(node --input-type=module -e '
+artifact() {
+node --input-type=module -e '
   import {readFileSync} from "node:fs";
   const libraries = readFileSync("artifacts.jsonl","utf8").trim().split("\n")
     .map(line=>JSON.parse(line))
-    .filter(a=>a.reason==="compiler-artifact" && a.target.name==="verdant_tensor")
+    .filter(a=>a.reason==="compiler-artifact" && a.target.name===process.argv[1])
     .flatMap(a=>a.filenames.filter(name=>name.endsWith(".rlib")));
   if (libraries.length !== 1) throw Error("Expected one Verdant reference");
-  console.log(libraries[0]);
-')
+  console.log(libraries[0]);' "$1"
+}
+reference=$(artifact verdant_tensor)
+rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
+  --extern "verdant_grouped_affine=$(artifact verdant_grouped_affine)" \
+  --extern "verdant_tensor=$reference" "$repo/prism/products/grid.rs" -o "$root/grid"
+"$root/grid" | cmp - "$repo/prism/products/grid.bin"
 rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
   --extern "verdant_tensor=$reference" "$repo/prism/products/reference.rs" -o "$root/check-rows"
 "$root/check-rows"

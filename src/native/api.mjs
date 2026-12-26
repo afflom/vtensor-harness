@@ -6,6 +6,7 @@ import { StringDecoder } from 'node:string_decoder';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import { nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { product, applyPrompt } from '../prism/qwen.mjs';
+import { checkHost } from '../prism/provider.mjs';
 import { sequenceGrants } from '../prism/grant.mjs';
 
 export const target = graph.facets.api.native;
@@ -67,8 +68,10 @@ export function observeReply(streaming, span) {
   });
 }
 
-export function createAPI({ info, signal, send }, facts, sdk) {
-  const reserve = sequenceGrants(product.root);
+export function createAPI({ info, signal, send, activation }, facts, sdk) {
+  const provider = graph.facets.desiredState.execution.nativeGraph;
+  const providerKappa = checkHost(activation,provider,product.root);
+  const reserve = sequenceGrants(product.root,undefined,provider,activation);
   // Reserve one full model window at a time. Waiters share no KV state.
   const pending = new Set();
   let active = false;
@@ -101,7 +104,7 @@ export function createAPI({ info, signal, send }, facts, sdk) {
     if (![host, 'localhost'].includes(hostname)) return fail(403, 'Unexpected API host');
     if (method === 'GET' && path === routes.health) {
       return respond(res, 200, { status: 'ok', model: product.id, modelKappa,
-        weights: product.root, backend: target.provider, busy: active, queued: pending.size });
+        weights: product.root, backend: target.provider, providerKappa, workers:activation.workers, busy: active, queued: pending.size });
     }
     if (method === 'GET' && path === routes.models) return respond(res, 200, { object: 'list', data: [info] });
     if (method === 'GET' && path === routes.metrics) {

@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -213,7 +213,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.2",
+      "version": "0.7.3",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -334,7 +334,7 @@
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
           "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order.",
-          "browserProducts": "Both CPU hosts execute the ordered F32 and grouped Q4_K, Q5_K and Q6_K row profiles of the shared program. Round each F32 product before widening. Preserve Verdant lane order and compare exact words with the independent evaluator.",
+          "browserProducts": "Both CPU hosts use the same ordered F32, Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K profiles. Preserve ordered sums and compare output words to independent Verdant arithmetic.",
           "frontier": {
             "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
             "effect": "On equality, resample the borrowed logits with the newly initialized sampler. On strict extension, evaluate only the suffix. Invalidate before decode, clear or restore.",
@@ -376,16 +376,26 @@
           "recurrent": "Both providers bind recurrent key and query projections to Verdant multiply_matrix_rows_f32 with exact UOR contraction over the live square state. Width comes from the state tensor."
         },
         "rowProgram": {
-          "program": "blake3:436904114b40b826c59181f91c5639ec7e702f56ee28ff342bd7e7031f1100e7",
+          "program": "blake3:4a104ce3f1c8a672769636681483cbb32268ca2101ae8b8e1a627f314cd57de9",
           "atlas": "blake3:df294e30ca477665a0e30c30473ee034e0f4943b937ae3b7f33f4178793757cd",
           "provenance": "The Atlas reference names the formal source separately from the model root and executable program. The checked Verdant and vTensor sources define the numerical profiles.",
-          "inputs": "Admit by exact weight view, encoding, extent and arithmetic profile. For each immutable block prepare coefficients once for all selected activation lanes. Apply new inputs separately. Refuse malformed extents and nonfinite scales.",
+          "inputs": "Admit by exact weight view, encoding, extent and arithmetic profile. For each immutable block prepare coefficients once for all selected activation lanes. Apply new inputs separately. Refuse malformed extents and nonfinite scales. Resolve the selected IQ3 sign and four-lane grid tables from the pinned Verdant program. Share signed Q8 and expert coefficients across all compatible inputs.",
           "targets": [
             "wasm32-unknown-unknown",
             "x86_64-unknown-linux-gnu",
             "thumbv7em-none-eabihf"
           ],
-          "embedded": "Allocation-free no_std row products. Board owns memory, admission and scheduling. No full model board runtime is claimed."
+          "embedded": "Allocation-free no_std row products. Board owns memory, admission and scheduling. No full model board runtime is claimed.",
+          "grid": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2"
+        },
+        "host": {
+          "encoding": "Three raw BLAKE3 digests in order (Prism graph, checkpoint, host surface), then available and granted worker counts in little-endian u32. The activation identity is BLAKE3 of this encoding.",
+          "scope": "One activation covers all admitted compute, storage, transport and observation capabilities for a loaded provider. No substitution across surfaces.",
+          "native": "Use process-available parallelism for prompt and generation on the same vTensor pool. Dense disjoint F32 copies and contiguous selected rows transfer one validated span. Contract contiguous BF16 identity conversions only within a certified matrix row.",
+          "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
+          "embedded": "Use the board-provided surface, address map, worker dispatch and settlement. Prepare each verified block once per execution. This library does not provide board drivers or a full model graph executor.",
+          "bridgeHeap": 1050016,
+          "portable": "blake3:2abfde961f140ee9a757b1bad6b29746223cd9960555bf1c0516d113276d3485"
         }
       },
       "observability": {
@@ -395,7 +405,7 @@
           "metrics"
         ],
         "export": "opt-in",
-        "execution": "Project terminal receipts, confirmed generation usage, uncached prefill and worker delivery counters. Keep local input and output addresses private."
+        "execution": "Project terminal receipts, confirmed generation usage, uncached prefill and worker delivery counters. Keep local input and output addresses private. Bind the provider κ, target and observed and selected worker counts at initialization and execution."
       },
       "runtime": {
         "engine": "prism-code",
@@ -404,11 +414,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "2cbfd3e58b7421393e1f1880993ef2adf3facea2a1aed605793aa33494e5dc74",
+          "providerSha256": "19588abdfba069bafb23de1ed5c80e075d35e4bcac88bd9c62c1a62f9cdedf04",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:220c7672131d5be73d1e47e7b707c86843e57fdf44fbb0d2caeb0b62fd0b0439"
+        "patchKappa": "blake3:72dc1159e64cb81c3fcabe4d4963e636b0e814506ff78d3f7bde3d5815e3ad07"
       },
       "cost": {
         "scope": "per operation",
@@ -887,6 +897,18 @@
             ]
           }
         ]
+      },
+      "embedded": {
+        "uri": "uor://afflom/prisms/prism-qwen-coder/api/embedded",
+        "scope": "no_std block execution",
+        "operations": [
+          "capabilities",
+          "kappa",
+          "resolve",
+          "dispatch",
+          "settle"
+        ],
+        "authorization": "Board supplies a previously admitted activation digest and a checkpoint membership resolver. Reject mismatched capabilities or payload identity before dispatch."
       }
     },
     "standardsProfile": {
@@ -910,5 +932,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:3a1fec69234b17cedb7733c4308e71fd99a58435abc43e7b530ef1f0d8514d16"
+  "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474"
 }

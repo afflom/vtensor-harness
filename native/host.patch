@@ -1,0 +1,139 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "rows.rs"]
+ mod rows;
++#[path = "declarations.rs"]
++mod declarations;
+ 
+ use crate::abi::*;
+ use std::cell::UnsafeCell;
+@@ -882,6 +884,24 @@
+                 }
+             }
+             Instruction::C4(slot, at, offset, source, dot_type, width) => {
++                // A run of C4 BF16 identity conversions in one physical row.
++                // Confirm both boundary instructions before advancing the cursor.
++                let run = k as u64;
++                if slot == 0 && source == BF16_STORAGE && dot_type == source
++                    && width as usize == size_of::<u16>() && left.nb[0] == width as usize
++                    && run != 0 && at.is_multiple_of(run)
++                    && at.checked_add(run).is_some_and(|end| end <= left_count)
++                {
++                    let last = index.checked_add(run-1).ok_or(BackendError::Overflow)?;
++                    let Some(final_byte) = (run-1).checked_mul(width).and_then(|d| offset.checked_add(d))
++                        else { return Err(BackendError::Overflow); };
++                    tensor_fields!(Instruction::C4(end_slot,end_at,end_offset,end_source,end_type,end_width) = step(last-1)?);
++                    require_tensor((end_slot,end_at,end_offset,end_source,end_type,end_width)
++                        == (slot,at+run-1,final_byte,source,dot_type,width))?;
++                    left.decode(offset,&mut values[at as usize..at as usize + k])?;
++                    index=last;
++                    continue;
++                }
+                 let word = load_word(inputs[slot as usize].0.region(offset, width as usize)?)?;
+                 values[at as usize] = prepare_float(source, dot_type, word)?;
+             }
+@@ -1270,6 +1290,47 @@
+             )
+         }
+         None => match packed_weight(kind).ok_or(BackendError::InvalidTensor)? {
++            PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind @
++                (linear::CodebookEncoding::FourLaneIndexedSigns | linear::CodebookEncoding::FourLaneExplicitSigns))) => packed!(
++                @lanes linear::encode_grouped_q8_block, grouped_activation,
++                |w, inputs, slots, output, _scratch| {
++                    let format = match kind {
++                        linear::CodebookEncoding::FourLaneIndexedSigns => rows::Grid::Indexed,
++                        linear::CodebookEncoding::FourLaneExplicitSigns => rows::Grid::Explicit,
++                        _ => return Err(BackendError::InvalidTensor),
++                    };
++                    let width=format.bytes();
++                    require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
++                        slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
++                    output.fill(0.0);
++                    for (index,block) in w.chunks_exact(width).enumerate() {
++                        let expert=rows::Expert::prepare(format,block).ok_or(BackendError::InvalidTensor)?;
++                        for (&slot,y) in slots.iter().zip(output.iter_mut()){
++                            let x=&inputs[slot][index];
++                            *y+=expert.term(x.scale,&x.codes);
++                        }
++                    }
++                    for y in output.iter_mut(){*y=format.normalize(*y).ok_or(BackendError::InvalidTensor)?;}
++                    Ok(())
++                }
++            ),
++            PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 => packed!(
++                @lanes linear::encode_symmetric_q8_block, symmetric_activation,
++                |w, inputs, slots, output, _scratch| {
++                    let width=rows::Q8_BYTES;
++                    require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
++                        slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
++                    output.fill(0.0);
++                    for (index,block) in w.chunks_exact(width).enumerate() {
++                        let weight=rows::Q8::prepare(block).ok_or(BackendError::InvalidTensor)?;
++                        for (&slot,y) in slots.iter().zip(output.iter_mut()){
++                            let x=&inputs[slot][index];
++                            *y+=weight.term(x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
++                        }
++                    }
++                    require_tensor(output.iter().all(|x|x.is_finite()))
++                }
++            ),
+             PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind)) => packed!(
+                 @lanes linear::encode_grouped_q8_block,
+                 grouped_activation,
+@@ -2009,6 +2070,46 @@
+     Ok(())
+ }
+ 
++// A validated dense transfer is one effect. Keep the indexed and strided
++// instruction programs for layouts whose address map is not a single span.
++fn dense(t: &Tensor, mut bytes: usize) -> Option<usize> {
++    for (&dim, &stride) in t.ne.iter().zip(&t.nb) {
++        let n = usize::try_from(dim).ok()?;
++        if n == 0 || (n != 1 && stride != bytes) { return None; }
++        bytes = bytes.checked_mul(n)?;
++    }
++    Some(bytes)
++}
++
++fn transfer(t: &Tensor, destination: *mut u8) -> Result<bool, BackendError> {
++    use declarations::*;
++    let Some(source) = t.source(0) else { return Ok(false); };
++    if t.ty != GGML_TYPE_F32 || source.ty != t.ty { return Ok(false); }
++    let Some(bytes) = dense(t, size_of::<f32>()) else { return Ok(false); };
++    let from = match t.op {
++        GGML_OP_CPY | GGML_OP_CONT if dense(source, size_of::<f32>()) == Some(bytes) => 0,
++        GGML_OP_GET_ROWS if source.nb[0] == size_of::<f32>() &&
++            t.ne == [source.ne[0], 1, 1, 1] && source.ne[2..] == [1, 1] => {
++            let ids = t.source(1).ok_or(BackendError::InvalidTensor)?;
++            require_tensor(ids.ty == GGML_TYPE_I32 && ids.ne == [1;4])?;
++            let id = i32::from_ne_bytes(TensorInput::new(ids)?.word(0)?);
++            require_tensor(id >= 0 && i64::from(id) < source.ne[1])?;
++            (id as usize).checked_mul(source.nb[1]).ok_or(BackendError::Overflow)?
++        }
++        _ => return Ok(false),
++    };
++    let span = tensor_span(source)?;
++    require_tensor(bytes == tensor_span(t)? && from.checked_add(bytes).is_some_and(|end|end<=span))?;
++    let origin = graph_tensor_region(source,span)?;
++    // Preserve the planned visit order for overlapping views.
++    let read = origin.addr().checked_add(from).ok_or(BackendError::Overflow)?;
++    if read != destination.addr() {
++        if read.abs_diff(destination.addr()) < bytes {return Ok(false);}
++        // SAFETY: disjoint regions, both bounded by the admitted spans above.
++        unsafe {ptr::copy_nonoverlapping(origin.add(from), destination, bytes)};
++    }
++    Ok(true)
++}
+ fn execute_copy(tensor: &Tensor, plan: GraphPlan) -> Result<(), BackendError> {
+     use BackendError::InvalidTensor;
+     tensor_fields!(GraphPlan::C4(_, bytes, _, _, ref mode) = plan);
+@@ -2032,6 +2133,7 @@
+         std::slice::from_raw_parts(pointers[0].add(from as usize), bytes as usize)
+     };
+     let destination_data = graph_tensor_data(tensor)?;
++    if transfer(tensor,destination_data)? {return Ok(());}
+     // C9 is Prism's constant fill. A contiguous run of identical bytes
+     // has one physical effect. Strided layouts retain the per-site plan.
+     if constant && matches!(mode, CopyMode::C9(..)) && bytes != 0 {

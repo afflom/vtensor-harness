@@ -440,7 +440,7 @@
 -import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
 +import { deployment, verifiedSnapshot, loadOptions } from './startup.mjs';
 +import { isSupportSIMD, isSupportExceptions, isSupportMultiThread, isSupportJSPI, isSupportRelaxedSIMD, canUseAsyncFileRead } from './browser-probes.mjs';
-+import { admitBrowser, createWeightReader, pageOptions, planPages } from './weight-reader.mjs';
++import { admitBrowser, browserHost, createWeightReader, pageOptions, planPages } from './weight-reader.mjs';
 +import bridgeUrl from './harness.wasm?url';
 +import { prepareWeights } from './shards.mjs';
 +import * as gguf from './gguf';
@@ -540,7 +540,7 @@
  	private ready: Promise<void>;
  
  	constructor() {
-@@ -119,6 +86,40 @@
+@@ -119,6 +86,41 @@
  		return this.loadedId;
  	}
  
@@ -554,11 +554,12 @@
 +		const preset = deployment.defaultModel;
 +		const size = entry.cached?.size ?? entry.size;
 +		const options = pageOptions(loadOptions(DEFAULT_LOAD_PARAMS), pages);
++		const activation = pages && browserHost(options, pages, deployment.ring);
 +		const plan = {
 +			jspi: isSupportJSPI(), relaxedSimd: isSupportRelaxedSIMD(),
 +			size, options, preset, approved, wasmBytes, pages, cached: entry.cached,
 +			source: entry.url, origin: location.origin,
-+			budgets: deployment.budgets, ring: deployment.ring,
++			budgets: deployment.budgets, activation, ring: activation ? activation.ring : deployment.ring,
 +			threads: crossOriginIsolated && await isSupportMultiThread(),
 +			simd: await isSupportSIMD(), exceptions: await isSupportExceptions(),
 +			asyncWeightReader: canUseAsyncFileRead(false)
@@ -759,7 +760,7 @@
  		try {
  			await this.loadPromise;
  		} finally {
-@@ -302,26 +256,72 @@
+@@ -302,26 +256,73 @@
  		}
  	}
  
@@ -815,11 +816,12 @@
 +				return weights;
 +			}, parent);
 +			const reader = await telemetry().run('vtensor.bind', () =>
-+				createWeightReader(wasmBytes, deployment.ring, deployment.budgets, pages, snapshot.root), parent);
++				createWeightReader(wasmBytes, plan.ring, deployment.budgets, pages, snapshot.root, plan.activation), parent);
 +			await this.unload();
 +			await telemetry().run('inference.initialize', async op => {
 +				try {
-+					await wllama.loadModel(weights, { ...plan.options, readWeight: reader.send });
++					op.provider(plan.activation);
++					await wllama.loadModel(weights, { ...plan.activation.options, readWeight: reader.send });
 +					const info = wllama.getLoadedContextInfo();
 +					op.contextSize(declared, info);
 +					await this.check('activate', { ...plan, reader, info, declared }, op);

@@ -4,6 +4,62 @@ use rows::{Accumulator, Block, Encoding, LANES, ORDERED};
 use verdant_tensor::linear::{self, GroupedWeightEncoding as V};
 
 fn main() {
+    use linear::CodebookEncoding::{FourLaneExplicitSigns, FourLaneIndexedSigns};
+    for (profile, kind) in [
+        (rows::Grid::Indexed, FourLaneIndexedSigns),
+        (rows::Grid::Explicit, FourLaneExplicitSigns),
+    ] {
+        let mut data = vec![0; profile.bytes() * 3];
+        for seed in u8::MIN..=u8::MAX {
+            let mut sum = 0.0;
+            let mut activations = Vec::new();
+            for (i, block) in data.chunks_exact_mut(profile.bytes()).enumerate() {
+                for (j, b) in block.iter_mut().enumerate() {
+                    *b = seed.wrapping_add((j + i) as u8).rotate_left((j % 8) as u32);
+                }
+                block[1] = if i == 0 { 0 } else { 0xbc };
+                let x: [f32; LANES] =
+                    core::array::from_fn(|j| seed.wrapping_sub((j + i) as u8) as i8 as f32);
+                let a = linear::encode_grouped_q8_block(&x).unwrap();
+                let w = rows::Expert::prepare(profile, block).unwrap();
+                sum += w.term(a.scale, &a.codes);
+                activations.push(a);
+            }
+            let expected =
+                linear::dot_grouped_weight_row(&data, &activations, V::Codebook(kind)).unwrap();
+            assert_eq!(
+                profile.normalize(sum).unwrap().to_bits(),
+                expected.to_bits(),
+                "{profile:?} seed {seed}"
+            );
+        }
+        println!("{profile:?} matches Verdant");
+    }
+    for seed in u8::MIN..=u8::MAX {
+        let mut weights = vec![0; rows::Q8_BYTES * 3];
+        let mut inputs = Vec::new();
+        let mut sum = 0.0;
+        for (i, w) in weights.chunks_exact_mut(rows::Q8_BYTES).enumerate() {
+            for (j, b) in w.iter_mut().enumerate() {
+                *b = seed.wrapping_add((j + i) as u8);
+            }
+            w[1] = if i == 0 { 0 } else { 0xbc };
+            let x: [f32; rows::Q8_WIDTH] = core::array::from_fn(|j| (j as f32 - seed as f32).cos());
+            let a = linear::encode_symmetric_q8_block(&x).unwrap();
+            sum += rows::Q8::prepare(w)
+                .unwrap()
+                .term(a.scale, &a.codes)
+                .unwrap();
+            inputs.push(a);
+        }
+        assert_eq!(
+            sum.to_bits(),
+            linear::dot_symmetric_q8_row(&weights, &inputs)
+                .unwrap()
+                .to_bits()
+        );
+    }
+    println!("Q8_0 matches Verdant");
     // All binary16 inputs, including both zero signs and every subnormal.
     for word in u16::MIN..=u16::MAX {
         let encoded = linear::convert_float_storage(1, 0, u64::from(word))

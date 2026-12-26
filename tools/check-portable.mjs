@@ -22,3 +22,16 @@ for (const target of rowProgram.targets) {
   const artifact = out+'/libprism_products-'+target+'.rlib';
   console.log(target,artifact,kappa(await readFile(artifact)));
 }
+
+// Test the exact activation wire through the portable driver on this host.
+const { availableParallelism } = await import('node:os');
+const { nativeHost } = await import('../src/prism/provider.mjs');
+const host = nativeHost(availableParallelism());
+const library = out+'/libprism_products.rlib';
+const run = promisify(execFile);
+await run('rustc',['--edition=2021','-O','--crate-name','prism_products','--crate-type=rlib',
+  'prism/products/lib.rs','-o',library]);
+await run('rustc',['--edition=2021','-O','--extern','prism_products='+library,'tools/check-host.rs','-o',out+'/check-host']);
+const {stdout} = await run(out+'/check-host',[host.modelKappa,host.weights,host.surface,
+  String(host.available),String(host.workers),host.providerKappa]);
+console.log(stdout.trim());

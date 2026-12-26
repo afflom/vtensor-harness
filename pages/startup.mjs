@@ -1,3 +1,4 @@
+import { workers } from '../src/prism/provider.mjs';
 import { contextPolicy } from '../src/prism/context.mjs';
 import graph from '../prism/harness-model.json' with { type: 'json' };
 import { product } from '../src/prism/qwen.mjs';
@@ -54,9 +55,7 @@ export function formatBytes(bytes) {
 export function loadOptions(params, hardware = globalThis.navigator?.hardwareConcurrency) {
   const { authorization, desiredState } = graph.facets;
   if (params.nContext != null) throw new Error('Context overrides are disabled');
-  const n_threads = params.nThreads == null || params.nThreads === -1 ? hardware : params.nThreads;
-  if (!Number.isSafeInteger(n_threads) || n_threads < 1 || n_threads > hardware)
-    throw new Error('Requested threads do not match the available CPU resources');
+  const n_threads = workers(hardware,params.nThreads == null || params.nThreads === -1 ? hardware : params.nThreads);
   const options = { n_ctx: contextPolicy.modelContextArgument, ctx_shift: contextPolicy.shift,
     n_parallel: contextPolicy.parallelSequences, n_threads, n_gpu_layers: authorization.gpuLayers,
     rpc_workers: desiredState.execution.paging.rpcWorkers };

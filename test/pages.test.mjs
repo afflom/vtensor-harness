@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { modelKappa } from '../src/prism/admission.mjs';
+import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
+import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
 import { product } from '../src/prism/qwen.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,6 +26,13 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.equal(report.modelKappa,modelKappa);
   assert.equal(activations.modelKappa,modelKappa);
   assert.equal(report.weights,product.root);
+  const {native,browser}=report.providers;
+  assert.deepEqual(native,nativeHost(native.available));
+  assert.equal(browser.target,'browser');
+  assert.equal(browser.workers,browser.options.n_threads);
+  assert.equal(browser.providerKappa,kappa(encodeHost(
+    [modelKappa,product.root,browser.surface],browser.available,browser.workers)));
+  assert.notEqual(browser.providerKappa,native.providerKappa);
   assert.equal(report.wasmSha256,createHash('sha256').update(bytes).digest('hex'));
   assert.ok(report.browser.length && report.browser.every(([,scores]) => scores.length === report.vector.logprobs));
   assert.deepEqual(report.browser,report.native);

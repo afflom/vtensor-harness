@@ -27,6 +27,7 @@ const weights = join(
 );
 const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 const nativePath = resolve('.local', product.id);
+let nativeActivation;
 async function nativeProbe() {
   const report = JSON.parse(
     execFileSync(nativePath, ['--verify'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
@@ -41,7 +42,8 @@ async function nativeProbe() {
     await runServer(config, {
       sdk,
       signal: new AbortController().signal,
-      onReady: async ({ info, send, signal }) => {
+      onReady: async ({ info, send, signal, activation }) => {
+        nativeActivation = activation;
         assert.equal(info.meta.n_ctx, product.context);
         assert.equal(info.meta.n_ctx_train, product.context);
         async function run(options = {}) {
@@ -134,7 +136,7 @@ try {
       const { Wllama } = await import('./runtime.js');
       const { verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
       const { prepareWeights } = await import('./shards.mjs');
-      const { planPages, pageOptions, createWeightReader } = await import('./weight-reader.mjs');
+      const { planPages, pageOptions, createWeightReader, browserHost } = await import('./weight-reader.mjs');
       const gguf = await import('./gguf.mjs');
       const deployment = parseConfig(config);
       const blobs = [...document.querySelector('input').files];
@@ -153,15 +155,17 @@ try {
       const plan = await planPages(snapshot, gguf);
       console.log('qtest plan', JSON.stringify(plan));
       const weights = await prepareWeights(snapshot, gguf);
+      const activation = browserHost(pageOptions(loadOptions(deployment.load), plan), plan, deployment.ring);
       const reader = await createWeightReader(
         await (await fetch('./harness.wasm')).arrayBuffer(),
-        deployment.ring,
+        activation.ring,
         deployment.budgets,
         plan,
         snapshot.root,
+        activation,
       );
       const w = new Wllama({ default: new URL('cpu.wasm', location.href).href });
-      const options = pageOptions(loadOptions(deployment.load), plan);
+      const options = activation.options;
       console.log('qtest load', JSON.stringify(options));
       await w.loadModel(weights, { ...options, readWeight: reader.send });
       try {
@@ -176,6 +180,7 @@ try {
           const elapsedMs = performance.now() - start;
           lease.chunk(result);
           const receipt = lease.finish('ok');
+          if(receipt.providerKappa!==activation.providerKappa) throw Error('Unexpected browser provider');
           console.log('qtest completed', elapsedMs, JSON.stringify(receipt.usage));
           return { result, receipt, elapsedMs };
         }
@@ -189,6 +194,7 @@ try {
           extend: await run({ prompt }),
           extendedRepeat: await run({ prompt }),
           reference: await run({ cache_prompt: false, max_tokens: vector.max_tokens + 1 }),
+          activation,
           verifiedBytes: snapshot.verifiedBytes,
         };
       } finally {
@@ -233,6 +239,7 @@ try {
   const report = {
     modelKappa,
     weights: product.root,
+    providers: {native:nativeActivation,browser:output.activation},
     wasmSha256: createHash('sha256').update(artifact).digest('hex'),
     executableSha256: createHash('sha256').update(readFileSync(nativePath)).digest('hex'),
     vector,

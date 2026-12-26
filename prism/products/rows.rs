@@ -4,7 +4,7 @@ pub const SUMS: usize = u8::BITS as usize;
 const GROUP: usize = u32::BITS as usize;
 pub const LANES: usize = GROUP * SUMS;
 const HALF_GROUP: usize = GROUP / 2;
-const PARTS: usize = LANES / HALF_GROUP;
+pub const PARTS: usize = LANES / HALF_GROUP;
 const NIBBLE: usize = u8::BITS as usize / 2;
 const LOW: u8 = (1 << NIBBLE) - 1;
 const SCALE_BITS: usize = 6; // GGML K_SCALE_SIZE packs pairs of six-bit factors.
@@ -199,3 +199,137 @@ pub fn ordered(stages: [u64; 4], weights: &[f32], input: &[f32]) -> Option<f32> 
     let value = sum as f32;
     value.is_finite().then_some(value)
 }
+
+// Q8_0 is one signed group prefixed by its IEEE binary16 scale.
+pub const Q8_WIDTH: usize = GROUP;
+pub const Q8_BYTES: usize = HALF + Q8_WIDTH;
+pub struct Q8 {
+    scale: f32,
+    codes: [i8; Q8_WIDTH],
+}
+impl Q8 {
+    pub fn prepare(bytes: &[u8]) -> Option<Self> {
+        let bytes: &[u8; Q8_BYTES] = bytes.try_into().ok()?;
+        let codes: &[u8; Q8_WIDTH] = bytes[HALF..].try_into().ok()?;
+        Some(Self {
+            scale: half(bytes)?,
+            codes: codes.map(|x| x as i8),
+        })
+    }
+    #[inline]
+    pub fn term(&self, scale: u16, codes: &[i8; Q8_WIDTH]) -> Option<f32> {
+        let mut dot = 0i32;
+        for (&a, &b) in self.codes.iter().zip(codes) {
+            dot += i32::from(a) * i32::from(b);
+        }
+        Some((self.scale * half(&scale.to_le_bytes())?) * (dot as f32))
+    }
+}
+
+// GGML IQ3 stores four coefficients per grid entry. A compact block
+// packs the odd scale and parity-coded sign selectors into one u32 per
+// group. The explicit form stores the ninth grid bit and signs separately.
+const GRID: usize = size_of::<u32>();
+const ENTRIES: usize = 1 << u8::BITS;
+const GRID_BYTES: usize = GRID * ENTRIES;
+const SIGNS: usize = GRID_BYTES * (1 + 2);
+const TABLES: &[u8; SIGNS + ENTRIES / 2] = include_bytes!("grid.bin");
+const CODES: usize = LANES / GRID;
+const GROUP_CODES: usize = GROUP / GRID;
+const GROUP_MASKS: usize = GROUP / u8::BITS as usize;
+const SELECTOR: usize = u8::BITS as usize - 1;
+const _: () = assert!(
+    GROUP_MASKS * SELECTOR + NIBBLE == u32::BITS as usize && GROUP_CODES == u8::BITS as usize
+);
+
+#[derive(Clone, Copy, Debug)]
+pub enum Grid {
+    Indexed,
+    Explicit,
+}
+impl Grid {
+    pub const fn bytes(self) -> usize {
+        HALF + CODES
+            + match self {
+                Self::Indexed => SUMS * size_of::<u32>(),
+                Self::Explicit => SUMS + SUMS * GROUP_MASKS + SUMS / 2,
+            }
+    }
+    pub fn normalize(self, total: f32) -> Option<f32> {
+        // The compact format scales each odd multiplier by one grid unit.
+        let x = match self {
+            Self::Indexed => total / (GRID as f32),
+            Self::Explicit => total,
+        };
+        x.is_finite().then_some(x)
+    }
+}
+pub struct Expert {
+    scale: f32,
+    coefficients: [i16; LANES],
+}
+impl Expert {
+    pub fn prepare(format: Grid, block: &[u8]) -> Option<Self> {
+        if block.len() != format.bytes() {
+            return None;
+        }
+        let scale = half(block)?;
+        let (codes, aux) = block[HALF..].split_at(CODES);
+        let mut coefficients = [0; LANES];
+        for (g, dst) in coefficients
+            .as_chunks_mut::<GROUP>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
+            let (base, upper, mask, multiplier) = match format {
+                Grid::Indexed => {
+                    let word = u32::from_le_bytes(aux.as_chunks::<GRID>().0[g]);
+                    let signs: [u8; GROUP_MASKS] = core::array::from_fn(|i| {
+                        TABLES[SIGNS + ((word as usize >> (i * SELECTOR)) & (ENTRIES / 2 - 1))]
+                    });
+                    (
+                        0,
+                        0,
+                        signs,
+                        1 + 2 * (word >> (u32::BITS - NIBBLE as u32)) as i16,
+                    )
+                }
+                Grid::Explicit => {
+                    let (high, tail) = aux.split_at(SUMS);
+                    let (masks, factors) = tail.split_at(SUMS * GROUP_MASKS);
+                    let factor = (factors[g / 2] >> ((g % 2) * NIBBLE)) & LOW;
+                    (
+                        GRID_BYTES,
+                        high[g],
+                        masks.as_chunks::<GROUP_MASKS>().0[g],
+                        1 + 2 * i16::from(factor),
+                    )
+                }
+            };
+            for (i, lanes) in dst.as_chunks_mut::<GRID>().0.iter_mut().enumerate() {
+                let code = usize::from(codes[g * GROUP_CODES + i])
+                    + ENTRIES * usize::from((upper >> i) & 1);
+                let at = base + GRID * code;
+                let bits = mask[i / 2] >> ((i % 2) * GRID);
+                for (j, lane) in lanes.iter_mut().enumerate() {
+                    let value = i16::from(TABLES[at + j]) * multiplier;
+                    *lane = if bits & (1 << j) == 0 { value } else { -value };
+                }
+            }
+        }
+        Some(Self {
+            scale,
+            coefficients,
+        })
+    }
+    #[inline]
+    pub fn term(&self, d: f32, x: &[i8; LANES]) -> f32 {
+        let mut dot = 0i32;
+        for (&w, &a) in self.coefficients.iter().zip(x) {
+            dot += i32::from(w) * i32::from(a);
+        }
+        (self.scale * d) * (dot as f32)
+    }
+}
+const _: () = assert!(LANES as i64 * i16::MIN as i64 * i8::MIN as i64 <= i32::MAX as i64);

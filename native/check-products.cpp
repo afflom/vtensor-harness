@@ -118,6 +118,35 @@ int main() {
     ggml_backend_free(backend);
 }
 #else
+// Exercise a padded source row, a nonzero selected index and a dense,
+// reshaped copy. The reference is a byte span, including signed zero.
+static void transfers(ggml_backend_t backend) {
+    constexpr size_t width = samples, pitch = width + 1;
+    auto * ctx = ggml_init({ggml_graph_overhead()+6*ggml_tensor_overhead(),nullptr,true});
+    assert(ctx);
+    auto * data = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, pitch, rows);
+    auto * view = ggml_view_2d(ctx, data, width, rows, data->nb[1], sizeof(float));
+    auto * index = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, 1);
+    auto * selected = ggml_get_rows(ctx, view, index);
+    auto * target = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 1, width);
+    auto * result = ggml_cpy(ctx, selected, target);
+    auto * graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph,result);
+    auto buffer = ggml_backend_alloc_ctx_tensors(ctx,backend);
+    assert(buffer);
+    std::vector<float> source(pitch*rows), captured(width);
+    for (size_t i=0;i<source.size();++i) source[i]=float(i);
+    source[1]=-0.0f;
+    ggml_backend_tensor_set(data,source.data(),0,ggml_nbytes(data));
+    for (const int32_t id : {rows-1,0,rows/2}) {
+        ggml_backend_tensor_set(index,&id,0,sizeof(id));
+        assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+        ggml_backend_tensor_get(result,captured.data(),0,ggml_nbytes(result));
+        assert(!memcmp(captured.data(),source.data()+id*pitch+1,width*sizeof(float)));
+    }
+    ggml_backend_buffer_free(buffer);
+    ggml_free(ctx);
+}
 static void save(const char * file, const void * data, size_t bytes) {
     auto * out = fopen(file, "wb");
     assert(out && fwrite(data, 1, bytes, out) == bytes);
@@ -134,6 +163,7 @@ int main(int argc, char ** argv) {
     assert(reg);
     auto backend = ggml_backend_dev_init(ggml_backend_reg_dev_get(reg,0),nullptr);
     assert(backend);
+    transfers(backend);
     for (const auto & [type, cols, name] : cases()) {
         std::vector<float> input(samples * cols), out(samples * rows);
         for (size_t i = 0; i < input.size(); ++i) input[i] = sinf(i*.013f);

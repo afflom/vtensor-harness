@@ -1,3 +1,4 @@
+import { nativeHost } from '../src/prism/provider.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -74,7 +75,7 @@ test('loopback API preserves a complete prompt, serializes requests, and account
   const calls = [];
   const gate = Promise.withResolvers();
   const entered = Promise.withResolvers();
-  const api = createAPI({info,signal:controller.signal,async send(path,body) {
+  const api = createAPI({info,activation:nativeHost(3),signal:controller.signal,async send(path,body) {
     assert.equal(path,target.routes.chat);
     calls.push(body);
     if (calls.length === 1) { entered.resolve(); await gate.promise; }

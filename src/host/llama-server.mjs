@@ -1,3 +1,5 @@
+import { availableParallelism } from 'node:os';
+import { nativeHost } from '../prism/provider.mjs';
 import { spawn } from 'node:child_process';
 import { request } from 'node:http';
 import { readdirSync } from 'node:fs';
@@ -16,11 +18,14 @@ export function createLaunch({ runtime, model, alias }) {
       throw Error('Expected an isolated vTensor runtime');
     }
   }
+  const activation = nativeHost(availableParallelism());
+  const width = String(activation.workers);
   const socketPath = join(runtime, 'inference.sock');
   return {
-    server: join(bin, 'llama-server'), cwd: bin, alias, socketPath,
+    server: join(bin, 'llama-server'), cwd: bin, alias, socketPath, activation,
     env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: join(runtime, 'lib/libvtensor_backend.so') },
     args: ['--offline', '--host', socketPath, '--no-ui', '--metrics',
+      '--threads', width, '--threads-batch', width,
       '--model', model, '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument),
       '--no-context-shift', '--parallel', String(contextPolicy.parallelSequences),
       '--gpu-layers', '0', '--fit', 'off', '--no-warmup', '-lv', '4'],
@@ -82,10 +87,11 @@ export async function runServer(config, { signal, sdk, onReady }) {
       if (health.status !== 'ok' || data?.length !== 1 || data[0].id !== config.alias) {
         throw Error('Unexpected native inference identity');
       }
-      op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
+      op.provider(config.activation);
+        op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
       return data[0];
     });
-    await onReady({ info, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal])) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;

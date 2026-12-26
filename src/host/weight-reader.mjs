@@ -1,5 +1,7 @@
 export { measure } from '../prism/weights.mjs';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
+import { product } from '../prism/qwen.mjs';
+export { browserHost } from '../prism/provider.mjs';
 import { sequenceGrants } from '../prism/grant.mjs';
 import { payloadReady, payloadKappa } from '../prism/payload.mjs';
 import { equalKappa } from '../prism/simd.mjs';
@@ -15,7 +17,11 @@ import { VTensorAdapter } from './vtensor-adapter.mjs';
 import { CreditAimdController } from '../protocol/credit-aimd.mjs';
 import { PROBE_STATUS, DEFAULT_AIMD, RING_SLOTS, SLOT_BYTES, RING_REGION_OFFSET } from '../protocol/constants.mjs';
 
-export async function createWeightReader(wasm, geometry = {}, budgets = {}, pages = null, weights) {
+export async function createWeightReader(wasm, geometry = {}, budgets = {}, pages = null, weights, activation) {
+  if (weights === product.root && (!activation || geometry !== activation.ring || pages?.root !== weights))
+    throw Error('Unbound browser activation');
+  const reserve = weights && sequenceGrants(weights, budgets.outputTokens,
+    graph.facets.desiredState.execution.browserGraph,activation);
   const { ringSlots = RING_SLOTS, slotBytes = SLOT_BYTES, ringOffset = RING_REGION_OFFSET } = geometry;
   if (ringSlots > browserLimits.occupancyBits) throw new RangeError('vRAM occupancy supports at most ' + browserLimits.occupancyBits + ' slots');
   const capacity = ringSlots * slotBytes;
@@ -38,7 +44,6 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     initialCredits: Math.min(ringSlots, DEFAULT_AIMD.initialCredits),
     maxCredits: Math.min(ringSlots, DEFAULT_AIMD.maxCredits)
   });
-  const reserve = weights && sequenceGrants(weights, budgets.outputTokens, graph.facets.desiredState.execution.browserGraph);
   let delivered = 0;
   let reusedAddressBytes = 0;
   const paged = { expert: 0, row: 0, bytes: 0 };

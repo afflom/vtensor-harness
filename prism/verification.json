@@ -1,8 +1,51 @@
 {
-  "modelKappa": "blake3:3a1fec69234b17cedb7733c4308e71fd99a58435abc43e7b530ef1f0d8514d16",
+  "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-  "wasmSha256": "c0c6e0190146d45aacf5dceb47475b9b5f1c01b5314a2d4108e0f88acee4b70b",
-  "executableSha256": "e7a116bcfb8cfdb8ed17f1cf5c8351854005754a86fed77d033e9c6a49a741ca",
+  "providers": {
+    "native": {
+      "target": "native",
+      "providerKappa": "blake3:f99e0aa440c016552459052251d222a515292837bd92e0643988f6ddcfda3cb1",
+      "surface": "blake3:7f123677474167c39d53c32f2381621091dc273c800fd35d2bb61975584656a4",
+      "available": 12,
+      "workers": 12,
+      "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "os": "linux",
+      "arch": "x64",
+      "transport": "unix",
+      "provider": "vtensor-backend",
+      "context": 1048576
+    },
+    "browser": {
+      "target": "browser",
+      "providerKappa": "blake3:f3c180352ad585e80db50f656928b4249f63d0db748a2ce0c7dcd7026740423f",
+      "surface": "blake3:e0d3d71cf015c3fae50bd7dfd80fec804cce4de6f960ddddd51e16df820178ec",
+      "available": 12,
+      "workers": 12,
+      "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "provider": "wllama-cpu",
+      "options": {
+        "n_ctx": 0,
+        "ctx_shift": false,
+        "n_parallel": 1,
+        "n_threads": 12,
+        "n_gpu_layers": 0,
+        "rpc_workers": 0,
+        "moe_disk": true,
+        "token_embd_on_gpu": false,
+        "warmup": false
+      },
+      "ring": {
+        "ringOffset": 1050016,
+        "ringSlots": 8,
+        "slotBytes": 4718592
+      },
+      "context": 1048576
+    }
+  },
+  "wasmSha256": "50864be720d3374c53443262b5da06069e2a52f6a551c2133de92511d47cc418",
+  "executableSha256": "0e065bd615a7a66c48fbef88a1bb1ddc507bd19de67a5982789c7a7393adcb33",
   "vector": {
     "prompt": [
       0
@@ -175,8 +218,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 36483.89176799999,
-      "browserMs": 11694.854999959469,
+      "nativeMs": 7881.953017,
+      "browserMs": 9159.254999995232,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -209,8 +252,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 7.433809000009205,
-      "browserMs": 16.680000007152557,
+      "nativeMs": 7.4963280000010855,
+      "browserMs": 12.90499997138977,
       "gatheredBytes": 0
     },
     "resample": {
@@ -243,8 +286,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 7.8684229999780655,
-      "browserMs": 14.769999980926514,
+      "nativeMs": 7.178937999997288,
+      "browserMs": 11.735000014305115,
       "gatheredBytes": 0
     },
     "extend": {
@@ -277,8 +320,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 28844.19480300002,
-      "browserMs": 11572.004999995232,
+      "nativeMs": 9084.601793000002,
+      "browserMs": 8782.435000002384,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -311,8 +354,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 7.807113999995636,
-      "browserMs": 13.965000033378601,
+      "nativeMs": 7.4200090000085765,
+      "browserMs": 23.80000001192093,
       "gatheredBytes": 0
     }
   },
@@ -321,7 +364,7 @@
     "expert": 960,
     "row": 16,
     "bytes": 407372064,
-    "packedTiles": 874,
+    "packedTiles": 885,
     "hits": 0,
     "reads": 976,
     "stalls": 0,
@@ -335,9 +378,9 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 407372064,
-    "waitMicros": 11794115,
-    "identifyMicros": 11514615,
-    "queueMicros": 745,
+    "waitMicros": 9187605,
+    "identifyMicros": 8933595,
+    "queueMicros": 775,
     "addressHits": 0,
     "residentBytes": 407372064,
     "unconfirmed": 0

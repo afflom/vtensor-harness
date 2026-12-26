@@ -44,8 +44,10 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(kappa(readFileSync(program)),rowProgram.program);
   assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
   for (const path of ['native/provider.sh','pages/activations/build.sh']) {
-    assert.ok(readFileSync(path,'utf8').includes(program));
+    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin\} /);
   }
+  assert.equal(kappa(readFileSync('prism/products/grid.bin')),rowProgram.grid);
+  assert.equal(kappa(readFileSync('prism/products/provider.rs')),graph.facets.desiredState.execution.host.portable);
   assert.match(readFileSync('prism/products/lib.rs','utf8'),/^#!\[no_std\]/);
   const measurements = JSON.parse(readFileSync('prism/row-comparison.json'));
   assert.equal(measurements.modelKappa,graph.modelKappa);
