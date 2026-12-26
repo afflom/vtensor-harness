@@ -1,3 +1,4 @@
+import { equalKappa } from '../prism/simd.mjs';
 import { debit } from '../prism/admission.mjs';
 import { blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
 import { planCoalescedReads } from './coalesced-slab-reader.mjs';
@@ -66,7 +67,7 @@ export class UorBrowserProvider {
 
   async ingestTile(kappa, bytes) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    if (kappa !== `blake3:${blake3Hex(data)}`) throw new Error('BLAKE3 mismatch on ingest');
+    if (!equalKappa(kappa, `blake3:${blake3Hex(data)}`)) throw new Error('BLAKE3 mismatch on ingest');
     let entry;
     if (this.forceMemory) {
       entry = this._memIndex.get(kappa);
@@ -121,7 +122,7 @@ export class UorBrowserProvider {
             const t0 = performance.now();
             const digest = `blake3:${blake3Hex(item.data)}`;
             totalVerifyMs += performance.now() - t0;
-            if (digest !== item.kappa) {
+            if (!equalKappa(digest, item.kappa)) {
               throw new Error(`BLAKE3 mismatch on load for ${item.kappa}`);
             }
           }
@@ -145,7 +146,7 @@ export class UorBrowserProvider {
     const expected = new Map(requests.map(req => [req.targetOffset, req]));
     for (const { data, offset } of tiles) {
       const req = expected.get(offset);
-      if (!req || data.length !== req.byteLength || `blake3:${blake3Hex(data)}` !== req.kappa) {
+      if (!req || data.length !== req.byteLength || !equalKappa(`blake3:${blake3Hex(data)}`, req.kappa)) {
         throw new Error('Invalid worker tile');
       }
       expected.delete(offset);

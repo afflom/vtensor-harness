@@ -6,7 +6,7 @@ This is a policy developed for this harness. It draws on the distinction between
 
 ## Browser contract
 
-Prism MCP validates a fixed set of twelve top-level facets. The browser is a named interface in `facets.api.browser` with its own UOR URI, operations, limits and ordered contract list. Each entry assigns observations to one facet. Its `all` checks apply to every operation and its `on` checks apply only to the named operation. An entry with no applicable checks imposes no restriction for that operation. Adding a required observation without an adapter blocks that operation.
+Prism MCP validates a fixed set of twelve top-level facets. The browser is a named interface in `facets.api.browser` with its own UOR URI, operations, limits and named contracts. Each entry assigns observations to one facet. Its `all` checks apply to every operation and its `on` checks apply only to the named operation. An entry with no applicable checks imposes no restriction for that operation. Adding a required observation without an adapter blocks that operation.
 
 | Facet | Evidence used by this harness |
 | --- | --- |
@@ -16,7 +16,7 @@ Prism MCP validates a fixed set of twelve top-level facets. The browser is a nam
 | Threats | Remote source policy, local blob, cached source identity, idle ring and ingest policy |
 | OPL | Closed object and process links, including the admission link to the browser |
 | UML | Every state and event pair compared with the guest, including illegal transitions |
-| Authorization | CPU-only loading, local inference and opt-in telemetry export |
+| Authorization | Same-lane subject and operation grant, CPU-only loading, local inference and opt-in telemetry export |
 | Aesthetics | Supported canvas colors and live status announcements |
 | Desired state | OpenTelemetry signals, thread support and benchmark index availability |
 | Health | Verified flow dependencies, staging credit and completed weight delivery |
@@ -25,9 +25,27 @@ Prism MCP validates a fixed set of twelve top-level facets. The browser is a nam
 
 The [binding](../src/prism/admission.mjs) verifies the model and guest, checks the flow and replays the MCP vectors. The [browser adapter](../src/prism/browser.mjs) measures capabilities and checks the proposed operation. A short-lived worker opens the storage root and checks sync access support without writing model data. The Pages build extracts feature probes from the pinned wllama source and checks its RPC limit against the graph.
 
-The [facet evaluator](../src/prism/facets.mjs) sets a bit for each satisfied contract in list order. Missing evidence and non-boolean values fail the check. The guest reserves the negative selector in `health.facetAdmission` for these decisions. It accepts only the complete mask. Normal cost calls use nonnegative credits. OTel records the mask, outcome and unmet check names. The mask records this adapter's observations. It cannot certify a browser implementation, WCAG conformance or future allocations.
+The [facet evaluator](../src/prism/facets.mjs) uses the facet bits from the MCP SIMD manifest. Missing evidence and non-boolean values fail the check. The guest reserves the negative selector in `health.facetAdmission` for these decisions. It accepts only the complete mask. Normal cost calls use nonnegative credits. OTel records the mask, outcome and unmet check names. The mask records this adapter's observations. It cannot certify a browser implementation, WCAG conformance or future allocations.
 
 Run `npm run prism:check` before publishing. It tests every mask, removes each required observation in turn and checks deliberately damaged receipts. The [Pages overlay](../pages/overlay.sh) runs it before bundling. Use `npm test` after staging to check the published guest and checkpoint against the source artifacts.
+
+### SIMD128 binding
+
+[Prism MCP](https://prism.uor.foundation/mcp) publishes `simdLoweringContract` in `get_specification`. [The snapshot](simd.json) preserves the manifest, its publisher-supplied SHA-256 field, the data-driven admission pattern, the named prism masks and the completeness observation. The harness computes its own BLAKE3 κ over this canonical projection. The [UORC v6 package](substrate.json) contains two ordered objects, that projection and the [locally built SIMD128 module](../src/substrate.rs). The graph pins their individual addresses, the package and the vTensor bridge. Only the separate portable policy guest in [emission.json](emission.json) is emitted by MCP.
+
+The [binding](../src/prism/simd.mjs) verifies the seal and addresses before instantiating the module. Each worker owns its scratch space. The predicates operate on the following evidence.
+
+| Manifest export | Runtime check |
+| --- | --- |
+| `query_substrate_lanes` | The vector geometry agrees with the manifest. Four 32-bit lanes describe one SIMD128 instruction. They impose no limit on context length, transfers or worker count. |
+| `evaluate_completeness_simd` | Compute the missing facets over the reflexive transitive closure of each root. Replay the MCP control plane graph at startup. Evaluate the application separately as one prism containing its browser API. Check the resulting mask against the portable guest on each operation. |
+| `evaluate_xacml_policy_simd` | Match subject and resource in the same lane of the graph's grant table. Explicit requests identify the human role for downloads and imports. The runtime uses the machine role for local operations. This check models application permissions, with no identity provider. |
+| `verify_graph_delta_simd` | Require matching parent graph, positive admission, guest provenance and artifact closure together. Replay the emitted transitions and decision vectors before use. |
+| `verify_kappa_simd` | Check the complete 32-byte contents of canonical BLAKE3 labels across two vector loads per address. Apply this to storage reads, worker payloads, request views and receipt identities. The underlying digest algorithms remain unchanged. |
+
+A missing SIMD feature, corrupt package or divergent decision stops execution. Browser spans carry `prism.simd.lanes`, `prism.simd.kappa`, `prism.facet.mask` and `prism.facet.missing`. No request content is needed for these fields.
+
+To refresh the snapshot, use one MCP specification response. Copy its version, `patterns["pat.data-driven-simd-admission"]`, `simdLoweringContract`, the prism names and facet masks from `prismSummaries`, and `dualStakeholderCompleteness` into the corresponding fields of `simd.json`. Run `npm run build:wasm`. The builder writes the UORC package and prints the `desiredState.execution.simd` binding. If its addresses change, update the model and follow the guest emission steps below. Run `npm run sweep` to refresh the local receipt.
 
 ### Context evidence
 
@@ -42,6 +60,8 @@ For an immutable byte string the address is the Prism BLAKE3 κ. For a structure
 | Storage | Ring payload capacity at admission. The OPFS benchmark counts newly appended payload bytes, including KV pages. | An already indexed κ avoids a second write. Chat retains locations in the existing GGUF cache, with one live index per load. |
 | Transport | Actual frame byte length. The benchmark measures worker payloads, including coalesced gaps and excluding control messages. | For an existing κ the client sends a lookup and skips the ingest payload. The inference worker validates the payload and a separate view address bound to name, offset and request length. |
 | Computation | One sampled row per projection step. Browser generation reserves output tokens, with observed usage recorded when available. | The deterministic projection key includes the graph, kernel, input κ and extent. Cached results cost zero additional projection steps within the run. Chat rejects a duplicate concurrent request, and keeps the request identity local. |
+
+The vTensor bridge quotes each pinned projection via `vtensor_projection_work` before the debit. SIMD128 uses signed alternating coefficients on zero-extended bytes. Only the final partial vector is zero-filled in scratch memory. A projection cache hit skips computation and its debit. The benchmark checks the total against `vtensor_matrix_q8` ticks.
 
 The graph's κ program returns the unspent balance for one dimension or a refusal when the request exceeds available credit. Dimensions are independent. Bytes, projection work, and output tokens have different units. The host rejects fractional, negative or out-of-range values before the signed 32-bit guest call. Individual admissions are bounded, while the total model can exceed 4 GiB.
 

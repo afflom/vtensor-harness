@@ -93,6 +93,9 @@ test('OTel refusal reports only facet names and unmet observations', async t => 
   const [span] = (await sdk.snapshot()).spans;
   assert.equal(span.attributes['prism.admitted'], false);
   assert.equal(span.attributes['prism.facet.mask'], decision.mask);
+  assert.equal(span.attributes['prism.facet.missing'], decision.missingMask);
+  assert.equal(span.attributes['prism.simd.lanes'], decision.lanes);
+  assert.equal(span.attributes['prism.simd.kappa'], decision.substrateKappa);
   assert.equal(span.events.length, decision.failures.length);
   assert.doesNotMatch(JSON.stringify(span), /private prompt/);
 });

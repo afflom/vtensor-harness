@@ -1,3 +1,4 @@
+import { bridgeIdentity } from './simd.mjs';
 import { contextEvidence, contextPolicy } from './context.mjs';
 import { paging } from './paging.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
@@ -26,7 +27,7 @@ function validBridge(bytes) {
   try {
     const module = new WebAssembly.Module(bytes);
     const exports = WebAssembly.Module.exports(module);
-    return bridgeExports.every(name => exports.some(e => e.kind === 'function' && e.name === name)) &&
+    return bridgeIdentity(bytes) && bridgeExports.every(name => exports.some(e => e.kind === 'function' && e.name === name)) &&
       WebAssembly.Module.imports(module).some(e => e.kind === 'memory' && e.module === 'env' && e.name === 'memory');
   } catch { return false; }
 }

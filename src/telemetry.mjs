@@ -93,9 +93,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         span.setAttributes({ 'vtensor.paging.indexed_bytes': indexedBytes, 'vtensor.paging.resident_bytes': residentBytes,
           'vtensor.paging.workspace_bytes': workspaceBytes, 'vtensor.paging.tensors': tensors });
       },
-      facets({ mask, failures, allowed }) {
+      facets({ mask, missingMask, failures, allowed, lanes, substrateKappa }) {
         if (ended) return;
-        span.setAttributes({ 'prism.facet.mask': mask, 'prism.admitted': allowed });
+        span.setAttributes({ 'prism.facet.mask': mask, 'prism.facet.missing': missingMask,
+          'prism.simd.lanes': lanes, 'prism.simd.kappa': substrateKappa, 'prism.admitted': allowed });
         for (const { facet, missing } of failures) {
           span.addEvent('prism.refused', { 'prism.facet': facet, 'prism.missing': missing });
         }

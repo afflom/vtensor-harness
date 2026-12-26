@@ -1,3 +1,4 @@
+import { equalKappa } from '../prism/simd.mjs';
 import { debit } from '../prism/admission.mjs';
 import { planCoalescedReads } from './coalesced-slab-reader.mjs';
 import { blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
@@ -68,15 +69,10 @@ async function init() {
   return { indexedTiles: indexCache.size, activeSlabId };
 }
 
-async function ingestTile({ kappa, bytes, verify = true, maxSlabBytes = DEFAULT_SLAB_MAX_BYTES }) {
+async function ingestTile({ kappa, bytes, maxSlabBytes = DEFAULT_SLAB_MAX_BYTES }) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (verify) {
-    const actual = `blake3:${blake3Hex(data)}`;
-    if (kappa && actual !== kappa) {
-      throw new Error(`BLAKE3 mismatch on ingest: expected ${kappa}, got ${actual}`);
-    }
-    kappa = actual;
-  }
+  const actual = `blake3:${blake3Hex(data)}`;
+  if (!equalKappa(actual, kappa)) throw new Error('BLAKE3 mismatch on ingest');
 
   const existing = indexCache.get(kappa);
   if (existing) return existing;
@@ -98,7 +94,7 @@ async function ingestTile({ kappa, bytes, verify = true, maxSlabBytes = DEFAULT_
     slabId: slab.slabId,
     offset,
     byteLength: written,
-    verified: Boolean(verify),
+    verified: true,
   };
   await idbPut(entry);
   indexCache.set(kappa, entry);
@@ -133,7 +129,7 @@ async function readBatchCoalesced({ requests, sharedBuffer, verifyEveryLoad = fa
         const t0 = performance.now();
         const digest = `blake3:${blake3Hex(slice)}`;
         totalVerifyMs += performance.now() - t0;
-        if (digest !== item.kappa) {
+        if (!equalKappa(digest, item.kappa)) {
           throw new Error(`BLAKE3 mismatch on L2->L1 load for ${item.kappa}`);
         }
       }

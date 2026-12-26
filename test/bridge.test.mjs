@@ -28,7 +28,7 @@ test('the actual vTensor module projects the same pinned bytes the provider wrot
   assert.throws(() => arena.slotView(id, 3, 2), /Outside/);
   arena.ring_release(id);
   assert.throws(() => adapter.executeOnSlot(slot), /pinned/);
-  await assert.rejects(adapter.loadWasm(Uint8Array.of(0,97,115,109,1,0,0,0)), /Missing kernel/);
+  await assert.rejects(adapter.loadWasm(Uint8Array.of(0,97,115,109,1,0,0,0)), /bridge identity/);
 });
 
 test('weight requests span waves, preserve EOF and separate blobs, with OTel measurements', async t => {

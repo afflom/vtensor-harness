@@ -1,3 +1,4 @@
+import { equalKappa } from '../prism/simd.mjs';
 import { payloadKappa as kappa } from '../prism/payload.mjs';
 import { address } from '../prism/admission.mjs';
 
@@ -43,7 +44,7 @@ export class KappaStore {
     const location = this.#placements.get(key);
     if (!location) throw new Error('Unknown weight address');
     const bytes = await this.#read(location.blob, location.start, location.length);
-    if (kappa(bytes) !== key) throw new Error('Weight backing changed');
+    if (!equalKappa(kappa(bytes), key)) throw new Error('Weight backing changed');
     return bytes;
   }
 

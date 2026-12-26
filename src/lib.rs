@@ -91,6 +91,18 @@ pub extern "C" fn uor_ring_is_empty(occupied: u64) -> bool {
     vram_empty_group::run(occupied)
 }
 
+// Sampling law shared by the pre-admission quote and the actual projection.
+const COLUMNS: usize = 64;
+fn projection_stride(length: usize) -> usize {
+    (length / 256).max(1) * COLUMNS
+}
+
+#[no_mangle]
+pub extern "C" fn vtensor_projection_work(byte_len: u32) -> u32 {
+    let length = byte_len as usize;
+    length.div_ceil(projection_stride(length)) as u32
+}
+
 /// Direct resident-slot 64-column signed projection over a validated `RingArena` slot.
 /// Mirrors `afflom/vRAM` (`host/projection.c`) while enforcing `vtensor_buffer_region` bounds
 /// and recording work units in `vtensor_matrix_q8::tick`.
@@ -110,35 +122,34 @@ pub extern "C" fn vtensor_project_slot(
     // SAFETY: vTensor validated the slot, the backing memory and the reserved
     // Rust region above. The host pins this slot for the synchronous call.
     let view = unsafe { core::slice::from_raw_parts(addr as *const u8, byte_len as usize) };
-    let mut accum = [0i32; 64];
-    let raw_stride = (byte_len as usize / 256) * 64;
-    let stride = if raw_stride < 64 { 64 } else { raw_stride };
-
-    let mut i = 0usize;
-    let mut steps = 0u64;
-    while i < view.len() {
-        let limit = (view.len() - i).min(64);
-        let mut c = 0usize;
-        while c < limit {
-            let v = i32::from(view[i + c]);
-            if (c & 1) != 0 {
-                accum[c] = accum[c].wrapping_sub(v);
+    use core::arch::wasm32::*;
+    let signs = i16x8(1, -1, 1, -1, 1, -1, 1, -1);
+    let mut accum = i32x4_splat(0);
+    // Retain vRAM's sampling law. Each pair contributes even minus odd.
+    let stride = projection_stride(view.len());
+    let mut steps = 0;
+    for window in view.chunks(stride) {
+        let row = &window[..window.len().min(COLUMNS)];
+        for block in row.chunks(core::mem::size_of::<v128>()) {
+            // No load may cross the pinned extent, even on the final row.
+            let mut tail = [0u8; core::mem::size_of::<v128>()];
+            let bytes = if block.len() == tail.len() {
+                block
             } else {
-                accum[c] = accum[c].wrapping_add(v);
-            }
-            c += 1;
+                tail[..block.len()].copy_from_slice(block);
+                &tail
+            };
+            // SAFETY: both branches supply one complete, possibly unaligned vector.
+            let v = unsafe { v128_load(bytes.as_ptr().cast()) };
+            let lo = i32x4_dot_i16x8(i16x8_extend_low_u8x16(v), signs);
+            let hi = i32x4_dot_i16x8(i16x8_extend_high_u8x16(v), signs);
+            accum = i32x4_add(accum, i32x4_add(lo, hi));
         }
         steps += 1;
-        i += stride;
     }
-
     vtensor_matrix_q8::tick(steps);
-
-    let mut checksum = 0i32;
-    for val in accum {
-        checksum = checksum.wrapping_add(val);
-    }
-    checksum
+    let pairs = i32x4_add(accum, i32x4_shuffle::<2, 3, 0, 1>(accum, accum));
+    i32x4_extract_lane::<0>(pairs).wrapping_add(i32x4_extract_lane::<1>(pairs))
 }
 
 /// Return cumulative quantized-matrix work ticks tracked by `vtensor_matrix_q8`.

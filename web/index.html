@@ -77,10 +77,6 @@
           <label>Optional Local .gguf Model</label>
           <input id="ggufFile" type="file" accept=".gguf" />
         </div>
-        <div>
-          <label>Override bundled harness.wasm</label>
-          <input id="wasmFile" type="file" accept=".wasm" />
-        </div>
       </div>
       <button id="runBtn">Run Streaming Benchmark</button>
       <span id="status" style="margin-left: 0.75rem; color: var(--muted); font-size: 0.88rem;"></span>
@@ -126,9 +122,8 @@
         const verifyPolicy = document.getElementById('verifyPolicy').value;
         const vramPageClass = document.getElementById('vramClass').value;
 
-        const wasmInput = document.getElementById('wasmFile').files?.[0];
-        const bridge = wasmInput ?? await fetch('../dist/harness.wasm');
-        if (!wasmInput && !bridge.ok) throw new Error('Cannot load the harness WASM bridge');
+        const bridge = await fetch('../dist/harness.wasm');
+        if (!bridge.ok) throw new Error('Cannot load the harness WASM bridge');
         const wasmBytes = await bridge.arrayBuffer();
 
         const ggufInput = document.getElementById('ggufFile').files?.[0];

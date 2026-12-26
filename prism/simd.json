@@ -1,0 +1,155 @@
+{
+  "version": "1.52.4",
+  "pattern": {
+    "id": "pat.data-driven-simd-admission",
+    "kind": "ValidatedPattern",
+    "patternClass": "validated-pattern",
+    "inducedFrom": "uor.meta-pattern.v1",
+    "uri": "uor://uor/patterns/validated/data-driven-simd-admission",
+    "kappa": "blake3:e54f0df35ac63c0fdbae0d484ce8beb89376a9a7c9340d14c5d65ab16a55baf0",
+    "metaShape": {
+      "lexleanSte100Statement": "Externalize uorc-rule-table/v1 rules into PAT-12 UORC chunks.",
+      "antiPatternDuals": "anti.monolithic-kernel-bloat"
+    }
+  },
+  "manifest": {
+    "type": "uor.simd.lowering-manifest.v1",
+    "targetVectorLanes": 4,
+    "prisms": [
+      "access-control",
+      "client",
+      "console-ui",
+      "container-scm",
+      "distribution",
+      "guest-network-authority",
+      "namespace-identity",
+      "object-space-resolver",
+      "otel",
+      "release-authority",
+      "run",
+      "uor-containers"
+    ],
+    "adjacencyRows": [
+      2048,
+      2049,
+      2049,
+      2049,
+      2049,
+      1,
+      2049,
+      1,
+      2049,
+      2049,
+      2049,
+      2047
+    ],
+    "facetBits": {
+      "humanStakeholder": 1,
+      "machineStakeholder": 2,
+      "concerns": 4,
+      "threats": 8,
+      "opl": 16,
+      "uml": 32,
+      "authorization": 64,
+      "aesthetics": 128,
+      "desiredState": 256,
+      "health": 512,
+      "api": 1024,
+      "standardsProfile": 2048
+    },
+    "requiredFacetMask": 4095,
+    "predicates": {
+      "evaluate_completeness_simd": {
+        "operator": "reachableSubset",
+        "domain": "prisms",
+        "relation": "adjacencyRows",
+        "required": "requiredFacetMask",
+        "result": "missingFacetMasks",
+        "maxVertices": 32
+      },
+      "evaluate_xacml_policy_simd": {
+        "operator": "anyMatchingTuple",
+        "columns": [
+          "subject",
+          "resource"
+        ],
+        "compare": "equal",
+        "combine": "all"
+      },
+      "query_substrate_lanes": {
+        "operator": "laneCount"
+      },
+      "verify_graph_delta_simd": {
+        "operator": "allPresent",
+        "inputs": [
+          "parent",
+          "admission",
+          "provenance",
+          "closure"
+        ]
+      },
+      "verify_kappa_simd": {
+        "operator": "byteEquality",
+        "bytes": 32
+      }
+    },
+    "sha256": "ddbe0c0d25ae8bba34dcc2b064c921e579b1cb8d4e03112045034f459dfec909"
+  },
+  "vertices": [
+    {
+      "prism": "access-control",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "client",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "console-ui",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "container-scm",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "distribution",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "guest-network-authority",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "namespace-identity",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "object-space-resolver",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "otel",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "release-authority",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "run",
+      "facetBitmask": 4095
+    },
+    {
+      "prism": "uor-containers",
+      "facetBitmask": 4095
+    }
+  ],
+  "completeness": {
+    "complete": true,
+    "completePrisms": 12,
+    "simdVerified": true,
+    "requiredFacetMask": 4095,
+    "verified": true
+  }
+}

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-flags=(--edition 2021 --target wasm32-unknown-unknown -C opt-level=s -C panic=abort -C strip=symbols)
+flags=(--edition 2021 --target wasm32-unknown-unknown -C target-feature=+simd128 -C opt-level=s -C panic=abort -C strip=symbols)
 deps=()
 while read -r project revision path digest; do
   [[ "$project" != '#' && -n "$project" ]] || continue
@@ -28,3 +28,5 @@ done < tools/kernels.lock
 rustc "${flags[@]}" "${deps[@]}" --crate-type cdylib --crate-name tensor_harness \
   -C link-arg=--import-memory -C link-arg=--export=__heap_base src/lib.rs -o "$tmp/harness.wasm"
 cp "$tmp/harness.wasm" dist/harness.wasm
+rustc "${flags[@]}" --crate-type cdylib -C link-arg=-zstack-size=65536 src/substrate.rs -o "$tmp/substrate.wasm"
+node tools/seal-substrate.mjs "$tmp/substrate.wasm"

@@ -20,7 +20,7 @@
     "pack:synthetic": "node tools/pack-gguf.mjs --synthetic",
     "sweep": "node automation/operate.mjs",
     "build:wasm": "bash tools/build-kernels.sh",
-    "prism:check": "node --test test/browser-contract.test.mjs test/prism.test.mjs",
+    "prism:check": "node --test test/browser-contract.test.mjs test/prism.test.mjs test/simd.test.mjs",
     "prism:verify-vram": "prism-code verify vendor/vram --json",
     "start": "node tools/chat.mjs",
     "chat:check": "node tools/chat.mjs --check",

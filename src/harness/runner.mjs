@@ -1,3 +1,4 @@
+import { equalKappa } from '../prism/simd.mjs';
 import { kappa as contentKey } from '../../node_modules/prism-code/src/blake3.mjs';
 import { address, checkpointKappa, debit, modelKappa, operation } from '../prism/admission.mjs';
 import { admitBrowser } from '../prism/browser.mjs';
@@ -235,7 +236,7 @@ async function stream({
     try {
       const { step } = current;
       const input = current.req.kappa;
-      if (arena.slots[waitInfo.slotId].kappa !== input) throw new Error('Stale tile address');
+      if (!equalKappa(arena.slots[waitInfo.slotId].kappa, input)) throw new Error('Stale tile address');
       step('transfer');
       const key = address({ modelKappa, kernel, input, length: waitInfo.byteLength });
       streamedBytes += waitInfo.byteLength;
@@ -243,11 +244,9 @@ async function stream({
       if (results.has(key)) {
         reusedProjections++;
       } else {
-        // Exactly the sampled rows of vtensor_project_slot, checked against
-        // the generated kernel's observed tick counter below.
-        const stride = Math.max(1, Math.floor(waitInfo.byteLength / 256)) * 64;
-        const work = Math.ceil(waitInfo.byteLength / stride);
-        const available = maxProjectionWork == null ? Math.ceil(slotBytes / 64) : maxProjectionWork - chargedWork;
+        const work = adapter.quote(waitInfo);
+        if (work <= 0) throw new Error('Invalid vTensor work quote');
+        const available = maxProjectionWork == null ? work : maxProjectionWork - chargedWork;
         debit('computeUnits', available, work);
         const exec = adapter.executeOnSlot(waitInfo);
         chargedWork += work;

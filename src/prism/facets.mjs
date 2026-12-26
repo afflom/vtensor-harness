@@ -1,13 +1,16 @@
-// Interpret the browser projection of the MCP graph. Bit positions are local
-// to this ordered contract list. The guest decides whether the set is complete.
+import { facetBits } from './simd.mjs';
+
+// Bit identities belong to the Prism manifest, independent of list order.
 export function validateFacets(model, { validation, wasm, runs }, guest) {
   const { api, opl, uml, desiredState, standardsProfile, health } = model.facets;
   const { contracts, operations, profile } = api.browser;
   const admission = health.facetAdmission;
   const names = new Set(contracts.map(c => c.facet));
   const fail = reason => { throw new Error('Prism facet contract mismatch: ' + reason); };
-  if (names.size !== contracts.length || names.size !== Object.keys(model.facets).length ||
-      contracts.some(c => !Object.hasOwn(model.facets, c.facet)) ||
+  if (![desiredState.execution.projectionQuote, desiredState.execution.benchmark].every(
+      name => api.browser.bridgeExports.includes(name)) ||
+      names.size !== contracts.length || names.size !== Object.keys(model.facets).length ||
+      contracts.some(c => !Object.hasOwn(model.facets, c.facet) || !Object.hasOwn(facetBits, c.facet)) ||
       admission.requiredMask !== 2 ** contracts.length - 1 ||
       admission.requiredMask !== model.facetBitmask || admission.requiredMask !== guest.facet_bitmask() ||
       admission.selector >= 0 || admission.denied !== desiredState.cost.denied ||
@@ -42,7 +45,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
       if (guest.uml_step(states[from], index) !== (edge ? states[edge.to] : -1)) fail('uml');
     }
   }
-  for (const mask of [admission.requiredMask, ...contracts.map((_, i) => admission.requiredMask ^ (1 << i))]) {
+  for (const mask of [admission.requiredMask, ...contracts.map(({ facet }) => admission.requiredMask ^ facetBits[facet])]) {
     const expected = mask === admission.requiredMask ? admission.accepted : admission.denied;
     if (!runs.some(({ executionResult: r }) => r.x === admission.selector && r.y === mask && r.kappaEval === expected)) {
       fail('missing MCP evidence vector');
@@ -54,11 +57,11 @@ export function evaluateContracts(browser, action, observations) {
   if (!browser.operations.includes(action)) throw new Error('Unknown Prism browser operation');
   let mask = 0;
   const failures = [];
-  browser.contracts.forEach(({ facet, all = [], on = {} }, i) => {
+  browser.contracts.forEach(({ facet, all = [], on = {} }) => {
     const missing = [...all, ...(on[action] ?? [])].filter(check =>
       !Object.hasOwn(observations, check) || observations[check] !== true);
     if (missing.length) failures.push({ facet, missing });
-    else mask |= 1 << i;
+    else mask |= facetBits[facet];
   });
   return { mask, failures };
 }

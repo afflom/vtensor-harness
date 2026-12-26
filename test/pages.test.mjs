@@ -45,6 +45,9 @@ test('published catalog and prompt are separate from the browser bundle', async 
   assert.ok(sources.some(js => js.includes('vtensor.operation.duration')));
   assert.ok(sources.some(js => js.includes('vTensor weight reader required')));
   assert.ok(sources.some(js => js.includes('vtensor_slot_address')));
+  const { uorcBase64 } = JSON.parse(readFileSync('prism/substrate.json'));
+  assert.ok(sources.some(js => js.includes(uorcBase64) && js.includes('verify_kappa_simd')));
+  assert.ok(sources.some(js => js.includes('prism.simd.lanes')));
   const { wasm } = JSON.parse(readFileSync('prism/emission.json'));
   const { checkpoint } = JSON.parse(readFileSync('prism/flow.json'));
   assert.ok(sources.some(js => js.includes(wasm.wasmBase64) && js.includes(checkpoint.checkpointKappa)));

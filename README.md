@@ -43,7 +43,7 @@ The [browser contract](prism/README.md#browser-contract) lives in the Prism API 
 
 ### How weights reach the model
 
-The [Prism MCP cost model](prism/README.md) separates storage, worker payloads and computation. The browser checks the [graph](prism/harness-model.json), [compiled guest and sandbox vectors](prism/emission.json) and [flow checkpoint](prism/flow.json) at startup. The model controls admission and scheduling. This is a portable WASM emission. No LexLean holo is included. The portable bridge imports generated Rust kernels from [vRAM](https://github.com/afflom/vRAM) and [vTensor](https://github.com/afflom/vTensor) at the revisions and source digests in [kernels.lock](tools/kernels.lock).
+The [Prism MCP cost model](prism/README.md) separates storage, worker payloads and computation. The browser checks the [graph](prism/harness-model.json), [compiled guest and sandbox vectors](prism/emission.json) and [flow checkpoint](prism/flow.json) at startup. The model controls admission and scheduling. The portable guest decides transitions and credit. The [SIMD128 binding](prism/README.md#simd128-binding) uses Prism's published facet bits, reachability, policy tuples and κ comparisons in the browser and worker. No LexLean holo is included. The portable bridge imports generated Rust kernels from [vRAM](https://github.com/afflom/vRAM) and [vTensor](https://github.com/afflom/vTensor) at the revisions and source digests in [kernels.lock](tools/kernels.lock).
 
 | Layer | Browser chat | Streaming benchmark |
 | --- | --- | --- |
@@ -171,4 +171,4 @@ The [browser benchmark](web/index.html) uses a dedicated OPFS worker, IndexedDB,
 
 ### Rebuild the portable bridge
 
-The checked-in `dist/harness.wasm` is embedded in the Pages bundle. To rebuild, install Rust with the `wasm32-unknown-unknown` target and run `npm run build:wasm`, then `npm run pages:build` and `npm test`. The [kernel builder](tools/build-kernels.sh) checks every source digest before compilation. To use local checkouts, set `VTENSOR_SRC` and `VRAM_SRC`. The full Cargo workspace and `prism:verify-vram` still require separate vendor trees. The browser benchmark and Node sweep load this module by default. The browser file picker can override it with another build of the same ABI. The sweep records the bridge digest in its receipt.
+Pages embeds `dist/harness.wasm` and the sealed SIMD128 admission package. Install Rust with the `wasm32-unknown-unknown` target and run `npm run build:wasm`. The [builder](tools/build-kernels.sh) verifies each pinned source digest. Use `VTENSOR_SRC` and `VRAM_SRC` for local checkouts. The published build used Rust 1.97.1. If a new build changes any κ, [refresh the graph and guest](prism/README.md#simd128-binding) before running `npm run pages:build` and `npm test`. The browser benchmark, the Node sweep and chat require the graph-bound bridge. The full Cargo workspace and `prism:verify-vram` require separate vendor trees.

@@ -1,4 +1,7 @@
+import { bridgeIdentity } from '../prism/simd.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
+
+const { projectionQuote, benchmark } = model.facets.desiredState.execution;
 
 // Compute and addressing both require the bound vTensor module.
 export class VTensorAdapter {
@@ -17,6 +20,7 @@ export class VTensorAdapter {
     if (!arena?.memory || arena.memory.buffer !== arena.buffer) {
       throw new Error('vTensor requires a WASM-backed RingArena');
     }
+    if (!bridgeIdentity(wasmBytes)) throw new Error('vTensor bridge identity mismatch');
     const { instance } = await WebAssembly.instantiate(wasmBytes, { env: { memory: arena.memory } });
     const kernels = instance.exports;
     for (const name of model.facets.api.browser.bridgeExports) {
@@ -37,15 +41,26 @@ export class VTensorAdapter {
     return Object.keys(kernels);
   }
 
-  executeOnSlot({ slotId, offset, byteLength }) {
+  assertPinned({ slotId, offset, byteLength }) {
     if (!this.wasmInstance) throw new Error('Unbound vTensor WASM runtime');
     const arena = this.arena;
     const slot = arena.slots[slotId];
     if (!slot?.refCount || offset !== slot.offset || byteLength !== slot.byteLength) {
       throw new Error('Expected a pinned vTensor slot');
     }
+  }
+
+  quote(slot) {
+    this.assertPinned(slot);
+    return this.wasmInstance.exports[projectionQuote](slot.byteLength);
+  }
+
+  executeOnSlot(info) {
+    this.assertPinned(info);
+    const arena = this.arena;
+    const { slotId, byteLength } = info;
     const t0 = performance.now();
-    const checksum = this.wasmInstance.exports.vtensor_project_slot(
+    const checksum = this.wasmInstance.exports[benchmark](
       arena.ringOffset, arena.slotBytes, arena.ringSlots, slotId, byteLength
     );
     this.invocations++;

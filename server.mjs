@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
   // Keep local model packs and runtime files outside the benchmark web surface.
   const relative = path.relative(__dirname, fullPath);
   const isAsset = /^(web|src|schemas|node_modules|dist\/packed-sample)\//.test(relative)
-    || relative === 'prism/harness-model.json' || relative === 'prism/emission.json' || relative === 'prism/flow.json'
+    || relative === 'prism/harness-model.json' || relative === 'prism/emission.json' || relative === 'prism/flow.json' || relative === 'prism/substrate.json'
     || relative === 'dist/sweep-receipt.json' || relative === 'dist/harness.wasm';
   if (!isAsset || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

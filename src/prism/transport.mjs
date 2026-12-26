@@ -1,3 +1,4 @@
+import { equalKappa } from './simd.mjs';
 export { payloadReady } from './payload.mjs';
 import { payloadKappa as kappa } from '../prism/payload.mjs';
 import { address, modelKappa } from './admission.mjs';
@@ -16,7 +17,7 @@ export function receive(message, name, offset, requested, role = 'weight') {
     throw new Error('Invalid weight frame');
   }
   const expected = frame(message.buffer, name, offset, requested, role);
-  if (message.payload !== expected.payload || message.view !== expected.view) {
+  if (!equalKappa(message.payload, expected.payload) || !equalKappa(message.view, expected.view)) {
     throw new Error('Weight frame address mismatch');
   }
   return new Uint8Array(message.buffer);

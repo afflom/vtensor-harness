@@ -1,5 +1,6 @@
 // Runtime binding for the graph and the portable guest emitted by Prism MCP.
 // The guest owns transition and credit decisions. The host measures actual units.
+import { equalKappa, graphDelta, granted, lanes, missingMasks, substrateKappa } from './simd.mjs';
 import { validateFacets, evaluateContracts } from './facets.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import flow from '../../prism/flow.json' with { type: 'json' };
@@ -16,23 +17,27 @@ export function bindGuest(source, artifact) {
   const { validation, wasm, runs } = artifact;
   const receipt = wasm.emissionReceipt;
   const bytes = Uint8Array.from(atob(wasm.wasmBase64), c => c.charCodeAt(0));
-  if (!validation.complete || !validation.semanticValid || !wasm.conforms ||
-      address(graph) !== root || validation.modelKappa !== root || receipt.sourceModelKappa !== root ||
-      receipt.target !== graph.uri || wasm.modelKappa !== root ||
-      kappa(bytes) !== receipt.outputBlake3 || wasm.blake3 !== receipt.outputBlake3) {
+  if (!graphDelta({
+    parent: equalKappa(address(graph), root) && equalKappa(validation.modelKappa, root),
+    admission: validation.complete === true && validation.semanticValid === true && wasm.conforms === true,
+    provenance: equalKappa(receipt.sourceModelKappa, root) && receipt.target === graph.uri &&
+      equalKappa(wasm.modelKappa, root),
+    closure: equalKappa(kappa(bytes), receipt.outputBlake3) && equalKappa(wasm.blake3, receipt.outputBlake3) &&
+      equalKappa(graph.facets.desiredState.execution.simd.bundleKappa, substrateKappa),
+  })) {
     throw new Error('Prism graph or guest identity mismatch');
   }
   const guest = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
   const embedded = new Uint8Array(guest.memory.buffer, guest.model_kappa_ptr(), guest.model_kappa_len());
-  if (new TextDecoder().decode(embedded) !== root || guest.facet_bitmask() !== validation.facetBitmask) {
+  if (!equalKappa(new TextDecoder().decode(embedded), root) || guest.facet_bitmask() !== validation.facetBitmask) {
     throw new Error('Prism guest is bound to another model');
   }
   if (!runs?.length || !runs.some(run => run.executionResult.x >= 0 && run.executionResult.kappaEval < 0) ||
       !runs.some(run => run.executionResult.x >= 0 && run.executionResult.kappaEval >= 0)) throw new Error('Incomplete Prism replay');
   for (const run of runs) {
     const v = run.executionResult;
-    if (run.status !== 'executed' || run.emissionReceipt.outputBlake3 !== wasm.blake3 ||
-        run.emissionReceipt.sourceModelKappa !== root || run.modelKappa !== root || run.wasmBlake3 !== wasm.blake3 ||
+    if (run.status !== 'executed' || !equalKappa(run.emissionReceipt.outputBlake3, wasm.blake3) ||
+        !equalKappa(run.emissionReceipt.sourceModelKappa, root) || !equalKappa(run.modelKappa, root) || !equalKappa(run.wasmBlake3, wasm.blake3) ||
         guest.kappa_eval(v.x, v.y) !== v.kappaEval || guest.uml_step(v.state, v.event) !== v.nextState) {
       throw new Error('Prism MCP replay diverged');
     }
@@ -55,9 +60,9 @@ export function bindFlow({ checkpoint, verification }) {
       verification.admissionKernelVersion !== emission.wasm.admissionKernelVersion ||
       body.admissionKernelVersion !== verification.admissionKernelVersion ||
       !verification.verified || verification.contradictions.length ||
-      address(body) !== checkpointKappa || emissionReceipt.outputBlake3 !== checkpointKappa ||
-      body.steps[0]?.payloadKappa !== modelKappa ||
-      body.steps.slice(1).some(step => step.payloadKappa !== emission.wasm.blake3)) {
+      !equalKappa(address(body), checkpointKappa) || !equalKappa(emissionReceipt.outputBlake3, checkpointKappa) ||
+      !equalKappa(body.steps[0]?.payloadKappa, modelKappa) ||
+      body.steps.slice(1).some(step => !equalKappa(step.payloadKappa, emission.wasm.blake3))) {
     throw new Error('Prism checkpoint mismatch');
   }
   return body;
@@ -76,16 +81,24 @@ const boundEvidence = Object.freeze({
   transitionTable: emission.validation.semanticChecks.umlStatesClosed && emission.validation.semanticChecks.umlReachable,
   catalogClosure: emission.validation.semanticChecks.standardsCatalogClosed,
   portableGuest: emission.wasm.portableOpcodesOnly && emission.wasm.zeroForbiddenOpcodes,
-  verifiedFlow: policy.steps[0].payloadKappa === modelKappa,
+  verifiedFlow: equalKappa(policy.steps[0].payloadKappa, modelKappa),
 });
 
 export function browserDecision(action, observations) {
   const { api, health } = model.facets;
   const { selector, accepted } = health.facetAdmission;
-  const { mask, failures } = evaluateContracts(api.browser, action, { ...observations, ...boundEvidence });
+  const subject = observations?.explicitRequest === true ? 'humanStakeholder' : 'machineStakeholder';
+  const { mask, failures } = evaluateContracts(api.browser, action, {
+    ...observations, ...boundEvidence, operationGrant: granted(subject, action),
+  });
+  // The browser is a facet of this single application prism.
+  const [missingMask] = missingMasks([0], [mask]);
   const allowed = guest.kappa_eval(selector, mask) === accepted;
-  if (allowed !== (failures.length === 0)) throw new Error('Prism guest and host evidence disagree');
-  return { action, mask, failures, allowed };
+  if (missingMask !== (health.facetAdmission.requiredMask ^ mask) ||
+      allowed !== (missingMask === 0) || allowed !== (failures.length === 0)) {
+    throw new Error('Prism guest, SIMD and host evidence disagree');
+  }
+  return { action, mask, missingMask, failures, allowed, lanes, substrateKappa };
 }
 
 export function debit(dimension, available, requested) {

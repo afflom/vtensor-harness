@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/tensor-streaming-harness",
   "title": "UOR Tensor Streaming Harness",
   "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "facets": {
     "humanStakeholder": {
       "goal": "Run local tensor workloads with visible resource use and explicit admission failures",
@@ -129,7 +129,37 @@
     },
     "authorization": {
       "policy": "Local model bytes only. Export aggregate OpenTelemetry measurements only when a collector is configured.",
-      "gpuLayers": 0
+      "gpuLayers": 0,
+      "browserGrants": [
+        {
+          "subject": "humanStakeholder",
+          "resource": "download"
+        },
+        {
+          "subject": "humanStakeholder",
+          "resource": "import"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "load"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "generate"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "benchmark"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "cache"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "activate"
+        }
+      ]
     },
     "aesthetics": {
       "tokenSet": "w3c.dtcg-1.0",
@@ -137,7 +167,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.4.0",
+      "version": "0.5.0",
       "identity": {
         "name": "tensor-streaming-harness",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -213,7 +243,16 @@
           "substitution": false,
           "output": "explicit-request-or-model-end",
           "onFailure": "refuse"
-        }
+        },
+        "simd": {
+          "source": "uor://uor/patterns/validated/data-driven-simd-admission",
+          "specification": "1.52.4",
+          "snapshotKappa": "blake3:8caf847cce06ef0b14df9cffe43eb26590c2ee20ee9b43e7bf412c3ffef7ff3f",
+          "kernelKappa": "blake3:491399332cfdaa8ce54f7a9268e721d0d17a900a31f3987d9d2072bd4083de98",
+          "bundleKappa": "blake3:2e7fde3060e59ccc40e0bd9d760b9fd04a56c49dff820ba3924343286162335b",
+          "bridgeKappa": "blake3:dcf1fdc39c3c2824da0e1529f537234e5e988d29ad4d0e87243efd8d07794238"
+        },
+        "projectionQuote": "vtensor_projection_work"
       },
       "observability": {
         "sdk": "OpenTelemetry",
@@ -445,7 +484,8 @@
           {
             "facet": "authorization",
             "all": [
-              "exportOptIn"
+              "exportOptIn",
+              "operationGrant"
             ],
             "on": {
               "download": [
@@ -567,7 +607,8 @@
           "uor_advise_read_window",
           "uor_ring_occupancy_set",
           "uor_ring_is_empty",
-          "vtensor_work_units"
+          "vtensor_work_units",
+          "vtensor_projection_work"
         ],
         "residentBound": "When configured, residentBytes bounds admitted weight and arena bytes. Use backing length until indexed extents are measured. Reserve the largest selected matrix or row for paged CPU work, and account for dense weights separately. Context and CPU graph buffers are additional.",
         "verificationPolicies": [
@@ -598,5 +639,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:6ef49dd0b82c350d5d487eb17ba0eb5990c16a6686e650064d4260d9ed957718"
+  "modelKappa": "blake3:b9928c87d9c891f4d5a64180a1f0830af76687d2c0fa6eea456b2a177e825fb1"
 }
