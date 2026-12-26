@@ -100,7 +100,6 @@
   <script type="module">
     import { runStreamingBenchmark } from '../src/harness/runner.mjs';
     import { packGgufToUorc } from '../src/packer/gguf-uorc-packer.mjs';
-    import { blake3Hex } from '../node_modules/prism-code/src/blake3.mjs';
 
     const badges = document.getElementById('env-badges');
     const isolated = self.crossOriginIsolated;
@@ -153,7 +152,6 @@
           verifyPolicy,
           vramPageClass,
           kvSpillPages: 4,
-          blake3HexFn: blake3Hex,
           wasmBytes,
           packedBundle,
           onProgress: ({ step, total, window }) => {

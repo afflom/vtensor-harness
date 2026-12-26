@@ -62,14 +62,14 @@ test('invalid regions and truncated reads fail closed', async () => {
   assert.equal(reader.stats().delivered, 0);
 });
 
-test('the WASM benchmark agrees with direct projection over the same vRAM trace', async () => {
+test('the benchmark requires the bridge and matches the reference vRAM trace', async () => {
   const options = { layers: 2, tokens: 2, experts: 4, activeExperts: 2, tileBytes: 4096,
     slotBytes: 4096, ringSlots: 6, ringOffset: 2 ** 21, arenaBytes: 2 ** 22, forceMemory: true };
-  const direct = await runStreamingBenchmark(options);
+  await assert.rejects(runStreamingBenchmark(options), /bridge is required/);
   const actual = await runStreamingBenchmark({ ...options, wasmBytes: wasm });
   assert.equal(actual.adapterMode, 'vtensor-wasm');
   assert.ok(actual.projectionWork > 0);
-  assert.equal(actual.streaming.rollingChecksum, direct.streaming.rollingChecksum);
+  assert.equal(actual.streaming.rollingChecksum, -965);
   assert.ok(actual.kvSpill.readBytes > 0);
 });
 
@@ -97,4 +97,10 @@ test('the Prism manifest selects the same facets and kernel lock as the host', a
     const exports = WebAssembly.Module.exports(new WebAssembly.Module(wasm));
     assert.ok(exports.some(entry => entry.name === bindings.benchmark));
   }
+});
+
+test('an unavailable worker or compute kernel cannot select another backend', async () => {
+  const { UorBrowserProvider } = await import('../src/provider/uor-browser-provider.mjs');
+  await assert.rejects(new UorBrowserProvider().init(), /OPFS/);
+  assert.throws(() => new VTensorAdapter({ arena: {} }).executeOnSlot({}), /Unbound/);
 });

@@ -1,4 +1,4 @@
-import { kappa as contentKey, blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
+import { kappa as contentKey } from '../../node_modules/prism-code/src/blake3.mjs';
 import { address, checkpointKappa, debit, modelKappa, operation } from '../prism/admission.mjs';
 import { admitBrowser } from '../prism/browser.mjs';
 import { telemetry } from '../telemetry.mjs';
@@ -38,6 +38,7 @@ export async function runStreamingBenchmark(options) {
 }
 
 async function runBenchmark(options, parent) {
+  if (!options?.wasmBytes?.byteLength) throw new Error('The vTensor WASM bridge is required');
   if (options?.ringSlots < 2) throw new RangeError('Streaming requires at least two ring slots');
   const provider = new UorBrowserProvider({ forceMemory: options?.forceMemory });
   try {
@@ -61,16 +62,31 @@ async function stream({
   verifyPolicy = 'ingest_only', // 'ingest_only' | 'every_load'
   vramPageClass = 'M',
   kvSpillPages = 4,             // 4 KiB SavedState/KV pages spilled & restored per layer
-  simulatedComputeMs = 0,
-  forceMemory = false,
-  blake3HexFn = blake3Hex,
   maxProjectionWork,
-  wasmBytes = null,
+  wasmBytes,
   packedBundle = null,
   onProgress = null,
 } = {}, parent, provider, providerInfo) {
 
   debit('storageBytes', arenaBytes - ringOffset, ringSlots * slotBytes);
+  const arena = new RingArena({
+    arenaBytes,
+    ringOffset,
+    ringSlots,
+    slotBytes,
+    useWasm: true,
+    tileLoader: (kappa, _view, slot) =>
+      new Promise((resolve, reject) => {
+        pendingLoads.push({ kappa, slot, resolve, reject });
+        if (!flushScheduled) {
+          flushScheduled = true;
+          queueMicrotask(flushPendingBatch);
+        }
+      }),
+  });
+
+  const adapter = new VTensorAdapter({ arena });
+  await telemetry().run('vtensor.bind', () => adapter.loadWasm(wasmBytes), parent);
   let trace = [];
   let ingestedBytes = 0;
   const tIngest0 = performance.now();
@@ -158,7 +174,7 @@ async function stream({
       .readBatchIntoArena(
         wave.map((w) => ({ kappa: w.kappa, byteLength: w.slot.byteLength, targetOffset: w.slot.offset })),
         arena.buffer,
-        { verifyEveryLoad: verifyPolicy === 'every_load', blake3HexFn }
+        { verifyEveryLoad: verifyPolicy === 'every_load' }
       )
       .then((res) => {
         totalVerifyMs += res.totalVerifyMs;
@@ -171,40 +187,18 @@ async function stream({
       });
   };
 
-  const arena = new RingArena({
-    arenaBytes,
-    ringOffset,
-    ringSlots,
-    slotBytes,
-    useWasm: Boolean(wasmBytes),
-    useShared: !forceMemory && typeof SharedArrayBuffer !== 'undefined',
-    tileLoader: (kappa, _view, slot) =>
-      new Promise((resolve, reject) => {
-        pendingLoads.push({ kappa, slot, resolve, reject });
-        if (!flushScheduled) {
-          flushScheduled = true;
-          queueMicrotask(flushPendingBatch);
-        }
-      }),
-  });
-
   const maxCredits = Math.max(1, Math.min(DEFAULT_AIMD.maxCredits, ringSlots - 1));
   const aimd = new CreditAimdController({
     initialCredits: Math.min(DEFAULT_AIMD.initialCredits, maxCredits),
     maxCredits,
   });
-  const adapter = new VTensorAdapter({ arena, simulatedComputeMs });
-  if (wasmBytes) {
-    await telemetry().run('vtensor.bind', () => adapter.loadWasm(wasmBytes), parent);
-  }
-
   // Bidirectional KV-cache / SavedState write-back tracking
   let kvSpillWriteBytes = 0;
   let kvSpillReadBytes = 0;
   let kvSpillMs = 0;
   const spilledKvKappas = [];
   // The compiler reserves the low pages of an imported WASM memory.
-  const scratchOffset = adapter.wasmInstance?.exports.__heap_base.value ?? 0;
+  const scratchOffset = adapter.wasmInstance.exports.__heap_base.value;
   if (scratchOffset + kvSpillPages * 4096 > ringOffset) throw new RangeError('KV spill exceeds scratch region');
 
   const tRun0 = performance.now();
@@ -213,7 +207,7 @@ async function stream({
   let totalComputeMs = 0;
   let rollingChecksum = 0;
   const results = new Map();
-  const kernel = wasmBytes ? contentKey(new Uint8Array(wasmBytes)) : adapter.mode;
+  const kernel = contentKey(new Uint8Array(wasmBytes));
   let reusedProjections = 0;
   let streamedBytes = 0;
   let chargedWork = 0;
@@ -301,8 +295,8 @@ async function stream({
   const runMs = performance.now() - tRun0;
 
   const sortedWaits = [...arena.metrics.waitSamplesMs].sort((a, b) => a - b);
-  const observed = adapter.wasmInstance?.exports.vtensor_work_units();
-  if (observed != null && Number(observed) !== chargedWork) throw new Error('Projection cost mismatch');
+  const observed = adapter.wasmInstance.exports.vtensor_work_units();
+  if (Number(observed) !== chargedWork) throw new Error('Projection cost mismatch');
   const effectiveGBs = runMs > 0 ? (streamedBytes / 1e9) / (runMs / 1000) : 0;
   const l1HitRate = trace.length > 0 ? arena.metrics.l1Hits / trace.length : 0;
 

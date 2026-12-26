@@ -88,7 +88,7 @@ Run [Llama Chat](https://github.com/ggml-org/llama.cpp/tree/9a080f44b503c64f66c8
 | --- | --- | --- |
 | Chat | `npm start -- --model /path/to/model.gguf` | Browser UI and local Linux inference |
 | Verify inference | `npm run chat:check -- --model /path/to/model.gguf` | Short streaming completion, JSON result, automatic shutdown |
-| Benchmark storage | `npm run serve` | Browser OPFS worker, RingArena and direct projection or optional WASM |
+| Benchmark storage | `npm run serve` | Browser OPFS worker, RingArena and vTensor WASM |
 | Compare workloads | `npm run sweep` | Node memory slabs, BLAKE3-sealed sweep receipt |
 
 ### Start native Llama Chat

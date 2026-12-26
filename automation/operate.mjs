@@ -33,7 +33,6 @@ for (const verifyPolicy of ['ingest_only', 'every_load']) {
       vramPageClass: 'M',
       kvSpillPages: 4,
       forceMemory: true,
-      blake3HexFn: blake3Hex,
     });
     policySweep.push({
       adapterMode: res.adapterMode,
@@ -69,7 +68,6 @@ for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
     vramPageClass: kind,
     kvSpillPages: 2,
     forceMemory: true,
-    blake3HexFn: blake3Hex,
   });
   classSweep.push({
     adapterMode: res.adapterMode,
@@ -87,9 +85,7 @@ const reportBody = {
   modelKappa, checkpointKappa,
   bridgeKappa: `blake3:${blake3Hex(wasmBytes)}`,
   host: {
-    cpu: os.cpus()[0]?.model || 'unknown',
     arch: os.arch(),
-    kernel: os.release(),
     node: process.version,
   },
   policySweep,

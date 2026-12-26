@@ -8,17 +8,19 @@ const KERNEL_CACHE = 'uor-tensor-kernels-v1';
  * Main-thread facade for UorBrowserProvider:
  * - Dedicated Worker (OPFS FileSystemSyncAccessHandle slabs + IndexedDB kappa index)
  * - Cache API lane for .wasm / .holo binaries
- * - Node/in-memory slab fallback when OPFS Worker is unavailable (for Node tests & CI)
+ * - Explicit Node memory slabs for benchmarks and tests
  */
 export class UorBrowserProvider {
   constructor({ workerUrl = new URL('./opfs-worker.mjs', import.meta.url), forceMemory = false } = {}) {
     this.workerUrl = workerUrl;
-    this.forceMemory = forceMemory || typeof Worker === 'undefined' || typeof navigator === 'undefined';
+    if (forceMemory !== false && (forceMemory !== true || typeof window !== 'undefined' ||
+        !globalThis.process?.versions?.node)) throw new Error('Memory slabs require an explicit Node benchmark');
+    this.forceMemory = forceMemory;
     this.worker = null;
     this._seq = 0;
     this._pending = new Map();
 
-    // In-memory slab store fallback (mirrors OPFS slab geometry for Node benchmarks/tests)
+    // Node slab store (mirrors OPFS slab geometry for Node benchmarks/tests)
     this._memSlabs = new Map(); // slabId -> Uint8Array (dynamic chunks)
     this._memIndex = new Map(); // kappa -> { slabId, offset, byteLength, data }
     this._memCursor = 0;
@@ -31,7 +33,17 @@ export class UorBrowserProvider {
     if (this.forceMemory) {
       return { mode: 'memory-slab', indexedTiles: this._memIndex.size };
     }
+    if (typeof Worker !== 'function' || !globalThis.navigator?.storage?.getDirectory) {
+      throw new Error('OPFS and a dedicated worker are required');
+    }
     this.worker = new Worker(this.workerUrl, { type: 'module' });
+    this.worker.onerror = this.worker.onmessageerror = () => {
+      const error = new Error('OPFS worker failed');
+      for (const request of this._pending.values()) request.reject(error);
+      this._pending.clear();
+      this.worker?.terminate();
+      this.worker = null;
+    };
     this.worker.onmessage = (event) => {
       const { id, ok, result, error } = event.data;
       const entry = this._pending.get(id);
@@ -85,7 +97,7 @@ export class UorBrowserProvider {
     return this._call('probe', { kappa });
   }
 
-  async readBatchIntoArena(requests, arenaBuffer, { verifyEveryLoad = false, blake3HexFn = blake3Hex } = {}) {
+  async readBatchIntoArena(requests, arenaBuffer, { verifyEveryLoad = false } = {}) {
     for (const { targetOffset, byteLength } of requests) {
       if (!Number.isSafeInteger(targetOffset) || targetOffset < 0) throw new Error('Invalid target');
       debit('transportBytes', arenaBuffer.byteLength - targetOffset, byteLength);
@@ -105,9 +117,9 @@ export class UorBrowserProvider {
       for (const batch of batches) {
         totalReadBytes += batch.byteLength;
         for (const item of batch.items) {
-          if (verifyEveryLoad && blake3HexFn) {
+          if (verifyEveryLoad) {
             const t0 = performance.now();
-            const digest = `blake3:${blake3HexFn(item.data)}`;
+            const digest = `blake3:${blake3Hex(item.data)}`;
             totalVerifyMs += performance.now() - t0;
             if (digest !== item.kappa) {
               throw new Error(`BLAKE3 mismatch on load for ${item.kappa}`);

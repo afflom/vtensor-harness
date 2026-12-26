@@ -1,111 +1,211 @@
 {
-  "receiptKappa": "blake3:1f9693b5a3093cfb91d4bba5d0a3288a20f2e777829a7b3d1d0a0ff03428d001",
+  "receiptKappa": "blake3:02c1464ee589b1b778a4dcec0d57d057900f499299577f6129189466bd4c77d6",
   "schemaVersion": "uor.harness-sweep.v1",
+  "modelKappa": "blake3:6ef49dd0b82c350d5d487eb17ba0eb5990c16a6686e650064d4260d9ed957718",
+  "checkpointKappa": "blake3:c947520cdf7431f0667ed968a0e80ffc9f2ffec8f779f93d3e3a7b198086bee5",
+  "bridgeKappa": "blake3:3d34b1604b1d743836930059c98644a5f4188b5a2aea22cc9c6484e203500c9a",
   "host": {
-    "cpu": "Intel(R) Xeon(R) 6985P-C",
     "arch": "x64",
-    "kernel": "6.12.105+",
-    "node": "v18.20.4"
+    "node": "v22.23.2"
   },
   "policySweep": [
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 14712832,
+        "reusedBytes": 2359296,
+        "workerPayloadBytes": 0,
+        "executedBytes": 14417920,
+        "reusedProjections": 35,
+        "projectionWork": 220
+      },
       "verifyPolicy": "ingest_only",
       "ringSlots": 8,
-      "effectiveGBs": 1.21,
-      "l1HitRate": 1.1,
-      "evictions": 81,
-      "p95StallMs": 0.083,
+      "effectiveGBs": 1.68,
+      "l1HitRate": 2.2,
+      "evictions": 80,
+      "p95StallMs": 0.001,
       "totalVerifyMs": 0,
-      "l2BatchRpcs": 84,
-      "l2CoalescedExtents": 87,
+      "l2BatchRpcs": 82,
+      "l2CoalescedExtents": 82,
       "kvSpillWriteBytes": 294912
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 14712832,
+        "reusedBytes": 2359296,
+        "workerPayloadBytes": 0,
+        "executedBytes": 14417920,
+        "reusedProjections": 35,
+        "projectionWork": 220
+      },
       "verifyPolicy": "ingest_only",
       "ringSlots": 24,
-      "effectiveGBs": 1.351,
-      "l1HitRate": 20,
-      "evictions": 48,
-      "p95StallMs": 0.07,
+      "effectiveGBs": 1.786,
+      "l1HitRate": 8.9,
+      "evictions": 58,
+      "p95StallMs": 0,
       "totalVerifyMs": 0,
-      "l2BatchRpcs": 59,
-      "l2CoalescedExtents": 64,
+      "l2BatchRpcs": 75,
+      "l2CoalescedExtents": 75,
       "kvSpillWriteBytes": 294912
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 14712832,
+        "reusedBytes": 2359296,
+        "workerPayloadBytes": 0,
+        "executedBytes": 14417920,
+        "reusedProjections": 35,
+        "projectionWork": 220
+      },
       "verifyPolicy": "every_load",
       "ringSlots": 8,
-      "effectiveGBs": 0.288,
-      "l1HitRate": 0,
-      "evictions": 82,
-      "p95StallMs": 0.858,
-      "totalVerifyMs": 71.11,
-      "l2BatchRpcs": 84,
-      "l2CoalescedExtents": 87,
+      "effectiveGBs": 0.168,
+      "l1HitRate": 2.2,
+      "evictions": 80,
+      "p95StallMs": 0.005,
+      "totalVerifyMs": 125.07,
+      "l2BatchRpcs": 75,
+      "l2CoalescedExtents": 75,
       "kvSpillWriteBytes": 294912
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 14712832,
+        "reusedBytes": 2359296,
+        "workerPayloadBytes": 0,
+        "executedBytes": 14417920,
+        "reusedProjections": 35,
+        "projectionWork": 220
+      },
       "verifyPolicy": "every_load",
       "ringSlots": 24,
-      "effectiveGBs": 0.341,
-      "l1HitRate": 22.2,
-      "evictions": 46,
-      "p95StallMs": 0.817,
-      "totalVerifyMs": 55.4,
-      "l2BatchRpcs": 56,
-      "l2CoalescedExtents": 62,
+      "effectiveGBs": 0.173,
+      "l1HitRate": 8.9,
+      "evictions": 58,
+      "p95StallMs": 0.001,
+      "totalVerifyMs": 118.29,
+      "l2BatchRpcs": 70,
+      "l2CoalescedExtents": 70,
       "kvSpillWriteBytes": 294912
     }
   ],
   "classSweep": [
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 4128768,
+        "reusedBytes": 0,
+        "workerPayloadBytes": 0,
+        "executedBytes": 4063232,
+        "reusedProjections": 9,
+        "projectionWork": 124
+      },
       "vramClass": "S",
       "description": "rank-two-selector",
-      "effectiveGBs": 0.963,
+      "effectiveGBs": 1.396,
       "l1HitRate": 0,
-      "rollingChecksum": 5704
+      "rollingChecksum": -15984
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 2162688,
+        "reusedBytes": 1966080,
+        "workerPayloadBytes": 0,
+        "executedBytes": 2097152,
+        "reusedProjections": 24,
+        "projectionWork": 64
+      },
       "vramClass": "F",
       "description": "tiled-dyadic-factors",
-      "effectiveGBs": 0.395,
-      "l1HitRate": 25,
+      "effectiveGBs": 1.661,
+      "l1HitRate": 17.5,
       "rollingChecksum": 0
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 3866624,
+        "reusedBytes": 262144,
+        "workerPayloadBytes": 0,
+        "executedBytes": 3801088,
+        "reusedProjections": 11,
+        "projectionWork": 116
+      },
       "vramClass": "M",
       "description": "mixed",
-      "effectiveGBs": 1.224,
+      "effectiveGBs": 1.46,
       "l1HitRate": 2.5,
-      "rollingChecksum": -3644
+      "rollingChecksum": 6992
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 4128768,
+        "reusedBytes": 0,
+        "workerPayloadBytes": 0,
+        "executedBytes": 4063232,
+        "reusedProjections": 9,
+        "projectionWork": 124
+      },
       "vramClass": "U",
       "description": "pseudorandom-literal",
-      "effectiveGBs": 0.573,
+      "effectiveGBs": 1.471,
       "l1HitRate": 0,
-      "rollingChecksum": -6784
+      "rollingChecksum": -7768
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 557056,
+        "reusedBytes": 3571712,
+        "workerPayloadBytes": 0,
+        "executedBytes": 524288,
+        "reusedProjections": 36,
+        "projectionWork": 16
+      },
       "vramClass": "R",
       "description": "repeated-literals",
-      "effectiveGBs": 1.872,
+      "effectiveGBs": 1.937,
       "l1HitRate": 90,
       "rollingChecksum": -3576
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 4128768,
+        "reusedBytes": 0,
+        "workerPayloadBytes": 0,
+        "executedBytes": 4063232,
+        "reusedProjections": 9,
+        "projectionWork": 124
+      },
       "vramClass": "D",
       "description": "dense-with-sparse-edits",
-      "effectiveGBs": 0.547,
+      "effectiveGBs": 1.446,
       "l1HitRate": 0,
-      "rollingChecksum": 240
+      "rollingChecksum": 4072
     },
     {
+      "adapterMode": "vtensor-wasm",
+      "cost": {
+        "storedBytes": 4128768,
+        "reusedBytes": 0,
+        "workerPayloadBytes": 0,
+        "executedBytes": 4063232,
+        "reusedProjections": 9,
+        "projectionWork": 124
+      },
       "vramClass": "W",
       "description": "recurring-dense-bases",
-      "effectiveGBs": 0.582,
+      "effectiveGBs": 1.46,
       "l1HitRate": 0,
-      "rollingChecksum": -2100
+      "rollingChecksum": -5920
     }
   ]
 }

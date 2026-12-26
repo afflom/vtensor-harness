@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { blake3Hex } from '../src/prism/runtime.mjs';
 import { CreditAimdController } from '../src/protocol/credit-aimd.mjs';
 import { RingArena } from '../src/host/ring-arena.mjs';
 import { generateMoeDecodeTrace } from '../src/harness/trace-generator.mjs';
@@ -127,13 +126,13 @@ test('GGUF-to-UORC v6 packer parses GGUF v3, emits BLAKE3-sealed UORC archives, 
   const receipt = await runStreamingBenchmark({
     tokens: 2,
     arenaBytes: 8 * 1024 * 1024,
-    ringOffset: 1024 * 1024,
+    ringOffset: 2 ** 21,
     ringSlots: 6,
     slotBytes: 256 * 1024,
     verifyPolicy: 'every_load',
     kvSpillPages: 2,
     forceMemory: true,
-    blake3HexFn: blake3Hex,
+    wasmBytes: fs.readFileSync('dist/harness.wasm'),
     packedBundle: packed,
   });
 
@@ -150,13 +149,13 @@ test('runStreamingBenchmark coalesces Credit-AIMD prefetch waves and executes bi
     tokens: 2,
     tileBytes: 64 * 1024,
     arenaBytes: 8 * 1024 * 1024,
-    ringOffset: 1024 * 1024,
+    ringOffset: 2 ** 21,
     ringSlots: 8,
     slotBytes: 256 * 1024,
     verifyPolicy: 'every_load',
     kvSpillPages: 2,
     forceMemory: true,
-    blake3HexFn: blake3Hex,
+    wasmBytes: fs.readFileSync('dist/harness.wasm'),
   });
 
   assert.equal(receipt.schemaVersion, 'uor.harness-receipt.v1');
