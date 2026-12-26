@@ -1,6 +1,6 @@
 /**
  * Pluggable compute adapter binding RingArena slots to either:
- *   1. A real vTensor WASM module (loaded with ABI v3 imports & shared linear memory), or
+ *   1. A real vTensor WASM module (importing the arena’s linear memory), or
  *   2. A direct resident-slot 64-column signed projection kernel mirroring afflom/vRAM's
  *      projection API (`host/projection.c`) for immediate compute-vs-I/O overlap benchmarking.
  */

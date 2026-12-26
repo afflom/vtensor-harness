@@ -68,6 +68,33 @@ test('the WASM benchmark agrees with direct projection over the same vRAM trace'
   const direct = await runStreamingBenchmark(options);
   const actual = await runStreamingBenchmark({ ...options, wasmBytes: wasm });
   assert.equal(actual.adapterMode, 'vtensor-wasm');
+  assert.ok(actual.projectionWork > 0);
   assert.equal(actual.streaming.rollingChecksum, direct.streaming.rollingChecksum);
   assert.ok(actual.kvSpill.readBytes > 0);
+});
+
+test('the in-memory provider rejects corrupted tiles before recording them as verified', async () => {
+  const { UorBrowserProvider } = await import('../src/provider/uor-browser-provider.mjs');
+  const provider = new UorBrowserProvider({ forceMemory: true });
+  await assert.rejects(provider.ingestTile('blake3:bad', Uint8Array.of(1)), /mismatch/);
+  assert.equal(await provider.probe('blake3:bad'), false);
+});
+
+test('the Prism manifest selects the same facets and kernel lock as the host', async () => {
+  const { parseManifest } = await import('../node_modules/prism-code/src/manifest.mjs');
+  const protocol = await import('../src/protocol/constants.mjs');
+  for (const target of ['browser', 'node']) {
+    const { manifest } = parseManifest(readFileSync('prism.toml', 'utf8'), { target });
+    const { facets } = JSON.parse(readFileSync(manifest.model.source, 'utf8'));
+    assert.equal(facets.identity.abiVersion, protocol.ABI_VERSION);
+    assert.equal(facets.flowControl.initialCredits, protocol.DEFAULT_AIMD.initialCredits);
+    assert.deepEqual(facets.storage.coalescing, protocol.DEFAULT_COALESCING);
+    const sources = readFileSync(facets.runtime.kernelLock, 'utf8');
+    const bindings = facets.execution;
+    for (const kernel of [bindings.readWindow, bindings.weightAddress, ...bindings.occupancy]) {
+      assert.ok(sources.includes('/' + kernel + '/src/lib.rs'));
+    }
+    const exports = WebAssembly.Module.exports(new WebAssembly.Module(wasm));
+    assert.ok(exports.some(entry => entry.name === bindings.benchmark));
+  }
 });

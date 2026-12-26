@@ -1,3 +1,5 @@
+import { DEFAULT_COALESCING } from '../protocol/constants.mjs';
+
 /**
  * Extent-bounded coalesced slab read planner inspired by afflom/vRAM (0.5.9 / 0.6.7).
  *
@@ -6,9 +8,9 @@
  * scattering into RingArena slots.
  */
 export function planCoalescedReads(requests, {
-  maxExtentBytes = 16 * 1024 * 1024, // 16 MiB max single OPFS SyncAccessHandle.read()
-  maxGapBytes = 64 * 1024,           // 64 KiB tolerated hole/selector gap
-  maxItemsPerBatch = 64,             // Mirrors vRAM 64-page coalesced batching
+  maxExtentBytes = DEFAULT_COALESCING.maxExtentBytes,
+  maxGapBytes = DEFAULT_COALESCING.maxGapBytes,
+  maxItemsPerBatch = DEFAULT_COALESCING.maxItemsPerBatch,
 } = {}) {
   if (!requests.length) return [];
 

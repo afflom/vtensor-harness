@@ -28,14 +28,14 @@ Edit [config.json](config.json) at the site root and reload the page. Changing t
 
 ### How weights reach the model
 
-The [draft Prism model](prism/harness-model.json) describes the host ABI, state transitions, flow control and storage. The original `prism.toml` uses a draft schema rejected by the installed Prism CLI. There is no verified harness holo in this checkout. The portable bridge imports generated Rust kernels from [vRAM](https://github.com/afflom/vRAM) and [vTensor](https://github.com/afflom/vTensor) at the revisions and source digests in [kernels.lock](tools/kernels.lock).
+The [draft Prism model](prism/harness-model.json) describes the host ABI, state transitions, flow control and storage. The [manifest](prism.toml) points to the model. The host reads ring geometry, credit limits and coalescing defaults from its facets. Run `npx prism-code manifest . --target browser` to validate the manifest. The model is JSON. Full Prism verification needs a LexLean project and SDK lockfile, which this checkout lacks. There is no verified harness holo. The portable bridge imports generated Rust kernels from [vRAM](https://github.com/afflom/vRAM) and [vTensor](https://github.com/afflom/vTensor) at the revisions and source digests in [kernels.lock](tools/kernels.lock).
 
 | Layer | Browser chat | Streaming benchmark |
 | --- | --- | --- |
 | Identity and storage | wllama owns the cached GGUF files. Prism checks UORC seals, labels and reconstructed bytes on local pack import. Session keys distinguish a file and its tile offset. | The browser provider indexes tiles in IndexedDB, coalesces reads from OPFS slabs and can verify BLAKE3 on every load. Node uses memory slabs. |
 | Scheduling | [Weight reader](src/host/weight-reader.mjs) splits worker requests into tiles. Credit-AIMD and the vRAM read window bound each wave. vRAM tracks occupied slots. | Credit-AIMD schedules synthetic or packed traces and records stalls, evictions and KV spill. |
 | Memory | [RingArena](src/host/ring-arena.mjs) owns the WebAssembly memory. The [Rust bridge](src/lib.rs) asks vTensor for the address of each write and each requested subrange before the host copies bytes to the worker. | The same bridge can project pinned bytes. The signed projection and work count measure the harness, independent of language model quality. |
-| Execution | [The worker integration](pages/weights.patch) routes asynchronous file reads through the ring. Initialization fails if the bridge is unavailable or delivers no bytes. wllama runs the CPU graph. | The Linux launcher separately requires observed vTensor model and compute allocations. |
+| Execution | [The worker integration](pages/weights.patch) routes asynchronous file reads through the ring. Initialization fails if the bridge is unavailable or delivers no bytes. wllama runs the CPU graph. | The benchmark reports projection work and checksums. Linux chat separately requires observed vTensor model and compute allocations. |
 
 The staging ring reuses the existing GGUF cache without making a second copy in OPFS. It does not page expert tensors out of an already loaded graph. Model initialization and generation remain subject to the memory limits of the browser workers.
 
@@ -138,8 +138,8 @@ npm run pack:synthetic   # Synthetic MoE Q8_0 GGUF v3 to dist/packed-sample
 npm run sweep            # Node memory-slab results in dist/sweep-receipt.json
 ```
 
-The [browser benchmark](web/index.html) uses a dedicated OPFS worker, IndexedDB, a SharedArrayBuffer ring and Credit-AIMD prefetching. It measures throughput, ring hit rate, stalls and KV spill. The [Node sweep](automation/operate.mjs) compares verification policies, ring sizes and seven vRAM workload classes. These are storage and projection measurements, separate from the server's token timings.
+The [browser benchmark](web/index.html) uses a dedicated OPFS worker, IndexedDB, a WASM-backed ring and Credit-AIMD prefetching. It measures throughput, ring hit rate, stalls and KV spill. The [Node sweep](automation/operate.mjs) compares verification policies, ring sizes and seven vRAM workload classes. These are storage and projection measurements, separate from the server's token timings.
 
 ### Rebuild the portable bridge
 
-The checked-in `dist/harness.wasm` is embedded in the Pages bundle. To rebuild, install Rust with the `wasm32-unknown-unknown` target and run `npm run build:wasm`, then `npm run pages:build` and `npm test`. The [kernel builder](tools/build-kernels.sh) checks every source digest before compilation. To use local checkouts, set `VTENSOR_SRC` and `VRAM_SRC`. The full Cargo workspace and `prism:verify-vram` still require separate vendor trees. The browser benchmark accepts the compiled module in its WASM file picker.
+The checked-in `dist/harness.wasm` is embedded in the Pages bundle. To rebuild, install Rust with the `wasm32-unknown-unknown` target and run `npm run build:wasm`, then `npm run pages:build` and `npm test`. The [kernel builder](tools/build-kernels.sh) checks every source digest before compilation. To use local checkouts, set `VTENSOR_SRC` and `VRAM_SRC`. The full Cargo workspace and `prism:verify-vram` still require separate vendor trees. The browser benchmark and Node sweep load this module by default. The browser file picker can override it with another build of the same ABI. The sweep records the bridge digest in its receipt.

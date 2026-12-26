@@ -1,4 +1,5 @@
 import { telemetry } from '../telemetry.mjs';
+import { DEFAULT_AIMD } from '../protocol/constants.mjs';
 import { RingArena } from '../host/ring-arena.mjs';
 import { VTensorAdapter } from '../host/vtensor-adapter.mjs';
 import { CreditAimdController } from '../protocol/credit-aimd.mjs';
@@ -29,7 +30,18 @@ export async function runStreamingBenchmark(options) {
   });
 }
 
-async function runBenchmark({
+async function runBenchmark(options, parent) {
+  if (options?.ringSlots < 2) throw new RangeError('Streaming requires at least two ring slots');
+  const provider = new UorBrowserProvider({ forceMemory: options?.forceMemory });
+  try {
+    const info = await telemetry().run('provider.init', () => provider.init(), parent);
+    return await stream(options, parent, provider, info);
+  } finally {
+    await telemetry().run('provider.close', () => provider.close(), parent);
+  }
+}
+
+async function stream({
   layers = 8,
   experts = 32,
   activeExperts = 4,
@@ -48,9 +60,7 @@ async function runBenchmark({
   wasmBytes = null,
   packedBundle = null,
   onProgress = null,
-} = {}, parent) {
-  const provider = new UorBrowserProvider({ forceMemory });
-  const providerInfo = await telemetry().run('provider.init', () => provider.init(), parent);
+} = {}, parent, provider, providerInfo) {
 
   let trace = [];
   let ingestedBytes = 0;
@@ -171,9 +181,10 @@ async function runBenchmark({
       }),
   });
 
+  const maxCredits = Math.max(1, Math.min(DEFAULT_AIMD.maxCredits, ringSlots - 1));
   const aimd = new CreditAimdController({
-    initialCredits: 4,
-    maxCredits: Math.max(2, Math.min(16, ringSlots - 2)),
+    initialCredits: Math.min(DEFAULT_AIMD.initialCredits, maxCredits),
+    maxCredits,
   });
   const adapter = new VTensorAdapter({ arena, simulatedComputeMs });
   if (wasmBytes) {
@@ -213,10 +224,13 @@ async function runBenchmark({
       aimd.onConfirm({ stallMs: waitInfo.stallMs });
     }
 
-    const exec = adapter.executeOnSlot(waitInfo);
-    totalComputeMs += exec.computeMs;
-    rollingChecksum = (rollingChecksum ^ exec.checksum) | 0;
-    arena.ring_release(current.slotId);
+    try {
+      const exec = adapter.executeOnSlot(waitInfo);
+      totalComputeMs += exec.computeMs;
+      rollingChecksum = (rollingChecksum ^ exec.checksum) | 0;
+    } finally {
+      arena.ring_release(current.slotId);
+    }
 
     // Bidirectional KV-cache / SavedState spill once per layer boundary
     const stepKey = `${current.req.token}:${current.req.layer}`;
@@ -253,7 +267,6 @@ async function runBenchmark({
   }
 
   const runMs = performance.now() - tRun0;
-  await telemetry().run('provider.close', () => provider.close(), parent);
 
   const sortedWaits = [...arena.metrics.waitSamplesMs].sort((a, b) => a - b);
   const streamedBytes = adapter.weightsProcessedBytes;
@@ -264,6 +277,7 @@ async function runBenchmark({
     schemaVersion: 'uor.harness-receipt.v1',
     providerMode: providerInfo.mode,
     adapterMode: adapter.mode,
+    projectionWork: Number(adapter.wasmInstance?.exports.vtensor_work_units() ?? 0),
     verifyPolicy,
     workload: {
       layers,

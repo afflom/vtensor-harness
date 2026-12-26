@@ -13,10 +13,12 @@ const outPath = path.resolve(
 );
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
+const wasmBytes = fs.readFileSync(new URL('../dist/harness.wasm', import.meta.url));
 const policySweep = [];
 for (const verifyPolicy of ['ingest_only', 'every_load']) {
   for (const ringSlots of [8, 24]) {
     const res = await runStreamingBenchmark({
+      wasmBytes,
       layers: 6,
       experts: 32,
       activeExperts: 4,
@@ -33,6 +35,7 @@ for (const verifyPolicy of ['ingest_only', 'every_load']) {
       blake3HexFn: blake3Hex,
     });
     policySweep.push({
+      adapterMode: res.adapterMode,
       verifyPolicy,
       ringSlots,
       effectiveGBs: res.streaming.effectiveGBs,
@@ -50,6 +53,7 @@ for (const verifyPolicy of ['ingest_only', 'every_load']) {
 const classSweep = [];
 for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
   const res = await runStreamingBenchmark({
+    wasmBytes,
     layers: 4,
     experts: 16,
     activeExperts: 4,
@@ -66,6 +70,7 @@ for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
     blake3HexFn: blake3Hex,
   });
   classSweep.push({
+    adapterMode: res.adapterMode,
     vramClass: kind,
     description: VRAM_WORKLOAD_CLASSES[kind],
     effectiveGBs: res.streaming.effectiveGBs,
@@ -76,6 +81,7 @@ for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
 
 const reportBody = {
   schemaVersion: 'uor.harness-sweep.v1',
+  bridgeKappa: `blake3:${blake3Hex(wasmBytes)}`,
   host: {
     cpu: os.cpus()[0]?.model || 'unknown',
     arch: os.arch(),

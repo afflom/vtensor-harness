@@ -9,6 +9,12 @@
       "abiVersion": "uor.wasm-host.abi.v3",
       "spec": "uor.tensor-streaming.v1"
     },
+    "runtime": {
+      "engine": "prism-code",
+      "profile": "browser-worker-v1",
+      "plannedArchive": "dist/uor-tensor-harness.holo",
+      "kernelLock": "tools/kernels.lock"
+    },
     "stateMachine": {
       "initial": "IDLE",
       "states": ["IDLE", "INGESTING", "PREFETCHING", "COMPUTING", "BACKPRESSURE", "COMPLETE"],
@@ -28,14 +34,31 @@
       "minCredits": 1,
       "maxCredits": 16,
       "additiveIncrease": 1,
-      "multiplicativeDecrease": 0.5
+      "multiplicativeDecrease": 0.5,
+      "stallThresholdMs": 2
     },
     "storage": {
+      "ring": { "ringOffset": 67108864, "ringSlots": 48, "slotBytes": 4194304 },
+      "coalescing": { "maxExtentBytes": 16777216, "maxGapBytes": 65536, "maxItemsPerBatch": 64 },
       "provider": "UorBrowserProvider",
       "l1": "wasm32-ring-256mb",
       "l2": "opfs-sync-access-handle-slabs",
       "index": "indexeddb-kappa-map",
-      "kernelCache": "cache-api"
+      "kernelCache": "cache-api",
+      "chatSource": "wllama cached GGUF blobs"
+    },
+    "execution": {
+      "weightAddress": "vtensor_buffer_region",
+      "readWindow": "vram_read_window",
+      "occupancy": ["vram_word", "vram_empty_group"],
+      "browserGraph": "wllama-cpu",
+      "nativeGraph": "vtensor-backend",
+      "benchmark": "vtensor_project_slot"
+    },
+    "observability": {
+      "sdk": "OpenTelemetry",
+      "signals": ["traces", "metrics"],
+      "export": "opt-in"
     }
   }
 }

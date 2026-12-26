@@ -1,3 +1,4 @@
+import { blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
 import { planCoalescedReads } from './coalesced-slab-reader.mjs';
 
 const KERNEL_CACHE = 'uor-tensor-kernels-v1';
@@ -50,6 +51,7 @@ export class UorBrowserProvider {
   async ingestTile(kappa, bytes, { verify = true } = {}) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     if (this.forceMemory) {
+      if (verify && kappa !== `blake3:${blake3Hex(data)}`) throw new Error('BLAKE3 mismatch on ingest');
       const offset = this._memCursor;
       this._memCursor += data.byteLength;
       const entry = {
@@ -135,9 +137,12 @@ export class UorBrowserProvider {
 
   async close() {
     if (this.worker) {
-      await this.flush();
-      this.worker.terminate();
-      this.worker = null;
+      try {
+        await this.flush();
+      } finally {
+        this.worker.terminate();
+        this.worker = null;
+      }
     }
   }
 }

@@ -29,7 +29,7 @@
 <body>
   <main>
     <h1>UOR Tensor Streaming Harness</h1>
-    <p class="sub">OPFS <code>FileSystemSyncAccessHandle</code> + Coalesced Extents + <code>SharedArrayBuffer</code> RingArena + Credit-AIMD + <code>prism-code</code> UORC v6 &amp; BLAKE3 + <code>vTensor</code></p>
+    <p class="sub">OPFS <code>FileSystemSyncAccessHandle</code> + Coalesced Extents + WASM RingArena + Credit-AIMD + <code>prism-code</code> UORC v6 &amp; BLAKE3 + <code>vTensor</code></p>
 
     <div style="margin-bottom: 1rem;" id="env-badges"></div>
 
@@ -78,7 +78,7 @@
           <input id="ggufFile" type="file" accept=".gguf" />
         </div>
         <div>
-          <label>Optional Compiled vTensor.wasm</label>
+          <label>Override bundled harness.wasm</label>
           <input id="wasmFile" type="file" accept=".wasm" />
         </div>
       </div>
@@ -128,7 +128,9 @@
         const vramPageClass = document.getElementById('vramClass').value;
 
         const wasmInput = document.getElementById('wasmFile').files?.[0];
-        const wasmBytes = wasmInput ? await wasmInput.arrayBuffer() : null;
+        const bridge = wasmInput ?? await fetch('../dist/harness.wasm');
+        if (!wasmInput && !bridge.ok) throw new Error('Cannot load the harness WASM bridge');
+        const wasmBytes = await bridge.arrayBuffer();
 
         const ggufInput = document.getElementById('ggufFile').files?.[0];
         let packedBundle = null;
