@@ -31,10 +31,10 @@ export function parseConfig(data, base) {
     load[key] = value;
   }
   const budgets = {};
-  for (const key of ['storageBytes', 'transportBytes', 'outputTokens']) {
+  for (const key of ['storageBytes', 'transportBytes', 'outputTokens', 'residentBytes']) {
     const value = data.budgets?.[key];
     if (value == null) continue;
-    if (!Number.isSafeInteger(value) || value < 1 || value > 0x7fffffff) throw new Error('Invalid budget ' + key);
+    if (!Number.isSafeInteger(value) || value < 1 || (key !== 'residentBytes' && value > 0x7fffffff)) throw new Error('Invalid budget ' + key);
     budgets[key] = value;
   }
   const ring = {};
@@ -120,7 +120,7 @@ export async function startModel(server, preset, { approved, prepare, active, st
     if (estimate && estimate.quota - estimate.usage < model.size) advise?.();
   }
   if (!active() || !(await prepare(!model.cached)) || !active()) return;
-  if (!model.cached) await server.download(preset.id, parent);
+  if (!model.cached) await server.download(preset.id, parent, approved);
   if (!active()) return;
   if (!server.getModel(preset.id)?.cached) throw new Error('Model download incomplete. Please retry.');
   await server.load(preset.id, parent);

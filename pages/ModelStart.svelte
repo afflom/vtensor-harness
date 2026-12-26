@@ -8,6 +8,7 @@
 	import { getWllamaServer } from './wllama-server';
 	import { wllamaStore } from './store.svelte';
 	import { loadModel } from './actions';
+	import { browserLimits, needsSharedMemory } from './weight-reader.mjs';
 	import { telemetry } from './telemetry.mjs';
 	import { deployment, formatBytes, startModel } from './startup.mjs';
 
@@ -30,14 +31,14 @@
 	// GitHub Pages cannot set COOP/COEP on the first navigation. Only reload
 	// after the app worker is ready, and consume the intent once on return.
 	async function prepare(download: boolean) {
-		if (!(preset.workerTargetMiB || preset.minThreads > 1 || (model?.size ?? preset.size) >= 2 ** 32)) return true;
+		if (!needsSharedMemory(preset, model?.size ?? preset.size, { n_threads: server.getLoadParams().nThreads })) return true;
 		if (crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return true;
 		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
 			throw new Error(id + ' needs shared memory. Enable service workers and reload, or choose a smaller model.');
 		}
 		const ready = await Promise.race([
 			navigator.serviceWorker.ready,
-			new Promise(resolve => setTimeout(() => resolve(null), 30000))
+			new Promise(resolve => setTimeout(() => resolve(null), browserLimits.isolationWaitMs))
 		]);
 		if (!ready) throw new Error('Browser setup timed out. Check your connection and retry.');
 		if (active()) {

@@ -25,7 +25,12 @@ Edit [config.json](config.json) at the site root and reload the page. Changing t
 - Per model, `workerTargetMiB` divides the measured model size by the target and rounds up to a whole number of workers. wllama assigns complete layers, so individual buffers can exceed this target. Multi-threading is required. Keep the result within wllama's limit of 16 workers.
 - The top-level `ring` settings control byte offsets and capacity independently of model choice. `ringOffset` must clear the compiled module's heap base. `ringSlots` must be between 1 and 64. Each slot holds at most `slotBytes`. Omit these settings for the [protocol defaults](src/protocol/constants.mjs). The browser reserves the offset plus the slot count times the slot size, rounded up to whole WASM pages.
 - Optional `budgets.storageBytes` limits the payload area of the staging ring. `budgets.transportBytes` limits an individual worker response. `budgets.outputTokens` limits one completion within the loaded context. Omitted limits use the requested ring capacity, the protocol ring capacity and the runtime context respectively. A request that exceeds a limit fails before the corresponding operation.
+- Optional `budgets.residentBytes` bounds the known weight bytes plus the page-rounded staging arena at download and load. Set it to an integer number of bytes if the deployment has a known ceiling. When set, unknown model sizes fail admission. Allow additional memory for the CPU graph, context, and workers. The browser cannot guarantee those allocations.
 - If the selected model fails, the startup screen can open a smaller cached model on request. Free disk space alone cannot guarantee that a browser can load the 35B model.
+
+### Browser admission
+
+The [browser contract](prism/README.md#browser-contract) lives in the Prism API facet. It covers cache operations, downloads, imports, loading, generation and the browser benchmark. Open **Models → Runtime and load settings → Save diagnostics** for an operation's OpenTelemetry admission mask and any unmet requirements. Run `npm run prism:check` to check the guest and all facet masks locally. The Pages build runs the same checks before bundling.
 
 ### How weights reach the model
 

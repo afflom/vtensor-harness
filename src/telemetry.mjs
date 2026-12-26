@@ -80,6 +80,13 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
       },
+      facets({ mask, failures, allowed }) {
+        if (ended) return;
+        span.setAttributes({ 'prism.facet.mask': mask, 'prism.admitted': allowed });
+        for (const { facet, missing } of failures) {
+          span.addEvent('prism.refused', { 'prism.facet': facet, 'prism.missing': missing });
+        }
+      },
       cost({ storedBytes, reusedBytes, workerPayloadBytes, projectionWork, reusedProjections }) {
         if (ended) return;
         span.setAttributes({ 'vtensor.storage.written_bytes': storedBytes, 'vtensor.storage.reused_bytes': reusedBytes,
@@ -140,7 +147,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, exporting: Boolean(endpoint),
+    begin, run, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

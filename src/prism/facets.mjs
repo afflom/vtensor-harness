@@ -1,0 +1,64 @@
+// Interpret the browser projection of the MCP graph. Bit positions are local
+// to this ordered contract list. The guest decides whether the set is complete.
+export function validateFacets(model, { validation, wasm, runs }, guest) {
+  const { api, opl, uml, desiredState, standardsProfile, health } = model.facets;
+  const { contracts, operations, profile } = api.browser;
+  const admission = health.facetAdmission;
+  const names = new Set(contracts.map(c => c.facet));
+  const fail = reason => { throw new Error('Prism facet contract mismatch: ' + reason); };
+  if (names.size !== contracts.length || names.size !== Object.keys(model.facets).length ||
+      contracts.some(c => !Object.hasOwn(model.facets, c.facet)) ||
+      admission.requiredMask !== 2 ** contracts.length - 1 ||
+      admission.requiredMask !== model.facetBitmask || admission.requiredMask !== guest.facet_bitmask() ||
+      admission.selector >= 0 || admission.denied !== desiredState.cost.denied ||
+      admission.accepted === admission.denied || profile !== desiredState.runtime.profile ||
+      api.uri !== model.uri || !operations.length || new Set(operations).size !== operations.length ||
+      contracts.some(c => Object.keys(c.on ?? {}).some(key => !operations.includes(key)))) fail('api');
+  for (const { facet, all = [], on = {} } of contracts) {
+    const checks = [...all, ...Object.values(on).flat()];
+    if (!checks.length || checks.some(k => typeof k !== 'string' || !k)) fail(facet);
+  }
+  if (!validation.validatedOriginalInput || validation.templateGenerated ||
+      !validation.structuralComplete || validation.missingFacets.length || validation.contradictions.length ||
+      !['facetsNonEmpty','umlStatesClosed','umlReachable','oplLinksClosed','standardsCatalogClosed',
+        'uriAndSemverValid','controlsBound'].every(k => validation.semanticChecks[k] === true)) fail('MCP validation');
+  if (validation.admissionKernelVersion !== wasm.admissionKernelVersion || !wasm.compiled ||
+      wasm.refused !== false || !wasm.portableOpcodesOnly || !wasm.zeroForbiddenOpcodes ||
+      wasm.emissionReceipt.emittedVia !== api.transport + '#execute_graphql' ||
+      !standardsProfile.referencedStandards.includes(wasm.standard) ||
+      !standardsProfile.referencedStandards.includes(model.facets.aesthetics.tokenSet) ||
+      standardsProfile.referencedStandards.some(s => !standardsProfile.standards.includes(s))) fail('standardsProfile');
+  if (guest.opl_link_count() !== opl.links.length || guest.opl_process_count() !== opl.processes.length ||
+      guest.opl_object_count() !== opl.objects.length ||
+      opl.links.some(l => !opl.processes.includes(l.from) || !opl.objects.includes(l.to)) ||
+      !opl.links.some(l => l.to === 'Browser')) fail('opl');
+  const { umlStateIndex: states, umlEventIndex: events } = wasm;
+  if (guest.uml_state_count() !== uml.states.length || guest.uml_initial_state() !== states[uml.initialState] ||
+      uml.states.some((s,i) => states[s] !== i) || uml.transitions.some((t,i) => events[t.event] !== i) ||
+      Object.keys(events).length !== uml.transitions.length) fail('uml');
+  for (const from of uml.states) {
+    for (const [event, index] of Object.entries(events)) {
+      const edge = uml.transitions.find(t => t.from === from && t.event === event);
+      if (guest.uml_step(states[from], index) !== (edge ? states[edge.to] : -1)) fail('uml');
+    }
+  }
+  for (const mask of [admission.requiredMask, ...contracts.map((_, i) => admission.requiredMask ^ (1 << i))]) {
+    const expected = mask === admission.requiredMask ? admission.accepted : admission.denied;
+    if (!runs.some(({ executionResult: r }) => r.x === admission.selector && r.y === mask && r.kappaEval === expected)) {
+      fail('missing MCP evidence vector');
+    }
+  }
+}
+
+export function evaluateContracts(browser, action, observations) {
+  if (!browser.operations.includes(action)) throw new Error('Unknown Prism browser operation');
+  let mask = 0;
+  const failures = [];
+  browser.contracts.forEach(({ facet, all = [], on = {} }, i) => {
+    const missing = [...all, ...(on[action] ?? [])].filter(check =>
+      !Object.hasOwn(observations, check) || observations[check] !== true);
+    if (missing.length) failures.push({ facet, missing });
+    else mask |= 1 << i;
+  });
+  return { mask, failures };
+}

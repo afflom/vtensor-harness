@@ -3,13 +3,18 @@
   "uri": "uor://afflom/prisms/tensor-streaming-harness",
   "title": "UOR Tensor Streaming Harness",
   "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "facets": {
     "humanStakeholder": {
-      "goal": "Run local tensor workloads with visible resource use and explicit admission failures"
+      "goal": "Run local tensor workloads with visible resource use and explicit admission failures",
+      "status": {
+        "role": "status",
+        "live": "polite"
+      }
     },
     "machineStakeholder": {
-      "goal": "Identify immutable content by Prism kappa, check transfers and bound work before invoking a kernel"
+      "goal": "Identify immutable content by Prism kappa, check transfers and bound work before invoking a kernel",
+      "address": "blake3"
     },
     "concerns": [
       {
@@ -19,6 +24,10 @@
       {
         "id": "resource-admission",
         "title": "Respect storage, transfer and work budgets separately"
+      },
+      {
+        "id": "host-capability",
+        "title": "A browser effect requires positive evidence for every applicable API contract before dispatch"
       }
     ],
     "threats": [
@@ -29,6 +38,10 @@
       {
         "id": "exhaustion",
         "control": "Reject any request whose charge exceeds remaining credit"
+      },
+      {
+        "id": "unavailable-host",
+        "control": "Deny undeclared operations, incomplete facet evidence and incompatible worker or ring plans before dispatch"
       }
     ],
     "opl": {
@@ -36,7 +49,8 @@
         "Tile",
         "Receipt",
         "View",
-        "Result"
+        "Result",
+        "Browser"
       ],
       "processes": [
         "Admit",
@@ -64,6 +78,11 @@
           "from": "Record",
           "to": "Receipt",
           "label": "seals"
+        },
+        {
+          "from": "Admit",
+          "to": "Browser",
+          "label": "checks"
         }
       ]
     },
@@ -99,7 +118,8 @@
       ]
     },
     "authorization": {
-      "policy": "Local model bytes only. Export aggregate OpenTelemetry measurements only when a collector is configured."
+      "policy": "Local model bytes only. Export aggregate OpenTelemetry measurements only when a collector is configured.",
+      "gpuLayers": 0
     },
     "aesthetics": {
       "tokenSet": "w3c.dtcg-1.0",
@@ -107,7 +127,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "identity": {
         "name": "tensor-streaming-harness",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -180,36 +200,294 @@
         "expr": {
           "op": "select",
           "cond": {
-            "op": "lt_s",
+            "op": "eq",
             "a": {
               "op": "x"
             },
             "b": {
-              "op": "y"
+              "op": "const",
+              "value": -1
             }
           },
           "a": {
-            "op": "const",
-            "value": -1
-          },
-          "b": {
-            "op": "sub",
+            "op": "select",
+            "cond": {
+              "op": "eq",
+              "a": {
+                "op": "y"
+              },
+              "b": {
+                "op": "const",
+                "value": 4095
+              }
+            },
             "a": {
-              "op": "x"
+              "op": "const",
+              "value": 0
             },
             "b": {
-              "op": "y"
+              "op": "const",
+              "value": -1
+            }
+          },
+          "b": {
+            "op": "select",
+            "cond": {
+              "op": "lt_s",
+              "a": {
+                "op": "x"
+              },
+              "b": {
+                "op": "y"
+              }
+            },
+            "a": {
+              "op": "const",
+              "value": -1
+            },
+            "b": {
+              "op": "sub",
+              "a": {
+                "op": "x"
+              },
+              "b": {
+                "op": "y"
+              }
             }
           }
         }
       }
     },
     "health": {
-      "invariant": "Every consumer receives an addressed extent and a bounded work grant"
+      "invariant": "Every consumer receives an addressed extent and a bounded work grant",
+      "facetAdmission": {
+        "selector": -1,
+        "requiredMask": 4095,
+        "accepted": 0,
+        "denied": -1
+      }
     },
     "api": {
       "transport": "https://prism.uor.foundation/mcp",
-      "uri": "uor://afflom/prisms/tensor-streaming-harness"
+      "uri": "uor://afflom/prisms/tensor-streaming-harness",
+      "browser": {
+        "uri": "uor://afflom/prisms/tensor-streaming-harness/api/browser",
+        "profile": "browser-worker-v1",
+        "operations": [
+          "download",
+          "import",
+          "load",
+          "generate",
+          "benchmark",
+          "cache"
+        ],
+        "limits": {
+          "addressBits": 32,
+          "occupancyBits": 64,
+          "maxRpcWorkers": 16,
+          "isolationWaitMs": 30000,
+          "probeWaitMs": 10000
+        },
+        "contracts": [
+          {
+            "facet": "humanStakeholder",
+            "all": [
+              "statusSurface"
+            ],
+            "on": {
+              "download": [
+                "explicitRequest"
+              ],
+              "import": [
+                "explicitRequest"
+              ]
+            }
+          },
+          {
+            "facet": "machineStakeholder",
+            "all": [
+              "wasm"
+            ],
+            "on": {
+              "load": [
+                "asyncWeightReader",
+                "bridge"
+              ],
+              "generate": [
+                "addressedWeights"
+              ],
+              "benchmark": [
+                "bridge"
+              ],
+              "download": [
+                "asyncWeightReader"
+              ]
+            }
+          },
+          {
+            "facet": "concerns",
+            "on": {
+              "load": [
+                "ringFits",
+                "workerPlan",
+                "residentBound"
+              ],
+              "download": [
+                "ringFits",
+                "workerPlan",
+                "residentBound"
+              ],
+              "generate": [
+                "contextBound"
+              ],
+              "benchmark": [
+                "ringFits"
+              ]
+            }
+          },
+          {
+            "facet": "threats",
+            "on": {
+              "download": [
+                "publicSource"
+              ],
+              "import": [
+                "localBlob"
+              ],
+              "load": [
+                "cachedSource"
+              ],
+              "generate": [
+                "idleRing"
+              ],
+              "benchmark": [
+                "verifiedIngest"
+              ]
+            }
+          },
+          {
+            "facet": "opl",
+            "all": [
+              "closedProcessLinks"
+            ]
+          },
+          {
+            "facet": "uml",
+            "all": [
+              "transitionTable"
+            ]
+          },
+          {
+            "facet": "authorization",
+            "all": [
+              "exportOptIn"
+            ],
+            "on": {
+              "download": [
+                "cpuOnly"
+              ],
+              "load": [
+                "cpuOnly"
+              ],
+              "generate": [
+                "localExecution"
+              ]
+            }
+          },
+          {
+            "facet": "aesthetics",
+            "all": [
+              "canvasTokens",
+              "liveStatus"
+            ]
+          },
+          {
+            "facet": "desiredState",
+            "all": [
+              "telemetry"
+            ],
+            "on": {
+              "download": [
+                "threadMode"
+              ],
+              "load": [
+                "threadMode"
+              ],
+              "benchmark": [
+                "indexedDB"
+              ]
+            }
+          },
+          {
+            "facet": "health",
+            "all": [
+              "verifiedFlow"
+            ],
+            "on": {
+              "load": [
+                "storageGrant"
+              ],
+              "download": [
+                "storageGrant"
+              ],
+              "generate": [
+                "readerReady"
+              ]
+            }
+          },
+          {
+            "facet": "api",
+            "all": [
+              "secureContext",
+              "worker"
+            ],
+            "on": {
+              "download": [
+                "opfs",
+                "fetch",
+                "simd",
+                "exceptions"
+              ],
+              "import": [
+                "opfs"
+              ],
+              "load": [
+                "opfs",
+                "fetch",
+                "simd",
+                "exceptions"
+              ],
+              "benchmark": [
+                "opfs",
+                "syncAccess"
+              ],
+              "cache": [
+                "opfs"
+              ]
+            }
+          },
+          {
+            "facet": "standardsProfile",
+            "all": [
+              "catalogClosure",
+              "portableGuest"
+            ]
+          }
+        ],
+        "bridgeExports": [
+          "vtensor_slot_address",
+          "vtensor_project_slot",
+          "uor_advise_read_window",
+          "uor_ring_occupancy_set",
+          "uor_ring_is_empty",
+          "vtensor_work_units"
+        ],
+        "residentBound": "When configured, residentBytes bounds the known model payload plus staging arena. The CPU graph also allocates unmeasured work buffers.",
+        "verificationPolicies": [
+          "ingest_only",
+          "every_load"
+        ]
+      }
     },
     "standardsProfile": {
       "catalogArtifact": "/artifacts/standards-catalog.json",
@@ -232,5 +510,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1"
+  "modelKappa": "blake3:7acd917a5145b477f5e41fd47904acdc12f87d94979f6b56790975cea3398a3a"
 }

@@ -21,7 +21,7 @@ test('Prism MCP graph and executable match their receipt and replay both decisio
   assert.equal(emission.wasm.emissionReceipt.sourceModelKappa, modelKappa);
   const guest = bindGuest(model, emission);
   assert.equal(guest.facet_bitmask(), 4095);
-  assert.deepEqual(emission.runs.map(r => r.executionResult.kappaEval), [7, -1]);
+  assert.deepEqual(emission.runs.filter(r => r.executionResult.x >= 0).map(r => r.executionResult.kappaEval), [7, -1]);
   const wrong = structuredClone(model);
   wrong.facets.desiredState.storage.ring.ringSlots++;
   assert.throws(() => bindGuest(wrong, emission), /identity/);

@@ -1,3 +1,5 @@
+import model from '../../prism/harness-model.json' with { type: 'json' };
+
 /**
  * Pluggable compute adapter binding RingArena slots to either:
  *   1. A real vTensor WASM module (importing the arena’s linear memory), or
@@ -23,8 +25,7 @@ export class VTensorAdapter {
     }
     const { instance } = await WebAssembly.instantiate(wasmBytes, { env: { memory: arena.memory } });
     const kernels = instance.exports;
-    for (const name of ['vtensor_slot_address', 'vtensor_project_slot', 'uor_advise_read_window',
-      'uor_ring_occupancy_set', 'uor_ring_is_empty', 'vtensor_work_units']) {
+    for (const name of model.facets.api.browser.bridgeExports) {
       if (typeof kernels[name] !== 'function') throw new Error('Missing kernel ' + name);
     }
     const geometry = [arena.ringOffset, arena.slotBytes, arena.ringSlots];

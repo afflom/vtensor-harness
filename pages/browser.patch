@@ -160,7 +160,7 @@
  	if (!wllama) return error('Model is not loaded', 503, 'unavailable_error');
  
 +	try {
-+		const grant = server.admit(body);
++		const grant = await server.admit(body, op);
 +		op.grant(grant);
 +		delete body.max_completion_tokens;
 +		delete body.n_predict;
@@ -272,6 +272,15 @@
  import { ROUTES } from '#lib/constants/index.ts';
  import { modelsStore } from '#lib/stores/index.ts';
  import { toast } from 'svelte-sonner';
+@@ -13,7 +14,7 @@
+ 
+ export async function downloadModel(id: string) {
+ 	try {
+-		await getWllamaServer().download(id);
++		await getWllamaServer().download(id, undefined, true);
+ 		toast.success(`Download finished: ${id}`);
+ 		await refreshAppModels();
+ 	} catch (e) {
 @@ -51,7 +52,7 @@
  
  export async function startChat(id: string) {
@@ -312,13 +321,14 @@
 -export const PRESET_MODELS = generatedModels as PresetModel[];
 --- a/examples/main/overlay/src/lib/wllama/wllama-server.ts
 +++ b/examples/main/overlay/src/lib/wllama/wllama-server.ts
-@@ -1,7 +1,13 @@
+@@ -1,7 +1,14 @@
  // in-page "llama-server": owns the wllama instance and the model cache
  // routes.ts maps the llama-server HTTP API onto this class; the Models page uses it directly
  
 -import { DEFAULT_LOAD_PARAMS, type LoadParams, PRESET_MODELS } from './config';
 +import { deployment, fileId, loadOptions } from './startup.mjs';
-+import { createWeightReader } from './weight-reader.mjs';
++import { isSupportSIMD, isSupportExceptions, isSupportMultiThread, canUseAsyncFileRead } from './browser-probes.mjs';
++import { admitBrowser, createWeightReader, needsSharedMemory } from './weight-reader.mjs';
 +import bridgeUrl from './harness.wasm?url';
 +import { prepareWeights } from './shards.mjs';
 +import * as gguf from './gguf';
@@ -327,7 +337,7 @@
  import { toastError } from './errors';
  import { type Model, ModelManager, Wllama } from '@wllama/wllama';
  import { detectThinkingSupport, detectToolUseSupport } from '#lib/utils/index.ts';
-@@ -70,12 +76,10 @@
+@@ -70,19 +77,18 @@
  
  // "org/file" for a HF URL (without .gguf and shard suffix), else the file name
  export function modelIdFromUrl(url: string): string {
@@ -344,19 +354,46 @@
  }
  
  export class WllamaServer {
-@@ -83,6 +87,7 @@
- 	private modelManager = new ModelManager();
+ 	readonly startedAt = Math.floor(Date.now() / 1000);
+-	private modelManager = new ModelManager();
++	private modelManager!: ModelManager;
  	private wllama: Wllama | null = null;
  	private entries: ModelEntry[] = [];
 +	private weights: Awaited<ReturnType<typeof createWeightReader>> | null = null;
  	private loadedId: string | null = null;
  	private loadingId: string | null = null;
  	private loadPromise: Promise<void> | null = null;
-@@ -119,6 +124,11 @@
+@@ -119,6 +125,37 @@
  		return this.loadedId;
  	}
  
-+	admit(request: Record<string, unknown>) {
++	private check(action: string, plan: object = {}, parent?: unknown) {
++		return admitBrowser(action, { ...plan, endpoint: deployment.telemetry?.endpoint }, telemetry(), parent);
++	}
++
++	private async plan(action: 'download' | 'load', entry: ModelEntry, wllama: Wllama,
++		parent?: unknown, approved?: boolean, wasmBytes?: ArrayBuffer) {
++		const preset = deployment.models.find(m => m.url === entry.url);
++		const size = entry.cached?.size ?? entry.size;
++		const options = loadOptions(this.loadParams, preset, size);
++		if (needsSharedMemory(preset, size, options)) options.n_threads ??= 2;
++		await this.check(action, {
++			size, options, preset, approved, wasmBytes, cached: entry.cached,
++			source: entry.url, sidecar: entry.mmprojUrl, origin: location.origin,
++			budgets: deployment.budgets, ring: deployment.ring,
++			threads: crossOriginIsolated && await isSupportMultiThread(),
++			simd: await isSupportSIMD(), exceptions: await isSupportExceptions(),
++			asyncWeightReader: canUseAsyncFileRead(wllama.getWorkerResources().compat)
++		}, parent);
++		return options;
++	}
++
++	async admit(request: Record<string, unknown>, parent?: unknown) {
++		const reader = this.weights;
++		await this.check('generate', {
++			reader, context: this.runtimeInfo?.nCtx, local: !!this.wllama && !!this.loadedId
++		}, parent);
++		if (reader !== this.weights) throw new Error('Model changed during admission');
 +		if (!this.weights || !this.runtimeInfo) throw new Error('Missing addressed model');
 +		return this.weights.grant(request, this.runtimeInfo.nCtx);
 +	}
@@ -364,16 +401,20 @@
  	getWllama(): Wllama | null {
  		return this.loadedId ? this.wllama : null;
  	}
-@@ -171,7 +181,7 @@
+@@ -171,7 +208,11 @@
  
  	// rebuild the list from the presets, the custom models and the cache
  	async refresh(): Promise<void> {
 -		const cachedModels = await this.modelManager.getModels();
-+		const cachedModels = await telemetry().run('cache.list', () => this.modelManager.getModels());
++		const cachedModels = await telemetry().run('cache.list', async op => {
++			await this.check('cache', {}, op);
++			this.modelManager ??= new ModelManager();
++			return this.modelManager.getModels();
++		});
  		const progress = new Map(this.entries.map((m) => [m.id, m.downloadProgress]));
  		const entries: ModelEntry[] = [];
  		const add = (m: UserAddedModel & Partial<Caps>, isUserAdded: boolean) => {
-@@ -194,8 +204,7 @@
+@@ -194,8 +235,7 @@
  			});
  		};
  		for (const m of loadJson<UserAddedModel[]>(CUSTOM_MODELS_KEY, [])) add(m, true);
@@ -383,16 +424,16 @@
  		// cached models that are in no list (e.g. a custom model removed from the list)
  		// getModels() also returns the mmproj files as models, skip them
  		for (const c of cachedModels) {
-@@ -206,7 +215,7 @@
+@@ -206,7 +246,7 @@
  		this.notifyChange();
  	}
  
 -	async download(id: string): Promise<void> {
-+	async download(id: string, parent?: unknown): Promise<void> {
++	async download(id: string, parent?: unknown, approved = false): Promise<void> {
  		const entry = this.getModel(id);
  		if (!entry || entry.cached || this.downloads.has(id)) return;
  		const abort = new AbortController();
-@@ -219,13 +228,26 @@
+@@ -219,13 +259,30 @@
  		this.downloads.set(id, abort);
  		setProgress(0);
  		try {
@@ -404,6 +445,10 @@
 -				}
 -			);
 +			await telemetry().run('model.download', async (op) => {
++				const runtime = new Wllama({ default: WLLAMA_WASM });
++				runtime.setCompat(WLLAMA_COMPAT);
++				await this.plan('download', entry, runtime, op, approved);
++				abort.signal.throwIfAborted();
 +				const downloaded = await this.modelManager.downloadModel(
 +					{ mmprojUrl: entry.mmprojUrl, url: entry.url },
 +					{
@@ -426,9 +471,11 @@
  		} finally {
  			this.downloads.delete(id);
  			setProgress(-1);
-@@ -241,15 +263,37 @@
+@@ -240,16 +297,42 @@
+ 	async removeFromCache(id: string): Promise<void> {
  		const entry = this.getModel(id);
  		if (!entry?.cached) return;
++		await this.check('cache');
  		if (this.loadedId === id) await this.unload();
 -		await entry.cached.remove();
 +		await telemetry().run('cache.remove', () => entry.cached!.remove());
@@ -437,6 +484,8 @@
  	}
  
  	async clearCache(): Promise<void> {
++		await this.ready;
++		await this.check('cache');
  		await this.unload();
 -		await this.modelManager.clear();
 +		await telemetry().run('cache.clear', () => this.modelManager.clear());
@@ -444,7 +493,8 @@
 +	}
 +
 +	// Local imports use the same OPFS cache and model registry as downloads.
-+	async importLocal(name: string, blob: Blob) {
++	async importLocal(name: string, blob: Blob, approved = false) {
++		await this.check('import', { blob, approved });
 +		await this.ready;
 +		const url = 'local://device/' + name;
 +		const id = modelIdFromUrl(url);
@@ -466,7 +516,7 @@
  	}
  
  	// checks that the URL is a GGUF file, then adds it to the custom models
-@@ -285,7 +329,7 @@
+@@ -285,7 +368,7 @@
  	// load and unload
  
  	// loads a cached model, the model loaded before is unloaded first (one model at a time)
@@ -475,7 +525,7 @@
  		if (this.loadedId === id) return;
  		if (this.loadPromise) {
  			await this.loadPromise.catch(() => {});
-@@ -293,8 +337,9 @@
+@@ -293,8 +376,9 @@
  		}
  		const entry = this.getModel(id);
  		if (!entry) throw new Error(`Unknown model: ${id}`);
@@ -486,13 +536,13 @@
  		try {
  			await this.loadPromise;
  		} finally {
-@@ -302,26 +347,54 @@
+@@ -302,26 +386,53 @@
  		}
  	}
  
 -	private async doLoad(entry: ModelEntry) {
+-		await this.unload();
 +	private async doLoad(entry: ModelEntry, parent: unknown) {
- 		await this.unload();
  		this.loadingId = entry.id;
  		this.setStatus(entry.id, 'loading');
 -		const wllama = new Wllama({ default: WLLAMA_WASM });
@@ -515,21 +565,21 @@
 -				n_ctx: p.nContext,
 -				n_threads: p.nThreads > 0 ? p.nThreads : undefined
 -			});
-+			const preset = deployment.models.find(m => m.url === entry.url);
++			const response = await fetch(bridgeUrl);
++			if (!response.ok) throw new Error('Cannot load the vTensor bridge');
++			const wasmBytes = await response.arrayBuffer();
++			const options = await this.plan('load', entry, wllama, parent, undefined, wasmBytes);
 +			const weights = await telemetry().run('cache.prepare', async op => {
 +				const weights = await prepareWeights(entry.cached!, gguf);
 +				op.bytes(entry.cached!.size);
 +				return weights;
 +			}, parent);
-+			const reader = await telemetry().run('vtensor.bind', async () => {
-+				const response = await fetch(bridgeUrl);
-+				if (!response.ok) throw new Error('Cannot load the vTensor bridge');
-+				return createWeightReader(await response.arrayBuffer(), deployment.ring, deployment.budgets);
-+			}, parent);
-+			const options = { ...loadOptions(this.loadParams, preset, entry.cached!.size), readWeight: reader.send };
++			const reader = await telemetry().run('vtensor.bind', () =>
++				createWeightReader(wasmBytes, deployment.ring, deployment.budgets), parent);
++			await this.unload();
 +			await telemetry().run('inference.initialize', async op => {
 +				try {
-+					await wllama.loadModel(weights, options);
++					await wllama.loadModel(weights, { ...options, readWeight: reader.send });
 +					if (!reader.stats().delivered) throw new Error('No weights passed through the vTensor ring');
 +				} finally {
 +					op.ring(reader.stats());
@@ -551,7 +601,7 @@
  		}
  		this.wllama = wllama;
  		this.loadedId = entry.id;
-@@ -353,6 +426,7 @@
+@@ -353,6 +464,7 @@
  		const id = this.loadedId;
  		if (!id || !this.wllama) return;
  		const wllama = this.wllama;
@@ -670,7 +720,7 @@
 +		importing = true;
 +		try {
 +			const { name, blob } = await telemetry().run('model.import', () => localModel(files));
-+			const id = await getWllamaServer().importLocal(name, blob);
++			const id = await getWllamaServer().importLocal(name, blob, files.length > 0);
 +			await modelsStore.fetch(true);
 +			await actions.loadModel(id);
 +			if (getWllamaServer().getLoadedId() === id) await actions.startChat(id);

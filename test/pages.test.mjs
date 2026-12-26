@@ -49,6 +49,9 @@ test('published catalog and prompt are separate from the browser bundle', async 
   const { checkpoint } = JSON.parse(readFileSync('prism/flow.json'));
   assert.ok(sources.some(js => js.includes(wasm.wasmBase64) && js.includes(checkpoint.checkpointKappa)));
   assert.ok(sources.some(js => js.includes('PrismFrame.receive') && js.includes('Weight frame address mismatch')));
+  const { facets } = JSON.parse(readFileSync('prism/harness-model.json'));
+  assert.ok(sources.some(js => js.includes('prism.browser.') && js.includes('prism.facet.mask') &&
+    js.includes(facets.api.browser.uri) && js.includes('prism.refused')));
   const bridge = readFileSync('dist/harness.wasm').toString('base64');
   assert.ok(sources.some(js => js.includes('data:application/wasm;base64,' + bridge)));
   assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Other models')));

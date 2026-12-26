@@ -1,3 +1,5 @@
+import { browserLimits } from '../prism/browser.mjs';
+export { browserLimits, needsSharedMemory, admitBrowser } from '../prism/browser.mjs';
 import { KappaStore } from './kappa-store.mjs';
 import { frame } from '../prism/transport.mjs';
 import { address, debit, modelKappa, operation } from '../prism/admission.mjs';
@@ -8,7 +10,7 @@ import { DEFAULT_AIMD, RING_SLOTS, SLOT_BYTES, RING_REGION_OFFSET } from '../pro
 
 export async function createWeightReader(wasm, geometry = {}, budgets = {}) {
   const { ringSlots = RING_SLOTS, slotBytes = SLOT_BYTES, ringOffset = RING_REGION_OFFSET } = geometry;
-  if (ringSlots > 64) throw new RangeError('vRAM occupancy supports at most 64 slots');
+  if (ringSlots > browserLimits.occupancyBits) throw new RangeError('vRAM occupancy supports at most ' + browserLimits.occupancyBits + ' slots');
   const capacity = ringSlots * slotBytes;
   debit('storageBytes', budgets.storageBytes ?? capacity, capacity);
   const store = new KappaStore();

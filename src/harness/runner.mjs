@@ -1,5 +1,6 @@
 import { kappa as contentKey, blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
 import { address, checkpointKappa, debit, modelKappa, operation } from '../prism/admission.mjs';
+import { admitBrowser } from '../prism/browser.mjs';
 import { telemetry } from '../telemetry.mjs';
 import { DEFAULT_AIMD } from '../protocol/constants.mjs';
 import { RingArena } from '../host/ring-arena.mjs';
@@ -26,6 +27,9 @@ function percentile(sorted, p) {
  */
 export async function runStreamingBenchmark(options) {
   return telemetry().run('harness.stream', async op => {
+    if (typeof window !== 'undefined') {
+      await admitBrowser('benchmark', { ...options, ring: options }, telemetry(), op);
+    }
     const receipt = await runBenchmark(options, op);
     op.bytes(receipt.streaming.streamedBytes);
     op.cost(receipt.cost);
