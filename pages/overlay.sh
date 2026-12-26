@@ -12,3 +12,5 @@ printf '\nexport { readHeader, Writer, GGUF_MAGIC };\n' >> "$overlay/gguf.ts"
 mkdir -p "$overlay/prism"
 cp "$repo"/node_modules/prism-code/src/{errors,sha256,blake3,uorc}.mjs "$overlay/prism/"
 sed 's|../../node_modules/prism-code/src/|./prism/|g' "$repo/src/packer/local-model.mjs" > "$overlay/local-model.mjs"
+"$repo/node_modules/.bin/esbuild" "$overlay/gguf.ts" --format=esm --outfile=check-gguf.mjs
+node "$repo/pages/check-shards.mjs" "$PWD/check-gguf.mjs"

@@ -110,3 +110,16 @@ test('configured prompts apply only once and respect existing instructions', () 
     assert.deepEqual(custom, [{ role, content: 'Existing instructions' }]);
   }
 });
+
+test('worker count uses actual cache size and disk-backed experts are opt-in', () => {
+  const params = { nThreads: 2, nContext: 512, nBatch: 16 };
+  const workerPreset = { ...preset, workerTargetMiB: 256 };
+  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2).rpc_workers, 2);
+  assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2 + 1).rpc_workers, 3);
+  assert.equal(loadOptions(params, preset).rpc_workers, undefined);
+  const disk = loadOptions(params, { ...preset, expertCacheMiB: 96 });
+  assert.equal(disk.moe_disk, true);
+  assert.equal(disk.moe_cache_mib, 96);
+  assert.equal(disk.rpc_workers, 0);
+  assert.throws(() => parseConfig({ models: [{ ...workerPreset, expertCacheMiB: 96 }] }, origin));
+});

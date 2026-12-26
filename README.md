@@ -20,6 +20,11 @@ Edit [config.json](config.json) at the site root and reload the page. Changing t
 - Optional `size` is the initial byte estimate including all shards and any `mmprojUrl`. Download progress and cached files supply measured sizes. A low browser quota estimate triggers a warning. Storage writes can still fail. [Shard preparation](pages/shards.mjs) handles multi-file models with shards larger than the WASM file offset limit using file-backed slices. Individual tensors must still fit within one WASM memory.
 - Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools`, `minThreads` and `gpuLayers` per model as needed. The `load` object provides initial thread, batch and context settings. Users can override them in Models, subject to each model's minimum thread count.
 
+Optional memory settings apply per catalog entry. Omit both to let wllama choose its own partitioning.
+
+- `workerTargetMiB` divides the measured model size by the target and rounds up to a whole number of workers. wllama assigns complete layers, so individual buffers can exceed this target. Multi-threading is required. Keep the result within wllama's limit of 16 workers.
+- `expertCacheMiB` opts compatible mixture-of-experts models into wllama's experimental disk-backed expert cache. This needs WebGPU. Omit `workerTargetMiB` and CPU-only `gpuLayers: 0` for that mode.
+
 ### OpenTelemetry
 
 The [shared SDK](src/telemetry.mjs) instruments browser model operations, streaming and non-streaming inference, the native launcher and its chat check, and the benchmark's provider lifecycle. It measures operation durations, outcomes, bytes, time to first chunk and token counts when supplied by the engine. Spans use explicit parent contexts. Prompts, replies, URLs, local filenames and exception messages are excluded. The native server runs separately and handles its own chat traffic.

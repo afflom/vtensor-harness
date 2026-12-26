@@ -26,7 +26,7 @@
 	// GitHub Pages cannot set COOP/COEP on the first navigation. Only reload
 	// after the app worker is ready, and consume the intent once on return.
 	async function prepare(download: boolean) {
-		if (!(preset.minThreads > 1 || (model?.size ?? preset.size) >= 2 ** 32)) return true;
+		if (!(preset.workerTargetMiB || preset.minThreads > 1 || (model?.size ?? preset.size) >= 2 ** 32)) return true;
 		if (crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return true;
 		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
 			throw new Error(id + ' needs shared memory. Enable service workers and reload, or choose a smaller model.');

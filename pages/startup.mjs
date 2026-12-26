@@ -36,6 +36,8 @@ export function parseConfig(data, base) {
     if (typeof id !== 'string' || !id.trim() || id.trim() !== id ||
         (m.size != null && (!Number.isSafeInteger(m.size) || m.size <= 0)) ||
         (m.minThreads != null && (!Number.isSafeInteger(m.minThreads) || m.minThreads < 1)) ||
+        ['workerTargetMiB', 'expertCacheMiB'].some(k => m[k] != null && (!Number.isSafeInteger(m[k]) || m[k] < 1)) ||
+        (m.expertCacheMiB && (m.gpuLayers === 0 || m.workerTargetMiB)) ||
         (m.gpuLayers != null && (!Number.isSafeInteger(m.gpuLayers) || m.gpuLayers < 0)) ||
         (m.modalities && (!Array.isArray(m.modalities) || m.modalities.some(x => !['audio', 'image'].includes(x)))) ||
         ['systemPrompt', 'heading', 'label'].some(k => m[k] != null && typeof m[k] !== 'string')) {
@@ -83,10 +85,19 @@ export function applyPrompt(model, messages) {
   messages.unshift({ role: 'system', content: model.systemPrompt });
 }
 
-export function loadOptions(params, preset) {
+export function loadOptions(params, preset, bytes = preset?.size) {
   const threads = Math.max(params.nThreads, preset?.minThreads ?? -1);
-  return { n_batch: params.nBatch, n_ctx: params.nContext,
+  const options = { n_batch: params.nBatch, n_ctx: params.nContext,
     n_threads: threads > 0 ? threads : undefined, n_gpu_layers: preset?.gpuLayers };
+  if (preset?.workerTargetMiB && bytes) {
+    options.rpc_workers = Math.ceil(bytes / (preset.workerTargetMiB * 1024 ** 2));
+  }
+  if (preset?.expertCacheMiB) {
+    options.rpc_workers = 0;
+    options.moe_disk = true;
+    options.moe_cache_mib = preset.expertCacheMiB;
+  }
+  return options;
 }
 
 export async function startModel(server, preset, { approved, prepare, active, storage, advise, parent }) {
