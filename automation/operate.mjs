@@ -1,3 +1,4 @@
+import { checkpointKappa, modelKappa } from '../src/prism/admission.mjs';
 import { telemetry } from '../src/telemetry.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,6 +37,7 @@ for (const verifyPolicy of ['ingest_only', 'every_load']) {
     });
     policySweep.push({
       adapterMode: res.adapterMode,
+      cost: res.cost,
       verifyPolicy,
       ringSlots,
       effectiveGBs: res.streaming.effectiveGBs,
@@ -71,6 +73,7 @@ for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
   });
   classSweep.push({
     adapterMode: res.adapterMode,
+    cost: res.cost,
     vramClass: kind,
     description: VRAM_WORKLOAD_CLASSES[kind],
     effectiveGBs: res.streaming.effectiveGBs,
@@ -81,6 +84,7 @@ for (const kind of Object.keys(VRAM_WORKLOAD_CLASSES)) {
 
 const reportBody = {
   schemaVersion: 'uor.harness-sweep.v1',
+  modelKappa, checkpointKappa,
   bridgeKappa: `blake3:${blake3Hex(wasmBytes)}`,
   host: {
     cpu: os.cpus()[0]?.model || 'unknown',

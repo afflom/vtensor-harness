@@ -58,6 +58,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const operations = meter.createCounter('vtensor.operations');
   const duration = meter.createHistogram('vtensor.operation.duration', { unit: 's' });
   const bytes = meter.createCounter('vtensor.bytes', { unit: 'By' });
+  const tokenBudget = meter.createHistogram('vtensor.compute.admitted_tokens', { unit: '{token}' });
   const firstChunk = meter.createHistogram('gen_ai.client.operation.time_to_first_chunk', { unit: 's' });
   const tokens = meter.createHistogram('gen_ai.client.token.usage', { unit: '{token}' });
   const elapsed = start => (performance.now() - start) / 1000;
@@ -71,7 +72,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
     const labels = { 'vtensor.operation': name };
     let ended = false;
     let first = true;
-    let usage;
+    let usage, release;
     return {
       context,
       bytes(count) {
@@ -79,11 +80,24 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
       },
-      ring({ delivered, reads, hits, stalls }) {
+      cost({ storedBytes, reusedBytes, workerPayloadBytes, projectionWork, reusedProjections }) {
+        if (ended) return;
+        span.setAttributes({ 'vtensor.storage.written_bytes': storedBytes, 'vtensor.storage.reused_bytes': reusedBytes,
+          'vtensor.transport.payload_bytes': workerPayloadBytes, 'vtensor.compute.work': projectionWork,
+          'vtensor.compute.reused': reusedProjections });
+      },
+      grant(grant) {
+        if (ended || release) throw new Error('Invalid compute grant lifetime');
+        release = grant.release;
+        tokenBudget.record(grant.units, labels, context);
+        span.setAttribute('vtensor.compute.admitted_tokens', grant.units);
+      },
+      ring({ delivered, reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles }) {
         if (ended) return;
         this.bytes(delivered);
         span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
-          'vtensor.ring.backpressure': stalls });
+          'vtensor.ring.backpressure': stalls, 'vtensor.storage.source_bytes': sourceBytes,
+          'vtensor.storage.unique_bytes': uniqueBytes, 'vtensor.storage.duplicate_tiles': duplicateTiles });
       },
       chunk(value) {
         if (ended) return;
@@ -97,6 +111,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       end(outcome = 'ok') {
         if (ended) return;
         ended = true;
+        release?.();
         for (const [kind, count] of [['input', usage?.prompt_tokens], ['output', usage?.completion_tokens]]) {
           if (!Number.isSafeInteger(count) || count < 0) continue;
           tokens.record(count, { 'gen_ai.token.type': kind }, context);

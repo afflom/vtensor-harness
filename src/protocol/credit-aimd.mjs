@@ -1,3 +1,4 @@
+import { policy } from '../prism/admission.mjs';
 import { DEFAULT_AIMD } from './constants.mjs';
 
 /**
@@ -6,13 +7,15 @@ import { DEFAULT_AIMD } from './constants.mjs';
  */
 export class CreditAimdController {
   constructor(opts = {}) {
-    this.minCredits = opts.minCredits ?? DEFAULT_AIMD.minCredits;
-    this.maxCredits = opts.maxCredits ?? DEFAULT_AIMD.maxCredits;
+    this.minCredits = Math.max(policy.minCredits, opts.minCredits ?? DEFAULT_AIMD.minCredits);
+    this.maxCredits = Math.min(policy.maxCredits, opts.maxCredits ?? DEFAULT_AIMD.maxCredits);
+    if (this.minCredits > this.maxCredits) throw new Error('Invalid Prism credit range');
     this.additiveIncrease = opts.additiveIncrease ?? DEFAULT_AIMD.additiveIncrease;
     this.multiplicativeDecrease = opts.multiplicativeDecrease ?? DEFAULT_AIMD.multiplicativeDecrease;
     this.stallThresholdMs = opts.stallThresholdMs ?? DEFAULT_AIMD.stallThresholdMs;
 
-    this.window = opts.initialCredits ?? DEFAULT_AIMD.initialCredits;
+    this.window = Math.max(this.minCredits, Math.min(this.maxCredits, policy.credits,
+      opts.initialCredits ?? DEFAULT_AIMD.initialCredits));
     this.inFlight = 0;
     this.stats = {
       dispatched: 0,

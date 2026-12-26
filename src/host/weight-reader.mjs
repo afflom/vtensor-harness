@@ -1,22 +1,24 @@
+import { KappaStore } from './kappa-store.mjs';
+import { frame } from '../prism/transport.mjs';
+import { address, debit, modelKappa, operation } from '../prism/admission.mjs';
 import { RingArena } from './ring-arena.mjs';
 import { VTensorAdapter } from './vtensor-adapter.mjs';
 import { CreditAimdController } from '../protocol/credit-aimd.mjs';
 import { DEFAULT_AIMD, RING_SLOTS, SLOT_BYTES, RING_REGION_OFFSET } from '../protocol/constants.mjs';
 
-// The GGUF cache already owns immutable, file-backed blobs. Use their live
-// identity and tile index as a session key. Only UORC objects carry a kappa.
-export async function createWeightReader(wasm, geometry = {}) {
+export async function createWeightReader(wasm, geometry = {}, budgets = {}) {
   const { ringSlots = RING_SLOTS, slotBytes = SLOT_BYTES, ringOffset = RING_REGION_OFFSET } = geometry;
   if (ringSlots > 64) throw new RangeError('vRAM occupancy supports at most 64 slots');
+  const capacity = ringSlots * slotBytes;
+  debit('storageBytes', budgets.storageBytes ?? capacity, capacity);
+  const store = new KappaStore();
   const pending = new Map();
   const arena = new RingArena({
-    useWasm: true, ringSlots, slotBytes, ringOffset, arenaBytes: ringOffset + ringSlots * slotBytes,
+    useWasm: true, ringSlots, slotBytes, ringOffset, arenaBytes: ringOffset + capacity,
     async tileLoader(key, view) {
-      const { blob, start } = pending.get(key);
-      const data = await blob.slice(start, start + view.length).arrayBuffer();
-      if (data.byteLength !== view.length) throw new Error('Incomplete weight tile');
-      view.set(new Uint8Array(data));
-      return data.byteLength;
+      const bytes = pending.get(key) ?? await store.resolve(key);
+      view.set(bytes);
+      return bytes.length;
     }
   });
   const adapter = new VTensorAdapter({ arena });
@@ -26,8 +28,8 @@ export async function createWeightReader(wasm, geometry = {}) {
     initialCredits: Math.min(ringSlots, DEFAULT_AIMD.initialCredits),
     maxCredits: Math.min(ringSlots, DEFAULT_AIMD.maxCredits)
   });
-  const files = new WeakMap();
-  let sequence = 0;
+  const running = new Set();
+  let root;
   let delivered = 0;
   let occupied = 0n;
 
@@ -35,9 +37,10 @@ export async function createWeightReader(wasm, geometry = {}) {
     if (![offset, size].every(Number.isSafeInteger) || offset < 0 || size < 0 || offset > blob.size) {
       throw new RangeError('Invalid weight range');
     }
-    if (!files.has(blob)) files.set(blob, ++sequence);
+
     // The worker can ask for read-ahead past EOF. Return just the remaining bytes.
     const end = offset + Math.min(size, blob.size - offset);
+    debit('transportBytes', budgets.transportBytes ?? RING_SLOTS * SLOT_BYTES, end - offset);
     const out = new Uint8Array(end - offset);
     let tile = Math.floor(offset / slotBytes);
     const limit = Math.ceil(end / slotBytes);
@@ -46,12 +49,14 @@ export async function createWeightReader(wasm, geometry = {}) {
       if (count < 1 || count > ringSlots) throw new Error('Invalid vRAM read window');
       const jobs = Array.from({ length: count }, async () => {
         const start = tile++ * slotBytes;
-        const key = files.get(blob) + '/' + start;
-        pending.set(key, { blob, start });
+        const tileLength = Math.min(slotBytes, blob.size - start);
         credits.onDispatch();
-        let pinned;
+        let pinned, key;
         try {
-          const id = arena.ring_prefetch(key, Math.min(slotBytes, blob.size - start));
+          const entry = await store.identify(blob, start, tileLength);
+          key = entry.key;
+          if (entry.bytes) pending.set(key, entry.bytes);
+          const id = arena.ring_prefetch(key, tileLength);
           pinned = await arena.ring_wait(id);
           occupied = kernels.uor_ring_occupancy_set(occupied, id, true);
           const begin = Math.max(offset, start);
@@ -64,10 +69,12 @@ export async function createWeightReader(wasm, geometry = {}) {
           credits.onReject();
           throw error;
         } finally {
-          pending.delete(key);
+          if (key) pending.delete(key);
           if (pinned) {
             arena.ring_release(pinned.slotId);
-            occupied = kernels.uor_ring_occupancy_set(occupied, pinned.slotId, false);
+            if (!arena.slots[pinned.slotId].refCount) {
+              occupied = kernels.uor_ring_occupancy_set(occupied, pinned.slotId, false);
+            }
           }
         }
       });
@@ -76,18 +83,44 @@ export async function createWeightReader(wasm, geometry = {}) {
       if (failed) throw failed.reason;
       if (!kernels.uor_ring_is_empty(occupied)) throw new Error('Unreleased weight slot');
     }
+    root = undefined;
     delivered += out.length;
     return out.buffer;
   }
 
   // Serialize worker requests, with bounded concurrent tiles inside each wave.
   let tail = Promise.resolve();
+  const read = (blob, offset, size) => {
+    tail = tail.then(() => transfer(blob, offset, size));
+    return tail;
+  };
   return {
-    read(blob, offset, size) {
-      tail = tail.then(() => transfer(blob, offset, size));
-      return tail;
+    read,
+    async send(blob, offset, size, name) {
+      return frame(await read(blob, offset, size), name, offset, size);
     },
-    stats: () => ({ delivered, hits: arena.metrics.l1Hits, reads: arena.metrics.l2Hits,
+    grant(request, context) {
+      if (!delivered) throw new Error('Model has no addressed weights');
+      const step = operation();
+      root ??= store.root();
+      step('admit');
+      const input = address({ modelKappa, weights: root, request });
+      if (running.has(input)) throw new Error('This computation is already running');
+      step('transfer');
+      const limit = Math.min(context, budgets.outputTokens ?? context);
+      const requested = request.max_completion_tokens ?? request.max_tokens ?? request.n_predict;
+      const units = requested == null || requested === -1 ? limit : requested;
+      if (units === 0) throw new RangeError('Empty generation budget');
+      debit('computeUnits', limit, units);
+      step('compute');
+      // Keep request identities local. Never attach them to telemetry.
+      running.add(input);
+      return { units, release() {
+        step('release');
+        running.delete(input);
+      } };
+    },
+    stats: () => ({ ...store.stats(), delivered, hits: arena.metrics.l1Hits, reads: arena.metrics.l2Hits,
       stalls: credits.stats.backpressureEvents, inFlight: credits.inFlight })
   };
 }

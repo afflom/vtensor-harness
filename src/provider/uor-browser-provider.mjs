@@ -1,3 +1,4 @@
+import { debit } from '../prism/admission.mjs';
 import { blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
 import { planCoalescedReads } from './coalesced-slab-reader.mjs';
 
@@ -21,6 +22,9 @@ export class UorBrowserProvider {
     this._memSlabs = new Map(); // slabId -> Uint8Array (dynamic chunks)
     this._memIndex = new Map(); // kappa -> { slabId, offset, byteLength, data }
     this._memCursor = 0;
+    this.storedBytes = 0;
+    this.reusedBytes = 0;
+    this.payloadBytes = 0;
   }
 
   async init() {
@@ -48,24 +52,32 @@ export class UorBrowserProvider {
     });
   }
 
-  async ingestTile(kappa, bytes, { verify = true } = {}) {
+  async ingestTile(kappa, bytes) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (kappa !== `blake3:${blake3Hex(data)}`) throw new Error('BLAKE3 mismatch on ingest');
+    let entry;
     if (this.forceMemory) {
-      if (verify && kappa !== `blake3:${blake3Hex(data)}`) throw new Error('BLAKE3 mismatch on ingest');
-      const offset = this._memCursor;
-      this._memCursor += data.byteLength;
-      const entry = {
-        kappa,
-        slabId: 'mem-slab-0000',
-        offset,
-        byteLength: data.byteLength,
-        verified: verify,
-        data: new Uint8Array(data),
-      };
+      entry = this._memIndex.get(kappa);
+      if (entry) {
+        this.reusedBytes += data.length;
+        return { ...entry, reused: true };
+      }
+      entry = { kappa, slabId: 'mem-slab-0000', offset: this._memCursor,
+        byteLength: data.length, verified: true, data: new Uint8Array(data) };
+      this._memCursor += data.length;
       this._memIndex.set(kappa, entry);
-      return entry;
+    } else {
+      // Ask by address before sending a payload across the worker boundary.
+      entry = await this._call('lookup', { kappa });
+      if (entry) {
+        this.reusedBytes += data.length;
+        return { ...entry, reused: true };
+      }
+      entry = await this._call('ingest', { kappa, bytes: data });
+      this.payloadBytes += data.length;
     }
-    return this._call('ingest', { kappa, bytes: data, verify });
+    this.storedBytes += data.length;
+    return entry;
   }
 
   async probe(kappa) {
@@ -73,11 +85,16 @@ export class UorBrowserProvider {
     return this._call('probe', { kappa });
   }
 
-  async readBatchIntoArena(requests, arenaBuffer, { verifyEveryLoad = false, blake3HexFn = null } = {}) {
+  async readBatchIntoArena(requests, arenaBuffer, { verifyEveryLoad = false, blake3HexFn = blake3Hex } = {}) {
+    for (const { targetOffset, byteLength } of requests) {
+      if (!Number.isSafeInteger(targetOffset) || targetOffset < 0) throw new Error('Invalid target');
+      debit('transportBytes', arenaBuffer.byteLength - targetOffset, byteLength);
+    }
     if (this.forceMemory) {
       const resolved = requests.map((r) => {
         const meta = this._memIndex.get(r.kappa);
         if (!meta) throw new Error(`Memory slab miss for ${r.kappa}`);
+        if (meta.byteLength !== r.byteLength) throw new Error('Tile extent mismatch');
         return { ...meta, targetOffset: r.targetOffset };
       });
       const batches = planCoalescedReads(resolved);
@@ -113,7 +130,17 @@ export class UorBrowserProvider {
       requests, sharedBuffer: shared ? arenaBuffer : null, verifyEveryLoad,
     });
     const target = new Uint8Array(arenaBuffer);
-    for (const { data, offset } of tiles) target.set(data, offset);
+    const expected = new Map(requests.map(req => [req.targetOffset, req]));
+    for (const { data, offset } of tiles) {
+      const req = expected.get(offset);
+      if (!req || data.length !== req.byteLength || `blake3:${blake3Hex(data)}` !== req.kappa) {
+        throw new Error('Invalid worker tile');
+      }
+      expected.delete(offset);
+      target.set(data, offset);
+    }
+    if (!shared && expected.size) throw new Error('Incomplete worker batch');
+    this.payloadBytes += stats.transferBytes;
     return stats;
   }
 

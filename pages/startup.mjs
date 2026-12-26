@@ -30,6 +30,13 @@ export function parseConfig(data, base) {
     }
     load[key] = value;
   }
+  const budgets = {};
+  for (const key of ['storageBytes', 'transportBytes', 'outputTokens']) {
+    const value = data.budgets?.[key];
+    if (value == null) continue;
+    if (!Number.isSafeInteger(value) || value < 1 || value > 0x7fffffff) throw new Error('Invalid budget ' + key);
+    budgets[key] = value;
+  }
   const ring = {};
   for (const key of ['ringOffset', 'ringSlots', 'slotBytes']) {
     const value = data.ring?.[key];
@@ -56,7 +63,7 @@ export function parseConfig(data, base) {
   }
   const selected = models.find(m => m.id === data.defaultModel);
   if (data.defaultModel != null && !selected) throw new Error('Unknown default model');
-  return { models, defaultModel: selected ?? null, load, ring, telemetry: data.telemetry };
+  return { models, defaultModel: selected ?? null, load, ring, budgets, telemetry: data.telemetry };
 }
 
 export async function readConfig(base, fetcher = fetch, storage = globalThis.localStorage) {

@@ -155,9 +155,19 @@
  		for (const msg of body.messages ?? []) {
  			msg.content = await convertContent(msg.content);
  		}
-@@ -213,7 +228,12 @@
+@@ -212,8 +227,22 @@
+ 	const wllama = server.getWllama();
  	if (!wllama) return error('Model is not loaded', 503, 'unavailable_error');
  
++	try {
++		const grant = server.admit(body);
++		op.grant(grant);
++		delete body.max_completion_tokens;
++		delete body.n_predict;
++		body.max_tokens = grant.units;
++	} catch (e) {
++		return error(errorMessage(e), 400);
++	}
  	const abort = new AbortController();
 -	req.signal.addEventListener('abort', () => abort.abort());
 +	const cancel = () => {
@@ -169,7 +179,7 @@
  
  	if (!body.stream) {
  		try {
-@@ -222,6 +242,8 @@
+@@ -222,6 +251,8 @@
  				abortSignal: abort.signal,
  				stream: false
  			});
@@ -178,7 +188,7 @@
  			return json({ ...result, model: modelId });
  		} catch (e) {
  			toastError('Chat completion failed', e);
-@@ -246,18 +268,19 @@
+@@ -246,18 +277,19 @@
  		return error(errorMessage(e), 500, 'server_error');
  	}
  	const stream = new ReadableStream<Uint8Array>({
@@ -202,7 +212,7 @@
  					toastError('Chat completion failed', e);
  					controller.error(e);
  				}
-@@ -265,7 +288,7 @@
+@@ -265,7 +297,7 @@
  		}
  	});
  	return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
@@ -334,7 +344,27 @@
  }
  
  export class WllamaServer {
-@@ -171,7 +175,7 @@
+@@ -83,6 +87,7 @@
+ 	private modelManager = new ModelManager();
+ 	private wllama: Wllama | null = null;
+ 	private entries: ModelEntry[] = [];
++	private weights: Awaited<ReturnType<typeof createWeightReader>> | null = null;
+ 	private loadedId: string | null = null;
+ 	private loadingId: string | null = null;
+ 	private loadPromise: Promise<void> | null = null;
+@@ -119,6 +124,11 @@
+ 		return this.loadedId;
+ 	}
+ 
++	admit(request: Record<string, unknown>) {
++		if (!this.weights || !this.runtimeInfo) throw new Error('Missing addressed model');
++		return this.weights.grant(request, this.runtimeInfo.nCtx);
++	}
++
+ 	getWllama(): Wllama | null {
+ 		return this.loadedId ? this.wllama : null;
+ 	}
+@@ -171,7 +181,7 @@
  
  	// rebuild the list from the presets, the custom models and the cache
  	async refresh(): Promise<void> {
@@ -343,7 +373,7 @@
  		const progress = new Map(this.entries.map((m) => [m.id, m.downloadProgress]));
  		const entries: ModelEntry[] = [];
  		const add = (m: UserAddedModel & Partial<Caps>, isUserAdded: boolean) => {
-@@ -194,8 +198,7 @@
+@@ -194,8 +204,7 @@
  			});
  		};
  		for (const m of loadJson<UserAddedModel[]>(CUSTOM_MODELS_KEY, [])) add(m, true);
@@ -353,7 +383,7 @@
  		// cached models that are in no list (e.g. a custom model removed from the list)
  		// getModels() also returns the mmproj files as models, skip them
  		for (const c of cachedModels) {
-@@ -206,7 +209,7 @@
+@@ -206,7 +215,7 @@
  		this.notifyChange();
  	}
  
@@ -362,7 +392,7 @@
  		const entry = this.getModel(id);
  		if (!entry || entry.cached || this.downloads.has(id)) return;
  		const abort = new AbortController();
-@@ -219,13 +222,26 @@
+@@ -219,13 +228,26 @@
  		this.downloads.set(id, abort);
  		setProgress(0);
  		try {
@@ -396,7 +426,7 @@
  		} finally {
  			this.downloads.delete(id);
  			setProgress(-1);
-@@ -241,15 +257,37 @@
+@@ -241,15 +263,37 @@
  		const entry = this.getModel(id);
  		if (!entry?.cached) return;
  		if (this.loadedId === id) await this.unload();
@@ -436,7 +466,7 @@
  	}
  
  	// checks that the URL is a GGUF file, then adds it to the custom models
-@@ -285,7 +323,7 @@
+@@ -285,7 +329,7 @@
  	// load and unload
  
  	// loads a cached model, the model loaded before is unloaded first (one model at a time)
@@ -445,7 +475,7 @@
  		if (this.loadedId === id) return;
  		if (this.loadPromise) {
  			await this.loadPromise.catch(() => {});
-@@ -293,8 +331,9 @@
+@@ -293,8 +337,9 @@
  		}
  		const entry = this.getModel(id);
  		if (!entry) throw new Error(`Unknown model: ${id}`);
@@ -456,7 +486,7 @@
  		try {
  			await this.loadPromise;
  		} finally {
-@@ -302,26 +341,53 @@
+@@ -302,26 +347,54 @@
  		}
  	}
  
@@ -494,9 +524,9 @@
 +			const reader = await telemetry().run('vtensor.bind', async () => {
 +				const response = await fetch(bridgeUrl);
 +				if (!response.ok) throw new Error('Cannot load the vTensor bridge');
-+				return createWeightReader(await response.arrayBuffer(), deployment.ring);
++				return createWeightReader(await response.arrayBuffer(), deployment.ring, deployment.budgets);
 +			}, parent);
-+			const options = { ...loadOptions(this.loadParams, preset, entry.cached!.size), readWeight: reader.read };
++			const options = { ...loadOptions(this.loadParams, preset, entry.cached!.size), readWeight: reader.send };
 +			await telemetry().run('inference.initialize', async op => {
 +				try {
 +					await wllama.loadModel(weights, options);
@@ -505,6 +535,7 @@
 +					op.ring(reader.stats());
 +				}
 +			}, parent);
++			this.weights = reader;
  		} catch (e) {
  			this.loadingId = null;
  			await wllama.exit().catch(() => {});
@@ -520,6 +551,14 @@
  		}
  		this.wllama = wllama;
  		this.loadedId = entry.id;
+@@ -353,6 +426,7 @@
+ 		const id = this.loadedId;
+ 		if (!id || !this.wllama) return;
+ 		const wllama = this.wllama;
++		this.weights = null;
+ 		this.wllama = null;
+ 		this.loadedId = null;
+ 		this.runtimeInfo = null;
 --- a/examples/main/overlay/src/lib/wllama/components/WllamaRuntimeInfo.svelte
 +++ b/examples/main/overlay/src/lib/wllama/components/WllamaRuntimeInfo.svelte
 @@ -1,11 +1,22 @@
@@ -551,7 +590,7 @@
  		{ label: 'wllama', value: WLLAMA_VERSION },
  		{ label: 'llama.cpp', value: Wllama.getLibllamaVersion() },
 -		{ label: 'WebGPU', value: isSupportWebGPU() },
-+		{ label: 'Weight reader', value: 'vRAM + vTensor WASM' },
++		{ label: 'Weight reader', value: 'Prism κ · vRAM + vTensor WASM' },
  		{ label: 'JSPI', value: isSupportJSPI() },
  		{ label: 'Multithread', value: isSupportMultiThread() }
  	];

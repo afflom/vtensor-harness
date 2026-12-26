@@ -3,6 +3,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "${1:?Expected the prepared wllama directory}"
+node "$repo/pages/bind-worker.mjs"
 overlay=examples/main/overlay/src/lib/wllama
 cp "$repo/pages/"{startup.mjs,shards.mjs,ModelStart.svelte} "$overlay/"
 cp "$repo/dist/harness.wasm" "$overlay/"

@@ -1,0 +1,211 @@
+{
+  "validation": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "wasm": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+    "bytes": 488,
+    "compiled": true,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.4",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+      "outputBlake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+      "target": "uor://afflom/prisms/tensor-streaming-harness",
+      "emissionTagSha256": "0634cf7612a74c1a87a287aefe3d39e4ffd96da91a208c5565957236af62c3a1"
+    },
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+    "portableOpcodesOnly": true,
+    "prism": "tensor-streaming-harness",
+    "refused": false,
+    "sha256": "ad3bea10b0591222d45cc75fe2cba2713ac6636568a5c9da1b7dd04856dc1e0a",
+    "specVersion": "1.52.4",
+    "standard": "w3c.wasm-core-1.0",
+    "status": 200,
+    "umlEventIndex": {
+      "admit": 0,
+      "transfer": 1,
+      "compute": 2,
+      "release": 3
+    },
+    "umlStateIndex": {
+      "Ready": 0,
+      "Stored": 1,
+      "Delivered": 2,
+      "Computed": 3
+    },
+    "uri": "uor://afflom/prisms/tensor-streaming-harness",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCoYBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEECwQAQQQLBABBBAsEAEEEC0gAIABBAEYgAUEARnEEQEEBDwsgAEEBRiABQQFGcQRAQQIPCyAAQQJGIAFBAkZxBEBBAw8LIABBA0YgAUEDRnEEQEEADwtBfwsRAQF/QX8gACABayAAIAFIGwsLfwIAQQALR2JsYWtlMzozNjI0MjgxMWU1NzI1NDgwZDc0ZjlmZWY5ZDEyMzQxOTM0Yzc2ZWYyNTcyMzE0ZGNjYjBkYzI3ZThmYWE5Y2IxAEGAAQssdW9yOi8vYWZmbG9tL3ByaXNtcy90ZW5zb3Itc3RyZWFtaW5nLWhhcm5lc3M=",
+    "zeroForbiddenOpcodes": true
+  },
+  "runs": [
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/tensor-streaming-harness",
+      "prism": "tensor-streaming-harness",
+      "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+      "wasmSha256": "ad3bea10b0591222d45cc75fe2cba2713ac6636568a5c9da1b7dd04856dc1e0a",
+      "wasmBlake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+      "wasmBytes": 488,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Computed",
+        "x": 10,
+        "y": 3,
+        "kappaEval": 7
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.4",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+        "outputBlake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+        "target": "uor://afflom/prisms/tensor-streaming-harness",
+        "emissionTagSha256": "0634cf7612a74c1a87a287aefe3d39e4ffd96da91a208c5565957236af62c3a1"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.4"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/tensor-streaming-harness",
+      "prism": "tensor-streaming-harness",
+      "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+      "wasmSha256": "ad3bea10b0591222d45cc75fe2cba2713ac6636568a5c9da1b7dd04856dc1e0a",
+      "wasmBlake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+      "wasmBytes": 488,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Stored",
+        "x": 9,
+        "y": 10,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.4",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1",
+        "outputBlake3": "blake3:8c2b1bd6d2a7d4af74bbd290d0c50461d4b4c8fa418f6a01f144a250b19df7ce",
+        "target": "uor://afflom/prisms/tensor-streaming-harness",
+        "emissionTagSha256": "0634cf7612a74c1a87a287aefe3d39e4ffd96da91a208c5565957236af62c3a1"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.4"
+    }
+  ]
+}

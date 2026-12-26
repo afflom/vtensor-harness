@@ -85,7 +85,7 @@ test('the Prism manifest selects the same facets and kernel lock as the host', a
   const protocol = await import('../src/protocol/constants.mjs');
   for (const target of ['browser', 'node']) {
     const { manifest } = parseManifest(readFileSync('prism.toml', 'utf8'), { target });
-    const { facets } = JSON.parse(readFileSync(manifest.model.source, 'utf8'));
+    const { desiredState: facets } = JSON.parse(readFileSync(manifest.model.source, 'utf8')).facets;
     assert.equal(facets.identity.abiVersion, protocol.ABI_VERSION);
     assert.equal(facets.flowControl.initialCredits, protocol.DEFAULT_AIMD.initialCredits);
     assert.deepEqual(facets.storage.coalescing, protocol.DEFAULT_COALESCING);

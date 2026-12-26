@@ -1,3 +1,5 @@
+import { kappa as contentKey, blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
+import { address, checkpointKappa, debit, modelKappa, operation } from '../prism/admission.mjs';
 import { telemetry } from '../telemetry.mjs';
 import { DEFAULT_AIMD } from '../protocol/constants.mjs';
 import { RingArena } from '../host/ring-arena.mjs';
@@ -26,6 +28,7 @@ export async function runStreamingBenchmark(options) {
   return telemetry().run('harness.stream', async op => {
     const receipt = await runBenchmark(options, op);
     op.bytes(receipt.streaming.streamedBytes);
+    op.cost(receipt.cost);
     return receipt;
   });
 }
@@ -56,22 +59,22 @@ async function stream({
   kvSpillPages = 4,             // 4 KiB SavedState/KV pages spilled & restored per layer
   simulatedComputeMs = 0,
   forceMemory = false,
-  blake3HexFn = null,
+  blake3HexFn = blake3Hex,
+  maxProjectionWork,
   wasmBytes = null,
   packedBundle = null,
   onProgress = null,
 } = {}, parent, provider, providerInfo) {
 
+  debit('storageBytes', arenaBytes - ringOffset, ringSlots * slotBytes);
   let trace = [];
   let ingestedBytes = 0;
-  let uniqueTileCount = 0;
   const tIngest0 = performance.now();
 
   if (packedBundle) {
     // Stream real packed GGUF tiles
-    uniqueTileCount = packedBundle.rawTiles.length;
     for (const tile of packedBundle.rawTiles) {
-      await provider.ingestTile(tile.kappa, tile.bytes, { verify: Boolean(blake3HexFn) });
+      await provider.ingestTile(tile.kappa, tile.bytes);
       ingestedBytes += tile.bytes.byteLength;
     }
     for (let tok = 0; tok < tokens; tok += 1) {
@@ -100,19 +103,18 @@ async function stream({
     for (const step of trace) {
       if (!uniqueKappas.has(step.kappa)) uniqueKappas.set(step.kappa, step);
     }
-    uniqueTileCount = uniqueKappas.size;
 
     let tileIdx = 0;
-    for (const [kappa, step] of uniqueKappas.entries()) {
+    for (const step of uniqueKappas.values()) {
       const tile = new Uint8Array(step.byteLength);
       const page = generateVramPage(vramPageClass, tileIdx++);
       for (let off = 0; off < tile.byteLength; off += page.byteLength) {
         const len = Math.min(page.byteLength, tile.byteLength - off);
         tile.set(page.subarray(0, len), off);
       }
-      const actualKappa = blake3HexFn ? `blake3:${blake3HexFn(tile)}` : kappa;
+      const actualKappa = contentKey(tile);
       step.actualKappa = actualKappa;
-      await provider.ingestTile(actualKappa, tile, { verify: Boolean(blake3HexFn) });
+      await provider.ingestTile(actualKappa, tile);
       ingestedBytes += tile.byteLength;
     }
 
@@ -125,6 +127,7 @@ async function stream({
     }
   }
 
+  const uniqueTileCount = new Set(trace.map(t => t.kappa)).size;
   await telemetry().run('provider.flush', async op => {
     await provider.flush();
     op.bytes(ingestedBytes);
@@ -149,7 +152,7 @@ async function stream({
 
     provider
       .readBatchIntoArena(
-        wave.map((w) => ({ kappa: w.kappa, targetOffset: w.slot.offset })),
+        wave.map((w) => ({ kappa: w.kappa, byteLength: w.slot.byteLength, targetOffset: w.slot.offset })),
         arena.buffer,
         { verifyEveryLoad: verifyPolicy === 'every_load', blake3HexFn }
       )
@@ -205,14 +208,21 @@ async function stream({
   let nextDispatch = 0;
   let totalComputeMs = 0;
   let rollingChecksum = 0;
+  const results = new Map();
+  const kernel = wasmBytes ? contentKey(new Uint8Array(wasmBytes)) : adapter.mode;
+  let reusedProjections = 0;
+  let streamedBytes = 0;
+  let chargedWork = 0;
   let lastSpilledLayer = -1;
 
   for (let i = 0; i < trace.length; i += 1) {
     while (nextDispatch < trace.length && aimd.canDispatch() && inFlightQueue.length < ringSlots - 1) {
       const req = trace[nextDispatch++];
       aimd.onDispatch();
+      const step = operation();
+      step('admit');
       const slotId = arena.ring_prefetch(req.kappa, req.byteLength);
-      inFlightQueue.push({ req, slotId });
+      inFlightQueue.push({ req, slotId, step });
     }
 
     const current = inFlightQueue.shift();
@@ -225,9 +235,29 @@ async function stream({
     }
 
     try {
-      const exec = adapter.executeOnSlot(waitInfo);
-      totalComputeMs += exec.computeMs;
-      rollingChecksum = (rollingChecksum ^ exec.checksum) | 0;
+      const { step } = current;
+      const input = current.req.kappa;
+      if (arena.slots[waitInfo.slotId].kappa !== input) throw new Error('Stale tile address');
+      step('transfer');
+      const key = address({ modelKappa, kernel, input, length: waitInfo.byteLength });
+      streamedBytes += waitInfo.byteLength;
+      step('compute');
+      if (results.has(key)) {
+        reusedProjections++;
+      } else {
+        // Exactly the sampled rows of vtensor_project_slot, checked against
+        // the generated kernel's observed tick counter below.
+        const stride = Math.max(1, Math.floor(waitInfo.byteLength / 256)) * 64;
+        const work = Math.ceil(waitInfo.byteLength / stride);
+        const available = maxProjectionWork == null ? Math.ceil(slotBytes / 64) : maxProjectionWork - chargedWork;
+        debit('computeUnits', available, work);
+        const exec = adapter.executeOnSlot(waitInfo);
+        chargedWork += work;
+        totalComputeMs += exec.computeMs;
+        results.set(key, exec.checksum);
+      }
+      rollingChecksum = (rollingChecksum ^ results.get(key)) | 0;
+      step('release');
     } finally {
       arena.ring_release(current.slotId);
     }
@@ -241,10 +271,8 @@ async function stream({
       for (let p = 0; p < kvSpillPages; p += 1) {
         kvBlock.set(generateVramPage(vramPageClass, i + p), p * 4096);
       }
-      const kvKappa = blake3HexFn
-        ? `blake3:${blake3HexFn(kvBlock)}`
-        : `blake3:${String(i).padStart(64, '0')}`;
-      await provider.ingestTile(kvKappa, kvBlock, { verify: Boolean(blake3HexFn) });
+      const kvKappa = contentKey(kvBlock);
+      await provider.ingestTile(kvKappa, kvBlock);
       kvSpillWriteBytes += kvBlock.byteLength;
       spilledKvKappas.push({ kappa: kvKappa, byteLength: kvBlock.byteLength });
 
@@ -252,9 +280,9 @@ async function stream({
       if (spilledKvKappas.length > 1) {
         const prevKv = spilledKvKappas[spilledKvKappas.length - 2];
         await provider.readBatchIntoArena(
-          [{ kappa: prevKv.kappa, targetOffset: scratchOffset }],
+          [{ ...prevKv, targetOffset: scratchOffset }],
           arena.buffer,
-          { verifyEveryLoad: false }
+          { verifyEveryLoad: verifyPolicy === 'every_load' }
         );
         kvSpillReadBytes += prevKv.byteLength;
       }
@@ -269,7 +297,8 @@ async function stream({
   const runMs = performance.now() - tRun0;
 
   const sortedWaits = [...arena.metrics.waitSamplesMs].sort((a, b) => a - b);
-  const streamedBytes = adapter.weightsProcessedBytes;
+  const observed = adapter.wasmInstance?.exports.vtensor_work_units();
+  if (observed != null && Number(observed) !== chargedWork) throw new Error('Projection cost mismatch');
   const effectiveGBs = runMs > 0 ? (streamedBytes / 1e9) / (runMs / 1000) : 0;
   const l1HitRate = trace.length > 0 ? arena.metrics.l1Hits / trace.length : 0;
 
@@ -277,7 +306,11 @@ async function stream({
     schemaVersion: 'uor.harness-receipt.v1',
     providerMode: providerInfo.mode,
     adapterMode: adapter.mode,
-    projectionWork: Number(adapter.wasmInstance?.exports.vtensor_work_units() ?? 0),
+    modelKappa, checkpointKappa,
+    projectionWork: chargedWork,
+    cost: { storedBytes: provider.storedBytes, reusedBytes: provider.reusedBytes,
+      workerPayloadBytes: provider.payloadBytes, executedBytes: adapter.weightsProcessedBytes,
+      reusedProjections, projectionWork: chargedWork },
     verifyPolicy,
     workload: {
       layers,

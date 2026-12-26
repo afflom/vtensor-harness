@@ -1,3 +1,4 @@
+import { debit } from '../prism/admission.mjs';
 import { planCoalescedReads } from './coalesced-slab-reader.mjs';
 import { blake3Hex } from '../../node_modules/prism-code/src/blake3.mjs';
 
@@ -59,7 +60,9 @@ async function init() {
   db = await openIndexDb();
   const entries = await idbLoadAll();
   for (const e of entries) {
-    indexCache.set(e.kappa, e);
+    if (e.verified) indexCache.set(e.kappa, e);
+    const seq = Number(e.slabId.split('-').pop());
+    if (seq > slabSeq) { slabSeq = seq; activeSlabId = e.slabId; }
   }
   await getSlab(activeSlabId);
   return { indexedTiles: indexCache.size, activeSlabId };
@@ -75,6 +78,9 @@ async function ingestTile({ kappa, bytes, verify = true, maxSlabBytes = DEFAULT_
     kappa = actual;
   }
 
+  const existing = indexCache.get(kappa);
+  if (existing) return existing;
+  debit('storageBytes', maxSlabBytes, data.byteLength);
   let slab = await getSlab(activeSlabId);
   if (slab.cursor + data.byteLength > maxSlabBytes) {
     slabSeq += 1;
@@ -84,6 +90,7 @@ async function ingestTile({ kappa, bytes, verify = true, maxSlabBytes = DEFAULT_
 
   const offset = slab.cursor;
   const written = slab.handle.write(data, { at: offset });
+  if (written !== data.length) throw new Error('Incomplete OPFS tile write');
   slab.cursor += written;
 
   const entry = {
@@ -93,8 +100,8 @@ async function ingestTile({ kappa, bytes, verify = true, maxSlabBytes = DEFAULT_
     byteLength: written,
     verified: Boolean(verify),
   };
-  indexCache.set(kappa, entry);
   await idbPut(entry);
+  indexCache.set(kappa, entry);
   return entry;
 }
 
@@ -103,6 +110,7 @@ async function readBatchCoalesced({ requests, sharedBuffer, verifyEveryLoad = fa
   for (const req of requests) {
     const meta = indexCache.get(req.kappa);
     if (!meta) throw new Error(`L2 OPFS miss for ${req.kappa}`);
+    if (req.byteLength !== meta.byteLength) throw new Error('Tile extent mismatch');
     resolved.push({ ...meta, targetOffset: req.targetOffset });
   }
 
@@ -139,6 +147,7 @@ async function readBatchCoalesced({ requests, sharedBuffer, verifyEveryLoad = fa
 
   return {
     tiles,
+    transferBytes: target ? 0 : totalReadBytes,
     batchCount: batches.length,
     tileCount: resolved.length,
     totalReadBytes,
@@ -151,6 +160,7 @@ self.onmessage = async (event) => {
   try {
     let result;
     if (op === 'init') result = await init();
+    else if (op === 'lookup') result = indexCache.get(payload.kappa) ?? null;
     else if (op === 'probe') result = indexCache.has(payload.kappa);
     else if (op === 'ingest') result = await ingestTile(payload);
     else if (op === 'readBatch') result = await readBatchCoalesced(payload);
@@ -164,7 +174,7 @@ self.onmessage = async (event) => {
     } else {
       throw new Error(`Unknown op: ${op}`);
     }
-    const buffers = new Set(result.tiles?.map(tile => tile.data.buffer));
+    const buffers = new Set(result?.tiles?.map(tile => tile.data.buffer));
     self.postMessage({ id, ok: true, result }, [...buffers]);
   } catch (err) {
     self.postMessage({ id, ok: false, error: err?.message || String(err) });

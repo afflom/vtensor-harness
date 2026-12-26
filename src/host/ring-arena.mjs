@@ -50,6 +50,7 @@ export class RingArena {
       kappa: null,
       byteLength: 0,
       refCount: 0,
+      reservations: 0,
       lastUsedTick: 0,
       pending: null,
     }));
@@ -86,7 +87,7 @@ export class RingArena {
       if (slot.state === SLOT_STATE.FREE) {
         return slot;
       }
-      if (slot.state === SLOT_STATE.READY && slot.refCount === 0) {
+      if (slot.state === SLOT_STATE.READY && slot.refCount === 0 && slot.reservations === 0) {
         if (!victim || slot.lastUsedTick < victim.lastUsedTick) {
           victim = slot;
         }
@@ -113,12 +114,16 @@ export class RingArena {
     if (existingId !== undefined) {
       const existing = this.slots[existingId];
       if (existing.byteLength !== byteLength) throw new Error('Inconsistent cached tile length');
+      existing.reservations++;
       existing.lastUsedTick = ++this.tick;
       this.metrics.l1Hits += 1;
       return existingId;
     }
 
     const slot = this._allocateSlot();
+    // A completed prefetch can still be waiting in an AIMD queue. It may
+    // not be reused until every pending consumer has taken its reference.
+    slot.reservations = 1;
     slot.kappa = kappa;
     slot.byteLength = byteLength;
     slot.state = SLOT_STATE.PREFETCHING;
@@ -173,6 +178,7 @@ export class RingArena {
     if (slot.state === SLOT_STATE.ERROR) {
       throw new Error(`Slot ${slotId} failed to load tile ${slot.kappa}`);
     }
+    if (slot.reservations > 0) slot.reservations--;
     slot.state = SLOT_STATE.IN_USE;
     slot.refCount += 1;
     slot.lastUsedTick = ++this.tick;

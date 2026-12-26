@@ -45,6 +45,10 @@ test('published catalog and prompt are separate from the browser bundle', async 
   assert.ok(sources.some(js => js.includes('vtensor.operation.duration')));
   assert.ok(sources.some(js => js.includes('vTensor weight reader required')));
   assert.ok(sources.some(js => js.includes('vtensor_slot_address')));
+  const { wasm } = JSON.parse(readFileSync('prism/emission.json'));
+  const { checkpoint } = JSON.parse(readFileSync('prism/flow.json'));
+  assert.ok(sources.some(js => js.includes(wasm.wasmBase64) && js.includes(checkpoint.checkpointKappa)));
+  assert.ok(sources.some(js => js.includes('PrismFrame.receive') && js.includes('Weight frame address mismatch')));
   const bridge = readFileSync('dist/harness.wasm').toString('base64');
   assert.ok(sources.some(js => js.includes('data:application/wasm;base64,' + bridge)));
   assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Other models')));

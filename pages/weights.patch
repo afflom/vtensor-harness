@@ -9,19 +9,22 @@
          );
          if (this.useAsyncFile) {
            this.fileBlobs.set(file.name, file.blob);
-@@ -2442,8 +2442,9 @@
+@@ -2442,11 +2442,10 @@
          if (!blob) {
            throw new Error(`blob not found for name="${name}"`);
          }
 -        const chunk = blob.slice(offset, offset + size);
 -        const buffer = yield chunk.arrayBuffer();
-+        const buffer = yield (this.readWeight
-+          ? this.readWeight(blob, offset, size)
-+          : blob.slice(offset, offset + size).arrayBuffer());
++        const frame = yield this.readWeight(blob, offset, size, name);
          this.worker.postMessage(
-           { verb: "fs.read_res", args: [buffer] },
-           { transfer: [buffer] }
-@@ -4241,6 +4242,8 @@
+-          { verb: "fs.read_res", args: [buffer] },
+-          { transfer: [buffer] }
++          { verb: "fs.read_res", args: [frame] },
++          { transfer: [frame.buffer] }
+         );
+       } catch (err) {
+         this.logger.error("fileReadResponse failed, terminating worker:", err);
+@@ -4241,6 +4240,8 @@
            workerResources,
            ownRpcWorkers
          );

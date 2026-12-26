@@ -1,64 +1,236 @@
 {
-  "schemaVersion": "uor.prism-model.v1",
+  "prism": "tensor-streaming-harness",
   "uri": "uor://afflom/prisms/tensor-streaming-harness",
-  "title": "UOR Tensor Streaming Harness (uor.tensor-streaming.v1)",
-  "status": "local-draft-pending-prism-mcp",
+  "title": "UOR Tensor Streaming Harness",
+  "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
+  "version": "0.1.0",
   "facets": {
-    "identity": {
-      "name": "tensor-streaming-harness",
-      "abiVersion": "uor.wasm-host.abi.v3",
-      "spec": "uor.tensor-streaming.v1"
+    "humanStakeholder": {
+      "goal": "Run local tensor workloads with visible resource use and explicit admission failures"
     },
-    "runtime": {
-      "engine": "prism-code",
-      "profile": "browser-worker-v1",
-      "plannedArchive": "dist/uor-tensor-harness.holo",
-      "kernelLock": "tools/kernels.lock"
+    "machineStakeholder": {
+      "goal": "Identify immutable content by Prism kappa, check transfers and bound work before invoking a kernel"
     },
-    "stateMachine": {
-      "initial": "IDLE",
-      "states": ["IDLE", "INGESTING", "PREFETCHING", "COMPUTING", "BACKPRESSURE", "COMPLETE"],
-      "transitions": [
-        { "from": "IDLE", "event": "CATALOG_LOADED", "to": "INGESTING" },
-        { "from": "INGESTING", "event": "SLABS_READY", "to": "PREFETCHING" },
-        { "from": "PREFETCHING", "event": "SLOT_READY", "to": "COMPUTING" },
-        { "from": "PREFETCHING", "event": "CREDIT_EXHAUSTED", "to": "BACKPRESSURE" },
-        { "from": "BACKPRESSURE", "event": "SLOT_RELEASED", "to": "PREFETCHING" },
-        { "from": "COMPUTING", "event": "STEP_RELEASED", "to": "PREFETCHING" },
-        { "from": "COMPUTING", "event": "TRACE_COMPLETE", "to": "COMPLETE" }
+    "concerns": [
+      {
+        "id": "content-identity",
+        "title": "Equal byte strings share a single address independent of placement"
+      },
+      {
+        "id": "resource-admission",
+        "title": "Respect storage, transfer and work budgets separately"
+      }
+    ],
+    "threats": [
+      {
+        "id": "substitution",
+        "control": "Check the object kappa before consumption and reject mismatched extents"
+      },
+      {
+        "id": "exhaustion",
+        "control": "Reject any request whose charge exceeds remaining credit"
+      }
+    ],
+    "opl": {
+      "objects": [
+        "Tile",
+        "Receipt",
+        "View",
+        "Result"
+      ],
+      "processes": [
+        "Admit",
+        "Transfer",
+        "Compute",
+        "Record"
+      ],
+      "links": [
+        {
+          "from": "Admit",
+          "to": "Tile",
+          "label": "stores"
+        },
+        {
+          "from": "Transfer",
+          "to": "View",
+          "label": "resolves"
+        },
+        {
+          "from": "Compute",
+          "to": "Result",
+          "label": "produces"
+        },
+        {
+          "from": "Record",
+          "to": "Receipt",
+          "label": "seals"
+        }
       ]
     },
-    "flowControl": {
-      "profile": "uor.flow-control.v1",
-      "initialCredits": 4,
-      "minCredits": 1,
-      "maxCredits": 16,
-      "additiveIncrease": 1,
-      "multiplicativeDecrease": 0.5,
-      "stallThresholdMs": 2
+    "uml": {
+      "initialState": "Ready",
+      "states": [
+        "Ready",
+        "Stored",
+        "Delivered",
+        "Computed"
+      ],
+      "transitions": [
+        {
+          "from": "Ready",
+          "to": "Stored",
+          "event": "admit"
+        },
+        {
+          "from": "Stored",
+          "to": "Delivered",
+          "event": "transfer"
+        },
+        {
+          "from": "Delivered",
+          "to": "Computed",
+          "event": "compute"
+        },
+        {
+          "from": "Computed",
+          "to": "Ready",
+          "event": "release"
+        }
+      ]
     },
-    "storage": {
-      "ring": { "ringOffset": 67108864, "ringSlots": 48, "slotBytes": 4194304 },
-      "coalescing": { "maxExtentBytes": 16777216, "maxGapBytes": 65536, "maxItemsPerBatch": 64 },
-      "provider": "UorBrowserProvider",
-      "l1": "wasm32-ring-256mb",
-      "l2": "opfs-sync-access-handle-slabs",
-      "index": "indexeddb-kappa-map",
-      "kernelCache": "cache-api",
-      "chatSource": "wllama cached GGUF blobs"
+    "authorization": {
+      "policy": "Local model bytes only. Export aggregate OpenTelemetry measurements only when a collector is configured."
     },
-    "execution": {
-      "weightAddress": "vtensor_buffer_region",
-      "readWindow": "vram_read_window",
-      "occupancy": ["vram_word", "vram_empty_group"],
-      "browserGraph": "wllama-cpu",
-      "nativeGraph": "vtensor-backend",
-      "benchmark": "vtensor_project_slot"
+    "aesthetics": {
+      "tokenSet": "w3c.dtcg-1.0",
+      "lightCanvas": "oklch(0.972 0.007 84)",
+      "darkCanvas": "oklch(0.135 0.010 258)"
     },
-    "observability": {
-      "sdk": "OpenTelemetry",
-      "signals": ["traces", "metrics"],
-      "export": "opt-in"
+    "desiredState": {
+      "version": "0.1.0",
+      "identity": {
+        "name": "tensor-streaming-harness",
+        "abiVersion": "uor.wasm-host.abi.v3",
+        "spec": "uor.tensor-streaming.v1"
+      },
+      "flowControl": {
+        "profile": "uor.flow-control.v1",
+        "initialCredits": 4,
+        "minCredits": 1,
+        "maxCredits": 16,
+        "additiveIncrease": 1,
+        "multiplicativeDecrease": 0.5,
+        "stallThresholdMs": 2
+      },
+      "storage": {
+        "ring": {
+          "ringOffset": 67108864,
+          "ringSlots": 48,
+          "slotBytes": 4194304
+        },
+        "coalescing": {
+          "maxExtentBytes": 16777216,
+          "maxGapBytes": 65536,
+          "maxItemsPerBatch": 64
+        },
+        "provider": "UorBrowserProvider",
+        "l1": "wasm32-ring-256mb",
+        "l2": "opfs-sync-access-handle-slabs",
+        "index": "indexeddb-kappa-map",
+        "kernelCache": "cache-api",
+        "chatSource": "wllama cached GGUF blobs"
+      },
+      "execution": {
+        "weightAddress": "vtensor_buffer_region",
+        "readWindow": "vram_read_window",
+        "occupancy": [
+          "vram_word",
+          "vram_empty_group"
+        ],
+        "browserGraph": "wllama-cpu",
+        "nativeGraph": "vtensor-backend",
+        "benchmark": "vtensor_project_slot"
+      },
+      "observability": {
+        "sdk": "OpenTelemetry",
+        "signals": [
+          "traces",
+          "metrics"
+        ],
+        "export": "opt-in"
+      },
+      "runtime": {
+        "engine": "prism-code",
+        "profile": "browser-worker-v1",
+        "plannedArchive": "dist/uor-tensor-harness.holo",
+        "kernelLock": "tools/kernels.lock"
+      },
+      "cost": {
+        "scope": "per operation",
+        "dimensions": {
+          "storageBytes": "physical payload retained",
+          "transportBytes": "payload crossing a worker boundary",
+          "computeUnits": "kernel work or admitted inference tokens"
+        },
+        "x": "remaining credit",
+        "y": "required units",
+        "denied": -1
+      },
+      "kappaProgram": {
+        "expr": {
+          "op": "select",
+          "cond": {
+            "op": "lt_s",
+            "a": {
+              "op": "x"
+            },
+            "b": {
+              "op": "y"
+            }
+          },
+          "a": {
+            "op": "const",
+            "value": -1
+          },
+          "b": {
+            "op": "sub",
+            "a": {
+              "op": "x"
+            },
+            "b": {
+              "op": "y"
+            }
+          }
+        }
+      }
+    },
+    "health": {
+      "invariant": "Every consumer receives an addressed extent and a bounded work grant"
+    },
+    "api": {
+      "transport": "https://prism.uor.foundation/mcp",
+      "uri": "uor://afflom/prisms/tensor-streaming-harness"
+    },
+    "standardsProfile": {
+      "catalogArtifact": "/artifacts/standards-catalog.json",
+      "standards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25",
+        "w3c.wasm-core-1.0"
+      ],
+      "referencedStandards": [
+        "iso.19450",
+        "omg.uml-2.5",
+        "w3c.wcag-2.2",
+        "w3c.dtcg-1.0",
+        "mcp.2025-11-25",
+        "w3c.wasm-core-1.0"
+      ]
     }
-  }
+  },
+  "facetBitmask": 4095,
+  "modelKappa": "blake3:36242811e5725480d74f9fef9d12341934c76ef2572314dccb0dc27e8faa9cb1"
 }

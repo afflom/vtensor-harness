@@ -1,6 +1,6 @@
 import model from '../../prism/harness-model.json' with { type: 'json' };
 
-const { identity, storage, flowControl } = model.facets;
+const { identity, storage, flowControl } = model.facets.desiredState;
 export const ABI_VERSION = identity.abiVersion;
 export const { ringOffset: RING_REGION_OFFSET, ringSlots: RING_SLOTS, slotBytes: SLOT_BYTES } = storage.ring;
 export const ARENA_BYTES = RING_REGION_OFFSET + RING_SLOTS * SLOT_BYTES;
