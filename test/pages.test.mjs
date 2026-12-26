@@ -9,7 +9,7 @@ import { localModel } from '../src/packer/local-model.mjs';
 import { buildSyntheticGguf, packGgufToUorc } from '../src/packer/gguf-uorc-packer.mjs';
 import { writeModelLayout } from '../src/packer/model-layout.mjs';
 
-test('Pages publishes relative Llama Chat assets and both WASM builds', () => {
+test('Pages publishes relative Llama Chat assets and both wllama builds', () => {
   assert.ok(existsSync('.nojekyll'));
   const index = readFileSync('index.html', 'utf8');
   assert.equal(JSON.parse(readFileSync('manifest.webmanifest')).name, 'Llama Chat');
@@ -43,6 +43,10 @@ test('published catalog and prompt are separate from the browser bundle', async 
   }
   if (defaultModel) assert.ok(!sources.some(js => js.includes(defaultModel.url)));
   assert.ok(sources.some(js => js.includes('vtensor.operation.duration')));
+  assert.ok(sources.some(js => js.includes('vTensor weight reader required')));
+  assert.ok(sources.some(js => js.includes('vtensor_slot_address')));
+  const bridge = readFileSync('dist/harness.wasm').toString('base64');
+  assert.ok(sources.some(js => js.includes('data:application/wasm;base64,' + bridge)));
   assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Other models')));
 });
 

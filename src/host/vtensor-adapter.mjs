@@ -14,44 +14,52 @@ export class VTensorAdapter {
     this.invocations = 0;
   }
 
-  /**
-   * Instantiate a compiled vTensor.wasm binary against the RingArena's memory
-   * and uor.wasm-host.abi.v3 ring syscalls.
-   */
+  // The host owns the asynchronous ABI operations. The synchronous Rust
+  // kernels must import the very same pages the provider fills.
   async loadWasm(wasmBytes) {
-    const memory = new WebAssembly.Memory({
-      initial: Math.ceil(this.arena.arenaBytes / 65536),
-      maximum: Math.ceil(this.arena.arenaBytes / 65536),
-      shared: this.arena.buffer instanceof SharedArrayBuffer,
-    });
-
-    const imports = {
-      uor_host: {
-        kappa_probe: () => 1,
-        ring_prefetch: () => 0,
-        ring_wait: () => 0,
-        ring_release: (slotId) => this.arena.ring_release(slotId),
-      },
-      env: { memory },
+    const arena = this.arena;
+    if (!arena?.memory || arena.memory.buffer !== arena.buffer) {
+      throw new Error('vTensor requires a WASM-backed RingArena');
+    }
+    const { instance } = await WebAssembly.instantiate(wasmBytes, { env: { memory: arena.memory } });
+    const kernels = instance.exports;
+    for (const name of ['vtensor_slot_address', 'vtensor_project_slot', 'uor_advise_read_window',
+      'uor_ring_occupancy_set', 'uor_ring_is_empty', 'vtensor_work_units']) {
+      if (typeof kernels[name] !== 'function') throw new Error('Missing kernel ' + name);
+    }
+    const geometry = [arena.ringOffset, arena.slotBytes, arena.ringSlots];
+    const resolve = (slot, offset, length) => {
+      const address = kernels.vtensor_slot_address(...geometry, slot, offset, length) >>> 0;
+      if (!address || address !== arena.slots[slot]?.offset + offset) {
+        throw new RangeError('vTensor rejected ring region');
+      }
+      return address;
     };
-
-    const { instance } = await WebAssembly.instantiate(wasmBytes, imports);
+    resolve(arena.ringSlots - 1, 0, arena.slotBytes);
+    arena.resolveAddress = resolve;
     this.wasmInstance = instance;
     this.mode = 'vtensor-wasm';
-    return Object.keys(instance.exports);
+    return Object.keys(kernels);
   }
 
   /**
    * Execute a direct resident-slot contraction over the bytes currently pinned
    * in `slotId` (zero extra copy out of RingArena).
    */
-  executeOnSlot({ offset, byteLength }) {
+  executeOnSlot({ slotId, offset, byteLength }) {
     const t0 = performance.now();
     this.invocations += 1;
     this.weightsProcessedBytes += byteLength;
 
-    if (this.wasmInstance && typeof this.wasmInstance.exports.vtensor_project_slot === 'function') {
-      const checksum = this.wasmInstance.exports.vtensor_project_slot(offset, byteLength);
+    if (this.wasmInstance) {
+      const arena = this.arena;
+      const slot = arena.slots[slotId];
+      if (!slot?.refCount || offset !== slot.offset || byteLength !== slot.byteLength) {
+        throw new Error('Expected a pinned vTensor slot');
+      }
+      const checksum = this.wasmInstance.exports.vtensor_project_slot(
+        arena.ringOffset, arena.slotBytes, arena.ringSlots, slotId, byteLength
+      );
       return { checksum, computeMs: performance.now() - t0 };
     }
 

@@ -5,11 +5,11 @@
 The Pages app runs llama.cpp in a WebAssembly worker through [wllama](https://github.com/ngxson/wllama/tree/4.1.0/examples/main). No install, account, API key or local server is required. New chats open with [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) selected. A coding system prompt applies when you haven't supplied your own. This uses the general Qwen4 model with a [community GGUF quantization](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE).
 
 1. On your first visit, choose **Download & start** to fetch both GGUF shards (18.54 GB total). The page may reload once to enable shared memory. On later visits the app loads cached weights automatically. Wait for **Running locally** before sending your prompt.
-2. Qwen needs substantial RAM beyond the weights, enough free local storage, and shared memory. The Pages service worker supplies isolation headers so wllama can use multiple CPU workers. Browser and device limits can still prevent loading. Use **Other models** for a lighter option such as SmolLM2 135M Instruct (about 88 MiB). Choose **Load model**, then **Start chat**.
+2. Qwen needs substantial RAM beyond the weights, enough free local storage, and shared memory. The Pages service worker supplies isolation headers so wllama can use multiple CPU workers. Every model uses CPU workers with WebGPU disabled. The weight reader bounds staging memory, but llama.cpp still allocates model, context and compute buffers. Browser and device limits can still prevent loading. Use **Other models** for a lighter option such as SmolLM2 135M Instruct (about 88 MiB). Choose **Load model**, then **Start chat**.
 3. [Models](https://afflom.github.io/vtensor-harness/#/models) also supports public Hugging Face GGUFs and **Open local model** for a single GGUF. For a pack created by `npm run pack:model`, select the layout, metadata and all UORC bundles together. The app checks archive seals, labels and the reconstructed model digest. A successful import opens a chat.
 4. Use **Models** to unload models, delete cached weights or adjust **Runtime and load settings**.
 
-Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves the code and both WASM builds. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Small models can run single-threaded without cross-origin isolation. Browser inference uses wllama's compute backend. The Linux vTensor plugin and the separate OPFS ring benchmark are described below.
+Use a current browser with WebAssembly SIMD, workers and origin-private file storage (OPFS). The app caches imported and downloaded weights locally. GitHub Pages serves both wllama builds and the harness WASM bridge. Hugging Face receives requests for models you choose to look up or download. Local imports and prompts stay on device in the built-in chat flow. Clearing site data removes cached models and conversations. Available memory and storage limit model size. Small models can run single-threaded without cross-origin isolation. The browser uses vTensor for weight addressing and wllama for graph execution. Linux uses the vTensor GGML plugin for inference.
 
 ### Runtime configuration
 
@@ -18,16 +18,30 @@ Edit [config.json](config.json) at the site root and reload the page. Changing t
 - Set `defaultModel` to a catalog ID. Set it to `null` to open Models. Explicit model selections and chat links take precedence.
 - Each entry in `models` takes a public HTTPS or relative GGUF `url`. For split weights use the first shard. An explicit `id` keeps saved chats associated with the same model. Omit it to derive an ID from the filename and Hugging Face owner.
 - Optional `size` is the initial byte estimate including all shards and any `mmprojUrl`. Download progress and cached files supply measured sizes. A low browser quota estimate triggers a warning. Storage writes can still fail. [Shard preparation](pages/shards.mjs) handles multi-file models with shards larger than the WASM file offset limit using file-backed slices. Individual tensors must still fit within one WASM memory.
-- Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools`, `minThreads` and `gpuLayers` per model as needed. The `load` object provides initial thread, batch and context settings. Users can override them in Models, subject to each model's minimum thread count.
+- Set `heading`, `label`, `systemPrompt`, `modalities`, `thinking`, `tools` and `minThreads` per model as needed. The `load` object provides initial thread, batch and context settings. Users can override them in Models, subject to each model's minimum thread count.
 
-Optional memory settings apply per catalog entry. Omit both to let wllama choose its own partitioning.
+### Memory and execution
 
-- `workerTargetMiB` divides the measured model size by the target and rounds up to a whole number of workers. wllama assigns complete layers, so individual buffers can exceed this target. Multi-threading is required. Keep the result within wllama's limit of 16 workers.
-- `expertCacheMiB` opts compatible mixture-of-experts models into wllama's experimental disk-backed expert cache. This needs WebGPU. Omit `workerTargetMiB` and CPU-only `gpuLayers: 0` for that mode.
+- Per model, `workerTargetMiB` divides the measured model size by the target and rounds up to a whole number of workers. wllama assigns complete layers, so individual buffers can exceed this target. Multi-threading is required. Keep the result within wllama's limit of 16 workers.
+- The top-level `ring` settings control byte offsets and capacity independently of model choice. `ringOffset` must clear the compiled module's heap base. `ringSlots` must be between 1 and 64. Each slot holds at most `slotBytes`. Omit these settings for the [protocol defaults](src/protocol/constants.mjs). The browser reserves the offset plus the slot count times the slot size, rounded up to whole WASM pages.
+- If the selected model fails, the startup screen can open a smaller cached model on request. Free disk space alone cannot guarantee that a browser can load the 35B model.
+
+### How weights reach the model
+
+The [draft Prism model](prism/harness-model.json) describes the host ABI, state transitions, flow control and storage. The original `prism.toml` uses a draft schema rejected by the installed Prism CLI. There is no verified harness holo in this checkout. The portable bridge imports generated Rust kernels from [vRAM](https://github.com/afflom/vRAM) and [vTensor](https://github.com/afflom/vTensor) at the revisions and source digests in [kernels.lock](tools/kernels.lock).
+
+| Layer | Browser chat | Streaming benchmark |
+| --- | --- | --- |
+| Identity and storage | wllama owns the cached GGUF files. Prism checks UORC seals, labels and reconstructed bytes on local pack import. Session keys distinguish a file and its tile offset. | The browser provider indexes tiles in IndexedDB, coalesces reads from OPFS slabs and can verify BLAKE3 on every load. Node uses memory slabs. |
+| Scheduling | [Weight reader](src/host/weight-reader.mjs) splits worker requests into tiles. Credit-AIMD and the vRAM read window bound each wave. vRAM tracks occupied slots. | Credit-AIMD schedules synthetic or packed traces and records stalls, evictions and KV spill. |
+| Memory | [RingArena](src/host/ring-arena.mjs) owns the WebAssembly memory. The [Rust bridge](src/lib.rs) asks vTensor for the address of each write and each requested subrange before the host copies bytes to the worker. | The same bridge can project pinned bytes. The signed projection and work count measure the harness, independent of language model quality. |
+| Execution | [The worker integration](pages/weights.patch) routes asynchronous file reads through the ring. Initialization fails if the bridge is unavailable or delivers no bytes. wllama runs the CPU graph. | The Linux launcher separately requires observed vTensor model and compute allocations. |
+
+The staging ring reuses the existing GGUF cache without making a second copy in OPFS. It does not page expert tensors out of an already loaded graph. Model initialization and generation remain subject to the memory limits of the browser workers.
 
 ### OpenTelemetry
 
-The [shared SDK](src/telemetry.mjs) instruments browser model operations, streaming and non-streaming inference, the native launcher and its chat check, and the benchmark's provider lifecycle. It measures operation durations, outcomes, bytes, time to first chunk and token counts when supplied by the engine. Spans use explicit parent contexts. Prompts, replies, URLs, local filenames and exception messages are excluded. The native server runs separately and handles its own chat traffic.
+The [shared SDK](src/telemetry.mjs) instruments browser model operations, streaming and non-streaming inference, the native launcher and its chat check, and the benchmark's provider lifecycle. It measures operation durations, outcomes, bytes, time to first chunk and token counts when supplied by the engine. Spans use explicit parent contexts. The initialization span records bytes returned to the worker, tile reads, cache hits and backpressure events. Prompts, replies, URLs, local filenames and exception messages are excluded. The native server runs separately and handles its own chat traffic.
 
 Browser diagnostics stay in memory by default. Open **Models → Runtime and load settings → Save diagnostics** to save the recent spans and cumulative metrics as JSON. `telemetry.historySize` controls the retained span count. Reloading clears the session. Keep `telemetry.endpoint` null for local use. To enable OTLP/HTTP JSON for a deployment, set it to a collector base URL supporting browser CORS. The SDK appends `/v1/traces` and `/v1/metrics`. Use HTTPS or a loopback collector. Never put credentials in public configuration. Node uses `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` when provided.
 
@@ -113,7 +127,7 @@ The packer writes sealed UORC v6 tensor bundles, the catalog and shard, plus two
 
 The launcher checks the layout, each archive seal and label, and the reconstructed GGUF digest. It reads one archive at a time and writes a private temporary GGUF. Set `TMPDIR` to a volume with room for the full model. The launcher removes its temporary directory after shutdown, interruption or a failed check. Use trusted model sources and manifests. The digests check consistency with the supplied layout.
 
-The existing in-memory packer supports F32, F16, BF16, Q4_0, Q8_0, Q4_K, Q5_K and Q6_K. Use direct `--model` for larger files or additional llama.cpp formats. Native inference reads the complete GGUF through llama.cpp. Live OPFS and RingArena paging remain separate browser benchmarks.
+The existing in-memory packer supports F32, F16, BF16, Q4_0, Q8_0, Q4_K, Q5_K and Q6_K. Use direct `--model` for larger files or additional llama.cpp formats. Native inference reads the complete GGUF through llama.cpp. Browser chat uses the weight ring described above.
 
 ## Streaming benchmarks
 
@@ -126,4 +140,6 @@ npm run sweep            # Node memory-slab results in dist/sweep-receipt.json
 
 The [browser benchmark](web/index.html) uses a dedicated OPFS worker, IndexedDB, a SharedArrayBuffer ring and Credit-AIMD prefetching. It measures throughput, ring hit rate, stalls and KV spill. The [Node sweep](automation/operate.mjs) compares verification policies, ring sizes and seven vRAM workload classes. These are storage and projection measurements, separate from the server's token timings.
 
-The optional `npm run build:wasm` and `npm run prism:verify-vram` commands depend on the vendor trees and offline registries referenced by Cargo.toml and .cargo/config.toml. Those trees are absent from the original ZIP. Neither is required to launch native chat.
+### Rebuild the portable bridge
+
+The checked-in `dist/harness.wasm` is embedded in the Pages bundle. To rebuild, install Rust with the `wasm32-unknown-unknown` target and run `npm run build:wasm`, then `npm run pages:build` and `npm test`. The [kernel builder](tools/build-kernels.sh) checks every source digest before compilation. To use local checkouts, set `VTENSOR_SRC` and `VRAM_SRC`. The full Cargo workspace and `prism:verify-vram` still require separate vendor trees. The browser benchmark accepts the compiled module in its WASM file picker.

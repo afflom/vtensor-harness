@@ -105,11 +105,14 @@ export class UorBrowserProvider {
       };
     }
 
-    return this._call('readBatch', {
-      requests,
-      sharedBuffer: arenaBuffer,
-      verifyEveryLoad,
+    // Posting an unshared arena to a worker would silently fill a clone.
+    const shared = typeof SharedArrayBuffer !== 'undefined' && arenaBuffer instanceof SharedArrayBuffer;
+    const { tiles, ...stats } = await this._call('readBatch', {
+      requests, sharedBuffer: shared ? arenaBuffer : null, verifyEveryLoad,
     });
+    const target = new Uint8Array(arenaBuffer);
+    for (const { data, offset } of tiles) target.set(data, offset);
+    return stats;
   }
 
   async cacheKernel(url, response) {

@@ -25,6 +25,7 @@ tar -xzf llama.tar.gz -C llama.cpp --strip-components=1 --wildcards '*/ui' '*/LI
 tar -xzf wasm.tgz --strip-components=1 package/esm
 tar -xzf compat.tgz -C compat --strip-components=1 package/wasm
 patch --batch -p1 < "$repo/pages/browser.patch"
+patch --batch -p1 < "$repo/pages/weights.patch"
 
 bash "$repo/pages/overlay.sh" "$scratch"
 bash examples/main/build.sh build

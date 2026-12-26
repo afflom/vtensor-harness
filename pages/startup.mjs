@@ -30,15 +30,20 @@ export function parseConfig(data, base) {
     }
     load[key] = value;
   }
+  const ring = {};
+  for (const key of ['ringOffset', 'ringSlots', 'slotBytes']) {
+    const value = data.ring?.[key];
+    if (value == null) continue;
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error('Invalid ring setting ' + key);
+    ring[key] = value;
+  }
   const models = data.models.map(m => {
     const url = modelUrl(m.url, base);
     const id = m.id ?? fileId(url);
     if (typeof id !== 'string' || !id.trim() || id.trim() !== id ||
         (m.size != null && (!Number.isSafeInteger(m.size) || m.size <= 0)) ||
         (m.minThreads != null && (!Number.isSafeInteger(m.minThreads) || m.minThreads < 1)) ||
-        ['workerTargetMiB', 'expertCacheMiB'].some(k => m[k] != null && (!Number.isSafeInteger(m[k]) || m[k] < 1)) ||
-        (m.expertCacheMiB && (m.gpuLayers === 0 || m.workerTargetMiB)) ||
-        (m.gpuLayers != null && (!Number.isSafeInteger(m.gpuLayers) || m.gpuLayers < 0)) ||
+        (m.workerTargetMiB != null && (!Number.isSafeInteger(m.workerTargetMiB) || m.workerTargetMiB < 1)) ||
         (m.modalities && (!Array.isArray(m.modalities) || m.modalities.some(x => !['audio', 'image'].includes(x)))) ||
         ['systemPrompt', 'heading', 'label'].some(k => m[k] != null && typeof m[k] !== 'string')) {
       throw new Error('Invalid model configuration');
@@ -51,7 +56,7 @@ export function parseConfig(data, base) {
   }
   const selected = models.find(m => m.id === data.defaultModel);
   if (data.defaultModel != null && !selected) throw new Error('Unknown default model');
-  return { models, defaultModel: selected ?? null, load, telemetry: data.telemetry };
+  return { models, defaultModel: selected ?? null, load, ring, telemetry: data.telemetry };
 }
 
 export async function readConfig(base, fetcher = fetch, storage = globalThis.localStorage) {
@@ -87,15 +92,12 @@ export function applyPrompt(model, messages) {
 
 export function loadOptions(params, preset, bytes = preset?.size) {
   const threads = Math.max(params.nThreads, preset?.minThreads ?? -1);
+  // wllama initializes a GPU device by default. Disable it for every load,
+  // including local imports and models outside the deployment catalog.
   const options = { n_batch: params.nBatch, n_ctx: params.nContext,
-    n_threads: threads > 0 ? threads : undefined, n_gpu_layers: preset?.gpuLayers };
+    n_threads: threads > 0 ? threads : undefined, n_gpu_layers: 0 };
   if (preset?.workerTargetMiB && bytes) {
     options.rpc_workers = Math.ceil(bytes / (preset.workerTargetMiB * 1024 ** 2));
-  }
-  if (preset?.expertCacheMiB) {
-    options.rpc_workers = 0;
-    options.moe_disk = true;
-    options.moe_cache_mib = preset.expertCacheMiB;
   }
   return options;
 }

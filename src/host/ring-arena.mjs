@@ -20,9 +20,14 @@ export class RingArena {
     ringSlots = RING_SLOTS,
     slotBytes = SLOT_BYTES,
     useShared = typeof SharedArrayBuffer !== 'undefined',
+    useWasm = false,
     l2Probe = null,
     tileLoader = null,
   } = {}) {
+    if (![arenaBytes, ringOffset, ringSlots, slotBytes].every(Number.isSafeInteger) ||
+        slotBytes < 1 || ringSlots < 1 || ringOffset < 0 || arenaBytes > 0xffffffff) {
+      throw new RangeError('Invalid ring geometry');
+    }
     if (ringOffset + ringSlots * slotBytes > arenaBytes) {
       throw new Error('Ring region exceeds arenaBytes');
     }
@@ -30,7 +35,9 @@ export class RingArena {
     this.ringOffset = ringOffset;
     this.ringSlots = ringSlots;
     this.slotBytes = slotBytes;
-    this.buffer = useShared ? new SharedArrayBuffer(arenaBytes) : new ArrayBuffer(arenaBytes);
+    const pages = Math.ceil(arenaBytes / 65536);
+    this.memory = useWasm ? new WebAssembly.Memory({ initial: pages, maximum: pages }) : null;
+    this.buffer = this.memory?.buffer ?? (useShared ? new SharedArrayBuffer(arenaBytes) : new ArrayBuffer(arenaBytes));
     this.bytes = new Uint8Array(this.buffer);
 
     this.l2Probe = l2Probe;
@@ -99,12 +106,13 @@ export class RingArena {
   }
 
   ring_prefetch(kappa, byteLength) {
-    if (byteLength > this.slotBytes) {
+    if (!Number.isSafeInteger(byteLength) || byteLength < 0 || byteLength > this.slotBytes) {
       throw new Error(`Tile ${kappa} (${byteLength} B) exceeds slotBytes (${this.slotBytes} B)`);
     }
     const existingId = this.kappaToSlot.get(kappa);
     if (existingId !== undefined) {
       const existing = this.slots[existingId];
+      if (existing.byteLength !== byteLength) throw new Error('Inconsistent cached tile length');
       existing.lastUsedTick = ++this.tick;
       this.metrics.l1Hits += 1;
       return existingId;
@@ -117,11 +125,11 @@ export class RingArena {
     slot.lastUsedTick = ++this.tick;
     this.kappaToSlot.set(kappa, slot.id);
 
-    const view = new Uint8Array(this.buffer, slot.offset, byteLength);
+    const view = this.slotView(slot.id, 0, byteLength);
     if (this.tileLoader) {
-      slot.pending = Promise.resolve(this.tileLoader(kappa, view, slot))
+      slot.pending = Promise.resolve().then(() => this.tileLoader(kappa, view, slot))
         .then((writtenBytes) => {
-          slot.byteLength = writtenBytes ?? byteLength;
+          if (writtenBytes != null && writtenBytes !== byteLength) throw new Error('Incomplete tile read');
           slot.state = SLOT_STATE.READY;
           slot.pending = null;
           this.metrics.l2Hits += 1;
@@ -141,9 +149,20 @@ export class RingArena {
     return slot.id;
   }
 
+  slotView(id, offset, length) {
+    const slot = this.slots[id];
+    if (!slot || ![id, offset, length].every(Number.isSafeInteger) ||
+        offset < 0 || length < 0 || offset + length > slot.byteLength) {
+      throw new RangeError('Outside resident tile');
+    }
+    const address = this.resolveAddress ? this.resolveAddress(id, offset, length) : slot.offset + offset;
+    return new Uint8Array(this.buffer, address, length);
+  }
+
   async ring_wait(slotId) {
     const slot = this.slots[slotId];
     if (!slot) throw new Error(`Invalid slotId ${slotId}`);
+    if (slot.state === SLOT_STATE.FREE) throw new Error('Unassigned ring slot');
     const t0 = performance.now();
     if (slot.pending) {
       await slot.pending;

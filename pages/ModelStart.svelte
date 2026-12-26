@@ -7,6 +7,7 @@
 	import { modelsStore } from '#lib/stores/index.ts';
 	import { getWllamaServer } from './wllama-server';
 	import { wllamaStore } from './store.svelte';
+	import { loadModel } from './actions';
 	import { telemetry } from './telemetry.mjs';
 	import { deployment, formatBytes, startModel } from './startup.mjs';
 
@@ -15,6 +16,9 @@
 	const id = preset.id;
 	const server = getWllamaServer();
 	let model = $derived(wllamaStore.models.find(m => m.url === preset.url));
+	let alternative = $derived(wllamaStore.models
+		.filter(m => m.cached && m.id !== id && m.size < (model?.size || Infinity))
+		.sort((a, b) => a.size - b.size)[0]);
 	let progress = $derived(model?.downloadProgress ?? -1);
 	let downloadSize = $derived(formatBytes(model?.size ?? preset.size));
 	let advisory = $state(false);
@@ -91,11 +95,17 @@
 	{/if}
 </div>
 {#if model?.status !== 'loaded'}
-	<div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+	<div class="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-2">
 		{#if progress >= 0}
 			<Button variant="outline" onclick={() => server.cancelDownload(id)}>Cancel download</Button>
 		{:else if !pending && model?.status !== 'loading'}
-			<Button onclick={() => start(true)}>{model?.cached ? 'Load ' + id : 'Download & start · ' + downloadSize}</Button>
+			<Button disabled={wllamaStore.busy} onclick={() => start(true)}>{model?.cached ? 'Load ' + id : 'Download & start · ' + downloadSize}</Button>
+		{/if}
+		{#if error && alternative}
+			<Button class="max-w-full" variant="outline" disabled={wllamaStore.busy}
+				onclick={() => loadModel(alternative.id)}>
+				<span class="truncate">Use cached {alternative.id}</span>
+			</Button>
 		{/if}
 		<Button variant="ghost" onclick={() => goto(resolve(ROUTES.MODELS))}>Other models</Button>
 	</div>

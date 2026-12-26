@@ -79,6 +79,12 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         bytes.add(count, labels, context);
         span.setAttribute('vtensor.bytes', count);
       },
+      ring({ delivered, reads, hits, stalls }) {
+        if (ended) return;
+        this.bytes(delivered);
+        span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
+          'vtensor.ring.backpressure': stalls });
+      },
       chunk(value) {
         if (ended) return;
         if (first) {

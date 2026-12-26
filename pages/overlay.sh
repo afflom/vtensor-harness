@@ -5,6 +5,8 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "${1:?Expected the prepared wllama directory}"
 overlay=examples/main/overlay/src/lib/wllama
 cp "$repo/pages/"{startup.mjs,shards.mjs,ModelStart.svelte} "$overlay/"
+cp "$repo/dist/harness.wasm" "$overlay/"
+"$repo/node_modules/.bin/esbuild" "$repo/src/host/weight-reader.mjs" --bundle --format=esm --platform=browser --outfile="$overlay/weight-reader.mjs"
 # Reuse the exact GGUF reader and writer of this wllama release.
 cp src/gguf-split.ts "$overlay/gguf.ts"
 printf '\nexport { readHeader, Writer, GGUF_MAGIC };\n' >> "$overlay/gguf.ts"

@@ -1,43 +1,51 @@
 //! WASM32 + Native streaming bridge binding:
-//! - `uor.wasm-host.abi.v3` slot-addressed ring imports (`uor_host`)
+//! - `uor.wasm-host.abi.v3` host-managed ring via imported linear memory
 //! - `vTensor` Prism-generated buffer region & quantized matrix kernels (`vtensor_buffer_region`, `vtensor_matrix_q8`)
 //! - `vRAM` Prism-generated coalesced read & bitset occupancy kernels (`vram_mixed_read`, `vram_read_window`, `vram_word`, `vram_empty_group`)
 
 use vtensor_buffer_region::Adt0 as RegionDecision;
 
-/// Fixed 256 MiB arena geometry matching `src/protocol/constants.mjs`.
-pub const ARENA_BYTES: u64 = 256 * 1024 * 1024;
-pub const RING_REGION_OFFSET: u64 = 64 * 1024 * 1024;
-pub const SLOT_BYTES: u64 = 4 * 1024 * 1024;
-pub const RING_SLOTS: u32 = 48;
-
+// The host owns the memory and supplies the actual arena dimensions. Never
+// dereference arbitrary host addresses in a native process.
 #[cfg(target_arch = "wasm32")]
-#[link(wasm_import_module = "uor_host")]
 extern "C" {
-    pub fn kappa_probe(kappa_ptr: u32, kappa_len: u32) -> u32;
-    pub fn ring_prefetch(kappa_ptr: u32, kappa_len: u32, byte_len: u32) -> u32;
-    pub fn ring_wait(slot_id: u32) -> u32;
-    pub fn ring_release(slot_id: u32);
+    static __heap_base: u8;
 }
 
-/// Validate a ring slot slice inside the 256 MiB WASM32 arena using `vtensor_buffer_region::run`
-/// (the exact Prism-proved bounds kernel used in `vTensor/crates/conformance/src/runner.rs`).
-pub fn validate_ring_slot_region(slot_offset: u32, byte_len: u32) -> Result<usize, i32> {
-    let decision = vtensor_buffer_region::run(
-        RING_REGION_OFFSET,
-        u64::from(RING_SLOTS) * SLOT_BYTES,
-        u64::from(slot_offset),
-        u64::from(byte_len),
-        0,
-        u64::from(byte_len),
-    )
-    .map_err(|_| -1)?;
-
-    match decision {
-        RegionDecision::C0 => Err(-2),
-        RegionDecision::C1 => Err(-3),
-        RegionDecision::C2 => Err(-4),
-        RegionDecision::C3(rel_offset) => Ok((RING_REGION_OFFSET + rel_offset) as usize),
+#[no_mangle]
+pub extern "C" fn vtensor_slot_address(
+    base: u32,
+    slot_bytes: u32,
+    slots: u32,
+    slot: u32,
+    offset: u32,
+    len: u32,
+) -> u32 {
+    if base == 0 || slot_bytes == 0 || slot >= slots {
+        return 0;
+    }
+    let capacity = u64::from(slots) * u64::from(slot_bytes);
+    let end = u64::from(base) + capacity;
+    if end > u64::from(u32::MAX) {
+        return 0;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if base < core::ptr::addr_of!(__heap_base) as u32
+        || end > (core::arch::wasm32::memory_size(0) as u64) * 65536
+    {
+        return 0;
+    }
+    let start = u64::from(base) + u64::from(slot) * u64::from(slot_bytes);
+    match vtensor_buffer_region::run(
+        base.into(),
+        capacity,
+        start,
+        slot_bytes.into(),
+        offset.into(),
+        len.into(),
+    ) {
+        Ok(RegionDecision::C3(relative)) => (u64::from(base) + relative) as u32,
+        _ => 0,
     }
 }
 
@@ -48,11 +56,7 @@ pub extern "C" fn uor_advise_read_window(
     frame_pages: u32,
     single: bool,
 ) -> u32 {
-    vram_read_window::run(
-        u64::from(remaining_pages),
-        u64::from(frame_pages),
-        single,
-    ) as u32
+    vram_read_window::run(u64::from(remaining_pages), u64::from(frame_pages), single) as u32
 }
 
 /// Extent-bounded mixed-read coalescing step directly delegating to `vram_mixed_read::run`.
@@ -90,19 +94,22 @@ pub extern "C" fn uor_ring_is_empty(occupied: u64) -> bool {
 /// Direct resident-slot 64-column signed projection over a validated `RingArena` slot.
 /// Mirrors `afflom/vRAM` (`host/projection.c`) while enforcing `vtensor_buffer_region` bounds
 /// and recording work units in `vtensor_matrix_q8::tick`.
+#[cfg(target_arch = "wasm32")]
 #[no_mangle]
-pub extern "C" fn vtensor_project_slot(offset: u32, byte_len: u32) -> i32 {
-    let validated_addr = match validate_ring_slot_region(offset, byte_len) {
-        Ok(addr) => addr,
-        Err(code) => return code,
-    };
-    if byte_len == 0 {
+pub extern "C" fn vtensor_project_slot(
+    base: u32,
+    slot_bytes: u32,
+    slots: u32,
+    slot: u32,
+    byte_len: u32,
+) -> i32 {
+    let addr = vtensor_slot_address(base, slot_bytes, slots, slot, 0, byte_len);
+    if addr == 0 || byte_len == 0 {
         return 0;
     }
-
-    // SAFETY: `validate_ring_slot_region` proved `[validated_addr, validated_addr + byte_len)`
-    // lies strictly within the fixed RingArena linear-memory region.
-    let view = unsafe { core::slice::from_raw_parts(validated_addr as *const u8, byte_len as usize) };
+    // SAFETY: vTensor validated the slot, the backing memory and the reserved
+    // Rust region above. The host pins this slot for the synchronous call.
+    let view = unsafe { core::slice::from_raw_parts(addr as *const u8, byte_len as usize) };
     let mut accum = [0i32; 64];
     let raw_stride = (byte_len as usize / 256) * 64;
     let stride = if raw_stride < 64 { 64 } else { raw_stride };

@@ -159,6 +159,7 @@ async function runBenchmark({
     ringOffset,
     ringSlots,
     slotBytes,
+    useWasm: Boolean(wasmBytes),
     useShared: !forceMemory && typeof SharedArrayBuffer !== 'undefined',
     tileLoader: (kappa, _view, slot) =>
       new Promise((resolve, reject) => {
@@ -176,7 +177,7 @@ async function runBenchmark({
   });
   const adapter = new VTensorAdapter({ arena, simulatedComputeMs });
   if (wasmBytes) {
-    await adapter.loadWasm(wasmBytes);
+    await telemetry().run('vtensor.bind', () => adapter.loadWasm(wasmBytes), parent);
   }
 
   // Bidirectional KV-cache / SavedState write-back tracking
@@ -184,6 +185,9 @@ async function runBenchmark({
   let kvSpillReadBytes = 0;
   let kvSpillMs = 0;
   const spilledKvKappas = [];
+  // The compiler reserves the low pages of an imported WASM memory.
+  const scratchOffset = adapter.wasmInstance?.exports.__heap_base.value ?? 0;
+  if (scratchOffset + kvSpillPages * 4096 > ringOffset) throw new RangeError('KV spill exceeds scratch region');
 
   const tRun0 = performance.now();
   const inFlightQueue = [];
@@ -230,11 +234,11 @@ async function runBenchmark({
       kvSpillWriteBytes += kvBlock.byteLength;
       spilledKvKappas.push({ kappa: kvKappa, byteLength: kvBlock.byteLength });
 
-      // Restore previous layer's spilled KV block into scratch region (offset 0 of arena)
+      // Restore previous layer's spilled KV block into scratch region
       if (spilledKvKappas.length > 1) {
         const prevKv = spilledKvKappas[spilledKvKappas.length - 2];
         await provider.readBatchIntoArena(
-          [{ kappa: prevKv.kappa, targetOffset: 0 }],
+          [{ kappa: prevKv.kappa, targetOffset: scratchOffset }],
           arena.buffer,
           { verifyEveryLoad: false }
         );

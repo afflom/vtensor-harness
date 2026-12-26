@@ -1,0 +1,32 @@
+--- a/esm/index.js
++++ b/esm/index.js
+@@ -2358,7 +2358,7 @@
+           file.name,
+           file.blob.size,
+           this.useAsyncFile ? void 0 : file.blob,
+-          this.useAsyncFile ? getOPFSPath(file.blob) : void 0
++          this.useAsyncFile && !this.readWeight ? getOPFSPath(file.blob) : void 0
+         );
+         if (this.useAsyncFile) {
+           this.fileBlobs.set(file.name, file.blob);
+@@ -2442,8 +2442,9 @@
+         if (!blob) {
+           throw new Error(`blob not found for name="${name}"`);
+         }
+-        const chunk = blob.slice(offset, offset + size);
+-        const buffer = yield chunk.arrayBuffer();
++        const buffer = yield (this.readWeight
++          ? this.readWeight(blob, offset, size)
++          : blob.slice(offset, offset + size).arrayBuffer());
+         this.worker.postMessage(
+           { verb: "fs.read_res", args: [buffer] },
+           { transfer: [buffer] }
+@@ -4241,6 +4242,8 @@
+           workerResources,
+           ownRpcWorkers
+         );
++        if (!params.readWeight || !proxy.useAsyncFile) throw new Error("vTensor weight reader required");
++        proxy.readWeight = params.readWeight;
+         yield proxy.moduleInit(modelFiles.all, rpc);
+         this.logger().debug("Calling wllamaStart...");
+         const startResult = yield proxy.wllamaStart();

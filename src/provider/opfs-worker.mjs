@@ -109,12 +109,13 @@ async function readBatchCoalesced({ requests, sharedBuffer, verifyEveryLoad = fa
   const batches = planCoalescedReads(resolved);
   let totalReadBytes = 0;
   let totalVerifyMs = 0;
+  const tiles = [];
   const target = sharedBuffer ? new Uint8Array(sharedBuffer) : null;
 
   for (const batch of batches) {
     const slab = await getSlab(batch.slabId);
     const scratch = new Uint8Array(batch.byteLength);
-    slab.handle.read(scratch, { at: batch.startOffset });
+    if (slab.handle.read(scratch, { at: batch.startOffset }) !== scratch.length) throw new Error('Incomplete slab read');
     totalReadBytes += batch.byteLength;
 
     for (const item of batch.items) {
@@ -130,11 +131,14 @@ async function readBatchCoalesced({ requests, sharedBuffer, verifyEveryLoad = fa
       }
       if (target) {
         target.set(slice, item.targetOffset);
+      } else {
+        tiles.push({ data: slice, offset: item.targetOffset });
       }
     }
   }
 
   return {
+    tiles,
     batchCount: batches.length,
     tileCount: resolved.length,
     totalReadBytes,
@@ -160,7 +164,8 @@ self.onmessage = async (event) => {
     } else {
       throw new Error(`Unknown op: ${op}`);
     }
-    self.postMessage({ id, ok: true, result });
+    const buffers = new Set(result.tiles?.map(tile => tile.data.buffer));
+    self.postMessage({ id, ok: true, result }, [...buffers]);
   } catch (err) {
     self.postMessage({ id, ok: false, error: err?.message || String(err) });
   }

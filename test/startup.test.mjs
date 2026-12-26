@@ -21,14 +21,14 @@ function fixture(cached = false) {
 }
 
 test('catalog supports relative weights, custom defaults and no default', () => {
-  const models = [preset, { url: 'public.gguf', gpuLayers: 0, minThreads: 3 }];
+  const models = [preset, { url: 'public.gguf', minThreads: 3 }];
   const { defaultModel } = parseConfig({ models, defaultModel: 'public' }, origin);
   assert.equal(defaultModel.url, origin + 'public.gguf');
   assert.equal(parseConfig({ models }, origin).defaultModel, null);
   const p = { nContext: 512, nThreads: -1, nBatch: 16 };
   assert.deepEqual(loadOptions(p, defaultModel), { n_threads: 3, n_gpu_layers: 0, n_ctx: 512, n_batch: 16 });
   assert.equal(loadOptions({ ...p, nThreads: 5 }, defaultModel).n_threads, 5);
-  assert.equal(loadOptions(p, preset).n_gpu_layers, undefined);
+  assert.equal(loadOptions(p, preset).n_gpu_layers, 0);
   assert.equal(formatBytes(preset.size), '1.23 MB');
   assert.equal(formatBytes(0), 'Size unknown');
 });
@@ -111,15 +111,19 @@ test('configured prompts apply only once and respect existing instructions', () 
   }
 });
 
-test('worker count uses actual cache size and disk-backed experts are opt-in', () => {
+test('worker count uses actual cache size', () => {
   const params = { nThreads: 2, nContext: 512, nBatch: 16 };
   const workerPreset = { ...preset, workerTargetMiB: 256 };
   assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2).rpc_workers, 2);
   assert.equal(loadOptions(params, workerPreset, 512 * 1024 ** 2 + 1).rpc_workers, 3);
   assert.equal(loadOptions(params, preset).rpc_workers, undefined);
-  const disk = loadOptions(params, { ...preset, expertCacheMiB: 96 });
-  assert.equal(disk.moe_disk, true);
-  assert.equal(disk.moe_cache_mib, 96);
-  assert.equal(disk.rpc_workers, 0);
-  assert.throws(() => parseConfig({ models: [{ ...workerPreset, expertCacheMiB: 96 }] }, origin));
+  assert.throws(() => parseConfig({ models: [{ ...preset, workerTargetMiB: -1 }] }, origin));
+});
+
+test('imports and stale catalog overrides cannot enable GPU execution', () => {
+  for (const model of [undefined, { gpuLayers: 8, expertCacheMiB: 16 }]) {
+    const options = loadOptions({ nThreads: -1 }, model);
+    assert.equal(options.n_gpu_layers, 0);
+    assert.equal(options.moe_disk, undefined);
+  }
 });
