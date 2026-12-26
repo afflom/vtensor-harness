@@ -1,0 +1,109 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -215,10 +215,36 @@
+ #include <TargetConditionals.h>
+ #endif
+ 
++#include <wasm_simd128.h>
++
++// vTensor rounds each binary32 product before widening it. SIMD multiplies
++// independent lanes. Accumulate in input order, then narrow exactly once.
++static void vtensor_f32_product(int n, float * restrict s, size_t bs,
++        const void * restrict vx, size_t bx, const void * restrict vy, size_t by, int nrc) {
++    GGML_ASSERT(nrc == 1 && n >= 0);
++    GGML_UNUSED(bs);
++    GGML_UNUSED(bx);
++    GGML_UNUSED(by);
++    const float * x = vx;
++    const float * y = vy;
++    enum { width = sizeof(v128_t) / sizeof(float) };
++    double sum = 0;
++    int i = 0;
++    for (; i <= n - width; i += width) {
++        float products[width];
++        wasm_v128_store(products, wasm_f32x4_mul(wasm_v128_load(x+i), wasm_v128_load(y+i)));
++        for (int j = 0; j < width; ++j) sum += (double) products[j];
++    }
++    for (; i < n; ++i) sum += (double) (x[i] * y[i]);
++    *s = (float) sum;
++}
++
++// Bind the pinned GGML QK kernels with Verdant's ordered lane fold directly.
++// The platform-specific horizontal reductions change the rounded result.
+ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
+     [GGML_TYPE_F32] = {
+         .from_float               = (ggml_from_float_t) ggml_cpu_fp32_to_fp32,
+-        .vec_dot                  = (ggml_vec_dot_t) ggml_vec_dot_f32,
++        .vec_dot                  = vtensor_f32_product,
+         .vec_dot_type             = GGML_TYPE_F32,
+         .nrows                    = 1,
+     },
+@@ -319,7 +345,7 @@
+     },
+     [GGML_TYPE_Q4_K] = {
+         .from_float               = quantize_row_q4_K,
+-        .vec_dot                  = ggml_vec_dot_q4_K_q8_K,
++        .vec_dot                  = ggml_vec_dot_q4_K_q8_K_generic,
+         .vec_dot_type             = GGML_TYPE_Q8_K,
+ #if defined (__ARM_FEATURE_MATMUL_INT8)
+         .nrows                    = 2,
+@@ -329,13 +355,13 @@
+     },
+     [GGML_TYPE_Q5_K] = {
+         .from_float               = quantize_row_q5_K,
+-        .vec_dot                  = ggml_vec_dot_q5_K_q8_K,
++        .vec_dot                  = ggml_vec_dot_q5_K_q8_K_generic,
+         .vec_dot_type             = GGML_TYPE_Q8_K,
+         .nrows                    = 1,
+     },
+     [GGML_TYPE_Q6_K] = {
+         .from_float               = quantize_row_q6_K,
+-        .vec_dot                  = ggml_vec_dot_q6_K_q8_K,
++        .vec_dot                  = ggml_vec_dot_q6_K_q8_K_generic,
+         .vec_dot_type             = GGML_TYPE_Q8_K,
+ #if defined (__ARM_FEATURE_MATMUL_INT8)
+         .nrows                    = 2,
+--- a/llama.cpp/ggml/src/ggml-cpu/arch/wasm/quants.c
++++ b/llama.cpp/ggml/src/ggml-cpu/arch/wasm/quants.c
+@@ -70,7 +70,15 @@
+ 
+         for (int j = 0; j < 8; j++) {
+             const v128_t v  = wasm_f32x4_mul(srcv[j], wasm_f32x4_splat(id));
+-            const v128_t vi = wasm_i32x4_trunc_sat_f32x4(v);
++            // Verdant symmetric codes round to the nearest integer with
++            // halfway cases away from zero. Test the exact fractional
++            // part before adding the signed unit to avoid double rounding.
++            const v128_t whole = wasm_f32x4_trunc(v);
++            const v128_t fraction = wasm_f32x4_abs(wasm_f32x4_sub(v, whole));
++            const v128_t step = wasm_v128_bitselect(wasm_i32x4_splat(-1), wasm_i32x4_splat(1),
++                    wasm_f32x4_lt(v, wasm_f32x4_splat(0)));
++            const v128_t vi = wasm_i32x4_add(wasm_i32x4_trunc_sat_f32x4(whole),
++                    wasm_v128_and(step, wasm_f32x4_ge(fraction, wasm_f32x4_splat(0.5f))));
+ 
+             y[i].qs[4*j + 0] = wasm_i32x4_extract_lane(vi, 0);
+             y[i].qs[4*j + 1] = wasm_i32x4_extract_lane(vi, 1);
+@@ -682,7 +690,6 @@
+     float sumf = 0;
+ 
+ #if defined __wasm_simd128__
+-    v128_t sumv = wasm_f32x4_splat(0.0f);
+ 
+     for (; ib < nb; ++ib) {
+         const block_q8_0 * GGML_RESTRICT x0 = &x[ib];
+@@ -726,12 +733,12 @@
+ #   endif
+         // Convert to float and accumulate
+         const float scale = GGML_CPU_FP16_TO_FP32(x0->d) * GGML_CPU_FP16_TO_FP32(y0->d);
+-        sumv = wasm_f32x4_add(sumv, wasm_f32x4_mul(wasm_f32x4_convert_i32x4(sum_dots), wasm_f32x4_splat(scale)));
++        // Fold the integer block before scaling once, in row order.
++        const int dot = wasm_i32x4_extract_lane(sum_dots, 0) + wasm_i32x4_extract_lane(sum_dots, 1)
++                      + wasm_i32x4_extract_lane(sum_dots, 2) + wasm_i32x4_extract_lane(sum_dots, 3);
++        sumf += dot * scale;
+     }
+ 
+-    sumf = wasm_f32x4_extract_lane(sumv, 0) + wasm_f32x4_extract_lane(sumv, 1) +
+-           wasm_f32x4_extract_lane(sumv, 2) + wasm_f32x4_extract_lane(sumv, 3);
+-
+     *s = sumf;
+ #else
+     UNUSED(nb);

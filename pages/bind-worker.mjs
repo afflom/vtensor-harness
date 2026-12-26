@@ -13,7 +13,7 @@ if (prior !== original && !prior.includes('PrismFrame.receive(data, name, offset
   throw new Error('Unexpected wllama worker source');
 }
 const prelude = buildSync({
-  entryPoints: [fileURLToPath(new URL('../src/prism/transport.mjs', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../src/prism/gather.mjs', import.meta.url))],
   bundle: true, minify: true, format: 'iife', globalName: 'PrismFrame', write: false,
 }).outputFiles[0].text;
 const worker = original
@@ -21,8 +21,11 @@ const worker = original
   .replace('Math.min(READ_CHUNK, Math.max(left, seqWindow))', 'Math.min(READ_CHUNK, left)')
   .replace('readFileBytes = async (name, offset, req_size)', 'readFileBytes = async (name, offset, req_size, role)')
   .replace('args: [name, offset, req_size]', 'args: [name, offset, req_size, role]')
-  .replace('return new Uint8Array(data);', 'await PrismFrame.payloadReady; return PrismFrame.receive(data, name, offset, req_size, role);');
+  .replace('return new Uint8Array(data);', 'if (Array.isArray(offset)) return data; await PrismFrame.payloadReady; return PrismFrame.receive(data, name, offset, req_size, role);');
 if (!worker.includes('PrismFrame.receive(data, name, offset, req_size, role)') ||
     !worker.includes('args: [name, offset, req_size, role]') || worker.includes('Math.max(left, seqWindow)')) throw new Error('Missing worker read boundary');
 writeFileSync(input, code.replace(marker, () =>
-  'var LLAMA_CPP_WORKER_CODE = ' + JSON.stringify(prelude + worker) + ';'));
+  'var LLAMA_CPP_WORKER_CODE = ' + JSON.stringify(prelude + worker + `
+const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}));
+const readTensorViews = (name, base, offsets, stride, role, dest) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest);
+`) + ';'));

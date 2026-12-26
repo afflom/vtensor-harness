@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
+import { modelKappa } from '../src/prism/admission.mjs';
 import { product } from '../src/prism/qwen.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime', () => {
@@ -16,7 +18,30 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   const assets = '_app/immutable/assets';
   const wasm = readdirSync(assets).filter(file => file.endsWith('.wasm'));
   assert.equal(wasm.length, 1);
-  for (const file of wasm) assert.ok(statSync(join(assets, file)).size > 1_000_000);
+  const bytes = readFileSync(join(assets, wasm[0]));
+  const report = JSON.parse(readFileSync('prism/verification.json'));
+  const activations = JSON.parse(readFileSync('prism/activations.json'));
+  assert.equal(report.modelKappa,modelKappa);
+  assert.equal(activations.modelKappa,modelKappa);
+  assert.equal(report.weights,product.root);
+  assert.equal(report.wasmSha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.ok(report.browser.length && report.browser.every(([,scores]) => scores.length === report.vector.logprobs));
+  assert.deepEqual(report.browser,report.native);
+  assert.deepEqual(report.repeated,report.native);
+  assert.ok(report.verifiedBytes < product.size && report.cold.sourceBytes > 0);
+  assert.equal(report.warm.sourceBytes,0);
+  assert.equal(report.warm.acceptedBytes,0);
+  assert.equal(report.cold.gatheredBytes,report.warm.gatheredBytes);
+  for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU']) {
+    const {samples,differences} = activations.comparisons[op];
+    assert.ok(samples > 0);
+    assert.equal(differences,0);
+  }
+  const module = new WebAssembly.Module(bytes);
+  const [glue] = WebAssembly.Module.customSections(module, 'wllama_js');
+  const { paging } = JSON.parse(readFileSync('prism/harness-model.json')).facets.desiredState.execution;
+  assert.ok(bytes.includes(paging.buffer));
+  assert.match(new TextDecoder().decode(glue), /readTensorViews/);
   const worker = readFileSync('service-worker.js', 'utf8');
   assert.match(worker, /vtensor-chat-/);
   assert.match(worker, /Cross-Origin-Opener-Policy.[,].same-origin/);

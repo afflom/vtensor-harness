@@ -1,0 +1,127 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1199,13 +1199,17 @@
+     let request = |query| run(query).map_err(BackendError::overflow);
+     let destination = graph_tensor_data(tensor)?;
+     let mut results = workspace(outputs, 0.0f32)?;
+-    let mut offsets = reserved(usize::try_from(visits).map_err(BackendError::overflow)?)?;
+-    let mut prepared = reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
+-    // Prism returns byte addresses within this one immutable activation
+-    // input. Routed experts can share the very same encoded activation.
+-    // The output is staged until all input visits have completed.
+-    let mut prepared_at = None;
+-    for (column, values) in (0..visits).zip(results.chunks_exact_mut(rows as usize)) {
++    // The plan fixes both operand tensors, storage and arithmetic for this invocation.
++    // C1/C4 addresses therefore identify reusable activations and weight views.
++    let count = usize::try_from(visits).map_err(BackendError::overflow)?;
++    let height = usize::try_from(rows).map_err(BackendError::overflow)?;
++    let mut prepared = reserved(count)?;
++    let mut inputs = std::collections::HashMap::new();
++    inputs.try_reserve(count)?;
++    let mut products = reserved(count)?;
++    let mut offsets = reserved(count)?;
++    let mut layout = workspace(visits, None)?;
++    for column in 0..visits {
+         let mut address = request(Request::C1(plan.clone(), column))?;
+         if let Response::C4(at) = address {
+             let source = indices.as_ref().ok_or(InvalidTensor)?;
+@@ -1221,24 +1225,88 @@
+             _ => return Err(InvalidTensor),
+         };
+         offsets.push(dest);
+-        if prepared_at != Some(activation) {
+-            prepare(&activations, activation, &mut prepared)?;
+-            prepared_at = Some(activation);
++        let slot = match inputs.entry(activation) {
++            std::collections::hash_map::Entry::Occupied(e) => *e.get(),
++            std::collections::hash_map::Entry::Vacant(e) => {
++                let mut blocks =
++                    reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
++                prepare(&activations, activation, &mut blocks)?;
++                let slot = *e.insert(prepared.len());
++                prepared.push(blocks);
++                slot
++            }
++        };
++        products.push((weight_base, slot, column as usize));
++    }
++    products.sort_unstable();
++    let mut distinct = reserved(products.len())?;
++    let mut groups = reserved(products.len())?;
++    for group in products.chunk_by(|a, b| a.0 == b.0) {
++        let first = distinct.len();
++        for product in group.chunk_by(|a, b| a.1 == b.1) {
++            distinct.push(product[0].1);
++        }
++        let width = distinct.len() - first;
++        for (lane, product) in group.chunk_by(|a, b| a.1 == b.1).enumerate() {
++            for &(_, _, column) in product {
++                layout[column] = Some((first * height + lane, width));
++            }
+         }
+-        execution.fill(values, |first, chunk| {
++        groups.push((first * height, group[0].0, first, width));
++    }
++    let live = height
++        .checked_mul(distinct.len())
++        .ok_or(BackendError::Overflow)?;
++    require_tensor(live <= results.len())?;
++    // One threadpool dispatch for the complete admitted product. A worker
++    // obtains one certified row per run, shared by all its activation lanes.
++    if live != 0 {
++        execution.fill(&mut results[..live], |first, chunk| {
+             let mut scratch = workspace(scratch_width, 0.0_f32)?;
+-            for (row, value) in (first..).zip(chunk) {
+-                let reply = request(Request::C2(plan.clone(), weight_base, row as u64))?;
++            let mut i = groups.partition_point(|g| g.0 <= first) - 1;
++            let mut consumed = 0;
++            while consumed < chunk.len() {
++                let (base, weight, slot, width) = groups[i];
++                let at = first + consumed - base;
++                let row = at / width;
++                let lane = at % width;
++                let stop = (chunk.len() - consumed).min(width - lane);
++                let reply = request(Request::C2(plan.clone(), weight, row as u64))?;
+                 tensor_fields!(Response::C3(start) = reply);
+-                *value = dot(&weights, start, &prepared, &mut scratch)?;
++                for (offset, value) in chunk[consumed..consumed + stop].iter_mut().enumerate() {
++                    let input = distinct[slot + lane + offset];
++                    *value = dot(&weights, start, &prepared[input], &mut scratch)?;
++                }
++                consumed += stop;
++                if at + stop == width * height {
++                    i += 1;
++                }
+             }
+             Ok(())
+         })?;
+     }
+-    for (column, offset) in results.chunks_exact(rows as usize).zip(offsets) {
+-        // SAFETY: each certified column fits the checked buffer and the private
+-        // result workspace is disjoint from it. Byte copying permits unaligned views.
+-        unsafe { write_row(destination.add(offset as usize), column) }
++    let mut column = if layout.iter().any(|item| !matches!(item, Some((_, 1)))) {
++        workspace(rows, 0.0_f32)?
++    } else {
++        Vec::new()
++    };
++    for (position, offset) in layout.into_iter().zip(offsets) {
++        let values = match position {
++            Some((start, 1)) => &results[start..start + height],
++            Some((start, stride)) => {
++                for (i, x) in column.iter_mut().enumerate() {
++                    *x = results[start + stride * i];
++                }
++                &column[..]
++            }
++            None => {
++                column.fill(0.0);
++                &column[..]
++            }
++        };
++        // SAFETY: C1/C4 certified each destination. Inputs have been consumed,
++        // and all writes retain the original visit order even for aliased views.
++        unsafe { write_row(destination.add(offset as usize), values) }
+     }
+     Ok(())
+ }

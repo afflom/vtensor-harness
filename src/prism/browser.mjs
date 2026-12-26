@@ -65,9 +65,9 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
     pagingRuntime: (!required || preset.paging === paging.profile) && (!(indexed || required) ||
       paging.requires.every(key => ({ JSPI: jspi, asyncWeightReader, simd })[key] === true)),
     pagingPlan: indexed ? positive(pages?.tensors) && positive(pages.indexedBytes) &&
-      positive(pages.workspaceBytes) && pages.workspaceBytes <= capacity &&
-      pages.residentBytes === size - pages.indexedBytes + pages.workspaceBytes &&
-      pages.residentBytes < addressSpace && workers === paging.rpcWorkers &&
+      positive(pages.workspaceBytes) && pages.pageBytes <= capacity &&
+      pages.residentBytes === size - pages.indexedBytes + pages.workspaceBytes + pages.workerBytes &&
+      pages.residentBytes - pages.workerBytes < addressSpace && workers === paging.rpcWorkers &&
       options.n_gpu_layers === paging.gpuLayers : !required,
     residentBound: budgets.residentBytes === undefined ||
       (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint),
@@ -77,7 +77,7 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
     bridge: wasmBytes != null && validBridge(wasmBytes),
     explicitRequest: approved === true,
     publicSource: !sidecar && source === product.url && publicSource(source, origin),
-    verifiedWeights: equalKappa(pages?.root, product.root) && size === product.size &&
+    verifiedWeights: equalKappa(pages?.catalog, product.catalog) && equalKappa(pages?.root, product.root) && size === product.size &&
       pages?.architecture === product.architecture && pages.context === product.context,
     cachedSource: positive(size) && cached?.size === size && cached.url === source,
     cpuOnly: options.n_gpu_layers === authorization.gpuLayers,

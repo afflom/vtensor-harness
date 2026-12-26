@@ -35,7 +35,7 @@ const asset = join(root, 'host.uorc.gz');
 writeFileSync(asset, gzipSync(bundle));
 const licenses = join(root, 'licenses.txt');
 const notices = [process.env.NODE_LICENSE || resolve(dirname(process.execPath), '../LICENSE'),
-  'pages/licenses/vtensor.txt', 'pages/licenses/verdant-tensor.txt', 'pages/licenses/uor-matmul.txt', 'pages/licenses/llama.cpp.txt',
+  'pages/licenses/libc.txt', 'pages/licenses/vtensor.txt', 'pages/licenses/verdant-tensor.txt', 'pages/licenses/uor-matmul.txt', 'pages/licenses/llama.cpp.txt',
   'pages/licenses/opentelemetry.txt', 'pages/licenses/hash-wasm.txt','pages/licenses/prism-code.txt'];
 writeFileSync(licenses, notices.map((f,i) => (i ? f.split('/').pop() : 'Node.js') + '\n\n' + readFileSync(f, 'utf8')).join('\n\n'));
 const main = join(root, 'main.cjs');

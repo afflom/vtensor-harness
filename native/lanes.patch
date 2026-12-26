@@ -1,0 +1,151 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1117,6 +1117,44 @@
+     })
+ }
+ 
++// The release target guarantees SSE2. Prove the entire alphabet fits
++// the accumulator before admitting this exact integer contraction.
++fn exact_codebook_product(w: &[i16; linear::Q8_LANES], x: &[i8; linear::Q8_LANES]) -> i32 {
++    use std::arch::x86_64::*;
++    const CODES: usize = size_of::<__m128i>() / size_of::<i8>();
++    const COEFFICIENTS: usize = size_of::<__m128i>() / size_of::<i16>();
++    const SUMS: usize = size_of::<__m128i>() / size_of::<i32>();
++    const {
++        assert!(linear::Q8_LANES.is_multiple_of(CODES));
++        assert!(CODES == COEFFICIENTS * 2);
++        assert!(linear::Q8_LANES as i64 * (i16::MIN as i64) * (i8::MIN as i64) <= i32::MAX as i64);
++    }
++    // SAFETY: full vector chunks by the proof above. The low and high
++    // coefficient loads cover exactly one chunk of sign-extended codes.
++    unsafe {
++        let zero = _mm_setzero_si128();
++        let mut acc = zero;
++        for (codes, weights) in x
++            .as_chunks::<CODES>()
++            .0
++            .iter()
++            .zip(w.as_chunks::<CODES>().0)
++        {
++            let bytes = _mm_loadu_si128(codes.as_ptr().cast());
++            let signs = _mm_cmpgt_epi8(zero, bytes);
++            let lo = _mm_unpacklo_epi8(bytes, signs);
++            let hi = _mm_unpackhi_epi8(bytes, signs);
++            let a = _mm_loadu_si128(weights.as_ptr().cast());
++            let b = _mm_loadu_si128(weights.as_ptr().add(COEFFICIENTS).cast());
++            let pair = _mm_add_epi32(_mm_madd_epi16(a, lo), _mm_madd_epi16(b, hi));
++            acc = _mm_add_epi32(acc, pair);
++        }
++        let mut sums = [0_i32; SUMS];
++        _mm_storeu_si128(sums.as_mut_ptr().cast(), acc);
++        sums.into_iter().sum()
++    }
++}
++
+ fn execute_row_products(
+     execution: &threadpool::Execution,
+     tensor: &Tensor,
+@@ -1126,6 +1164,14 @@
+     let RowProductPlan::C0(inner, weight_bytes, .., precision, kind, ref arithmetic) = plan;
+     macro_rules! packed {
+         ($encode:expr, $read:expr, $dot:expr) => {
++            packed!(@lanes $encode, $read, |w, inputs, slots, output| {
++                for (&slot, value) in slots.iter().zip(output) {
++                    *value = ($dot)(w, &inputs[slot])?;
++                }
++                Ok(())
++            })
++        };
++        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident| $body:block) => {
+             execute_block_rows(
+                 execution,
+                 0,
+@@ -1146,7 +1192,10 @@
+                     }
+                     Ok(())
+                 },
+-                |source, at, a, _| Ok(($dot)(source.region(at, weight_bytes as usize)?, a)?),
++                |source, at, $inputs, $slots, $output, _| {
++                    let $w = source.region(at, weight_bytes as usize)?;
++                    $body
++                },
+             )
+         };
+     }
+@@ -1165,10 +1214,24 @@
+                     input.decode(at, prepared)?;
+                     round_activations(prepared, precision)
+                 },
+-                |source, at, activations, weights| source.dot(at, activations, weights, stages),
++                |source, at, inputs, slots, output, weights| {
++                    source.decode(at, weights)?;
++                    for (&slot, value) in slots.iter().zip(output) {
++                        *value = TensorInput::dot_decoded(&inputs[slot], weights, stages)?;
++                    }
++                    Ok(())
++                },
+             )
+         }
+         None => match packed_weight(kind).ok_or(BackendError::InvalidTensor)? {
++            PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind)) => packed!(
++                @lanes linear::encode_grouped_q8_block,
++                grouped_activation,
++                |w, inputs, slots, output| {
++                    linear::dot_codebook_rows(w, kind, inputs, slots, output, exact_codebook_product)?;
++                    Ok(())
++                }
++            ),
+             PackedWeight::Grouped(kind) => packed!(
+                 linear::encode_grouped_q8_block,
+                 grouped_activation,
+@@ -1190,7 +1253,15 @@
+     tensor: &Tensor,
+     plan: RowProductPlan,
+     prepare: impl Fn(&TensorInput, u64, &mut Vec<Block>) -> Result<(), BackendError>,
+-    dot: impl Fn(&TensorInput, u64, &[Block], &mut [f32]) -> Result<f32, BackendError> + Sync,
++    dot: impl Fn(
++            &TensorInput,
++            u64,
++            &[Vec<Block>],
++            &[usize],
++            &mut [f32],
++            &mut [f32],
++        ) -> Result<(), BackendError>
++        + Sync,
+ ) -> Result<(), BackendError> {
+     use vtensor_matrix_q8::{run, Adt0 as Request, Adt2 as Plan, Adt5 as Response};
+     use BackendError::InvalidTensor;
+@@ -1273,10 +1344,14 @@
+                 let stop = (chunk.len() - consumed).min(width - lane);
+                 let reply = request(Request::C2(plan.clone(), weight, row as u64))?;
+                 tensor_fields!(Response::C3(start) = reply);
+-                for (offset, value) in chunk[consumed..consumed + stop].iter_mut().enumerate() {
+-                    let input = distinct[slot + lane + offset];
+-                    *value = dot(&weights, start, &prepared[input], &mut scratch)?;
+-                }
++                dot(
++                    &weights,
++                    start,
++                    &prepared,
++                    &distinct[slot + lane..slot + lane + stop],
++                    &mut chunk[consumed..consumed + stop],
++                    &mut scratch,
++                )?;
+                 consumed += stop;
+                 if at + stop == width * height {
+                     i += 1;
+@@ -2593,6 +2668,14 @@
+             stages: Option<[u64; 4]>,
+         ) -> Result<f32, BackendError> {
+             self.decode(offset, weights)?;
++            Self::dot_decoded(activations, weights, stages)
++        }
++
++        pub(super) fn dot_decoded(
++            activations: &[f32],
++            weights: &[f32],
++            stages: Option<[u64; 4]>,
++        ) -> Result<f32, BackendError> {
+             if let Some(stages) = stages {
+                 return super::rounded_dot(stages, weights, activations.iter());
+             }

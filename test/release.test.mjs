@@ -2,9 +2,17 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import graph from '../prism/harness-model.json' with {type:'json'};
+import catalog from '../prism/experts.json' with {type:'json'};
+import { address } from '../src/prism/admission.mjs';
 import { product } from '../src/prism/qwen.mjs';
 import { patchSet } from '../tools/release-contract.mjs';
 import { parseManifest } from '../node_modules/prism-code/src/manifest.mjs';
+
+test('deferred expert identities belong to this graph and ordered Qwen release', () => {
+  assert.equal(catalog.root, product.root);
+  assert.equal(catalog.shards.length, product.shards.length);
+  assert.equal(address(catalog), graph.facets.desiredState.execution.paging.catalog);
+});
 
 test('every native, browser and shared runtime patch is bound to Prism', () => {
   assert.equal(patchSet(),graph.facets.desiredState.runtime.patchKappa);

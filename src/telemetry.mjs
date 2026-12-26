@@ -73,9 +73,17 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
     const labels = { 'vtensor.operation': name };
     let ended = false;
     let first = true;
-    let usage, release;
-    function recordStorage({ reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles,
-      reusedAddressBytes, packedTiles }) {
+    let usage, reserved = false, firstToken = true, firstText = true;
+    function recordStorage(stats) {
+      const { reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles, reusedAddressBytes, packedTiles } = stats;
+      for (const [name, key] of Object.entries({
+        'vtensor.worker.resident_bytes': 'residentBytes', 'vtensor.worker.hits': 'workerHits',
+        'vtensor.transport.confirmed_bytes': 'acceptedBytes', 'vtensor.transport.unconfirmed_views': 'unconfirmed',
+        'vtensor.transport.logical_bytes': 'gatheredBytes', 'vtensor.transport.gathers': 'gathers',
+        'vtensor.ring.runs': 'sourceRuns', 'vtensor.storage.address_hits': 'addressHits',
+        'vtensor.ring.wait_us': 'waitMicros', 'vtensor.storage.identify_us': 'identifyMicros',
+        'vtensor.transport.queue_us': 'queueMicros'
+      })) if (Number.isSafeInteger(stats[key])) span.setAttribute(name, stats[key]);
       span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
         'vtensor.ring.backpressure': stalls, 'vtensor.storage.source_bytes': sourceBytes,
         'vtensor.ring.packed_tiles': packedTiles, 'vtensor.transport.reused_address_bytes': reusedAddressBytes,
@@ -116,10 +124,30 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
           'vtensor.compute.reused': reusedProjections });
       },
       grant(grant) {
-        if (ended || release) throw new Error('Invalid compute grant lifetime');
-        release = grant.release;
+        if (ended || reserved) throw new Error('Invalid compute grant lifetime');
+        reserved = true;
         tokenBudget.record(grant.units, labels, context);
         span.setAttribute('vtensor.compute.admitted_tokens', grant.units);
+      },
+      transition(event) {
+        if (ended || !reserved) throw Error('Unexpected execution event');
+        span.addEvent('prism.' + event);
+      },
+      settlement({ outcome, chunks, usage, costs }) {
+        if (ended || !reserved) throw Error('Unexpected settlement');
+        reserved = false;
+        span.setAttributes({ 'prism.execution.outcome': outcome, 'prism.execution.frames': chunks,
+          'prism.execution.usage_confirmed': Boolean(usage) });
+        if (usage) {
+          span.setAttribute('vtensor.compute.remaining_tokens', usage.remaining);
+          if (usage.cached !== null) span.setAttributes({
+            'vtensor.compute.cached_tokens': usage.cached, 'vtensor.compute.prefill_tokens': usage.prefill
+          });
+        }
+        if (costs) {
+          recordPages(costs);
+          recordStorage(costs);
+        }
       },
       ring(snapshot) {
         if (ended) return;
@@ -134,16 +162,23 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
           firstChunk.record(elapsed(started), labels, context);
           span.addEvent('first_chunk');
         }
+        const choice = value?.choices?.[0];
+        const data = choice?.delta ?? choice?.message;
+        if (firstToken && (data?.content || data?.reasoning_content)) {
+          firstToken = false;
+          span.addEvent('first_generated_content');
+          span.setAttribute('vtensor.compute.first_generated_content_seconds', elapsed(started));
+        }
+        if (firstText && data?.content) {
+          firstText = false;
+          span.addEvent('first_visible_content');
+          span.setAttribute('vtensor.compute.first_visible_content_seconds', elapsed(started));
+        }
         if (value?.usage) usage = value.usage;
       },
       end(outcome = 'ok') {
         if (ended) return;
         ended = true;
-        const delta = release?.();
-        if (delta) {
-          recordPages(delta);
-          recordStorage(delta);
-        }
         for (const [kind, count] of [['input', usage?.prompt_tokens], ['output', usage?.completion_tokens]]) {
           if (!Number.isSafeInteger(count) || count < 0) continue;
           tokens.record(count, { 'gen_ai.token.type': kind }, context);

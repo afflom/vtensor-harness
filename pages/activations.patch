@@ -1,0 +1,334 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/vec.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/vec.cpp
+@@ -1,3 +1,10 @@
++#include <wasm_simd128.h>
++extern "C" float prism_vector_silu(float);
++extern "C" float prism_vector_swiglu(float, float);
++// Bound to the same certified Verdant binary32 evaluators as vTensor.
++extern "C" float prism_exp(float);
++extern "C" float prism_silu(float);
++
+ #include "vec.h"
+ 
+ #include <cassert>
+@@ -467,6 +474,9 @@
+ 
+ void ggml_vec_silu_f32(const int n, float * y, const float * x) {
+     int i = 0;
++    // vTensor starts a fresh vector profile at each binary32 row.
++    constexpr int lanes = sizeof(v128_t) / sizeof(float);
++    for (; i < n - n % lanes; ++i) y[i] = prism_vector_silu(x[i]);
+ #if defined(__AVX512F__) && defined(__AVX512DQ__)
+     for (; i + 15 < n; i += 16) {
+         _mm512_storeu_ps(y + i, ggml_v_silu(_mm512_loadu_ps(x + i)));
+@@ -502,12 +512,15 @@
+     }
+ #endif
+     for (; i < n; ++i) {
+-        y[i] = ggml_silu_f32(x[i]);
++        y[i] = prism_silu(x[i]);
+     }
+ }
+ 
+ void ggml_vec_swiglu_f32(const int n, float * y, const float * x, const float * g) {
+     int i = 0;
++    // vTensor starts a fresh vector profile at each binary32 row.
++    constexpr int lanes = sizeof(v128_t) / sizeof(float);
++    for (; i < n - n % lanes; ++i) y[i] = prism_vector_swiglu(x[i],g[i]);
+ #if defined(__AVX512F__) && defined(__AVX512DQ__)
+     for (; i + 15 < n; i += 16) {
+         _mm512_storeu_ps(y + i, _mm512_mul_ps(ggml_v_silu(_mm512_loadu_ps(x + i)), _mm512_loadu_ps(g + i)));
+@@ -544,7 +557,7 @@
+     }
+ #endif
+     for (; i < n; ++i) {
+-        y[i] = ggml_silu_f32(x[i]) * g[i];
++        y[i] = prism_silu(x[i]) * g[i];
+     }
+ }
+ 
+@@ -780,7 +793,7 @@
+     return (ggml_float)__riscv_vfmv_f_s_f64m1_f64(vsum);
+ #endif
+     for (; i < n; ++i) {
+-        float val = expf(x[i] - max);
++        float val = prism_exp(x[i] - max);
+         sum += (ggml_float)val;
+         y[i] = val;
+     }
+@@ -795,7 +808,7 @@
+     for (; i < n; ++i) {
+         float val = x[i] - max;
+         y[i] = val;
+-        sum += (ggml_float)expf(val);
++        sum += (ggml_float)prism_exp(val);
+     }
+     return sum = (ggml_float)logf(sum);
+ }
+--- a/llama.cpp/ggml/src/ggml-cpu/ops.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/ops.cpp
+@@ -1,3 +1,8 @@
++// Bound to the same certified Verdant binary32 evaluators as vTensor.
++extern "C" float prism_exp(float);
++extern "C" float prism_sigmoid(float);
++extern "C" float prism_silu(float);
++
+ #include "ops.h"
+ 
+ #include "ggml-cpu.h"
+@@ -3602,7 +3607,7 @@
+         for (int k = 0; k < nc; k++) {
+             const float x = std::min(src0_p[k], limit);
+             const float y = std::clamp(src1_p[k], -limit, limit);
+-            const float out_glu = x / (1.f + expf(alpha * (-x)));
++            const float out_glu = x / (1.f + prism_exp(alpha * (-x)));
+             dst_p[k] = out_glu * (y + 1.f);
+         }
+ 
+@@ -3670,7 +3675,7 @@
+         for (int k = 0; k < nc; k++) {
+             const float x = std::min(type_conversion_table<T>::to_f32(src0_p[k]), limit);
+             const float y = std::clamp(type_conversion_table<T>::to_f32(src1_p[k]), -limit, limit);
+-            const float out_glu = x / (1.f + expf(alpha * (-x)));
++            const float out_glu = x / (1.f + prism_exp(alpha * (-x)));
+             dst_p[k] = type_conversion_table<T>::from_f32(out_glu * (y + 1.f));
+         }
+ 
+@@ -3758,7 +3763,7 @@
+         for (int k = 0; k < nc; k++) {
+             const float gate = std::min(src0_p[k], limit);
+             const float up   = std::clamp(src1_p[k], -limit, limit);
+-            dst_p[k]         = gate / (1.f + expf(-gate)) * up;
++            dst_p[k]         = prism_silu(gate) * up;
+         }
+ 
+ #ifndef NDEBUG
+@@ -3818,7 +3823,7 @@
+         for (int k = 0; k < nc; k++) {
+             const float gate = std::min(type_conversion_table<T>::to_f32(src0_p[k]), limit);
+             const float up   = std::clamp(type_conversion_table<T>::to_f32(src1_p[k]), -limit, limit);
+-            dst_p[k]         = type_conversion_table<T>::from_f32(gate / (1.f + expf(-gate)) * up);
++            dst_p[k]         = type_conversion_table<T>::from_f32(prism_silu(gate) * up);
+         }
+ 
+ #ifndef NDEBUG
+@@ -6061,7 +6066,7 @@
+                 assert(sum > 0.0);
+ 
+                 if (sk) {
+-                    sum += (ggml_float) expf(sk[i02] - max);
++                    sum += (ggml_float) prism_exp(sk[i02] - max);
+                 }
+ 
+                 sum = 1.0/sum;
+@@ -8832,7 +8837,7 @@
+         float * embed_data = (float *)((char *)  dst->data +  i*nb1);
+         for (int64_t j = ith; j < half; j += nth) {
+             float timestep = ((float *)src0->data)[i];
+-            float freq = (float)expf(-logf(max_period) * j / half);
++            float freq = (float)prism_exp(-logf(max_period) * j / half);
+             float arg = timestep * freq;
+             embed_data[j] = cosf(arg);
+             embed_data[j + half] = sinf(arg);
+@@ -9162,23 +9167,23 @@
+             const float Mold = M;
+ 
+             float ms = 1.0f; // upon new higher max val, scale VKQ and KQ sum with this value
+-            float vs = 1.0f; // post-softmax KQ value, expf(s - M)
++            float vs = 1.0f; // post-softmax KQ value, prism_exp(s - M)
+ 
+             const char * v_data = ((const char *) v->data + (ik1*nbv1 + iv2*nbv2 + iv3*nbv3));
+ 
+             if (s > M) {
+-                // s is new maximum, ms < 1.0f, vs == expf(s - s) == 1.0f
++                // s is new maximum, ms < 1.0f, vs == prism_exp(s - s) == 1.0f
+                 M = s;
+-                ms = expf(Mold - M);
+-
+-                // V = V*expf(Mold - M)
++                ms = prism_exp(Mold - M);
++
++                // V = V*prism_exp(Mold - M)
+                 ggml_vec_scale_f32(DV, VKQ32, ms);
+             } else {
+                 // no new maximum, ms == 1.0f, vs != 1.0f
+-                vs = expf(s - M);
+-            }
+-
+-            // V += v*expf(s - M)
++                vs = prism_exp(s - M);
++            }
++
++            // V += v*prism_exp(s - M)
+             if (v->type == GGML_TYPE_F16) {
+                 ggml_vec_mad_f16_f32(DV, VKQ32, (const ggml_fp16_t *) v_data, vs);
+             } else if (v_to_float) {
+@@ -9200,11 +9205,11 @@
+             float vs = 1.0f;
+ 
+             if (s > M) {
+-                ms = expf(M - s);
++                ms = prism_exp(M - s);
+                 M = s;
+                 ggml_vec_scale_f32(DV, VKQ32, ms);
+             } else {
+-                vs = expf(s - M);
++                vs = prism_exp(s - M);
+             }
+ 
+             S = S*ms + vs;
+@@ -9493,7 +9498,7 @@
+                 const float Mnew = fmaxf(Mold, tile_max);
+ 
+                 if (Mnew > Mold) {
+-                    const float ms = expf(Mold - Mnew);
++                    const float ms = prism_exp(Mold - Mnew);
+                     ggml_vec_scale_f32(DV, VKQ32 + tq * DV, ms);
+                     S[tq] *= ms;
+                 }
+@@ -9535,10 +9540,10 @@
+                 float vs = 1.0f;
+ 
+                 if (s > M[tq]) {
+-                    ms = expf(M[tq] - s);
++                    ms = prism_exp(M[tq] - s);
+                     ggml_vec_scale_f32(DV, VKQ32 + tq * DV, ms);
+                 } else {
+-                    vs = expf(s - M[tq]);
++                    vs = prism_exp(s - M[tq]);
+                 }
+ 
+                 S[tq] = S[tq] * ms + vs;
+@@ -9615,8 +9620,8 @@
+             if (S_chunk == 0.0f) continue;
+ 
+             const float M_new     = fmaxf(M_final, M_chunk);
+-            const float scale_old = expf(M_final - M_new);
+-            const float scale_new = expf(M_chunk - M_new);
++            const float scale_old = prism_exp(M_final - M_new);
++            const float scale_new = prism_exp(M_chunk - M_new);
+ 
+             for (int64_t d = 0; d < DV; ++d) {
+                 VKQ_final[d] = VKQ_final[d] * scale_old + VKQ_chunk[d] * scale_new;
+@@ -10273,7 +10278,7 @@
+                 for (int h = ih0; h < ih1; ++h) {
+                     // ref: https://github.com/state-spaces/mamba/blob/62db608da60f6fc790b8ed9f4b3225e95ca15fde/mamba_ssm/ops/triton/softplus.py#L16
+                     const float dt_soft_plus = ggml_compute_softplus_f32(dt[h]);
+-                    const float dA = expf(dt_soft_plus * A[h]);
++                    const float dA = prism_exp(dt_soft_plus * A[h]);
+                     const int g = h / (nh / ng); // repeat_interleave
+ 
+                     // dim
+@@ -10430,7 +10435,7 @@
+                             const int i = i0 + ii*nc;
+                             const int ig = i0 + g*nc;
+                             // state = prev_state * dA + dB * x
+-                            const float state = (s0[i] * expf(dt_soft_plus * A[i0 + h*nc])) + (B[ig] * x_dt);
++                            const float state = (s0[i] * prism_exp(dt_soft_plus * A[i0 + h*nc])) + (B[ig] * x_dt);
+                             // y = rowwise_dotprod(state, C)
+                             sumf += state * C[ig];
+                             s[i] = state;
+@@ -11468,13 +11473,13 @@
+ 
+                 if (kda) {
+                     for (int64_t i = 0; i < S_v; ++i) {
+-                        delta[i] = expf(g_d[i]);
++                        delta[i] = prism_exp(g_d[i]);
+                     }
+                     for (int64_t j = 0; j < S_v; ++j) {
+                         ggml_vec_mul_f32(S_v, &s_out[j * S_v], &s_out[j * S_v], delta);
+                     }
+                 } else {
+-                    ggml_vec_scale_f32(S_v * S_v, s_out, expf(g_d[0]));
++                    ggml_vec_scale_f32(S_v * S_v, s_out, prism_exp(g_d[0]));
+                 }
+ 
+                 for (int64_t j = 0; j < S_v; ++j) {
+@@ -11511,14 +11516,14 @@
+             if (kda) {
+                 // precompute exp(g) into delta scratch (reused below)
+                 for (int64_t i = 0; i < S_v; ++i) {
+-                    delta[i] = expf(g_d[i]);
++                    delta[i] = prism_exp(g_d[i]);
+                 }
+                 // S[i][:] *= exp(g[i]) => for each row j of M: M[j][i] *= exp(g[i])
+                 for (int64_t j = 0; j < S_v; ++j) {
+                     ggml_vec_mul_f32(S_v, &s_out[j * S_v], &s_out[j * S_v], delta);
+                 }
+             } else {
+-                ggml_vec_scale_f32(S_v * S_v, s_out, expf(g_d[0]));
++                ggml_vec_scale_f32(S_v * S_v, s_out, prism_exp(g_d[0]));
+             }
+ 
+             // delta[j] = sum_i S[i][j] * k[i] = dot(row j of M, k)
+@@ -11708,7 +11713,7 @@
+             float sum = 0.0f;
+             for (int64_t idst = 0; idst < hc; ++idst) {
+                 const int64_t idx = idst + hc*isrc;
+-                const float v = expf(comb[idx] - max);
++                const float v = prism_exp(comb[idx] - max);
+                 comb[idx] = v;
+                 sum += v;
+             }
+@@ -11804,7 +11809,7 @@
+             float wv;
+             if (gated) {
+                 const float gv = type_conversion_table<T>::to_f32(*(const T *) ((const char *) weights->data + i0*nbw0 + ih*nbw1 + it*nbw2));
+-                wv = 1.0f / (1.0f + expf(-gv));
++                wv = prism_sigmoid(gv);
+             } else {
+                 wv = type_conversion_table<T>::to_f32(*(const T *) ((const char *) weights->data + ih*nbw0 + it*nbw1));
+             }
+--- a/llama.cpp/ggml/src/ggml-cpu/unary-ops.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/unary-ops.cpp
+@@ -1,3 +1,8 @@
++// Bound to the same certified Verdant binary32 evaluators as vTensor.
++extern "C" float prism_exp(float);
++extern "C" float prism_sigmoid(float);
++extern "C" float prism_softplus(float);
++
+ #include "unary-ops.h"
+ 
+ static inline float op_abs(float x) {
+@@ -29,7 +34,7 @@
+ }
+ 
+ static inline float op_sigmoid(float x) {
+-    return 1.f / (1.f + expf(-x));
++    return prism_sigmoid(x);
+ }
+ 
+ static inline float op_hardsigmoid(float x) {
+@@ -37,7 +42,7 @@
+ }
+ 
+ static inline float op_exp(float x) {
+-    return expf(x);
++    return prism_exp(x);
+ }
+ 
+ static inline float op_hardswish(float x) {
+@@ -74,11 +79,11 @@
+ }
+ 
+ static inline float op_expm1(float x) {
+-    return expf(x) - 1.0f;
++    return prism_exp(x) - 1.0f;
+ }
+ 
+ static inline float op_softplus(float x) {
+-    return (x > 20.0f) ? x : log1pf(expf(x));
++    return prism_softplus(x);
+ }
+ 
+ static inline float op_floor(float x) {
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -163,6 +163,7 @@
+ set_source_files_properties(cpp/wllama.cpp PROPERTIES
+     COMPILE_DEFINITIONS "LIBLLAMA_VERSION=\"b${LIBLLAMA_BUILD_NUMBER}-${LIBLLAMA_COMMIT}\"")
+ target_link_libraries(wllama PRIVATE ggml llama mtmd ${CMAKE_THREAD_LIBS_INIT})
++target_link_libraries(ggml-cpu PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libprism_activations.a")
+ 
+ # optimize for size outside of ggml: the hot path is in the ggml kernels, they keep -O3
+ target_compile_options(llama PRIVATE -Os)

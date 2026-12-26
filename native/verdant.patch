@@ -1,0 +1,196 @@
+--- a/src/linear.rs
++++ b/src/linear.rs
+@@ -38,10 +38,10 @@
+ pub use delta_rule::{
+     gated_delta_step_f32, selective_state_step_f32, GatedDeltaInput, SelectiveStateInput,
+ };
+-pub use grouped::{encode_grouped_q8_block, GroupedQ8Block};
++pub use grouped::{encode_grouped_q8_block, GroupedQ8Block, BLOCK_LANES as Q8_LANES};
+ pub use grouped_affine::{
+     dot_grouped_q4_row, dot_grouped_q5_row, dot_grouped_weight_row as dot_codebook_row,
+-    dot_grouped_weight_row, CodebookEncoding, GroupedWeightEncoding,
++    dot_grouped_weight_row, dot_codebook_rows, CodebookEncoding, GroupedWeightEncoding,
+ };
+ pub use grouped_product::dot_grouped_q2_row;
+ pub use importance_grid::encode_importance_weight_block;
+--- a/src/linear/grouped.rs
++++ b/src/linear/grouped.rs
+@@ -5,7 +5,8 @@
+ 
+ // The encoding arranges a square of sixteen groups by sixteen lanes.
+ const GROUP_WIDTH: usize = crate::scalars::sixteen_u64() as usize;
+-const BLOCK_LANES: usize = GROUP_WIDTH * GROUP_WIDTH;
++/// Width of a complete prepared Q8 alphabet.
++pub const BLOCK_LANES: usize = GROUP_WIDTH * GROUP_WIDTH;
+ 
+ /// Native Q8_K block with a binary32 scale and signed partial sums.
+ #[repr(C)]
+--- a/src/linear/grouped_affine.rs
++++ b/src/linear/grouped_affine.rs
+@@ -219,8 +219,6 @@
+     activations: &[GroupedQ8Block],
+     encoding: impl Into<GroupedWeightEncoding>,
+ ) -> Result<f32, TensorComputeError> {
+-    const HALF_BYTES: u64 = size_of::<u16>() as u64;
+-    const WORD_BYTES: u64 = size_of::<u32>() as u64;
+     let encoding = encoding.into();
+     let bytes = weights.len() as u64;
+     let blocks = activations.len() as u64;
+@@ -279,6 +277,68 @@
+             )
+         }
+     };
++
++    let mut totals = [0.0];
++    evaluate_rows(
++        weights,
++        encoding,
++        layout,
++        std::iter::once(activations),
++        &mut totals,
++        |coefficients, codes| {
++            let codes = codes.map(i16::from);
++            i32::try_from(uor_matmul::dot_ref(
++                uor_matmul::as_alphabet_full(coefficients),
++                uor_matmul::as_alphabet_full(&codes),
++            ))
++            .map_err(|_| invalid())
++        },
++    )?;
++    Ok(totals[0])
++}
++
++/// Evaluate the selected prepared lanes of one certified codebook row.
++/// The supplied integer product must be exact over the entire Q8 alphabet.
++///
++/// # Errors
++/// Rejects empty, mismatched or invalid lanes and invalid certified instructions.
++pub fn dot_codebook_rows(
++    weights: &[u8],
++    kind: CodebookEncoding,
++    prepared: &[Vec<GroupedQ8Block>],
++    slots: &[usize],
++    totals: &mut [f32],
++    product: impl Fn(&[i16; super::Q8_LANES], &[i8; super::Q8_LANES]) -> i32,
++) -> Result<(), TensorComputeError> {
++    let first = *slots.first().ok_or_else(invalid)?;
++    let blocks = prepared.get(first).ok_or_else(invalid)?.len();
++    if slots.len() != totals.len()
++        || slots
++            .iter()
++            .any(|&i| prepared.get(i).map(Vec::len) != Some(blocks))
++    {
++        return Err(invalid());
++    }
++    evaluate_rows(
++        weights,
++        GroupedWeightEncoding::Codebook(kind),
++        Request::C5(kind as u64, weights.len() as u64, blocks as u64),
++        slots.iter().map(|&i| prepared[i].as_slice()),
++        totals,
++        |w, x| Ok(product(w, x)),
++    )
++}
++
++fn evaluate_rows<'a>(
++    weights: &[u8],
++    encoding: GroupedWeightEncoding,
++    layout: Request,
++    inputs: impl Iterator<Item = &'a [GroupedQ8Block]> + Clone,
++    totals: &mut [f32],
++    product: impl Fn(&[i16; super::Q8_LANES], &[i8; super::Q8_LANES]) -> Result<i32, TensorComputeError>,
++) -> Result<(), TensorComputeError> {
++    const HALF_BYTES: u64 = size_of::<u16>() as u64;
++    const WORD_BYTES: u64 = size_of::<u32>() as u64;
+     let query = |request| run(request).map_err(|_| invalid());
+     let (width, normalization, grid_width, grid_unit) = match query(layout)? {
+         Step::C5(width, normalization) => (width, normalization, ACCUMULATORS, None),
+@@ -296,8 +356,8 @@
+         }
+     };
+     let tables = super::GGML_QUANTIZED_TABLES;
+-    let mut total = 0.0;
+-    for (block, activation) in weights.chunks_exact(width as usize).zip(activations) {
++    totals.fill(0.0);
++    for (index, block) in weights.chunks_exact(width as usize).enumerate() {
+         let field = |offset: u64, size: u64| -> Result<u64, TensorComputeError> {
+             let tail = block.get(offset as usize..).ok_or_else(invalid)?;
+             match size {
+@@ -332,12 +392,17 @@
+         let half = convert_float_storage(1, 0, stored_scale)
+             .map_err(|_| invalid())?
+             .ok_or_else(invalid)?;
+-        let scale = evaluate_f32_scalar(
+-            scalars::two_u64(),
+-            f32::from_bits(half as u32),
+-            activation.scale,
+-        )?;
++        let block_scale = |activation: &GroupedQ8Block| {
++            evaluate_f32_scalar(
++                scalars::two_u64(),
++                f32::from_bits(half as u32),
++                activation.scale,
++            )
++        };
+         let GroupedWeightEncoding::Codebook(kind) = encoding else {
++            let activation = &inputs.clone().next().ok_or_else(invalid)?[index];
++            let scale = block_scale(activation)?;
++            let mut total = totals[0];
+             for (group, inputs) in activation.codes.chunks_exact(GROUP_WIDTH).enumerate() {
+                 let group = group as u64;
+                 let Step::C2(low, high, start) = query(Request::C13(group))? else {
+@@ -371,10 +436,11 @@
+                 let term = evaluate_f32_scalar(scalars::two_u64(), scaled, value)?;
+                 total = evaluate_f32_scalar(0, total, term)?;
+             }
++            totals[0] = total;
+             continue;
+         };
+         let kind = kind as u64;
+-        let mut coefficients = activation.codes.map(|_| 0_i16);
++        let mut coefficients = [0_i16; super::Q8_LANES];
+         for (group, lanes) in coefficients.chunks_exact_mut(grid_width).enumerate() {
+             let group = group as u64;
+             let Step::C6(code, code_width, control, control_width, scale, signs) =
+@@ -424,22 +490,24 @@
+                 *dst = value as i16;
+             }
+         }
+-        let codes = activation.codes.map(i16::from);
+-        let product = uor_matmul::dot_ref(
+-            uor_matmul::as_alphabet_full(&coefficients),
+-            uor_matmul::as_alphabet_full(&codes),
+-        );
+-        let signed = signed_word_f32(i32::try_from(product).map_err(|_| invalid())?)?;
+-        let signed = match grid_unit {
+-            Some(unit) => evaluate_f32_scalar(scalars::two_u64(), signed, unit)?,
+-            None => signed,
+-        };
+-        let term = evaluate_f32_scalar(scalars::two_u64(), scale, signed)?;
+-        total = evaluate_f32_scalar(0, total, term)?;
++        for (row, total) in inputs.clone().zip(totals.iter_mut()) {
++            let activation = &row[index];
++            let scale = block_scale(activation)?;
++            let signed = signed_word_f32(product(&coefficients, &activation.codes)?)?;
++            let signed = match grid_unit {
++                Some(unit) => evaluate_f32_scalar(scalars::two_u64(), signed, unit)?,
++                None => signed,
++            };
++            let term = evaluate_f32_scalar(scalars::two_u64(), scale, signed)?;
++            *total = evaluate_f32_scalar(0, *total, term)?;
++        }
+     }
+-    evaluate_f32_scalar(
+-        scalars::two_u64(),
+-        f32::from_bits(normalization as u32),
+-        total,
+-    )
++    for total in totals {
++        *total = evaluate_f32_scalar(
++            scalars::two_u64(),
++            f32::from_bits(normalization as u32),
++            *total,
++        )?;
++    }
++    Ok(())
+ }

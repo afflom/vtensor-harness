@@ -1,3 +1,5 @@
+import { verifyExtents } from '../src/prism/extents.mjs';
+import { address } from '../src/prism/admission.mjs';
 import { product } from '../src/prism/qwen.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,6 +23,9 @@ function tensor(name, offset, shape) {
 
 function pageFixture() {
   const kvs = [{key:'general.architecture', raw:Buffer.from('000000000000000008000000010000000000000061','hex')},
+    {key:'a.expert_used_count', raw:Buffer.from('00000000000000000400000002000000','hex')},
+    {key:'a.ple.ngram_size', raw:Buffer.from('00000000000000000400000003000000','hex')},
+    {key:'a.ple.heads_per_ngram', raw:Buffer.from('00000000000000000400000002000000','hex')},
     {key:'a.context_length', raw:Buffer.from('00000000000000000400000000001000','hex')}];
   const header = { kvs, dataStart: 64, alignment: 32, tensors: [
     tensor('blk.0.ffn_up_exps.weight', 0, [32,4,4]),
@@ -36,16 +41,16 @@ test('index derives bounded expert and row memory without opening payloads', asy
   const cached = { files, open: async () => files, size: 4160 };
   const gguf = pageFixture();
   const pages = await planPages(cached, gguf);
-  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 1600, workspaceBytes: 512, tensors: 2 });
+  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3200, workspaceBytes: 1024, workerBytes: 1088, pageBytes: 512, routingWidth: 2, tensors: 2 });
   const options = pageOptions({ n_ctx: 0, n_threads: 2, n_batch: 16, rpc_workers: 5 }, pages);
   const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
-    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+1600} };
+    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+3200} };
   const facts = observePlan(plan);
   assert.ok(facts.pagingRuntime && facts.workerPlan && facts.pagingPlan && facts.residentBound);
   assert.equal(observePlan({ ...plan, jspi:false }).pagingRuntime,false);
   assert.equal(observePlan({ ...plan, pages:null }).pagingPlan,false);
   assert.equal(observePlan({ ...plan, options:{ ...options, rpc_workers:1 }}).pagingPlan,false);
-  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+1599} }).residentBound,false);
+  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+3199} }).residentBound,false);
   const [blob] = files;
   await checkPage('expert',64,512,blob,pages);
   for (const [role,offset,size] of [['expert',65,512],['expert',64,256],['row',64,16],['row',2112,16]]) {
@@ -73,7 +78,7 @@ test('selected CPU pages travel through vTensor with exact extents and authentic
   }
   assert.equal(reader.stats().sourceBytes-before,528);
   assert.equal(reader.stats().reusedAddressBytes, 16);
-  const { expert, row, bytes, sourceBytes, reusedAddressBytes } = grant.release();
+  const { expert, row, bytes, sourceBytes, reusedAddressBytes } = grant.finish('cancelled').costs;
   assert.deepEqual({expert,row,bytes,sourceBytes,reusedAddressBytes},
     {expert:1,row:1,bytes:528,sourceBytes:528,reusedAddressBytes:16});
   await assert.rejects(reader.send(source,0,513,'weights','expert'),/storageBytes/);
@@ -111,8 +116,9 @@ test('indexed pages reuse addressed subranges without another source read', asyn
   };
   await row(3136);
   await telemetry.run('inference.chat', async op => {
-    op.grant(reader.grant({max_tokens:1}, 128));
+    const execution = reader.grant({max_tokens:1}, 128).observe(op);
     for (const offset of [3152,3168,3136,3168,3152]) await row(offset);
+    execution.end('cancelled');
   });
   const { spans: [{ attributes }] } = await telemetry.snapshot();
   assert.equal(attributes['vtensor.paging.rows'], 5);
@@ -126,4 +132,102 @@ test('indexed pages reuse addressed subranges without another source read', asyn
   assert.equal(stats.reusedAddressBytes, 96);
   assert.equal(stats.hits, 3);
   assert.equal(stats.inFlight, 0);
+});
+
+import { tensorGather } from '../src/prism/gather.mjs';
+
+test('worker executes an ordered gather, reuses immutable views and confirms physical traffic', async () => {
+  const data = Uint8Array.from({length:4160},(_,i)=>i%251);
+  const source = new Blob([data]);
+  const pages = await planPages({size:data.length,open:async()=>[source],
+    files:[{metadata:{originalURL:'weights'}}]},pageFixture());
+  const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:2,slotBytes:1024,ringOffset:2**21}, {}, pages, kappa(data));
+  const gather = tensorGather(async (name, offsets, stride, role) => {
+    const frames = await reader.send(source,offsets,stride,name,role);
+    return structuredClone(frames,{transfer:frames.map(f=>f.buffer)});
+  },reader.send.confirm);
+  const out = new Uint8Array(1024);
+  const run = async (offsets,role='expert',stride=512) => {
+    await gather('weights',role==='row'?3136:64,offsets,stride,role,()=>out,0);
+    for (const [i,at] of offsets.entries()) assert.deepEqual(out.slice(i*stride,(i+1)*stride),data.slice(at,at+stride));
+  };
+  await run([576,64]);
+  assert.equal(reader.stats().sourceRuns,1);
+  assert.equal(reader.stats().acceptedBytes,1024);
+  out.fill(0);
+  await run([64,576]);
+  assert.equal(reader.stats().sourceBytes,1024);
+  assert.equal(reader.stats().workerHits,2);
+  await run([64,1088]);
+  assert.equal(reader.stats().acceptedBytes,1536);
+  assert.equal(reader.stats().residentBytes,1024);
+  await run([3168,3136,3168,3152],'row',16);
+  assert.equal(reader.stats().acceptedBytes,1584);
+  assert.equal(reader.stats().gatheredBytes,3136);
+  assert.equal(reader.stats().sourceRuns,3);
+  assert.equal(reader.stats().unconfirmed,0);
+  assert.equal(reader.stats().workerHits,4);
+  await run([3168,3136,3168,3152],'row',16);
+  assert.equal(reader.stats().residentBytes,1024+3*16);
+  assert.equal(reader.stats().acceptedBytes,1584);
+  assert.equal(reader.stats().workerHits,8);
+});
+
+test('gather refuses misbound views before writing or claiming residency', async () => {
+  const heap = new Uint8Array(64).fill(7);
+  const gather = tensorGather(async () => [{buffer:new ArrayBuffer(16)}],()=>assert.fail());
+  await assert.rejects(gather('w',32,[32],16,'row',()=>heap,0),/mismatch/);
+  assert.deepEqual(heap,new Uint8Array(64).fill(7));
+});
+
+test('source latency is measured separately from actual ring backpressure',async () => {
+  const reader=await createWeightReader(readFileSync('dist/harness.wasm'),{ringSlots:1,slotBytes:256,ringOffset:2**21});
+  await reader.read({size:256,slice:()=>({async arrayBuffer(){
+    await new Promise(resolve=>setTimeout(resolve,20));
+    return new ArrayBuffer(256);
+  }})},0,256);
+  const {stalls,identifyMicros,waitMicros,inFlight}=reader.stats();
+  assert.equal(stalls,0);
+  await reader.read(new Blob([new Uint8Array(512)]),0,512);
+  assert.equal(reader.stats().stalls,1);
+  assert.ok(identifyMicros>0 && waitMicros>=identifyMicros);
+  assert.equal(inFlight,0);
+});
+
+test('the release catalog binds the complement and validates deferred leaves before transfer', async () => {
+  const data = Uint8Array.from({length:4160}, (_,i)=>i%251);
+  const root = kappa(data);
+  const fixed = kappa(new Uint8Array([...data.slice(0,64), ...data.slice(2112)]));
+  const leaves = Buffer.concat(Array.from({length:4},(_,i)=>
+    Buffer.from(kappa(data.slice(64+i*512,64+(i+1)*512)).split(':')[1],'hex'))).toString('base64');
+  const catalog = {root,shards:[{fixed,entries:[{name:'blk.0.ffn_up_exps.weight',start:64,stride:512,leaves}]}]};
+  const expected = {root,catalog:address(catalog),count:4};
+  const intact = new Blob([data]);
+  await assert.rejects(verifyExtents([intact], {...catalog, root:fixed},expected),/Unbound/);
+  const changed = data.slice();
+  changed[0] ^= 1;
+  await assert.rejects(verifyExtents([new Blob([changed])],catalog,expected),/fixed extent/);
+  changed[0] ^= 1;
+  changed[64] ^= 1;
+  async function open(blob, slotBytes) {
+    const extents = await verifyExtents([blob],catalog,expected);
+    assert.equal(extents.verifiedBytes, data.length-2048);
+    const pages = await planPages({...extents,root,files:[{metadata:{originalURL:'weights'}}],
+      size:data.length,open:async()=>[blob]},pageFixture());
+    return createWeightReader(readFileSync('dist/harness.wasm'),
+      {slotBytes,ringSlots:2,ringOffset:2**21},{},pages,root);
+  }
+  const corrupt = new Blob([changed]);
+  for (const slotBytes of [256,1024]) {
+    const reader = await open(intact,slotBytes);
+    const frames = await reader.send(intact,[576,64],512,'weights','expert');
+    assert.deepEqual(receive(frames[1],'weights',64,512,'expert'),data.slice(64,576));
+    await assert.rejects((await open(corrupt,slotBytes)).send(corrupt,[576,64],512,'weights','expert'),/identity mismatch/);
+    await assert.rejects((await open(corrupt,slotBytes)).read(corrupt,64,512,'expert'),/identity mismatch/);
+    const input = await open(intact,slotBytes);
+    assert.deepEqual(new Uint8Array(await input.read(intact,63,2)), data.slice(63,64));
+    assert.equal(input.stats().sourceBytes,64);
+    await assert.rejects(input.read(intact,64,1),/Untyped/);
+  }
 });

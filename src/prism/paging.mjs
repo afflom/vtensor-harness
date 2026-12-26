@@ -1,4 +1,4 @@
-import { declaredArchitecture, declaredContext } from './context.mjs';
+import { declaredArchitecture, declaredContext, expertWidth, embeddingWidth } from './context.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import { debit } from './admission.mjs';
 
@@ -11,13 +11,18 @@ const roles = Object.entries(paging.tensors).map(([role, pattern]) => [role, new
 export async function planPages(cached, gguf) {
   const blobs = await cached.open();
   const count = cached.files.filter(f => f.metadata.originalURL !== cached.mmprojUrl).length;
-  let context, architecture;
+  let context, architecture, metadata, routingWidth;
+  let workerBytes = 0, pageBytes = 0;
   let indexedBytes = 0, workspaceBytes = 0, tensors = 0;
   const names = new Set();
   const entries = new Map();
-  for (const blob of blobs.slice(0, count)) {
+  const remaining = new Map(cached.experts);
+  const alignment = paging.workspaceAlignment;
+  if (!Number.isSafeInteger(alignment) || alignment < 1) throw Error('Missing workspace alignment');
+  for (const [shard, blob] of blobs.slice(0, count).entries()) {
     const h = await gguf.readHeader(blob);
     if (context === undefined) {
+      metadata = h;
       context = declaredContext(h);
       architecture = declaredArchitecture(h);
     }
@@ -34,22 +39,45 @@ export async function planPages(cached, gguf) {
       const kind = roles.find(([,pattern]) => pattern.test(t.name))?.[0];
       if (!kind) continue;
       const raw = new DataView(t.raw.buffer, t.raw.byteOffset, t.raw.byteLength);
-      const dim = 8 + Number(raw.getBigUint64(0, true));
+      const word = BigUint64Array.BYTES_PER_ELEMENT;
+      const dim = word + Number(raw.getBigUint64(0, true));
       const rank = raw.getUint32(dim, true);
       if (rank !== (kind === 'expert' ? 3 : 2)) throw new Error('Invalid indexed tensor rank');
-      const units = Number(raw.getBigUint64(dim + 4 + 8 * (rank - 1), true));
-      if (!Number.isSafeInteger(units) || units < 1 || units > bytes * 8) throw new Error('Invalid page count');
+      const units = Number(raw.getBigUint64(dim + Uint32Array.BYTES_PER_ELEMENT + word * (rank - 1), true));
+      if (!Number.isSafeInteger(units) || units < 1 || units > bytes) throw new Error('Invalid page count');
       const stride = bytes / units;
       if (!Number.isSafeInteger(stride)) throw Error('Ambiguous indexed tensor stride');
-      entries.set(t.name, { kind, stride, bytes });
-      workspaceBytes = Math.max(workspaceBytes, Math.ceil(stride / 64) * 64);
+      const entry = { kind, stride, bytes };
+      if (cached.experts && kind === 'expert') {
+        const proof = remaining.get(t.name);
+        if (!proof || proof.shard !== shard || proof.stride !== stride || proof.units !== units ||
+            proof.start !== h.dataStart + t.offset) throw Error('Unbound expert extent');
+        entry.leaf = proof.leaf;
+        remaining.delete(t.name);
+      }
+      entries.set(t.name, entry);
+      let width;
+      if (kind === 'expert') {
+        routingWidth ??= expertWidth(metadata, architecture);
+        if (routingWidth > units) throw Error('Routing width exceeds tensor');
+        width = routingWidth;
+      } else {
+        width = embeddingWidth(metadata, architecture);
+        if (width > units) throw Error('Embedding width exceeds tensor');
+        entry.retention = width;
+      }
+      workerBytes += width * stride;
+      pageBytes = Math.max(pageBytes, stride);
+      workspaceBytes = Math.max(workspaceBytes, Math.ceil(stride * width / alignment) * alignment);
       indexedBytes += bytes;
       tensors++;
     }
   }
-  const residentBytes = cached.size - indexedBytes + workspaceBytes;
+  if (remaining.size) throw Error('Missing expert extent');
+  const residentBytes = cached.size - indexedBytes + workspaceBytes + workerBytes;
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');
-  const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, tensors };
+  const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, workerBytes, pageBytes, routingWidth, tensors };
+  if (cached.experts) plan.catalog = cached.catalog;
   // wllama rewrites shard headers to fit wasm32. Bind offsets on the
   // immutable runtime Blobs, preserving the original tensor names and units.
   const byBlob = new WeakMap();
@@ -80,11 +108,27 @@ export function pageOptions(options, pages) {
     moe_disk: true, token_embd_on_gpu: false, warmup: false };
 }
 
+// An untyped read may address only bytes covered by the fixed digest.
+export async function fixedExtent(blob, start, plan) {
+  let lower = 0, upper = blob.size;
+  if (plan?.catalog) {
+    const resolve = indices.get(plan);
+    if (!resolve) throw Error('Unbound page index');
+    for (const span of await resolve(blob)) {
+      if (!span.leaf) continue;
+      if (start < span.start) { upper = span.start; break; }
+      if (start < span.end) throw Error('Untyped expert read');
+      lower = span.end;
+    }
+  }
+  return {lower,upper};
+}
+
 export async function checkPage(role, offset, size, blob, pages) {
   if (!pages?.tensors || !Object.hasOwn(paging.operations, role) ||
       !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) ||
       size <= 0 || offset > blob.size - size) throw new Error('Invalid vTensor page');
-  debit('storageBytes', pages.workspaceBytes, size);
+  debit('storageBytes', pages.pageBytes, size);
   const resolve = indices.get(pages);
   if (!resolve) throw Error('Unbound page index');
   const spans = await resolve(blob);
@@ -99,4 +143,5 @@ export async function checkPage(role, offset, size, blob, pages) {
       offset + size > span.end || (offset - span.start) % size !== 0) {
     throw Error('Read is outside the admitted tensor page');
   }
+  return span;
 }

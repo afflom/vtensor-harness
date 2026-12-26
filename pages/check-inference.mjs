@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -92,7 +93,29 @@ const server = createServer((req, res) => {
   });
   res.end(asset[1]);
 });
-server.listen(0, '127.0.0.1', () => {
-  console.log('Check CPU equivalence at http://127.0.0.1:' + server.address().port + '/');
-});
-process.once('SIGINT', () => server.close());
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const url = 'http://127.0.0.1:' + server.address().port + '/';
+if (process.argv.includes('--headless')) {
+  let browser;
+  try {
+    const { chromium } = await import(pathToFileURL(resolve('examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs')));
+    browser = await chromium.launch({headless:true});
+    const page = await browser.newPage();
+    const failure = once(page, 'pageerror').then(([error]) => { throw error; });
+    const run = async () => {
+      await page.goto(url);
+      await page.waitForFunction(() => /PASS|FAIL/.test(document.querySelector('#report').textContent), null, {timeout:0});
+      const report = await page.locator('#report').innerText();
+      console.log(report);
+      assert.match(report, /PASS\s*$/);
+    };
+    await Promise.race([run(), failure]);
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+} else {
+  console.log('Check CPU equivalence at ' + url);
+  process.once('SIGINT', () => server.close());
+}

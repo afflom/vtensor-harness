@@ -9,26 +9,49 @@ export class KappaStore {
   #views = new Map();
   #uniqueBytes = 0;
   #sourceBytes = 0;
+  #sourceRuns = 0;
   #reuses = 0;
 
   async #read(blob, start, length) {
     const bytes = new Uint8Array(await blob.slice(start, start + length).arrayBuffer());
     if (bytes.length !== length) throw new Error('Incomplete weight tile');
     this.#sourceBytes += bytes.length;
+    this.#sourceRuns++;
     return bytes;
   }
 
+  lookup(blob, start, length) {
+    return this.#views.get(blob)?.get(start + '/' + length)?.key;
+  }
+
+  // Physical coalescing must never change logical payload identities.
+  async identifyRun(blob, run) {
+    const { start, length, parts } = run;
+    if (parts.length === 1) return [await this.identify(blob, start, length)];
+    const bytes = await this.#read(blob, start, length);
+    return parts.map(part => {
+      const off = part.start - start;
+      return this.#bind(blob, part.start, part.length, bytes.subarray(off, off + part.length));
+    });
+  }
+
   async identify(blob, start, length) {
+    const key = this.lookup(blob, start, length);
+    if (key) return { key, known: true };
+    return this.#bind(blob, start, length, await this.#read(blob, start, length));
+  }
+
+  #bind(blob, start, length, bytes) {
     let views = this.#views.get(blob);
     if (!views) this.#views.set(blob, views = new Map());
     const coordinate = start + "/" + length;
     const known = views.get(coordinate);
-    if (known) {
-      if (known.length !== length) throw new Error('Inconsistent weight view');
-      return { key: known.key };
-    }
-    const bytes = await this.#read(blob, start, length);
+    if (bytes.length !== length) throw Error('Invalid weight extent');
     const key = kappa(bytes);
+    if (known) {
+      if (!equalKappa(known.key, key)) throw Error('Weight backing changed');
+      return { key, bytes, known:true };
+    }
     views.set(coordinate, { key, length });
     if (!this.#placements.has(key)) {
       this.#placements.set(key, { blob, start, length });
@@ -48,7 +71,7 @@ export class KappaStore {
   }
 
   stats() {
-    return { uniqueBytes: this.#uniqueBytes, sourceBytes: this.#sourceBytes,
+    return { uniqueBytes: this.#uniqueBytes, sourceBytes: this.#sourceBytes, sourceRuns: this.#sourceRuns,
       uniqueTiles: this.#placements.size, duplicateTiles: this.#reuses };
   }
 }

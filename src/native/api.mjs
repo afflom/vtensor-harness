@@ -32,7 +32,11 @@ export function observeReply(streaming, span) {
   function line(s) {
     if (!s.startsWith('data:')) return;
     const value = s.slice(5).trim();
-    if (value === '[DONE]') done = true;
+    if (done) throw Error('Unexpected data after Qwen stream');
+    if (value === '[DONE]') {
+      span.confirm();
+      done = true;
+    }
     else span.chunk(JSON.parse(value));
   }
   return new Transform({
@@ -53,7 +57,10 @@ export function observeReply(streaming, span) {
         if (streaming) {
           line(rest);
           if (!done) throw Error('Incomplete Qwen stream');
-        } else span.chunk(JSON.parse(rest));
+        } else {
+          span.chunk(JSON.parse(rest));
+          span.confirm();
+        }
         cb();
       } catch (error) { cb(error); }
     }
@@ -107,7 +114,7 @@ export function createAPI({ info, signal, send }, facts, sdk) {
     }
     if (method !== 'POST' || path !== routes.chat) return fail(404, 'Unknown endpoint');
     if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') return fail(415, 'Expected JSON');
-    const op = sdk.begin('gen_ai.chat');
+    let op = sdk.begin('gen_ai.chat');
     let granted = false, status = 400, message = 'Invalid chat request';
     try {
       const parts = [];
@@ -128,7 +135,7 @@ export function createAPI({ info, signal, send }, facts, sdk) {
       abort.throwIfAborted();
       admit(sdk, 'generate', { ...facts, modelIdentity, sequenceAvailable: granted }, op);
       const grant = reserve(body, info.meta.n_ctx);
-      op.grant(grant);
+      op = grant.observe(op);
       delete body.max_completion_tokens;
       delete body.n_predict;
       body.max_tokens = grant.maxTokens;

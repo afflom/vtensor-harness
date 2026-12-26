@@ -1,0 +1,13 @@
+[package]
+name="prism-activations"
+version="0.1.0"
+edition="2021"
+[lib]
+crate-type=["staticlib"]
+[profile.release]
+panic="abort"
+lto=true
+codegen-units=1
+[dependencies]
+verdant-tensor={git="https://github.com/afflom/verdant-engine", rev="eea54271d9b26f3e54d0531f0539a97a81cae12a"}
+vtensor_vector_swiglu={path="vtensor_vector_swiglu"}

@@ -1,0 +1,130 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1048,6 +1048,7 @@
+ name = "vtensor-backend"
+ version = "0.1.0"
+ dependencies = [
++ "libc",
+  "repo-model",
+  "serde",
+  "serde_json",
+--- a/crates/conformance/Cargo.toml
++++ b/crates/conformance/Cargo.toml
+@@ -10,6 +10,7 @@
+ crate-type = ["rlib", "cdylib"]
+ 
+ [dependencies]
++libc = "0.2"
+ vtensor_attention = { version = "=0.1.0", path = "../../generated/attention/packages/rust-core/vtensor_attention" }
+ vtensor_attention_mask = { version = "=0.1.0", path = "../../generated/attention/packages/rust-core/vtensor_attention_mask" }
+ vtensor_matrix_q8 = { version = "=0.1.0", path = "../../generated/matrix/packages/rust-core/vtensor_matrix_q8" }
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -150,30 +150,73 @@
+     state().reg.get()
+ }
+ 
++// The GGML ABI requires a stable pointer for every live tensor view. A
++// private anonymous Linux mapping is zero-filled on first use. Reclaiming
++// its pages preserves all view addresses without a host-sized zero fill.
++struct Reservation {
++    base: *mut c_void,
++    len: usize,
++}
++
++impl Reservation {
++    fn new(len: usize) -> Result<Self, BackendError> {
++        require_tensor(len > 0 && len <= isize::MAX as usize && state().initial_byte == 0)?;
++        // SAFETY: an anonymous mapping takes no input buffer or descriptor.
++        let base = unsafe {
++            libc::mmap(
++                null_mut(),
++                len,
++                libc::PROT_READ | libc::PROT_WRITE,
++                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
++                -1,
++                0,
++            )
++        };
++        if base == libc::MAP_FAILED {
++            return Err(BackendError::Allocation);
++        }
++        let reservation = Self { base, len };
++        require_tensor(!base.is_null())?;
++        Ok(reservation)
++    }
++
++    fn clear(&self) {
++        // SAFETY: the entire anonymous mapping belongs to this buffer. GGML
++        // serializes clear against all operations that access its tensors.
++        let rc = unsafe { libc::madvise(self.base, self.len, libc::MADV_DONTNEED) };
++        assert_eq!(rc, 0, "vTensor discard failed");
++    }
++}
++
++impl Drop for Reservation {
++    fn drop(&mut self) {
++        // SAFETY: a reservation uniquely owns this still-mapped range.
++        unsafe { libc::munmap(self.base, self.len) };
++    }
++}
++
+ struct BufferContext {
+-    _owned: Option<Vec<u8>>,
++    owned: Option<Reservation>,
+     base: *mut u8,
+     size: usize,
+ }
+ 
+ impl BufferContext {
+     fn allocate(size: usize) -> Result<Self, BackendError> {
++        if size == 0 {
++            return Self::borrowed(null_mut(), 0);
++        }
+         let physical = vtensor_native_memory::run(vtensor_native_memory::Adt0::C0(size as u64))
+             .map_err(BackendError::overflow)?;
+-        let mut owned = workspace(physical, state().initial_byte)?;
+-        let base = if size == 0 {
+-            null_mut()
+-        } else {
+-            let offset = vtensor_native_memory::run(vtensor_native_memory::Adt0::C1(owned.as_ptr()
+-                as usize
+-                as u64))
+-            .map_err(BackendError::overflow)? as usize;
+-            // SAFETY: the certified plan reserves size+alignment-1 bytes and
+-            // returns an offset below alignment, leaving size logical bytes.
+-            unsafe { owned.as_mut_ptr().add(offset) }
+-        };
++        let owned = Reservation::new(usize::try_from(physical).map_err(BackendError::overflow)?)?;
++        let offset =
++            vtensor_native_memory::run(vtensor_native_memory::Adt0::C1(owned.base as usize as u64))
++                .map_err(BackendError::overflow)? as usize;
++        require_tensor(offset <= owned.len && size <= owned.len - offset)?;
++        // SAFETY: the native memory projection and bounds check cover the whole logical extent.
++        let base = unsafe { owned.base.cast::<u8>().add(offset) };
+         Ok(Self {
+-            _owned: Some(owned),
++            owned: Some(owned),
+             base,
+             size,
+         })
+@@ -182,7 +225,7 @@
+     fn borrowed(base: *mut c_void, size: usize) -> Result<Self, BackendError> {
+         require_tensor(size == 0 || !base.is_null())?;
+         Ok(Self {
+-            _owned: None,
++            owned: None,
+             base: base.cast(),
+             size,
+         })
+@@ -353,7 +396,9 @@
+     // buffers return before passing a null pointer to a Rust memory intrinsic.
+     unsafe {
+         let context = &*(*buffer).context.cast::<BufferContext>();
+-        if context.size != 0 {
++        if let (Some(owned), 0) = (&context.owned, value) {
++            owned.clear();
++        } else if context.size != 0 {
+             ptr::write_bytes(context.base, value, context.size);
+         }
+     }

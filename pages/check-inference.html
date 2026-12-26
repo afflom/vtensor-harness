@@ -27,19 +27,22 @@ async function run(blob, wasm, plan, declared) {
     let reply, pages;
     try {
       reply = await w.createCompletion({ ...request, max_tokens: grant.units });
+      grant.chunk(reply);
+      pages = grant.finish('ok').costs;
     } finally {
-      pages = grant.release();
+      if (!grant.receipt) grant.finish('error');
     }
     if (reply.usage.completion_tokens !== grant.units) throw Error('Incomplete generation');
     const text = reply.choices[0].text;
     show(JSON.stringify({ mode: plan ? 'paged' : 'resident', context: info.n_ctx, prompt: reply.usage.prompt_tokens, probe: loaded.paged, text, pages }));
     if (plan && (!pages.expert || !pages.bytes || pages.row)) throw Error('Unexpected page accounting');
-    if (plan && (!pages.packedTiles || !pages.hits || pages.reusedAddressBytes !== pages.bytes ||
-        pages.sourceBytes >= pages.bytes || pages.hits + pages.reads !== pages.expert)) {
+    if (plan && (!pages.gathers || !pages.workerHits || pages.unconfirmed ||
+        pages.sourceBytes >= pages.bytes || pages.acceptedBytes >= pages.bytes ||
+        pages.gatheredBytes !== pages.bytes)) {
       throw Error('Expected verified page reuse for this fixture');
     }
     if (reader.stats().inFlight) throw Error('Outstanding transfer');
-    if (reply.usage.prompt_tokens <= 2048) throw Error('No KV growth exercised');
+    if (plan && reply.usage.prompt_tokens <= info.n_ubatch) throw Error('No KV growth exercised');
     return { text, tokens: reply.usage.prompt_tokens };
   } finally {
     await w.exit();

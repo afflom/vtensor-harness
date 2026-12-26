@@ -51,7 +51,15 @@ export function bindGuest(source, artifact) {
 export function bindFlow({ checkpoint, verification }) {
   const { checkpointKappa, emissionReceipt, ...body } = checkpoint;
   const { desiredState, uml } = model.facets;
-  const steps = uml.transitions.slice(0, -1);
+  const { steps: path, terminals } = desiredState.execution.sequence;
+  const steps = path.map(event => uml.transitions.find(t => t.event === event));
+  for (const [outcome, edges] of Object.entries(terminals)) {
+    for (const [from,event] of Object.entries(edges)) {
+      if (!uml.transitions.some(t => t.from === from && t.to === uml.initialState && t.event === event)) {
+        throw Error('Invalid Prism settlement for ' + outcome);
+      }
+    }
+  }
   if (body.steps.length !== steps.length || body.totalSteps !== steps.length ||
       body.steps.some((step, i) => step.id !== steps[i].event ||
         canonicalJson(step.requires) !== canonicalJson(i ? [steps[i-1].event] : [])) ||

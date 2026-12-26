@@ -116,12 +116,12 @@ test('deployment budgets reject excess before reading or generating and release 
   t.after(() => telemetry.shutdown());
   const op = telemetry.begin('gen_ai.chat');
   const grant = reader.grant(request, 512);
-  op.grant(grant);
+  const execution = grant.observe(op);
   assert.equal(grant.units, 12);
   assert.throws(() => reader.grant(request, 512), /already running/);
-  op.end('cancelled');
+  execution.end('cancelled');
   const again = reader.grant(request, 512);
-  again.release();
+  again.finish('cancelled');
   const report = await telemetry.snapshot();
   assert.equal(report.spans[0].attributes['vtensor.compute.admitted_tokens'], 12);
   assert.doesNotMatch(JSON.stringify(report), /private prompt|blake3:/);

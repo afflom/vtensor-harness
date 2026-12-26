@@ -1,0 +1,47 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ops.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/ops.cpp
+@@ -1,3 +1,5 @@
++#include <stddef.h>
++extern "C" void prism_delta_product(size_t width, const float * state, const float * input, float * output);
+ // Bound to the same certified Verdant binary32 evaluators as vTensor.
+ extern "C" float prism_exp(float);
+ extern "C" float prism_sigmoid(float);
+@@ -11482,10 +11484,9 @@
+                     ggml_vec_scale_f32(S_v * S_v, s_out, prism_exp(g_d[0]));
+                 }
+ 
++                prism_delta_product(S_v, s_out, k_d, delta);
+                 for (int64_t j = 0; j < S_v; ++j) {
+-                    float sum = 0.0f;
+-                    ggml_vec_dot_f32(S_v, &sum, 0, &s_out[j * S_v], 0, k_d, 0, 1);
+-                    delta[j] = (v_d[j] - sum) * beta_val;
++                    delta[j] = (v_d[j] - delta[j]) * beta_val;
+                 }
+ 
+                 for (int64_t j = 0; j < S_v; ++j) {
+@@ -11527,10 +11528,9 @@
+             }
+ 
+             // delta[j] = sum_i S[i][j] * k[i] = dot(row j of M, k)
++            prism_delta_product(S_v, s_out, k_d, delta);
+             for (int64_t j = 0; j < S_v; ++j) {
+-                float sum = 0.0f;
+-                ggml_vec_dot_f32(S_v, &sum, 0, &s_out[j * S_v], 0, k_d, 0, 1);
+-                delta[j] = (v_d[j] - sum) * beta_val;
++                delta[j] = (v_d[j] - delta[j]) * beta_val;
+             }
+ 
+             // outer product: S[i][j] += k[i] * delta[j] => M[j][i] += delta[j] * k[i]
+@@ -11539,10 +11539,9 @@
+             }
+ 
+             // attn_out[j] = sum_i S[i][j] * q[i] = dot(row j of M, q)
++            prism_delta_product(S_v, s_out, q_d, attn_data);
+             for (int64_t j = 0; j < S_v; ++j) {
+-                float sum = 0.0f;
+-                ggml_vec_dot_f32(S_v, &sum, 0, &s_out[j * S_v], 0, q_d, 0, 1);
+-                attn_data[j] = sum * scale;
++                attn_data[j] = attn_data[j] * scale;
+             }
+ 
+             attn_data += S_v * H; // advance to next token

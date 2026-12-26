@@ -176,13 +176,16 @@
  		for (const msg of body.messages ?? []) {
  			msg.content = await convertContent(msg.content);
  		}
-@@ -212,8 +227,22 @@
+@@ -212,8 +227,26 @@
  	const wllama = server.getWllama();
  	if (!wllama) return error('Model is not loaded', 503, 'unavailable_error');
  
++	let execution;
 +	try {
++		if (body.n != null && body.n !== 1) throw Error('Expected a single Qwen sequence');
++		if (body.stream) body.stream_options = { ...body.stream_options, include_usage: true };
 +		const grant = await server.admit(body, op);
-+		op.grant(grant);
++		execution = grant.observe(op);
 +		delete body.max_completion_tokens;
 +		delete body.n_predict;
 +		body.max_tokens = grant.maxTokens;
@@ -191,25 +194,45 @@
 +	}
  	const abort = new AbortController();
 -	req.signal.addEventListener('abort', () => abort.abort());
-+	const cancel = () => {
-+		abort.abort();
-+		op.end('cancelled');
++	const cancel = () => abort.abort();
++	const close = (outcome: string) => {
++		req.signal.removeEventListener('abort', cancel);
++		execution.end(abort.signal.aborted ? 'cancelled' : outcome);
 +	};
 +	if (req.signal.aborted) cancel();
 +	else req.signal.addEventListener('abort', cancel, { once: true });
  
  	if (!body.stream) {
  		try {
-@@ -222,6 +251,8 @@
+@@ -222,8 +255,12 @@
  				abortSignal: abort.signal,
  				stream: false
  			});
-+			op.chunk(result);
-+			op.end();
++			abort.signal.throwIfAborted();
++			execution.chunk(result);
++			close('ok');
  			return json({ ...result, model: modelId });
  		} catch (e) {
++			close('error');
  			toastError('Chat completion failed', e);
-@@ -246,18 +277,19 @@
+ 			return error(errorMessage(e), 500, 'server_error');
+ 		}
+@@ -234,38 +271,48 @@
+ 		abortSignal: abort.signal,
+ 		stream: true
+ 	};
+-	const chunks = (await wllama.createChatCompletion(params))[Symbol.asyncIterator]();
++	let chunks: AsyncIterator<unknown>;
+ 	// wait for the first chunk: an error at the start (e.g. a bad grammar) becomes an HTTP error, like llama-server
+ 	// an error in the stream is shown by the app as a lost connection, without the message
+ 	let first: IteratorResult<unknown>;
+ 	try {
++		chunks = (await wllama.createChatCompletion(params))[Symbol.asyncIterator]();
+ 		first = await chunks.next();
+ 	} catch (e) {
++		close('error');
+ 		if (abort.signal.aborted) return error('Request aborted', 400);
+ 		toastError('Chat completion failed', e);
  		return error(errorMessage(e), 500, 'server_error');
  	}
  	const stream = new ReadableStream<Uint8Array>({
@@ -218,22 +241,30 @@
  		async start(controller) {
  			try {
  				for (let r = first; !r.done; r = await chunks.next()) {
-+					op.chunk(r.value);
++					if (abort.signal.aborted) continue;
++					execution.chunk(r.value);
  					controller.enqueue(sse({ ...(r.value as object), model: modelId }));
  				}
++				abort.signal.throwIfAborted();
++				execution.confirm();
  				controller.enqueue(encoder.encode('data: [DONE]\n\n'));
  				controller.close();
-+				op.end();
++				close('ok');
  			} catch (e) {
 -				if (abort.signal.aborted) {
 -					controller.close();
 -				} else {
-+				if (!abort.signal.aborted) {
-+					op.end('error');
++				const cancelled = abort.signal.aborted;
++				if (!cancelled) {
++					abort.abort();
++					try { while (!(await chunks.next()).done) {} } catch { /* provider cancelled */ }
++					req.signal.removeEventListener('abort', cancel);
++					execution.end('error');
  					toastError('Chat completion failed', e);
  					controller.error(e);
- 				}
-@@ -265,7 +297,7 @@
+-				}
++				} else close('cancelled');
+ 			}
  		}
  	});
  	return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
@@ -768,7 +799,7 @@
 +				if (prior) return prior;
 +				const verified = await verifiedSnapshot(cached);
 +				this.snapshots.set(cached, verified);
-+				op.bytes(verified.size);
++				op.bytes(verified.verifiedBytes);
 +				return verified;
 +			}, parent);
 +			const pages = await telemetry().run('vtensor.plan', async op => {

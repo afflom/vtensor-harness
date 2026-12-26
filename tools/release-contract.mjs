@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
-import { address } from '../src/prism/admission.mjs';
+import { canonicalJson } from '../node_modules/prism-code/src/archive.mjs';
 import { join } from 'node:path';
 
 // Keep the native and browser adaptations in the admission graph. Adding,
@@ -13,5 +13,9 @@ export function patchSet() {
       entries[path] = kappa(readFileSync(path));
     }
   }
-  return address(entries);
+  for (const file of ['Cargo.toml', 'Cargo.lock', 'build.sh', 'src/lib.rs']) {
+    const path = join('pages', 'activations', file);
+    entries[path] = kappa(readFileSync(path));
+  }
+  return kappa(new TextEncoder().encode(canonicalJson(entries)));
 }

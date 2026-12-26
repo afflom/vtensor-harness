@@ -21,9 +21,31 @@ export function declaredArchitecture(header) {
   return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name.buffer, name.byteOffset + 8, count));
 }
 
+const GGUF_UINT32 = 4; // gguf_type enum tag
+function dimension(header, key) {
+  const value = field(header, key, GGUF_UINT32);
+  if (value.byteLength !== Uint32Array.BYTES_PER_ELEMENT || !valid(value.getUint32(0,true))) {
+    throw Error('Invalid GGUF dimension ' + key);
+  }
+  return value.getUint32(0,true);
+}
+
+export function expertWidth(header, architecture) {
+  return dimension(header, architecture + '.expert_used_count');
+}
+
+// Qwen PLE has one set of heads per n-gram order starting with bigrams.
+export function embeddingWidth(header, architecture) {
+  const ngram = dimension(header, architecture + '.ple.ngram_size');
+  const heads = dimension(header, architecture + '.ple.heads_per_ngram');
+  const width = (ngram - 1) * heads;
+  if (!valid(width)) throw Error('Invalid GGUF embedding width');
+  return width;
+}
+
 export function declaredContext(header) {
   const architecture = declaredArchitecture(header);
-  const length = field(header, contextPolicy.metadata.replace('{architecture}', architecture), 4);
+  const length = field(header, contextPolicy.metadata.replace('{architecture}', architecture), GGUF_UINT32);
   const tokens = length.getUint32(0, true);
   if (length.byteLength !== 4 || !valid(tokens)) throw new Error('Invalid GGUF context');
   return tokens;

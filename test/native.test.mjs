@@ -78,7 +78,7 @@ test('loopback API preserves a complete prompt, serializes requests, and account
     assert.equal(path,target.routes.chat);
     calls.push(body);
     if (calls.length === 1) { entered.resolve(); await gate.promise; }
-    const event = {choices:[{delta:{content:'π'}}],usage:{prompt_tokens:10000,completion_tokens:1}};
+    const event = {choices:[{delta:{content:'π'},finish_reason:'stop'}],usage:{prompt_tokens:10000,completion_tokens:1}};
     const json = JSON.stringify(event);
     const bytes = Buffer.from(body.stream?'data: '+json+'\n\ndata: [DONE]\n\n':json);
     const split = bytes.indexOf('π')+1;

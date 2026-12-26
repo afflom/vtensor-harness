@@ -14,8 +14,8 @@ fi
 printf '%s  %s\n' "$(binding sourceSha256)" "$archive" | sha256sum --check -
 mkdir -p "$root/llama.cpp"
 tar xzf "$archive" --strip-components=1 -C "$root/llama.cpp"
-# The native ABI predates the browser revision's parent-context parameter.
-sed 's/ \&\& !ctx_parent \&\&/ \&\&/' prism/context.patch | patch --batch --fuzz=0 -d "$root" -p1
+# Native vTensor reserves stable virtual regions for the full GGUF context.
+# Keep the host's original layout and let the provider commit touched pages.
 patch --batch --fuzz=0 -d "$root" -p1 < native/qwen-tokenizer.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/ple.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/sequence.patch

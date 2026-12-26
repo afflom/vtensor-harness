@@ -1,0 +1,162 @@
+// Test geometry exercises several independent columns and a partial SIMD
+// tile of rows. Both targets read the same binary32 samples from disk.
+#include "ggml.h"
+#include <cassert>
+#include <cstdlib>
+#include <random>
+#include <cstdio>
+#include <cstring>
+#include <cmath>
+#include <vector>
+#include <string>
+#ifdef __EMSCRIPTEN__
+#include "ggml-cpu.h"
+#include "ggml-cpu/quants.h"
+extern "C" void vtensor_gather(const ggml_tensor *, void *, const void *, size_t,
+                               int64_t, int64_t, int64_t, int) {
+    std::abort(); // these operands must be resident
+}
+#endif
+#include "ggml-backend.h"
+#include "ggml-alloc.h"
+
+static constexpr int rows = 23, samples = 7;
+struct Case {
+    ggml_type type;
+    int cols;
+    std::string name;
+};
+
+static std::vector<Case> cases() {
+    std::vector<Case> result;
+    auto * file = fopen("cases", "r");
+    assert(file);
+    int type, cols;
+    while (fscanf(file, "%d %d", &type, &cols) == 2) {
+        assert(type >= 0 && type < GGML_TYPE_COUNT && cols > 0);
+        result.push_back({ggml_type(type), cols, std::to_string(type)+"-"+std::to_string(cols)});
+    }
+    fclose(file);
+    assert(!result.empty());
+    return result;
+}
+
+static void emit(float value) {
+    assert(std::isfinite(value));
+    uint32_t word;
+    memcpy(&word, &value, sizeof(word));
+    printf("%08x\n", word);
+}
+
+static void load(const char * file, void * data, size_t bytes) {
+    auto * input = fopen(file, "rb");
+    assert(input && fread(data, 1, bytes, input) == bytes);
+    fclose(input);
+}
+
+// Test both projections, including reuse of the first token's updated state.
+static void recurrent(ggml_backend_t backend) {
+    unsigned width;
+    load("state", &width, sizeof width);
+    assert(width);
+    constexpr int steps = 2;
+    auto ctx = ggml_init({ggml_graph_overhead()+7*ggml_tensor_overhead(),nullptr,true});
+    assert(ctx);
+    auto input = [&](int n){return ggml_new_tensor_3d(ctx, GGML_TYPE_F32,n,1,steps);};
+    auto q = input(width), k = input(width), v = input(width), g = input(1), beta = input(1);
+    auto state = ggml_new_tensor_2d(ctx, GGML_TYPE_F32,width,width);
+    auto y = ggml_gated_delta_net(ctx,q,k,v,g,beta,state,1);
+    auto graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph,y);
+    auto buffer = ggml_backend_alloc_ctx_tensors(ctx,backend);
+    assert(buffer);
+    std::minstd_rand random;
+    for (auto x : {q,k,v,g,beta,state}) {
+        std::vector<float> values(ggml_nelements(x));
+        for (auto & value : values) {
+            // Vary signs and exponents with identical binary input on each host.
+            value = float(random()) / float(random.max()) - 0.5f;
+            if (x==g) value = -fabsf(value);
+            if (x==beta) value = fabsf(value);
+        }
+        ggml_backend_tensor_set(x,values.data(),0,ggml_nbytes(x));
+    }
+    assert(ggml_backend_graph_compute(backend,graph) == GGML_STATUS_SUCCESS);
+    std::vector<float> out(ggml_nelements(y));
+    ggml_backend_tensor_get(y,out.data(),0,ggml_nbytes(y));
+    puts("recurrent");
+    for (float value : out) emit(value);
+    ggml_backend_buffer_free(buffer);
+    ggml_free(ctx);
+}
+
+#ifdef __EMSCRIPTEN__
+int main() {
+    ggml_cpu_init();
+    for (const auto & [type, cols, name] : cases()) {
+        std::vector<float> input(samples * cols);
+        load((name+".input").c_str(), input.data(), input.size()*sizeof(float));
+        const auto stride = ggml_row_size(type, cols);
+        std::vector<uint8_t> weights(rows * stride);
+        load(name.c_str(), weights.data(), weights.size());
+        const auto * traits = ggml_get_type_traits_cpu(type);
+        auto encode = ggml_get_type_traits_cpu(traits->vec_dot_type)->from_float;
+        std::vector<uint8_t> encoded(ggml_row_size(traits->vec_dot_type,cols));
+        for (int j = 0; j < samples; ++j) {
+            encode(input.data()+j*cols, encoded.data(), cols);
+            for (int i = 0; i < rows; ++i) {
+                float value;
+                traits->vec_dot(cols, &value, 0, weights.data()+i*stride, 0, encoded.data(), 0, 1);
+                emit(value);
+            }
+        }
+    }
+    auto backend = ggml_backend_cpu_init();
+    assert(backend);
+    recurrent(backend);
+    ggml_backend_free(backend);
+}
+#else
+static void save(const char * file, const void * data, size_t bytes) {
+    auto * out = fopen(file, "wb");
+    assert(out && fwrite(data, 1, bytes, out) == bytes);
+    fclose(out);
+}
+
+int main(int argc, char ** argv) {
+    if (argc == 1) {
+        for (auto & [type,cols,name] : cases())
+            printf("%s %s %zu %zu\n", name.c_str(), ggml_type_name(type), rows * ggml_row_size(type, cols), ggml_row_size(type, cols));
+        return 0;
+    }
+    auto reg = ggml_backend_load(argv[1]);
+    assert(reg);
+    auto backend = ggml_backend_dev_init(ggml_backend_reg_dev_get(reg,0),nullptr);
+    assert(backend);
+    for (const auto & [type, cols, name] : cases()) {
+        std::vector<float> input(samples * cols), out(samples * rows);
+        for (size_t i = 0; i < input.size(); ++i) input[i] = sinf(i*.013f);
+        save((name+".input").c_str(), input.data(), input.size()*sizeof(float));
+        auto * ctx = ggml_init({ggml_graph_overhead()+3*ggml_tensor_overhead(),nullptr,true});
+        assert(ctx);
+        auto * weights = ggml_new_tensor_2d(ctx, type, cols, rows);
+        auto * x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, cols, samples);
+        auto * y = ggml_mul_mat(ctx, weights, x);
+        auto * graph = ggml_new_graph(ctx);
+        ggml_build_forward_expand(graph,y);
+        auto buffer = ggml_backend_alloc_ctx_tensors(ctx,backend);
+        assert(buffer);
+        std::vector<uint8_t> bytes(ggml_nbytes(weights));
+        load(name.c_str(), bytes.data(), bytes.size());
+        ggml_backend_tensor_set(weights, bytes.data(), 0, bytes.size());
+        ggml_backend_tensor_set(x, input.data(), 0, ggml_nbytes(x));
+        assert(ggml_backend_graph_compute(backend,graph) == GGML_STATUS_SUCCESS);
+        ggml_backend_tensor_get(y, out.data(), 0, ggml_nbytes(y));
+        for (float value : out) emit(value);
+        ggml_backend_buffer_free(buffer);
+        ggml_free(ctx);
+    }
+    recurrent(backend);
+    ggml_backend_free(backend);
+}
+#endif

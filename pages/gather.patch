@@ -1,0 +1,144 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1737,6 +1737,9 @@
+     return t && t->buffer && strcmp(ggml_backend_buffer_name(t->buffer), "vTensorPages") == 0;
+ }
+ 
++extern void vtensor_gather(const struct ggml_tensor * t, void * dest, const void * ids, size_t step,
++                            int64_t start, int64_t count, int64_t limit, int expert);
++
+ // Gather in the caller thread so the async file callback runs on the JSPI stack.
+ // Preserve GGML's own row decoding for every supported quantization.
+ static void vtensor_get_rows(const struct ggml_compute_params * params, struct ggml_tensor * dst) {
+@@ -1749,15 +1752,13 @@
+     one.nth = 1;
+     int32_t zero = 0;
+     table.ne[1] = ids.ne[0] = out.ne[1] = 1;
+-    table.data = params->wdata;
++    GGML_ASSERT(dst->src[1]->ne[0] <= (int64_t) (params->wsize / table.nb[1]));
++    vtensor_gather(dst->src[0], params->wdata, ids.data, ids.nb[0], 0, dst->src[1]->ne[0], dst->src[0]->ne[1], 0);
+     ids.data = &zero;
+     out.src[0] = &table;
+     out.src[1] = &ids;
+     for (int64_t i = 0; i < dst->src[1]->ne[0]; ++i) {
+-        int32_t row;
+-        memcpy(&row, (char *)dst->src[1]->data + i*ids.nb[0], sizeof(row));
+-        GGML_ASSERT(row >= 0 && row < dst->src[0]->ne[1]);
+-        ggml_backend_tensor_get(dst->src[0], table.data, row*table.nb[1], table.nb[1]);
++        table.data = (char *)params->wdata + i*table.nb[1];
+         out.data = (char *)dst->data + i*dst->nb[1];
+         ggml_compute_forward_get_rows(&one, &out);
+     }
+@@ -1893,6 +1894,7 @@
+ 
+     ggml_barrier(params->threadpool);
+ 
++    int gathered = 0;
+     for (int cur_a = 0; cur_a < n_as; ++cur_a) {
+         const int64_t cne1 = matrix_row_counts[cur_a];
+ 
+@@ -1908,14 +1910,16 @@
+ 
+         const char * src0_cur;
+         if (paged) {
+-            // One expert per graph workspace. Do not overwrite it until every
+-            // compute thread has finished the previous matrix.
+-            char * page = (char *)params->wdata + params->wsize - GGML_PAD(nb02, 64);
+-            GGML_ASSERT(page >= (char *)wdata_cur && ggml_is_contiguous(src0));
+-            ggml_barrier(params->threadpool);
+-            if (ith == 0) ggml_backend_tensor_get(src0, page, cur_a * nb02, nb02);
+-            ggml_barrier(params->threadpool);
+-            src0_cur = page;
++            // Each thread visits nonempty experts in index order.
++            char * pages = (char *)params->wdata + params->wsize - GGML_PAD(nb02*n_ids, GGML_CACHE_LINE);
++            GGML_ASSERT(pages >= (char *)wdata_cur && ggml_is_contiguous(src0));
++            if (gathered == 0) {
++                ggml_barrier(params->threadpool);
++                if (ith == 0) vtensor_gather(src0, pages, matrix_row_counts, sizeof(int64_t), cur_a, n_ids, n_as, 1);
++                ggml_barrier(params->threadpool);
++            }
++            src0_cur = pages + nb02*gathered;
++            gathered = (gathered + 1) % n_ids;
+         } else {
+             src0_cur = (const char *) src0->data + cur_a * nb02;
+         }
+@@ -3292,8 +3296,11 @@
+         if (vtensor_paged(node->src[0])) {
+             GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_GET_ROWS);
+             size_t bytes = node->src[0]->nb[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1];
+-            GGML_ASSERT(bytes <= SIZE_MAX - 63 && cur <= SIZE_MAX - GGML_PAD(bytes, 64));
+-            cur += GGML_PAD(bytes, 64);
++            const int64_t views = node->src[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1]->ne[0];
++            GGML_ASSERT(views > 0 && bytes <= (SIZE_MAX - (GGML_CACHE_LINE - 1)) / views);
++            bytes *= views;
++            GGML_ASSERT(cur <= SIZE_MAX - GGML_PAD(bytes, GGML_CACHE_LINE));
++            cur += GGML_PAD(bytes, GGML_CACHE_LINE);
+         }
+         work_size = MAX(work_size, cur);
+     }
+--- a/cpp/wllama-patch.cpp
++++ b/cpp/wllama-patch.cpp
+@@ -336,6 +336,37 @@
+   return count;
+ });
+ 
++EM_ASYNC_JS(void, vtensor_pages, (const char *path, double base, double stride, const int32_t *ids, size_t count, double dest, int expert), {
++  const name = _stripModelsPrefix(UTF8ToString(Number(path) >>> 0));
++  const indices = new Int32Array(getHeapU8().buffer, Number(ids) >>> 0, count);
++  const offsets = Array.from(indices, i => base + i * stride);
++  await readTensorViews(name, base, offsets, stride, expert ? "expert" : "row", dest);
++});
++
++extern "C" void vtensor_gather(const ggml_tensor *t, void *dest, const void *ids, size_t step,
++                                int64_t start, int64_t count, int64_t limit, int expert) {
++  const auto it = s_moe_disk_weights.find(ggml_get_name(t));
++  GGML_ASSERT(it != s_moe_disk_weights.end() && limit == t->ne[expert ? 2 : 1]);
++  std::vector<int32_t> selected;
++  selected.reserve(count);
++  if (expert) {
++    const auto *counts = static_cast<const int64_t *>(ids);
++    for (int64_t i = start; i < limit && selected.size() < (size_t) count; ++i) {
++      if (counts[i]) selected.push_back(i);
++    }
++  } else {
++    for (int64_t i = 0; i < count; ++i) {
++      int32_t id;
++      memcpy(&id, static_cast<const char *>(ids) + i*step, sizeof(id));
++      GGML_ASSERT(id >= 0 && id < limit);
++      selected.push_back(id);
++    }
++  }
++  GGML_ASSERT(!selected.empty());
++  vtensor_pages(it->second.path.c_str(), it->second.offs, t->nb[expert ? 2 : 1],
++                selected.data(), selected.size(), (uintptr_t) dest, expert);
++}
++
+ static void moe_disk_get_tensor(ggml_backend_buffer_t, const ggml_tensor *tensor, void *data, size_t offset, size_t size)
+ {
+   auto it = s_moe_disk_weights.find(ggml_get_name(tensor));
+--- a/esm/index.js
++++ b/esm/index.js
+@@ -2445,7 +2445,7 @@
+         const frame = yield this.readWeight(blob, offset, size, name, role);
+         this.worker.postMessage(
+           { verb: "fs.read_res", args: [frame] },
+-          { transfer: [frame.buffer] }
++          { transfer: Array.isArray(frame) ? frame.map(f => f.buffer) : [frame.buffer] }
+         );
+       } catch (err) {
+         this.logger.error("fileReadResponse failed, terminating worker:", err);
+@@ -2545,6 +2545,14 @@
+       }
+       return;
+     }
++    if (verb === "fs.view_confirm") {
++      try {
++        this.readWeight.confirm(args[0]);
++      } catch (err) {
++        this.abort(String(err), err.stack || "");
++      }
++      return;
++    }
+     if (verb === FILE_READ_REQ_EVENT) {
+       const [name, offset, size, role] = args;
+       this.fileReadResponse(name, offset, size, role).catch(() => {

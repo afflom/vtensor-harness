@@ -69,11 +69,10 @@ test('model probes and generation report separate page charges, including cancel
     uniqueBytes: 4493536, duplicateTiles: 0, paged: initialization
   }));
   const chat = otel.begin('gen_ai.chat');
-  let releases = 0;
-  chat.grant({ units: 8, release() { releases++; return generation; } });
+  chat.grant({ units: 8 });
+  chat.settlement({ outcome:'cancelled', events:['admit','cancelReserved'], chunks:0, costs:generation });
   chat.end('cancelled');
   chat.end();
-  assert.equal(releases, 1);
   const { spans } = await otel.snapshot();
   assert.deepEqual(spans.map(({ attributes: a }) => ({
     expert: a['vtensor.paging.experts'], row: a['vtensor.paging.rows'], bytes: a['vtensor.paging.read_bytes']

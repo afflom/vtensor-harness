@@ -241,7 +241,6 @@ async function stream({
       step('transfer');
       const key = address({ modelKappa, kernel, input, length: waitInfo.byteLength });
       streamedBytes += waitInfo.byteLength;
-      step('compute');
       if (results.has(key)) {
         reusedProjections++;
       } else {
@@ -254,6 +253,7 @@ async function stream({
         totalComputeMs += exec.computeMs;
         results.set(key, exec.checksum);
       }
+      step('compute');
       rollingChecksum = (rollingChecksum ^ results.get(key)) | 0;
       step('release');
     } finally {
