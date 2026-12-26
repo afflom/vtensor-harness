@@ -27,6 +27,7 @@ tar -xzf compat.tgz -C compat --strip-components=1 package/wasm
 patch --batch -p1 < "$repo/pages/browser.patch"
 
 overlay=examples/main/overlay/src/lib/wllama
+cp "$repo/pages/"{startup.mjs,QwenStart.svelte} "$overlay/"
 mkdir -p "$overlay/prism"
 cp "$repo"/node_modules/prism-code/src/{errors,sha256,blake3,uorc}.mjs "$overlay/prism/"
 sed 's|../../node_modules/prism-code/src/|./prism/|g' "$repo/src/packer/local-model.mjs" > "$overlay/local-model.mjs"

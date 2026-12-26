@@ -24,10 +24,20 @@ test('Pages publishes relative Llama Chat assets and both WASM builds', () => {
   for (const file of wasm) assert.ok(statSync(join(assets, file)).size > 1_000_000);
   const worker = readFileSync('service-worker.js', 'utf8');
   assert.match(worker, /vtensor-chat-/);
+  assert.match(worker, /Cross-Origin-Opener-Policy.[,].same-origin/);
+  assert.match(worker, /Cross-Origin-Embedder-Policy.[,].require-corp/);
   for (const [, url] of worker.matchAll(/path:[`"']([^`"']+)/g)) {
     // The upstream cache manifest explicitly excludes the legacy sw.js.
     if (url !== 'sw.js') assert.ok(existsSync(url), url);
   }
+});
+
+test('published chat includes the pinned Qwen model and startup controls', async () => {
+  const { QWEN } = await import('../pages/startup.mjs');
+  const chunks = '_app/immutable/chunks';
+  const sources = readdirSync(chunks).filter(f => f.endsWith('.js')).map(f => readFileSync(join(chunks, f), 'utf8'));
+  assert.ok(sources.some(js => js.includes(QWEN.url) && js.includes(String(QWEN.size))));
+  assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Other models')));
 });
 
 test('browser accepts a local GGUF without reading it all into memory', async () => {
