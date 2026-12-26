@@ -1,0 +1,47 @@
+--- a/llama.cpp/src/llama-model.cpp
++++ b/llama.cpp/src/llama-model.cpp
+@@ -2034,7 +2034,7 @@
+     // per-tensor activation precision policy
+     prec_policy.load(ml, *this);
+ 
+-    ml.init_mappings(true, use_mlock ? &pimpl->mlock_mmaps : nullptr);
++    ml.init_mappings(false, use_mlock ? &pimpl->mlock_mmaps : nullptr);
+     pimpl->mappings.reserve(ml.mappings.size());
+ 
+     // create the backend buffers
+--- a/llama.cpp/common/common.cpp
++++ b/llama.cpp/common/common.cpp
+@@ -1597,6 +1597,12 @@
+         return COMMON_CONTEXT_SEQ_RM_TYPE_RS;
+     }
+ 
++    // A hybrid sequence with no recurrent snapshots can only rewind by
++    // restoring the whole state. Avoid decoding synthetic tokens at launch.
++    if (llama_model_is_hybrid(llama_get_model(ctx))) {
++        return COMMON_CONTEXT_SEQ_RM_TYPE_FULL;
++    }
++
+     common_context_seq_rm_type res = COMMON_CONTEXT_SEQ_RM_TYPE_PART;
+ 
+     llama_memory_clear(mem, true);
+--- a/llama.cpp/tools/server/server-http.cpp
++++ b/llama.cpp/tools/server/server-http.cpp
+@@ -12,6 +12,7 @@
+ #include <functional>
+ #include <future>
+ #include <memory>
++#include <limits>
+ #include <string>
+ #include <thread>
+ #include <mutex>
+@@ -299,6 +300,10 @@
+         // for other error codes, we skip processing here because it's already done by res->error()
+     });
+ 
++    // The isolated socket receives only Prism-admitted requests. Use the
++    // model context as the inference boundary, not a generic HTTP body cap.
++    srv->set_payload_max_length(std::numeric_limits<size_t>::max());
++
+     // set timeouts and change hostname and port
+     srv->set_read_timeout (params.timeout_read);
+     srv->set_write_timeout(params.timeout_write);

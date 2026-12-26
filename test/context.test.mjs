@@ -35,10 +35,10 @@ test('model admission excludes size overrides and runtime substitutions', () => 
   const catalog = JSON.parse(readFileSync('config.json'));
   assert.equal(catalog.load, undefined);
   assert.throws(() => parseConfig({ ...catalog, load: { nContext: 2048 } }, 'https://example.org/'));
-  const opts = loadOptions({}, null, 0, 7);
+  const opts = loadOptions({}, 7);
   assert.deepEqual(opts, { n_ctx: 0, n_threads: 7, n_parallel: 1, ctx_shift: false, rpc_workers: 0, n_gpu_layers: 0 });
-  assert.throws(() => loadOptions({ nThreads: 8 }, null, 0, 7));
-  assert.throws(() => loadOptions({ nContext: 4096 }, null, 0, 7));
+  assert.throws(() => loadOptions({ nThreads: 8 }, 7));
+  assert.throws(() => loadOptions({ nContext: 4096 }, 7));
   for (const changed of [{ n_ctx: 2048 }, { ctx_shift: true }, { n_parallel: 4 }]) {
     assert.equal(contextEvidence({ ...opts, ...changed }).contextPlan, false);
   }
@@ -49,7 +49,7 @@ test('model admission excludes size overrides and runtime substitutions', () => 
 test('activation and generation refuse a runtime that silently reduced the model window', () => {
   const declared = 1048576;
   const info = { n_ctx: declared, n_ctx_train: declared, n_batch: 128, n_ubatch: 64 };
-  const options = loadOptions({}, null, 0, 4);
+  const options = loadOptions({}, 4);
   for (const action of ['activate','generate']) {
     const evidence = Object.fromEntries(model.facets.api.browser.contracts.flatMap(c =>
       [...(c.all ?? []), ...(c.on?.[action] ?? [])].map(k => [k,true])));

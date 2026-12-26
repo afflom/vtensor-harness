@@ -1,4 +1,5 @@
-import { bridgeIdentity } from './simd.mjs';
+import { product } from './qwen.mjs';
+import { equalKappa, bridgeIdentity } from './simd.mjs';
 import { contextEvidence, contextPolicy } from './context.mjs';
 import { paging } from './paging.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
@@ -10,8 +11,8 @@ export const browserLimits = limits;
 const addressSpace = 2 ** limits.addressBits;
 const positive = n => Number.isSafeInteger(n) && n > 0;
 
-export function needsSharedMemory(preset, size, options) {
-  return Boolean(preset?.workerTargetMiB || preset?.minThreads > 1 || options?.rpc_workers > 0 ||
+export function needsSharedMemory(size, options) {
+  return Boolean(options?.rpc_workers > 0 ||
     options?.n_threads > 1 || size >= addressSpace);
 }
 
@@ -35,7 +36,7 @@ function validBridge(bytes) {
 // Keep probing separate from policy. A capability is never inferred from the
 // browser name, approximate device RAM, or a successful previous model load.
 export function observePlan({ options = {}, ring = {}, budgets = {}, size, preset, threads,
-  cached, source, sidecar, origin, blob, approved, reader, context, local, wasmBytes,
+  cached, source, sidecar, origin, approved, reader, context, local, wasmBytes,
   arenaBytes, verifyPolicy, asyncWeightReader, simd, exceptions, pages, jspi, relaxedSimd, info, declared } = {}) {
   const shape = { ...desiredState.storage.ring, ...ring };
   const { ringSlots, slotBytes, ringOffset } = shape;
@@ -71,19 +72,20 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
     residentBound: budgets.residentBytes === undefined ||
       (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint),
     storageGrant, asyncWeightReader, simd, exceptions,
-    threadMode: !needsSharedMemory(preset, size, options) ||
+    threadMode: !needsSharedMemory(size, options) ||
       (threads === true && options.n_threads > 1),
     bridge: wasmBytes != null && validBridge(wasmBytes),
     explicitRequest: approved === true,
-    publicSource: publicSource(source, origin) && (!sidecar || publicSource(sidecar, origin)),
-    localBlob: blob instanceof Blob && positive(blob.size),
+    publicSource: !sidecar && source === product.url && publicSource(source, origin),
+    verifiedWeights: equalKappa(pages?.root, product.root) && size === product.size &&
+      pages?.architecture === product.architecture && pages.context === product.context,
     cachedSource: positive(size) && cached?.size === size && cached.url === source,
     cpuOnly: options.n_gpu_layers === authorization.gpuLayers,
     localExecution: local === true,
     addressedWeights: machineStakeholder.address === 'blake3' && positive(stats?.uniqueBytes),
     contextBound: positive(context) && context <= 0x7fffffff,
     idleRing: stats?.inFlight === 0,
-    readerReady: positive(stats?.delivered) && typeof reader?.grant === 'function',
+    readerReady: !stats?.failed && positive(stats?.delivered) && typeof reader?.grant === 'function',
     verifiedIngest: verificationPolicies.includes(verifyPolicy),
   };
 }
@@ -99,16 +101,15 @@ async function workerCapabilities() {
         syncAccess: typeof self.FileSystemFileHandle?.prototype.createSyncAccessHandle === 'function' });
     })();
   `], { type: 'text/javascript' }));
-  let worker, timer;
+  let worker;
   try {
     worker = new Worker(url);
     return await new Promise(resolve => {
       worker.onmessage = event => resolve(event.data);
       worker.onerror = () => resolve({});
-      timer = setTimeout(() => resolve({}), limits.probeWaitMs);
+      worker.onmessageerror = () => resolve({});
     });
   } finally {
-    clearTimeout(timer);
     worker?.terminate();
     URL.revokeObjectURL(url);
   }

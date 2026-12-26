@@ -1,0 +1,44 @@
+import graph from '../../prism/harness-model.json' with { type: 'json' };
+import manifest from '../../prism/qwen.json' with { type: 'json' };
+import { address } from './admission.mjs';
+import { equalKappa } from './simd.mjs';
+import { verifyShard } from './weights.mjs';
+
+const { identity, execution, runtime } = graph.facets.desiredState;
+const { root, shards } = manifest;
+if (!equalKappa(address(manifest), identity.manifestKappa) ||
+    !equalKappa(address(shards.map(({bytes,kappa}) => ({bytes,kappa}))), root) ||
+    !shards.length || !shards.every(s => Number.isSafeInteger(s.bytes) && s.bytes > 0 &&
+      new URL(s.url).protocol === 'https:')) throw Error('Unbound Qwen release');
+
+export const product = Object.freeze({
+  download: new URL('v' + graph.version + '/' + runtime.native.artifact, identity.distribution).href,
+  platform: graph.facets.api.native.os.replace(/^./, c => c.toUpperCase()) + ' ' + graph.facets.api.native.arch,
+  title: graph.title, id: identity.name, version: graph.version,
+  root, shards, source: manifest.source, context: manifest.context, architecture: manifest.architecture,
+  size: shards.reduce((n,s) => n + s.bytes, 0), url: shards[0].url,
+  systemPrompt: manifest.systemPrompt, paging: execution.paging.profile,
+  modalities: [], tools: manifest.tools, thinking: manifest.thinking
+});
+
+export function applyPrompt(messages) {
+  if (!Array.isArray(messages) || !messages.length) throw Error('Expected a nonempty messages array');
+  if (!messages.some(m => m.role === 'system' || m.role === 'developer')) {
+    messages.unshift({ role: 'system', content: product.systemPrompt });
+  }
+}
+
+// Hand the exact verified Blob snapshots to the splitter, never reopen a
+// mutable cache entry between verification and application of its address.
+export async function verifiedSnapshot(cached, signal) {
+  if (cached.url !== product.url || cached.size !== product.size || cached.mmprojUrl) {
+    throw Error('Unexpected Qwen cache entry');
+  }
+  const blobs = await cached.open();
+  if (blobs.length !== shards.length || cached.files.length !== shards.length) throw Error('Unexpected Qwen shard count');
+  for (const [i, shard] of shards.entries()) {
+    if (cached.files[i].metadata.originalURL !== shard.url || blobs[i].size !== shard.bytes) throw Error('Wrong Qwen shard extent');
+    await verifyShard(blobs[i].stream(), shard, signal);
+  }
+  return { files: cached.files, size: cached.size, open: async () => blobs, root };
+}

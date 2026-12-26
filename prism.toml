@@ -1,10 +1,10 @@
 manifest_version = 1
 
 [application]
-name = "uor-tensor-harness"
-version = "0.5.0"
-description = "Browser and native tensor streaming harness for vRAM and vTensor"
+name = "prism-qwen-coder"
+version = "0.6.0"
+description = "Prism: Qwen Coder 4"
 
 [model]
 source = "prism/harness-model.json"
-watch = ["prism/harness-model.json", "prism/emission.json", "prism/flow.json", "prism/simd.json", "prism/substrate.json", "src/substrate.rs", "src/prism/simd.mjs", "src/prism/admission.mjs", "src/prism/browser.mjs", "src/prism/facets.mjs", "src/prism/paging.mjs", "src/prism/context.mjs", "pages/paging.patch", "tools/kernels.lock", "src/lib.rs"]
+watch = ["prism/harness-model.json", "prism/emission.json", "prism/flow.json", "prism/simd.json", "prism/substrate.json", "src/substrate.rs", "src/prism/simd.mjs", "src/prism/admission.mjs", "src/prism/browser.mjs", "src/prism/facets.mjs", "src/prism/paging.mjs", "src/prism/context.mjs", "pages/paging.patch", "tools/kernels.lock", "src/lib.rs", "prism/qwen.json", "prism/context.patch", "src/prism/qwen.mjs", "src/prism/weights.mjs", "src/prism/grant.mjs", "src/native/api.mjs", "src/native/cache.mjs", "src/native/bundle.mjs", "src/host/llama-server.mjs", "src/host/weight-reader.mjs", "native/demand.patch", "native/ple.patch", "native/qwen-tokenizer.patch", "pages/browser.patch", "pages/weights.patch", "src/telemetry.mjs"]

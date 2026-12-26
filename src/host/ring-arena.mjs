@@ -23,6 +23,7 @@ export class RingArena {
     useWasm = false,
     l2Probe = null,
     tileLoader = null,
+    collectWaitSamples = false,
   } = {}) {
     if (![arenaBytes, ringOffset, ringSlots, slotBytes].every(Number.isSafeInteger) ||
         slotBytes < 1 || ringSlots < 1 || ringOffset < 0 || arenaBytes > 0xffffffff) {
@@ -63,7 +64,7 @@ export class RingArena {
       misses: 0,
       evictions: 0,
       totalWaitMs: 0,
-      waitSamplesMs: [],
+      waitSamplesMs: collectWaitSamples ? [] : null,
     };
   }
 
@@ -174,7 +175,7 @@ export class RingArena {
     }
     const dt = performance.now() - t0;
     this.metrics.totalWaitMs += dt;
-    this.metrics.waitSamplesMs.push(dt);
+    this.metrics.waitSamplesMs?.push(dt);
     if (slot.state === SLOT_STATE.ERROR) {
       throw new Error(`Slot ${slotId} failed to load tile ${slot.kappa}`);
     }

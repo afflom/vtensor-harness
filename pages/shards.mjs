@@ -4,7 +4,7 @@
 export async function prepareWeights(model, gguf) {
   const { maxFileSize } = gguf.GGUF_SPLIT_CONFIG;
   const files = model.files.filter(f => f.metadata.originalURL !== model.mmprojUrl);
-  if (files.length < 2 || !files.some(f => f.size >= maxFileSize)) return model;
+  if (files.length < 2 || !files.some(f => f.size >= maxFileSize)) return model.open();
   const blobs = await model.open();
   const weights = blobs.slice(0, files.length);
   const parts = [];

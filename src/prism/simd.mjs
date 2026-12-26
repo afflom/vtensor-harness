@@ -5,7 +5,7 @@ import { readObjects, isLabel, formatOf } from '../../node_modules/prism-code/sr
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import substrate from '../../prism/substrate.json' with { type: 'json' };
 
-const { desiredState, authorization, api } = model.facets;
+const { desiredState } = model.facets;
 const binding = desiredState.execution.simd;
 const bundle = Uint8Array.from(atob(substrate.uorcBase64), c => c.charCodeAt(0));
 
@@ -112,4 +112,3 @@ export function policyFor(grants, operations) {
     return false;
   };
 }
-export const granted = policyFor(authorization.browserGrants, api.browser.operations);

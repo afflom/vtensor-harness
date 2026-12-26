@@ -1,19 +1,19 @@
 {
-  "prism": "tensor-streaming-harness",
-  "uri": "uor://afflom/prisms/tensor-streaming-harness",
-  "title": "UOR Tensor Streaming Harness",
-  "operator": "uor://afflom/prisms/tensor-streaming-harness/operator",
-  "version": "0.5.0",
+  "prism": "prism-qwen-coder",
+  "uri": "uor://afflom/prisms/prism-qwen-coder",
+  "title": "Prism: Qwen Coder 4",
+  "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
+  "version": "0.6.0",
   "facets": {
     "humanStakeholder": {
-      "goal": "Run local tensor workloads with visible resource use and explicit admission failures",
+      "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
       "status": {
         "role": "status",
         "live": "polite"
       }
     },
     "machineStakeholder": {
-      "goal": "Identify immutable content by Prism kappa, check transfers and bound work before invoking a kernel",
+      "goal": "Serve one verified Qwen weight identity to local clients. Bind execution and account for transfers and work with Prism.",
       "address": "blake3"
     },
     "concerns": [
@@ -55,7 +55,9 @@
         "View",
         "Result",
         "Browser",
-        "IndexedWeight"
+        "IndexedWeight",
+        "NativeAPI",
+        "QwenModel"
       ],
       "processes": [
         "Admit",
@@ -93,6 +95,16 @@
           "from": "Transfer",
           "to": "IndexedWeight",
           "label": "reads the selected expert or embedding row"
+        },
+        {
+          "from": "Admit",
+          "to": "NativeAPI",
+          "label": "checks local inference provider"
+        },
+        {
+          "from": "Transfer",
+          "to": "QwenModel",
+          "label": "verifies ordered model shards"
         }
       ]
     },
@@ -128,16 +140,12 @@
       ]
     },
     "authorization": {
-      "policy": "Local model bytes only. Export aggregate OpenTelemetry measurements only when a collector is configured.",
+      "policy": "Only the admitted Qwen checkpoint. Local inference on both hosts. No provider substitution. Export OpenTelemetry only when configured.",
       "gpuLayers": 0,
       "browserGrants": [
         {
           "subject": "humanStakeholder",
           "resource": "download"
-        },
-        {
-          "subject": "humanStakeholder",
-          "resource": "import"
         },
         {
           "subject": "machineStakeholder",
@@ -159,6 +167,24 @@
           "subject": "machineStakeholder",
           "resource": "activate"
         }
+      ],
+      "nativeGrants": [
+        {
+          "subject": "machineStakeholder",
+          "resource": "acquire"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "load"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "activate"
+        },
+        {
+          "subject": "machineStakeholder",
+          "resource": "generate"
+        }
       ]
     },
     "aesthetics": {
@@ -167,11 +193,13 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.5.0",
+      "version": "0.6.0",
       "identity": {
-        "name": "tensor-streaming-harness",
+        "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
-        "spec": "uor.tensor-streaming.v1"
+        "spec": "prism.qwen-coder.v1",
+        "manifestKappa": "blake3:c17498b4858603a59ebe1d861e249f80a34d525132ada3b388b774713be731f7",
+        "distribution": "https://github.com/afflom/vtensor-harness/releases/download/"
       },
       "flowControl": {
         "profile": "uor.flow-control.v1",
@@ -198,7 +226,7 @@
         "l2": "opfs-sync-access-handle-slabs",
         "index": "indexeddb-kappa-map",
         "kernelCache": "cache-api",
-        "chatSource": "wllama cached GGUF blobs"
+        "chatSource": "Immutable GGUF snapshots bound to the ordered shard κ root. Browser OPFS and native file mappings share this identity."
       },
       "execution": {
         "weightAddress": "vtensor_buffer_region",
@@ -242,14 +270,15 @@
           "runtime": "JSPI",
           "substitution": false,
           "output": "explicit-request-or-model-end",
-          "onFailure": "refuse"
+          "onFailure": "refuse",
+          "concurrentPolicy": "A sequence owns the full model context until release. Queue agent requests without dividing or evicting that context."
         },
         "simd": {
           "source": "uor://uor/patterns/validated/data-driven-simd-admission",
-          "specification": "1.52.4",
-          "snapshotKappa": "blake3:8caf847cce06ef0b14df9cffe43eb26590c2ee20ee9b43e7bf412c3ffef7ff3f",
+          "specification": "1.52.5",
+          "snapshotKappa": "blake3:58a14259d87e961306a80af34312ded4792149a03df3b8b9b93aa971e17c79a8",
           "kernelKappa": "blake3:491399332cfdaa8ce54f7a9268e721d0d17a900a31f3987d9d2072bd4083de98",
-          "bundleKappa": "blake3:2e7fde3060e59ccc40e0bd9d760b9fd04a56c49dff820ba3924343286162335b",
+          "bundleKappa": "blake3:46cd7e5c689db3e602f85887b29853e47da4d7d711bc3633d50d9f06d5cd9d97",
           "bridgeKappa": "blake3:dcf1fdc39c3c2824da0e1529f537234e5e988d29ad4d0e87243efd8d07794238"
         },
         "projectionQuote": "vtensor_projection_work"
@@ -265,8 +294,15 @@
       "runtime": {
         "engine": "prism-code",
         "profile": "browser-worker-v1",
-        "plannedArchive": "dist/uor-tensor-harness.holo",
-        "kernelLock": "tools/kernels.lock"
+        "kernelLock": "tools/kernels.lock",
+        "native": {
+          "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
+          "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
+          "providerSha256": "5473b782d715519697d8e22aebb54ba7c1c4f49aaeb1babefe75d944a6424f1e",
+          "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
+          "artifact": "prism-qwen-coder"
+        },
+        "patchKappa": "blake3:8b1afe70cc272e06ccfaa9a83c5b120e55743db4b91ea320453b8f4e6ee43795"
       },
       "cost": {
         "scope": "per operation",
@@ -277,7 +313,8 @@
         },
         "x": "remaining credit",
         "y": "required units",
-        "denied": -1
+        "denied": -1,
+        "encoding": "Nonnegative safe integers. Compose the portable guest debit across base 2^30 limbs with borrow for wide byte counts."
       },
       "kappaProgram": {
         "expr": {
@@ -352,13 +389,12 @@
     },
     "api": {
       "transport": "https://prism.uor.foundation/mcp",
-      "uri": "uor://afflom/prisms/tensor-streaming-harness",
+      "uri": "uor://afflom/prisms/prism-qwen-coder",
       "browser": {
-        "uri": "uor://afflom/prisms/tensor-streaming-harness/api/browser",
+        "uri": "uor://afflom/prisms/prism-qwen-coder/api/browser",
         "profile": "browser-worker-v1",
         "operations": [
           "download",
-          "import",
           "load",
           "generate",
           "benchmark",
@@ -368,9 +404,7 @@
         "limits": {
           "addressBits": 32,
           "occupancyBits": 64,
-          "maxRpcWorkers": 16,
-          "isolationWaitMs": 30000,
-          "probeWaitMs": 10000
+          "maxRpcWorkers": 16
         },
         "contracts": [
           {
@@ -380,9 +414,6 @@
             ],
             "on": {
               "download": [
-                "explicitRequest"
-              ],
-              "import": [
                 "explicitRequest"
               ]
             }
@@ -452,11 +483,9 @@
               "download": [
                 "publicSource"
               ],
-              "import": [
-                "localBlob"
-              ],
               "load": [
-                "cachedSource"
+                "cachedSource",
+                "verifiedWeights"
               ],
               "generate": [
                 "idleRing"
@@ -465,7 +494,8 @@
                 "verifiedIngest"
               ],
               "activate": [
-                "cachedSource"
+                "cachedSource",
+                "verifiedWeights"
               ]
             }
           },
@@ -565,9 +595,6 @@
                 "pagingRuntime",
                 "strictRuntime"
               ],
-              "import": [
-                "opfs"
-              ],
               "load": [
                 "opfs",
                 "fetch",
@@ -616,6 +643,137 @@
           "every_load"
         ],
         "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context."
+      },
+      "native": {
+        "uri": "uor://afflom/prisms/prism-qwen-coder/api/native",
+        "os": "linux",
+        "arch": "x64",
+        "host": "127.0.0.1",
+        "port": 8080,
+        "provider": "vTensor",
+        "transport": "unix",
+        "routes": {
+          "health": "/health",
+          "models": "/v1/models",
+          "chat": "/v1/chat/completions",
+          "metrics": "/metrics"
+        },
+        "operations": [
+          "acquire",
+          "load",
+          "activate",
+          "generate"
+        ],
+        "contracts": [
+          {
+            "facet": "humanStakeholder",
+            "all": [
+              "explicitLaunch"
+            ]
+          },
+          {
+            "facet": "machineStakeholder",
+            "all": [
+              "wasm",
+              "nativePlatform"
+            ]
+          },
+          {
+            "facet": "concerns",
+            "all": [
+              "loopback"
+            ],
+            "on": {
+              "generate": [
+                "modelIdentity",
+                "sequenceAvailable"
+              ]
+            }
+          },
+          {
+            "facet": "threats",
+            "all": [
+              "verifiedRuntime"
+            ],
+            "on": {
+              "load": [
+                "verifiedWeights"
+              ],
+              "activate": [
+                "verifiedWeights"
+              ],
+              "generate": [
+                "verifiedWeights"
+              ]
+            }
+          },
+          {
+            "facet": "opl",
+            "all": [
+              "closedProcessLinks"
+            ]
+          },
+          {
+            "facet": "uml",
+            "all": [
+              "transitionTable"
+            ]
+          },
+          {
+            "facet": "authorization",
+            "all": [
+              "exportOptIn",
+              "operationGrant"
+            ]
+          },
+          {
+            "facet": "aesthetics",
+            "all": [
+              "diagnosticChannel"
+            ]
+          },
+          {
+            "facet": "desiredState",
+            "all": [
+              "telemetry"
+            ]
+          },
+          {
+            "facet": "health",
+            "all": [
+              "verifiedFlow"
+            ],
+            "on": {
+              "activate": [
+                "providerEvidence"
+              ],
+              "generate": [
+                "providerEvidence"
+              ]
+            }
+          },
+          {
+            "facet": "api",
+            "all": [
+              "privateTransport"
+            ],
+            "on": {
+              "activate": [
+                "contextIdentity"
+              ],
+              "generate": [
+                "contextIdentity"
+              ]
+            }
+          },
+          {
+            "facet": "standardsProfile",
+            "all": [
+              "catalogClosure",
+              "portableGuest"
+            ]
+          }
+        ]
       }
     },
     "standardsProfile": {
@@ -639,5 +797,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:b9928c87d9c891f4d5a64180a1f0830af76687d2c0fa6eea456b2a177e825fb1"
+  "modelKappa": "blake3:b3fc2a83249081f877441f53d526fb57ba3181d5dfa31f650c782e28f682f44b"
 }

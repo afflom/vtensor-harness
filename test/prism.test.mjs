@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bindGuest, debit, operation, modelKappa } from '../src/prism/admission.mjs';
+import { address, bindGuest, debit, operation, modelKappa } from '../src/prism/admission.mjs';
 import { frame, receive } from '../src/prism/transport.mjs';
 import { createWeightReader } from '../src/host/weight-reader.mjs';
 import { RingArena } from '../src/host/ring-arena.mjs';
@@ -41,7 +41,13 @@ test('the emitted UML guest and charge program gate order, bounds and exhaustion
     assert.equal(debit(dimension, 15, 15), 0);
     assert.equal(debit(dimension, 20, 13), 7);
     assert.throws(() => debit(dimension, 12, 13), /exceeded/);
-    for (const n of [-1, 0.1, 2 ** 31, NaN]) assert.throws(() => debit(dimension, n, 1), /Invalid/);
+    for (const credit of [2 ** 30, 2 ** 31, 18543226176, Number.MAX_SAFE_INTEGER]) {
+      for (const request of [0,1,2**30-1,credit-1,credit]) {
+        assert.equal(debit(dimension,credit,request),credit-request);
+      }
+      assert.throws(() => debit(dimension,credit-1,credit), /exceeded/);
+    }
+    for (const n of [-1, 0.1, 2 ** 53, NaN]) assert.throws(() => debit(dimension, n, 1), /Invalid/);
   }
 });
 
@@ -87,13 +93,15 @@ test('content is checked again when an evicted placement is resolved', async () 
 
 test('deployment budgets reject excess before reading or generating and release on abort', async t => {
   const budgets = { storageBytes: 512, transportBytes: 8, outputTokens: 12 };
-  assert.deepEqual(parseConfig({ models: [], budgets }, 'https://example.org/').budgets, budgets);
-  assert.throws(() => parseConfig({ models: [], budgets: { outputTokens: 2 ** 31 } }, 'https://example.org/'));
+  assert.deepEqual(parseConfig({ budgets }, 'https://example.org/').budgets, budgets);
+  assert.throws(() => parseConfig({ budgets: { outputTokens: 2 ** 31 } }, 'https://example.org/'));
   await assert.rejects(createWeightReader(wasm, geometry, { storageBytes: 511 }), /storageBytes/);
   const bad = await createWeightReader(wasm, geometry, budgets);
   await assert.rejects(bad.read(new Blob(['123456789']), 0, 9), /transportBytes/);
   assert.equal(bad.stats().sourceBytes, 0);
-  const reader = await createWeightReader(wasm, geometry, budgets);
+  await assert.rejects(bad.read(new Blob(['1']),0,1), /closed/);
+  assert.throws(() => bad.grant({},512), /closed/);
+  const reader = await createWeightReader(wasm, geometry, budgets, null, address('fixture'));
   await reader.read(new Blob(['12345']), 0, 5);
   assert.throws(() => reader.grant({ max_tokens: 13 }, 512), /computeUnits/);
   const request = { messages: [{ role: 'user', content: 'private prompt' }] };

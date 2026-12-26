@@ -1,6 +1,6 @@
 // Runtime binding for the graph and the portable guest emitted by Prism MCP.
 // The guest owns transition and credit decisions. The host measures actual units.
-import { equalKappa, graphDelta, granted, lanes, missingMasks, substrateKappa } from './simd.mjs';
+import { equalKappa, graphDelta, policyFor, lanes, missingMasks, substrateKappa } from './simd.mjs';
 import { validateFacets, evaluateContracts } from './facets.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
 import flow from '../../prism/flow.json' with { type: 'json' };
@@ -84,14 +84,25 @@ const boundEvidence = Object.freeze({
   verifiedFlow: equalKappa(policy.steps[0].payloadKappa, modelKappa),
 });
 
+const browserPolicy = policyFor(model.facets.authorization.browserGrants, model.facets.api.browser.operations);
+const nativePolicy = policyFor(model.facets.authorization.nativeGrants, model.facets.api.native.operations);
+
 export function browserDecision(action, observations) {
-  const { api, health } = model.facets;
-  const { selector, accepted } = health.facetAdmission;
   const subject = observations?.explicitRequest === true ? 'humanStakeholder' : 'machineStakeholder';
-  const { mask, failures } = evaluateContracts(api.browser, action, {
-    ...observations, ...boundEvidence, operationGrant: granted(subject, action),
+  return decide(model.facets.api.browser, action, observations, browserPolicy(subject, action));
+}
+
+export function nativeDecision(action, observations) {
+  return decide(model.facets.api.native, action, observations, nativePolicy('machineStakeholder', action));
+}
+
+function decide(target, action, observations, operationGrant) {
+  const { health } = model.facets;
+  const { selector, accepted } = health.facetAdmission;
+  const { mask, failures } = evaluateContracts(target, action, {
+    ...observations, ...boundEvidence, operationGrant,
   });
-  // The browser is a facet of this single application prism.
+  // Both targets are API contracts of the same application prism.
   const [missingMask] = missingMasks([0], [mask]);
   const allowed = guest.kappa_eval(selector, mask) === accepted;
   if (missingMask !== (health.facetAdmission.requiredMask ^ mask) ||
@@ -103,12 +114,26 @@ export function browserDecision(action, observations) {
 
 export function debit(dimension, available, requested) {
   if (!Object.hasOwn(cost.dimensions, dimension) ||
-      ![available, requested].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 0x7fffffff)) {
+      ![available, requested].every(v => Number.isSafeInteger(v) && v >= 0)) {
     throw new RangeError('Invalid Prism charge for ' + dimension);
   }
-  const remaining = guest.kappa_eval(available, requested);
-  if (remaining === cost.denied) throw new RangeError('Prism budget exceeded for ' + dimension);
-  return remaining;
+  // Guest arguments are signed i32. A low limb plus the borrow and
+  // a compensating radix must both fit without using the facet selector.
+  const radix = 2 ** 30;
+  let balance = 0, place = 1, borrow = 0;
+  do {
+    const credit = available % radix;
+    const charge = requested % radix + borrow;
+    let residual = guest.kappa_eval(credit, charge);
+    borrow = Number(residual === cost.denied);
+    if (borrow) residual = guest.kappa_eval(credit + radix, charge);
+    balance += residual * place;
+    place *= radix;
+    available = Math.floor(available / radix);
+    requested = Math.floor(requested / radix);
+  } while (available || requested);
+  if (borrow) throw new RangeError('Prism budget exceeded for ' + dimension);
+  return balance;
 }
 
 export function operation() {

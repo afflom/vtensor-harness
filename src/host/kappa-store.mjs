@@ -1,6 +1,5 @@
 import { equalKappa } from '../prism/simd.mjs';
 import { payloadKappa as kappa } from '../prism/payload.mjs';
-import { address } from '../prism/admission.mjs';
 
 // Like holowhat's OPFS KappaStore, keep placements, never a second weight
 // pack. Each immutable backing Blob is an extent of the existing GGUF cache.
@@ -46,12 +45,6 @@ export class KappaStore {
     const bytes = await this.#read(location.blob, location.start, location.length);
     if (!equalKappa(kappa(bytes), key)) throw new Error('Weight backing changed');
     return bytes;
-  }
-
-  // Captures exactly the observed views. This is not a digest of unread bytes.
-  root() {
-    return address(Array.from(this.#views.values(), views =>
-      [...views.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)));
   }
 
   stats() {

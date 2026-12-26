@@ -5,14 +5,14 @@
 </pre>
 <script type="module">
 import { Wllama } from './runtime.js';
-import { planPages, createWeightReader, pageOptions } from './weight-reader.mjs';
+import { measure, planPages, createWeightReader, pageOptions } from './weight-reader.mjs';
 import * as gguf from './gguf.mjs';
 
 const show = text => document.querySelector('#report').textContent += text + '\n';
 const request = { prompt: 'Once upon a time, '.repeat(420), max_tokens: 8, temperature: 0 };
 async function run(blob, wasm, plan, declared) {
   const w = new Wllama({ default: new URL('cpu.wasm', location.href).href });
-  const reader = await createWeightReader(wasm, {}, {}, plan);
+  const reader = await createWeightReader(wasm, {}, {}, plan, (await measure(blob.stream(), blob.size)).kappa);
   const opts = { n_ctx: 0, n_parallel: 1, ctx_shift: false, rpc_workers: 0, n_batch: plan ? 256 : declared, n_ubatch: plan ? 256 : declared, n_gpu_layers: 0, n_threads: 2, warmup: false, readWeight: reader.send };
   await w.loadModel([blob], pageOptions(opts, plan));
   try {

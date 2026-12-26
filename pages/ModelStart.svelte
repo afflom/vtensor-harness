@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button } from '@ggml-org/llama-ui/ui/button';
-	import { goto } from '#lib/utils/navigation.ts';
-	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/constants/index.ts';
 	import { modelsStore } from '#lib/stores/index.ts';
 	import { getWllamaServer } from './wllama-server';
 	import { wllamaStore } from './store.svelte';
-	import { browserLimits, needsSharedMemory } from './weight-reader.mjs';
+	import { needsSharedMemory } from './weight-reader.mjs';
 	import { telemetry } from './telemetry.mjs';
 	import { deployment, formatBytes, startModel } from './startup.mjs';
 
@@ -27,16 +24,12 @@
 	// GitHub Pages cannot set COOP/COEP on the first navigation. Only reload
 	// after the app worker is ready, and consume the intent once on return.
 	async function prepare(download: boolean) {
-		if (!needsSharedMemory(preset, model?.size ?? preset.size, { n_threads: server.getLoadParams().nThreads ?? navigator.hardwareConcurrency })) return true;
+		if (!needsSharedMemory(model?.size ?? preset.size, { n_threads: server.getLoadParams().nThreads ?? navigator.hardwareConcurrency })) return true;
 		if (crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return true;
 		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
-			throw new Error(id + ' needs shared memory. Enable service workers and reload,.');
+			throw new Error(id + ' needs shared memory. Enable service workers and reload.');
 		}
-		const ready = await Promise.race([
-			navigator.serviceWorker.ready,
-			new Promise(resolve => setTimeout(() => resolve(null), browserLimits.isolationWaitMs))
-		]);
-		if (!ready) throw new Error('Browser setup timed out. Check your connection and retry.');
+		await navigator.serviceWorker.ready;
 		if (active()) {
 			sessionStorage.setItem(key, download ? 'download' : 'load');
 			location.reload();
@@ -74,7 +67,7 @@
 	});
 </script>
 
-<h1 class="mb-2 text-heading tracking-tight md:text-display">{preset.heading || id}</h1>
+<h1 class="mb-2 text-heading tracking-tight md:text-display">{preset.title}</h1>
 <div class="text-muted-foreground text-sm" aria-live="polite">
 	{#if error}
 		<p class="mx-auto max-w-lg break-words text-destructive">{error}</p>
@@ -85,9 +78,9 @@
 	{:else if model?.status === 'loaded'}
 		<p>{id} · Running locally · {server.getRuntimeInfo()?.nCtx.toLocaleString()} context tokens</p>
 	{:else if pending || model?.status === 'loading'}
-		<p>{model?.cached ? 'Loading ' + id + ' from this device…' : 'Preparing the browser…'}</p>
+		<p>{model?.cached ? 'Verifying and loading ' + id + ' on this device…' : 'Preparing the browser…'}</p>
 	{:else}
-		<p>{id}{preset.label ? ' · ' + preset.label : ''}</p>
+		<p>{preset.source} · {preset.context.toLocaleString()} context tokens</p>
 		<p>Runs locally. {model?.size ? 'Requires ' + downloadSize + ' of storage plus memory for inference.' : 'Check available storage before downloading.'}</p>
 	{/if}
 </div>
@@ -98,6 +91,10 @@
 		{:else if !pending && model?.status !== 'loading'}
 			<Button disabled={wllamaStore.busy} onclick={() => start(true)}>{model?.cached ? 'Load ' + id : 'Download & start · ' + downloadSize}</Button>
 		{/if}
-		<Button variant="ghost" onclick={() => goto(resolve(ROUTES.MODELS))}>Other models</Button>
 	</div>
 {/if}
+
+<div class="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+	<a class="underline underline-offset-4" href={preset.download}>Download local API · {preset.platform}</a>
+	<a class="underline underline-offset-4" href={preset.download + '.sha256'}>SHA-256</a>
+</div>

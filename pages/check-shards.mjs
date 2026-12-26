@@ -14,7 +14,7 @@ const model = {
   files: shards.map(file => ({ size: file.size, metadata: { originalURL: file.name } })),
   open: async () => shards
 };
-assert.equal(await prepareWeights(model, gguf), model);
+assert.deepEqual(await prepareWeights(model, gguf), shards);
 Object.assign(gguf.GGUF_SPLIT_CONFIG, { maxFileSize: 4096, shardSize: 2048 });
 const [merged] = await prepareWeights(model, gguf);
 assert.deepEqual(new Uint8Array(await merged.arrayBuffer()), original);

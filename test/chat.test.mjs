@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createLaunch, parseCompletion, runServer } from '../src/host/llama-server.mjs';
+import { createLaunch } from '../src/host/llama-server.mjs';
 import { buildSyntheticGguf, packGgufToUorc } from '../src/packer/gguf-uorc-packer.mjs';
 import { restoreModel, writeModelLayout } from '../src/packer/model-layout.mjs';
 
@@ -62,49 +62,21 @@ test('overlapping layout ranges cannot overwrite restored tensor bytes', async t
   await assert.rejects(restoreModel(dir, target), /overlapping/);
 });
 
-test('chat check requires a finished SSE stream with generated text', () => {
-  const body = 'data: {"choices":[{"delta":{"content":"Hello"}}]}\r\n\r\n';
-  const end = 'data: {"choices":[{"finish_reason":"stop"}],"timings":{"predicted_n":1}}\n\ndata: [DONE]\n';
-  assert.equal(parseCompletion(body + end).timings.predicted_n, 1);
-  assert.throws(() => parseCompletion(body), /Incomplete/);
-  assert.throws(() => parseCompletion(end), /No completed/);
-  assert.throws(() => parseCompletion(body + 'data: [DONE]'), /No completed/);
-});
-
-test('a CPU-only server cannot satisfy the native check, even with a listening socket message', async () => {
-  const origin = 'http://127.0.0.1:18780';
-  const config = {
-    origin, server: process.execPath, cwd: process.cwd(), env: {},
-    args: ['-e', 'console.error("CPU compute buffer size = 2 MiB");' +
-      'console.error("listening on ' + origin + '");setInterval(()=>{},1000)'],
-  };
-  await assert.rejects(runServer(config, {
-    check: true, timeout: 5000, signal: new AbortController().signal,
-  }), /Missing vTensor/);
-});
-
-test('launcher uses a loopback-only isolated host and refuses competing CPU plugins', t => {
+test('the isolated host keeps the entire model context and refuses competing plugins', t => {
   const runtime = temporary(t);
-  for (const dir of ['bin', 'lib', 'host-lib']) fs.mkdirSync(join(runtime, dir));
-  const model = join(runtime, 'local model.gguf');
-  fs.writeFileSync(model, '');
-  fs.writeFileSync(join(runtime, 'lib/libvtensor_backend.so'), '');
-  fs.writeFileSync(join(runtime, 'bin/llama-server'), '', { mode: 0o755 });
-  const args = { runtime, model, alias: 'test', port: 8888 };
+  for (const dir of ['bin','host-lib']) fs.mkdirSync(join(runtime,dir));
+  const args = {runtime, model:'/verified/shard.gguf', alias:'test'};
   const launch = createLaunch(args);
-  assert.equal(launch.args[launch.args.indexOf('--host') + 1], '127.0.0.1');
-  assert.equal(launch.env.GGML_BACKEND_PATH, join(runtime, 'lib/libvtensor_backend.so'));
-  assert.ok(launch.args.includes(model));
-  assert.equal(launch.args[launch.args.indexOf("--ctx-size") + 1], "0");
-  assert.ok(launch.args.includes("--no-context-shift"));
-  fs.writeFileSync(join(runtime, 'bin/libggml-cpu-avx.so'), '');
-  assert.throws(() => createLaunch(args), /isolated/);
+  assert.ok(launch.args.includes('--no-context-shift'));
+  assert.equal(launch.args[launch.args.indexOf('--ctx-size')+1],'0');
+  assert.ok(launch.socketPath.startsWith(runtime + '/'));
+  assert.equal(launch.env.GGML_BACKEND_PATH,join(runtime,'lib','libvtensor_backend.so'));
+  fs.writeFileSync(join(runtime,'host-lib','libggml-cpu.so'),'');
+  assert.throws(()=>createLaunch(args), /isolated/);
 });
 
-test('CLI rejects mutually exclusive sources and invalid ports before launch', () => {
-  for (const args of [[], ['--model', 'm', '--packed', 'p'], ['--model', 'm', '--port', '70000']]) {
-    const result = spawnSync(process.execPath, ['tools/chat.mjs', ...args], { encoding: 'utf8' });
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /--port/);
-  }
+test('the CLI names the shared release and refuses arbitrary model inputs', () => {
+  const cli = (...args) => spawnSync(process.execPath,['tools/chat.mjs',...args],{encoding:'utf8'});
+  assert.match(cli('--version').stdout,/Prism: Qwen Coder 4 .*blake3:/);
+  assert.match(cli('--model','elsewhere.gguf').stderr,/Unknown option/);
 });

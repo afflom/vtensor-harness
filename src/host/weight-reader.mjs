@@ -1,4 +1,5 @@
-import { outputPlan } from '../prism/context.mjs';
+export { measure } from '../prism/weights.mjs';
+import { sequenceGrants } from '../prism/grant.mjs';
 import { payloadReady } from '../prism/payload.mjs';
 import { checkPage } from '../prism/paging.mjs';
 export { planPages, pageOptions, paging } from '../prism/paging.mjs';
@@ -6,13 +7,13 @@ import { browserLimits } from '../prism/browser.mjs';
 export { browserLimits, needsSharedMemory, admitBrowser } from '../prism/browser.mjs';
 import { KappaStore } from './kappa-store.mjs';
 import { frame } from '../prism/transport.mjs';
-import { address, debit, modelKappa, operation } from '../prism/admission.mjs';
+import { debit } from '../prism/admission.mjs';
 import { RingArena } from './ring-arena.mjs';
 import { VTensorAdapter } from './vtensor-adapter.mjs';
 import { CreditAimdController } from '../protocol/credit-aimd.mjs';
 import { DEFAULT_AIMD, RING_SLOTS, SLOT_BYTES, RING_REGION_OFFSET } from '../protocol/constants.mjs';
 
-export async function createWeightReader(wasm, geometry = {}, budgets = {}, pages = null) {
+export async function createWeightReader(wasm, geometry = {}, budgets = {}, pages = null, weights) {
   const { ringSlots = RING_SLOTS, slotBytes = SLOT_BYTES, ringOffset = RING_REGION_OFFSET } = geometry;
   if (ringSlots > browserLimits.occupancyBits) throw new RangeError('vRAM occupancy supports at most ' + browserLimits.occupancyBits + ' slots');
   const capacity = ringSlots * slotBytes;
@@ -35,21 +36,20 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     initialCredits: Math.min(ringSlots, DEFAULT_AIMD.initialCredits),
     maxCredits: Math.min(ringSlots, DEFAULT_AIMD.maxCredits)
   });
-  const running = new Set();
-  let root;
+  const reserve = weights && sequenceGrants(weights, budgets.outputTokens);
   let delivered = 0;
   const paged = { expert: 0, row: 0, bytes: 0 };
   let occupied = 0n;
 
   async function transfer(blob, offset, size, role) {
-    if (role) checkPage(role, offset, size, blob.size, pages);
+    if (role) await checkPage(role, offset, size, blob, pages);
     if (![offset, size].every(Number.isSafeInteger) || offset < 0 || size < 0 || offset > blob.size) {
       throw new RangeError('Invalid weight range');
     }
 
     // The worker can ask for read-ahead past EOF. Return just the remaining bytes.
     const end = offset + Math.min(size, blob.size - offset);
-    debit('transportBytes', budgets.transportBytes ?? RING_SLOTS * SLOT_BYTES, end - offset);
+    debit('transportBytes', budgets.transportBytes ?? size, end - offset);
     const out = new Uint8Array(end - offset);
     const base = role ? offset : 0;
     let tile = Math.floor((offset - base) / slotBytes);
@@ -93,7 +93,6 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       if (failed) throw failed.reason;
       if (!kernels.uor_ring_is_empty(occupied)) throw new Error('Unreleased weight slot');
     }
-    root = undefined;
     delivered += out.length;
     if (role) { paged[role]++; paged.bytes += out.length; }
     return out.buffer;
@@ -101,9 +100,14 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
 
   // Serialize worker requests, with bounded concurrent tiles inside each wave.
   let tail = Promise.resolve();
+  let failed;
   const read = (blob, offset, size, role) => {
-    tail = tail.then(() => transfer(blob, offset, size, role));
-    return tail;
+    const job = tail.then(() => {
+      if (failed) throw new Error('Weight reader closed after failed transfer', { cause: failed });
+      return transfer(blob, offset, size, role);
+    });
+    tail = job.then(() => {}, error => { failed ??= error; });
+    return job;
   };
   return {
     read,
@@ -111,26 +115,15 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       return frame(await read(blob, offset, size, role), name, offset, size, role);
     },
     grant(request, context) {
+      if (failed) throw Error('Weight reader closed after failed transfer');
       if (!delivered) throw new Error('Model has no addressed weights');
-      const step = operation();
-      root ??= store.root();
-      step('admit');
-      const input = address({ modelKappa, weights: root, request });
-      if (running.has(input)) throw new Error('This computation is already running');
-      step('transfer');
-      const { units, limit, maxTokens } = outputPlan(request, context, budgets.outputTokens);
-      debit('computeUnits', limit, units);
-      step('compute');
-      // Keep request identities local. Never attach them to telemetry.
-      running.add(input);
+      if (!reserve) throw Error('Unbound model identity');
       const before = { ...paged };
-      return { units, maxTokens, release() {
-        step('release');
-        running.delete(input);
+      return reserve(request, context, () => {
         if (pages) return { expert: paged.expert - before.expert, row: paged.row - before.row, bytes: paged.bytes - before.bytes };
-      } };
+      });
     },
-    stats: () => ({ ...store.stats(), delivered, paged: { ...paged }, hits: arena.metrics.l1Hits, reads: arena.metrics.l2Hits,
+    stats: () => ({ ...store.stats(), failed: Boolean(failed), delivered, paged: { ...paged }, hits: arena.metrics.l1Hits, reads: arena.metrics.l2Hits,
       stalls: credits.stats.backpressureEvents, inFlight: credits.inFlight })
   };
 }

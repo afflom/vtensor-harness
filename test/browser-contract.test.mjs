@@ -1,3 +1,4 @@
+import { product } from '../src/prism/qwen.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -57,20 +58,19 @@ test('a failed MCP semantic check, missing mask replay or divergent guest metada
 });
 
 test('load admission uses actual geometry, cached size, thread mode and vTensor ABI', () => {
-  const size = 5 * 2 ** 30;
+  const size = product.size;
   const ring = { ringSlots: 4, slotBytes: 2 ** 20, ringOffset: 2 ** 21 };
-  const preset = { minThreads: 2, workerTargetMiB: 1024 };
-  const options = loadOptions({ nThreads: 2, nBatch: 32 }, preset, size, 4);
-  const source = 'https://example.org/model.gguf';
+  const options = loadOptions({ nThreads: 2, nBatch: 32 }, 4);
+  const source = product.url;
   const residentBytes = size + ring.ringOffset + ring.ringSlots * ring.slotBytes;
-  const budgets = parseConfig({ models: [], budgets: { residentBytes } }, source).budgets;
-  const plan = { options, ring, size, source, cached: { size, url: source }, threads: true, wasmBytes, budgets };
+  const budgets = parseConfig({ budgets: { residentBytes } }, source).budgets;
+  const plan = { options, ring, size, source, pages: product, cached: { size, url: source }, threads: true, wasmBytes, budgets };
   const facts = observePlan(plan);
-  for (const key of ['workerPlan','threadMode','ringFits','storageGrant','residentBound','bridge','cachedSource','cpuOnly']) {
+  for (const key of ['publicSource','verifiedWeights','workerPlan','threadMode','ringFits','storageGrant','residentBound','bridge','cachedSource','cpuOnly']) {
     assert.equal(facts[key], true, key);
   }
   for (const [key, overrides] of [
-    ['threadMode', {threads:false}], ['workerPlan', { options: {...options, rpc_workers: browserLimits.maxRpcWorkers + 1} }],
+    ['verifiedWeights', {pages:{...product,root:null}}], ['threadMode', {threads:false}], ['workerPlan', { options: {...options, rpc_workers: browserLimits.maxRpcWorkers + 1} }],
     ['ringFits', { ring: {...ring, ringSlots: browserLimits.occupancyBits + 1} }],
     ['storageGrant', { budgets: { storageBytes: ring.ringSlots * ring.slotBytes - 1 } }],
     ['ringFits', { ring: {...ring, ringOffset: 2 ** browserLimits.addressBits} }],
@@ -80,7 +80,7 @@ test('load admission uses actual geometry, cached size, thread mode and vTensor 
     ['publicSource', { sidecar: 'http://foreign.example.org/test.gguf' }],
     ['explicitRequest', { approved: undefined }],
   ]) assert.equal(observePlan({ ...plan, ...overrides })[key], false, key);
-  assert.throws(() => parseConfig({ models: [], budgets: { residentBytes: -1 } }, source));
+  assert.throws(() => parseConfig({ budgets: { residentBytes: -1 } }, source));
 });
 
 test('OTel refusal reports only facet names and unmet observations', async t => {

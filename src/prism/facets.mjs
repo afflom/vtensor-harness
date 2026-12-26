@@ -3,23 +3,29 @@ import { facetBits } from './simd.mjs';
 // Bit identities belong to the Prism manifest, independent of list order.
 export function validateFacets(model, { validation, wasm, runs }, guest) {
   const { api, opl, uml, desiredState, standardsProfile, health } = model.facets;
-  const { contracts, operations, profile } = api.browser;
+  const { profile } = api.browser;
   const admission = health.facetAdmission;
-  const names = new Set(contracts.map(c => c.facet));
+
   const fail = reason => { throw new Error('Prism facet contract mismatch: ' + reason); };
   if (![desiredState.execution.projectionQuote, desiredState.execution.benchmark].every(
-      name => api.browser.bridgeExports.includes(name)) ||
-      names.size !== contracts.length || names.size !== Object.keys(model.facets).length ||
-      contracts.some(c => !Object.hasOwn(model.facets, c.facet) || !Object.hasOwn(facetBits, c.facet)) ||
-      admission.requiredMask !== 2 ** contracts.length - 1 ||
-      admission.requiredMask !== model.facetBitmask || admission.requiredMask !== guest.facet_bitmask() ||
-      admission.selector >= 0 || admission.denied !== desiredState.cost.denied ||
-      admission.accepted === admission.denied || profile !== desiredState.runtime.profile ||
-      api.uri !== model.uri || !operations.length || new Set(operations).size !== operations.length ||
-      contracts.some(c => Object.keys(c.on ?? {}).some(key => !operations.includes(key)))) fail('api');
-  for (const { facet, all = [], on = {} } of contracts) {
-    const checks = [...all, ...Object.values(on).flat()];
-    if (!checks.length || checks.some(k => typeof k !== 'string' || !k)) fail(facet);
+      name => api.browser.bridgeExports.includes(name))) fail('bridge');
+  for (const target of ['browser', 'native']) {
+    const { contracts, operations } = api[target];
+    const names = new Set(contracts.map(c => c.facet));
+    const grants = model.facets.authorization[target + 'Grants'];
+    if (operations.some(op => !grants.some(g => g.resource === op))) fail(target);
+    if (names.size !== contracts.length || names.size !== Object.keys(model.facets).length ||
+        contracts.some(c => !Object.hasOwn(model.facets, c.facet) || !Object.hasOwn(facetBits, c.facet)) ||
+        admission.requiredMask !== 2 ** contracts.length - 1 ||
+        admission.requiredMask !== model.facetBitmask || admission.requiredMask !== guest.facet_bitmask() ||
+        admission.selector >= 0 || admission.denied !== desiredState.cost.denied ||
+        admission.accepted === admission.denied || profile !== desiredState.runtime.profile ||
+        api.uri !== model.uri || !operations.length || new Set(operations).size !== operations.length ||
+        contracts.some(c => Object.keys(c.on ?? {}).some(key => !operations.includes(key)))) fail('api');
+    for (const { facet, all = [], on = {} } of contracts) {
+      const checks = [...all, ...Object.values(on).flat()];
+      if (!checks.length || checks.some(k => typeof k !== 'string' || !k)) fail(facet);
+    }
   }
   if (!validation.validatedOriginalInput || validation.templateGenerated ||
       !validation.structuralComplete || validation.missingFacets.length || validation.contradictions.length ||
@@ -45,7 +51,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
       if (guest.uml_step(states[from], index) !== (edge ? states[edge.to] : -1)) fail('uml');
     }
   }
-  for (const mask of [admission.requiredMask, ...contracts.map(({ facet }) => admission.requiredMask ^ facetBits[facet])]) {
+  for (const mask of [admission.requiredMask, ...api.browser.contracts.map(({ facet }) => admission.requiredMask ^ facetBits[facet])]) {
     const expected = mask === admission.requiredMask ? admission.accepted : admission.denied;
     if (!runs.some(({ executionResult: r }) => r.x === admission.selector && r.y === mask && r.kappaEval === expected)) {
       fail('missing MCP evidence vector');
@@ -54,7 +60,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
 }
 
 export function evaluateContracts(browser, action, observations) {
-  if (!browser.operations.includes(action)) throw new Error('Unknown Prism browser operation');
+  if (!browser.operations.includes(action)) throw new Error('Unknown Prism operation');
   let mask = 0;
   const failures = [];
   browser.contracts.forEach(({ facet, all = [], on = {} }) => {

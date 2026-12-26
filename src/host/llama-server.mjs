@@ -1,140 +1,96 @@
-import { contextPolicy } from '../prism/context.mjs';
-import { telemetry } from '../telemetry.mjs';
 import { spawn } from 'node:child_process';
-import { accessSync, constants, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { request } from 'node:http';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
+import { contextPolicy } from '../prism/context.mjs';
 
-export function createLaunch({ runtime, model, port, alias }) {
-  const bin = resolve(runtime, 'bin');
-  const server = join(bin, 'llama-server');
-  const plugin = resolve(runtime, 'lib/libvtensor_backend.so');
-  const libraries = resolve(runtime, 'host-lib');
-  const origin = 'http://127.0.0.1:' + port;
-  accessSync(server, constants.X_OK);
-  accessSync(plugin, constants.R_OK);
-  if (!statSync(model).isFile()) throw new Error('Expected a local GGUF file');
-  accessSync(model, constants.R_OK);
-  // GGML also scans the executable directory and current directory for plugins.
+// No public listener in the inference process. Only the Prism API receives
+// user traffic. The host and provider live in a private, verified directory.
+export function createLaunch({ runtime, model, alias }) {
+  const bin = join(runtime, 'bin');
+  const libraries = join(runtime, 'host-lib');
   for (const dir of [bin, libraries]) {
-    const cpu = readdirSync(dir).find(name => /^libggml-cpu.*\.so/.test(name));
-    if (cpu) throw new Error('Use an isolated vTensor runtime without ' + join(dir, cpu));
+    if (readdirSync(dir).some(name => /^libggml-cpu.*\.so/.test(name))) {
+      throw Error('Expected an isolated vTensor runtime');
+    }
   }
+  const socketPath = join(runtime, 'inference.sock');
   return {
-    server, origin, alias, cwd: bin,
-    env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: plugin },
-    args: [
-      '--offline', '--host', '127.0.0.1', '--port', String(port), '--cors-origins', origin,
-      '--model', resolve(model), '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument), '--no-context-shift',
-      '--parallel', String(contextPolicy.parallelSequences), '--gpu-layers', '0', '--fit', 'off', '--no-warmup',
-      '--ui', '--metrics', '-lv', '4',
-    ],
+    server: join(bin, 'llama-server'), cwd: bin, alias, socketPath,
+    env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: join(runtime, 'lib/libvtensor_backend.so') },
+    args: ['--offline', '--host', socketPath, '--no-ui', '--metrics',
+      '--model', model, '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument),
+      '--no-context-shift', '--parallel', String(contextPolicy.parallelSequences),
+      '--gpu-layers', '0', '--fit', 'off', '--no-warmup', '-lv', '4'],
   };
 }
 
-async function inspectServer({ origin, alias }, signal) {
-  async function get(path) {
-    const res = await fetch(origin + path, { signal, redirect: 'error' });
-    if (!res.ok) throw new Error(path + ' returned HTTP ' + res.status);
-    return res;
-  }
-  const health = await (await get('/health')).json();
-  if (health.status !== 'ok') throw new Error('llama-server is not healthy');
-  const ui = await get('/');
-  if (!ui.headers.get('content-type')?.includes('text/html') ||
-      !/Llama Chat/i.test(await ui.text())) {
-    throw new Error('Missing Llama Chat assets. Install llama-server with the upstream UI enabled.');
-  }
-  const models = await (await get('/v1/models')).json();
-  if (!models.data?.some(item => item.id === alias)) {
-    throw new Error('Model missing from /v1/models: ' + alias);
-  }
-}
-
-export function parseCompletion(sse) {
-  const events = sse.split(/\r?\n/).filter(line => line.startsWith('data:'))
-    .map(line => line.slice(5).trim());
-  if (events.pop() !== '[DONE]') throw new Error('Incomplete chat stream');
-  let text = '';
-  let finishReason;
-  let timings;
-  for (const event of events) {
-    const chunk = JSON.parse(event);
-    if (chunk.error) throw new Error(chunk.error.message);
-    const choice = chunk.choices?.[0];
-    text += choice?.delta?.content ?? choice?.delta?.reasoning_content ?? '';
-    finishReason = choice?.finish_reason ?? finishReason;
-    timings = chunk.timings ?? timings;
-  }
-  if (!text.length || !['length', 'stop'].includes(finishReason)) {
-    throw new Error('No completed text generation in chat stream');
-  }
-  return { finishReason, timings };
-}
-
-async function checkChat({ origin, alias }, signal) {
-  const res = await fetch(origin + '/v1/chat/completions', {
-    method: 'POST', signal, redirect: 'error',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: alias, messages: [{ role: 'user', content: 'Hi' }],
-      stream: true, temperature: 0, max_tokens: 3,
-    }),
+export function exchange(socketPath, path, body, signal) {
+  return new Promise((resolve, reject) => {
+    const data = body && Buffer.from(JSON.stringify(body));
+    const req = request({ socketPath, path, signal, method: data ? 'POST' : 'GET',
+      headers: data ? { 'content-type': 'application/json', 'content-length': data.length } : {},
+      agent: false }, resolve);
+    req.on('error', reject);
+    req.end(data);
   });
-  if (!res.ok || !res.headers.get('content-type')?.includes('text/event-stream')) {
-    throw new Error('Expected a chat event stream, received HTTP ' + res.status);
-  }
-  return parseCompletion(await res.text());
 }
 
-// An open port or a loaded plugin alone is insufficient evidence of vTensor execution.
-export async function runServer(config, options) {
-  return telemetry().run('native.server', op => launch(config, options, op));
+async function inspect(socket, path, signal) {
+  const res = await exchange(socket, path, undefined, signal);
+  const chunks = [];
+  for await (const chunk of res) chunks.push(chunk);
+  if (res.statusCode !== 200) throw Error('Native ' + path + ' returned HTTP ' + res.statusCode);
+  return JSON.parse(Buffer.concat(chunks).toString());
 }
 
-async function launch(config, { check, timeout, signal }, parent) {
+export async function runServer(config, { signal, sdk, onReady }) {
+  signal.throwIfAborted();
   const child = spawn(config.server, config.args, {
-    // Own signal forwarding so Ctrl+C does not interrupt llama-server twice.
-    detached: true, cwd: config.cwd, env: config.env, stdio: ['ignore', 2, 'pipe'],
-  });
-  const closed = new Promise(resolve => {
-    child.once('error', error => resolve({ error }));
-    child.once('close', (code, reason) => resolve({ code, reason }));
+    detached: true, cwd: config.cwd, env: config.env, stdio: ['ignore', 'ignore', 'pipe']
   });
   const stopped = new AbortController();
-  closed.then(({ code, reason, error }) => stopped.abort(error ??
-    new Error('llama-server exited (' + (reason ?? code) + ')')));
-  const ready = AbortSignal.any([signal, stopped.signal, AbortSignal.timeout(timeout)]);
+  const closed = new Promise(resolve => {
+    child.once('error', resolve);
+    child.once('close', (code, reason) => resolve(Error('vTensor stopped (' + (reason ?? code) + ')')));
+  });
+  closed.then(error => stopped.abort(error));
+  const lifetime = AbortSignal.any([signal, stopped.signal]);
   const evidence = new Set();
   const listening = new EventTarget();
   const log = createInterface({ input: child.stderr });
+  let started = false;
   log.on('line', line => {
-    process.stderr.write(line + '\n');
     const match = line.match(/\bvTensor\s+(model|compute|KV) buffer size\s*=/);
     if (match) evidence.add(match[1]);
-    if (line.includes('listening on ' + config.origin)) listening.dispatchEvent(new Event('ready'));
+    if (!started && /error|failed|unsupported|buffer size|not supported|vTensor context/i.test(line)) {
+      console.error(line);
+    }
+    if (line.includes('listening on unix://' + config.socketPath)) {
+      started = true;
+      listening.dispatchEvent(new Event('ready'));
+    }
   });
   try {
-    await once(listening, 'ready', { signal: ready });
-    if (!evidence.has('model') || !evidence.has('compute')) {
-      throw new Error('Missing vTensor model or compute buffer evidence. Check the GGML plugin and host ABI.');
-    }
-    await telemetry().run('native.inspect', () => inspectServer(config, ready), parent);
-    if (check) {
-      const completion = await telemetry().run('native.chat_check', () => checkChat(config, ready), parent);
-      return { schemaVersion: 'vtensor.chat-check.v1', model: config.alias, backend: 'vTensor',
-        buffers: [...evidence], ui: 'Llama Chat', ...completion };
-    }
-    console.error('\nLlama Chat ready at ' + config.origin + '/\nOpenAI base URL ' + config.origin + '/v1\n');
-    const done = AbortSignal.any([signal, stopped.signal]);
-    if (!done.aborted) await once(done, 'abort');
-    if (!signal.aborted) throw stopped.signal.reason;
-  } catch (err) {
-    if (signal.aborted) return;
-    if (stopped.signal.aborted) throw stopped.signal.reason;
-    if (ready.aborted) throw new Error('Timed out waiting for llama-server. Check the logs or increase --timeout.');
-    throw err;
+    const info = await sdk.run('inference.initialize', async op => {
+      await once(listening, 'ready', { signal: lifetime });
+      if (!['model','compute','KV'].every(name => evidence.has(name))) throw Error('Missing vTensor allocation evidence');
+      const health = await inspect(config.socketPath, '/health', lifetime);
+      const { data } = await inspect(config.socketPath, '/v1/models', lifetime);
+      if (health.status !== 'ok' || data?.length !== 1 || data[0].id !== config.alias) {
+        throw Error('Unexpected native inference identity');
+      }
+      op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
+      return data[0];
+    });
+    await onReady({ info, signal: lifetime, buffers: [...evidence],
+      send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
+        AbortSignal.any([lifetime, requestSignal])) });
+    if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
+  } catch (error) {
+    if (!signal.aborted) throw stopped.signal.aborted ? stopped.signal.reason : error;
   } finally {
     if (!stopped.signal.aborted) {
       child.kill('SIGTERM');

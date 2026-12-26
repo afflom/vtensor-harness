@@ -1,3 +1,4 @@
+import graph from '../prism/harness-model.json' with { type: 'json' };
 // Shared by the browser runtime, the native launcher and the streaming harness.
 import { ROOT_CONTEXT, SpanStatusCode, trace } from '@opentelemetry/api';
 import { resourceFromAttributes } from '@opentelemetry/resources';
@@ -23,7 +24,7 @@ function collectorURL(endpoint, signal) {
 }
 
 export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
-  const service = serviceName || 'vtensor-harness';
+  const service = serviceName || graph.facets.desiredState.identity.name;
   const resource = resourceFromAttributes({ 'service.name': service });
   const limit = Number.isSafeInteger(historySize) && historySize >= 0 ? historySize : 100;
   const spans = [];
@@ -177,14 +178,9 @@ let runtime;
 export function telemetry(options) {
   if (!runtime) {
     const env = typeof window === 'undefined' ? globalThis.process?.env : null;
-    try {
-      runtime = createTelemetry(options ?? {
-        serviceName: env?.OTEL_SERVICE_NAME, endpoint: env?.OTEL_EXPORTER_OTLP_ENDPOINT
-      });
-    } catch {
-      console.warn('OpenTelemetry export unavailable. Keeping diagnostics local.');
-      runtime = createTelemetry();
-    }
+    runtime = createTelemetry(options ?? {
+      serviceName: env?.OTEL_SERVICE_NAME, endpoint: env?.OTEL_EXPORTER_OTLP_ENDPOINT
+    });
   }
   return runtime;
 }

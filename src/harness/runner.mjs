@@ -71,6 +71,7 @@ async function stream({
 
   debit('storageBytes', arenaBytes - ringOffset, ringSlots * slotBytes);
   const arena = new RingArena({
+    collectWaitSamples: true,
     arenaBytes,
     ringOffset,
     ringSlots,

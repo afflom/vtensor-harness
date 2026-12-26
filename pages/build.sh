@@ -26,6 +26,7 @@ patch --batch -p1 < "$repo/pages/browser.patch"
 patch --batch -p1 < "$repo/pages/weights.patch"
 
 # Build the CPU runtime from the same pinned sources as the JS glue.
+patch --batch --fuzz=0 -p1 < "$repo/prism/context.patch"
 patch --batch -p1 < "$repo/pages/paging.patch"
 emcc --version | grep -F '4.0.20' >/dev/null || { echo 'Use Emscripten 4.0.20' >&2; exit 1; }
 emcmake cmake -B build -DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm -DLLAMA_WASM_MEM64=OFF \

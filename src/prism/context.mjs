@@ -14,11 +14,15 @@ function field(header, key, type) {
   return new DataView(raw.buffer, raw.byteOffset + at + 4, raw.byteLength - at - 4);
 }
 
-export function declaredContext(header) {
+export function declaredArchitecture(header) {
   const name = field(header, 'general.architecture', 8);
   const count = Number(name.getBigUint64(0, true));
   if (!count || count !== name.byteLength - 8) throw new Error('Invalid GGUF architecture');
-  const architecture = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name.buffer, name.byteOffset + 8, count));
+  return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(name.buffer, name.byteOffset + 8, count));
+}
+
+export function declaredContext(header) {
+  const architecture = declaredArchitecture(header);
   const length = field(header, contextPolicy.metadata.replace('{architecture}', architecture), 4);
   const tokens = length.getUint32(0, true);
   if (length.byteLength !== 4 || !valid(tokens)) throw new Error('Invalid GGUF context');

@@ -7,6 +7,7 @@ npm --prefix "$repo" run prism:check
 node "$repo/pages/check-runtime.mjs"
 node "$repo/pages/bind-worker.mjs"
 overlay=examples/main/overlay/src/lib/wllama
+node -p "require('$repo/prism/harness-model.json').title" > examples/main/overlay/product-title.txt
 "$repo/node_modules/.bin/esbuild" "$repo/pages/startup.mjs" --bundle --format=esm --platform=browser --outfile="$overlay/startup.mjs"
 cp "$repo/pages/"{shards.mjs,ModelStart.svelte} "$overlay/"
 # Use the exact feature probes and RPC limit of the pinned runtime.
@@ -25,8 +26,5 @@ node --input-type=module -e '
 cp src/gguf-split.ts "$overlay/gguf.ts"
 printf '\nexport { readHeader, Writer, GGUF_MAGIC };\n' >> "$overlay/gguf.ts"
 "$repo/node_modules/.bin/esbuild" "$repo/src/telemetry.mjs" --bundle --format=esm --platform=browser --minify --outfile="$overlay/telemetry.mjs"
-mkdir -p "$overlay/prism"
-cp "$repo"/node_modules/prism-code/src/{errors,sha256,blake3,uorc}.mjs "$overlay/prism/"
-sed 's|../../node_modules/prism-code/src/|./prism/|g' "$repo/src/packer/local-model.mjs" > "$overlay/local-model.mjs"
 "$repo/node_modules/.bin/esbuild" "$overlay/gguf.ts" --format=esm --outfile=check-gguf.mjs
 node "$repo/pages/check-shards.mjs" "$PWD/check-gguf.mjs"
