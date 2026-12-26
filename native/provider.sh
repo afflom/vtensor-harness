@@ -13,13 +13,13 @@ trap 'rm -rf -- "$root"' EXIT
 tree=$root/vtensor
 mkdir "$tree"
 git -C "${VTENSOR_SRC:?Set VTENSOR_SRC to an afflom/vTensor checkout}" archive "$binding" | tar x -C "$tree"
-cp prism/products/{rows.rs,grid.bin} "$tree/crates/conformance/src/"
+cp prism/products/{rows.rs,grid.bin,ops.rs,exponential.rs} "$tree/crates/conformance/src/"
 # Resolve operation and storage IDs from the exact imported GGML declarations.
 node --input-type=module - "$tree" <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs';
 const root = process.argv[2];
 const catalog=readFileSync(root+'/model/ggml-declarations.toml','utf8');
-const ids=['GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
+const ids=['GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
 const entries=[...catalog.matchAll(/^symbol = "(\w+)"\nvalue = (\d+)$/gm)];
 const definitions=ids.map(id=>{
   const match=entries.filter(m=>m[1]===id);
@@ -28,7 +28,7 @@ const definitions=ids.map(id=>{
 });
 writeFileSync(root+'/crates/conformance/src/declarations.rs',definitions.join('\n')+'\n');
 NODE
-for stage in reuse visits lanes virtual products host; do
+for stage in reuse visits lanes virtual products host ops; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider
@@ -39,6 +39,7 @@ repo=$PWD
 cd "$tree"
 host=$(rustc -vV | awk '/^host:/ { print $2 }')
 cargo metadata --format-version 1 --locked --filter-platform "$host" > metadata.json
+node "$repo/prism/products/exponential.mjs" metadata.json | cmp - "$repo/prism/products/exponential.rs"
 source_manifest=$(node -e '
   const matches = require("./metadata.json").packages.filter(p => p.name === "verdant_grouped_affine");
   if (matches.length !== 1) throw Error("Ambiguous Verdant grouped product");

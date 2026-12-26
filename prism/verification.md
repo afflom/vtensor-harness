@@ -4,7 +4,7 @@
 
 Both hosts selected token 49276. The five candidate IDs, their order and every returned log probability match exactly. Each host repeats the test with the same sampler, excludes the winner in a fresh sampler, appends the original winner to the prompt and repeats that extension. The comparison covers the selected token and the top five scores at every step. This is one checkpoint comparison, so it cannot establish numerical equivalence on every prompt.
 
-The previous browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
+Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
 ## Live prefix measurements
 
@@ -12,11 +12,11 @@ Both hosts returned identical token IDs and top-five log probabilities in all fi
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 9.16 s | 7.88 s |
-| Same prompt | 1 | 0 | 49276 | 12.90 ms | 7.50 ms |
-| Exclude first choice | 1 | 0 | 1249 | 11.74 ms | 7.18 ms |
-| Append first choice | 1 | 1 | 320 | 8.78 s | 9.08 s |
-| Repeat extended prompt | 2 | 0 | 320 | 23.80 ms | 7.42 ms |
+| First request | 0 | 1 | 49276 | 7.25 s | 4.90 s |
+| Same prompt | 1 | 0 | 49276 | 27.52 ms | 7.21 ms |
+| Exclude first choice | 1 | 0 | 1249 | 33.06 ms | 6.79 ms |
+| Append first choice | 1 | 1 | 320 | 5.81 s | 4.80 s |
+| Repeat extended prompt | 2 | 0 | 320 | 17.81 ms | 7.96 ms |
 
 These are single observations on a shared Intel Core i7-9850H after loading local weights. The UI build and independent fixture ran during parts of the comparison. Both providers reported 12 workers. The browser derived eight slots of 4,718,592 bytes each at the bridge heap offset of 1,050,016 bytes. Each host ran in its own interval, with different CPU and page residency conditions. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
@@ -24,27 +24,22 @@ The [v0.7.0 release](https://github.com/afflom/vtensor-harness/blob/v0.7.0/prism
 
 ## Host profiles
 
-The [measurement file](row-comparison.json) records three different experiments. The diagnostic builds timed each native graph operation separately, with 3,096 invocations in each run. The launcher selected six workers in v0.7.2 and the available twelve in v0.7.3. These elapsed times include scheduling and memory stalls. Changes in host load and file residency affect them. The released provider contains no per-node timing probes.
+The [measurements](row-comparison.json) cover three experiments on the same machine. Independent diagnostic builds timed 3,096 graph operations per prompt with 12 workers. These measurements include scheduling and memory stalls and exclude graph planning. The shipped provider has no per-operation timing probes.
 
-| Operation on the same single-position input | v0.7.2 | v0.7.3 |
-| --- | ---: | ---: |
-| F32 row selection and copy | 4.357 s | 0.131 s |
-| Routed IQ3_S and IQ3_XXS expert products | 4.001 s | 0.404 s |
-| BF16 matrix products | 2.133 s | 0.174 s |
-| Q8_0 matrix products | 0.749 s | 0.247 s |
-| Gated delta network | 2.000 s | 1.721 s |
-| RMS normalization | 0.794 s | 0.933 s |
-| DSV4 hyper-connection preprocessing | 0.624 s | 0.736 s |
+| Operation | Calls | v0.7.3 | v0.7.4 |
+| --- | ---: | ---: | ---: |
+| Recurrent gated delta | 30 | 1,721.48 ms | 85.99 ms |
+| RMS normalization | 214 | 932.65 ms | 10.07 ms |
+| Hyper-connection preprocessing | 80 | 735.96 ms | 45.20 ms |
+| Combined | 324 | 3,390.10 ms | 141.25 ms |
 
-Dense disjoint transfers use validated spans. BF16 identity conversions use the certified row boundaries. The host prepares signed expert coefficients and Q8 scales once per compatible worker segment. Gated delta state projections still require exact UOR products. Normalization and hyper-connection preprocessing took longer in this diagnostic run. The observations give no basis for claiming zero latency or a sustained generation rate.
+The three operations took 95.8% less elapsed time in these traces. Other operations now dominate. Dense matrix products took 1.057 s, unary operations 0.552 s, elementwise multiplication 0.511 s, routed expert products 0.499 s and state-space convolution 0.498 s. Timings of unrelated operations varied across runs.
 
-The separate matrix fixture sends 23 sampled rows and seven inputs across 19 type and width combinations. Two passes per native library took **0.094003 CPU seconds on v0.7.2 and 0.063888 on v0.7.3**. All 3,059 products and 16,640 recurrent words matched across the two providers and WebAssembly. This fixture gives every shape equal weight. Its CPU time covers graph computation and output retrieval only.
+The four uninstrumented Linux processes used the same local checkpoint, private host libraries, worker grant and one uncached position. The two v0.7.3 runs took 7.300 s and 6.850 s. The two v0.7.4 runs between them took 3.789 s and 3.638 s. Mean prompt time fell from **7.075 s to 3.714 s** (47.5%). Each run returned the same top five scores. Server prompt time excludes launch, weight verification and chat formatting. The OS file cache was shared. These measurements do not predict sustained decoding rates.
 
-The full-checkpoint experiment compared the same private host libraries with the old and new provider and worker plans. The four prompt times with concurrent build work were 29.68 s (previous), 9.18 s (current), 6.42 s (current) and 21.77 s (previous). Each process used the same local checkpoint, one uncached position and the same top-five result. The OS file cache was shared. Each timing starts after model loading.
+The separate matrix fixture supplies 23 sampled rows and seven inputs across 19 type and width combinations. Across two passes per native provider, graph compute and output retrieval took 0.090156 CPU seconds on v0.7.3 and 0.079817 on v0.7.4. The old and new native providers and WebAssembly matched on all 3,059 product words, 16,640 state and score words, and 70 RMS and gated or shared hyper-connection words. The [Verdant checks](products/reference.rs) cover scalar and coordinate decay, replay, cancellation, ties, underflow, gate arithmetic and the existing weight profiles.
 
-With no other harness builds or local reviewers active, the second series in the same order took **16.59 s, 5.63 s, 6.11 s and 17.50 s**. The mean for v0.7.2 was 17.05 s. The mean for v0.7.3 was 5.87 s, a 65.6% reduction. These independent single-position measurements exclude launch, checksum verification and chat formatting. They are separate from the browser comparison. The test harness also exercised nonzero indices, padding, signed zero and reshaped copies against both native providers.
-
-The [portable library](products/lib.rs) cross-compiled for Linux x86-64, WebAssembly and bare-metal Thumb. A local driver checked the JS and Rust provider encoding, five signed input vectors and two refusal paths. The [reference checks](products/reference.rs) exercise all binary16 scale patterns, grouped blocks, expert grids, Q8_0 and dense widths against Verdant. The [Atlas record](atlas.json) identifies the formal source. Cross-compilation does not establish physical board performance.
+The [portable library](products/lib.rs) compiled for Linux x86-64, WebAssembly and bare-metal Thumb. The [driver](../tools/check-host.rs) checked activation identity, successful operations and refused inputs. The [ARM fixture](../tools/check-arm.py) ran the linked Thumb program under Unicorn 2.1.4 with Cortex-M4 floating-point support. It compared 77 output words, including a nonzero state after two steps, with native execution. Every word matched. No physical board was measured. The [Atlas record](atlas.json) binds the formal source separately from the arithmetic evidence.
 
 ## Work measured
 

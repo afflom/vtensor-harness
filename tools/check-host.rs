@@ -12,9 +12,13 @@ struct Board {
     active: Activation,
     data: [u8; Q8_BYTES],
     calls: usize,
+    operations: Vec<(Work, bool)>,
     settled: Vec<(usize, bool)>,
 }
 impl Host for Board {
+    fn settle_operation(&mut self, _: Kappa, work: Work, ok: bool) {
+        self.operations.push((work, ok));
+    }
     fn capabilities(&self) -> Activation {
         self.active
     }
@@ -73,6 +77,7 @@ fn main() {
         active,
         data,
         calls: 0,
+        operations: vec![],
         settled: vec![],
     };
     let mut provider = Provider::activate(board, expected).unwrap();
@@ -86,10 +91,82 @@ fn main() {
             ..view
         })
         .is_none());
+    let mut out = [0.0];
+    provider
+        .compute(Operation::Rms {
+            input: &[2.0],
+            epsilon: 0.0,
+            output: &mut out,
+        })
+        .unwrap();
+    assert_eq!(out, [1.0]);
+    provider
+        .compute(Operation::Hyper {
+            input: &[1.0, 3.0],
+            weights: &[0.0, 0.0],
+            gated: true,
+            scale: 1.0,
+            output: &mut out,
+        })
+        .unwrap();
+    assert_eq!(out, [2.0]);
+    let mut state = [1.0];
+    provider
+        .compute(Operation::Delta {
+            step: prism_products::ops::Delta {
+                key: &[1.0],
+                value: &[3.0],
+                log_decay: &[0.0],
+                gain: 0.5,
+            },
+            state: &mut state,
+            scratch: &mut [0.0],
+            projection: Some((&[3.0], &mut out)),
+        })
+        .unwrap();
+    assert_eq!((state, out), ([2.0], [6.0]));
+    assert!(provider
+        .compute(Operation::Rms {
+            input: &[],
+            epsilon: 0.0,
+            output: &mut out
+        })
+        .is_none());
+    let prior = state;
+    for gates in [&[][..], &[1.0, 2.0][..], &[f32::INFINITY][..]] {
+        assert!(provider
+            .compute(Operation::Delta {
+                step: prism_products::ops::Delta {
+                    key: &[1.0],
+                    value: &[3.0],
+                    log_decay: gates,
+                    gain: 0.5
+                },
+                state: &mut state,
+                scratch: &mut [0.0],
+                projection: Some((&[3.0], &mut out))
+            })
+            .is_none());
+        assert_eq!(state, prior);
+    }
+    assert!(provider
+        .compute(Operation::Hyper {
+            input: &[1.0, 2.0],
+            weights: &[0.0],
+            gated: true,
+            scale: 1.0,
+            output: &mut out
+        })
+        .is_none());
+    assert_eq!(out, [6.0]);
     let mut board = provider.into_host();
+    assert_eq!(
+        board.operations.iter().map(|op| op.1).collect::<Vec<_>>(),
+        [true, true, true, false, false, false, false, false]
+    );
     assert_eq!(board.calls, 1);
     assert_eq!(board.settled, [(Q8_BYTES, true), (0, false), (0, false)]);
     board.active.workers = 0;
     assert!(Provider::activate(board, expected).is_none());
-    println!("Matched the Prism activation, verified one block, ran five inputs and rejected altered views");
+    println!("Matched the Prism activation, verified one block, ran five inputs and all three operations, rejected invalid views and operands");
 }

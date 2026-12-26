@@ -68,7 +68,122 @@ pub struct View {
     pub offset: u64,
     pub profile: Profile,
 }
+// Live operands are views of an already activated graph. Keep them distinct
+// from immutable checkpoint blocks. A board schedules independent rows or
+// heads and settles each operation against the same provider identity.
+use crate::ops;
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Work {
+    Rms {
+        width: usize,
+    },
+    Hyper {
+        width: usize,
+        elements: usize,
+        gated: bool,
+    },
+    Delta {
+        width: usize,
+        gates: usize,
+        project: bool,
+    },
+}
+pub enum Operation<'a> {
+    Rms {
+        input: &'a [f32],
+        epsilon: f32,
+        output: &'a mut [f32],
+    },
+    Hyper {
+        input: &'a [f32],
+        weights: &'a [f32],
+        gated: bool,
+        scale: f32,
+        output: &'a mut [f32],
+    },
+    Delta {
+        step: ops::Delta<'a>,
+        state: &'a mut [f32],
+        scratch: &'a mut [f32],
+        projection: Option<(&'a [f32], &'a mut [f32])>,
+    },
+}
+impl Operation<'_> {
+    fn work(&self) -> Work {
+        match self {
+            Self::Rms { input, .. } => Work::Rms { width: input.len() },
+            Self::Hyper {
+                input,
+                output,
+                gated,
+                ..
+            } => Work::Hyper {
+                width: output.len(),
+                elements: input.len(),
+                gated: *gated,
+            },
+            Self::Delta {
+                step, projection, ..
+            } => Work::Delta {
+                width: step.key.len(),
+                gates: step.log_decay.len(),
+                project: projection.is_some(),
+            },
+        }
+    }
+    pub fn run(self) -> Option<()> {
+        match self {
+            Self::Rms {
+                input,
+                epsilon,
+                output,
+            } => {
+                if input.len() != output.len() {
+                    return None;
+                }
+                ops::rms(
+                    input.len(),
+                    epsilon,
+                    |i| Some(input[i]),
+                    |i, v| {
+                        output[i] = v;
+                        Some(())
+                    },
+                )
+            }
+            Self::Hyper {
+                input,
+                weights,
+                gated,
+                scale,
+                output,
+            } => {
+                let n = output.len();
+                let count = input.len().checked_div(n)?;
+                if count * n != input.len()
+                    || weights.len() != if gated { input.len() } else { count }
+                {
+                    return None;
+                }
+                for (i, v) in output.iter_mut().enumerate() {
+                    *v = ops::hyper(count, gated, scale, |h| {
+                        let lane = h * n + i;
+                        Some((input[lane], weights[if gated { lane } else { h }]))
+                    })?;
+                }
+                Some(())
+            }
+            Self::Delta {
+                step,
+                state,
+                scratch,
+                projection,
+            } => ops::delta(step, state, scratch, projection),
+        }
+    }
+}
 pub trait Host {
+    fn settle_operation(&mut self, provider: Kappa, work: Work, ok: bool);
     fn capabilities(&self) -> Activation;
     fn kappa(bytes: &[u8]) -> Kappa;
     // Resolve the exact admitted block in the named checkpoint. The address
@@ -114,6 +229,14 @@ impl<H: Host> Provider<H> {
             self.host.dispatch(view, &block, self.activation.workers)
         })();
         self.host.settle(self.id, view, confirmed, result.is_some());
+        result
+    }
+    pub fn compute(&mut self, operation: Operation<'_>) -> Option<()> {
+        let work = operation.work();
+        let result = (self.activation == self.host.capabilities())
+            .then(|| operation.run())
+            .flatten();
+        self.host.settle_operation(self.id, work, result.is_some());
         result
     }
     pub fn into_host(self) -> H {

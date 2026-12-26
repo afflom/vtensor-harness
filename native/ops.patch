@@ -1,0 +1,173 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "rows.rs"]
+ mod rows;
++#[path = "ops.rs"]
++mod ops;
+ #[path = "declarations.rs"]
+ mod declarations;
+ 
+@@ -2284,6 +2286,125 @@
+         .map_or(GGML_STATUS_FAILED, |_| GGML_STATUS_SUCCESS)
+ }
+ 
++// The imported graph planner admits the views before dispatch. Stage complete
++// results so that reads through aliased sources finish before publication.
++fn execute_activation(execution: &threadpool::Execution, t: &Tensor) -> Result<(), BackendError> {
++    use declarations::{GGML_TYPE_BF16, GGML_TYPE_F32};
++    use BackendError::{InvalidTensor, Overflow};
++    fn row_offset(index: usize, ne: [usize; 4], nb: [usize; 4]) -> Option<usize> {
++        let mut rest = index;
++        let mut at = 0usize;
++        for d in 1..ne.len() {
++            at = at.checked_add((rest % ne[d]).checked_mul(nb[d])?)?;
++            rest /= ne[d];
++        }
++        (rest == 0).then_some(at)
++    }
++    fn read(input: &TensorInput<'_>, base: usize, i: usize) -> Option<f32> {
++        let at = base.checked_add(i.checked_mul(input.nb[0])?)? as u64;
++        match input.ty {
++            GGML_TYPE_F32 => Some(f32::from_ne_bytes(input.word(at).ok()?)),
++            GGML_TYPE_BF16 => Some(f32::from_bits(
++                u32::from(u16::from_ne_bytes(input.word(at).ok()?)) << u16::BITS,
++            )),
++            _ => None,
++        }
++    }
++    tensor_fields!([Some(x), weights] = t.inputs()?);
++    require_tensor(
++        t.ne.iter().all(|&n| n > 0)
++            && x.ty == t.ty
++            && matches!(t.ty, GGML_TYPE_F32 | GGML_TYPE_BF16),
++    )?;
++    let ne = t.ne.map(|n| n as usize);
++    let n = ne[0];
++    let count = ne
++        .iter()
++        .try_fold(1usize, |a, &b| a.checked_mul(b))
++        .ok_or(Overflow)?;
++    let mut result = workspace(count as u64, 0f32)?;
++    let parameter = f32::from_bits(t.op_params[0] as u32);
++    if t.op == declarations::GGML_OP_RMS_NORM {
++        require_tensor(x.ne == t.ne && weights.is_none())?;
++        for (index, row) in result.chunks_exact_mut(n).enumerate() {
++            let at = row_offset(index, ne, x.nb).ok_or(Overflow)?;
++            ops::rms(
++                n,
++                parameter,
++                |i| read(&x, at, i),
++                |i, y| {
++                    row[i] = y;
++                    Some(())
++                },
++            )
++            .ok_or(InvalidTensor)?;
++        }
++    } else {
++        let w = weights.ok_or(InvalidTensor)?;
++        let gated = t.op_params[1] != 0;
++        let hc = x.ne[1];
++        require_tensor(
++            hc > 0
++                && t.ne == [x.ne[0], x.ne[2], 1, 1]
++                && x.ne[3] == 1
++                && w.ty == x.ty
++                && w.ne == if gated { x.ne } else { [hc, x.ne[2], 1, 1] },
++        )?;
++        execution.fill(&mut result, |start, chunk| {
++            for (j, out) in chunk.iter_mut().enumerate() {
++                let (lane, token) = ((start + j) % n, (start + j) / n);
++                let base = token.checked_mul(x.nb[2]).ok_or(Overflow)?;
++                *out = ops::hyper(hc as usize, gated, parameter, |h| {
++                    let value = read(&x, base.checked_add(h.checked_mul(x.nb[1])?)?, lane)?;
++                    let gate = if gated {
++                        read(
++                            &w,
++                            token
++                                .checked_mul(w.nb[2])?
++                                .checked_add(h.checked_mul(w.nb[1])?)?,
++                            lane,
++                        )?
++                    } else {
++                        read(&w, token.checked_mul(w.nb[1])?, h)?
++                    };
++                    Some((value, gate))
++                })
++                .ok_or(InvalidTensor)?;
++            }
++            Ok(())
++        })?;
++    }
++    let bytes = tensor_span(t)?;
++    let output = graph_tensor_data(t)?;
++    // SAFETY: the admitted nonempty destination is exclusively written after
++    // all input borrows end. The byte slice bounds every strided write.
++    let dst = unsafe { std::slice::from_raw_parts_mut(output, bytes) };
++    for (index, row) in result.chunks_exact(n).enumerate() {
++        let at = row_offset(index, ne, t.nb).ok_or(Overflow)?;
++        for (i, &v) in row.iter().enumerate() {
++            let offset = at
++                .checked_add(i.checked_mul(t.nb[0]).ok_or(Overflow)?)
++                .ok_or(Overflow)?;
++            let tail = dst.get_mut(offset..).ok_or(InvalidTensor)?;
++            if t.ty == GGML_TYPE_F32 {
++                tail.get_mut(..size_of::<f32>())
++                    .ok_or(InvalidTensor)?
++                    .copy_from_slice(&v.to_ne_bytes());
++            } else {
++                let bits = convert(
++                    GGML_TYPE_F32 as u64,
++                    GGML_TYPE_BF16 as u64,
++                    u64::from(v.to_bits()),
++                )?;
++                tail.get_mut(..size_of::<u16>())
++                    .ok_or(InvalidTensor)?
++                    .copy_from_slice(&(bits as u16).to_ne_bytes());
++            }
++        }
++    }
++    Ok(())
++}
++
+ fn execute_graph(backend: BackendPtr, nodes: &[TensorPtr]) -> Result<(), BackendError> {
+     use ExecutionPlan::*;
+     let mut plans = Vec::new();
+@@ -2317,6 +2438,8 @@
+         }
+         for (tensor, plan) in plans {
+             match plan {
++                _ if matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE) =>
++                    execute_activation(&execution,&*tensor),
+                 Callback(callback) => callback.invoke(tensor, callback_width, &execution),
+                 Standard(plan @ GraphPlan::C3(..)) => execute_matrix(&*tensor, plan),
+                 Standard(plan @ GraphPlan::C4(..)) => execute_copy(&*tensor, plan),
+@@ -2545,7 +2668,7 @@
+             let mut scores = workspace(width, 0.0f32)?;
+             let mut coefficients = workspace(gate.ne[0] as u64, 0.0f32)?;
+             let mut state = workspace(cells, 0.0f32)?;
+-            let mut scratch = workspace(capacity, 0.0f32)?;
++            let mut scratch = workspace(if selective {capacity} else {gate.ne[0] as u64}, 0.0f32)?;
+             for stream in start..start + chunk.len() {
+                 let stream = stream as u64;
+                 let (head, batch) = (stream % heads, stream / heads);
+@@ -2583,14 +2706,14 @@
+                             &mut scratch,
+                         )?;
+                     } else {
+-                        let input = linear::GatedDeltaInput {
+-                            query: &query,
++                        let input = super::ops::Delta {
+                             key: &key,
+                             value: &value,
+                             log_decay: &coefficients,
+                             gain: rate,
+                         };
+-                        linear::gated_delta_step_f32(input, &mut state, &mut scores, &mut scratch)?;
++                        super::ops::delta(input, &mut state, &mut scratch, Some((&query,&mut scores)))
++                            .ok_or(InvalidTensor)?;
+                     }
+                     stage(Some(out), &scores);
+                     stage(snapshot, &state);

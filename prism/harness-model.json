@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -213,7 +213,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.3",
+      "version": "0.7.4",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -370,10 +370,12 @@
           "agent": "Admit JSON Lines tasks in order on one release-matched loopback process. Verify usage and terminal stream before returning each result. Never execute output."
         },
         "activations": {
-          "source": "vTensor typed vector activation program and the Verdant binary32 evaluators locked by the native provider",
+          "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
           "browser": "Linked directly into the CPU WebAssembly module. Each row uses complete SIMD128 groups and the certified scalar profile for its remaining lanes.",
           "verification": "Identical binary32 input and output words for SiLU, sigmoid, softplus and SwiGLU on both CPU providers. Exact returned log probabilities for the shared Qwen verification prompt.",
-          "recurrent": "Both providers bind recurrent key and query projections to Verdant multiply_matrix_rows_f32 with exact UOR contraction over the live square state. Width comes from the state tensor."
+          "recurrent": "Admitted scalar or coordinate log decay, gain and key define an ordered rank-one state update. Replay omits the query. Each key and query contraction accumulates exact binary32 products in integer limbs with a single nearest-even rounding. State width determines the scale and the supplied decay extent determines scratch. Publish only successful transitions.",
+          "normalization": "Every row retains the imported binary32 squares, ordered binary64 sum, narrowed mean, operation epsilon, rounded binary32 root and reciprocal. The fused profile applies its weight last.",
+          "hyper": "Preserve connection order and token strides. The operation selects shared weights or per-coordinate logistic gates and the final scale. The pinned Verdant fixed-point reduction, order and precision are bound by the exponential digest."
         },
         "rowProgram": {
           "program": "blake3:4a104ce3f1c8a672769636681483cbb32268ca2101ae8b8e1a627f314cd57de9",
@@ -385,17 +387,19 @@
             "x86_64-unknown-linux-gnu",
             "thumbv7em-none-eabihf"
           ],
-          "embedded": "Allocation-free no_std row products. Board owns memory, admission and scheduling. No full model board runtime is claimed.",
-          "grid": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2"
+          "embedded": "Single activated no_std provider for addressed weight blocks and live RMS, hyper-connection and delta operations. The board owns scheduling, working state, memory, admission and settlement.",
+          "grid": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2",
+          "operations": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+          "exponential": "blake3:a96796bda9b8d6c04d955fb923371dcbf37e74593b96999a1884d5343f951f6b"
         },
         "host": {
           "encoding": "Three raw BLAKE3 digests in order (Prism graph, checkpoint, host surface), then available and granted worker counts in little-endian u32. The activation identity is BLAKE3 of this encoding.",
           "scope": "One activation covers all admitted compute, storage, transport and observation capabilities for a loaded provider. No substitution across surfaces.",
           "native": "Use process-available parallelism for prompt and generation on the same vTensor pool. Dense disjoint F32 copies and contiguous selected rows transfer one validated span. Contract contiguous BF16 identity conversions only within a certified matrix row.",
           "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
-          "embedded": "Use the board-provided surface, address map, worker dispatch and settlement. Prepare each verified block once per execution. This library does not provide board drivers or a full model graph executor.",
+          "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
-          "portable": "blake3:2abfde961f140ee9a757b1bad6b29746223cd9960555bf1c0516d113276d3485"
+          "portable": "blake3:0926fe4dee055c29818f8edd04bc765cdb64abf849708745b11ec97444a7d3ba"
         }
       },
       "observability": {
@@ -414,11 +418,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "19588abdfba069bafb23de1ed5c80e075d35e4bcac88bd9c62c1a62f9cdedf04",
+          "providerSha256": "3ee0fbda3755ce50e0915e54fc1ce51e267aa0f46d98b342d4a045e7e7758f6c",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:72dc1159e64cb81c3fcabe4d4963e636b0e814506ff78d3f7bde3d5815e3ad07"
+        "patchKappa": "blake3:c03a8428ff3c581f91d0a588cf56b41670d7085372dafaf4f7edbfe9ee737e1b"
       },
       "cost": {
         "scope": "per operation",
@@ -932,5 +936,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474"
+  "modelKappa": "blake3:ba569900706bfaf046c7f33f75f8a3337e2469b1029c23e00848b1993e17a5d3"
 }

@@ -7,7 +7,7 @@ revision=$(node -p "require('$repo/prism/harness-model.json').facets.desiredStat
 source_tree=$(realpath "${VTENSOR_SRC:?Set VTENSOR_SRC to a vTensor checkout}")
 cp -R "$repo/pages/activations" ./activations
 cd activations
-cp "$repo/prism/products/"{rows.rs,grid.bin} src/
+cp "$repo/prism/products/"{rows.rs,grid.bin,ops.rs,exponential.rs} src/
 git -C "$source_tree" archive "$revision" generated/typed/packages/rust-core/vtensor_vector_swiglu | tar --strip-components=4 -x
 git -C "$source_tree" show "$revision:crates/conformance/src/runner.rs" |
   sed -n '/^fn vector_activation(/,/^}/p' > src/vector.rs
@@ -20,6 +20,8 @@ verdant() {
 }
 test -n "$(verdant Cargo.lock)"
 test "$(verdant Cargo.lock)" = "$(verdant native.lock)"
+cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown > metadata.json
+node "$repo/prism/products/exponential.mjs" metadata.json | cmp - src/exponential.rs
 export RUSTFLAGS='-Ctarget-feature=+atomics,+bulk-memory,+simd128,+mutable-globals'
 cargo build --locked --release --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/libprism_activations.a ../

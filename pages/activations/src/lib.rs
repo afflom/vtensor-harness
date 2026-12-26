@@ -40,32 +40,108 @@ pub extern "C" fn prism_vector_swiglu(value: f32, gate: f32) -> f32 {
     vector_activation(0, value, gate).unwrap_or_else(|_| core::arch::wasm32::unreachable())
 }
 
-// vTensor's recurrent state uses an exact UOR matrix product. Its reduction
-// law differs from the rounded binary32 products of ordinary GGML weights.
-// The caller supplies the state and the disjoint input and output slices.
+mod ops;
+mod rows;
+
+// GGML assigns a disjoint working state and scratch to each active head.
+// A null query/output pair denotes replay of a previously admitted token.
 #[no_mangle]
-pub unsafe extern "C" fn prism_delta_product(
-    width: usize,
-    state: *const f32,
-    input: *const f32,
+pub unsafe extern "C" fn prism_delta(
+    n: usize,
+    state: *mut f32,
+    scratch: *mut f32,
+    k: *const f32,
+    v: *const f32,
+    g: *const f32,
+    gates: usize,
+    gain: f32,
+    q: *const f32,
     output: *mut f32,
 ) {
-    use core::slice::{from_raw_parts, from_raw_parts_mut};
-    let cells = width
-        .checked_mul(width)
-        .unwrap_or_else(|| core::arch::wasm32::unreachable());
-    linear::multiply_matrix_rows_f32(
-        width,
-        width,
-        1,
-        from_raw_parts(state, cells),
-        from_raw_parts(input, width),
-        from_raw_parts_mut(output, width),
+    use core::slice::{from_raw_parts as input, from_raw_parts_mut as work};
+    assert!(n > 0 && (gates == 1 || gates == n) && q.is_null() == output.is_null());
+    let projection = (!q.is_null()).then(|| (input(q, n), work(output, n)));
+    let d = ops::Delta {
+        key: input(k, n),
+        value: input(v, n),
+        log_decay: input(g, gates),
+        gain,
+    };
+    ops::delta(
+        d,
+        work(state, n.checked_mul(n).unwrap()),
+        work(scratch, gates),
+        projection,
     )
-    .unwrap_or_else(|_| core::arch::wasm32::unreachable());
+    .unwrap_or_else(|| core::arch::wasm32::unreachable());
 }
 
-mod rows;
+unsafe fn lane(ptr: *const u8, bf16: bool) -> f32 {
+    if bf16 {
+        f32::from_bits(u32::from(ptr.cast::<u16>().read_unaligned()) << u16::BITS)
+    } else {
+        ptr.cast::<f32>().read_unaligned()
+    }
+}
+
+// Use individual raw accesses for legal in-place views. GGML owns the
+// complete row, including weights of a fused F32 multiply when present.
+#[no_mangle]
+pub unsafe extern "C" fn prism_rms(
+    n: usize,
+    eps: f32,
+    x: *const u8,
+    y: *mut u8,
+    w: *const f32,
+    bf16: bool,
+) {
+    let size = if bf16 {
+        size_of::<u16>()
+    } else {
+        size_of::<f32>()
+    };
+    ops::rms(
+        n,
+        eps,
+        |i| Some(lane(x.add(size * i), bf16)),
+        |i, v| {
+            if bf16 {
+                let bits = v.to_bits();
+                let tie = (bits >> u16::BITS) & 1;
+                let bias = u32::from(u16::MAX) >> 1;
+                y.cast::<u16>()
+                    .add(i)
+                    .write_unaligned(((bits + bias + tie) >> u16::BITS) as u16);
+            } else {
+                let out = if w.is_null() {
+                    v
+                } else {
+                    v * w.add(i).read_unaligned()
+                };
+                y.cast::<f32>().add(i).write_unaligned(out);
+            }
+            Some(())
+        },
+    )
+    .unwrap_or_else(|| core::arch::wasm32::unreachable());
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn prism_hyper(
+    count: usize,
+    scale: f32,
+    gated: bool,
+    bf16: bool,
+    x: *const u8,
+    dx: usize,
+    w: *const u8,
+    dw: usize,
+) -> f32 {
+    ops::hyper(count, gated, scale, |h| {
+        Some((lane(x.add(h * dx), bf16), lane(w.add(h * dw), bf16)))
+    })
+    .unwrap_or_else(|| core::arch::wasm32::unreachable())
+}
 
 // GGML guarantees contiguous rows, but Q8 intermediates may be unaligned.
 #[no_mangle]

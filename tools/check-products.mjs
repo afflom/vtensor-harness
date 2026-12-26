@@ -163,8 +163,12 @@ try {
     'CPU product mismatch',
   );
   console.log(atRecurrent, 'CPU products match bit for bit');
-  assert.ok(actual === expected, 'Recurrent score or state mismatch');
-  console.log(native.length - atRecurrent - 1, 'recurrent words match bit for bit');
+  const atPre = native.indexOf('preprocessing');
+  assert.ok(atPre > atRecurrent + 1 && atPre < native.length - 1);
+  assert.equal(wasm.indexOf('preprocessing'),atPre);
+  assert.ok(actual === expected, 'Recurrent, RMS or hyper-connection word mismatch');
+  console.log(atPre - atRecurrent - 1, 'recurrent words match bit for bit');
+  console.log(native.length - atPre - 1, 'RMS and hyper-connection words match bit for bit');
 } finally {
   await rm(cwd, { recursive: true });
 }

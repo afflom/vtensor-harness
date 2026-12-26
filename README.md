@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.3/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.3/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.4/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.4/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -84,13 +84,17 @@ The [provider contract](src/prism/provider.mjs) combines the verified graph, wei
 
 - Linux uses the CPU count available to the process for both prefill and decode. The local `/health` route reports `providerKappa` and `workers`. Dense F32 copies and eligible indexed rows use checked whole spans. BF16 input conversions preserve the vTensor matrix plan.
 - Browser chat uses the reported worker capacity subject to explicit configuration. The defaults for ring placement, slot extent and concurrency come from the bound bridge heap, GGUF workspace, routed expert count and admitted Prism credit and occupancy limits. The existing limits of the WASM32 address space still apply.
-- The [bare-metal provider](prism/products/provider.rs) uses the same activation encoding. A board supplies a trusted activation digest, checkpoint map, BLAKE3, scheduling and settlement. It can execute addressed blocks without an allocator. There is no board-specific firmware or full Qwen inference service in this release.
+- The [bare-metal provider](prism/products/provider.rs) uses the same activation encoding. A board supplies a trusted activation digest, checkpoint map, BLAKE3, scheduling and settlement. It executes addressed blocks and live activation operations without an allocator, recording separate settlements for each. There is no board-specific firmware or full Qwen inference service in this release.
 
 ### Shared arithmetic
 
 [The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits, then expands each selected block once per worker segment. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
 
+The [activation kernels](prism/products/ops.rs) share one numerical implementation across native, browser and bare-metal targets. The gated delta transition decays a working row, contracts with the key, applies the correction and contracts with the query. Exact integer accumulation preserves cancellation and rounds each contraction once. The working state stays in place and scratch holds one factor per supplied gate. RMS preserves the ordered binary64 sum of binary32 squares. Hyper-connection preprocessing preserves connection order and supports both shared weights and per-coordinate gates. The build regenerates the [fixed-point exponential profile](prism/products/exponential.rs) from the locked Verdant source and checks it byte for byte.
+
 Run `node tools/check-portable.mjs` with the Rust targets declared in the graph installed. It emits a Rust library for each target under `.local/products/`. A bare-metal caller can prepare an immutable block, apply it to independent activation blocks and finish each accumulator in order. The check also runs a local host fixture with a shared activation, five different inputs, a corrupted payload address and a rejected offset. The native build regenerates the [IQ3 tables](prism/products/grid.bin) using the locked [Verdant grid program](prism/products/grid.rs) and requires exact equality.
+
+The board API accepts `Operation::Rms` for one row, `Operation::Hyper` for a token and `Operation::Delta` for a head. Submit these through `Provider::compute` with exclusive output and scratch views. Only publish the working state and outputs after success. To reproduce the Cortex-M4 arithmetic test after the portable build, install Python packages `unicorn` and `pyelftools` in a test environment and run `python3 tools/check-arm.py`.
 
 [Atlas source identities](prism/atlas.json) record the formal reference separately from weights, arithmetic and host builds. Run `node tools/atlas-source.mjs PATH_TO_LEXLEAN` on the recorded revision to compare every source and Lean output against its manifest. This check establishes file identity. It does not prove the learned weights or infer model correctness from the Atlas.
 

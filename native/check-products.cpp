@@ -55,6 +55,39 @@ static void load(const char * file, void * data, size_t bytes) {
     fclose(input);
 }
 
+// Deliberately odd fixture geometry exposes tail lanes and broadcasting.
+static void preprocessing(ggml_backend_t backend) {
+    puts("preprocessing");
+    constexpr int width = samples, hc = 3, tokens = 2;
+    auto ctx = ggml_init({ggml_graph_overhead()+8*ggml_tensor_overhead(),nullptr,true});
+    assert(ctx);
+    auto x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32,width,hc,tokens);
+    auto g = ggml_dup_tensor(ctx,x);
+    auto w = ggml_new_tensor_2d(ctx,GGML_TYPE_F32,hc,tokens);
+    auto norm = ggml_rms_norm(ctx,x,0.00001f);
+    auto gated = ggml_dsv4_hc_pre_gated(ctx,norm,g,0.25f);
+    auto shared = ggml_dsv4_hc_pre(ctx,norm,w);
+    auto graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph,gated);
+    ggml_build_forward_expand(graph,shared);
+    auto buffer = ggml_backend_alloc_ctx_tensors(ctx,backend);
+    assert(buffer);
+    std::minstd_rand random;
+    for (auto t : {x,g,w}) {
+        std::vector<float> data(ggml_nelements(t));
+        for (auto & v : data) v = float(random())/float(random.max())-0.5f;
+        ggml_backend_tensor_set(t,data.data(),0,ggml_nbytes(t));
+    }
+    assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+    for (auto t : {norm,gated,shared}) {
+        std::vector<float> data(ggml_nelements(t));
+        ggml_backend_tensor_get(t,data.data(),0,ggml_nbytes(t));
+        for (auto v : data) emit(v);
+    }
+    ggml_backend_buffer_free(buffer);
+    ggml_free(ctx);
+}
+
 // Test both projections, including reuse of the first token's updated state.
 static void recurrent(ggml_backend_t backend) {
     unsigned width;
@@ -115,6 +148,7 @@ int main() {
     auto backend = ggml_backend_cpu_init();
     assert(backend);
     recurrent(backend);
+    preprocessing(backend);
     ggml_backend_free(backend);
 }
 #else
@@ -196,6 +230,7 @@ int main(int argc, char ** argv) {
         ggml_free(ctx);
     }
     recurrent(backend);
+    preprocessing(backend);
     ggml_backend_free(backend);
 }
 #endif

@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 const {runtime,execution:{rowProgram}} = graph.facets.desiredState;
 assert.equal(patchSet(),runtime.patchKappa);
 assert.equal(kappa(await readFile('prism/products/rows.rs')),rowProgram.program);
+assert.equal(kappa(await readFile('prism/products/ops.rs')),rowProgram.operations);
+assert.equal(kappa(await readFile('prism/products/exponential.rs')),rowProgram.exponential);
 const out = '.local/products';
 await mkdir(out,{recursive:true});
 for (const target of rowProgram.targets) {

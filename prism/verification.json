@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
+  "modelKappa": "blake3:ba569900706bfaf046c7f33f75f8a3337e2469b1029c23e00848b1993e17a5d3",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:f99e0aa440c016552459052251d222a515292837bd92e0643988f6ddcfda3cb1",
+      "providerKappa": "blake3:986092be276584eb8f661c38d26c350e00bfce4bb81a1c854fce36d4db98ee31",
       "surface": "blake3:7f123677474167c39d53c32f2381621091dc273c800fd35d2bb61975584656a4",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
+      "modelKappa": "blake3:ba569900706bfaf046c7f33f75f8a3337e2469b1029c23e00848b1993e17a5d3",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -18,11 +18,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:f3c180352ad585e80db50f656928b4249f63d0db748a2ce0c7dcd7026740423f",
+      "providerKappa": "blake3:dd5cc31058b972dccf60fb5500753eb1fc4a4c67cfc955f4a31130ab70649c80",
       "surface": "blake3:e0d3d71cf015c3fae50bd7dfd80fec804cce4de6f960ddddd51e16df820178ec",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:bf5832ddf485297727e52998d4119bc422f681a37309d193ecef804af53fc474",
+      "modelKappa": "blake3:ba569900706bfaf046c7f33f75f8a3337e2469b1029c23e00848b1993e17a5d3",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -44,8 +44,8 @@
       "context": 1048576
     }
   },
-  "wasmSha256": "50864be720d3374c53443262b5da06069e2a52f6a551c2133de92511d47cc418",
-  "executableSha256": "0e065bd615a7a66c48fbef88a1bb1ddc507bd19de67a5982789c7a7393adcb33",
+  "wasmSha256": "d1eaf536f73dad288b643fc76b86a84167d616bf5ede18d2ed00822d89d8ef7c",
+  "executableSha256": "4713d441e340467aa3d327be4290afd9b47092def48e734a7a4fe7bb55056c86",
   "vector": {
     "prompt": [
       0
@@ -218,8 +218,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 7881.953017,
-      "browserMs": 9159.254999995232,
+      "nativeMs": 4899.778072999994,
+      "browserMs": 7250.090000033379,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -252,8 +252,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 7.4963280000010855,
-      "browserMs": 12.90499997138977,
+      "nativeMs": 7.2052070000063395,
+      "browserMs": 27.51500004529953,
       "gatheredBytes": 0
     },
     "resample": {
@@ -286,8 +286,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 7.178937999997288,
-      "browserMs": 11.735000014305115,
+      "nativeMs": 6.785110999997414,
+      "browserMs": 33.060000002384186,
       "gatheredBytes": 0
     },
     "extend": {
@@ -320,8 +320,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 9084.601793000002,
-      "browserMs": 8782.435000002384,
+      "nativeMs": 4800.38882,
+      "browserMs": 5813.930000007153,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -354,8 +354,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 7.4200090000085765,
-      "browserMs": 23.80000001192093,
+      "nativeMs": 7.959004999996978,
+      "browserMs": 17.805000007152557,
       "gatheredBytes": 0
     }
   },
@@ -378,9 +378,9 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 407372064,
-    "waitMicros": 9187605,
-    "identifyMicros": 8933595,
-    "queueMicros": 775,
+    "waitMicros": 9486245,
+    "identifyMicros": 9217160,
+    "queueMicros": 740,
     "addressHits": 0,
     "residentBytes": 407372064,
     "unconfirmed": 0

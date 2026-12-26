@@ -40,11 +40,14 @@ test('both build targets, npm metadata and download links select one release', (
 test('the admitted Atlas and row program are identical to the published sources',async ()=>{
   const {kappa}=await import('../node_modules/prism-code/src/blake3.mjs');
   const {rowProgram} = graph.facets.desiredState.execution;
+  for (const [file,key] of [['ops.rs','operations'],['exponential.rs','exponential']]) {
+    assert.equal(kappa(readFileSync('prism/products/'+file)),rowProgram[key]);
+  }
   const program = 'prism/products/rows.rs';
   assert.equal(kappa(readFileSync(program)),rowProgram.program);
   assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
   for (const path of ['native/provider.sh','pages/activations/build.sh']) {
-    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin\} /);
+    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin,ops\.rs,exponential\.rs\} /);
   }
   assert.equal(kappa(readFileSync('prism/products/grid.bin')),rowProgram.grid);
   assert.equal(kappa(readFileSync('prism/products/provider.rs')),graph.facets.desiredState.execution.host.portable);

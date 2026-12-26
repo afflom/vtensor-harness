@@ -17,7 +17,7 @@ export function patchSet() {
     const path = join('pages', 'activations', file);
     entries[path] = kappa(readFileSync(path));
   }
-  for (const file of ['lib.rs','provider.rs','rows.rs','reference.rs','grid.rs','grid.bin']) {
+  for (const file of ['lib.rs','provider.rs','rows.rs','ops.rs','exponential.mjs','exponential.rs','reference.rs','grid.rs','grid.bin']) {
     const path = join('prism', 'products', file);
     entries[path] = kappa(readFileSync(path));
   }

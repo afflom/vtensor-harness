@@ -1,9 +1,141 @@
 // Independent reference arithmetic, linked only into the verification tool.
+mod ops;
 mod rows;
+fn verify_operations() {
+    for high in 0..=u16::MAX {
+        for low in [0u16, high.reverse_bits(), u16::MAX] {
+            let x = f32::from_bits((u32::from(high) << u16::BITS) | u32::from(low));
+            if !x.is_finite() {
+                continue;
+            }
+            assert_eq!(
+                ops::exponential(x).unwrap().to_bits(),
+                linear::exponential_f32(x).unwrap().to_bits(),
+                "exp {x}"
+            );
+            assert_eq!(
+                ops::sigmoid(x).unwrap().to_bits(),
+                linear::sigmoid_f32(x).unwrap().to_bits(),
+                "sigmoid {x}"
+            );
+        }
+    }
+    let tiny = f32::from_bits(1);
+    for (a, b) in [
+        (
+            vec![f32::MAX, tiny, -f32::MAX],
+            vec![f32::MAX, 1.0, f32::MAX],
+        ),
+        (vec![tiny], vec![0.5]),
+        (vec![-tiny], vec![0.5]),
+        (vec![1.0, f32::EPSILON, tiny], vec![1.0, 0.5, tiny]),
+        (vec![f32::MIN_POSITIVE, -tiny], vec![1.0, 0.5]),
+    ] {
+        let mut expected = [0.0];
+        linear::multiply_matrix_rows_f32(1, a.len(), 1, &a, &b, &mut expected).unwrap();
+        assert_eq!(
+            ops::contract(&a, &b).unwrap().to_bits(),
+            expected[0].to_bits(),
+            "{a:?} {b:?}"
+        );
+    }
+    for n in [1, 2, 3, 7, 17, 32, 65, 128] {
+        let seq = |len, seed| {
+            (0..len)
+                .map(|i| ((i + seed) as f32).sin())
+                .collect::<Vec<_>>()
+        };
+        let q = seq(n, 1);
+        let k = seq(n, 2);
+        let v = seq(n, 3);
+        let mut rms = vec![0.0; n];
+        ops::rms(
+            n,
+            f32::EPSILON,
+            |i| Some(q[i]),
+            |i, x| {
+                rms[i] = x;
+                Some(())
+            },
+        )
+        .unwrap();
+        let sum = q.iter().map(|&x| f64::from(x * x)).sum::<f64>();
+        let scale = 1.0 / ((sum / n as f64) as f32 + f32::EPSILON).sqrt();
+        assert_eq!(rms, q.iter().map(|x| x * scale).collect::<Vec<_>>());
+        for gated in [false, true] {
+            let expected = q.iter().zip(&k).fold(0.0, |s, (&x, &w)| {
+                s + x * if gated {
+                    linear::sigmoid_f32(w).unwrap()
+                } else {
+                    w
+                }
+            });
+            assert_eq!(
+                ops::hyper(n, gated, scale, |i| Some((q[i], k[i])))
+                    .unwrap()
+                    .to_bits(),
+                (scale * expected).to_bits()
+            );
+        }
+        for gates in [1, n] {
+            let mut state = seq(n * n, 4);
+            let mut original = state.clone();
+            let mut scores = vec![0.0; n];
+            let mut expected = scores.clone();
+            let mut scratch = vec![0.0; n * n + 2 * n];
+            for t in 0..3 {
+                let g = seq(gates, t);
+                let gain = 0.25;
+                linear::gated_delta_step_f32(
+                    linear::GatedDeltaInput {
+                        query: &q,
+                        key: &k,
+                        value: &v,
+                        log_decay: &g,
+                        gain,
+                    },
+                    &mut original,
+                    &mut expected,
+                    &mut scratch,
+                )
+                .unwrap();
+                let delta = || ops::Delta {
+                    key: &k,
+                    value: &v,
+                    log_decay: &g,
+                    gain,
+                };
+                let mut replay = state.clone();
+                ops::delta(delta(), &mut replay, &mut scratch[..gates], None).unwrap();
+                ops::delta(
+                    delta(),
+                    &mut state,
+                    &mut scratch[..gates],
+                    Some((&q, &mut scores)),
+                )
+                .unwrap();
+                for (a, b) in state
+                    .iter()
+                    .chain(&scores)
+                    .chain(&replay)
+                    .zip(original.iter().chain(&expected).chain(&original))
+                {
+                    assert_eq!(
+                        a.to_bits(),
+                        b.to_bits(),
+                        "width {n}, gates {gates}, step {t}"
+                    );
+                }
+            }
+        }
+    }
+    println!("Delta state, projections, replay, RMS, HC and gate arithmetic matched");
+}
 use rows::{Accumulator, Block, Encoding, LANES, ORDERED};
 use verdant_tensor::linear::{self, GroupedWeightEncoding as V};
 
 fn main() {
+    verify_operations();
     use linear::CodebookEncoding::{FourLaneExplicitSigns, FourLaneIndexedSigns};
     for (profile, kind) in [
         (rows::Grid::Indexed, FourLaneIndexedSigns),
