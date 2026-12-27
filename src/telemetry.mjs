@@ -177,6 +177,13 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       },
       chunk(value) {
         if (ended) return;
+        if (value?.prompt_progress) {
+          const {total,cache,processed} = value.prompt_progress;
+          span.addEvent('prompt_progress', {
+            'vtensor.compute.prompt_positions': total, 'vtensor.compute.cached_tokens': cache,
+            'vtensor.compute.processed_positions': processed
+          });
+        }
         if (first) {
           first = false;
           firstChunk.record(elapsed(started), labels, context);

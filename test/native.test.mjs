@@ -189,3 +189,41 @@ test('a cancelled queued chat and an interrupted stream release the full context
   assert.equal(final.busy,false);
   assert.equal(final.queued,0);
 });
+
+test('streamed prefill reports counts only and releases them with the active job', async t => {
+  const sdk = createTelemetry({serviceName:product.id});
+  const controller = new AbortController();
+  const gate = Promise.withResolvers();
+  const progress = {total:product.context-1,cache:1,processed:2};
+  const calls = [];
+  async function* frames() {
+    const data = value => Buffer.from('data: ' + JSON.stringify(value) + '\n\n');
+    yield data({choices:[{delta:{role:'assistant',content:null}}],prompt_progress:{...progress,time_ms:30}});
+    await gate.promise;
+    yield data({choices:[{delta:{content:'ok'},finish_reason:'stop'}],
+      usage:{prompt_tokens:progress.total,completion_tokens:1,total_tokens:product.context}});
+    yield Buffer.from('data: [DONE]\n\n');
+  }
+  const api = createAPI({info:{meta:{n_ctx:product.context}},activation:nativeHost(2),signal:controller.signal,
+    async send(_,body) {
+      calls.push(body);
+      return Object.assign(Readable.from(frames()),{statusCode:200,headers:{'content-type':'text/event-stream'}});
+    }
+  },evidence,sdk);
+  t.after(async()=>{gate.resolve();controller.abort();api.close();api.closeAllConnections();await sdk.shutdown();});
+  api.listen(0,target.host);
+  await once(api,'listening');
+  const base = 'http://'+target.host+':'+api.address().port;
+  const health = async()=> (await fetch(base+target.routes.health)).json();
+  const response = await fetch(base+target.routes.chat,{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({model:product.id,stream:true,messages:[{role:'user',content:'private'}]})});
+  assert.equal(calls[0].return_progress,true);
+  assert.deepEqual((await health()).progress,progress);
+  gate.resolve();
+  assert.match(await response.text(),/prompt_progress[\s\S]*\[DONE\]/);
+  assert.equal((await health()).progress,null);
+  const {spans} = await sdk.snapshot();
+  const event = spans.flatMap(span=>span.events).find(e=>e?.name==='prompt_progress');
+  assert.equal(event.attributes['vtensor.compute.processed_positions'],progress.processed);
+  assert.ok(!JSON.stringify(spans).includes('private'));
+});

@@ -1,0 +1,88 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -2281,13 +2281,13 @@
+     let Some(nodes) = (unsafe { plan.cast::<Vec<TensorPtr>>().as_ref() }) else {
+         return GGML_STATUS_FAILED;
+     };
+-    execute_graph(backend, nodes).map_or(GGML_STATUS_FAILED, |_| GGML_STATUS_SUCCESS)
++    execute_graph(backend, nodes).unwrap_or(GGML_STATUS_FAILED)
+ }
+ 
+ unsafe extern "C" fn graph_compute(backend: BackendPtr, graph: Graph) -> c_int {
+     // SAFETY: GGML retains the graph and its tensors until this call returns.
+     execute_graph(backend, unsafe { graph_nodes(graph) })
+-        .map_or(GGML_STATUS_FAILED, |_| GGML_STATUS_SUCCESS)
++        .unwrap_or(GGML_STATUS_FAILED)
+ }
+ 
+ // The imported graph planner admits the views before dispatch. Stage complete
+@@ -2409,7 +2409,7 @@
+     Ok(())
+ }
+ 
+-fn execute_graph(backend: BackendPtr, nodes: &[TensorPtr]) -> Result<(), BackendError> {
++fn execute_graph(backend: BackendPtr, nodes: &[TensorPtr]) -> Result<c_int, BackendError> {
+     use ExecutionPlan::*;
+     let mut plans = Vec::new();
+     let mut has_callbacks = false;
+@@ -2440,7 +2440,17 @@
+                 callback_width = callback_width.max(n);
+             }
+         }
++        // The GGML owner holds the callback and its data for this synchronous
++        // graph. All workers have joined at each operation boundary.
++        let abort = threadpool::abort_callback(backend)?;
+         for (tensor, plan) in plans {
++            if let Some((check, data)) = abort {
++                if check(data as *mut c_void) {
++                    // ABI value of GGML_STATUS_ABORTED in the pinned ggml.h.
++                    const GGML_STATUS_ABORTED: c_int = 1;
++                    return Ok(GGML_STATUS_ABORTED);
++                }
++            }
+             match plan {
+                 _ if maps::supports(&*tensor) => maps::execute(&execution, &*tensor),
+                 _ if matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE) =>
+@@ -2474,7 +2484,7 @@
+             }?;
+         }
+     }
+-    Ok(())
++    Ok(GGML_STATUS_SUCCESS)
+ }
+ 
+ mod rotary {
+@@ -3395,11 +3405,25 @@
+ 
+     #[derive(Default)]
+     pub(super) struct Settings {
++        abort: Option<(Abort, usize)>,
+         attached: Option<Arc<Pool>>,
+         private: Option<Arc<Pool>>,
+         limit: Option<usize>,
+     }
+     type Context = Mutex<Settings>;
++    type Abort = unsafe extern "C" fn(*mut c_void) -> bool;
++
++    pub(super) unsafe fn abort_callback(backend: BackendPtr) -> Result<Option<(Abort, usize)>, BackendError> {
++        // SAFETY: graph_compute borrows a live context created by this registry.
++        let settings = unsafe { &*(*backend).context.cast::<Context>() }.lock().map_err(BackendError::invalid)?;
++        Ok(settings.abort)
++    }
++
++    unsafe extern "C" fn set_abort(backend: BackendPtr, callback: Option<Abort>, data: *mut c_void) {
++        // SAFETY: GGML configures its own live provider outside graph execution.
++        let mut settings = unsafe { &*(*backend).context.cast::<Context>() }.lock().unwrap_or_else(|e| e.into_inner());
++        settings.abort = callback.map(|check| (check, data as usize));
++    }
+ 
+     pub(super) fn new_context() -> *mut c_void {
+         Box::into_raw(Box::<Context>::default()).cast()
+@@ -3499,6 +3523,7 @@
+             b"ggml_threadpool_new" => create as *mut c_void,
+             b"ggml_threadpool_free" => release as *mut c_void,
+             b"ggml_backend_cpu_set_threadpool" => attach as *mut c_void,
++            b"ggml_backend_set_abort_callback" => set_abort as *mut c_void,
+             b"ggml_backend_set_n_threads" => set_threads as *mut c_void,
+             _ => null_mut(),
+         }

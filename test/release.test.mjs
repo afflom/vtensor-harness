@@ -72,7 +72,12 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(basis.weights,product.root);
   assert.equal(basis.program,rowProgram.program);
   assert.notEqual(basis.previous,basis.current);
-  assert.equal(basis.current,runtime.native.providerSha256);
+  const lease = JSON.parse(readFileSync("prism/lease-comparison.json"));
+  assert.equal(lease.previous,basis.current);
+  assert.equal(lease.modelKappa,graph.modelKappa);
+  assert.equal(lease.weights,product.root);
+  assert.equal(lease.current,runtime.native.providerSha256);
+  assert.ok(lease.cancellations.length > 1 && lease.cancellations.every(r=>r.batch>0 && r.batch<lease.promptPositions && r.releasedMs>0));
   for (const key of ['weights','vector','scores','workers']) assert.deepEqual(queries[key],prefill[key]);
   assert.deepEqual(queries.runs.map(r=>r.provider),prefill.runs.map(r=>r.provider));
   assert.ok(queries.runs.every(r=>Number.isFinite(r.promptMs)&&r.promptMs>0));

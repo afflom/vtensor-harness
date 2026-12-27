@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.12/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.12/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.13/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.13/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -37,6 +37,31 @@ curl -fsS http://127.0.0.1:8080/v1/models
 ```
 
 Systemd can report an active process while the checkpoint is still being verified. Wait for the ready message and an HTTP 200 health response before sending requests. Check `context` and `trainedContext` for the full model window. The health response also reports `busy`, `queued` and `modelKappa`. Use `http://127.0.0.1:8080/v1` as your client’s base URL and `prism-qwen-coder` as its model.
+
+### Use Prism in OpenCode
+
+Start the service and check its health first. In OpenCode v2, select both the **prism** agent and the **Prism: Qwen Coder 4** model for local coding chat. Confirm the model in the picker before submitting. The CLI can retain its previous model when only the agent is specified. Selecting only the model in a general agent can send the descriptions of tools this checkpoint does not support. In a clean OpenCode 2.0.18 test, the request `Reply only OK.` occupied 9,166 positions with the general agent and 322 with the Prism agent. The exact count depends on the workspace. Both included the user’s entire message.
+
+To configure a new installation, run `node tools/opencode.mjs` in a checkout with the project dependencies installed. Merge the printed `providers.prism-qwen-coder` and `agents.prism` entries into `~/.config/opencode/opencode.jsonc`. Preserve the other entries. This helper reads the model window, identifier, system prompt, capabilities and API address from the harness. The service itself needs no Node installation.
+
+```sh
+opencode models | grep prism-qwen-coder
+opencode debug agents | grep prism
+opencode run --agent prism --model prism-qwen-coder/prism-qwen-coder 'Explain what a Python generator does.'
+```
+
+The profile is text-only. It can suggest code and review text you supply. It cannot run commands or edit files. It leaves other agents and the default model unchanged.
+
+### Track a long request
+
+```sh
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/metrics
+```
+
+One active request owns the full context. `queued` counts waiting requests. For streamed chats, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
+
+Cancelling a waiting request removes it from the queue. Cancelling the active stream revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
 
 ### Updates and logs
 

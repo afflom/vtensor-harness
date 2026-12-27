@@ -30,7 +30,7 @@ function respond(res, code, value) {
 }
 
 // Observe JSON and SSE in flight without altering the upstream wire format.
-export function observeReply(streaming, span, capture) {
+export function observeReply(streaming, span, capture, onProgress) {
   const decoder = new StringDecoder();
   let rest = '', done = false;
   function line(s) {
@@ -46,6 +46,12 @@ export function observeReply(streaming, span, capture) {
       if (capture && item.choices?.[0]?.delta?.content) {
         if (typeof item.choices[0].delta.content !== 'string') throw Error('Invalid agent content');
         capture.visible = true;
+      }
+      if (item.prompt_progress && onProgress) {
+        const {total, cache, processed} = item.prompt_progress;
+        if (![total,cache,processed].every(Number.isSafeInteger) ||
+            cache < 0 || cache > processed || processed > total) throw Error('Invalid prompt progress');
+        onProgress({total, cache, processed});
       }
       span.chunk(item);
     }
@@ -121,7 +127,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
   signal.addEventListener('abort', () => answers.clear(), {once:true});
   // Reserve one full model window at a time. Waiters share no KV state.
   const pending = new Set();
-  let active = false;
+  let active = false, progress = null;
   function acquire(signal) {
     signal.throwIfAborted();
     if (!active) {
@@ -136,6 +142,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
     });
   }
   function release() {
+    progress = null;
     const next = pending.values().next().value;
     if (!next) active = false;
     else { pending.delete(next); next(); }
@@ -153,7 +160,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       return respond(res, 200, { status: 'ok', model: product.id, modelKappa,
         weights: product.root, backend: target.provider, providerKappa, workers:activation.workers,
         context:info.meta.n_ctx, trainedContext:info.meta.n_ctx_train, prediction:activation.prediction,
-        busy: active, queued: pending.size });
+        busy: active, queued: pending.size, progress });
     }
     if (method === 'GET' && path === routes.models) return respond(res, 200, { object: 'list', data: [info] });
     if (method === 'GET' && path === routes.metrics) {
@@ -182,9 +189,12 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       if (body.stream != null && typeof body.stream !== 'boolean') throw Error(message);
       if (body.n != null && body.n !== 1) throw Error(message);
       applyPrompt(body.messages);
-      const job = reserve.prepare(body, info.meta.n_ctx);
       const claim = req.headers['x-prism-input'];
       const agent = claim !== undefined;
+      // Bind the wire profile before deriving the input address. Native
+      // progress belongs to the live client, never to agent replay.
+      if (body.stream && !agent) body.return_progress ??= true;
+      const job = reserve.prepare(body, info.meta.n_ctx);
       if (agent && (claim !== job.input ||
           !isDeepStrictEqual(body, agentRequest(product.id, body.messages)) ||
           !body.messages.every(m => typeof m.content === 'string' &&
@@ -234,7 +244,9 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       }
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
       const capture = agent ? [] : undefined;
-      await pipeline(upstream, observeReply(body.stream, op, capture), res, { signal: abort });
+      await pipeline(upstream, observeReply(body.stream, op, capture, counts => {
+        progress = counts;
+      }), res, { signal: abort });
       const receipt = op.end();
       if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
         const bytes = await compress(Buffer.concat(capture));

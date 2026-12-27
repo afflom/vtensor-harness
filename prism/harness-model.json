@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.12",
+  "version": "0.7.13",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -387,7 +387,9 @@
             "length",
             "tool_calls"
           ],
-          "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider."
+          "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider.",
+          "cancellation": "One live task owns the native graph. Cancel only the matching active task at a joined vTensor operation boundary. Clear incomplete recurrent state, KV entries and borrowed logits before granting the next request. A waiting cancellation cannot revoke the active lease.",
+          "progress": "Stream the native provider’s prompt position counts separately from generated text. Observe total, cached and processed positions through health and OpenTelemetry and clear them on release. Never retain live progress in agent history."
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
@@ -422,7 +424,7 @@
         "host": {
           "encoding": "Three raw BLAKE3 digests in order (Prism graph, checkpoint, host surface), then available and granted worker counts in little-endian u32. The activation identity is BLAKE3 of this encoding.",
           "scope": "One activation covers all admitted compute, storage, transport and observation capabilities for a loaded provider. No substitution across surfaces.",
-          "native": "Use process-available parallelism for prompt and generation on the same vTensor pool. Dense disjoint F32 copies and contiguous selected rows transfer one validated span. Contract contiguous BF16 identity conversions only within a certified matrix row.",
+          "native": "Use process-available parallelism for prompt and generation on the same vTensor pool. Dense disjoint F32 copies and contiguous selected rows transfer one validated span. Contract contiguous BF16 identity conversions only within a certified matrix row. Native signed IQ3 and Q8 inner products share a bounded SSE2 i16 pair reduction. Preserve the declared scale and floating-point fold.",
           "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
           "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
@@ -459,11 +461,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "531aa9d0ee4e8c85d2ad09dd27be8ac6c4b6238401e5e1f6a92553c0f5969070",
+          "providerSha256": "54b63496df9e9d17f7ef03c967374af71576424e4e7295c97cb003bff799b49d",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:c40b6c596784224507d86286182d578929c6003efd134da0ce5c464f390d94a4"
+        "patchKappa": "blake3:af6f9ecfaacf04d41203769b5019374b3eb72f137c7127fcacad6134ee04b644"
       },
       "cost": {
         "scope": "per operation",
@@ -992,5 +994,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549"
+  "modelKappa": "blake3:12675c2532b032a3e6ea7863752cb09a48bef49ea58d110f7bc906552353f31c"
 }

@@ -40,9 +40,12 @@ test('fresh measurement separates first text, decode steps, disk reads and brows
   );
 });
 
-test('the published comparison binds the same uncached task to both production builds', () => {
+test('the basis comparison binds the same uncached task to its original releases', () => {
   const read = name => JSON.parse(readFileSync('prism/'+name+'.json'));
   const release = read('verification');
+  const {previousRelease} = read('lease-comparison');
+  assert.equal(release.modelKappa,modelKappa);
+  assert.equal(release.wasmSha256,previousRelease.wasmSha256);
   const evidence = read('basis-comparison');
   assert.equal(evidence.weights,product.root);
   assert.deepEqual(evidence.request,read('fresh-request'));
@@ -50,8 +53,8 @@ test('the published comparison binds the same uncached task to both production b
   assert.ok(evidence.text.trim());
   for (const host of ['native','browser']) {
     const {before,after} = evidence[host];
-    assert.equal(after.modelKappa,modelKappa);
-    assert.equal(after.sha256,host === 'native' ? release.executableSha256 : release.wasmSha256);
+    assert.equal(after.modelKappa,previousRelease.modelKappa);
+    assert.equal(after.sha256,host === 'native' ? previousRelease.executableSha256 : previousRelease.wasmSha256);
     assert.notEqual(before.sha256,after.sha256);
     for (const sample of [before,after]) {
       assert.equal(sample.workers,release.providers[host].workers);

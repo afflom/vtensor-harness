@@ -1,0 +1,73 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -1040,6 +1040,10 @@
+ //
+ 
+ struct server_context_impl {
++    // Only the queue owner inspects task identity. The worker observes a
++    // single revocable lease and never reads mutable slot state.
++    int decoding_task = -1;
++    std::atomic<bool> cancelled{false};
+     friend struct server_context;
+ 
+ public:
+@@ -1345,6 +1349,9 @@
+             return false;
+         }
+ 
++        llama_set_abort_callback(ctx_tgt, [](void * data) {
++            return static_cast<std::atomic<bool> *>(data)->load(std::memory_order_relaxed);
++        }, &cancelled);
+         vocab = llama_model_get_vocab(model_tgt);
+ 
+         try {
+@@ -2950,6 +2957,12 @@
+ 
+     // returns false to decline the task, it is offered again after the decode is done
+     bool process_single_task(server_task && task, bool is_yielding) {
++        // Cancellation only applies to the unique owner of the live graph.
++        // Leave the normal queue path intact for waiting and unrelated tasks.
++        if (is_yielding && decoding_task >= 0 && task.type == SERVER_TASK_TYPE_CANCEL &&
++                task.id_target == decoding_task) {
++            cancelled.store(true, std::memory_order_relaxed);
++        }
+         // while yielding, an encode / decode is running and only reading the server state is safe
+         if (is_yielding && task.type != SERVER_TASK_TYPE_METRICS && task.type != SERVER_TASK_TYPE_SLOT_GET) {
+             SRV_DBG("decoding, decline task, id_task = %d\n", task.id);
+@@ -3606,6 +3619,16 @@
+ 
+                 batch.render(off, n_tokens);
+                 bool ok = decode(n_batch, off);
++                if (cancelled.exchange(false)) {
++                    // A partially evaluated recurrent graph cannot be reused.
++                    for (auto & slot : slots) {
++                        if (slot.is_processing()) {
++                            slot.prompt_clear();
++                            slot.release();
++                        }
++                    }
++                    break;
++                }
+ #ifdef DEBUG_TIMINGS
+                 llama_synchronize(ctx_tgt);
+ #endif
+@@ -4650,6 +4673,8 @@
+         for (auto & slot : slots) {
+             slot.frontier_row = -1;
+         }
++        cancelled.store(false);
++        decoding_task = slots.size() == 1 && slots.front().task ? slots.front().task->id : -1;
+         queue_tasks.yield_to_queue([&]() {
+             ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
+             if (ret == 0 && has_output) {
+@@ -4657,6 +4682,10 @@
+             }
+         });
+ 
++        decoding_task = -1;
++        if (cancelled.load() && (ret == 0 || ret == 2 /* LLAMA decode aborted */)) {
++            return false; // caller releases the graph without retrying
++        }
+         if (ret != 0) {
+             {
+                 std::string err;
