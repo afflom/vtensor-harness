@@ -4,15 +4,18 @@ use super::{
     TensorInput,
 };
 use std::{collections::BTreeMap, time::Instant};
+#[path = "products/admission.rs"]
+mod admission;
 #[path = "leaf-x86.rs"]
 mod lane;
 #[allow(dead_code, unused_attributes)]
 #[path = "products/disclosed.rs"]
 mod product;
+use admission::{History, Quote};
 use lane::{Kernel, View};
 use product::{
     symbols::{Block, Operand},
-    Choice, Coordinate, Demand, Economics, Grid, Savings,
+    Choice, Coordinate, Demand, Grid,
 };
 include!("catalog.rs");
 type Result<T> = std::result::Result<T, BackendError>;
@@ -26,39 +29,10 @@ struct Resident {
     leaf: Prepared,
     demand: Demand,
 }
-// Construct and consume one verified leaf in the same worker pass.
-// No partially written grant escapes a failed job or enters the cache.
-fn publish(
-    team: &Execution,
-    kernel: Kernel,
-    key: Coordinate,
-    bytes: &[u8],
-    inputs: &[&[Operand]],
-    out: &mut [f32],
-) -> Result<Prepared> {
-    key.encoded(bytes).ok_or(INVALID)?;
-    let blocks = inputs.first().ok_or(INVALID)?.len();
-    let rows = out.len() / inputs.len();
-    require_tensor(
-        rows > 0
-            && rows.checked_mul(blocks) == Some(key.blocks())
-            && out.len().is_multiple_of(inputs.len()),
-    )?;
+fn acquire(key: Coordinate) -> Result<Prepared> {
     let mut grant = Vec::new();
     grant.try_reserve_exact(key.blocks())?;
     grant.resize(key.blocks(), Block::EMPTY);
-    let grain = rows.div_ceil(team.threads);
-    let mut slices: Vec<_> = out
-        .chunks_mut(grain * inputs.len())
-        .zip(grant.chunks_mut(grain * blocks))
-        .zip(bytes.chunks(grain * blocks * key.grid().bytes()))
-        .collect();
-    team.fill(&mut slices, |_, piece| {
-        for ((result, dst), src) in piece {
-            kernel.publish(src, dst, inputs, result).ok_or(INVALID)?;
-        }
-        Ok(())
-    })?;
     Ok(grant.into_boxed_slice())
 }
 struct Route {
@@ -156,8 +130,8 @@ impl Route {
 pub(super) struct Provider {
     route: Option<Route>,
     cache: BTreeMap<Coordinate, Resident>,
-    history: BTreeMap<Coordinate, Savings>,
-    quotes: BTreeMap<Geometry, Economics>,
+    history: BTreeMap<Coordinate, History>,
+    quotes: BTreeMap<Geometry, Quote>,
     grant: Option<usize>,
     live: usize,
     peak: usize,
@@ -177,6 +151,14 @@ pub(super) struct Provider {
     quote_bytes: u64,
     quote_ns: u128,
     preparation: u128,
+    allocation: u128,
+    observed: u64,
+    contested: u64,
+    declined: u64,
+    prefetch: u128,
+    requests: u64,
+    borrowed_bytes: u64,
+    worker_passes: u64,
     elapsed: u128,
     prompt_ns: u128,
 }
@@ -187,11 +169,13 @@ impl Provider {
             eprintln!(concat!("PRISM_COST {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
                 "\"plans\":{},\"plansReused\":{},\"hits\":{},\"prepared\":{},\"retired\":{},",
                 "\"direct\":{},\"indexed\":{},\"operands\":{},\"operandsReused\":{},\"encodedBytes\":{},",
-                "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationWallNs\":{},",
+                "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationWorkerNs\":{},",
+                "\"allocationNs\":{},\"observations\":{},\"contested\":{},\"declined\":{},",
+                "\"prefetchNs\":{},\"prefetches\":{},\"borrowedSourceBytes\":{},\"workerPasses\":{},",
                 "\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
                 self.projections,self.prompt,self.clock,self.plans,self.reuses,self.hits,self.builds,self.retired,
                 self.direct,self.indexed,self.built_inputs,self.borrowed_inputs,self.encoded,self.quotes.len(),self.quote_bytes,
-                self.quote_ns,self.preparation,self.elapsed,self.prompt_ns,grant,self.peak);
+                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.elapsed,self.prompt_ns,grant,self.peak);
         }
     }
     pub(super) fn apply(
@@ -274,144 +258,202 @@ impl Provider {
             return Err(BackendError::Allocation);
         }
         self.peak = self.peak.max(self.live + scratch);
-        // One calibration per exact contraction geometry, using the full
-        // projection and its actual slot fanout. Never price a single row
-        // and extrapolate. The comparison scratch is returned immediately.
-        let mut choices = Vec::new();
+        // All consumers in this projection are pinned. Across the remaining
+        // equal-size grants the retirement order is invariant until the join.
+        let mut victims = None;
+        let mut pending = BTreeMap::new();
+        let mut reserved = 0;
+        let mut modes = Vec::new();
+        let mut views = Vec::new();
+        let mut slots = Vec::new();
+        let mut elapsed = vec![0u128; keys.len()];
         let mut resolved = Vec::new();
+        let mut transfers = Vec::new();
+        let geometry = |g: usize| (grid.bytes(), blocks, height, s.groups[g].3, team.threads);
         for (g, &key) in keys.iter().enumerate() {
-            let (_, base, _, width) = s.groups[g];
-            let geometry = (grid.bytes(), blocks, height, width, team.threads);
-            let mut measured = None;
-            if let Some(kernel) = kernel {
-                let trial = scratch + size + width * height * size_of::<f32>();
-                if !self.quotes.contains_key(&geometry) && self.live + trial <= grant {
-                    self.peak = self.peak.max(self.live + trial);
-                    let t = Instant::now();
-                    let (at, _, slot, n) = route.groups[g];
-                    let (price, leaf) = calibrate(
-                        team,
-                        kernel,
-                        &operands[slot..slot + n],
-                        &route,
-                        g,
-                        key,
-                        weights.region(base, stride)?,
-                        s.stride,
-                        &direct,
-                        &mut out[at..at + height * width],
-                    )?;
-                    self.quote_ns += t.elapsed().as_nanos();
-                    self.quote_bytes += stride as u64;
-                    measured = Some((leaf, price.construction));
-                    self.quotes.insert(geometry, price);
-                }
-            }
-            resolved.push(measured.is_some());
+            let (at, base, slot, width) = s.groups[g];
             self.clock += 1;
-            let mut choice = Choice::Direct;
-            if let Some(&price) = self.quotes.get(&geometry) {
-                // The activation view is already resolved for the route.
-                // No additional dictionary publication is required.
-                let resident = self.cache.contains_key(&key);
-                let horizon = grant.saturating_sub(scratch) / size;
-                choice = self
+            let resident = self.cache.contains_key(&key);
+            let mut hint_ns = 0;
+            let mut raw = None;
+            let mut measured = None;
+            let shape = geometry(g);
+            let probe = scratch + size + width * height * size_of::<f32>();
+            if !resident
+                && kernel.is_some()
+                && !self.quotes.contains_key(&shape)
+                && self.live + reserved + probe <= grant
+            {
+                self.peak = self.peak.max(self.live + reserved + probe);
+                let bytes = weights.region(base, stride)?;
+                hint_ns = self.request_source(bytes)?;
+                raw = Some(bytes);
+                let t = Instant::now();
+                let (quote, leaf) = calibrate(
+                    team,
+                    kernel.ok_or(INVALID)?,
+                    &operands[slot..slot + width],
+                    &route,
+                    g,
+                    key,
+                    bytes,
+                    s.stride,
+                    &direct,
+                    &mut out[at..at + height * width],
+                )?;
+                self.quote_ns += t.elapsed().as_nanos();
+                self.quote_bytes += stride as u64;
+                measured = Some(leaf);
+                self.quotes.insert(shape, quote);
+            }
+            let price = self
+                .quotes
+                .get(&shape)
+                .map(|q| q.prices().ok_or(INVALID))
+                .transpose()?;
+            let mut mode = match price {
+                Some(p) => self
                     .history
                     .entry(key)
                     .or_default()
-                    .resolve(price, 0, resident, self.clock, horizon as u64)
-                    .ok_or(INVALID)?;
-                if choice == Choice::Prepare && !self.retire(scratch + size, grant, mark)? {
-                    choice = if price.indexed < price.direct {
+                    .select(
+                        p,
+                        resident,
+                        self.clock,
+                        (grant.saturating_sub(scratch) / size) as u64,
+                    )
+                    .ok_or(INVALID)?,
+                // No provider quote is needed to use an already sealed
+                // coordinate without touching the original mapping.
+                None if resident => Choice::Borrow,
+                None => Choice::Direct,
+            };
+            if mode != Choice::Borrow && raw.is_none() {
+                let bytes = weights.region(base, stride)?;
+                hint_ns = self.request_source(bytes)?;
+                self.encoded += stride as u64;
+                raw = Some(bytes);
+            }
+            transfers.push(hint_ns);
+            if mode == Choice::Prepare {
+                let p = price.ok_or(INVALID)?;
+                let mut admit = !pending.contains_key(&key);
+                if admit && self.live + reserved + scratch + size > grant {
+                    self.contested += 1;
+                    let order = victims.get_or_insert_with(|| self.retirement_order(mark));
+                    let history = self.history.get(&key).ok_or(INVALID)?;
+                    let bid = history.demand(
+                        mark,
+                        u64::try_from(p.construction).map_err(BackendError::overflow)?,
+                        hint_ns,
+                    );
+                    admit = match order.last() {
+                        Some((_, v)) => history.displaces(bid, *v).ok_or(INVALID)?,
+                        None => false,
+                    };
+                    if admit {
+                        let (id, _) = order.pop().ok_or(INVALID)?;
+                        require_tensor(id.bytes() == size)?;
+                        self.remove(id)?;
+                    } else {
+                        self.declined += 1;
+                    }
+                }
+                if !admit {
+                    mode = if p.indexed < p.direct {
                         Choice::Indexed
                     } else {
                         Choice::Direct
                     };
                 }
             }
-            match choice {
+            resolved.push(measured.is_some());
+            match mode {
                 Choice::Direct => self.direct += 1,
                 Choice::Indexed => self.indexed += 1,
-                Choice::Borrow => self.hits += 1,
+                Choice::Borrow => {
+                    self.hits += 1;
+                    self.borrowed_bytes += stride as u64;
+                }
                 Choice::Prepare => {
-                    let (leaf, ns) = match measured {
-                        Some(pair) => pair,
+                    let leaf = match measured {
+                        Some(v) => v,
                         None => {
-                            let t = Instant::now();
-                            let (at, _, slot, n) = s.groups[g];
-                            let leaf = publish(
-                                team,
-                                kernel.ok_or(INVALID)?,
-                                key,
-                                weights.region(base, stride)?,
-                                &operands[slot..slot + n],
-                                &mut out[at..at + n * height],
-                            )?;
-                            resolved[g] = true;
-                            self.encoded += stride as u64;
-                            let ns = t.elapsed().as_nanos();
-                            self.preparation += ns;
-                            let prepared = self.quotes.get(&geometry).ok_or(INVALID)?.prepared;
-                            (leaf, ns.saturating_sub(prepared))
+                            let start = Instant::now();
+                            let v = acquire(key)?;
+                            elapsed[g] = start.elapsed().as_nanos();
+                            self.allocation += elapsed[g];
+                            v
                         }
                     };
-                    let preparation = u64::try_from(ns).map_err(BackendError::overflow)?;
-                    self.cache.insert(
-                        key,
-                        Resident {
-                            leaf,
-                            demand: Demand {
-                                preparation,
-                                transport: 0,
-                                last: mark,
-                                interval: None,
-                                next: None,
-                            },
-                        },
-                    );
-                    self.live += size;
-                    self.builds += 1;
+                    require_tensor(pending.insert(key, (g, leaf)).is_none())?;
+                    reserved += size;
                 }
             }
-            self.peak = self.peak.max(self.live + scratch);
-            if !resolved[g] && choice != Choice::Borrow {
-                self.encoded += stride as u64;
-            }
-            choices.push(choice);
+            self.peak = self.peak.max(self.live + reserved + scratch);
+            modes.push(mode);
+            views.push(raw.map(View::Encoded));
         }
-        let mut views = Vec::new();
-        for (i, k) in keys.into_iter().enumerate() {
-            if resolved[i] {
-                views.push(None);
-                continue;
+        for (g, key) in keys.iter().enumerate() {
+            if modes[g] == Choice::Borrow {
+                views[g] = Some(View::Resident(&self.cache.get(key).ok_or(INVALID)?.leaf));
             }
-            views.push(match choices[i] {
-                Choice::Direct => None,
-                Choice::Indexed => Some(View::Encoded(weights.region(s.groups[i].1, stride)?)),
-                _ => Some(View::Resident(&self.cache.get(&k).ok_or(INVALID)?.leaf)),
-            });
+            slots.push(&operands[s.groups[g].2..s.groups[g].2 + s.groups[g].3]);
+        }
+
+        // The route gives exclusive slices to both outputs of a publishing
+        // job. Their borrows end at the same barrier as all other folds.
+        let mut targets: Vec<Option<&mut [Block]>> = (0..keys.len()).map(|_| None).collect();
+        for (g, leaf) in pending.values_mut() {
+            if !resolved[*g] {
+                targets[*g] = Some(leaf);
+            }
         }
         let mut jobs = Vec::with_capacity(route.pieces.len());
         let mut rest = out;
         for &(g, first, n) in &route.pieces {
-            let (chunk, next) = rest.split_at_mut_checked(n).ok_or(INVALID)?;
-            if !resolved[g] {
-                jobs.push((g, first, chunk));
+            let (chunk, tail) = rest.split_at_mut_checked(n).ok_or(INVALID)?;
+            rest = tail;
+            if resolved[g] {
+                continue;
             }
-            rest = next;
+            let dst = if let Some(rem) = targets[g].take() {
+                let len = (n / slots[g].len()) * blocks;
+                let (work, next) = rem.split_at_mut_checked(len).ok_or(INVALID)?;
+                targets[g] = Some(next);
+                Some(work)
+            } else {
+                None
+            };
+            jobs.push((g, first, chunk, dst, 0u128));
         }
-        require_tensor(rest.is_empty())?;
+        require_tensor(rest.is_empty() && targets.into_iter().flatten().all(|v| v.is_empty()))?;
         if !jobs.is_empty() {
             let mut workers = vec![(); team.threads.min(jobs.len())];
             let next = super::tickets(&mut jobs);
             team.fill(&mut workers, |_, _| {
                 let mut run = expert::Run::new(&team.owner.costs, team.threads, s.stride, true);
-                while let Some((_, (g, first, dst))) = next() {
-                    if let Some(view) = views[*g] {
-                        let (_, _, slot, width) = route.groups[*g];
+                while let Some((_, (g, first, dst, publish, ticks))) = next() {
+                    let t = Instant::now();
+                    if let Some(grant) = publish {
+                        let Some(View::Encoded(bytes)) = views[*g] else {
+                            return Err(INVALID);
+                        };
+                        let begin = *first * s.stride as usize;
+                        let len = grant.len() * grid.bytes();
                         kernel
                             .ok_or(INVALID)?
-                            .fold(view, &operands[slot..slot + width], *first, dst)
+                            .publish(
+                                bytes.get(begin..begin + len).ok_or(INVALID)?,
+                                grant,
+                                slots[*g],
+                                dst,
+                            )
+                            .ok_or(INVALID)?;
+                    } else if modes[*g] != Choice::Direct {
+                        kernel
+                            .ok_or(INVALID)?
+                            .fold(views[*g].ok_or(INVALID)?, slots[*g], *first, dst)
                             .ok_or(INVALID)?;
                     } else {
                         let (_, base, _, width) = route.groups[*g];
@@ -424,9 +466,39 @@ impl Provider {
                             )?;
                         }
                     }
+                    *ticks = t.elapsed().as_nanos();
                 }
                 Ok(())
             })?;
+            self.worker_passes += 1;
+        }
+        for (g, _, _, _, ticks) in jobs {
+            elapsed[g] += ticks;
+            if modes[g] == Choice::Prepare {
+                self.preparation += ticks;
+            }
+        }
+        for (g, &mode) in modes.iter().enumerate() {
+            if !resolved[g] {
+                if let Some(quote) = self.quotes.get_mut(&geometry(g)) {
+                    quote.observe(mode, elapsed[g]).ok_or(INVALID)?;
+                    self.observed += 1;
+                }
+            }
+        }
+        for (key, (g, leaf)) in pending {
+            let price = self
+                .quotes
+                .get(&geometry(g))
+                .and_then(|q| q.prices())
+                .ok_or(INVALID)?;
+            let history = self.history.get_mut(&key).ok_or(INVALID)?;
+            let cost = u64::try_from(price.construction).map_err(BackendError::overflow)?;
+            let demand = history.demand(mark, cost, transfers[g]);
+            history.published();
+            require_tensor(self.cache.insert(key, Resident { leaf, demand }).is_none())?;
+            self.live += key.bytes();
+            self.builds += 1;
         }
         self.route = Some(route);
         let elapsed = start.elapsed().as_nanos();
@@ -438,30 +510,40 @@ impl Provider {
         self.elapsed += elapsed;
         Ok(())
     }
+    fn request_source(&mut self, bytes: &[u8]) -> Result<u64> {
+        let t = Instant::now();
+        super::schedule::prefetch(bytes)?;
+        let ns = t.elapsed().as_nanos();
+        self.requests += 1;
+        self.prefetch += ns;
+        u64::try_from(ns).map_err(BackendError::overflow)
+    }
+    fn retirement_order(&self, now: u64) -> Vec<(Coordinate, Demand)> {
+        let mut v: Vec<_> = self
+            .cache
+            .iter()
+            .filter(|(_, v)| v.demand.last != now)
+            .map(|(&key, v)| (key, v.demand))
+            .collect();
+        v.sort_unstable_by(|(_, a), (_, b)| b.compare(*a, now).expect("monotone provider clock"));
+        v
+    }
+    fn remove(&mut self, key: Coordinate) -> Result<()> {
+        self.cache.remove(&key).ok_or(INVALID)?;
+        self.retired += 1;
+        self.live -= key.bytes();
+        Ok(())
+    }
     fn retire(&mut self, required: usize, grant: usize, mark: u64) -> Result<bool> {
         if self.live + required <= grant {
             return Ok(true);
         }
-        let mut victims: Vec<_> = self
-            .cache
-            .iter()
-            .filter(|(_, v)| v.demand.last != mark)
-            .map(|(&k, v)| (k, v.demand))
-            .collect();
-        let available = victims.iter().map(|(k, _)| k.bytes()).sum::<usize>();
-        if self.live + required > grant + available {
+        let mut victims = self.retirement_order(mark);
+        if self.live + required - grant > victims.iter().map(|(k, _)| k.bytes()).sum::<usize>() {
             return Ok(false);
         }
-        victims.sort_unstable_by(|(_, a), (_, b)| {
-            a.compare(*b, mark).expect("monotone provider clock")
-        });
-        for (k, _) in victims {
-            if self.live + required <= grant {
-                break;
-            }
-            self.cache.remove(&k);
-            self.retired += 1;
-            self.live -= k.bytes();
+        while self.live + required > grant {
+            self.remove(victims.pop().ok_or(INVALID)?.0)?;
         }
         Ok(true)
     }
@@ -478,67 +560,44 @@ fn calibrate(
     stride: u64,
     direct: &Direct<'_>,
     reference: &mut [f32],
-) -> Result<(Economics, Prepared)> {
+) -> Result<(Quote, Prepared)> {
+    // Use complete projections on one lane. Subsequent samples sum actual
+    // disjoint slices in the shared pass, without a barrier per expert.
     let (_, base, _, width) = route.groups[g];
-    let encoded = View::Encoded(bytes);
     let mut candidate = vec![0f32; reference.len()];
-    let measure = |view: Option<View<'_>>, dst: &mut [f32]| -> Result<u128> {
-        let t = Instant::now();
-        team.fill_rows(dst, width, |at, out| {
-            let first = at / width;
-            if let Some(v) = view {
-                kernel.fold(v, inputs, first, out).ok_or(INVALID)
-            } else {
-                let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
-                for (j, row) in out.chunks_exact_mut(width).enumerate() {
-                    direct(
-                        &mut run,
-                        base + ((first + j) as u64) * stride,
-                        route.active(g),
-                        row,
-                    )?;
-                }
-                Ok(())
-            }
-        })?;
-        Ok(t.elapsed().as_nanos())
-    };
-    let mut raw = measure(None, reference)?;
+    let mut quote = Quote::default();
+    let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
     let t = Instant::now();
-    let leaf = publish(team, kernel, key, bytes, inputs, &mut candidate)?;
-    let fused = t.elapsed().as_nanos();
-    require_tensor(
-        candidate
-            .iter()
-            .zip(reference.iter())
-            .all(|(a, b)| a.to_bits() == b.to_bits()),
-    )?;
-    let mut indexed = 0;
-    let mut prepared = 0;
-    // Balance the two lookup orders and require the exact same f32 words.
-    for (view, total) in [
-        (encoded, &mut indexed),
-        (View::Resident(&leaf), &mut prepared),
-    ] {
-        *total += measure(Some(view), &mut candidate)?;
-        require_tensor(
-            candidate
-                .iter()
-                .zip(reference.iter())
-                .all(|(a, b)| a.to_bits() == b.to_bits()),
-        )?;
+    for (i, row) in reference.chunks_exact_mut(width).enumerate() {
+        direct(&mut run, base + i as u64 * stride, route.active(g), row)?;
     }
-    prepared += measure(Some(View::Resident(&leaf)), &mut candidate)?;
-    indexed += measure(Some(encoded), &mut candidate)?;
-    raw += measure(None, reference)?;
-    Ok((
-        Economics {
-            direct: raw / 2,
-            indexed: indexed / 2,
-            prepared: prepared / 2,
-            // Price only the increment over using an already resident leaf.
-            construction: fused.saturating_sub(prepared / 2),
-        },
-        leaf,
-    ))
+    quote
+        .observe(Choice::Direct, t.elapsed().as_nanos())
+        .ok_or(INVALID)?;
+    let matches = |y: &[f32]| {
+        y.iter()
+            .zip(reference.iter())
+            .all(|(v, w)| v.to_bits() == w.to_bits())
+    };
+    let t = Instant::now();
+    let mut leaf = acquire(key)?;
+    kernel
+        .publish(bytes, &mut leaf, inputs, &mut candidate)
+        .ok_or(INVALID)?;
+    quote
+        .observe(Choice::Prepare, t.elapsed().as_nanos())
+        .ok_or(INVALID)?;
+    require_tensor(matches(&candidate))?;
+    for (mode, view) in [
+        (Choice::Indexed, View::Encoded(bytes)),
+        (Choice::Borrow, View::Resident(&leaf)),
+    ] {
+        let t = Instant::now();
+        kernel
+            .fold(view, inputs, 0, &mut candidate)
+            .ok_or(INVALID)?;
+        quote.observe(mode, t.elapsed().as_nanos()).ok_or(INVALID)?;
+        require_tensor(matches(&candidate))?;
+    }
+    Ok((quote, leaf))
 }

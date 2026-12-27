@@ -96,6 +96,7 @@ fn alphabet_words(bits: &mut Vec<u32>) {
 
 fn evaluate() -> Vec<u32> {
     let mut bits = Vec::new();
+    check_admission::check();
     alphabet_words(&mut bits);
     // A coordinate reappears after an unrelated block with a different scale.
     let a = core::array::from_fn(|i| i as i8);

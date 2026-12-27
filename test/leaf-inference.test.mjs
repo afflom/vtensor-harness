@@ -40,6 +40,7 @@ test('native changing-route trial binds program, admission, ordered consumers an
     symbols: 'prism/products/symbols.rs',
     kernel: 'tools/leaf-x86.rs',
     adapter: 'tools/leaf-provider.rs',
+    admission: 'prism/products/admission.rs',
     driver: 'tools/measure-leaves.mjs',
     stage: 'tools/stage-leaves.mjs',
     catalog: 'prism/experts.json',
@@ -61,13 +62,35 @@ test('native changing-route trial binds program, admission, ordered consumers an
   assert.equal(steps.get('catalog').payloadKappa, report.catalog);
   assert.deepEqual(steps.get('coordinates').requires, ['basis', 'catalog']);
   assert.deepEqual(steps.get('plan').requires, ['activation', 'basis', 'route']);
-  assert.deepEqual(steps.get('quote').requires, ['plan', 'coordinates', 'kernel']);
-  assert.deepEqual(steps.get('admit').requires, ['coordinates', 'route', 'quote']);
-  assert.deepEqual(steps.get('products').requires, ['plan', 'admit']);
+  assert.equal(steps.get('quote').payloadKappa, report.admission);
+  assert.equal(steps.get('observe').payloadKappa, report.admission);
+  assert.equal(steps.get('source').payloadKappa, report.stage);
+  assert.deepEqual(steps.get('pin').requires, ['coordinates', 'route']);
+  assert.deepEqual(steps.get('quote').requires, ['plan', 'pin', 'kernel']);
+  assert.deepEqual(steps.get('admit').requires, ['pin', 'quote']);
+  assert.deepEqual(steps.get('source').requires, ['pin', 'admit']);
+  assert.deepEqual(steps.get('products').requires, ['plan', 'admit', 'source']);
   assert.equal(steps.get('trial').payloadKappa, report.driver);
-  assert.deepEqual(steps.get('retire').requires, ['gate', 'up']);
+  assert.deepEqual(steps.get('join').requires, ['gate', 'up']);
+  assert.deepEqual(steps.get('observe').requires, ['join', 'quote']);
+  assert.deepEqual(steps.get('publish').requires, ['join', 'observe']);
+  assert.deepEqual(steps.get('retire').requires, ['publish']);
   for (const leg of ['gate', 'up']) assert.deepEqual(steps.get(leg).requires, ['products', 'admit']);
 });
+
+function checkWork(a, reference) {
+  // Every selected source is either borrowed or requested, including the
+  // first calibration. A resident grant triggers no original page hint.
+  assert.equal(a.prefetches + a.hits, a.references);
+  const source = x => x.borrowedSourceBytes + x.encodedBytes + x.quoteBytes;
+  assert.equal(source(a), source(reference));
+  assert.ok(a.borrowedSourceBytes > 0 && a.prefetchNs > 0);
+  assert.ok(a.observations > a.quotes && a.observations + a.quotes <= a.references);
+  assert.ok(a.declined <= a.contested && a.contested - a.declined <= a.retired);
+  assert.ok(a.workerPasses > 0 && a.workerPasses <= a.projections);
+  assert.ok(a.publicationWorkerNs > 0 && a.allocationNs > 0);
+  assert.ok(a.wallNs >= a.allocationNs + a.quoteNs + a.prefetchNs);
+}
 
 test('fresh native inference preserves every visible score across changing selections', () => {
   const { trials, request } = report;
@@ -108,7 +131,7 @@ test('fresh native inference preserves every visible score across changing selec
     assert.equal(a.quotes === 0, a.quoteBytes === 0);
     assert.equal(a.quotes === 0, a.quoteNs === 0);
     assert.ok(a.quotes > 0 && a.prepared > 0 && a.hits > 0);
-    assert.ok(a.publicationWallNs > 0 && a.wallNs >= a.publicationWallNs + a.quoteNs);
+    checkWork(a, trials.find(t => t.arm === 'leaves').leaves);
     const operands = (layers - 1) * t.timings.prompt_n + 1 + (t.timings.predicted_n - 1) * layers;
     assert.equal(a.operands, operands);
     assert.equal(a.operandsReused, operands);
@@ -167,6 +190,7 @@ test('two-turn pressure comparison binds the admitted backends, conversation and
         continue;
       }
       const a = turn.leaves;
+      checkWork(a, pressure.trials.find(t => t.arm === 'leaves').turns[i].leaves);
       assert.equal(a.grantBytes, pressure.grantBytes);
       assert.ok(a.peakPayloadBytes <= a.grantBytes && a.peakPayloadBytes > 0);
       plans += layers * turn.timings.predicted_n;

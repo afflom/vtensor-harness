@@ -53,15 +53,15 @@ For the revised comparison, both arms processed all 45 prompt positions with zer
 
 | Mean across two fresh processes per arm | Packaged control | Resolved provider |
 | --- | ---: | ---: |
-| First visible delta | 14.87 s | 11.49 s |
-| Complete response | 31.19 s | 26.29 s |
-| Decode throughput | 1.230 tokens/s | 1.354 tokens/s |
-| Routed prompt work | 5.43 s | 2.41 s |
-| Routed decode work | 3.93 s | 2.21 s |
+| First visible delta | 16.00 s | 20.79 s |
+| Complete response | 33.41 s | 39.42 s |
+| Decode throughput | 1.178 tokens/s | 1.083 tokens/s |
+| Routed prompt work | 7.60 s | 10.65 s |
+| Routed decode work | 5.70 s | 6.35 s |
 
-Both pairs favored the candidate. The first pair took 36.11 s and 27.68 s to complete, while the reverse-order pair took 24.90 s and 26.27 s. The smaller difference on the second pair and the single prompt limit generalization. Routed work includes down projections and overlaps the request clock. The last prompt layer belongs to the prompt clock even though it has one output.
+In execution order the four responses took 36.09 s (control), 35.58 s (leaves), 43.26 s (leaves), 30.72 s (control). Over these two pairs the mean first visible delta and mean completion time both regressed. Parallel publication alone did not offset the cost of preparing new leaves. Routed work includes down projections and overlaps the request clock. The last prompt layer belongs to the prompt clock even though it has one output.
 
-Each candidate reused all 2,556 transformed activation operands across the two projections. Across 20,038 leaf references the two runs prepared 1,731 and 2,355 leaves and borrowed prepared leaves 6,096 and 7,271 times. On-demand indexed execution covered the remaining references. The provider calibrated 68 geometries in 294 and 278 ms respectively. The selected encoded views covered 5,708,480,512 and 5,236,039,680 bytes, with another 28,819,456 bytes of source views for calibration in each run. These counts do not measure physical disk traffic. Peak accounted payload was 992,633,336 and 1,350,459,896 bytes within a common 3,597,529,088-byte grant. No leaf needed retirement under this grant. The Linux comparison does not measure browser inference or physical board execution.
+Each candidate reused all 2,556 transformed operands and made 1,680 worker passes. Across 20,038 leaf references the runs prepared 4,105 and 4,506 leaves, retired 1,687 and 2,088 and borrowed 7,933 and 7,949 respectively. The scheduler requested 12,105 and 12,089 source extents including calibration. Borrowing avoided source hints for 3,264,831,488 and 3,255,377,920 bytes of logical views. These counts do not measure disk traffic. Peak accounted payload was 1,386,586,616 and 1,386,690,808 bytes within a common 1,386,885,120-byte grant. The Linux comparison does not measure browser inference or physical board execution.
 
 ### Multi-turn pressure check
 
@@ -69,14 +69,14 @@ Run `node tools/check-leaf-pressure.mjs` after the isolated build. The [two-turn
 
 | Process in execution order | First turn | Follow-up | Prepared | Retired | Hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 58.42 s | 64.26 s | — | — | — |
-| Resolved | 60.38 s | 42.54 s | 5,381 | 4,671 | 16,942 |
-| Resolved | 52.17 s | 67.21 s | 13,269 | 12,559 | 11,825 |
-| Control | 57.34 s | 45.40 s | — | — | — |
+| Control | 52.11 s | 50.21 s | — | — | — |
+| Resolved | 56.34 s | 45.96 s | 1,910 | 1,200 | 6,846 |
+| Resolved | 51.24 s | 57.26 s | 1,981 | 1,271 | 6,767 |
+| Control | 55.78 s | 61.54 s | — | — | — |
 
-Each process evaluated all 81 initial positions, reused 113 positions on the follow-up and evaluated 36 new positions. The answers and token score records matched the control at both turns. Each candidate resolved 2,920 gate/up plans and 7,405 activation operands once and reused them for the second projection. Counts are cumulative across both turns. Both retained 710 prepared leaves at completion. Their peak accounted payload was 407,234,976 bytes. The [Prism flow](pressure-flow.json) binds the grant source, backend comparison and dependency between the turns.
+Each process evaluated all 81 initial positions, reused 113 positions on the follow-up and evaluated 36 new positions. The answers and token score records matched the control at both turns. Each candidate resolved 2,920 gate/up plans and 7,405 activation operands once and reused them for the second projection. Counts are cumulative across both turns. The candidates declined 2,069 and 2,207 of 3,269 and 3,478 contested publications respectively. Their peak accounted payloads were 407,339,704 and 407,339,704 bytes. The [Prism flow](pressure-flow.json) binds the grant source, backend comparison and dependency between the turns.
 
-Mean time across both turns was 112.71 s for control and 111.15 s for the candidate. The first candidate process prepared 2,703 projections on its first turn and the second prepared 6,238. Admission uses a timing sample per geometry, so publication and retirement counts can vary even for identical routing. The native scheduler still issues OS prefetch hints before resolving leaf hits. These measurements establish reuse under retirement pressure. They do not establish a consistent speedup or measure physical reads.
+Mean time across both turns was 109.82 s for control and 105.40 s for the candidate. These runs measured only 38 and 40 shapes before the grant filled. Unpriced misses accounted for much of the direct path. The counts describe executable payloads and exclude process RSS.
 
 ### Application measurements
 

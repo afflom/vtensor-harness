@@ -28,6 +28,7 @@ const report = {
   weights: info.weights,
   modelKappa: info.modelKappa,
   request,
+  admission: digest('prism/products/admission.rs'),
   program: digest('prism/products/disclosed.rs'),
   symbols: digest('prism/products/symbols.rs'),
   kernel: digest('tools/leaf-x86.rs'),

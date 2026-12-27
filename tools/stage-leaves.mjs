@@ -7,7 +7,7 @@ import release from '../prism/qwen.json' with { type: 'json' };
 const src = process.argv[2];
 assert.equal(catalog.root, release.root);
 mkdirSync(join(src, 'products'));
-for (const file of ['disclosed.rs', 'symbols.rs', 'grid.bin', 'rows.rs', 'consequence.rs'])
+for (const file of ['disclosed.rs', 'admission.rs', 'symbols.rs', 'grid.bin', 'rows.rs', 'consequence.rs'])
   copyFileSync('prism/products/' + file, join(src, 'products', file));
 copyFileSync('tools/leaf-x86.rs',join(src,'leaf-x86.rs'));
 copyFileSync('tools/leaf-provider.rs', join(src, 'leaves.rs'));
@@ -39,7 +39,16 @@ function edit(file, changes) {
   }
   writeFileSync(path, data);
 }
+// Preserve the scheduler's exact page validation and OS hint. The leaf
+// owner can issue it after resolving each dependency against verified ranks.
+const schedule = readFileSync(join(src, 'schedule.rs'), 'utf8');
+const hint = schedule.slice(schedule.indexOf('                static PAGE:'), schedule.indexOf('                require_tensor(rc == 0)?;') + '                require_tensor(rc == 0)?;'.length);
+assert.ok(hint.includes('libc::madvise'));
 edit('schedule.rs', [
+  [hint, 'prefetch(view)?;'],
+  ['type Result<T> =', 'pub(super) fn prefetch(view:&[u8])->Result<()> { let n=view.len();\n'+hint+'\nOk(()) }\ntype Result<T> ='],
+  ['source: &Tensor,', 'source: &Tensor, deferred: bool,'],
+  ['if indices.is_some() {', 'if indices.is_some() && !deferred {'],
   ['pub costs: Costs,', 'pub costs: Costs, pub leaves: Mutex<super::leaves::Provider>,'],
   [
     'self.owner.costs.publish();',
@@ -49,24 +58,25 @@ edit('schedule.rs', [
 edit('runner.rs', [
   ['mod schedule;', 'mod schedule; #[path="leaves.rs"] mod leaves;'],
   [
+    'let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs,source)?;',
+    `
+    let leaf_name=if indices.is_some() &&
+        std::any::TypeId::of::<Block>()==std::any::TypeId::of::<linear::GroupedQ8Block>() {
+        let src=tensor.source(0).ok_or(BackendError::InvalidTensor)?;
+        let name=src.name.iter().take_while(|&&v|v!=0).map(|&v|v as u8).collect::<Vec<_>>();
+        (name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight")).then_some(name)
+    } else {None};
+    let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs,source,leaf_name.is_some())?;`,
+  ],
+  [
     'if live != 0 {\n        let lanes=execution.threads.min(live);',
     `
-    // Prompt and decode share the exact same typed grouped operation.
-    let mut projected=false;
-    if live!=0 && indices.is_some() {
-        if std::any::TypeId::of::<Block>()==std::any::TypeId::of::<linear::GroupedQ8Block>() {
-            let src=tensor.source(0).ok_or(BackendError::InvalidTensor)?;
-            let name=src.name.iter().take_while(|&&v|v!=0).map(|&v|v as u8).collect::<Vec<_>>();
-            if name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight"){
-                let x=prepared.iter().map(|v|(v as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>().ok_or(BackendError::InvalidTensor)).collect::<Result<Vec<_>,_>>()?;
-                execution.owner.leaves.lock().map_err(BackendError::invalid)?.apply(
-                  execution,&name,&weights,schedule,&x,height,&mut results[..live],
-                  |run,at,slots,output| dot(&weights,at,&prepared,slots,output,&mut [],&mut Vec::new(),run))?;
-                projected=true;
-            }
-        }
-    }
-    if live!=0 && !projected {
+    if let Some(name)=leaf_name.filter(|_|live!=0) {
+        let x=prepared.iter().map(|v|(v as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>().ok_or(BackendError::InvalidTensor)).collect::<Result<Vec<_>,_>>()?;
+        execution.owner.leaves.lock().map_err(BackendError::invalid)?.apply(
+          execution,&name,&weights,schedule,&x,height,&mut results[..live],
+          |run,at,slots,output| dot(&weights,at,&prepared,slots,output,&mut [],&mut Vec::new(),run))?;
+    } else if live!=0 {
         let lanes=execution.threads.min(live);`,
   ],
 ]);
