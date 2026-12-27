@@ -1,6 +1,7 @@
 import { declaredArchitecture, declaredContext, expertWidth, embeddingWidth } from './context.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
-import { debit } from './admission.mjs';
+import { inventory, prediction } from './nextn.mjs';
+import { address, debit } from './admission.mjs';
 
 export const paging = model.facets.desiredState.execution.paging;
 const indices = new WeakMap();
@@ -16,11 +17,13 @@ export async function planPages(cached, gguf) {
   let indexedBytes = 0, workspaceBytes = 0, tensors = 0;
   const names = new Set();
   const entries = new Map();
+  const headers = [];
   const remaining = new Map(cached.experts);
   const alignment = paging.workspaceAlignment;
   if (!Number.isSafeInteger(alignment) || alignment < 1) throw Error('Missing workspace alignment');
   for (const [shard, blob] of blobs.slice(0, count).entries()) {
     const h = await gguf.readHeader(blob);
+    headers.push({header:h,size:blob.size});
     if (context === undefined) {
       metadata = h;
       context = declaredContext(h);
@@ -78,6 +81,11 @@ export async function planPages(cached, gguf) {
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');
   const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, workerBytes, pageBytes, routingWidth, tensors };
   if (cached.experts) plan.catalog = cached.catalog;
+  if (cached.root === prediction.weights) {
+    plan.roles = inventory(headers);
+    if (address(plan.roles) !== address(prediction.roles)) throw Error('Unbound NextN partition');
+    Object.freeze(plan.roles);
+  }
   // wllama rewrites shard headers to fit wasm32. Bind offsets on the
   // immutable runtime Blobs, preserving the original tensor names and units.
   const byBlob = new WeakMap();

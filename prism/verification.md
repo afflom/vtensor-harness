@@ -12,19 +12,36 @@ Both hosts returned identical token IDs and top-five log probabilities in all fi
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 7.25 s | 4.90 s |
-| Same prompt | 1 | 0 | 49276 | 27.52 ms | 7.21 ms |
-| Exclude first choice | 1 | 0 | 1249 | 33.06 ms | 6.79 ms |
-| Append first choice | 1 | 1 | 320 | 5.81 s | 4.80 s |
-| Repeat extended prompt | 2 | 0 | 320 | 17.81 ms | 7.96 ms |
+| First request | 0 | 1 | 49276 | 7.40 s | 4.63 s |
+| Same prompt | 1 | 0 | 49276 | 62.09 ms | 47.27 ms |
+| Exclude first choice | 1 | 0 | 1249 | 61.67 ms | 47.51 ms |
+| Append first choice | 1 | 1 | 320 | 5.98 s | 3.68 s |
+| Repeat extended prompt | 2 | 0 | 320 | 62.59 ms | 40.82 ms |
 
-These are single observations on a shared Intel Core i7-9850H after loading local weights. The UI build and independent fixture ran during parts of the comparison. Both providers reported 12 workers. The browser derived eight slots of 4,718,592 bytes each at the bridge heap offset of 1,050,016 bytes. Each host ran in its own interval, with different CPU and page residency conditions. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
+These are single observations on a shared Intel Core i7-9850H after loading local weights. Verification and execution of the two modes overlapped on the same machine. Both providers reported 12 workers. The browser derived eight slots of 4,718,592 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
 The [v0.7.0 release](https://github.com/afflom/vtensor-harness/blob/v0.7.0/prism/verification.json) reused every requested view on the repeat. The current release avoids all 976 view requests, so it needs zero worker hits. Its resident weight payload stays available for the next new position.
 
+## NextN prediction
+
+The [direct control](verification.json) and [NextN trial](nextn.json) used the same executable, WebAssembly and weights. The two GGUF headers declare 41 blocks, including one prediction block. The [role inventory](../src/prism/nextn.mjs) binds all 30 prediction tensors across 486,792,192 bytes. Chromium reported the expected role in each run with zero unused-tensor warnings. With drafting active, the target and predictor each started at 512 cells with a logical context of 1,048,576. The predictor's attention and index buffers initially used 1 MiB and 0.25 MiB.
+
+The test used a one-token prompt, greedy generation, eight output tokens and five alternatives per position. With prefix caching disabled, all four runs returned identical selected IDs, ranked candidate IDs and 40 log probabilities. Both hosts reported four proposals, three accepted and one rejected. The eight delivered tokens exhausted the eight-token test reservation. The proposal counters are separate.
+
+| Execution | Linux elapsed | Chromium elapsed |
+| --- | ---: | ---: |
+| Direct | 25.88 s | 51.57 s |
+| NextN | 45.01 s | 51.19 s |
+
+These are single observations including prefill and probability reporting. Some runs overlapped on the same CPU and OS file cache. The direct requests followed the prefix tests while the drafting requests ran after model load. This test establishes agreement for the vector. It cannot isolate the cost of drafting or establish a sustained speedup. Direct execution stays the default.
+
+## Score reporting
+
+A one-step difference in one of the returned binary32 log probabilities occurred even with drafting disabled. Both runtimes now normalize in vocabulary order, accumulate a binary64 sum, break logit ties by token ID and use the same exponential and logarithm for reporting. Requesting a different number of alternatives leaves the reduction order unchanged. This work runs on requests for probability data. It adds cost to the repeated prompts in the table. Historical scores remain attached to the build that measured them.
+
 ## Host profiles
 
-The [measurements](row-comparison.json) cover three experiments on the same machine. Independent diagnostic builds timed 3,096 graph operations per prompt with 12 workers. These measurements include scheduling and memory stalls and exclude graph planning. The shipped provider has no per-operation timing probes.
+The [v0.7.4 measurements](row-comparison.json) cover three experiments on the same machine. Independent diagnostic builds timed 3,096 graph operations per prompt with 12 workers. These measurements include scheduling and memory stalls and exclude graph planning. The shipped provider has no per-operation timing probes.
 
 | Operation | Calls | v0.7.3 | v0.7.4 |
 | --- | ---: | ---: | ---: |
@@ -66,4 +83,4 @@ The [portable library](products/lib.rs) compiled for Linux x86-64, WebAssembly a
 
 Build the native executable as described in the [build instructions](../README.md#build-and-verification). Activate the pinned Emscripten environment and install the Playwright Chromium binary for the upstream chat build. Run `npm run pages:build -- --verify`. To include the synthetic browser check, set `PAGING_FIXTURE` to the pinned stories260K GGUF fixture. The optional fixture runs headless and closes its local server on completion.
 
-With a retained, fully prepared wllama tree, run `node tools/check-qwen.mjs PATH_TO_TREE` from the repository root. The command checks the native package, runs the [activation comparison](../tools/check-activations.mjs) and [product comparison](../tools/check-products.mjs), and records the results in `.local/qwen-comparison.json`. For the interleaved comparison, run `node tools/check-products.mjs PATH_TO_TREE WEIGHTS_DIRECTORY REFERENCE_PROVIDER_SO` and inspect `.local/qwen-row-cpu.json`. The verified build only copies the reports into this directory after all comparisons pass. The repository tests check the graph, model root, deployed WebAssembly digest, distributions and traffic counters.
+With a retained, fully prepared wllama tree, run `node tools/check-qwen.mjs PATH_TO_TREE` from the repository root. The command checks the native package, runs the [activation comparison](../tools/check-activations.mjs) and [product comparison](../tools/check-products.mjs), and records the results in `.local/qwen-comparison.json`. Then run `node tools/check-qwen.mjs PATH_TO_TREE --nextn` with the same builds and weights. This checks all positions against the direct run and writes `.local/qwen-nextn.json`. The [header check](../tools/check-nextn.mjs) takes the same build path. For the interleaved comparison, run `node tools/check-products.mjs PATH_TO_TREE WEIGHTS_DIRECTORY REFERENCE_PROVIDER_SO` and inspect `.local/qwen-row-cpu.json`. The verified build only copies the reports into this directory after all comparisons pass. The repository tests check the graph, model root, deployed WebAssembly digest, distributions and traffic counters.

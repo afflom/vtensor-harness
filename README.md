@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.4/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.4/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.5/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.5/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -39,6 +39,14 @@ The OpenAI-compatible chat route accepts JSON and SSE. Omit the output limit for
 A single active sequence owns the full 1,048,576-token window. Concurrent callers wait in arrival order. Disconnecting a queued caller cancels its turn. On Linux, vTensor reserves virtual addresses for the model window. Writes commit physical pages and zeroing a complete private allocation discards its pages. In the browser, each KV tensor grows with the live prefix. Attention and index capacity commit together while recurrent state stays in place. Addressability does not guarantee that a particular machine can allocate every context state. Allocation failures and excess requests surface as errors. There is no automatic prompt shortening, context shift or smaller-model retry. CPU inference on this checkpoint can be very slow.
 
 When the next prompt exactly matches the evaluated tokens still in the provider, both hosts sample from the live output row with the new request’s settings. An extension evaluates only the new suffix. The provider drops the row before changing the sequence. An earlier turn may already have advanced past your prompt, so repeating a chat message can still require prefill. The [verification results](prism/verification.md) separate this case from generation of new tokens.
+
+## NextN prediction
+
+The checkpoint declares the boundary between its main network and its prediction heads. Prism binds the tensor names, encodings, shard addresses and byte ranges to that checkpoint. The default runs the main network and reports the prediction tensors once as `deferred`. Unknown unused tensors still produce warnings.
+
+To use the prediction block, [open chat with NextN enabled](https://afflom.github.io/vtensor-harness/?nextn=on) or run `./prism-qwen-coder --nextn`. Browser deployments can set `load.nextn` to a boolean in `config.json`. The URL selection applies when the model loads. The predictor uses the same checkpoint and the target’s hidden state. The target verifies each proposal. A failure stops that execution. Drafting adds computation and can increase latency. See the [comparison](prism/verification.md#nextn-prediction).
+
+The local API exposes the active role and its digest at `/health`. Both hosts record the role, block count, tensor count and bytes in OpenTelemetry. A terminal response with confirmed proposal counters records accepted and rejected work separately from the delivered output budget.
 
 ## Repository agents
 

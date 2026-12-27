@@ -1,0 +1,65 @@
+--- a/llama.cpp/tools/server/server-common.cpp
++++ b/llama.cpp/tools/server/server-common.cpp
+@@ -1811,4 +1811,6 @@
+ //
+ 
++extern "C" float prism_score_exp(float);
++
+ std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top) {
+     std::vector<llama_token_data> cur;
+@@ -1830,4 +1832,15 @@
+     }
+ 
++    // A reporting request must not change the normalization order.
++    // Accumulate in vocabulary order before selecting the requested rows.
++    float maximum = -std::numeric_limits<float>::infinity();
++    for (const auto & t : cur) maximum = std::max(maximum, t.logit);
++    double sum = 0.0;
++    for (auto & t : cur) {
++        t.p = prism_score_exp(t.logit - maximum);
++        sum += t.p;
++    }
++    for (auto & t : cur) t.p = float(t.p / sum);
++
+     // sort tokens by logits (partial: only the leading `n_top` need ordering)
+     if (n_top > cur.size()) {
+@@ -1837,25 +1850,6 @@
+         std::partial_sort(cur.begin(), cur.begin() + n_top, cur.end(),
+             [](const llama_token_data & a, const llama_token_data & b) {
+-                return a.logit > b.logit;
++                return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
+             });
+-    }
+-
+-    // apply softmax
+-    float max_l = -std::numeric_limits<float>::infinity();
+-    if (n_top > 0) {
+-        max_l = cur[0].logit; // partial_sort guarantees the absolute maximum is at index 0
+-    } else {
+-        for (const auto & t : cur) {
+-            max_l = std::max(max_l, t.logit);
+-        }
+-    }
+-    float cum_sum = 0.0f;
+-    for (auto & t : cur) {
+-        float p = expf(t.logit - max_l);
+-        t.p = p;
+-        cum_sum += p;
+-    }
+-    for (auto & t : cur) {
+-        t.p /= cum_sum;
+     }
+ 
+--- a/llama.cpp/tools/server/server-task.cpp
++++ b/llama.cpp/tools/server/server-task.cpp
+@@ -294,7 +294,8 @@
+ }
+ 
++extern "C" float prism_score_log(float);
++
+ float completion_token_output::logarithm(float x) {
+-    // the JSON library converts -inf to null, so we need to prevent that
+-    return x == 0.0f ? std::numeric_limits<float>::lowest() : std::log(x);
++    return prism_score_log(x);
+ }
+ 

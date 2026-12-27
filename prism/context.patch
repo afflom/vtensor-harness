@@ -68,7 +68,7 @@
  
 -        memory.reset(model.create_memory(params_mem, cparams));
 +        auto physical = cparams;
-+        const bool elastic = cparams.n_seq_max == 1 && cparams.causal_attn && !ctx_parent && !params_mem.no_alloc;
++        const bool elastic = cparams.n_seq_max == 1 && cparams.causal_attn && !params_mem.mem_other && !params_mem.no_alloc;
 +        if (elastic) {
 +            physical.n_ctx = physical.n_ctx_seq = GGML_PAD(cparams.n_ubatch, vtensor_kv_alignment);
 +        }

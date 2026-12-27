@@ -47,13 +47,15 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(kappa(readFileSync(program)),rowProgram.program);
   assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
   for (const path of ['native/provider.sh','pages/activations/build.sh']) {
-    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin,ops\.rs,exponential\.rs\} /);
+    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin,ops\.rs,exponential\.rs(?:,scores\.rs)?\} /);
   }
   assert.equal(kappa(readFileSync('prism/products/grid.bin')),rowProgram.grid);
   assert.equal(kappa(readFileSync('prism/products/provider.rs')),graph.facets.desiredState.execution.host.portable);
   assert.match(readFileSync('prism/products/lib.rs','utf8'),/^#!\[no_std\]/);
   const measurements = JSON.parse(readFileSync('prism/row-comparison.json'));
-  assert.equal(measurements.modelKappa,graph.modelKappa);
+  // The earlier row benchmark predates the change to score reporting.
+  assert.equal(kappa(readFileSync('prism/row-comparison.json')),rowProgram.benchmark);
+  assert.notEqual(measurements.modelKappa,graph.modelKappa);
   assert.equal(measurements.current,graph.facets.desiredState.runtime.native.providerSha256);
   assert.notEqual(measurements.previous,measurements.current);
   for (const sample of Object.values(measurements.seconds)) {
@@ -63,7 +65,8 @@ test('the admitted Atlas and row program are identical to the published sources'
   const check = JSON.parse(readFileSync('prism/verification.json'));
   const {weights,scores,runs} = measurements.nativePrompt;
   assert.equal(weights,product.root);
-  assert.deepEqual(scores,check.scenarios.cold.scores);
+  assert.deepEqual(scores.map(([id])=>id),check.scenarios.cold.scores.map(([id])=>id));
+  assert.equal(kappa(readFileSync('prism/products/scores.rs')),rowProgram.scores);
   assert.deepEqual(runs.map(r=>r.provider),['previous','current','current','previous']);
   assert.ok(runs.every(r=>Number.isFinite(r.promptMs) && r.promptMs>0));
 });

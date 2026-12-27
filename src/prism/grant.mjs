@@ -1,3 +1,4 @@
+import { settleDraft } from './nextn.mjs';
 import { checkHost } from './provider.mjs';
 import { address, debit, modelKappa, operation, checkpointKappa } from './admission.mjs';
 import { contextPolicy, outputPlan } from './context.mjs';
@@ -42,11 +43,13 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
     step('admit');
     running.add(input);
     let result = null, reason = null, usage = null, receipt;
-    let chunks = 0;
+    let chunks = 0, timings;
+    const plan = activation?.prediction;
     function chunk(value) {
       if (receipt || usage || value?.error || !Array.isArray(value?.choices) || value.choices.length > 1) {
         throw Error('Unexpected Qwen frame');
       }
+      if (value.timings) timings = value.timings;
       const choice = value.choices[0];
       if (choice) {
         const data = choice.delta ?? choice.message;
@@ -61,7 +64,9 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
       } else if (!value.usage) throw Error('Empty Qwen frame');
       if (value.usage != null) {
         if (!reason) throw Error('Premature Qwen usage');
-        usage = charges(value.usage, context, units);
+        const delivery = charges(value.usage, context, units);
+        const draft = settleDraft(plan, timings, delivery.generated);
+        usage = plan?.enabled ? {...delivery, draft} : delivery;
       }
     }
     function confirm(costs = measure?.()) {

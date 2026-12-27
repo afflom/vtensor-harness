@@ -1,3 +1,4 @@
+import { predictionOptions } from '../src/prism/nextn.mjs';
 import { workers } from '../src/prism/provider.mjs';
 import { contextPolicy } from '../src/prism/context.mjs';
 import graph from '../prism/harness-model.json' with { type: 'json' };
@@ -12,6 +13,10 @@ export function parseConfig(data) {
     throw new Error('Only runtime configuration is supported');
   }
   const load = {};
+  if (data.load && Object.hasOwn(data.load,'nextn')) {
+    if (typeof data.load.nextn !== 'boolean') throw Error('Invalid NextN selection');
+    load.nextn = data.load.nextn;
+  }
   if (data.load?.nContext != null) throw new Error('Context is declared by GGUF. Remove load.nContext.');
   for (const key of ['nBatch', 'nThreads']) {
     const value = data.load?.[key];
@@ -42,7 +47,13 @@ export async function readConfig(base, fetcher = fetch) {
   const url = new URL('config.json', base).href;
   const response = await fetcher(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error('Cannot read config.json');
-  return parseConfig(await response.json());
+  const config = parseConfig(await response.json());
+  const selection = new URL(base).searchParams.getAll('nextn');
+  if (selection.length) {
+    if (selection.length !== 1 || !['on','off'].includes(selection[0])) throw Error('Invalid NextN selection');
+    config.load.nextn = selection[0] === 'on';
+  }
+  return config;
 }
 
 export function formatBytes(bytes) {
@@ -60,7 +71,7 @@ export function loadOptions(params, hardware = globalThis.navigator?.hardwareCon
     n_parallel: contextPolicy.parallelSequences, n_threads, n_gpu_layers: authorization.gpuLayers,
     rpc_workers: desiredState.execution.paging.rpcWorkers };
   if (params.nBatch != null) options.n_batch = params.nBatch;
-  return options;
+  return Object.assign(options, predictionOptions(params.nextn));
 }
 
 export async function startModel(server, preset, { approved, prepare, active, storage, advise, parent }) {

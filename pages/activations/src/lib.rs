@@ -41,6 +41,7 @@ pub extern "C" fn prism_vector_swiglu(value: f32, gate: f32) -> f32 {
 }
 
 mod ops;
+mod scores;
 mod rows;
 
 // GGML assigns a disjoint working state and scratch to each active head.

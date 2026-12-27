@@ -22,7 +22,7 @@ export function declaredArchitecture(header) {
 }
 
 const GGUF_UINT32 = 4; // gguf_type enum tag
-function dimension(header, key) {
+export function dimension(header, key) {
   const value = field(header, key, GGUF_UINT32);
   if (value.byteLength !== Uint32Array.BYTES_PER_ELEMENT || !valid(value.getUint32(0,true))) {
     throw Error('Invalid GGUF dimension ' + key);

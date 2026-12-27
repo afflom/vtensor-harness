@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -57,7 +57,8 @@
         "Browser",
         "IndexedWeight",
         "NativeAPI",
-        "QwenModel"
+        "QwenModel",
+        "NextN"
       ],
       "processes": [
         "Admit",
@@ -105,6 +106,21 @@
           "from": "Transfer",
           "to": "QwenModel",
           "label": "verifies ordered model shards"
+        },
+        {
+          "from": "Admit",
+          "to": "NextN",
+          "label": "binds checkpoint roles and execution profile"
+        },
+        {
+          "from": "Compute",
+          "to": "NextN",
+          "label": "verifies proposals against the target"
+        },
+        {
+          "from": "Record",
+          "to": "NextN",
+          "label": "accounts for proposed, accepted and rejected positions"
         }
       ]
     },
@@ -213,7 +229,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.4",
+      "version": "0.7.5",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -306,7 +322,7 @@
           "shift": false,
           "parallelSequences": 1,
           "kvAllocation": {
-            "browser": "Reserve independent CPU tensor extents for the live prefix, then commit the attention and index cells together. Preserve recurrent state.",
+            "browser": "Allocate each owned context from its physical microbatch. Keep attention and index growth atomic within that context and preserve the full logical window. The scheduler parent is independent of memory ownership.",
             "native": "stable virtual mapping, commit touched pages and discard zeroed private regions"
           },
           "runtime": "JSPI",
@@ -390,7 +406,9 @@
           "embedded": "Single activated no_std provider for addressed weight blocks and live RMS, hyper-connection and delta operations. The board owns scheduling, working state, memory, admission and settlement.",
           "grid": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2",
           "operations": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
-          "exponential": "blake3:a96796bda9b8d6c04d955fb923371dcbf37e74593b96999a1884d5343f951f6b"
+          "exponential": "blake3:a96796bda9b8d6c04d955fb923371dcbf37e74593b96999a1884d5343f951f6b",
+          "scores": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+          "benchmark": "blake3:9d26121437449dd66e567f8e2aaa9258dfb657fd2b73c2dfbe230f84d6888db5"
         },
         "host": {
           "encoding": "Three raw BLAKE3 digests in order (Prism graph, checkpoint, host surface), then available and granted worker counts in little-endian u32. The activation identity is BLAKE3 of this encoding.",
@@ -400,6 +418,21 @@
           "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
           "portable": "blake3:0926fe4dee055c29818f8edd04bc765cdb64abf849708745b11ec97444a7d3ba"
+        },
+        "prediction": {
+          "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+          "roles": {
+            "trunk": 40,
+            "nextn": 1,
+            "tensors": 30,
+            "bytes": 486792192,
+            "digest": "blake3:9ad9db29eb47d570ba019b88976b4c4d24d8192e67ea972874f71fbb7b0807d4"
+          },
+          "engine": "draft-mtp",
+          "defaultEnabled": false,
+          "partition": "GGUF block_count minus nextn_predict_layers defines the target. Preserve each named tensor, extent, encoding and address. Resolve the same checkpoint on both paths.",
+          "execution": "Bind target or verified drafting to the provider when it activates. A verification round proposes at most one pass through the declared prediction heads. The target owns recurrent history, verifies proposals and alone determines delivered tokens. Reuse the target hidden residual and the loaded weights. No alternate draft checkpoint.",
+          "reporting": "Compute probabilities in vocabulary order before ranking. Use the locked Verdant exponential and shared binary32 logarithm. Report completed draft work separately from output reservations."
         }
       },
       "observability": {
@@ -422,14 +455,15 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:c03a8428ff3c581f91d0a588cf56b41670d7085372dafaf4f7edbfe9ee737e1b"
+        "patchKappa": "blake3:a4ede885ea4833b5aeb208af043b96c15a49dd7eb7632077ef2e964881802f3c"
       },
       "cost": {
         "scope": "per operation",
         "dimensions": {
           "storageBytes": "physical payload retained",
           "transportBytes": "payload crossing a worker boundary",
-          "computeUnits": "kernel work or admitted inference tokens"
+          "computeUnits": "kernel work or admitted inference tokens",
+          "draftTokens": "proposal positions evaluated under the same activated checkpoint"
         },
         "x": "remaining credit",
         "y": "required units",
@@ -439,7 +473,8 @@
           "storageBytes": "unique payload, source reads, live worker payload and ring capacity recorded separately",
           "transportBytes": "physical frames per operation, accepted views and attempted transfers distinguished",
           "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
-          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown"
+          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown",
+          "draftTokens": "Confirmed proposals minus accepted proposals give rejected work. No draft changes the delivered-token reservation. Missing evidence remains unknown."
         }
       },
       "kappaProgram": {
@@ -936,5 +971,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:ba569900706bfaf046c7f33f75f8a3337e2469b1029c23e00848b1993e17a5d3"
+  "modelKappa": "blake3:8d8b3546e6bd7e6f934fff374da71c54d8b58963b05d3b6fe0e9373d1b4f40d3"
 }

@@ -104,7 +104,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
     if (![host, 'localhost'].includes(hostname)) return fail(403, 'Unexpected API host');
     if (method === 'GET' && path === routes.health) {
       return respond(res, 200, { status: 'ok', model: product.id, modelKappa,
-        weights: product.root, backend: target.provider, providerKappa, workers:activation.workers, busy: active, queued: pending.size });
+        weights: product.root, backend: target.provider, providerKappa, workers:activation.workers, prediction:activation.prediction, busy: active, queued: pending.size });
     }
     if (method === 'GET' && path === routes.models) return respond(res, 200, { object: 'list', data: [info] });
     if (method === 'GET' && path === routes.metrics) {

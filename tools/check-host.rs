@@ -55,7 +55,27 @@ impl Host for Board {
         self.settled.push((bytes, ok));
     }
 }
+use prism_products::ops;
+#[path = "../prism/products/scores.rs"]
+mod scores;
+
+fn check_scores() {
+    assert_eq!(scores::prism_score_exp(f32::NEG_INFINITY), 0.0);
+    assert_eq!(scores::prism_score_exp(0.0), 1.0);
+    assert_eq!(scores::prism_score_log(0.0), f32::MIN);
+    // Compare each exponent at mantissa samples and every representable
+    // probability in the bin immediately below one, where cancellation matters.
+    let one = 1.0f32.to_bits();
+    let half = 0.5f32.to_bits();
+    let stride = 1 << (f32::MANTISSA_DIGITS / 2);
+    for bits in (1..half).step_by(stride).chain(half..=one) {
+        let p = f32::from_bits(bits);
+        assert_eq!(scores::prism_score_log(p), f64::from(p).ln() as f32);
+    }
+}
+
 fn main() {
+    check_scores();
     let mut args = std::env::args().skip(1);
     let mut next = || args.next().unwrap();
     let active = Activation {
