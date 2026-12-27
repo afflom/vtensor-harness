@@ -23,6 +23,12 @@ await writeFile(out+'/admission.rs', (await readFile('prism/products/admission.r
 await copyFile('prism/products/ordered.rs',out+'/ordered.rs');
 await writeFile(out+'/check-admission.rs',(await readFile('tools/check-admission.rs','utf8'))
   .replaceAll('../prism/products/',''));
+// The benchmarked row program remains immutable. Stage the signed
+// gather and exposure rule in the portable provider built for this check.
+for (const file of ['rows.rs','grid.bin','consequence.rs','symbols.rs','packed.rs','packed-fold.rs','exposure.rs'])
+  await copyFile('prism/products/'+file,out+'/'+file);
+await writeFile(out+'/disclosed.rs',(await readFile('prism/products/disclosed.rs','utf8'))+
+  '\npub mod packed;\n#[path="packed-fold.rs"] pub mod packed_fold;\npub mod exposure;\n');
 for (const target of rowProgram.targets) {
   await promisify(execFile)('rustc',[
     '--edition=2021', '--target',target,'-O','--crate-name','prism_products',
@@ -32,7 +38,7 @@ for (const target of rowProgram.targets) {
   await promisify(execFile)('rustc',[
     '--edition=2021','--target',target,'-O','--crate-type=rlib',
     ...(target.startsWith('wasm32-')?['-C','target-feature=+simd128']:[]),
-    'prism/products/disclosed.rs','-o',out+'/libdisclosed-'+target+'.rlib'
+    out+'/disclosed.rs','-o',out+'/libdisclosed-'+target+'.rlib'
   ]);
   await promisify(execFile)('rustc',[
     '--edition=2021','-O','--target',target,'--crate-type=rlib','--crate-name','check_admission',

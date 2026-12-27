@@ -104,5 +104,41 @@ const resolved = run([
   ['reduce', source('tools/summarize-resolved.mjs'), ['trial']],
   ['evidence', file('resolved-comparison.json'), ['reduce']],
 ]);
-export const requests = { leaves, conversation, packaged, resolved };
+// The accepted reference and the comparison backend are separate
+// identities. A successful flow cannot stand in for a numerical check.
+const packed = run([
+  ['application', model.modelKappa, []],
+  ['weights', report.weights, []],
+  ['reference', file('resolved-comparison.json'), ['application','weights']],
+  ['coordinates', report.catalog, ['weights']],
+  ['basis', execution.rowProgram.grid, []],
+  ['signed', source('prism/products/packed.rs'), ['basis','coordinates']],
+  ['portable', source('prism/products/packed-fold.rs'), ['signed']],
+  ['selector', source('native/packed.rs'), ['signed']],
+  ['fold', source('tools/packed.patch'), ['selector','reference']],
+  ['arithmetic', source('tools/stage-packed.sh'), ['fold']],
+  ['words', source('tools/check-packed.rs'), ['arithmetic','reference']],
+  ['cpu', source('native/recall.rs'), ['application']],
+  ['exposure', source('prism/products/exposure.rs'), ['cpu']],
+  ['grant', source('native/capacity.rs'), ['application']],
+  ['price', source('tools/exposure.patch'), ['exposure','grant','reference']],
+  ['placement', source('tools/stage-exposure.sh'), ['price','words']],
+  ['backend', source('tools/build-packed.sh'), ['placement','arithmetic']],
+  ['activation', source('native/resolve-vector.mjs'), ['backend']],
+  ['route', source('native/schedule.rs'), ['activation','coordinates']],
+  ['gate', source('tools/leaf-x86.rs'), ['route','fold','price']],
+  ['up', source('tools/leaf-x86.rs'), ['route','fold','price']],
+  ['transform', source('native/pointwise.rs'), ['gate','up','activation']],
+  ['down', source('tools/leaf-x86.rs'), ['transform','route','fold','price']],
+  ['release', source('tools/exposure.patch'), ['down','price']],
+  ['receipt', source('src/telemetry.mjs'), ['release','cpu']],
+  ['trial', source('tools/measure-packed.mjs'), ['reference','receipt']],
+  ['reduce', source('tools/summarize-packed.mjs'), ['trial','words']],
+  ['ordered', source('tools/check-disclosed.rs'), ['portable','words']],
+  ['admission', source('tools/check-admission.rs'), ['exposure']],
+  ['wasm', source('tools/check-portable.mjs'), ['ordered','admission']],
+  ['embedded', source('tools/check-operations.rs'), ['portable','admission']],
+  ['observations', file('packed-comparison.json'), ['reduce','wasm','embedded']],
+]);
+export const requests = { leaves, conversation, packaged, resolved, packed };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

@@ -1,0 +1,142 @@
+--- a/leaves.rs
++++ b/leaves.rs
+@@ -2,4 +2,9 @@
+ #[path = "capacity.rs"]
+ mod capacity;
++#[path="exposure.rs"]
++mod exposure;
++#[path="recall.rs"]
++mod recall;
++use exposure::Exposure;
+ use super::{
+     expert, linear, require_tensor, schedule::Schedule, threadpool::Execution, BackendError,
+@@ -52,4 +57,6 @@
+     leaf: Prepared,
+     demand: Demand,
++    // Net CPU work saved by a borrow, before source service.
++    advantage: u128,
+ }
+ fn acquire(key: Coordinate) -> Result<Prepared> {
+@@ -160,4 +167,7 @@
+     peak: usize,
+     clock: u64,
++    previous: u64,
++    wait: u128,
++    exposure: Exposure,
+     projections: u64,
+     prompt: u64,
+@@ -227,4 +237,29 @@
+         self.route = None;
+         if let Some(grant) = self.grant.take() {
++            let wait = std::mem::take(&mut self.wait);
++            let count = self.clock - self.previous;
++            self.previous = self.clock;
++            self.exposure = Exposure::settle(wait, count);
++            // All row and source borrows have joined. A distant consumer
++            // can lose its grant even before capacity is exhausted.
++            let mut retired = 0;
++            let mut released = 0;
++            if wait != 0 {
++                self.cache.retain(|key,v| {
++                    let age = self.clock - v.demand.last;
++                    let distance = v.demand.interval.map_or(age, |d| age.max(d.get()));
++                    let value = v.advantage + u128::from(v.demand.transport);
++                    let drop = self.exposure.charge(key.bytes(),grant,distance)
++                        .is_some_and(|cost| cost > value);
++                    if drop {
++                        retired += 1;
++                        released += key.bytes();
++                    }
++                    !drop
++                });
++            }
++            self.retired += retired;
++            self.live -= released;
++            eprintln!("PRISM_COST {{\"restoration\":{wait}}}");
+             eprintln!(concat!("PRISM_LEAVES {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
+                 "\"plans\":{},\"plansReused\":{},\"hits\":{},\"prepared\":{},\"retired\":{},",
+@@ -323,4 +358,5 @@
+         let mut resolved = Vec::new();
+         let mut transfers = Vec::new();
++        let mut returns = Vec::with_capacity(keys.len());
+         let geometry = |g: usize| (grid.bytes(), blocks, height, s.groups[g].3, team.threads);
+         for (g, &key) in keys.iter().enumerate() {
+@@ -333,8 +369,8 @@
+             let shape = geometry(g);
+             let capacity = ((grant - scratch) / size) as u64;
+-            let revisit = self
+-                .history
+-                .get(&key)
+-                .is_some_and(|h| h.returns(self.clock, capacity));
++            let prior = self.history.get(&key);
++            let revisit = prior.is_some_and(|h| h.returns(self.clock, capacity));
++            let distance = prior.and_then(|h|h.distance(self.clock));
++            returns.push(distance.is_some());
+             let probe =
+                 scratch + (if revisit { size } else { 0 }) + width * height * size_of::<f32>();
+@@ -376,5 +412,14 @@
+             let price = self.quotes.get(&shape).and_then(|q| q.prices());
+             let mut mode = match price {
+-                Some(p) => self
++                Some(mut p) => {
++                    // Borrow an already admitted view at its execution price.
++                    // Charge the next lease only when purchasing storage.
++                    if !resident {
++                        if let Some(fee) = distance.and_then(|d|
++                            self.exposure.charge(size,grant,d)) {
++                            p.prepared = p.prepared.checked_add(fee).ok_or(INVALID)?;
++                        }
++                    }
++                    self
+                     .history
+                     .entry(key)
+@@ -386,5 +431,6 @@
+                         (grant.saturating_sub(scratch) / size) as u64,
+                     )
+-                    .ok_or(INVALID)?,
++                    .ok_or(INVALID)?
++                },
+                 // No provider quote is needed to use an already sealed
+                 // coordinate without touching the original mapping.
+@@ -515,5 +561,5 @@
+                 None
+             };
+-            jobs.push((g, first, chunk, dst, 0u128, 0u128));
++            jobs.push((g, first, chunk, dst, 0u128, 0u128, 0u128));
+         }
+         require_tensor(rest.is_empty() && targets.into_iter().flatten().all(|v| v.is_empty()))?;
+@@ -525,5 +571,7 @@
+             team.fill(&mut workers, |_, _| {
+                 let mut run = expert::Run::new(&team.owner.costs, team.threads, s.stride, true);
+-                while let Some((_, (g, first, dst, publish, ticks, span))) = next() {
++                while let Some((_, (g, first, dst, publish, ticks, span, wait))) = next() {
++                    let before = (returns[*g] && modes[*g]!=Choice::Borrow)
++                        .then(recall::faults).transpose()?;
+                     let t = Instant::now();
+                     let cpu = Cpu::start()?;
+@@ -561,4 +609,7 @@
+                     *ticks = cpu.elapsed()?;
+                     *span = t.elapsed().as_nanos();
++                    if let Some(n)=before {
++                        if recall::faults()? > n { *wait=span.saturating_sub(*ticks); }
++                    }
+                 }
+                 Ok(())
+@@ -566,5 +617,8 @@
+             self.worker_passes += 1;
+         }
+-        for (g, _, _, _, ticks, span) in jobs {
++        for (g, _, _, _, ticks, span, wait) in jobs {
++            self.wait += wait;
++            transfers[g] = transfers[g].checked_add(
++                u64::try_from(wait).map_err(BackendError::overflow)?).ok_or(INVALID)?;
+             self.worker_cpu += ticks;
+             self.worker_span += span;
+@@ -592,5 +646,6 @@
+             let demand = history.demand(mark, cost, transfers[g]);
+             history.published();
+-            require_tensor(self.cache.insert(key, Resident { leaf, demand }).is_none())?;
++            let advantage = price.direct.min(price.indexed).saturating_sub(price.prepared);
++            require_tensor(self.cache.insert(key, Resident { leaf, demand, advantage }).is_none())?;
+             self.live += key.bytes();
+             self.builds += 1;

@@ -2,14 +2,18 @@
 //! targets. Times in this fixture are synthetic, in one common clock unit.
 #![no_std]
 extern crate disclosed as product;
-#[path = "../prism/products/ordered.rs"]
-pub mod ordered;
 #[path = "../prism/products/admission.rs"]
 mod admission;
+#[path = "../prism/products/ordered.rs"]
+pub mod ordered;
 use admission::{History, Quote};
 use product::{Choice, Demand};
 
 pub fn check() {
+    let exposure = product::exposure::Exposure::settle(1440, 12);
+    assert_eq!(exposure.charge(20, 60, 12), Some(480));
+    assert_eq!(exposure.charge(20, 120, 12), Some(240));
+    assert_eq!(exposure.charge(20, 60, 0), None);
     let mut quote = Quote::default();
     assert!(quote.prices().is_none());
     for (mode, ns) in [

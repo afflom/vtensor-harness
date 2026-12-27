@@ -51,6 +51,40 @@ On the 48-position coding input, 40 ordered plans served 80 projections. The pro
 
 The package and [control](leaf-browser-control.json) produced identical selected tokens and top-five scores for the coding input and eight-token generation. The numerical browser module is unchanged. The new native rank policy is specific to Linux x86-64. The browser and emulated board checks cover portable arithmetic separately.
 
+### Signed lookup and physical retention
+
+The [packed comparison](packed-comparison.json) uses the corrected all-projection backend from the preceding [resolved operation](resolved-comparison.json) as the reference. The first series changes only the encoded fold. The second also prices [competing residency](lifetime.md#signed-weights-and-the-cost-of-residency). These are independent native worker experiments. They leave the packaged runtime and the deployed browser unchanged.
+
+The [coefficient check](../tools/check-packed.rs) exercised 1,048,576 indexed and 2,097,152 explicit outputs. Each trial isolated one position at the signed Q8 lower endpoint. All 3,145,728 words matched the earlier expansion. Additional synthetic cases compare the decoded, packed and prepared views over two row geometries and four input counts in both directions. Each timing is the sum of two passes. Those measurements include contraction only. The prepared passes use a grant constructed before timing, so they cannot establish a benefit from preparing a cold representation.
+
+The [Prism flow](packed-flow.json) binds the signed basis, exposure price, numerical checks, driver and evidence. Each worker uses the same unmodified checkpoint and independently verifies the package. Timing begins before sending the templated user request, after package verification and worker startup. The [driver](../tools/measure-packed.mjs) rejects a different answer, prompt length, score digest or graph count. The Linux page cache remains shared across workers. The prompt and decode read counters cover separate graph intervals. Worker CPU durations cover only the projection jobs and can run concurrently.
+
+All eight fresh runs emitted the same visible answer and top-five scores. Each began with zero cached prompt positions. Two runs per row used the same 88-position request. Read and payload figures are decimal GB. Rates count the 20 remaining prediction steps after first text, including completion.
+
+| Series and backend | First text (s) | Complete (s) | Steps/s | Prompt job CPU (s) | Decode job CPU (s) | Decode reads (GB) | Final ranks (GB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Arithmetic, reference | 28.90 | 48.15 | 1.045 | 23.85 | 11.73 | 1.22 | 1.74 |
+| Arithmetic, packed | 28.61 | 50.85 | 0.914 | 19.97 | 11.73 | 1.84 | 1.70 |
+| Residency, reference | 32.45 | 52.46 | 1.043 | 26.56 | 12.83 | 1.56 | 1.85 |
+| Residency, packed and priced | 31.72 | 51.02 | 1.037 | 22.51 | 9.80 | 1.23 | 1.36 |
+
+In the residency series the new backend served 8,655 and 7,566 of 19,200 generation references from retained views. It retired 875 and 676 grants. Average retained storage fell 26.2% and measured generation reads fell 21.1%. The backend reported a mean 13.06 worker seconds off CPU during repeat jobs with major faults. This time overlaps other workers. The comparison includes all pricing overhead. Its mean completion improved by 1.44 seconds, smaller than the 7.84-second spread of the two reference runs. The second reference finished faster than either priced run. These trials establish correct inference and lower measured resident payload on this request. They cannot establish a consistent speed gain or isolate the marginal benefit of the price from the effect of changing the fold.
+
+The [portable check](../tools/check-portable.mjs) executed the same signed lookup during the 13,056-word native and SIMD128 route comparison. It also checks nonzero row offsets, malformed views, reordered slots and repeated activations. The [Cortex-M4 emulator](../tools/check-arm.py) matched all 96 native fixture words, with both packed folds checked against the ordered prepared views. These checks cover selected operations and the portable exposure calculation. They do not execute a full chat in the browser or on a physical board.
+
+To reproduce from the same native package and vTensor checkout, build the corrected reference as described below. Each series runs its reference first and last, with the new backend in between.
+
+```sh
+d=.local/packed
+ref=.local/resolved/provider/release/libvtensor_backend.so
+backend="$d/provider/release/libvtensor_backend.so"
+bash tools/build-packed.sh arithmetic
+node tools/measure-packed.mjs "$ref" "$backend" "$d/gate.json"
+bash tools/build-packed.sh residency
+node tools/measure-packed.mjs "$ref" "$backend" "$d/exposure.json"
+node tools/summarize-packed.mjs "$d/kernels.log" "$d/gate.json" "$d/exposure.json"
+```
+
 ### Full routed operation in private native workers
 
 The [comparison](resolved-comparison.json) uses the same checkpoint, templated coding prompt, prediction settings, score digest and verified runtime as the packaged measurement. Only the backend library varies. The [Prism flow](resolved-flow.json) records the ordered dependencies. The [driver](../tools/measure-resolved.mjs) checks a complete streamed answer, zero cached positions, and the digest of the visible top-five token scores before retaining each trial. This is a worker-level test on Linux. It excludes launch and package verification, the public HTTP proxy, OpenCode and the browser UI.

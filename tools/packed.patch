@@ -1,0 +1,28 @@
+--- a/leaf-x86.rs
++++ b/leaf-x86.rs
+@@ -5,4 +5,6 @@
+ };
+ use std::arch::x86_64::*;
++#[path="packed.rs"]
++mod packed;
+ const _: () = {
+     assert!(PACKED == size_of::<__m128i>() && RANKS == PACKED);
+@@ -55,11 +57,11 @@
+                     self.execute::<true, false>(&[], w.get(begin..end)?, &mut [], inputs, out)
+                 }
+-                View::Encoded(w) => self.execute::<false, false>(
+-                    w.get(begin.checked_mul(bytes)?..end.checked_mul(bytes)?)?,
+-                    &[],
+-                    &mut [],
+-                    inputs,
+-                    out,
+-                ),
++                View::Encoded(w) => {
++                    let raw=w.get(begin.checked_mul(bytes)?..end.checked_mul(bytes)?)?;
++                    match self.grid {
++                        Grid::Indexed => packed::fold::<false>(raw,inputs,out),
++                        Grid::Explicit => packed::fold::<true>(raw,inputs,out),
++                    }
++                }
+             }
+         }

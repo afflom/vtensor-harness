@@ -89,6 +89,13 @@ fn alphabet_words(bits: &mut Vec<u32>) {
             if let Some(kernel) = x86::Kernel::admit(grid) {
                 assert_eq!(kernel.integer(&rank, &operand), n);
             }
+            let mut out = [f32::NAN];
+            packed_fold::fold(grid, block, &[core::slice::from_ref(&operand)], 0, &mut out)
+                .unwrap();
+            let expected = grid
+                .normalize((rank.scale * operand.scale) * (n as f32))
+                .unwrap();
+            assert_eq!(out[0].to_bits(), expected.to_bits());
             bits.push(n as u32);
         }
     }
@@ -335,6 +342,29 @@ fn evaluate() -> Vec<u32> {
                 assert_eq!(
                     result.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
                     check
+                );
+                for (i, row) in result.chunks_exact_mut(slots.len()).enumerate().rev() {
+                    packed_fold::fold(matrix.grid, matrix.bytes, &slots, i, row).unwrap();
+                }
+                assert_eq!(
+                    result.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
+                    check
+                );
+                assert!(
+                    packed_fold::fold(matrix.grid, &matrix.bytes[1..], &slots, 0, &mut result)
+                        .is_none()
+                );
+                assert!(packed_fold::fold(
+                    matrix.grid,
+                    matrix.bytes,
+                    &slots,
+                    usize::MAX,
+                    &mut result
+                )
+                .is_none());
+                assert!(
+                    packed_fold::fold(matrix.grid, matrix.bytes, &slots, 0, &mut result[1..])
+                        .is_none()
                 );
                 for v in [
                     extent.encoded(matrix.bytes).unwrap(),

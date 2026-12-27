@@ -56,6 +56,16 @@ The [eligibility rule](products/eligibility.rs) records the first visit without 
 
 The measurement separates the initial graph from every following graph. GGML's routed activation has axes for feature, expert slot and position. Only the position axis distinguishes a multi-position call. The [correction](../tools/positions.patch) prevents expert fanout from charging single-position down work to prompt counters. The serial and first demand trials use graph boundaries for this reason.
 
+### Signed weights and the cost of residency
+
+The [packed view](products/packed.rs) derives one signed word from each verified IQ3 code and orientation. Four coefficient bytes form one dictionary element. The table is shared by all coordinates under the admitted grid. Each expert retains its own immutable identity. Encoding a gate, up or down source as a read-only span now suffices for [native gather](../native/packed.rs). The [portable fold](products/packed-fold.rs) uses the same dictionary addresses on SIMD128 and scalar targets. The per-block values live through all their ordered input consumers. No per-expert rank expansion is required for this alternative. A prepared rank is a separate, independently metered alternative.
+
+The [residency experiment](../tools/exposure.patch) measures recurring source jobs. The native host samples per-thread major faults around those jobs. A job with one or more major faults contributes its positive wall interval less thread CPU time exactly once. The aggregate enters the existing OpenTelemetry `vtensor.provider.duration` counter with phase `restoration`. This is off-CPU worker time associated with faults. It can include scheduler delays and overlapping waits. It is neither device service time nor an addition to graph wall time. The diagnostic excludes first encounters, pricing probes, and jobs borrowing a sealed view.
+
+Let W be that aggregate in worker nanoseconds during a graph of N references. For payload B, grant G and observed reference distance D, the [price](products/exposure.rs) allocates W × (B / G) × (D / N) worker nanoseconds to a lease. The estimate assumes uniform competition within the grant. It measures no causal relationship between a particular rank and a particular file page. Missing distance, capacity or observation leaves the charge unknown. Counts and bytes enter ratios only.
+
+During admission the previous graph supplies W and N. The cost of a new lease reduces the advantage of publication. An existing view can still serve its current dependency. At the join, the completed graph supplies new prices. The greater of observed interval and elapsed distance prices retention against arithmetic savings and source service observed during publication. Reclamation follows the last borrow and may occur before capacity is exhausted. The host grant remains a bound on the measured plan and rank payload only. The trial does not establish a process-wide memory bound.
+
 ### Competing lifetimes
 
 The [admission report](lifetime.json) records three boundaries. Summing the three would count the same buffers multiple times.

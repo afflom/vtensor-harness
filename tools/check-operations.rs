@@ -113,6 +113,15 @@ fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
         let (front, back) = output.split_at_mut(PROJECTION);
         let view = plan.publish(extent, bytes, &mut grant, front)?;
         next.fold(view, 0, back)?;
+        let mut gathered = [0f32; PROJECTION];
+        disclosed::packed_fold::fold(grid, bytes, &swapped, 0, &mut gathered)?;
+        if !back
+            .iter()
+            .zip(gathered)
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+        {
+            return None;
+        }
         for (i, row) in bytes.chunks_exact(BLOCKS * profile.bytes()).enumerate() {
             let mut sums = [0f32; POSITIONS];
             for (j, b) in row.chunks_exact(profile.bytes()).enumerate() {
