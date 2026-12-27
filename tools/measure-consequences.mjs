@@ -4,6 +4,8 @@ import { readFileSync, readSync, openSync, closeSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
 import { filenames } from './probe-browser.mjs';
 import model from '../prism/harness-model.json' with {type:'json'};
 import catalog from '../prism/experts.json' with {type:'json'};
@@ -11,6 +13,9 @@ import sample from '../prism/route-sample.json' with {type:'json'};
 import report from '../prism/representation-comparison.json' with {type:'json'};
 import release from '../prism/qwen.json' with {type:'json'};
 
+const build=process.argv[2];
+assert.ok(build,'Pass the built browser workspace as the first argument');
+const {chromium}=await import(pathToFileURL(join(build,'examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs')));
 assert.equal(sample.weights,catalog.root);
 assert.equal(sample.weights,report.weights);
 const bytes=Buffer.from(catalog.root.split(':')[1],'hex').length;
@@ -50,8 +55,44 @@ const program='prism/products/disclosed.rs';
 const library='.local/products/libdisclosed.rlib';
 execFileSync('rustc',[program,'--edition=2021','-O','--crate-type=rlib','-o',library]);
 execFileSync('rustc',['--extern','disclosed='+library,'tools/measure-consequences.rs','--edition=2021','-O','-o',exe]);
-const result=JSON.parse(execFileSync(exe,[String(release.geometry.embedding_length),String(stride)],{input}));
+const target=model.facets.desiredState.execution.rowProgram.targets.find(t=>t.startsWith('wasm32-'));
+const flags=['--edition=2021','-O','--target',target,'-C','target-feature=+simd128'];
+const wasm=exe+'.wasm';
+execFileSync('rustc',[program,...flags,'--crate-type=rlib','-o',library+'.wasm.rlib']);
+execFileSync('rustc',['tools/measure-simd.rs',...flags,'--extern','disclosed='+library+'.wasm.rlib','--crate-type=cdylib','-o',wasm]);
+const {activation,referenceWords,...result}=JSON.parse(execFileSync(exe,[String(release.geometry.embedding_length),String(stride)],{input}));
+const binary=readFileSync(wasm);
+const browser=await chromium.launch({headless:true});
+let chromiumTrial;
+try{
+  const page=await browser.newPage();
+  // Intercept all requests locally. No weights leave the process group.
+  await page.route('**/*',route=>{
+    switch(new URL(route.request().url()).pathname){
+      case '/':return route.fulfill({contentType:'text/html',body:'<title>Prism</title>',
+        headers:{'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp'}});
+      case '/route.wasm':return route.fulfill({contentType:'application/wasm',body:binary});
+      case '/weights':return route.fulfill({contentType:'application/octet-stream',body:input});
+      default:return route.abort();
+    }
+  });
+  await page.goto('https://prism.invalid/');
+  const {activation:codes,referenceWords:words,...measurements}=await page.evaluate(async({width,stride})=>{
+    const {instance:{exports:guest}}=await WebAssembly.instantiateStreaming(fetch('/route.wasm'),{host:{millis:()=>performance.now()}});
+    const bytes=await (await fetch('/weights')).arrayBuffer();
+    const start=guest.reserve(bytes.byteLength);
+    new Uint8Array(guest.memory.buffer,start,bytes.byteLength).set(new Uint8Array(bytes));
+    const at=guest.run(width,stride);
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(guest.memory.buffer,at,guest.length())));
+  },{width:release.geometry.embedding_length,stride});
+  assert.deepEqual(words,referenceWords);
+  assert.deepEqual(codes,activation);
+  chromiumTrial={version:browser.version(),module:kappa(binary),...measurements};
+}finally{await browser.close();}
+assert.equal(referenceWords.length,2*result.rowsMatched);
+const reference=Buffer.alloc(referenceWords.length*Uint32Array.BYTES_PER_ELEMENT);
+referenceWords.forEach((word,i)=>reference.writeUInt32LE(word,i*Uint32Array.BYTES_PER_ELEMENT));
 console.log(JSON.stringify({modelKappa:model.modelKappa,weights:sample.weights,
   program:kappa(readFileSync(program)),
   source:'Last complete recorded decode route, first layer. Deterministic synthetic signed Q8 coordinates.',
-  operands:[gate[0].name,up[0].name],indices,stride,...result},null,2));
+  operands:[gate[0].name,up[0].name],indices,stride,matchedWords:referenceWords.length,activationKappa:kappa(Uint8Array.from(activation)),outputKappa:kappa(reference),...result,chromium:chromiumTrial},null,2));

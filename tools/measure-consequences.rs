@@ -1,6 +1,9 @@
 #![allow(dead_code)]
 #![forbid(unsafe_code)]
+#[cfg(target_arch = "wasm32")]
+use super::Instant;
 use disclosed::*;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 use std::{
     cell::{Cell, RefCell},
@@ -96,6 +99,9 @@ fn main() {
     let stride = args.next().unwrap();
     let mut operands = Vec::new();
     std::io::stdin().read_to_end(&mut operands).unwrap();
+    println!("{}", measure(&operands, width, stride));
+}
+pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
     let (gate, up) = operands.split_at(operands.len() / 2);
     assert_eq!(gate.len(), up.len());
     assert_eq!(gate.len() % stride, 0);
@@ -105,6 +111,7 @@ fn main() {
         .collect();
     assert_eq!(formats.len(), 1);
     let grid = formats[0];
+    #[cfg(not(target_arch = "wasm32"))]
     let pitch = width / LANES * grid.bytes();
     let x: Vec<[i8; LANES]> = (0..width / LANES)
         .map(|k| {
@@ -123,129 +130,287 @@ fn main() {
             up: Matrix { grid, bytes: u },
         })
         .collect();
-    let mut visits_space = vec![Visit::default(); visits(inputs.len()).unwrap()];
+    use Traversal::{Activation as Pairs, Canonical, Mirrored, Parallel, Prepared, Rows};
+    let orders = [Rows, Pairs, Canonical, Parallel, Mirrored, Prepared];
     let at = Instant::now();
+    let mut visits_space = vec![Visit::default(); visits(inputs.len()).unwrap()];
     let plan = Schedule::disclose(&inputs, &selection, &mut visits_space).unwrap();
-    let mut scratch = vec![0; plan.slots()];
-    let mut result = vec![0.; plan.outputs().unwrap()];
     let disclosed = at.elapsed().as_nanos();
-    assert!(plan.execute(&mut scratch[1..], &mut result).is_none());
-    let start = Instant::now();
-    let work = plan.execute(&mut scratch, &mut result).unwrap();
-    let activation_ns = start.elapsed().as_nanos();
-    let activation_bytes = plan.bytes().unwrap();
-    let mut direct = vec![0.; result.len()];
-    let start = Instant::now();
+    let at = Instant::now();
+    let mut program = vec![IndexBlock::empty(); plan.blocks().unwrap()];
+    let cold = plan;
+    let plan = cold.prepare(&mut program).unwrap();
+    let preparation = at.elapsed().as_nanos();
+    let output_len = plan.outputs().unwrap();
+    let activation_bytes = cold.bytes_for(Pairs).unwrap();
+    let mut direct = vec![0.; output_len];
     plan.direct(&mut direct).unwrap();
-    let first_direct = start.elapsed().as_nanos();
-    assert!(result
+    let equal = |v: &[f32]| {
+        v.iter()
+            .zip(&direct)
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    };
+    let mut samples = vec![Vec::<u128>::new(); orders.len()];
+    let mut built = vec![Work::default(); orders.len()];
+    // Each method occupies each position once in either direction. Time
+    // acquisition, construction and retirement of the method-specific
+    // workspace. Output remains live for the consumer and is checked below.
+    let trials = (0..orders.len()).flat_map(|offset| {
+        let cycle = orders
+            .iter()
+            .copied()
+            .enumerate()
+            .cycle()
+            .skip(offset)
+            .take(orders.len())
+            .collect::<Vec<_>>();
+        cycle.clone().into_iter().chain(cycle.into_iter().rev())
+    });
+    for (i, order) in trials {
+        let start = Instant::now();
+        let mut result = vec![0.; output_len];
+        let mut scratch = vec![0; plan.slots_for(order)];
+        let work = plan.evaluate(order, &mut scratch, &mut result).unwrap();
+        std::hint::black_box(&result);
+        drop(scratch);
+        samples[i].push(start.elapsed().as_nanos());
+        assert!(equal(&result), "{order:?}");
+        if samples[i].len() > 1 {
+            assert_eq!(built[i], work)
+        }
+        built[i] = work;
+    }
+    let mean = |i: usize| samples[i].iter().sum::<u128>() / samples[i].len() as u128;
+    let first = |i: usize| {
+        mean(i)
+            + disclosed
+            + if orders[i] == Prepared {
+                preparation
+            } else {
+                0
+            }
+    };
+    let quotes = || {
+        orders.into_iter().enumerate().map(|(i, order)| Quote {
+            order,
+            ticks: first(i),
+            competing_bytes: 0,
+        })
+    };
+    let grant = orders
         .iter()
-        .zip(&direct)
-        .all(|(a, b)| a.to_bits() == b.to_bits()));
-    let start = Instant::now();
-    plan.direct(std::hint::black_box(&mut direct)).unwrap();
-    let second_direct = start.elapsed().as_nanos();
-    let start = Instant::now();
-    let reverse = plan
-        .execute(std::hint::black_box(&mut scratch), &mut result)
+        .map(|&o| plan.bytes_for(o).unwrap())
+        .max()
         .unwrap();
-    let second_activation = start.elapsed().as_nanos();
-    assert_eq!(work, reverse);
-    let activation_samples = [activation_ns, second_activation];
-    let direct_samples = [first_direct, second_direct];
-    let activation_ns = activation_samples.iter().sum::<u128>() / activation_samples.len() as u128;
-    let direct_ns = direct_samples.iter().sum::<u128>() / direct_samples.len() as u128;
-    let mut output = vec![0.; result.len()];
-    let selected = plan
+    let winner = cold.select(grant, quotes()).unwrap();
+    let warm = plan
+        .select(
+            grant,
+            orders.into_iter().enumerate().map(|(i, order)| Quote {
+                order,
+                ticks: mean(i) + disclosed,
+                competing_bytes: 0,
+            }),
+        )
+        .unwrap();
+    let mut output = vec![0.; output_len];
+    let mut scratch = vec![0; plan.slots_for(winner)];
+    let mut storage = vec![
+        IndexBlock::empty();
+        if winner == Prepared {
+            cold.blocks().unwrap()
+        } else {
+            0
+        }
+    ];
+    let (selected, _) = cold
+        .dispatch(grant, quotes(), &mut storage, &mut scratch, &mut output)
+        .unwrap();
+    drop(storage);
+    drop(scratch);
+    assert_eq!(winner, selected);
+    assert!(equal(&output));
+    let integer_blocks = output_len * inputs.len();
+    let mut measurements = Vec::new();
+    for (i, order) in orders.into_iter().enumerate() {
+        let slots = plan.slots_for(order);
+        let mut scratch = vec![i16::MAX; slots];
+        if slots > 0 {
+            assert!(plan
+                .evaluate(order, &mut scratch[1..], &mut output)
+                .is_none());
+        }
+        if matches!(order, Canonical | Parallel | Mirrored | Prepared) {
+            let mut seen = vec![false; integer_blocks];
+            let work = plan
+                .oriented(order, &mut scratch, &mut output, |row, k, integer| {
+                    assert_eq!(
+                        plan.check_integer(row, k, integer),
+                        Some(true),
+                        "{order:?} row {row}, block {k}"
+                    );
+                    assert!(!std::mem::replace(&mut seen[row * inputs.len() + k], true));
+                })
+                .unwrap();
+            assert!(seen.iter().all(|&v| v));
+            assert_eq!(work, built[i]);
+            assert!(equal(&output));
+        }
+        measurements.push(format!(r#"{{"order":"{order:?}","samplesNs":{:?},"meanNs":{},"costNs":{},"bytes":{},"residentBytes":{},"tableBytes":{},"vectors":{},"pairs":{}}}"#,samples[i],mean(i),first(i),cold.bytes_for(order).unwrap(),plan.bytes_for(order).unwrap(),slots*size_of::<i16>(),built[i].vectors,built[i].pairs));
+    }
+    let measurements = measurements.join(",");
+    let direct_ns = mean(0);
+    let activation_ns = mean(1);
+    let direct_samples = &samples[0];
+    let activation_samples = &samples[1];
+    let work = built[1];
+    // Rebind exactly the same immutable weights to a changed activation.
+    // No encoded contribution or prior floating point sum can leak through.
+    let changed: Vec<_> = x.iter().map(|v| v.map(|n| n.wrapping_add(1))).collect();
+    let other: Vec<_> = changed
+        .iter()
+        .map(|codes| Activation { scale: -0.5, codes })
+        .collect();
+    let mut next_visits = vec![Visit::default(); visits(other.len()).unwrap()];
+    let start = Instant::now();
+    let next = plan.rebind(&other, &mut next_visits).unwrap();
+    let rebind = start.elapsed().as_nanos();
+    let mut expected = vec![0.; output_len];
+    next.direct(&mut expected).unwrap();
+    assert_ne!(expected, direct);
+    let start = Instant::now();
+    let mut scratch = vec![0; next.slots_for(warm)];
+    let repeat = next
         .run(
-            activation_bytes,
-            [
-                Quote {
-                    order: Traversal::Activation,
-                    ticks: activation_ns + disclosed,
-                    competing_bytes: 0,
-                },
-                Quote {
-                    order: Traversal::Rows,
-                    ticks: direct_ns,
-                    competing_bytes: 0,
-                },
-            ],
+            grant,
+            orders.into_iter().enumerate().map(|(i, order)| Quote {
+                order,
+                ticks: mean(i) + rebind,
+                competing_bytes: 0,
+            }),
             &mut scratch,
             &mut output,
         )
         .unwrap();
-    assert!(output
+    drop(scratch);
+    let reuse_ns = start.elapsed().as_nanos();
+    assert_eq!(repeat, warm);
+    assert!(expected
         .iter()
-        .zip(&direct)
+        .zip(&output)
         .all(|(a, b)| a.to_bits() == b.to_bits()));
-    assert!(result
+    let words: Vec<u32> = direct
         .iter()
-        .zip(&direct)
-        .all(|(a, b)| a.to_bits() == b.to_bits()));
-    let stats = Observation {
-        entries: (0..gate.len() / size_of::<Published>())
-            .map(|_| Published::empty())
-            .collect(),
-        all: RefCell::new(HashSet::new()),
-        builds: Default::default(),
-        hits: Default::default(),
-    };
-    let census = Census::default();
-    for blockrow in operands.chunks_exact(pitch) {
-        for (block, v) in blockrow.chunks_exact(grid.bytes()).zip(&x) {
-            Substitution::prepare(grid, block)
-                .unwrap()
-                .resolve(1., v, &census);
-        }
+        .chain(&expected)
+        .map(|x| x.to_bits())
+        .collect();
+    // Address the exact ordered operands, including the independent scale
+    // at each block. This encoding is the same on both hosts.
+    let activation: Vec<u8> = inputs
+        .iter()
+        .chain(&other)
+        .flat_map(|x| {
+            x.scale
+                .to_le_bytes()
+                .into_iter()
+                .chain(x.codes.iter().map(|v| *v as u8))
+        })
+        .collect();
+    let report = format!(
+        r#""activation":{activation:?},"referenceWords":{words:?},"preparedNs":{preparation},"rebindNs":{rebind},"changedExecutionNs":{reuse_ns},"grantBytes":{grant},"residentTraversal":"{warm:?}","canonicalVectors":{},"integerBlocksMatched":{integer_blocks},"traversals":[{measurements}],"selectedTraversal":"{selected:?}","blockVectorBuilds":{},"blockPairBuilds":{},"blockStorageBytes":{activation_bytes},"blockSamplesNs":{activation_samples:?},"directSamplesNs":{direct_samples:?},"blockPlanningNs":{disclosed},"blockExecutionNs":{activation_ns},"directExecutionNs":{direct_ns},"rowsMatched":{output_len}"#,
+        built[2].vectors, work.vectors, work.pairs
+    );
+    #[cfg(target_arch = "wasm32")]
+    {
+        format!("{{{report}}}")
     }
-    let live = Live {
-        uses: census.uses,
-        results: Default::default(),
-        peak: Default::default(),
-        builds: Default::default(),
-    };
-    let mut rows = 0;
-    for matrix in [gate, up] {
-        for row in matrix.chunks_exact(pitch) {
-            let (mut a, mut b, mut c) = (0.0, 0.0, 0.0);
-            for (block, v) in row.chunks_exact(grid.bytes()).zip(&x) {
-                a += Expert::prepare(grid, block).unwrap().term(1., v);
-                c += Substitution::prepare(grid, block)
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let stats = Observation {
+            entries: (0..gate.len() / size_of::<Published>())
+                .map(|_| Published::empty())
+                .collect(),
+            all: RefCell::new(HashSet::new()),
+            builds: Default::default(),
+            hits: Default::default(),
+        };
+        let census = Census::default();
+        for blockrow in operands.chunks_exact(pitch) {
+            for (block, v) in blockrow.chunks_exact(grid.bytes()).zip(&x) {
+                Substitution::prepare(grid, block)
                     .unwrap()
-                    .resolve(1., v, &live);
-                b += Substitution::prepare(grid, block)
-                    .unwrap()
-                    .resolve(1., v, &stats);
+                    .resolve(1., v, &census);
             }
-            assert_eq!(
-                grid.normalize(a).unwrap().to_bits(),
-                grid.normalize(b).unwrap().to_bits()
-            );
-            assert_eq!(
-                grid.normalize(a).unwrap().to_bits(),
-                grid.normalize(c).unwrap().to_bits()
-            );
-            rows += 1;
         }
+        let live = Live {
+            uses: census.uses,
+            results: Default::default(),
+            peak: Default::default(),
+            builds: Default::default(),
+        };
+        let mut rows = 0;
+        for matrix in [gate, up] {
+            for row in matrix.chunks_exact(pitch) {
+                let (mut a, mut b, mut c) = (0.0, 0.0, 0.0);
+                for (block, v) in row.chunks_exact(grid.bytes()).zip(&x) {
+                    a += Expert::prepare(grid, block).unwrap().term(1., v);
+                    c += Substitution::prepare(grid, block)
+                        .unwrap()
+                        .resolve(1., v, &live);
+                    b += Substitution::prepare(grid, block)
+                        .unwrap()
+                        .resolve(1., v, &stats);
+                }
+                assert_eq!(
+                    grid.normalize(a).unwrap().to_bits(),
+                    grid.normalize(b).unwrap().to_bits()
+                );
+                assert_eq!(
+                    grid.normalize(a).unwrap().to_bits(),
+                    grid.normalize(c).unwrap().to_bits()
+                );
+                rows += 1;
+            }
+        }
+        let unique = stats
+            .all
+            .borrow()
+            .iter()
+            .filter(|key| key.coordinate() >> u32::BITS != 0)
+            .count();
+        // Independent quotient of the signed census. Complement all sign
+        // bits, then use the lesser rank of each two-element orbit.
+        let canonical = stats
+            .all
+            .borrow()
+            .iter()
+            .filter_map(|key| {
+                let id = key.coordinate();
+                let rank = (id >> u32::BITS).checked_sub(1)?;
+                let sign_mask = (1u64 << size_of::<u32>()) - 1;
+                Some((rank.min(rank ^ sign_mask), id as u32))
+            })
+            .collect::<HashSet<_>>()
+            .len();
+        assert_eq!(canonical, built[2].vectors);
+        assert!(live.results.borrow().is_empty());
+        assert!(live.uses.borrow().values().all(|&v| v == 0));
+        assert_eq!(live.builds[0].get(), unique);
+        let once = live.builds[0].get();
+        let halves = live.builds[1].get();
+        let peak = live.peak.get() * size_of::<i16>();
+        let metadata = live.uses.borrow().capacity() * size_of::<(Contribution, usize)>()
+            + live.results.borrow().capacity() * size_of::<(Contribution, i16)>();
+        assert_eq!(work.vectors, once);
+        assert_eq!(work.pairs, halves);
+        assert_eq!(rows, output_len);
+        format!(
+            r#"{{{report},"disclosedVectorBuilds":{once},"disclosedPairBuilds":{halves},"disclosedLiveValuePeakBytes":{peak},"disclosedMapCapacityBytesExcludingOverhead":{metadata},"distinctVectors":{unique},"vectorBuilds":{},"vectorHits":{},"pairBuilds":{},"pairHits":{},"publicationBytes":{}}}"#,
+            stats.builds[0].get(),
+            stats.hits[0].get(),
+            stats.builds[1].get(),
+            stats.hits[1].get(),
+            gate.len()
+        )
     }
-    let unique = stats
-        .all
-        .borrow()
-        .iter()
-        .filter(|key| key.coordinate() >> u32::BITS != 0)
-        .count();
-    assert!(live.results.borrow().is_empty());
-    assert!(live.uses.borrow().values().all(|&v| v == 0));
-    assert_eq!(live.builds[0].get(), unique);
-    let once = live.builds[0].get();
-    let halves = live.builds[1].get();
-    let peak = live.peak.get() * size_of::<i16>();
-    let metadata = live.uses.borrow().capacity() * size_of::<(Contribution, usize)>()
-        + live.results.borrow().capacity() * size_of::<(Contribution, i16)>();
-    assert_eq!(work.vectors, once);
-    assert_eq!(work.pairs, halves);
-    let Work { vectors, pairs } = work;
-    println!("{{\"selectedTraversal\":\"{selected:?}\",\"blockVectorBuilds\":{vectors},\"blockPairBuilds\":{pairs},\"blockStorageBytes\":{activation_bytes},\"blockSamplesNs\":{activation_samples:?},\"directSamplesNs\":{direct_samples:?},\"blockPlanningNs\":{disclosed},\"blockExecutionNs\":{activation_ns},\"directExecutionNs\":{direct_ns},\"disclosedVectorBuilds\":{once},\"disclosedPairBuilds\":{halves},\"disclosedLiveValuePeakBytes\":{peak},\"disclosedMapCapacityBytesExcludingOverhead\":{metadata},\"rowsMatched\":{rows},\"distinctVectors\":{unique},\"vectorBuilds\":{},\"vectorHits\":{},\"pairBuilds\":{},\"pairHits\":{},\"publicationBytes\":{}}}",
-        stats.builds[0].get(),stats.hits[0].get(),stats.builds[1].get(),stats.hits[1].get(),gate.len());
 }

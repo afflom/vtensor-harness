@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
+import repeated from '../prism/contribution-repeat.json' with {type:'json'};
 import flow from '../prism/contribution-flow.json' with {type:'json'};
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,8 +44,43 @@ test('the disclosed route resolves each signed vector once across both projectio
   assert.equal(route.blockVectorBuilds,route.disclosedVectorBuilds);
   assert.equal(route.blockPairBuilds,route.disclosedPairBuilds);
   assert.ok(route.blockStorageBytes<route.disclosedMapCapacityBytesExcludingOverhead);
-  assert.equal(route.selectedTraversal,
-    route.blockExecutionNs+route.blockPlanningNs<route.directExecutionNs?'Activation':'Rows');
+  for(const key of ['weights','modelKappa','program','outputKappa','matchedWords','canonicalVectors','integerBlocksMatched'])
+    assert.equal(repeated[key],route[key]);
+  assert.ok(route.canonicalVectors<route.distinctVectors);
+  assert.equal(route.matchedWords,route.rowsMatched*2);
+  assert.match(route.outputKappa,/^blake3:[0-9a-f]{64}$/);
+  for(const provider of [route,route.chromium,repeated,repeated.chromium]){
+    assert.equal(provider.rowsMatched,route.rowsMatched);
+    assert.equal(provider.canonicalVectors,route.canonicalVectors);
+    assert.equal(provider.integerBlocksMatched,route.integerBlocksMatched);
+    assert.ok(provider.integerBlocksMatched>=provider.rowsMatched);
+    const strategies=new Map(provider.traversals.map(t=>[t.order,t]));
+    const {Rows,Activation,Canonical,Parallel,Mirrored,Prepared}=Object.fromEntries(strategies);
+    assert.equal(Activation.vectors,route.distinctVectors);
+    assert.equal(Canonical.vectors,route.canonicalVectors);
+    assert.equal(Canonical.tableBytes,Parallel.tableBytes);
+    assert.equal(Mirrored.tableBytes,Parallel.tableBytes*2);
+    assert.equal(Prepared.tableBytes,Mirrored.tableBytes);
+    assert.equal(Prepared.vectors,Mirrored.vectors);
+    assert.equal(Mirrored.vectors,Parallel.vectors);
+    assert.ok(Parallel.vectors>=Canonical.vectors);
+    const extra=Prepared.bytes-Mirrored.bytes;
+    assert.ok(extra>0);
+    for(const t of strategies.values()){
+      assert.equal(t.samplesNs.length,strategies.size*2);
+      assert.ok(t.samplesNs.every(n=>n>0));
+      assert.equal(t.meanNs,Math.floor(t.samplesNs.reduce((a,b)=>a+b,0)/t.samplesNs.length));
+      assert.equal(t.costNs,t.meanNs+provider.blockPlanningNs+(t===Prepared?provider.preparedNs:0));
+      if(t!==Activation) assert.equal(t.pairs,0);
+      assert.equal(t.residentBytes,Rows.bytes+extra+t.tableBytes);
+    }
+    for(const [space,cost,choice] of [['bytes','costNs','selectedTraversal'],['residentBytes','meanNs','residentTraversal']]){
+      const eligible=provider.traversals.filter(t=>t[space]<=provider.grantBytes);
+      eligible.sort((a,b)=>a[cost]-b[cost]||a[space]-b[space]);
+      assert.equal(eligible[0].order,provider[choice]);
+    }
+    assert.ok(provider.changedExecutionNs>0);
+  }
   assert.equal(kappa(readFileSync('prism/products/disclosed.rs')),route.program);
   const {checkpoint,verification}=flow;
   assert.equal(verification.verified,true);
@@ -55,9 +91,14 @@ test('the disclosed route resolves each signed vector once across both projectio
   assert.equal(steps.get('basis').payloadKappa,graph.facets.desiredState.execution.rowProgram.grid);
   assert.equal(steps.get('release').payloadKappa,kappa(readFileSync('prism/consequences.json')));
   assert.deepEqual(steps.get('release').requires,['gate-fold','up-fold']);
+  assert.deepEqual(steps.get('vector').requires,['canonical','orientation']);
+  assert.equal(steps.get('canonical').payloadKappa,route.program);
+  assert.deepEqual(steps.get('traversal').requires,['activation','gate','up','basis']);
+  assert.equal(steps.get('activation').payloadKappa,route.activationKappa);
   for(const leg of ['gate','up']){
     assert.deepEqual(steps.get(leg).requires,['selection']);
     assert.equal(steps.get(leg).payloadKappa,sample.weights);
+    assert.equal(steps.get(leg+'-fold').payloadKappa,route.outputKappa);
     assert.ok(steps.get(leg+'-fold').requires.includes('vector'));
   }
   assert.ok(route.disclosedPairBuilds>0 && route.disclosedPairBuilds<=route.pairBuilds);

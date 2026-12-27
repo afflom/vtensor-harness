@@ -82,6 +82,87 @@ fn evaluate() -> Vec<u32> {
                 .all(|(l, r)| l.to_bits() == r.to_bits())
         };
         assert!(equal(&actual));
+        let mut encoded = vec![IndexBlock::empty(); schedule.blocks().unwrap()];
+        assert!(schedule.prepare(&mut encoded[1..]).is_none());
+        let costs = || {
+            [Quote {
+                order: Traversal::Prepared,
+                ticks: 1,
+                competing_bytes: 0,
+            }]
+        };
+        let bound = schedule.bytes_for(Traversal::Prepared).unwrap();
+        assert!(schedule
+            .dispatch(bound, costs(), &mut encoded[1..], &mut scratch, &mut actual)
+            .is_none());
+        assert!(schedule
+            .dispatch(bound - 1, costs(), &mut encoded, &mut scratch, &mut actual)
+            .is_none());
+        let (order, ready) = schedule
+            .dispatch(bound, costs(), &mut encoded, &mut scratch, &mut actual)
+            .unwrap();
+        assert_eq!(order, Traversal::Prepared);
+        assert!(equal(&actual));
+        assert!(
+            ready.bytes_for(Traversal::Rows).unwrap()
+                > schedule.bytes_for(Traversal::Rows).unwrap()
+        );
+        for order in [
+            Traversal::Canonical,
+            Traversal::Parallel,
+            Traversal::Mirrored,
+            Traversal::Prepared,
+        ] {
+            let size = ready.bytes_for(order).unwrap();
+            let quote = || {
+                [Quote {
+                    order,
+                    ticks: 1,
+                    competing_bytes: 0,
+                }]
+            };
+            assert!(ready.select(size - 1, quote()).is_none());
+            assert_eq!(ready.select(size, quote()), Some(order));
+            let mut count = 0;
+            scratch.fill(i16::MIN);
+            let work = ready
+                .oriented(order, &mut scratch, &mut actual, |row, k, sum| {
+                    assert_eq!(ready.check_integer(row, k, sum), Some(true));
+                    count += 1;
+                })
+                .unwrap();
+            assert_eq!(count, schedule.blocks().unwrap());
+            assert_eq!(work.pairs, 0);
+            assert!(equal(&actual));
+            bits.extend(actual.iter().map(|v| v.to_bits()));
+        }
+        let mut more = vec![Visit::default(); visits(inputs.len()).unwrap()];
+        assert!(ready.rebind(&inputs[1..], &mut more).is_none());
+        let mut changed = [
+            Activation {
+                scale: 1.,
+                codes: &b,
+            },
+            Activation {
+                scale: 1.,
+                codes: &a,
+            },
+            Activation {
+                scale: 1.,
+                codes: &b,
+            },
+        ];
+        changed[1].scale = -0.0;
+        let next = ready.rebind(&changed, &mut more).unwrap();
+        let mut changed_ref = vec![0.; expected.len()];
+        next.direct(&mut changed_ref).unwrap();
+        next.evaluate(Traversal::Prepared, &mut scratch, &mut actual)
+            .unwrap();
+        assert!(actual
+            .iter()
+            .zip(&changed_ref)
+            .all(|(a, b)| a.to_bits() == b.to_bits()));
+        assert_ne!(expected, changed_ref);
         let bytes = schedule.bytes().unwrap();
         let quotes = || {
             [

@@ -14,20 +14,30 @@ The integer view under the admitted grid identifies a signed coefficient vector 
 
 The [Prism checkpoint](contribution-flow.json) binds the selection, program, basis and measurement. Both folds precede retirement. Prism verified the declared dependencies. Numerical equivalence was checked separately.
 
-### One recorded selection
+### Orientation and the cost of resolving equivalent terms
 
-Run `node tools/measure-consequences.mjs` with the admitted checkpoint to reproduce the [route experiment](consequences.json). It verifies sixteen expert leaves from the first layer of the final complete recorded decode selection. The signed Q8 codes are synthetic. The experiment runs each traversal twice in reverse order on the second pass. The direct and activation-first results agreed bit for bit on all 8,192 rows.
+For an exact integer dot product the all-lane sign complement negates the answer. The [scheduler](products/disclosed.rs) chooses the sign mask whose final bit is clear. Its other three bits index eight canonical contributions. This preserves lane correspondence even when an input byte equals −128. The sign is restored on the integer result before multiplying by the consumer's odd factor. The original float scale operations and per-row accumulation order are unchanged.
 
-| Work on the same gate and up matrices | Conventional traversal with shared slots | Activation first | Independent demand census |
+Run `node tools/measure-consequences.mjs BUILD` with the built browser workspace and the local checkpoint. The [measured route](consequences.json) uses sixteen verified GGUF leaves for the first layer of the last complete recorded decode selection. The test uses two deterministic synthetic Q8 activations. Each traversal was timed in each position in both directions, giving twelve samples per host. The route is already resident when the test begins. The input transport to the test worker, model acquisition, independent oracle and application orchestration are excluded.
+
+Of 4,194,304 vector requests, 2,275,832 signed coordinates reduced to **1,556,758 canonical coordinates**. On-demand substitution evaluated exactly this set and required no pair table. Parallel sign construction generated all 2,097,152 canonical table values, including 540,394 unused entries. The additional work removed per-request tests and enabled direct indexing. Mirrored lookup publishes both signs together. This trades storage for fewer instructions in the inner loop.
+
+| Strategy | Native mean | Chromium SIMD128 mean | Native workspace |
 | --- | ---: | ---: | ---: |
-| Four-lane evaluations | 3,951,820 | 2,275,832 | 2,275,832 |
-| Two-lane evaluations | 1,850,021 | 257,228 | 257,228 |
+| Direct rows | 17.63 ms | 15.53 ms | 106,496 B |
+| Signed vectors and pairs | 73.75 ms | 91.47 ms | 1,417,216 B |
+| Canonical on demand | 53.97 ms | 65.06 ms | 630,784 B |
+| Parallel canonical table | 22.21 ms | 21.36 ms | 630,784 B |
+| Mirrored signs | 17.42 ms | 20.97 ms | 1,155,072 B |
+| Mirrored signs with resident indices | 8.90 ms | 10.18 ms | 10,330,112 B |
 
-There were 4,194,304 four-lane requests. Activation-first execution needed 1,417,216 bytes of visits, result storage and output accumulators. The conventional shared table alone used 3,604,480 bytes. The census kept a separate map to count remaining consumers. These are different storage layouts. The [lifetime notes](lifetime.md) describe their scope.
+The means include table construction, workspace acquisition, contraction and scratch release. Each first-use quote adds shared route planning and any required index preparation. Native preparation cost 6.03 ms, Chromium preparation cost 24.32 ms. The index consumes 9,175,040 bytes for this selection. [Provider lifetime accounting](lifetime.md) charges those bytes while retained. Capacity in the test accommodates all six alternatives. The selector rejects any quote whose full footprint and competing reservations exceed its grant.
 
-The activation-first plan took 0.335 ms to construct and 63.18 ms on average to execute. Direct arithmetic took 14.96 ms. The provider selected direct rows. Fewer products did not compensate for decoding symbols, checking result slots and visiting strided weights in this measurement. The comparison uses resident operands in a single process. It does not price browser transport.
+On first use the native provider chose prepared indices at 15.11 ms including planning. Chromium chose direct rows at 16.81 ms. The [other balanced trial](contribution-repeat.json) favored mirrored lookup on native and direct rows in Chromium. Both trials chose prepared indices on both hosts when already resident. The changed activation ran against that view without rebuilding weight coordinates. Retention only pays if there is another compatible use before retirement.
 
-Run `node tools/check-portable.mjs` to exercise both visit orders, signed scales, a nonadjacent activation reuse, simultaneous capacity claims and mixed IQ3 grids. All 48 output words agreed across native and SIMD128 WebAssembly execution. The ARM target was cross-compiled only.
+Each oriented method agreed with direct arithmetic on 65,536 integer blocks before scaling and on all 8,192 final rows. Native and Chromium matched on 16,384 binary32 output words across both activations. The [Prism flow](contribution-flow.json) binds activation provenance, canonical coordinates, orientation and ordered consumers. Its verification covers declared dependencies. The numerical checks run separately.
+
+Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 240 output words. The ARM target was cross-compiled only.
 
 ### Application measurements
 

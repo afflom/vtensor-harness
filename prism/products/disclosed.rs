@@ -78,6 +78,14 @@ pub fn visits(blocks: usize) -> Option<usize> {
 pub enum Traversal {
     Rows,
     Activation,
+    /// Construct only the canonical contributions that are actually requested.
+    Canonical,
+    /// Construct the sign orbits together and reconstruct the sign on read.
+    Parallel,
+    /// Publish both orientations in the encoded sign order for direct indexing.
+    Mirrored,
+    /// The same direct table, consumed by a resident block-major weight view.
+    Prepared,
 }
 
 /// Independent, non-overlapping critical-path times in one provider clock.
@@ -89,7 +97,42 @@ pub struct Quote {
     pub competing_bytes: usize,
 }
 
+/// A decoded view of one immutable block. Only the builder can write ranks.
+/// The element at (block, output) has no activation-dependent data.
+#[derive(Clone)]
+pub struct IndexBlock {
+    coordinates: [u16; CODES],
+    factors: [u8; SUMS],
+    scale: f32,
+}
+impl IndexBlock {
+    pub const fn empty() -> Self {
+        Self {
+            coordinates: [0; CODES],
+            factors: [0; SUMS],
+            scale: 0.,
+        }
+    }
+    fn encode<const EXPLICIT: bool>(&mut self, block: &[u8]) -> Option<()> {
+        self.scale = half(block)?;
+        let (codes, aux) = block[HALF..].split_at(CODES);
+        for g in 0..SUMS {
+            let (high, signs, factor) = fields::<EXPLICIT>(aux, g);
+            self.factors[g] = 1 + 2 * factor;
+            for i in 0..GROUP_CODES {
+                let j = g * GROUP_CODES + i;
+                let code = usize::from(codes[j]) + ENTRIES * usize::from((high >> i) & 1);
+                let bits = usize::from(signs[i / 2] >> ((i % 2) * GRID)) & (PATTERNS - 1);
+                self.coordinates[j] = (code * PATTERNS + bits) as u16;
+            }
+        }
+        Some(())
+    }
+}
+
+#[derive(Clone, Copy)]
 pub struct Schedule<'a> {
+    program: Option<&'a [IndexBlock]>,
     inputs: &'a [Activation<'a>],
     selection: &'a [Selected<'a>],
     vectors: &'a [Visit],
@@ -166,6 +209,7 @@ impl<'a> Schedule<'a> {
         let roots = colour(vectors, CODES).checked_mul(width)?;
         let extent = roots.checked_add(colour(pairs, CODES * PAIRS).checked_mul(PAIR_WIDTH)?)?;
         Some(Self {
+            program: None,
             inputs,
             selection,
             vectors,
@@ -177,17 +221,87 @@ impl<'a> Schedule<'a> {
             extent,
         })
     }
+    pub fn blocks(&self) -> Option<usize> {
+        self.outputs()?.checked_mul(self.inputs.len())
+    }
+    pub fn prepare<'b>(&'b self, dst: &'b mut [IndexBlock]) -> Option<Schedule<'b>> {
+        if self.program.is_some() {
+            return None;
+        }
+        let dst = dst.get_mut(..self.blocks()?)?;
+        let outputs = self.outputs()?;
+        // Read each encoded row once, writing the transpose into the
+        // provider grant. Each activation then consumes a linear stream.
+        for (m, matrix) in self
+            .selection
+            .iter()
+            .flat_map(|s| [s.gate, s.up])
+            .enumerate()
+        {
+            let bytes = matrix.grid.bytes();
+            for (j, row) in matrix
+                .bytes
+                .chunks_exact(bytes * self.inputs.len())
+                .enumerate()
+            {
+                for (k, block) in row.chunks_exact(bytes).enumerate() {
+                    let item = &mut dst[k * outputs + m * self.rows + j];
+                    match matrix.grid {
+                        Grid::Indexed => item.encode::<false>(block)?,
+                        Grid::Explicit => item.encode::<true>(block)?,
+                    }
+                }
+            }
+        }
+        Some(Schedule {
+            program: Some(dst),
+            ..*self
+        })
+    }
+    /// Preserve only the immutable ordered weight view on a new activation.
+    pub fn rebind<'b>(
+        &'b self,
+        inputs: &'b [Activation<'b>],
+        events: &'b mut [Visit],
+    ) -> Option<Schedule<'b>> {
+        if inputs.len() != self.inputs.len() {
+            return None;
+        }
+        let mut next = Schedule::disclose(inputs, self.selection, events)?;
+        next.program = self.program;
+        Some(next)
+    }
     pub fn slots(&self) -> usize {
         self.extent
+    }
+    pub fn slots_for(&self, order: Traversal) -> usize {
+        match order {
+            Traversal::Rows => 0,
+            Traversal::Activation => self.extent,
+            Traversal::Canonical | Traversal::Parallel => self.roots / 2,
+            Traversal::Mirrored | Traversal::Prepared => self.roots,
+        }
+    }
+    pub fn bytes_for(&self, order: Traversal) -> Option<usize> {
+        // A bound program remains live even if direct rows win. An unbound
+        // program competes for capacity only in the plan which constructs it.
+        let extra = if self.program.is_some() || order == Traversal::Prepared {
+            self.blocks()?.checked_mul(size_of::<IndexBlock>())?
+        } else {
+            0
+        };
+        self.slots_for(order)
+            .checked_mul(size_of::<i16>())?
+            .checked_add(extra)?
+            .checked_add(size_of_val(self.vectors))?
+            .checked_add(size_of_val(self.pairs))?
+            .checked_add(self.outputs()?.checked_mul(size_of::<f32>())?)
     }
     pub fn outputs(&self) -> Option<usize> {
         self.rows.checked_mul(self.selection.len())?.checked_mul(2)
     }
     pub fn bytes(&self) -> Option<usize> {
-        self.slots()
-            .checked_mul(size_of::<i16>())?
-            .checked_add(visits(self.inputs.len())?.checked_mul(size_of::<Visit>())?)?
-            .checked_add(self.outputs()?.checked_mul(size_of::<f32>())?)
+        self.bytes_for(Traversal::Activation)
     }
     // Same verified matrices, activation, expert order and output views.
     pub fn direct(&self, out: &mut [f32]) -> Option<()> {
@@ -214,21 +328,38 @@ impl<'a> Schedule<'a> {
         capacity: usize,
         quotes: impl IntoIterator<Item = Quote>,
     ) -> Option<Traversal> {
-        let common = self.bytes()?.checked_sub(self.slots() * size_of::<i16>())?;
         quotes
             .into_iter()
             .filter_map(|q| {
-                let required = match q.order {
-                    Traversal::Rows => common,
-                    Traversal::Activation => self.bytes()?,
-                };
+                let required = self.bytes_for(q.order)?;
                 let peak = required.checked_add(q.competing_bytes)?;
                 (peak <= capacity).then_some((q.ticks, peak, q.order))
             })
             .min_by_key(|&(ticks, peak, _)| (ticks, peak))
             .map(|(_, _, order)| order)
     }
-    // Both legs and all experts participate in one cost decision.
+    /// Bind storage only after the provider has priced the complete route.
+    /// An admitted program can be lent again to a subsequent activation.
+    pub fn dispatch<'b>(
+        &'b self,
+        capacity: usize,
+        quotes: impl IntoIterator<Item = Quote>,
+        program: &'b mut [IndexBlock],
+        space: &mut [i16],
+        out: &mut [f32],
+    ) -> Option<(Traversal, Schedule<'b>)> {
+        let order = self.select(capacity, quotes)?;
+        if space.len() < self.slots_for(order) || out.len() < self.outputs()? {
+            return None;
+        }
+        let bound = if order == Traversal::Prepared && self.program.is_none() {
+            self.prepare(program)?
+        } else {
+            *self
+        };
+        bound.evaluate(order, space, out)?;
+        Some((order, bound))
+    }
     pub fn run(
         &self,
         capacity: usize,
@@ -236,14 +367,8 @@ impl<'a> Schedule<'a> {
         space: &mut [i16],
         out: &mut [f32],
     ) -> Option<Traversal> {
-        let order = self.select(capacity, quotes)?;
-        match order {
-            Traversal::Rows => self.direct(out)?,
-            Traversal::Activation => {
-                self.execute(space, out)?;
-            }
-        }
-        Some(order)
+        self.dispatch(capacity, quotes, &mut [], space, out)
+            .map(|(order, _)| order)
     }
     // Expert order comes from the router. Each destination is the gate
     // or up slice of that expert. Only independent rows change order.
@@ -328,4 +453,352 @@ fn open<const N: usize>(
         }
         at
     })
+}
+
+// Fix the last sign bit to zero. The complementary nibble encodes
+// the negative of the *entire* integer vector. Negate the i16 result,
+// never the activation (Q8 includes -128). The grid bound in consequence.rs
+// reserves i16::MIN and rules out overflow at every partial sum.
+const ORBITS: usize = PATTERNS / 2;
+const _: () = assert!(ORBITS * size_of::<i16>() == size_of::<u128>());
+
+#[inline(always)]
+fn orbit(w: &[u8; GRID], x: &[i8; GRID]) -> [i16; ORBITS] {
+    let [a, b, c, d]: [i16; GRID] = core::array::from_fn(|j| i16::from(w[j]) * i16::from(x[j]));
+    let ab = a + b;
+    let ba = b - a;
+    let dc = d + c;
+    let dm = d - c;
+    // The three free sign bits enumerate (+/-a +/-b +/-c +d).
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    {
+        use core::arch::wasm32::*;
+        let left = i16x8(ab, ba, -ba, -ab, ab, ba, -ba, -ab);
+        let right = i16x8(dc, dc, dc, dc, dm, dm, dm, dm);
+        let y = i16x8_add(left, right);
+        [
+            i16x8_extract_lane::<0>(y),
+            i16x8_extract_lane::<1>(y),
+            i16x8_extract_lane::<2>(y),
+            i16x8_extract_lane::<3>(y),
+            i16x8_extract_lane::<4>(y),
+            i16x8_extract_lane::<5>(y),
+            i16x8_extract_lane::<6>(y),
+            i16x8_extract_lane::<7>(y),
+        ]
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    {
+        [
+            dc + ab,
+            dc + ba,
+            dc - ba,
+            dc - ab,
+            dm + ab,
+            dm + ba,
+            dm - ba,
+            dm - ab,
+        ]
+    }
+}
+
+// Column origin and stride come from the chosen representation. All
+// orientations share the same activation lifetime, including nonadjacent uses.
+fn populate<const LAZY: bool, const MIRROR: bool>(
+    col: &mut [i16],
+    first: usize,
+    x: &[i8; GRID],
+) -> usize {
+    if LAZY {
+        col.fill(EMPTY);
+        return 0;
+    }
+    let grid = &TABLES[..SIGNS].as_chunks::<GRID>().0[first..];
+    if MIRROR {
+        for (dst, w) in col.as_chunks_mut::<PATTERNS>().0.iter_mut().zip(grid) {
+            let y = orbit(w, x);
+            dst[..ORBITS].copy_from_slice(&y);
+            for j in 0..ORBITS {
+                dst[PATTERNS - 1 - j] = -y[j];
+            }
+        }
+        col.len() / 2
+    } else {
+        for (dst, w) in col.as_chunks_mut::<ORBITS>().0.iter_mut().zip(grid) {
+            *dst = orbit(w, x);
+        }
+        col.len()
+    }
+}
+
+#[inline(always)]
+fn fields<const EXPLICIT: bool>(aux: &[u8], g: usize) -> (u8, [u8; GROUP_MASKS], u8) {
+    if EXPLICIT {
+        let (upper, tail) = aux.split_at(SUMS);
+        let (masks, factors) = tail.split_at(SUMS * GROUP_MASKS);
+        (
+            upper[g],
+            masks.as_chunks::<GROUP_MASKS>().0[g],
+            (factors[g / 2] >> ((g % 2) * NIBBLE)) & LOW,
+        )
+    } else {
+        let word = u32::from_le_bytes(aux.as_chunks::<GRID>().0[g]);
+        let signs: [u8; GROUP_MASKS] = core::array::from_fn(|i| {
+            TABLES[SIGNS + ((word as usize >> (i * SELECTOR)) & (ENTRIES / 2 - 1))]
+        });
+        (0, signs, (word >> (u32::BITS - NIBBLE as u32)) as u8)
+    }
+}
+
+#[inline(always)]
+fn oriented_block<const EXPLICIT: bool, const LAZY: bool>(
+    block: &[u8],
+    roots: &[usize; CODES],
+    table: &mut [i16],
+    x: &[i8; LANES],
+    builds: &mut usize,
+) -> i32 {
+    let (codes, aux) = block[HALF..].split_at(CODES);
+    let mut integer = 0i32;
+    for g in 0..SUMS {
+        let (high, signs, factor) = fields::<EXPLICIT>(aux, g);
+        let mut group = 0i32;
+        for i in 0..GROUP_CODES {
+            let lane = g * GROUP_CODES + i;
+            let code = usize::from(codes[lane]) + ENTRIES * usize::from((high >> i) & 1);
+            let bits = usize::from(signs[i / 2] >> ((i % 2) * GRID)) & (PATTERNS - 1);
+            let negative = bits >= ORBITS;
+            let canonical = if negative {
+                bits ^ (PATTERNS - 1)
+            } else {
+                bits
+            };
+            let at = roots[lane] + code * ORBITS + canonical;
+            let mut value = table[at];
+            if LAZY && value == EMPTY {
+                let rank = code + if EXPLICIT { GRID_BYTES / GRID } else { 0 };
+                let w = SIGNED[rank][canonical];
+                value = 0;
+                for j in 0..GRID {
+                    value += i16::from(w[j]) * i16::from(x[lane * GRID + j]);
+                }
+                table[at] = value;
+                *builds += 1;
+            }
+            group += if negative {
+                -i32::from(value)
+            } else {
+                i32::from(value)
+            };
+        }
+        integer += group * i32::from(1 + 2 * factor);
+    }
+    integer
+}
+
+#[inline]
+fn prepared_rows<const N: usize>(
+    rows: &[IndexBlock],
+    roots: &[usize; CODES],
+    table: &[i16],
+    mut apply: impl FnMut(usize, f32, i32) -> Option<()>,
+) -> Option<()> {
+    const {
+        assert!(N.is_power_of_two());
+    }
+    let columns: [&[i16; N]; CODES] = roots.map(|at| table[at..at + N].try_into().unwrap());
+    for (j, row) in rows.iter().enumerate() {
+        let mut integer = 0i32;
+        for g in 0..SUMS {
+            let mut group = 0i32;
+            for i in 0..GROUP_CODES {
+                let lane = g * GROUP_CODES + i;
+                group += i32::from(columns[lane][usize::from(row.coordinates[lane]) & (N - 1)]);
+            }
+            integer += group * i32::from(row.factors[g]);
+        }
+        apply(j, row.scale, integer)?;
+    }
+    Some(())
+}
+
+// Bind the permitted domain once. Every subsequent index is bounded by
+// construction from one code byte, its optional high bit and the sign mask.
+#[inline]
+fn indexed_rows<const EXPLICIT: bool, const N: usize>(
+    matrix: Matrix<'_>,
+    pitch: usize,
+    k: usize,
+    roots: &[usize; CODES],
+    table: &[i16],
+    mut apply: impl FnMut(usize, f32, i32) -> Option<()>,
+) -> Option<()> {
+    const {
+        assert!(N == (if EXPLICIT { ENTRIES * 2 } else { ENTRIES }) * PATTERNS);
+    }
+    let columns: [&[i16; N]; CODES] = roots.map(|at| table[at..at + N].try_into().unwrap());
+    let size = matrix.grid.bytes();
+    for (j, row) in matrix.bytes.chunks_exact(pitch).enumerate() {
+        let block = &row[k * size..(k + 1) * size];
+        let (codes, aux) = block[HALF..].split_at(CODES);
+        let mut integer = 0i32;
+        for g in 0..SUMS {
+            let (high, signs, factor) = fields::<EXPLICIT>(aux, g);
+            let mut group = 0i32;
+            for i in 0..GROUP_CODES {
+                let lane = g * GROUP_CODES + i;
+                let code = usize::from(codes[lane]) | (usize::from((high >> i) & 1) << u8::BITS);
+                let mask = usize::from(signs[i / 2] >> ((i % 2) * GRID)) & (PATTERNS - 1);
+                group += i32::from(columns[lane][code * PATTERNS + mask]);
+            }
+            integer += group * i32::from(1 + 2 * factor);
+        }
+        apply(j, half(block)?, integer)?;
+    }
+    Some(())
+}
+
+impl Schedule<'_> {
+    /// Direct reference for pre-scale comparison. The final floating point
+    /// output alone can hide a discrepancy below a rounding boundary.
+    pub fn check_integer(&self, row: usize, k: usize, integer: i32) -> Option<bool> {
+        let m = row / self.rows;
+        let s = self.selection.get(m / 2)?;
+        let matrix = if m % 2 == 0 { s.gate } else { s.up };
+        let x = self.inputs.get(k)?;
+        let bytes = matrix.grid.bytes();
+        let at = ((row % self.rows) * self.inputs.len() + k) * bytes;
+        let w = Expert::prepare(matrix.grid, &matrix.bytes[at..at + bytes])?;
+        Some(integer == integer_product(&w.coefficients, x.codes))
+    }
+    pub fn evaluate(&self, order: Traversal, space: &mut [i16], out: &mut [f32]) -> Option<Work> {
+        match order {
+            Traversal::Rows => {
+                self.direct(out)?;
+                Some(Work::default())
+            }
+            Traversal::Activation => self.execute(space, out),
+            _ => self.oriented(order, space, out, |_, _, _| {}),
+        }
+    }
+    /// The optional observer receives the destination row, block and integer
+    /// before floating-point scaling. The ordinary execution specializes it away.
+    pub fn oriented(
+        &self,
+        order: Traversal,
+        space: &mut [i16],
+        out: &mut [f32],
+        observe: impl FnMut(usize, usize, i32),
+    ) -> Option<Work> {
+        let space = space.get_mut(..self.slots_for(order))?;
+        let out = out.get_mut(..self.outputs()?)?;
+        match order {
+            Traversal::Canonical => self.traverse::<true, false>(space, out, None, observe),
+            Traversal::Parallel => self.traverse::<false, false>(space, out, None, observe),
+            Traversal::Mirrored => self.traverse::<false, true>(space, out, None, observe),
+            Traversal::Prepared => {
+                self.traverse::<false, true>(space, out, Some(self.program?), observe)
+            }
+            _ => None,
+        }
+    }
+    fn traverse<const LAZY: bool, const MIRROR: bool>(
+        &self,
+        space: &mut [i16],
+        out: &mut [f32],
+        program: Option<&[IndexBlock]>,
+        mut observe: impl FnMut(usize, usize, i32),
+    ) -> Option<Work> {
+        let width = if MIRROR { self.width } else { self.width / 2 };
+        let out_len = out.len();
+        let stride = if MIRROR { PATTERNS } else { ORBITS };
+        let first = self.first / PATTERNS;
+        let mut work = Work::default();
+        out.fill(0.);
+        for (k, x) in self.inputs.iter().enumerate() {
+            let roots: [usize; CODES] = core::array::from_fn(|i| {
+                let v = self.vectors[k * CODES + i];
+                let at = v.slot * width;
+                if v.first == v.ordinal {
+                    work.vectors += populate::<LAZY, MIRROR>(
+                        &mut space[at..at + width],
+                        first,
+                        &x.codes.as_chunks::<GRID>().0[i],
+                    );
+                }
+                at
+            });
+            // In a mixed route the two encodings occupy disjoint grid ranges.
+            let offset = if first == 0 && self.width == VECTORS * PATTERNS {
+                GRID_BYTES / GRID * stride
+            } else {
+                0
+            };
+            let explicit = roots.map(|at| at + offset);
+            for (m, matrix) in self
+                .selection
+                .iter()
+                .flat_map(|s| [s.gate, s.up])
+                .enumerate()
+            {
+                let pos = m * self.rows;
+                let bytes = matrix.grid.bytes();
+                let pitch = self.inputs.len() * bytes;
+                let mut apply = |j: usize, scale: f32, integer: i32| -> Option<()> {
+                    observe(pos + j, k, integer);
+                    let dst = &mut out[pos + j];
+                    *dst += (scale * x.scale) * (integer as f32);
+                    if k + 1 == self.inputs.len() {
+                        *dst = matrix.grid.normalize(*dst)?
+                    }
+                    Some(())
+                };
+                if let Some(program) = program {
+                    let at = k * out_len + pos;
+                    let rows = &program[at..at + self.rows];
+                    match matrix.grid {
+                        Grid::Indexed => {
+                            prepared_rows::<{ ENTRIES * PATTERNS }>(rows, &roots, space, apply)?
+                        }
+                        Grid::Explicit => prepared_rows::<{ 2 * ENTRIES * PATTERNS }>(
+                            rows, &explicit, space, apply,
+                        )?,
+                    }
+                    continue;
+                }
+                if MIRROR {
+                    match matrix.grid {
+                        Grid::Indexed => indexed_rows::<false, { ENTRIES * PATTERNS }>(
+                            matrix, pitch, k, &roots, space, apply,
+                        )?,
+                        Grid::Explicit => indexed_rows::<true, { 2 * ENTRIES * PATTERNS }>(
+                            matrix, pitch, k, &explicit, space, apply,
+                        )?,
+                    }
+                    continue;
+                }
+                for (j, row) in matrix.bytes.chunks_exact(pitch).enumerate() {
+                    let block = &row[k * bytes..(k + 1) * bytes];
+                    let integer = match matrix.grid {
+                        Grid::Indexed => oriented_block::<false, LAZY>(
+                            block,
+                            &roots,
+                            space,
+                            x.codes,
+                            &mut work.vectors,
+                        ),
+                        Grid::Explicit => oriented_block::<true, LAZY>(
+                            block,
+                            &explicit,
+                            space,
+                            x.codes,
+                            &mut work.vectors,
+                        ),
+                    };
+                    apply(j, half(block)?, integer)?;
+                }
+            }
+        }
+        Some(work)
+    }
 }
