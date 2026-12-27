@@ -1,0 +1,217 @@
+--- a/leaves.rs
++++ b/leaves.rs
+@@ -331,8 +331,18 @@
+             let mut measured = None;
+             let shape = geometry(g);
+-            let probe = scratch + size + width * height * size_of::<f32>();
++            let capacity = ((grant - scratch) / size) as u64;
++            let revisit = self
++                .history
++                .get(&key)
++                .is_some_and(|h| h.returns(self.clock, capacity));
++            let probe =
++                scratch + (if revisit { size } else { 0 }) + width * height * size_of::<f32>();
++            let mut calibrated = false;
+             if !resident
+                 && kernel.is_some()
+-                && !self.quotes.contains_key(&shape)
++                && self
++                    .quotes
++                    .get(&shape)
++                    .is_none_or(|q| revisit && q.prices().is_none())
+                 && self.live + reserved + probe <= grant
+             {
+@@ -342,6 +352,7 @@
+                 raw = Some(bytes);
+                 let t = Instant::now();
+-                let cpu = Cpu::start()?;
+-                let (quote, leaf) = calibrate(
++                let (quote, leaf, cpu) = calibrate(
++                    self.quotes.get(&shape).copied().unwrap_or_default(),
++                    revisit,
+                     team,
+                     kernel.ok_or(INVALID)?,
+@@ -355,15 +366,12 @@
+                     &mut out[at..at + height * width],
+                 )?;
+-                self.probe_cpu += cpu.elapsed()?;
++                self.probe_cpu += cpu;
+                 self.quote_ns += t.elapsed().as_nanos();
+                 self.quote_bytes += stride as u64;
+-                measured = Some(leaf);
++                measured = leaf;
++                calibrated = true;
+                 self.quotes.insert(shape, quote);
+             }
+-            let price = self
+-                .quotes
+-                .get(&shape)
+-                .map(|q| q.prices().ok_or(INVALID))
+-                .transpose()?;
++            let price = self.quotes.get(&shape).and_then(|q| q.prices());
+             let mut mode = match price {
+                 Some(p) => self
+@@ -380,6 +388,19 @@
+                 // No provider quote is needed to use an already sealed
+                 // coordinate without touching the original mapping.
+-                None if resident => Choice::Borrow,
+-                None => Choice::Direct,
++                None => {
++                    self.history
++                        .entry(key)
++                        .or_default()
++                        .visit(self.clock)
++                        .ok_or(INVALID)?;
++                    if resident {
++                        Choice::Borrow
++                    } else {
++                        match self.quotes.get(&shape) {
++                            Some(q) => q.encoded().ok_or(INVALID)?,
++                            None => Choice::Direct,
++                        }
++                    }
++                }
+             };
+             if mode != Choice::Borrow && raw.is_none() {
+@@ -424,5 +445,5 @@
+                 }
+             }
+-            resolved.push(measured.is_some());
++            resolved.push(calibrated);
+             match mode {
+                 Choice::Direct => self.direct += 1,
+@@ -498,4 +519,6 @@
+         if !jobs.is_empty() {
+             let mut workers = vec![(); team.threads.min(jobs.len())];
++            // Ticket issuance counts down. Preserve source advice order.
++            jobs.reverse();
+             let next = super::tickets(&mut jobs);
+             team.fill(&mut workers, |_, _| {
+@@ -639,4 +662,6 @@
+
+ fn calibrate(
++    mut quote: Quote,
++    revisit: bool,
+     team: &Execution,
+     kernel: Kernel,
+@@ -649,41 +674,87 @@
+     direct: &Direct<'_>,
+     reference: &mut [f32],
+-) -> Result<(Quote, Prepared)> {
+-    // Use complete projections on one lane. Subsequent samples sum actual
+-    // disjoint slices in the shared pass, without a barrier per expert.
++) -> Result<(Quote, Option<Prepared>, u128)> {
++    // One complete geometry, split into disjoint row ranges. The direct
++    // result is consumed in place. Missing future demand cannot authorize
++    // even a temporary publication for timing.
+     let (_, base, _, width) = route.groups[g];
++    let height = route.height;
++    let blocks = key.blocks() / height;
++    let rows = height.div_ceil(team.threads);
+     let mut candidate = vec![0f32; reference.len()];
+-    let mut quote = Quote::default();
+-    let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
+-    let t = Cpu::start()?;
+-    for (i, row) in reference.chunks_exact_mut(width).enumerate() {
+-        direct(&mut run, base + i as u64 * stride, route.active(g), row)?;
++    let start = Cpu::start()?;
++    let mut leaf = if revisit { Some(acquire(key)?) } else { None };
++    let allocation = start.elapsed()?;
++    let mut destinations = leaf.as_deref_mut().map(|v| v.chunks_mut(rows * blocks));
++    let mut jobs = Vec::with_capacity(height.div_ceil(rows));
++    for (index, (answer, other)) in reference
++        .chunks_mut(rows * width)
++        .zip(candidate.chunks_mut(rows * width))
++        .enumerate()
++    {
++        let dst = destinations
++            .as_mut()
++            .map(|v| v.next().ok_or(INVALID))
++            .transpose()?;
++        let at = index * rows * stride as usize;
++        let span = answer.len() / width * stride as usize;
++        jobs.push((
++            base + at as u64,
++            bytes.get(at..at + span).ok_or(INVALID)?,
++            answer,
++            other,
++            dst,
++            [0u128; 4],
++        ));
++    }
++    require_tensor(destinations.is_none_or(|mut v| v.next().is_none()))?;
++    team.fill(&mut jobs, |_, part| {
++        let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
++        for (offset, raw, answer, other, dst, times) in part {
++            let t = Cpu::start()?;
++            for (i, row) in answer.chunks_exact_mut(width).enumerate() {
++                direct(&mut run, *offset + i as u64 * stride, route.active(g), row)?;
++            }
++            times[0] = t.elapsed()?;
++            let check = |v: &[f32]| {
++                v.iter()
++                    .zip(answer.iter())
++                    .all(|(a, b)| a.to_bits() == b.to_bits())
++            };
++            let t = Cpu::start()?;
++            kernel
++                .fold(View::Encoded(raw), inputs, 0, other)
++                .ok_or(INVALID)?;
++            times[1] = t.elapsed()?;
++            require_tensor(check(other))?;
++            if let Some(dst) = dst {
++                let t = Cpu::start()?;
++                kernel.publish(raw, dst, inputs, other).ok_or(INVALID)?;
++                times[2] = t.elapsed()?;
++                require_tensor(check(other))?;
++                let t = Cpu::start()?;
++                kernel
++                    .fold(View::Resident(dst), inputs, 0, other)
++                    .ok_or(INVALID)?;
++                times[3] = t.elapsed()?;
++                require_tensor(check(other))?;
++            }
++        }
++        Ok(())
++    })?;
++    let mut times = [0u128; 4];
++    for (_, _, _, _, _, intervals) in jobs {
++        for (t, ns) in times.iter_mut().zip(intervals) {
++            *t += ns;
++        }
+     }
+-    quote.observe(Choice::Direct, t.elapsed()?).ok_or(INVALID)?;
+-    let matches = |y: &[f32]| {
+-        y.iter()
+-            .zip(reference.iter())
+-            .all(|(v, w)| v.to_bits() == w.to_bits())
+-    };
+-    let t = Cpu::start()?;
+-    let mut leaf = acquire(key)?;
+-    kernel
+-        .publish(bytes, &mut leaf, inputs, &mut candidate)
+-        .ok_or(INVALID)?;
+-    quote
+-        .observe(Choice::Prepare, t.elapsed()?)
+-        .ok_or(INVALID)?;
+-    require_tensor(matches(&candidate))?;
+-    for (mode, view) in [
+-        (Choice::Indexed, View::Encoded(bytes)),
+-        (Choice::Borrow, View::Resident(&leaf)),
+-    ] {
+-        let t = Cpu::start()?;
+-        kernel
+-            .fold(view, inputs, 0, &mut candidate)
++    quote.observe(Choice::Direct, times[0]).ok_or(INVALID)?;
++    quote.observe(Choice::Indexed, times[1]).ok_or(INVALID)?;
++    if revisit {
++        quote
++            .observe(Choice::Prepare, times[2] + allocation)
+             .ok_or(INVALID)?;
+-        quote.observe(mode, t.elapsed()?).ok_or(INVALID)?;
+-        require_tensor(matches(&candidate))?;
++        quote.observe(Choice::Borrow, times[3]).ok_or(INVALID)?;
+     }
+-    Ok((quote, leaf))
++    Ok((quote, leaf, times.into_iter().sum::<u128>() + allocation))
+ }

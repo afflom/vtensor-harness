@@ -1,0 +1,22 @@
+--- a/leaves.rs
++++ b/leaves.rs
+@@ -245,4 +245,5 @@
+         team: &Execution,
+         name: &[u8],
++        positions: i64,
+         weights: &TensorInput,
+         s: &Schedule,
+@@ -571,5 +572,5 @@
+             self.live += key.bytes();
+             self.builds += 1;
+-            if x.len() > 1 {
++            if positions > 1 {
+                 self.prompt_publications += 1;
+             }
+@@ -577,5 +578,5 @@
+         self.route = Some(route);
+         let elapsed = start.elapsed().as_nanos();
+-        if x.len() > 1 {
++        if positions > 1 {
+             self.prompt += 1;
+             self.prompt_ns += elapsed;

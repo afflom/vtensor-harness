@@ -20,6 +20,25 @@ pub fn check() {
     ] {
         quote.observe(mode, ns).unwrap();
     }
+    let mut forecast = History::default();
+    assert!(!forecast.returns(1, u64::MAX));
+    forecast.visit(1).unwrap();
+    assert!(!forecast.returns(1, u64::MAX));
+    assert!(forecast.visit(0).is_none());
+    assert!(forecast.visit(1).is_none());
+    assert!(!forecast.returns(3, 1));
+    assert!(forecast.returns(3, 2));
+    assert!(!forecast.returns(3, 0));
+    let mut cold_quote = Quote::default();
+    assert_eq!(cold_quote.encoded(), None);
+    cold_quote.observe(Choice::Direct, 90).unwrap();
+    assert_eq!(cold_quote.encoded(), None);
+    cold_quote.observe(Choice::Indexed, 70).unwrap();
+    assert_eq!(cold_quote.encoded(), Some(Choice::Indexed));
+    assert!(cold_quote.prices().is_none());
+    cold_quote.observe(Choice::Direct, 20).unwrap();
+    assert_eq!(cold_quote.encoded(), Some(Choice::Direct));
+    assert!(cold_quote.prices().is_none());
     let p = quote.prices().unwrap();
     // A fast fused timing cannot manufacture future demand.
     let noisy = product::Economics {

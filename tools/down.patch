@@ -1,0 +1,32 @@
+--- a/stage-leaves.mjs
++++ b/stage-leaves.mjs
+@@ -3,6 +3,6 @@
+ import { join } from 'node:path';
+ import assert from 'node:assert/strict';
+-import catalog from '../prism/experts.json' with { type: 'json' };
+-import release from '../prism/qwen.json' with { type: 'json' };
++import catalog from '../../prism/experts.json' with { type: 'json' };
++import release from '../../prism/qwen.json' with { type: 'json' };
+ const src = process.argv[2];
+ assert.equal(catalog.root, release.root);
+@@ -16,5 +16,5 @@
+ for (const { entries } of catalog.shards)
+   for (const { name, stride, leaves } of entries) {
+-    if (!/\.ffn_(gate|up)_exps\.weight$/.test(name)) continue;
++    if (!/\.ffn_(gate|up|down)_exps\.weight$/.test(name)) continue;
+     const ids = Buffer.from(leaves, 'base64');
+     assert.equal(ids.length, size * release.geometry.expert_count);
+@@ -65,5 +65,5 @@
+         let src=tensor.source(0).ok_or(BackendError::InvalidTensor)?;
+         let name=src.name.iter().take_while(|&&v|v!=0).map(|&v|v as u8).collect::<Vec<_>>();
+-        (name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight")).then_some(name)
++        (name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight") || name.ends_with(b".ffn_down_exps.weight")).then_some(name)
+     } else {None};
+     let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs,source,leaf_name.is_some())?;`,
+@@ -75,5 +75,5 @@
+         let x=prepared.iter().map(|v|(v as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>().ok_or(BackendError::InvalidTensor)).collect::<Result<Vec<_>,_>>()?;
+         execution.owner.leaves.lock().map_err(BackendError::invalid)?.apply(
+-          execution,&name,&weights,schedule,&x,height,&mut results[..live],
++          execution,&name,activations.ne[2],&weights,schedule,&x,height,&mut results[..live],
+           |run,at,slots,output| dot(&weights,at,&prepared,slots,output,&mut [],&mut Vec::new(),run))?;
+     } else if live!=0 {

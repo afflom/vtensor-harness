@@ -2,7 +2,7 @@
 // No board or browser execution is inferred from a successful cross-build.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
 import { patchSet } from './release-contract.mjs';
@@ -15,6 +15,14 @@ assert.equal(kappa(await readFile('prism/products/ops.rs')),rowProgram.operation
 assert.equal(kappa(await readFile('prism/products/exponential.rs')),rowProgram.exponential);
 const out = '.local/products';
 await mkdir(out,{recursive:true});
+// Assemble the same no_std eligibility extension as the worker build.
+// Keep the versioned admission program used by earlier measurements intact.
+await copyFile('prism/products/eligibility.rs',out+'/eligibility.rs');
+await writeFile(out+'/admission.rs', (await readFile('prism/products/admission.rs','utf8'))+
+  '\n#[path="eligibility.rs"]\nmod eligibility;\n');
+await copyFile('prism/products/ordered.rs',out+'/ordered.rs');
+await writeFile(out+'/check-admission.rs',(await readFile('tools/check-admission.rs','utf8'))
+  .replaceAll('../prism/products/',''));
 for (const target of rowProgram.targets) {
   await promisify(execFile)('rustc',[
     '--edition=2021', '--target',target,'-O','--crate-name','prism_products',
@@ -29,7 +37,7 @@ for (const target of rowProgram.targets) {
   await promisify(execFile)('rustc',[
     '--edition=2021','-O','--target',target,'--crate-type=rlib','--crate-name','check_admission',
     '--extern','disclosed='+out+'/libdisclosed-'+target+'.rlib',
-    'tools/check-admission.rs','-o',out+'/libcheck_admission-'+target+'.rlib',
+    out+'/check-admission.rs','-o',out+'/libcheck_admission-'+target+'.rlib',
   ]);
   const artifact = out+'/libprism_products-'+target+'.rlib';
   console.log(target,artifact,kappa(await readFile(artifact)));

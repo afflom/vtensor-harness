@@ -48,6 +48,14 @@ The scheduler defers Linux source hints for these gate and up nodes to the leaf 
 
 All uncalibrated rows of a projection share one worker pass. Each publishing task has exclusive slices of the ranks and the output. Worker completion precedes observation and publication. Unfinished grants cannot be borrowed. The trial measures the payload of live and pending ranks, ordered route and row metadata, Q8 operands, scales and calibration scratch. The historical comparison grant comes from Linux free pages after the first control run. The pressure fixture uses the measured expert bytes for one browser decode. These experimental grants exclude allocator metadata, catalog, small host vectors, worker stacks, model mappings and the surrounding graph. They establish no process-wide memory limit or browser residency bound.
 
+### Full routed operation in the native comparison
+
+The [comparison build](../tools/build-resolved.sh) takes the same snapshot and applies the gate, up and down catalogs. Gate and up reuse the route, operand coordinates and disjoint row intervals after checking the ordered codes and geometry. Each output row still owns its ordered reduction. A new scale can bind to the same integer words. The [activation lowering](../native/resolve-vector.mjs) resolves the pinned profile and instruction wiring once at build time. Range reduction still consumes the actual input on every lane. The down projection has one transformed operand per active expert and position. It must resolve those operands after the gate and up results join. A matching expert ID alone cannot establish activation equivalence.
+
+The [eligibility rule](products/eligibility.rs) records the first visit without constructing a temporary ranked copy. For a cold geometry the provider compares complete direct and encoded reductions while retaining the usable direct output. Only an observed return within the current grant makes a publication measurement eligible. Disjoint ranges of the actual rows measure the cost on the host team. Every measured alternative agrees word for word before pricing. A temporary rank from this measurement is retained only when the measured savings cover the construction charge and the competing grant admits it. The remaining work uses the selected view directly. Worker CPU time, the wall interval for calibration, and graph latency overlap. They must not be summed.
+
+The measurement separates the initial graph from every following graph. GGML's routed activation has axes for feature, expert slot and position. Only the position axis distinguishes a multi-position call. The [correction](../tools/positions.patch) prevents expert fanout from charging single-position down work to prompt counters. The serial and first demand trials use graph boundaries for this reason.
+
 ### Competing lifetimes
 
 The [admission report](lifetime.json) records three boundaries. Summing the three would count the same buffers multiple times.

@@ -71,5 +71,38 @@ const packaged = run([
   ['pressure', file('leaf-pressure.json'), ['checkpoint']],
   ['observation', file('projection-io.json'), ['measure','pressure']],
 ]);
-export const requests = { leaves, conversation, packaged };
+// A shape can be priced on encoded views before a repeated coordinate
+// makes the publication experiment eligible. Only joined results survive.
+const resolved = run([
+  ['application', model.modelKappa, []],
+  ['checkpoint', report.weights, []],
+  ['catalog', report.catalog, ['checkpoint']],
+  ['basis', execution.rowProgram.grid, []],
+  ['ordered', source('prism/products/disclosed.rs'), ['basis','catalog']],
+  ['host', model.facets.desiredState.runtime.patchKappa, ['application']],
+  ['wires', source('native/resolve-vector.mjs'), ['host']],
+  ['activation-agreement', source('native/check-vector.rs'), ['wires']],
+  ['build', source('tools/build-resolved.sh'), ['host','activation-agreement']],
+  ['coordinates', source('tools/down.patch'), ['build','catalog','ordered']],
+  ['positions', source('tools/positions.patch'), ['coordinates']],
+  ['capacity', source('native/capacity.rs'), ['host']],
+  ['route', source('native/schedule.rs'), ['coordinates','positions']],
+  ['plan', source('tools/leaf-provider.rs'), ['route','capacity','ordered']],
+  ['revisit', source('prism/products/eligibility.rs'), ['plan','capacity']],
+  ['measure', source('tools/priced-probes.patch'), ['revisit','plan']],
+  ['admission', source('prism/products/admission.rs'), ['measure','capacity']],
+  ['gate', source('tools/leaf-x86.rs'), ['plan','admission']],
+  ['up', source('tools/leaf-x86.rs'), ['plan','admission']],
+  ['transform', source('native/pointwise.rs'), ['gate','up','wires']],
+  ['down-plan', source('tools/leaf-provider.rs'), ['transform','route','capacity']],
+  ['down-price', source('tools/priced-probes.patch'), ['down-plan','revisit','admission']],
+  ['down', source('tools/leaf-x86.rs'), ['down-plan','down-price']],
+  ['join', source('native/leaves.patch'), ['gate','up','down']],
+  ['observe', source('src/host/projections.mjs'), ['join','positions']],
+  ['reference', file('package-comparison.json'), ['checkpoint']],
+  ['trial', source('tools/measure-resolved.mjs'), ['observe','reference']],
+  ['reduce', source('tools/summarize-resolved.mjs'), ['trial']],
+  ['evidence', file('resolved-comparison.json'), ['reduce']],
+]);
+export const requests = { leaves, conversation, packaged, resolved };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

@@ -51,6 +51,44 @@ On the 48-position coding input, 40 ordered plans served 80 projections. The pro
 
 The package and [control](leaf-browser-control.json) produced identical selected tokens and top-five scores for the coding input and eight-token generation. The numerical browser module is unchanged. The new native rank policy is specific to Linux x86-64. The browser and emulated board checks cover portable arithmetic separately.
 
+### Full routed operation in private native workers
+
+The [comparison](resolved-comparison.json) uses the same checkpoint, templated coding prompt, prediction settings, score digest and verified runtime as the packaged measurement. Only the backend library varies. The [Prism flow](resolved-flow.json) records the ordered dependencies. The [driver](../tools/measure-resolved.mjs) checks a complete streamed answer, zero cached positions, and the digest of the visible top-five token scores before retaining each trial. This is a worker-level test on Linux. It excludes launch and package verification, the public HTTP proxy, OpenCode and the browser UI.
+
+The old control is the pre-integration provider from `b2dbcb5`. The packaged candidate is `d7ffc88`. The serial comparison adds [resolved activation instructions](../native/resolve-vector.mjs) and the independently addressed down projection. The demand comparison also [prices disjoint row intervals](../tools/priced-probes.patch) and defers rank measurements until the coordinate returns within the grant. The final run corrects the position counter. Earlier runs are grouped by graph boundary and omit the erroneous slot-based prompt counters.
+
+In a fresh process, the 88 positions led to 14,373 projected expert references across 120 projections. Gate and up shared 40 plans covering 3,433 activation operands. The down projections required 27,464 transformed operands. No representation was published in this first graph. During generation a single position issued 960 references. Each plan served the original ordered reductions. Only the immutable weights were eligible for retention beyond the graph. One retained rank does not imply that its input-dependent result can be reused.
+
+The activation comparison checked 522,240 finite-input lane results over both profiles. For 32,514 vectors in the timing subset, resolving the instruction wires at build time reduced the mean from 7.73 ms to 1.11 ms. End-to-end impact must be measured separately. Normalization, movement, synchronization and other map operations remain in the activation interval.
+
+Each row below averages two trials of the same worker in one series. GB are decimal. Read counters cover the private process through the first graph join and the remaining joins separately. The OS page cache was shared. The measured output rate counts prediction steps after first visible text through completion, including the final stop.
+
+| Series and worker | First text (s) | Complete (s) | Steps/s | Prompt calibration (s) | Prompt reads (GB) | Decode reads (GB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Serial, pre-integration | 26.79 | 44.32 | 1.145 | — | 3.56 | 0.73 |
+| Serial, packaged | 30.22 | 49.92 | 1.024 | 1.70 | 4.18 | 2.45 |
+| Serial, all projections | 28.75 | 47.87 | 1.047 | 2.80 | 4.48 | 2.39 |
+| Demand, pre-integration | 27.16 | 45.85 | 1.097 | — | 4.29 | 1.67 |
+| Demand, packaged | 33.00 | 52.68 | 1.034 | 2.06 | 5.77 | 2.02 |
+| Demand, all projections | 24.43 | 43.87 | 1.030 | 0.70 | 2.66 | 1.78 |
+| Corrected, packaged | 24.26 | 38.87 | 1.369 | 1.44 | 1.29 | 0.19 |
+| Corrected, all projections | 25.82 | 41.78 | 1.255 | 0.79 | 3.55 | 1.35 |
+
+All 16 responses matched the reference. The corrected worker borrowed 9,282 and 9,254 of 19,200 decode references. Borrowing avoided a mean 3.93 GB of logical source accesses. Linux still charged 1.35 GB to the worker during decode. The additional down views raised mean retained payload from 1.16 to 1.81 GB. The worker's source price measures CPU time issuing advice. It does not measure the later wait for file pages or the value of file pages displaced by a retained rank. A grant can fit and still slow inference. The timings do not isolate that effect from unrelated host pressure or prove a repeatable end-to-end improvement. The packaged provider stays unchanged.
+
+To reproduce, use a built `d7ffc88` package in `.local`, the control backend from `b2dbcb5` in `$control`, and set `VTENSOR_SRC` to the pinned vTensor checkout. The current recipe applies the corrected counter in both builds. Earlier backend digests identify the original runs. Host prices and disk residency will vary.
+
+```sh
+d=.local/resolved
+backend="$d/provider/release/libvtensor_backend.so"
+bash tools/build-resolved.sh serial
+node tools/measure-resolved.mjs "$control" "$backend" resolved candidate control control candidate resolved > "$d/first.json"
+bash tools/build-resolved.sh demand
+node tools/measure-resolved.mjs "$control" "$backend" control resolved candidate candidate resolved control > "$d/demand.json"
+node tools/measure-resolved.mjs "$control" "$backend" resolved candidate candidate resolved > "$d/corrected.json"
+node tools/summarize-resolved.mjs "$d/first.json" "$d/demand.json" "$d/corrected.json" "$d/activation.log"
+```
+
 ### Fresh package comparison
 
 Run `node tools/compare-packages.mjs CONTROL CANDIDATE REQUEST` with both locally built packages and the request object from the [four recorded trials](package-comparison.json). The diagnostic launches separate loopback APIs in control, candidate, candidate, control order. It times each request from the ready state. Each request supplied 88 prompt positions, disabled prompt caching and produced the same Python comprehension. All four score digests matched across 20 visible tokens and five alternatives per position.
