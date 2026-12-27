@@ -1,3 +1,22 @@
+# Live acceptance for v0.7.19
+
+The [Pages application](https://afflom.github.io/vtensor-harness/) and [Linux prerelease](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.19) were checked against [398a6d2](https://github.com/afflom/vtensor-harness/commit/398a6d2359fcdb64c73cc6d41510a48d88b65ebe). The live HTML, service worker, Prism graph bundle and Wasm matched the published source tree. The installed systemd service picked up the GitHub release. Its binary matched the release SHA-256 and its health endpoint reported the same Prism model identity as the browser build.
+
+## Public chat
+
+The browser profile initially displayed v0.7.18. Using **Update available → Reload** activated v0.7.19. The public application discovered its previously downloaded checkpoint, verified it and reported local execution with a 1,048,576-position context. No substituted files, custom routes or local inference server supplied the chat answers. This test excludes cold download.
+
+| User input | Visible result | Fresh prompt positions | Output positions | Approximate time to completion |
+| --- | --- | ---: | ---: | ---: |
+| `Python: what does len({2,2,7,9}) return? Digit only.` | `3` | 84 | 2 | 126 s |
+| `Now add 11 to the set. Length? Digit only.` | `4` | 26 | 2 | 39 s |
+
+Both turns returned to Send. On the second turn the UI showed 113 used positions, 26 newly processed positions and two generated positions. This implies reuse of 85 positions. The first answer was slow even with the model present locally.
+
+## Installed API
+
+In a fresh conversation with the default OpenCode CLI agent, the v0.7.19 service processed 268 prompt positions with zero cached positions. A visible answer took about 146 seconds. For the question asking the length of the Python set `{3,3,4,8,13}`, the model returned `3`. The correct answer is `4`. A working stream alone does not establish answer quality.
+
 # Live acceptance for v0.7.18
 
 **Incomplete.** A visible answer, a completed stream and cache reuse can be demonstrated. Physical memory remains unbounded by the provider contract. The observed latency still prevents interactive use on this host.

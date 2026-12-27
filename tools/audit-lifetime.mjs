@@ -110,11 +110,21 @@ assert.equal(kvResidentBytes+release.coding.costs.residentBytes,release.coding.c
 const context={initialCells,logicalCells,linearMemoryMaxBytes,projectedFullKvMiB,kvResidentBytes,
   kvAloneExceedsAddressSpace:projectedFullKvMiB*2**20>linearMemoryMaxBytes};
 const costs=release.coding.costs;
+const {verificationBytes,transportReservedBytes,transportPeakBytes,graphCapacityBytes,graphFixedBytes,
+  graphOutputBytes,graphBytes,graphScratchBytes,graphSamplerBytes,graphExtraBytes,poolCapacityBytes,poolReservedBytes,
+  wasmCommittedBytes,runtimeBytes,runtimePeakBytes,wasmTailBytes}=costs;
+assert.equal(costs.arenaBytes,arenaBytes);
+assert.equal(wasmCommittedBytes,runtimeBytes+poolReservedBytes);
+assert.equal(graphCapacityBytes,graphBytes+graphScratchBytes+graphSamplerBytes+graphExtraBytes+poolCapacityBytes);
+assert.ok(graphOutputBytes<=graphFixedBytes && transportPeakBytes<=transportReservedBytes);
 console.log(JSON.stringify({
   modelKappa,weights:product.root,inventoryKappa:address(inventory),checkpointBytes:product.size,
   tensors:names.size,headerBytes,files,
   browser:{indexBytes,retained,workspaceBytes:plan.workspaceBytes,weightEstimate,arenaBytes,
-    admissionBytes:weightEstimate+arenaBytes,largestExpertBatch,
+    admissionBytes:weightEstimate-retained+arenaBytes+verificationBytes+transportReservedBytes,largestExpertBatch,
+    external:{verificationBytes,transportReservedBytes,transportPeakBytes},
+    plan:{graphCapacityBytes,graphFixedBytes,graphOutputBytes,graphBytes,graphScratchBytes,graphSamplerBytes,graphExtraBytes,poolCapacityBytes},
+    settlement:{wasmCommittedBytes,runtimeBytes,runtimePeakBytes,wasmTailBytes,poolReservedBytes},
     initialCapacityMiB:initial,context,
     coding:{localBytes:costs.localBytes,gatheredBytes:costs.gatheredBytes,retainedAfter:costs.residentBytes}},
   native:{initialCapacityMiB:native},

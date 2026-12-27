@@ -116,6 +116,18 @@ export function metrics({ firstMs, totalMs, samples, timings, receipt, first }) 
   return result;
 }
 
+// A browser can finish additional work while its first text delta waits
+// in the event queue. Count the actual complete gathers after that sample.
+// Refuse to attribute a partially observed gather to an entire position.
+export function decodeWindow({metrics,costs},singlePosition) {
+  const logicalBytes=costs.gatheredBytes-metrics.gatheredBytesToVisible;
+  const readBytes=costs.localBytes-metrics.localBytesToVisible;
+  const positions=logicalBytes/singlePosition.gatheredBytes;
+  assert.ok(Number.isSafeInteger(positions) && positions>0 && positions<metrics.outputTokens);
+  assert.ok(readBytes>=0 && readBytes<=logicalBytes);
+  return {positions,logicalBytes,readBytes,readBytesPerPosition:readBytes/positions};
+}
+
 async function native(path, vector, samples) {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');

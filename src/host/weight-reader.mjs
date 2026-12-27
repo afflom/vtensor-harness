@@ -7,7 +7,7 @@ import { payloadReady, payloadKappa } from '../prism/payload.mjs';
 import { equalKappa } from '../prism/simd.mjs';
 import { checkPage, fixedExtent } from '../prism/paging.mjs';
 export { planPages, pageOptions, paging } from '../prism/paging.mjs';
-import { browserLimits } from '../prism/browser.mjs';
+import { browserLimits, externalMemory } from '../prism/browser.mjs';
 export { browserLimits, needsSharedMemory, admitBrowser } from '../prism/browser.mjs';
 import { KappaStore } from './kappa-store.mjs';
 import { addressedFrame, frame, viewAddress } from '../prism/transport.mjs';
@@ -51,9 +51,19 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   let pendingViews;
   const opened = new WeakSet();
   const localKeys = new Set();
+  const experienced=new Set(),current=new Set();
+  const demand={};
+  for (const epoch of ['first','within','cross'])
+    for(const action of ['Visit','Read','Verify','Install','Resident']) {
+      demand[epoch+action+'Bytes']=0;
+      demand[epoch+action+'Count']=0;
+    }
   let residentBytes = 0;
-  const cells = {poolPressure:0,poolDecisions:0,poolRetiredBytes:0,kvHits:0,kvClaimBytes:0,kvReleaseBytes:0,kvRestoreMicros:0,kvReadBytes:0,kvWriteBytes:0,kvReusedBytes:0,kvTransitions:0};
-  const memory = {poolLiveBytes:0,poolPeakBytes:0,poolCapacityBytes:0,graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0,kvFileBytes:0,kvResidentBytes:0,kvStoredBytes:0,kvReservedBytes:0};
+  const cells = {poolPlanMicros:0,poolAllocations:0,poolReuses:0,poolPressure:0,poolDecisions:0,poolRetiredBytes:0,kvHits:0,kvClaimBytes:0,kvReleaseBytes:0,kvRestoreMicros:0,kvReadBytes:0,kvWriteBytes:0,kvReusedBytes:0,kvTransitions:0};
+  const placement=externalMemory(arena.buffer.byteLength,capacity,pages,budgets.residentBytes);
+  let transportPeakBytes=0;
+  const memory = {graphExtraBytes:0,arenaBytes:0,verificationBytes:0,transportReservedBytes:0,graphFixedBytes:0,graphOutputBytes:0,
+    runtimeBytes:0,runtimePeakBytes:0,wasmCommittedBytes:0,wasmTailBytes:0,poolReservedBytes:0,poolReservedPeakBytes:0,graphSamplerBytes:0,poolLiveBytes:0,poolPeakBytes:0,poolCapacityBytes:0,graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0,kvFileBytes:0,kvResidentBytes:0,kvStoredBytes:0,kvReservedBytes:0};
   const movement = { gathers: 0, gatheredBytes: 0, installedBytes:0, descriptorBytes:0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
   const local = { localBytes:0, localRuns:0, leafReads:0, hashMicros:0, localMicros:0, localUniqueBytes:0,
@@ -66,7 +76,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       reads: arena.metrics.l2Hits,
       stalls: credits.stats.backpressureEvents,
       reusedAddressBytes,
-      ...source, ...movement, ...local, ...cells,
+      ...source, ...movement, ...local, ...cells, ...demand,
       sourceBytes:source.sourceBytes + local.localBytes,
       ringRuns:source.sourceRuns,
       sourceRuns:source.sourceRuns + local.localRuns,
@@ -114,10 +124,15 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
 
   // A completed placement immediately returns its credit. A slow extent
   // cannot hold up independent reads. Drain all issued work before failure.
-  async function execute(blob, runs) {
+  async function execute(blob, runs, targets) {
+    let sources=0;
+    transportPeakBytes=Math.max(transportPeakBytes,targets);
     let cursor = 0, failure;
     async function dispatch(run) {
       const started = performance.now();
+      const bytes=run.resident?0:run.length;
+      sources+=bytes;
+      transportPeakBytes=Math.max(transportPeakBytes,targets+sources);
       credits.onDispatch();
       try {
         const entries = run.resident
@@ -135,7 +150,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       } catch (error) {
         credits.onReject();
         failure ??= {error};
-      }
+      } finally { sources-=bytes; }
     }
     await new Promise(resolve => {
       function refill() {
@@ -174,7 +189,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
         take: Math.min(end, start + length) - begin };
       runs.push({ start, length, parts:[part] });
     }
-    await execute(blob, runs);
+    await execute(blob, runs, target.byteLength);
     if (span?.leaf) {
       const key = runs[0].parts[0].payload ?? payloadKappa(target);
       if (!equalKappa(key, span.leaf((offset - span.start) / size))) throw Error('Qwen expert identity mismatch');
@@ -239,7 +254,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
         } else throw Error('Invalid vRAM mixed read');
       }
     }
-    await execute(blob, runs);
+    await execute(blob, runs, bytes);
     const frames = offsets.map(off => {
       const { target, payload, leaf } = parts.get(off);
       const identity = payload ?? payloadKappa(target);
@@ -253,7 +268,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     return frames;
   }
 
-  function confirm({ role, capacity, stride, count, views, residentBytes: retained, materialized, installedBytes, descriptorBytes }) {
+  function confirm({ role, operands, capacity, stride, count, views, residentBytes: retained, materialized, installedBytes, descriptorBytes }) {
     if (failed || !['expert','row'].includes(role) || !Number.isSafeInteger(count) || count < 1 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Number.isSafeInteger(count * stride) ||
         !Number.isSafeInteger(retained) || retained < 0 || !Number.isSafeInteger(capacity) || retained > capacity || !Array.isArray(views) || count < views.length ||
@@ -264,8 +279,11 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
     let loaded = views.length;
     if (pendingViews?.keys || materialized !== undefined) {
-      const {keys, micros, hashMicros} = materialized ?? {};
+      const {keys, verified, micros, hashMicros} = materialized ?? {};
       if (!pendingViews?.keys || !Array.isArray(keys) || new Set(keys).size !== keys.length ||
+          !Array.isArray(verified) || new Set(verified).size!==verified.length ||
+          verified.some(key=>!keys.includes(key)) ||
+          keys.some(key=>!localKeys.has(key)&&!verified.includes(key)) ||
           keys.some(key => !pendingViews.keys.has(key)) ||
           [...pendingViews.keys].some(key => !localKeys.has(key) && !keys.includes(key)) ||
           !Number.isSafeInteger(hashMicros) || hashMicros < 0 || !Number.isSafeInteger(micros) || micros < 0) {
@@ -275,6 +293,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       loaded = keys.length;
       local.expertHandles += Number(pendingViews.first);
       local.localRuns += Number(loaded > 0);
+      transportPeakBytes=Math.max(transportPeakBytes,loaded*stride);
       local.localBytes += loaded * stride;
       local.localMicros += micros;
       local.leafReads += loaded;
@@ -291,6 +310,32 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
         descriptorBytes!==count*Uint32Array.BYTES_PER_ELEMENT) {
       failed=Error('Invalid executable weight accounting');
       throw failed;
+    }
+    if (!Array.isArray(operands) || operands.length!==count || operands.some(k=>typeof k!=='string')) {
+      failed=Error('Invalid operand receipt');
+      throw failed;
+    }
+    // The expert catalog is the authoritative mapping. Classify all visits,
+    // including hits that never requested frames, in their logical order.
+    if (role==='expert' && pages.catalog) {
+      const reads=new Set(materialized?.keys), checks=new Set(materialized?.verified);
+      if (reads.size*stride!==installedBytes || [...reads].some(key=>!operands.includes(key))) {
+        failed=Error('Inconsistent expert installation');
+        throw failed;
+      }
+      for (const key of operands) {
+        const epoch=current.has(key)?'within':experienced.has(key)?'cross':'first';
+        const add=action=>{
+          demand[epoch+action+'Bytes']+=stride;
+          demand[epoch+action+'Count']++;
+        };
+        add('Visit');
+        if (reads.delete(key)) {add('Read');add('Install');}
+        else add('Resident');
+        if (checks.delete(key)) add('Verify');
+        current.add(key);
+        experienced.add(key);
+      }
     }
     movement.installedBytes+=installedBytes;
     movement.descriptorBytes+=descriptorBytes;
@@ -333,24 +378,34 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       if (!delivered) throw new Error('Model has no addressed weights');
       if (!reserve) throw Error('Unbound model identity');
       const before = { ...paged, ...counters() };
-      return reserve(request, context, () => {
+      transportPeakBytes=0;
+      const grant=reserve(request, context, () => {
         if (!pages) return;
         const after = { ...paged, ...counters() };
         for (const name of Object.keys(after)) after[name] -= before[name];
-        return { ...after, ...memory, residentBytes, unconfirmed: pendingViews?.views.length ?? 0 };
+        return { ...after, ...memory, transportPeakBytes, residentBytes, unconfirmed: pendingViews?.views.length ?? 0 };
       });
+      current.clear();
+      return grant;
     },
-    stats: () => ({ ...counters(), ...memory, residentBytes, unconfirmed: pendingViews?.views.length ?? 0, failed: Boolean(failed), delivered,
+    stats: () => ({ ...counters(), ...memory, transportPeakBytes, residentBytes, unconfirmed: pendingViews?.views.length ?? 0, failed: Boolean(failed), delivered,
       paged: { ...paged }, inFlight: credits.inFlight })
   };
+  reader.send.placement=Object.freeze(placement);
   reader.send.cells = sample => {
     for (const [key,prior] of Object.entries({...cells,...memory})) {
       if (!Number.isSafeInteger(sample[key]) || sample[key] < (key in cells ? prior : 0))
         throw Error('Invalid state cost ' + key);
     }
-    if (sample.poolLiveBytes > sample.poolCapacityBytes ||
+    if (sample.arenaBytes!==placement.arenaBytes || sample.verificationBytes!==placement.verificationBytes ||
+        sample.transportReservedBytes!==placement.transportReservedBytes ||
+        sample.graphOutputBytes>sample.graphFixedBytes ||
+        sample.runtimeBytes+sample.poolReservedBytes!==sample.wasmCommittedBytes ||
+        sample.runtimePeakBytes<sample.runtimeBytes ||
+        sample.poolLiveBytes > sample.poolReservedBytes || sample.poolReservedBytes>sample.poolCapacityBytes ||
+        sample.poolReservedPeakBytes<sample.poolReservedBytes ||
         sample.poolLiveBytes < sample.kvResidentBytes ||
-        sample.poolCapacityBytes !== sample.graphCapacityBytes-sample.graphBytes-sample.graphScratchBytes ||
+        sample.poolCapacityBytes !== sample.graphCapacityBytes-sample.graphBytes-sample.graphScratchBytes-sample.graphSamplerBytes-sample.graphExtraBytes ||
         sample.kvClaimBytes-sample.kvReleaseBytes !== sample.kvResidentBytes ||
         sample.graphBytes+sample.graphScratchBytes > sample.graphCapacityBytes ||
         sample.kvStoredBytes > sample.kvFileBytes || sample.kvStoredBytes > sample.kvReservedBytes) throw Error('Unreserved KV state');

@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.19",
+  "version": "0.7.20",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.19",
+      "version": "0.7.20",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -272,7 +272,7 @@
           "address": "payload κ plus an exact vTensor subrange",
           "packing": "best fit within a ready, unreserved and unpinned slot",
           "eviction": "invalidate every assigned κ before reclaiming the slot",
-          "verification": "independently recompute κ on worker receipt and after source re-read",
+          "verification": "Authenticate new untrusted content against its κ. Reuse verification only on the same immutable backing generation. Discard evidence on loss of guarantees. Authenticate external retrieval and mutable transfers.",
           "nativeRead": "stream cached shard extents with a vRAM slot as the high water mark"
         }
       },
@@ -309,7 +309,7 @@
           "gather": {
             "expert": "GGUF expert_used_count",
             "row": "graph row count",
-            "coalescing": "Distinct missing expert payloads own independent buffers within the current routing width. Drain reads and verify every leaf before publication. Coalesce contiguous ring spans for embedding rows.",
+            "coalescing": "The active route discloses simultaneous operands. Place missing identities together inside variable contiguous regions, and borrow resident executable views directly. Authenticate each new immutable slice once. Preserve verified backing through retirement and reuse in the same activation. Release placement separately from proof lifetime.",
             "residency": "Calculate the next disclosed use from the actual remaining expert route or attention runs. Exclude live operands. Minimize unpriced required transfers, then measured microseconds for writeback and demanded restoration, then defer the nearest re-use. Do not assign bytes a time value or charge past uses.",
             "ordering": "ordered Wasm address table",
             "kernel": "uor_mixed_read_step"
@@ -329,7 +329,7 @@
             "browser": "Extend cell identifiers independently of placement. Charge only materialized extents. Maintain one shared capacity for executable weight leaves and KV and index state after reserving live graph and scratch. Share verified payloads until a writer diverges. Preserve recurrence, pin both operands through each attention barrier, consume selected runs in causal order and carry the online reduction across boundaries. Verify displaced bytes on restoration.",
             "native": "Reserve stable virtual addresses. Commit touched pages on demand and discard cleared regions. Consume the ordered selection on the activated provider. Borrow the contiguous pooled-key view and partition the admitted graph score output by disjoint query rows. Keep neither a second key matrix nor a second score matrix.",
             "embedded": "Publish K, V, index and recurrent extents under one parent and contiguous cell interval. Verify borrowed bytes before ordered consumption. Restore recurrence only from the latest head.",
-            "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. On browser owner allocation pressure release unpinned representations through the same cost plan until the requested placement succeeds or no admissible retirement remains."
+            "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. Include logits once in the live allocation baseline. Reserve vocabulary-dependent candidate, ordering and index storage concurrently with graph intermediates and CPU work. Charge the bridge, concurrent transfer buffers and independent verification workspaces to the host envelope. Sample the runtime including allocator metadata at settlement. Keep the current causal head without serializing a second recurrent checkpoint. Before materialization, plan the full selection against contiguous headroom and existing disjoint regions. Split and coalesce unoccupied extents without relocating borrowers. Refuse allocator mismatch without probing for a smaller request. Charge only runtime excess over overlapping obligations before readmission. For zero-cost ties use completed chunks of this contraction, then the last consumer barrier across all physical representations regardless of encoding width."
           },
           "runtime": "JSPI",
           "substitution": false,
@@ -351,7 +351,7 @@
           "scope": "immutable input within the admitted operation",
           "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
           "floatStorage": "Derive the complete BF16 and F16 storage domains from the pinned Verdant projections. Preserve conversion errors as part of each entry.",
-          "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every new payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify every worker payload and view. Refill each returned credit independently and drain issued reads on failure. Count expert materializations and verification time independently from logical gathers and workspace delivery.",
+          "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every untrusted payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify transferred frames and views. A previously verified immutable source slice retains its evidence until invalidation. Refill each returned credit independently and drain issued reads on failure. Count expert materializations and verification time independently from logical gathers and workspace delivery.",
           "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix. The live provider owns KV, index and recurrent state. Exclude server RAM copies of idle slots on both hosts.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
@@ -361,7 +361,8 @@
             "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
             "effect": "On equality, resample the borrowed logits with the newly initialized sampler. On strict extension, evaluate only the suffix. Invalidate before decode, clear or restore.",
             "settlement": "Count cached input separately from prefill and generated output. Require exact matching distributions on both hosts and zero browser requests for weight views on a confirmed repeat."
-          }
+          },
+          "representation": "Resolve by activated provider, checkpoint, generation, profile and payload. Borrow Linux mapped spans, executable Wasm views or board projections. Retire unpinned intervals according to the disclosed graph. A valid sealed representation carries provenance through authorized transforms. Reject mismatched views and stale generations."
         },
         "sequence": {
           "steps": [
@@ -435,7 +436,7 @@
           "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
           "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
-          "portable": "blake3:2e99bae9506aa352c7b13135a0c0e1d916cf4ccaac6f2b88fa7d05a6b1954bd9"
+          "portable": "blake3:115825374b1b71b97fdfe5cced8779ad0eed927e4011c2ae05dabd377cc0122f"
         },
         "prediction": {
           "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
@@ -514,7 +515,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:6a5e53900280f7d1b9f91556cccb5d9316598b06670b377b0493848e8f371905"
+        "patchKappa": "blake3:68998fb7bedfed1752b88bd4c65fa945cd9ade98c01a23ce4157c2c0c0fd4a85"
       },
       "cost": {
         "scope": "per operation",
@@ -531,7 +532,8 @@
           "storageBytes": "Account shared resident, peak, retired and backing bytes separately from logical reservations. Quote graph buffers and scratch before execution. Report host resident samples independently.",
           "transportBytes": "Separate source reads, confirmed transfers, first executable placements, pointer table writes and logical operand bytes. Track KV payload reads and writes, immutable reuse and transition time independently.",
           "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
-          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown"
+          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown",
+          "representations": "Separate first, within-request and cross-request expert visits, reads, verification, installation and resident use. Count each payload once per materialization. Record acquisition critical path, nested verification time, placement work and allocation geometry independently of computation and synchronization. Never sum overlapping elapsed intervals."
         }
       },
       "kappaProgram": {
@@ -1043,5 +1045,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:4301c31a01e6250b5aed7aece57f7ae4b5f9bd7b3e4ad19304e789dceebcb193"
+  "modelKappa": "blake3:b394fcedf84c459d7b5ae439f542ab320e28d5b9f4434dd635fb2c9ca492f23e"
 }

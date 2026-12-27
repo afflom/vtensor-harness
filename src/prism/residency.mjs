@@ -1,3 +1,4 @@
+import {placement} from './placement.mjs';
 import { debit } from './admission.mjs';
 
 const natural = n => Number.isSafeInteger(n) && n >= 0;
@@ -74,59 +75,52 @@ export function retirements(candidates, required) {
 // One account per activation. Each physical representation has one charge,
 // regardless of how many views refer to it. No tensor has a slot count.
 export function residency(capacity=0) {
-  const entries=new Set(),locks=new Set(),planned=new Set();
-  let invalidate,pressure=0;
-  let used=0,peak=0,retired=0,decisions=0,allocate,deallocate,heap;
+  const entries=new Set(),locks=new Set(),planned=new Set(),exhausted=new Set();
+  let invalidate,layout;
+  let used=0,peak=0,retired=0,decisions=0,heap;
   function release(p) {
     if (!entries.has(p)||p.pinned) throw Error('Live or unknown representation');
     entries.delete(p);
     planned.delete(p);
     used-=p.bytes;
   }
+  function retire(victims) {
+    ++decisions;
+    for (const p of victims) {
+      p.retire();
+      release(p);
+      retired+=p.bytes;
+    }
+  }
   function makeRoom(bytes,limit=capacity) {
     if (!natural(bytes)||!natural(limit)) throw Error('Invalid provider capacity');
     if (used+bytes>limit) {
-      const victims=retirements(entries,used+bytes-limit);
-      ++decisions;
-      for(const p of victims) {
-        p.retire();
-        release(p);
-        retired+=p.bytes;
-      }
+      retire(retirements(entries,used+bytes-limit));
     }
     debit('storageBytes',limit,used+bytes);
   }
-  // A byte quote alone cannot promise a contiguous extent. An allocator
-  // refusal is direct evidence of placement pressure. Resolve another
-  // admissible retirement before issuing the same dependency again.
-  function relieve(bytes) {
-    if (!natural(bytes) || !bytes) throw Error('Invalid allocation demand');
-    let available=used;
-    for (const p of locks) available-=p.bytes;
-    if (!available) return false;
-    ++pressure;
-    // An external consumer (for example the sampler) may also need
-    // contiguous space. Never revoke a live lease in order to satisfy it.
-    makeRoom(Math.min(bytes,available),used);
-    return true;
+  function prepare(count,bytes) {
+    if (!layout) throw Error('Unbound executable provider');
+    let locked=0;
+    for(const p of locks) locked+=p.bytes;
+    if (locked+count*bytes>capacity) throw Error('Insufficient residency for active dependencies');
+    return layout.prepare(count,bytes,capacity,exhausted);
   }
-  function acquire(bytes) {
-    makeRoom(bytes);
-    let ptr;
-    do {ptr=allocate(bytes);} while (!ptr && relieve(bytes));
-    if (!ptr) throw Error('Provider allocation refused');
-    return ptr;
-  }
+  function acquire(bytes) {return prepare(1,bytes)[0];}
   function touch(p) {
     if (!entries.has(p)) throw Error('Unknown residency dependency');
     p.pinned=true;
     locks.add(p);
   }
   function unlock() {
-    for(const p of locks) p.pinned=false;
+    for(const p of locks) {
+      if (p.block) layout.consumed(p.block);
+      p.pinned=false;
+    }
     locks.clear();
   }
   function schedule(onChange) {
+    exhausted.clear();
     invalidate?.();
     invalidate=onChange;
     for(const p of planned) p.next=undefined;
@@ -137,10 +131,11 @@ export function residency(capacity=0) {
     p.next=Math.min(p.next??Infinity,distance);
     planned.add(p);
   }
-  function claim(bytes,measure,retire) {
+  function claim(bytes,measure,retire,ptr) {
     if (!natural(bytes)||!bytes||typeof measure!=='function') throw Error('Invalid representation');
     makeRoom(bytes);
     const p={bytes,measure,retire};
+    if (ptr!==undefined) p.block=layout.publish(ptr,p);
     entries.add(p);
     used+=bytes;
     peak=Math.max(used,peak);
@@ -149,13 +144,18 @@ export function residency(capacity=0) {
   }
   return {
     unpin(p){locks.delete(p);p.pinned=false;},
-    relieve,acquire,makeRoom,touch,unlock,release,claim,schedule,demand,
-    bind(alloc,free,view){allocate=alloc;deallocate=free;heap=view;},
+    exhaust(p){if (p.block) exhausted.add(p.block);},
+    vacate(ptr){layout.release(ptr);},
+    prepare,acquire,makeRoom,touch,unlock,release,claim,schedule,demand,
+    bind(alloc,free,view,tail){
+      heap=view;
+      layout??=placement(alloc,free,tail,retire,compare,quote,add,empty);
+    },
     // Immutable leaves enter the executable heap once. The CPU subsequently
     // receives only addresses. The source buffer is never retained here.
-    install(src,restore,onRelease) {
+    install(src,restore,onRelease,at) {
       if (!natural(restore)) throw Error('Missing weight measurement');
-      const ptr=acquire(src.length);
+      const ptr=at??acquire(src.length);
       try {
         const dst=heap();
         if (ptr+src.length>dst.length) throw Error('Weight extent outside heap');
@@ -164,13 +164,18 @@ export function residency(capacity=0) {
         const micros=restore+Math.ceil((performance.now()-start)*1000);
         const offer=claim(src.length,()=>({restore:micros,write:0}),()=>{
           onRelease();
-          deallocate(ptr);
-        });
+          layout.release(ptr);
+        },ptr);
         return {ptr,offer};
-      } catch(e){deallocate(ptr);throw e;}
+      } catch(e){layout.release(ptr);throw e;}
     },
-    resize(limit){makeRoom(0,limit);capacity=limit;},
+    resize(limit){
+      if(!natural(limit)) throw Error('Invalid provider capacity');
+      layout?.trim(limit);
+      makeRoom(0,limit);
+      capacity=limit;
+    },
     stats:()=>({poolCapacityBytes:capacity,poolLiveBytes:used,poolPeakBytes:peak,
-      poolRetiredBytes:retired,poolDecisions:decisions,poolPressure:pressure})
+      poolRetiredBytes:retired,poolDecisions:decisions,...layout?.stats()})
   };
 }

@@ -53,19 +53,68 @@ pub struct Cells {
 #[derive(Default, Copy, Clone, Debug)]
 pub struct Charge {
     pub read: usize,
+    pub verified: usize,
     pub written: usize,
     pub selected: usize,
     pub workspace: usize,
 }
 
+// A publication permits a host to retain the exact validated bytes. Only a
+// shared slice is exposed. Moving the owner back out invalidates the witness.
+pub struct Sealed<B> {
+    payload: Kappa,
+    data: B,
+}
+impl<B: AsRef<[u8]>> Sealed<B> {
+    pub fn borrow(&self) -> Sealed<&[u8]> {
+        Sealed {
+            payload: self.payload,
+            data: self.data.as_ref(),
+        }
+    }
+    pub fn into_inner(self) -> B {
+        self.data
+    }
+}
+impl<'a> Sealed<&'a [u8]> {
+    pub fn persist<B: From<&'a [u8]> + AsRef<[u8]>>(self) -> Option<Sealed<B>> {
+        let data = B::from(self.data);
+        if data.as_ref() != self.data {
+            return None;
+        }
+        Some(Sealed {
+            data,
+            payload: self.payload,
+        })
+    }
+    pub fn bytes(&self) -> &'a [u8] {
+        self.data
+    }
+}
+pub enum Borrowed<'a> {
+    Resident(Sealed<&'a [u8]>),
+    External(&'a [u8]),
+}
+impl<'a> Borrowed<'a> {
+    fn resolve<H: Host>(self, e: Extent, charge: &mut Charge) -> Option<&'a [u8]> {
+        let (payload, data) = match self {
+            Self::Resident(b) => (b.payload, b.data),
+            Self::External(data) => {
+                charge.verified = charge.verified.checked_add(data.len())?;
+                (H::kappa(data), data)
+            }
+        };
+        (payload == e.payload && data.len() == e.bytes()?).then_some(data)
+    }
+}
 pub trait CellHost: Host {
     // Remaining working memory after existing live allocations, in bytes.
     fn available(&self) -> usize;
     // Publish atomically. A refused publication must not invalidate the old head.
-    fn publish(&mut self, id: Kappa, extent: Extent, bytes: &[u8]) -> Option<usize>;
+    fn publish(&mut self, id: Kappa, extent: Extent, bytes: Sealed<&[u8]>) -> Option<usize>;
     fn extent(&self, id: Kappa) -> Option<Extent>;
     // Return the borrowed representation and the actual transport charge.
-    fn borrow(&mut self, payload: Kappa) -> Option<(&[u8], usize)>;
+    fn borrow(&mut self, payload: Kappa) -> Option<(Borrowed<'_>, usize)>;
     fn settle_cells(&mut self, provider: Kappa, charge: Charge, ok: bool);
 }
 
@@ -117,7 +166,14 @@ impl<H: CellHost> Provider<H> {
                 return None;
             }
             let id = e.address::<H>();
-            charge.written = self.host.publish(id, e, bytes)?;
+            charge.written = self.host.publish(
+                id,
+                e,
+                Sealed {
+                    payload: e.payload,
+                    data: bytes,
+                },
+            )?;
             cells.head = id;
             cells.end = e.end;
             Some(())
@@ -144,9 +200,7 @@ impl<H: CellHost> Provider<H> {
             }
             let (data, moved) = self.host.borrow(e.payload)?;
             charge.read = moved;
-            if data.len() != e.bytes()? || H::kappa(data) != e.payload {
-                return None;
-            }
+            let data = data.resolve::<H>(e, &mut charge)?;
             dst.copy_from_slice(&data[data.len() - dst.len()..]);
             Some(())
         })();
@@ -198,9 +252,7 @@ impl<H: CellHost> Provider<H> {
                 };
                 let (data, moved) = self.host.borrow(e.payload)?;
                 charge.read = charge.read.checked_add(moved)?;
-                if data.len() != e.bytes()? || H::kappa(data) != e.payload {
-                    return None;
-                }
+                let data = data.resolve::<H>(e, &mut charge)?;
 
                 while let Some((&i, tail)) = rest.split_first() {
                     if i < e.first || i >= e.end {

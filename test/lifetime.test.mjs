@@ -1,3 +1,4 @@
+import {decodeWindow} from '../tools/measure-fresh.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,13 +28,23 @@ test('checkpoint extent inventory separates retained capacity from bytes transpo
   assert.equal(Object.values(files).reduce((n,g)=>n+g.bytes,report.headerBytes),product.size);
   assert.equal(Object.values(files).reduce((n,g)=>n+g.count,0),report.tensors);
   assert.equal(b.weightEstimate,product.size-b.indexBytes+b.workspaceBytes+b.retained);
-  assert.equal(b.admissionBytes,b.weightEstimate+b.arenaBytes);
+  const {verificationBytes,transportReservedBytes,transportPeakBytes}=b.external;
+  assert.equal(verificationBytes,2*read('verifier').bytes);
+  assert.equal(b.admissionBytes,b.weightEstimate-b.retained+b.arenaBytes+verificationBytes+transportReservedBytes);
+  assert.ok(transportPeakBytes>0 && transportPeakBytes<=transportReservedBytes);
+  for(const [key,value] of Object.entries({...b.plan,...b.settlement,...b.external}))
+    assert.equal(value,release.coding.costs[key]);
   assert.equal(b.coding.retainedAfter,release.coding.costs.residentBytes);
   assert.equal(b.coding.gatheredBytes,release.coding.costs.gatheredBytes);
   const {poolLiveBytes,poolCapacityBytes,kvResidentBytes}=release.coding.costs;
   assert.equal(b.coding.retainedAfter+kvResidentBytes,poolLiveBytes);
   assert.ok(poolLiveBytes<=poolCapacityBytes);
   assert.equal(report.physicalPeakBytes,null);
+});
+
+test('the verifier reservation matches the actual pinned module memory',()=>{
+  const measured=JSON.parse(execFileSync(process.execPath,['tools/check-verifier.mjs']));
+  assert.deepEqual(measured,read('verifier'));
 });
 
 test('OpenCode defaults choose the dedicated text agent and local provider together', () => {
@@ -63,7 +74,7 @@ test('the linked Wasm memory ceiling is checked against both KV layouts', () => 
 });
 
 test('expert replacement installs once and hits deliver addresses without payload copies', () => {
-  const {width,stride,first,replacement,hit,modelKappa:k,weights}=read('replacement');
+  const {width,stride,first,replacement,hit,restored,modelKappa:k,weights}=read('replacement');
   assert.equal(k,modelKappa);
   assert.equal(weights,product.root);
   assert.equal(width*stride,read('lifetime').browser.largestExpertBatch);
@@ -77,6 +88,14 @@ test('expert replacement installs once and hits deliver addresses without payloa
     assert.equal(run.logicalBytes,width*stride);
   }
   assert.equal(hit.readBytes,0);
+  assert.equal(first.verifiedBytes,width*stride);
+  assert.equal(replacement.verifiedBytes,width*stride);
+  assert.equal(hit.verifiedBytes,0);
+  assert.equal(restored.verifiedBytes,0);
+  assert.equal(restored.readBytes,width*stride);
+  assert.equal(restored.installedBytes,restored.readBytes);
+  assert.equal(restored.poolAllocations,first.poolAllocations);
+  assert.equal(restored.poolPressure,0);
   assert.equal(hit.installedBytes,0);
 });
 
@@ -110,5 +129,31 @@ test('Qwen keeps its ordered attention distribution across the first extent boun
     assert.equal(run.kv.kvWriteBytes,0);
     assert.equal(run.kv.kvClaimBytes-run.kv.kvReleaseBytes,run.kv.kvResidentBytes);
     assert.ok(run.kv.poolLiveBytes<=run.kv.poolCapacityBytes);
+  }
+});
+
+test('fresh streamed answers distinguish first-use work, restored weights and direct consumption',()=>{
+  const run=read('representation-comparison');
+  const release=read('verification');
+  assert.equal(run.weights,release.weights);
+  assert.equal(run.candidate.modelKappa,modelKappa);
+  assert.equal(run.candidate.wasmSha256,release.wasmSha256);
+  assert.equal(run.request.cache_prompt,false);
+  assert.ok(run.text.trim());
+  assert.equal(run.singlePositionBytes,release.cold.gatheredBytes);
+  for (const trial of [...run.baseline.trials,...run.candidate.trials])
+    assert.deepEqual(trial.postVisible,decodeWindow(trial,release.cold));
+  for (const {metrics:m,costs:c} of run.candidate.trials) {
+    assert.ok(m.firstMs>0 && m.totalMs>m.firstMs && m.outputTokens>1);
+    assert.equal(m.promptTokens,run.baseline.mean.promptTokens);
+    assert.equal(m.outputTokens,run.baseline.mean.outputTokens);
+    assert.equal(c.crossVisitCount,0);
+    assert.equal(c.firstReadBytes,c.firstVerifyBytes);
+    assert.equal(c.firstReadBytes+c.withinReadBytes,c.localBytes);
+    assert.equal(c.firstInstallBytes+c.withinInstallBytes,c.localBytes);
+    assert.equal(c.withinVerifyBytes,0);
+    assert.equal(c.withinReadBytes+c.withinResidentBytes,c.withinVisitBytes);
+    assert.ok(c.withinResidentBytes>0 && c.withinReadBytes>0);
+    assert.equal(c.poolPressure,0);
   }
 });

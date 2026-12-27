@@ -194,6 +194,11 @@ pub trait Host {
     // Resolve the exact admitted block in the named checkpoint. The address
     // map must also authorize the requested profile and offset.
     fn resolve(&mut self, root: Kappa, view: View) -> Option<&[u8]>;
+    // Generation changes on replacement or loss of backing integrity.
+    // The host owns the placement map and admits retention from live capacity.
+    fn generation(&self) -> Kappa;
+    fn take_projection(&mut self, view: View) -> Option<Projection>;
+    fn retain_projection(&mut self, projection: Projection);
     // Dispatch every selected input, preserving row order for each output.
     fn dispatch(&mut self, view: View, block: &Prepared, workers: u32) -> Option<()>;
     fn settle(&mut self, provider: Kappa, view: View, confirmed_bytes: usize, ok: bool);
@@ -202,8 +207,26 @@ pub trait Host {
 // projection. Reuse incurs no additional transport or verification charge.
 pub struct Projection {
     provider: Kappa,
+    generation: Kappa,
     view: View,
     block: Prepared,
+}
+impl Projection {
+    pub fn matches(&self, view: View) -> bool {
+        use Profile::*;
+        self.view.payload == view.payload
+            && self.view.offset == view.offset
+            && match (self.view.profile, view.profile) {
+                (Expert(a), Expert(b)) => {
+                    core::mem::discriminant(&a) == core::mem::discriminant(&b)
+                }
+                (Grouped(a), Grouped(b)) => {
+                    core::mem::discriminant(&a) == core::mem::discriminant(&b)
+                }
+                (Symmetric, Symmetric) => true,
+                _ => false,
+            }
+    }
 }
 pub struct Provider<H: Host> {
     host: H,
@@ -242,6 +265,15 @@ impl<H: Host> Provider<H> {
         if self.host.capabilities() != self.activation {
             return None;
         }
+        let generation = self.host.generation();
+        if let Some(p) = self.host.take_projection(view) {
+            if p.provider != self.id || !p.matches(view) {
+                return None;
+            }
+            if p.generation == generation {
+                return Some(p);
+            }
+        }
         let data = self.host.resolve(self.activation.weights, view)?;
         if H::kappa(data) != view.payload {
             return None;
@@ -254,6 +286,7 @@ impl<H: Host> Provider<H> {
         };
         Some(Projection {
             provider: self.id,
+            generation,
             view,
             block,
         })
@@ -268,7 +301,9 @@ impl<H: Host> Provider<H> {
     }
     pub fn apply(&mut self, p: &Projection) -> Option<()> {
         self.start()?;
-        let result = (self.activation == self.host.capabilities() && self.id == p.provider)
+        let result = (self.activation == self.host.capabilities()
+            && self.id == p.provider
+            && self.host.generation() == p.generation)
             .then(|| {
                 self.host
                     .dispatch(p.view, &p.block, self.activation.workers)
@@ -277,12 +312,26 @@ impl<H: Host> Provider<H> {
         self.host.settle(self.id, p.view, 0, result.is_some());
         self.release(result)
     }
+    pub fn retain(&mut self, p: Projection) -> Option<()> {
+        if self.id != p.provider
+            || self.activation != self.host.capabilities()
+            || self.host.generation() != p.generation
+        {
+            return None;
+        }
+        self.host.retain_projection(p);
+        Some(())
+    }
     pub fn execute(&mut self, view: View) -> Option<()> {
         self.start()?;
         let mut bytes = 0;
         let result = self.resolve(view, &mut bytes).and_then(|p| {
+            if self.host.generation() != p.generation {
+                return None;
+            }
             self.host
-                .dispatch(p.view, &p.block, self.activation.workers)
+                .dispatch(p.view, &p.block, self.activation.workers)?;
+            self.retain(p)
         });
         self.host.settle(self.id, view, bytes, result.is_some());
         self.release(result)

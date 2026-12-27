@@ -46,10 +46,35 @@ import { residency } from './residency.mjs';
 
 export function cellStore(report, open = openScratch, estimate = () => navigator.storage.estimate()) {
   const pool=residency(), owners=new Map(), canonical=new Map(), free=new Map();
-  let deallocate, heap, disk, end=0, limit=0, live=0, stored=0, reserved=0, failure;
-  let forecast;
+  let heap, disk, end=0, limit=0, live=0, stored=0, reserved=0, failure;
+  let forecast,committed,tailBytes;
+  const shared={arenaBytes:0,verificationBytes:0,transportReservedBytes:0};
+  let budget;
+  const observed={runtimeBytes:0,runtimePeakBytes:0,wasmCommittedBytes:0,wasmTailBytes:0};
+  function sample() {
+    if (!committed) return;
+    const used=committed();
+    const runtime=used-pool.stats().poolReservedBytes;
+    if (!Number.isSafeInteger(runtime)||runtime<0) throw Error('Invalid runtime lifetime');
+    observed.wasmCommittedBytes=used;
+    observed.wasmTailBytes=tailBytes();
+    observed.runtimeBytes=runtime;
+    observed.runtimePeakBytes=Math.max(observed.runtimePeakBytes,runtime);
+    // Reconcile allocations disclosed after graph construction, including
+    // request parsing, worker state and allocator metadata. The measurement
+    // overlaps the graph allowances. Only a positive excess competes again.
+    const excess=runtime-plan.graphFixedBytes-plan.graphBytes-plan.graphScratchBytes-plan.graphSamplerBytes;
+    if (excess>plan.graphExtraBytes) {
+      const base=plan.graphCapacityBytes-plan.graphBytes-plan.graphScratchBytes-plan.graphSamplerBytes;
+      pool.resize(debit('storageBytes',base,excess));
+      plan.graphExtraBytes=excess;
+      observed.wasmCommittedBytes=committed();
+      observed.wasmTailBytes=tailBytes();
+      observed.runtimeBytes=observed.wasmCommittedBytes-pool.stats().poolReservedBytes;
+    }
+  }
   let last, readTime=0, readBytes=0, writeTime=0, written=0;
-  const plan={graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0};
+  const plan={graphExtraBytes:0,graphFixedBytes:0,graphOutputBytes:0,graphCapacityBytes:0,graphBytes:0,graphSamplerBytes:0,graphScratchBytes:0,graphBatch:0};
   const costs={kvClaimBytes:0,kvReleaseBytes:0,kvRestoreMicros:0,kvReadBytes:0,
     kvWriteBytes:0,kvReusedBytes:0,kvTransitions:0,kvHits:0};
   const micros=start=>Math.ceil((performance.now()-start)*1000);
@@ -64,7 +89,7 @@ export function cellStore(report, open = openScratch, estimate = () => navigator
     return data.subarray(p.ptr,p.ptr+p.size);
   }
   function releaseMemory(p) {
-    deallocate(p.ptr);
+    pool.vacate(p.ptr);
     p.ptr=p.offer=undefined;
     live-=p.size;
     costs.kvReleaseBytes+=p.size;
@@ -146,10 +171,10 @@ export function cellStore(report, open = openScratch, estimate = () => navigator
         readBytes+=p.size;
         costs.kvReadBytes+=p.size;
       } else dst.fill(0);
-      p.offer=pool.claim(p.size,()=>price(p),()=>retire(p));
+      p.offer=pool.claim(p.size,()=>price(p),()=>retire(p),p.ptr);
       live+=p.size;
       costs.kvClaimBytes+=p.size;
-    } catch(e) {deallocate(p.ptr);p.ptr=undefined;throw e;}
+    } catch(e) {pool.vacate(p.ptr);p.ptr=undefined;throw e;}
   }
   function borrow(id,page,dirty,pair) {
     const t=owners.get(id);
@@ -199,8 +224,19 @@ export function cellStore(report, open = openScratch, estimate = () => navigator
   }
   return {
     pool,
-    bind(alloc,free,view) {deallocate=free;heap=view;pool.bind(alloc,free,view);},
-    reclaimable:()=>pool.stats().poolLiveBytes,
+    configure({arenaBytes,verificationBytes,transportReservedBytes,residentBytes}) {
+      if (heap || ![arenaBytes,verificationBytes,transportReservedBytes].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+          (residentBytes!=null && !positive(residentBytes))) throw Error('Invalid provider envelope');
+      Object.assign(shared,{arenaBytes,verificationBytes,transportReservedBytes});
+      budget=residentBytes;
+    },
+    bind(alloc,free,view,tail,measure) {
+      committed=measure;
+      tailBytes=tail;
+      heap=view;
+      pool.bind(alloc,free,view,tail && (()=>Math.max(0,tail()-plan.graphSamplerBytes)));
+    },
+    reclaimable:()=>pool.stats().poolReservedBytes??0,
     // Compile disclosed attention runs once per query. Dense ranges need no
     // index. For sparse rows keep only run boundaries, in consumer order.
     forecast(key,value,rows,columns,width,cursor) {
@@ -244,13 +280,23 @@ export function cellStore(report, open = openScratch, estimate = () => navigator
         if (p?.offer) pool.touch(p.offer);
       }
     },
-    plan(capacity,graph,scratch,batch) {
-      if (![capacity,graph,batch].every(positive) || !Number.isSafeInteger(scratch) || scratch<0)
+    plan(capacity,graph,scratch,batch,sampler=0,output=0,limit=capacity) {
+      if (![capacity,graph,batch,limit].every(positive) || capacity>limit ||
+          ![scratch,sampler,output].every(n=>Number.isSafeInteger(n)&&n>=0))
         throw Error('Invalid graph plan');
       pool.unlock();
       pool.schedule();
-      pool.resize(debit('storageBytes',capacity,graph+scratch));
-      Object.assign(plan,{graphCapacityBytes:capacity,graphBytes:graph,graphScratchBytes:scratch,graphBatch:batch});
+      // The heap already owns the output buffer. Preserve its identity as
+      // a subset of fixed costs, never a second subtraction.
+      const fixed=limit-capacity;
+      if (output>fixed) throw Error('Unaccounted output logits');
+      if (budget!=null) {
+        const external=shared.arenaBytes+shared.verificationBytes+shared.transportReservedBytes;
+        capacity=Math.min(capacity,debit('storageBytes',budget,fixed+external));
+      }
+      pool.resize(debit('storageBytes',capacity,graph+scratch+sampler));
+      Object.assign(plan,{graphExtraBytes:0,graphFixedBytes:fixed,graphOutputBytes:output});
+      Object.assign(plan,{graphCapacityBytes:capacity,graphBytes:graph,graphSamplerBytes:sampler,graphScratchBytes:scratch,graphBatch:batch});
     },
     register(id,name,bytes,stride) {
       if (!name || owners.has(id) || !positive(bytes) || !positive(stride) || bytes%stride)
@@ -312,14 +358,14 @@ export function cellStore(report, open = openScratch, estimate = () => navigator
         reserved=limit=0;
       }
     },
-    stats:()=>({...costs,...plan,...pool.stats(),kvFileBytes:end,kvResidentBytes:live,
+    stats:()=>({...costs,...plan,...shared,...observed,...pool.stats(),kvFileBytes:end,kvResidentBytes:live,
       kvStoredBytes:stored,kvReservedBytes:reserved}),
     settle() {
       if (failure) throw failure;
       pool.unlock();
       pool.schedule();
       last=undefined;
-      if (plan.graphBatch) report(this.stats());
+      if (plan.graphBatch) { sample(); report(this.stats()); }
     }
   };
 }

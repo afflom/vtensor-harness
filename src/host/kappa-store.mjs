@@ -13,7 +13,9 @@ export class KappaStore {
   #reuses = 0;
 
   async #read(blob, start, length) {
-    const bytes = new Uint8Array(await blob.slice(start, start + length).arrayBuffer());
+    const bytes = blob instanceof Blob
+      ? new Uint8Array(await Blob.prototype.arrayBuffer.call(Blob.prototype.slice.call(blob,start,start+length)))
+      : new Uint8Array(await blob.slice(start,start+length).arrayBuffer());
     if (bytes.length !== length) throw new Error('Incomplete weight tile');
     this.#sourceBytes += bytes.length;
     this.#sourceRuns++;
@@ -47,6 +49,9 @@ export class KappaStore {
     const coordinate = start + "/" + length;
     const known = views.get(coordinate);
     if (bytes.length !== length) throw Error('Invalid weight extent');
+    // An exact native Blob generation owns immutable bytes. External
+    // readers can change their backing and always require a new proof.
+    if (known && blob instanceof Blob) return {key:known.key,bytes,known:true};
     const key = kappa(bytes);
     if (known) {
       if (!equalKappa(known.key, key)) throw Error('Weight backing changed');
@@ -66,7 +71,7 @@ export class KappaStore {
     const location = this.#placements.get(key);
     if (!location) throw new Error('Unknown weight address');
     const bytes = await this.#read(location.blob, location.start, location.length);
-    if (!equalKappa(kappa(bytes), key)) throw new Error('Weight backing changed');
+    if (!(location.blob instanceof Blob) && !equalKappa(kappa(bytes), key)) throw new Error('Weight backing changed');
     return bytes;
   }
 

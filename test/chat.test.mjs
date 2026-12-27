@@ -73,6 +73,7 @@ test('the isolated host keeps the entire model context and refuses competing plu
   }
   assert.ok(launch.args.includes('--no-context-shift'));
   assert.ok(launch.args.includes('--no-cache-idle-slots'));
+  assert.equal(launch.args[launch.args.indexOf('--ctx-checkpoints')+1],'0');
   assert.equal(launch.args[launch.args.indexOf('--cache-ram')+1],'0');
   assert.equal(launch.args[launch.args.indexOf('--ctx-size')+1],'0');
   assert.ok(launch.socketPath.startsWith(runtime + '/'));

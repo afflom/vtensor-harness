@@ -30,7 +30,7 @@ export function createLaunch({ runtime, model, alias }) {
       '--no-context-shift', '--parallel', String(contextPolicy.parallelSequences),
       // Keep the provider's live prefix. A server RAM snapshot duplicates
       // the same KV, index and recurrent state outside the graph quote.
-      '--cache-ram', '0', '--no-cache-idle-slots',
+      '--cache-ram', '0', '--no-cache-idle-slots', '--ctx-checkpoints', '0',
       '--gpu-layers', '0', '--fit', 'off', '--no-warmup', '-lv', '4'],
   };
 }

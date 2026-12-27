@@ -1,0 +1,136 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -27,7 +27,7 @@
+     -sSTACK_SIZE=5MB
+     -sALLOW_MEMORY_GROWTH=1
+     -sFILESYSTEM=0 # files are handled by cpp/wllama-patch.cpp
+-    -sEXPORTED_FUNCTIONS=_main,_free,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_debug,_wllama_rpc_serve
++    -sEXPORTED_FUNCTIONS=_main,_free,_prism_tail,_prism_committed,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_debug,_wllama_rpc_serve
+     -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,ENV,wasmMemory
+     -sNO_EXIT_RUNTIME=1
+     -sIMPORTED_MEMORY=1
+@@ -42,8 +42,6 @@
+     -Wl,--wrap,ggml_graph_plan # for test-backend-ops
+     -Wl,--wrap,ggml_threadpool_new
+     -Wl,--wrap,ggml_threadpool_free
+-    -Wl,--wrap,malloc
+-    -Wl,--wrap,posix_memalign
+     -Wl,--wrap,mtmd_init_from_file
+     -Wl,--wrap,llama_model_load_from_file
+     -Wl,--wrap,llama_model_load_from_splits
+--- a/cpp/wllama-context.h
++++ b/cpp/wllama-context.h
+@@ -1159,6 +1159,9 @@
+       // Reuse the active slot directly, including its live logits.
+       params.cache_ram_mib = 0;
+       params.cache_idle_slots = false;
++      // Recurrent rollback checkpoints also serialize the live slot. The
++      // provider retains the causal head directly and has no draft branch.
++      params.n_ctx_checkpoints = 0;
+     }
+     if (n_rpc > 0)
+     {
+--- a/llama.cpp/ggml/src/ggml-backend.cpp
++++ b/llama.cpp/ggml/src/ggml-backend.cpp
+@@ -3155,33 +3155,27 @@
+     void * active;
+ };
+ 
+-#include <cerrno>
+-#include <emscripten/threading.h>
+-// Tensor payloads share the linear memory with the sampler, output logits,
+-// GGML work buffers and request parsing. Only the owner may retire a view.
+-// A failed placement reveals demand the dry graph quote could not observe.
+-EM_JS(int, prism_pressure, (size_t bytes), {
+-    return typeof prismCells !== 'undefined' && prismCells.pool.relieve(bytes >>> 0);
+-});
+-static bool prism_reclaim(size_t n) {
+-    return n && emscripten_is_main_runtime_thread() && prism_pressure(n);
+-}
+-extern "C" void * __real_malloc(size_t);
+-extern "C" void * __wrap_malloc(size_t n) {
+-    void * p;
+-    do { p = __real_malloc(n); } while (!p && prism_reclaim(n));
+-    return p;
+-}
+-extern "C" int __real_posix_memalign(void **, size_t, size_t);
+-extern "C" int __wrap_posix_memalign(void ** p, size_t alignment, size_t n) {
+-    int err;
+-    do { err = __real_posix_memalign(p, alignment, n); } while (err == ENOMEM && prism_reclaim(n));
+-    return err;
++#include <emscripten/heap.h>
++#include <malloc.h>
++#include <unistd.h>
++// The gap above the allocator break is contiguous. Free blocks below it
++// are not an interchangeable credit for a new span. The provider separately
++// tracks the exact geometry of all its reusable regions below that break.
++extern "C" double prism_tail(void) {
++    const uint64_t end = (uintptr_t)sbrk(0);
++    const uint64_t limit = emscripten_get_heap_max();
++    return limit > end ? double(limit - end) : 0;
++}
++// Sample at settlement, outside parallel compute. Includes static data,
++// allocator overhead, stacks and runtime metadata, excluding free holes.
++extern "C" double prism_committed(void) {
++    const auto info = mallinfo();
++    return (double)(uintptr_t)sbrk(0) - (uint32_t)info.fordblks;
+ }
+ static bool prism_failed = false;
+ extern "C" bool prism_kv_failed(void) { return prism_failed; }
+ EM_JS(void, prism_open, (uintptr_t id, const char * name, size_t bytes, size_t stride), {
+-    prismCells.bind(n => _malloc(n) >>> 0, p => _free(p), getHeapU8);
++    prismCells.bind(n => _malloc(n) >>> 0, p => _free(p), getHeapU8, _prism_tail, _prism_committed);
+     prismCells.register(id >>> 0, UTF8ToString(name >>> 0), bytes >>> 0, stride >>> 0);
+ });
+ EM_ASYNC_JS(int, prism_reserve, (size_t cells), {
+--- a/llama.cpp/src/llama-context.cpp
++++ b/llama.cpp/src/llama-context.cpp
+@@ -15,8 +15,8 @@
+     if (end > limit) throw std::runtime_error("Invalid Prism heap extent");
+     return limit-end+mallinfo().fordblks+(uint64_t)prism_reclaimable();
+ }
+-EM_JS(void, prism_plan, (double capacity, double graph, double work, unsigned batch), {
+-    prismCells.plan(capacity, graph, work, batch);
++EM_JS(void, prism_plan, (double capacity, double graph, double work, unsigned batch, double sampler, double output, double limit), {
++    prismCells.plan(capacity, graph, work, batch, sampler, output, limit);
+ });
+ #else
+ #include <fstream>
+@@ -1124,13 +1124,22 @@
+ #endif
+             return std::make_pair(bytes,scratch);
+         };
++        // Output logits already live in the allocated output buffer. The
++        // sampler constructs candidates and may sort them using a second
++        // vector and an index for each candidate. Charge these concurrently.
++        uint64_t sampler = 0;
++#ifdef __EMSCRIPTEN__
++        const uint64_t vocab = model.vocab.n_tokens();
++        const uint64_t candidates = vocab*sizeof(llama_token_data);
++        sampler = candidates + candidates + vocab*sizeof(int);
++#endif
+         auto selected = quote(n_tokens);
+-        if (selected.first + selected.second > capacity) {
++        if (selected.first + selected.second + sampler > capacity) {
+             uint32_t lo = 0, hi = n_tokens;
+             while (hi-lo > 1) {
+                 const uint32_t mid = lo+(hi-lo)/2;
+                 const auto cost = quote(mid);
+-                if (cost.first + cost.second <= capacity) {
++                if (cost.first + cost.second + sampler <= capacity) {
+                     lo = mid;
+                     selected = cost;
+                 } else hi = mid;
+@@ -1138,7 +1147,12 @@
+             if (!lo) throw std::runtime_error("Prism workspace exhausted");
+             n_tokens = cparams.n_ubatch = lo;
+         }
++#ifdef __EMSCRIPTEN__
++        prism_plan(capacity,selected.first,selected.second,n_tokens,sampler,
++                   (double)logits.size*sizeof(float),emscripten_get_heap_max());
++#else
+         prism_plan(capacity,selected.first,selected.second,n_tokens);
++#endif
+     }
+ 
+ 

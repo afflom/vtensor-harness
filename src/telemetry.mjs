@@ -126,6 +126,20 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.kv.file_bytes':'kvFileBytes','vtensor.kv.transition_us':'kvRestoreMicros',
         'vtensor.pool.capacity_bytes':'poolCapacityBytes','vtensor.pool.live_bytes':'poolLiveBytes',
         'vtensor.pool.peak_bytes':'poolPeakBytes','vtensor.pool.retired_bytes':'poolRetiredBytes',
+        'vtensor.graph.sampler_bytes':'graphSamplerBytes',
+        'vtensor.graph.runtime_excess_bytes':'graphExtraBytes',
+        'vtensor.graph.fixed_bytes':'graphFixedBytes','vtensor.graph.output_bytes':'graphOutputBytes',
+        'vtensor.runtime.live_bytes':'runtimeBytes','vtensor.runtime.sampled_peak_bytes':'runtimePeakBytes',
+        'vtensor.wasm.committed_bytes':'wasmCommittedBytes','vtensor.wasm.tail_bytes':'wasmTailBytes',
+        'vtensor.transport.arena_bytes':'arenaBytes','vtensor.verify.workspace_bytes':'verificationBytes',
+        'vtensor.transport.reserved_bytes':'transportReservedBytes','vtensor.transport.peak_credit_bytes':'transportPeakBytes',
+        'vtensor.pool.reserved_bytes':'poolReservedBytes','vtensor.pool.reserved_peak_bytes':'poolReservedPeakBytes',
+        'vtensor.pool.allocations':'poolAllocations','vtensor.pool.reused_extents':'poolReuses',
+        'vtensor.pool.planning_us':'poolPlanMicros',
+        ...Object.fromEntries(['first','within','cross'].flatMap(epoch=>
+          ['Visit','Read','Verify','Install','Resident'].flatMap(action=>
+            ['Bytes','Count'].map(unit=>[
+              'vtensor.expert.'+epoch+'.'+action.toLowerCase()+'_'+unit.toLowerCase(),epoch+action+unit])))),
         'vtensor.pool.placement_pressure':'poolPressure',
         'vtensor.pool.decisions':'poolDecisions','vtensor.kv.hits':'kvHits',
         'vtensor.kv.resident_bytes':'kvResidentBytes', 'vtensor.kv.stored_bytes':'kvStoredBytes',

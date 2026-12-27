@@ -1,3 +1,4 @@
+import verifier from '../prism/verifier.json' with {type:'json'};
 import { product } from '../src/prism/qwen.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -62,7 +63,7 @@ test('load admission uses actual geometry, cached size, thread mode and vTensor 
   const ring = { ringSlots: 4, slotBytes: 2 ** 20, ringOffset: 2 ** 21 };
   const options = loadOptions({ nThreads: 2, nBatch: 32 }, 4);
   const source = product.url;
-  const residentBytes = size + ring.ringOffset + ring.ringSlots * ring.slotBytes;
+  const residentBytes = size + ring.ringOffset + ring.ringSlots * ring.slotBytes + 2*verifier.bytes;
   const budgets = parseConfig({ budgets: { residentBytes } }, source).budgets;
   const plan = { options, ring, size, source, pages: product, cached: { size, url: source }, threads: true, wasmBytes, budgets };
   const facts = observePlan(plan);

@@ -1,3 +1,4 @@
+import verifier from '../prism/verifier.json' with {type:'json'};
 import { verifyExtents } from '../src/prism/extents.mjs';
 import { address } from '../src/prism/admission.mjs';
 import { product } from '../src/prism/qwen.mjs';
@@ -44,13 +45,13 @@ test('index derives bounded expert and row memory without opening payloads', asy
   assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3136, workspaceBytes: 1024, workerBytes: 1024, pageBytes: 512, routingWidth: 2, tensors: 2 });
   const options = pageOptions({ n_ctx: 0, n_threads: 2, n_batch: 16, rpc_workers: 5 }, pages);
   const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
-    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+3136} };
+    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+2*verifier.bytes+pages.workerBytes+3136} };
   const facts = observePlan(plan);
   assert.ok(facts.pagingRuntime && facts.workerPlan && facts.pagingPlan && facts.residentBound);
   assert.equal(observePlan({ ...plan, jspi:false }).pagingRuntime,false);
   assert.equal(observePlan({ ...plan, pages:null }).pagingPlan,false);
   assert.equal(observePlan({ ...plan, options:{ ...options, rpc_workers:1 }}).pagingPlan,false);
-  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+3135} }).residentBound,false);
+  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+2*verifier.bytes+pages.workerBytes+3135} }).residentBound,false);
   const [blob] = files;
   await checkPage('expert',64,512,blob,pages);
   for (const [role,offset,size] of [['expert',65,512],['expert',64,256],['row',64,16],['row',2112,16]]) {
@@ -233,6 +234,31 @@ test('the release catalog binds each worker-local leaf before the first heap wri
       {slotBytes,ringSlots:2,ringOffset:2**21},{},pages,root);
   }
   const corrupt = new Blob([changed]);
+  // One physical slot forces a restoration from the same source generation.
+  const r=await open(intact,1024);
+  await r.read(intact,0,64);
+  const single=fixturePool(512,1);
+  const gather=tensorGather(async (name,offsets,stride,role)=>
+    structuredClone(await r.send(intact,offsets,stride,name,role)),r.send.confirm,single.pool);
+  async function run(offsets) {
+    const lease=r.grant({max_tokens:1},128);
+    for (const offset of offsets) {
+      await gather('weights',64,[offset],512,'expert',()=>single.heap,0);
+      assert.deepEqual(single.view(0,512),data.slice(offset,offset+512));
+    }
+    return lease.finish('cancelled').costs;
+  }
+  const initial=await run([64,64,576,64]);
+  const repeat=await run([64,576,64]);
+  const counts=(c,epoch)=>['Visit','Read','Verify','Install','Resident'].map(k=>c[epoch+k+'Count']);
+  assert.deepEqual(counts(initial,'first'),[2,2,2,2,0]);
+  assert.deepEqual(counts(initial,'within'),[2,1,0,1,1]);
+  assert.deepEqual(counts(initial,'cross'),[0,0,0,0,0]);
+  assert.deepEqual(counts(repeat,'first'),[0,0,0,0,0]);
+  assert.deepEqual(counts(repeat,'cross'),[2,1,0,1,1]);
+  assert.deepEqual(counts(repeat,'within'),[1,1,0,1,0]);
+  assert.equal(single.pool.stats().poolPressure,0);
+  assert.equal(single.pool.stats().poolAllocations,1);
   for (const slotBytes of [256,1024]) {
     const reader = await open(intact,slotBytes);
     const {pool,heap,view}=fixturePool(1024,2);

@@ -204,34 +204,124 @@ test('attention discloses dense and sparse future demand without storing histori
   }
 });
 
-test('unplanned host requests retire only eligible storage until a placement succeeds',()=>{
-  const pool=residency(48);
-  const retired=[];
-  const claim=name=>pool.claim(8,()=>({restore:1,write:0}),()=>retired.push(name));
-  const future=claim('future');
-  claim('dead');
+test('the placement plan borrows a region once and serves later demands without malloc',()=>{
+  const pool=residency(32);
+  const data=new Uint8Array(33);
+  let allocations=0;
+  pool.bind(n=>{assert.equal(n,32);++allocations;return 1;},()=>{},()=>data,()=>allocations?0:32);
+  const pending=pool.prepare(4,8);
+  const active=pending.map((ptr,i)=>pool.install(new Uint8Array(8).fill(i),1,()=>{},ptr));
   pool.unlock();
-  claim('active');
-  pool.demand(future,3);
-  assert.ok(pool.relieve(8));
-  assert.deepEqual(retired,['dead']);
-  assert.ok(pool.relieve(16));
-  assert.deepEqual(retired,['dead','future']);
-  assert.equal(pool.relieve(1),false);
-  assert.equal(pool.stats().poolLiveBytes,8);
-  assert.equal(pool.stats().poolPressure,2);
-  pool.bind(()=>0,()=>assert.fail(),()=>assert.fail());
-  assert.throws(()=>pool.acquire(1),/allocation refused/);
-  assert.equal(pool.stats().poolLiveBytes,8);
+  pool.touch(active[0].offer);
+  pool.demand(active[1].offer,1);
+  const joined=pool.prepare(1,16);
+  assert.equal(joined[0],17);
+  assert.equal(allocations,1);
+  assert.equal(pool.stats().poolRetiredBytes,16);
+  assert.equal(pool.stats().poolPressure,0);
+  assert.equal(data[active[1].ptr],1);
+  pool.vacate(joined[0]);
+  assert.equal(pool.stats().poolReservedBytes,32);
+  pool.unlock();
+  pool.resize(0);
+  assert.equal(pool.stats().poolReservedBytes,0);
 });
 
-test('a fragmented heap can satisfy an admitted placement after physical retirement',()=>{
-  const pool=residency(32);
-  let free=false;
-  pool.claim(8,()=>({restore:null,write:0}),()=>{free=true;});
+test('a pinned interval cannot be included in a contiguous lease or moved',()=>{
+  const pool=residency(24),heap=new Uint8Array(25);
+  pool.bind(n=>{assert.equal(n,24);return 1;},()=>{},()=>heap);
+  const blocks=pool.prepare(3,8).map((p,i)=>pool.install(new Uint8Array(8).fill(i),1,()=>{},p));
   pool.unlock();
-  pool.bind(n=>free&&n===16?8:0,()=>assert.fail(),()=>assert.fail());
-  assert.equal(pool.acquire(16),8);
+  pool.touch(blocks[1].offer);
+  assert.throws(()=>pool.prepare(1,16),/contiguous/);
+  assert.equal(pool.stats().poolPressure,0);
+  assert.equal(heap[blocks[1].ptr],1);
+  assert.equal(pool.stats().poolRetiredBytes,0);
+});
+
+test('an allocator refusal invalidates admission without probing or evicting unrelated data',()=>{
+  const pool=residency(32);
+  let calls=0;
+  pool.bind(()=>{calls++;return 0;},()=>assert.fail(),()=>assert.fail(),()=>32);
+  assert.throws(()=>pool.acquire(16),/allocation refused/);
+  assert.equal(calls,1);
   assert.equal(pool.stats().poolPressure,1);
-  assert.equal(pool.stats().poolRetiredBytes,8);
+  assert.equal(pool.stats().poolLiveBytes,0);
+});
+
+test('host placement reserves overlapping workspaces and counts the live output once',()=>{
+  const rows=[];
+  const s=cellStore(x=>rows.push(x));
+  const heap=new Uint8Array(256);
+  let committed=104;
+  s.configure({residentBytes:224,arenaBytes:12,verificationBytes:8,transportReservedBytes:20});
+  s.bind(n=>{committed+=n;return 104;},()=>{},()=>heap,()=>256-committed,()=>committed);
+  s.plan(192,32,8,1,16,8,256);
+  const plan=s.stats();
+  assert.equal(plan.graphFixedBytes,64);
+  assert.equal(plan.graphOutputBytes,8);
+  assert.equal(plan.poolCapacityBytes,224-64-32-8-16-12-8-20);
+  assert.throws(()=>s.plan(192,32,8,1,16,65,256),/logits/);
+  assert.throws(()=>s.plan(192,80,32,1,16,8,256),/storageBytes/);
+  s.pool.install(new Uint8Array(32),1,()=>{});
+  s.settle();
+  assert.equal(rows[0].runtimeBytes,104);
+  assert.equal(rows[0].wasmCommittedBytes,136);
+  assert.equal(rows[0].wasmTailBytes,120);
+  committed-=8;
+  s.settle();
+  assert.equal(rows[1].runtimePeakBytes,104);
+  assert.equal(rows[1].runtimeBytes,96);
+});
+
+test('retirement across tensors honors the next dependency before resolving ties by consumer order',()=>{
+  const pool=residency(24),heap=new Uint8Array(25),retired=[];
+  pool.bind(()=>1,()=>{},()=>heap);
+  const blocks=pool.prepare(3,8).map((ptr,i)=>pool.install(new Uint8Array(8),1,()=>retired.push(i),ptr));
+  pool.unlock();
+  pool.touch(blocks[0].offer);
+  pool.unlock();
+  pool.demand(blocks[1].offer,1);
+  pool.acquire(8);
+  assert.deepEqual(retired,[2]);
+});
+
+test('new runtime memory competes with the entire pool only beyond previously charged work',()=>{
+  const s=cellStore(()=>{}),heap=new Uint8Array(129);
+  let allocated=0,other=64;
+  s.bind(n=>{allocated+=n;return 1;},()=>{allocated=0;},()=>heap,
+    ()=>128-other-allocated,()=>other+allocated);
+  s.plan(96,16,8,1,8,4,128);
+  s.pool.install(new Uint8Array(48),1,()=>{});
+  s.settle();
+  assert.equal(s.stats().graphExtraBytes,0);
+  assert.equal(s.stats().poolCapacityBytes,64);
+  other+=16;
+  s.settle();
+  assert.equal(s.stats().graphExtraBytes,16);
+  assert.equal(s.stats().poolCapacityBytes,48);
+  assert.equal(s.stats().poolLiveBytes,48);
+  s.settle();
+  assert.equal(s.stats().poolCapacityBytes,48);
+});
+
+test('an exact-size incumbent cannot trap a different encoding in a single replacement slot',()=>{
+  const pool=residency(32),heap=new Uint8Array(33);
+  let end=1;
+  pool.bind(n=>{const ptr=end;end+=n;return ptr;},()=>{},()=>heap);
+  const original=pool.prepare(4,8).map(ptr=>pool.install(new Uint8Array(8),1,()=>{},ptr));
+  pool.unlock();
+  const views=[];
+  for (let i=0;i<4;i++) {
+    const p=pool.install(new Uint8Array(7).fill(i+1),1,()=>{},pool.acquire(7));
+    views.push(p);
+    pool.unlock();
+  }
+  assert.equal(pool.stats().poolLiveBytes,28);
+  for(const [i,v] of views.entries()) assert.equal(heap[v.ptr],i+1);
+  for(const v of original) assert.throws(()=>pool.touch(v.offer),/Unknown/);
+  assert.equal(pool.stats().poolAllocations,1);
+  const combined=pool.acquire(8);
+  assert.ok(combined>0);
+  assert.equal(pool.stats().poolPressure,0);
 });

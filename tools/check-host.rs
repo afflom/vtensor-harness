@@ -8,33 +8,40 @@ fn digest(s: &str) -> Kappa {
     assert_eq!(hex.len(), size_of::<Kappa>() * 2);
     core::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
 }
-use cells::{CellHost, Charge, Extent};
+use cells::{Borrowed, CellHost, Charge, Extent, Sealed};
 impl CellHost for Board {
     fn available(&self) -> usize {
         self.data.len()
     }
-    fn publish(&mut self, id: Kappa, e: Extent, bytes: &[u8]) -> Option<usize> {
-        if bytes.len() > self.available() {
+    fn publish(&mut self, id: Kappa, e: Extent, bytes: Sealed<&[u8]>) -> Option<usize> {
+        let n = bytes.bytes().len();
+        if n > self.available() {
             return None;
         }
-        self.pages.push((id, e, bytes.to_vec()));
-        Some(bytes.len())
+        self.pages.push((id, e, bytes.persist()?));
+        Some(n)
     }
     fn extent(&self, id: Kappa) -> Option<Extent> {
         self.pages.iter().find(|p| p.0 == id).map(|p| p.1)
     }
-    fn borrow(&mut self, id: Kappa) -> Option<(&[u8], usize)> {
+    fn borrow(&mut self, id: Kappa) -> Option<(Borrowed<'_>, usize)> {
+        if let Some(data) = self.external.as_ref() {
+            return Some((Borrowed::External(data), data.len()));
+        }
         self.pages
             .iter()
             .find(|p| p.1.payload() == id)
-            .map(|p| (p.2.as_slice(), 0))
+            .map(|p| (Borrowed::Resident(p.2.borrow()), 0))
     }
     fn settle_cells(&mut self, _: Kappa, c: Charge, ok: bool) {
         self.charges.push((c, ok));
     }
 }
 struct Board {
-    pages: Vec<(Kappa, Extent, Vec<u8>)>,
+    pages: Vec<(Kappa, Extent, Sealed<Vec<u8>>)>,
+    external: Option<Vec<u8>>,
+    generation: Kappa,
+    projections: Vec<Projection>,
     charges: Vec<(Charge, bool)>,
     active: Activation,
     data: [u8; Q8_BYTES],
@@ -45,6 +52,16 @@ struct Board {
 impl Host for Board {
     fn settle_operation(&mut self, _: Kappa, work: Work, ok: bool) {
         self.operations.push((work, ok));
+    }
+    fn generation(&self) -> Kappa {
+        self.generation
+    }
+    fn take_projection(&mut self, v: View) -> Option<Projection> {
+        let i = self.projections.iter().position(|p| p.matches(v))?;
+        Some(self.projections.swap_remove(i))
+    }
+    fn retain_projection(&mut self, p: Projection) {
+        self.projections.push(p)
     }
     fn capabilities(&self) -> Activation {
         self.active
@@ -124,6 +141,9 @@ fn main() {
         active,
         data,
         pages: vec![],
+        external: None,
+        generation: active.weights,
+        projections: vec![],
         charges: vec![],
         calls: 0,
         operations: vec![],
@@ -242,12 +262,15 @@ fn main() {
     assert_eq!(state, [14]);
     let mut board = provider.into_host();
     assert_eq!(board.charges[3].0.selected, 4);
-    board.pages[0].2[0] ^= 1;
+    assert_eq!(board.charges[3].0.verified, 0);
+    let mut corrupted = board.pages[0].2.borrow().bytes().to_vec();
+    corrupted[0] ^= 1;
+    board.external = Some(corrupted);
     let mut provider = Provider::activate(board, expected).unwrap();
     assert!(provider
         .select(&view, &[1], 0, |_, _, _, _| panic!())
         .is_none());
-    let mut board = provider.into_host();
+    let board = provider.into_host();
     assert_eq!(
         board.operations.iter().map(|op| op.1).collect::<Vec<_>>(),
         [true, true, true, false, false, false, false, false]
@@ -263,12 +286,29 @@ fn main() {
             (0, false)
         ]
     );
+    assert!(board.charges.last().unwrap().0.verified > 0);
+    let mut provider = Provider::activate(board, expected).unwrap();
+    let valid = View {
+        payload: Board::kappa(&data),
+        offset: 0,
+        profile: Profile::Symmetric,
+    };
+    provider.execute(valid).unwrap();
+    provider.execute(valid).unwrap();
+    let mut board = provider.into_host();
+    assert!(board.settled.ends_with(&[(Q8_BYTES, true), (0, true)]));
+    board.generation[0] ^= 1;
+    let mut provider = Provider::activate(board, expected).unwrap();
+    assert!(provider.apply(&projection).is_none());
+    provider.execute(valid).unwrap();
+    let mut board = provider.into_host();
+    assert_eq!(board.settled.last(), Some(&(Q8_BYTES, true)));
     board.active.weights[0] ^= 1;
     let other = Board::kappa(&board.active.encode().unwrap());
     let mut rebound = Provider::activate(board, other).unwrap();
     assert!(rebound.apply(&projection).is_none());
     let mut board = rebound.into_host();
-    assert_eq!(board.calls, 2);
+    assert_eq!(board.calls, 5);
     board.active.workers = 0;
     assert!(Provider::activate(board, expected).is_none());
     println!("Matched the Prism activation, verified one block, ran two sets of five inputs and all three operations, rejected invalid views and operands");

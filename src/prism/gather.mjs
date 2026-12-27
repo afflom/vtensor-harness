@@ -8,7 +8,8 @@ import { address, modelKappa } from './admission.mjs';
 // Resolve a verified catalog selection where it is consumed. A capability
 // covers exactly one tensor. Read disjoint leaves into their own final buffers.
 // Only independently verified leaf bytes may reach GGML.
-async function materialize(batch, source, payloads, selected, missing, name, base, stride) {
+async function materialize(batch, generation, payloads, selected, missing, name, base, stride) {
+  const {source,proofs}=generation;
   const {start, length, retention, frames} = batch;
   if (start !== base || !(source instanceof Blob) || source.size !== length ||
       length % stride || !Number.isSafeInteger(retention) || retention < 1 ||
@@ -27,7 +28,13 @@ async function materialize(batch, source, payloads, selected, missing, name, bas
     }
     if (payloads.has(payload)) known.set(payload,null);
     if (!known.has(payload) && !spans.has(payload)) {
-      spans.set(payload,source.slice(relative,relative+stride));
+      const proof=proofs.get(relative);
+      if (proof && (proof.payload!==payload || proof.stride!==stride))
+        throw Error('Conflicting immutable expert proof');
+      // A proof belongs to this exact immutable slice and its source
+      // generation. A new source never inherits it via a matching digest.
+      const blob=proof?.blob ?? Blob.prototype.slice.call(source,relative,relative+stride);
+      spans.set(payload,{relative,blob,proof});
     }
   }
   const keys = [...spans.keys()];
@@ -35,20 +42,31 @@ async function materialize(batch, source, payloads, selected, missing, name, bas
   // The browser can overlap I/O with hashing. A leaf already owns its buffer,
   // so retiring one address never pins a larger pack or needs another copy.
   let hashMicros = 0;
+  const verified=[];
   const reads = await Promise.allSettled(keys.map(async key => {
-    const bytes = new Uint8Array(await spans.get(key).arrayBuffer());
-    if (bytes.length !== stride) throw Error('Incomplete expert read');
-    const begin = performance.now();
-    if (!equalKappa(payloadKappa(bytes), key)) throw Error('Qwen expert identity mismatch');
-    hashMicros += Math.round((performance.now()-begin)*1000);
-    known.set(key, bytes);
+    const {relative,blob,proof}=spans.get(key);
+    try {
+      const bytes = new Uint8Array(await Blob.prototype.arrayBuffer.call(blob));
+      if (bytes.length !== stride) throw Error('Incomplete expert read');
+      if (!proof) {
+        const begin = performance.now();
+        if (!equalKappa(payloadKappa(bytes), key)) throw Error('Qwen expert identity mismatch');
+        hashMicros += Math.round((performance.now()-begin)*1000);
+        verified.push(key);
+        proofs.set(relative,{payload:key,stride,blob});
+      }
+      known.set(key, bytes);
+    } catch (error) {
+      proofs.delete(relative);
+      throw error;
+    }
   }));
   for (const read of reads) if (read.status === "rejected") throw read.reason;
   for (const [i, offset] of missing.entries()) {
     const {payload,view} = frames[i];
     selected.set(offset,{bytes:known.get(payload),payload,view,retention});
   }
-  return {keys, hashMicros, micros:Math.round((performance.now()-started)*1000)};
+  return {keys, verified, hashMicros, micros:Math.round((performance.now()-started)*1000)};
 }
 
 // A routing width bounds the gather operation. The provider independently
@@ -76,6 +94,12 @@ export function tensorGather(read, confirm, pool) {
     // GGML visits routed experts in ascending ordinal order. Multiplicity
     // describes the contraction, not the number of weight restorations.
     if (route) {
+      // An earlier chunk of this same contraction has completed. Release
+      // its inputs before competing with other, still undisclosed routes.
+      // A single-chunk decode has no earlier chunk to retire.
+      for (const [offset,entry] of prior) {
+        if (offset<offsets[0] && route[(offset-base)/stride]) pool.exhaust(entry.physical.offer);
+      }
       let distance=0;
       for(let i=(offsets.at(-1)-base)/stride+1;i<route.length;i++) {
         if (!route[i]) continue;
@@ -93,73 +117,85 @@ export function tensorGather(read, confirm, pool) {
       if (!entry) missing.push(offset);
       else pool.touch(entry.physical.offer);
     }
-    // Missing dependencies and the current selection must fit together.
-    // Reclaim before materializing so replacement cannot double the live set.
-    if (role==='row') pool.makeRoom(missing.length*stride);
     const started=performance.now();
     const response = missing.length ? await read(name, missing, stride, role) : [];
     await payloadReady;
     let frames, materialized;
-    if (Array.isArray(response)) {
-      if (role==='expert' && missing.length) pool.makeRoom(missing.length*stride);
-      frames = response;
-      if (frames.length !== missing.length || (missing.length && sources.has(tensor))) {
-        throw Error('Incomplete gather');
-      }
-      for (const [i, frame] of frames.entries()) {
-        const bytes = receive(frame, name, missing[i], stride, role);
-        selected.set(missing[i], { bytes, payload:frame.payload, view: frame.view, retention: frame.retention });
-      }
-    } else {
-      if (role !== 'expert' || !response || sources.has(tensor) === (response.source !== undefined))
-        throw Error('Unexpected expert capability');
-      const source = sources.has(tensor) ? sources.get(tensor) : response.source;
-      if (route != null && route.length * stride !== response.length)
-        throw Error('Routing extent mismatch');
-      const pending=new Set(response.frames.map(f=>f.payload));
+    const metadataMicros=Math.ceil((performance.now()-started)*1000);
+    let placements=[];
+    const reserve=frames=>{
+      const pending=new Set(frames.map(f=>f.payload));
       for(const key of pending) {
         const p=payloads.get(key);
         if (p) {pool.touch(p.offer);pending.delete(key);}
       }
-      pool.makeRoom(pending.size*stride);
-      materialized = await materialize(response,source,payloads,selected,missing,name,base,stride);
-      sources.set(tensor,source);
-      frames = response.frames;
-    }
-    const width = selected.get(offsets[0]).retention;
-    if (!Number.isSafeInteger(width) || width < 1 ||
-        [...selected.values()].some(v => v.retention !== width) ||
-        (role === 'expert' && selected.size > width)) throw Error('Invalid view residency');
-    const loads=materialized?.keys.length ?? missing.length;
-    const restore=loads ? Math.ceil((performance.now()-started)*1000/loads) : null;
-    let installedBytes=0;
-    for (const offset of missing) {
-      const entry=selected.get(offset);
-      const {payload}=entry;
-      let p=payloads.get(payload);
-      if (!p) {
-        const aliases=[];
-        const {ptr,offer}=pool.install(entry.bytes,restore,()=>{
-          for (const [map,key] of aliases) map.delete(key);
-          payloads.delete(payload);
-          residentBytes-=stride;
-        });
-        p={ptr,offer,aliases};
-        payloads.set(payload,p);
-        residentBytes+=stride;
-        installedBytes+=stride;
+      if (pending.size) placements=pool.prepare(pending.size,stride);
+    };
+    try {
+      if (Array.isArray(response)) {
+        frames = response;
+        if (frames.length !== missing.length || (missing.length && sources.has(tensor))) {
+          throw Error('Incomplete gather');
+        }
+        for (const [i, frame] of frames.entries()) {
+          const bytes = receive(frame, name, missing[i], stride, role);
+          selected.set(missing[i], { bytes, payload:frame.payload, view: frame.view, retention: frame.retention });
+        }
+        reserve(frames);
+      } else {
+        if (role !== 'expert' || !response || sources.has(tensor) === (response.source !== undefined))
+          throw Error('Unexpected expert capability');
+        const generation=sources.get(tensor) ?? {source:response.source,proofs:new Map()};
+        if (route != null && route.length * stride !== response.length)
+          throw Error('Routing extent mismatch');
+        reserve(response.frames);
+        materialized = await materialize(response,generation,payloads,selected,missing,name,base,stride);
+        sources.set(tensor,generation);
+        frames = response.frames;
       }
-      if (p.offer.bytes!==stride) throw Error('Inconsistent weight extent');
-      p.aliases.push([prior,offset]);
-      delete entry.bytes;
-      entry.physical=p;
-      prior.set(offset,entry);
+      const width = selected.get(offsets[0]).retention;
+      if (!Number.isSafeInteger(width) || width < 1 ||
+          [...selected.values()].some(v => v.retention !== width) ||
+          (role === 'expert' && selected.size > width)) throw Error('Invalid view residency');
+      const loads=materialized?.keys.length ?? missing.length;
+      // One elapsed interval for overlapping reads. Hashing occupies the
+      // owner lane and is not an obligation on a witnessed restoration.
+      const readMicros=materialized ? Math.max(0,materialized.micros-materialized.hashMicros) : 0;
+      const restore=loads ? Math.ceil((metadataMicros+readMicros)/loads) : null;
+      let installedBytes=0;
+      for (const offset of missing) {
+        const entry=selected.get(offset);
+        const {payload}=entry;
+        let p=payloads.get(payload);
+        if (!p) {
+          const aliases=[];
+          if (!placements.length) throw Error('Unadmitted executable view');
+          const {ptr,offer}=pool.install(entry.bytes,restore,()=>{
+            for (const [map,key] of aliases) map.delete(key);
+            payloads.delete(payload);
+            residentBytes-=stride;
+          },placements.pop());
+          p={ptr,offer,aliases};
+          payloads.set(payload,p);
+          residentBytes+=stride;
+          installedBytes+=stride;
+        }
+        if (p.offer.bytes!==stride) throw Error('Inconsistent weight extent');
+        p.aliases.push([prior,offset]);
+        delete entry.bytes;
+        entry.physical=p;
+        prior.set(offset,entry);
+      }
+      // Heap growth invalidates typed views, never the physical addresses.
+      const target=heap();
+      const refs=new Uint32Array(target.buffer,target.byteOffset+dest,offsets.length);
+      for (const [i,offset] of offsets.entries()) refs[i]=selected.get(offset).physical.ptr;
+      if (placements.length) throw Error('Unused executable placement');
+      const operands=offsets.map(offset=>selected.get(offset).payload);
+      confirm({role,stride,operands,capacity:pool.stats().poolCapacityBytes,count:offsets.length,
+        views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,descriptorBytes:refs.byteLength});
+    } finally {
+      for (const ptr of placements) pool.vacate(ptr);
     }
-    // Heap growth invalidates typed views, never the physical addresses.
-    const target=heap();
-    const refs=new Uint32Array(target.buffer,target.byteOffset+dest,offsets.length);
-    for (const [i,offset] of offsets.entries()) refs[i]=selected.get(offset).physical.ptr;
-    confirm({role,stride,capacity:pool.stats().poolCapacityBytes,count:offsets.length,
-      views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,descriptorBytes:refs.byteLength});
   };
 }

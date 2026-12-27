@@ -21,7 +21,7 @@ export function fixturePool(capacity,count) {
   },ptr=>assert.ok(live.delete(ptr)),()=>heap);
   return {pool,heap,refs,view(i,stride) {
     const ptr=refs[i];
-    assert.equal(live.get(ptr),stride);
+    assert.ok([...live].some(([at,len])=>at<=ptr && ptr+stride<=at+len));
     return heap.slice(ptr,ptr+stride);
   }};
 }

@@ -91,8 +91,27 @@ test('the active graph uses executable leaves without a second weight copy', () 
     assert.equal(c.descriptorBytes,(c.expert+c.row)*Uint32Array.BYTES_PER_ELEMENT);
     assert.ok(c.installedBytes<=c.sourceBytes);
     assert.equal(c.poolLiveBytes,c.kvResidentBytes+c.residentBytes);
-    assert.ok(c.poolLiveBytes<=c.poolCapacityBytes);
-    assert.equal(c.poolCapacityBytes+c.graphBytes+c.graphScratchBytes,c.graphCapacityBytes);
+    assert.ok(c.poolLiveBytes<=c.poolReservedBytes && c.poolReservedBytes<=c.poolCapacityBytes);
+    assert.equal(c.poolPressure,0);
+    assert.equal(c.wasmCommittedBytes,c.runtimeBytes+c.poolReservedBytes);
+    assert.ok(c.runtimePeakBytes>=c.runtimeBytes && c.runtimeBytes>0);
+    assert.ok(c.graphOutputBytes>0 && c.graphOutputBytes<=c.graphFixedBytes);
+    assert.ok(c.arenaBytes>0 && c.verificationBytes>0);
+    assert.ok(c.transportPeakBytes<=c.transportReservedBytes);
+    for (const unit of ['Bytes','Count']) {
+      let read=0,visits=0;
+      for (const epoch of ['first','within','cross']) {
+        const value=action=>c[epoch+action+unit];
+        assert.equal(value('Visit'),value('Read')+value('Resident'));
+        assert.equal(value('Install'),value('Read'));
+        assert.equal(value('Verify'),epoch==='first'?value('Read'):0);
+        read+=value('Read');
+        visits+=value('Visit');
+      }
+      assert.equal(read,unit==='Bytes'?c.localBytes:c.leafReads);
+      if (unit==='Count') assert.equal(visits,c.expert);
+    }
+    assert.equal(c.poolCapacityBytes+c.graphBytes+c.graphScratchBytes+c.graphSamplerBytes+c.graphExtraBytes,c.graphCapacityBytes);
   }
   assert.equal(warm.installedBytes,0);
   assert.ok(coding.costs.installedBytes>0 && coding.costs.installedBytes<coding.costs.gatheredBytes);

@@ -8,6 +8,15 @@ import { browserDecision, debit } from './admission.mjs';
 const { api, humanStakeholder, machineStakeholder, desiredState, authorization, aesthetics } = model.facets;
 const { limits, bridgeExports, verificationPolicies } = api.browser;
 export const browserLimits = limits;
+import verifier from '../../prism/verifier.json' with {type:'json'};
+
+// Reader and owner have independent hash memories. A routing command
+// overlaps destination bytes with at most the in-flight source credits.
+export function externalMemory(arenaBytes,ringBytes,pages,residentBytes) {
+  const selected=pages?.workerBytes??0;
+  return {arenaBytes,verificationBytes:verifier.bytes+verifier.bytes,
+    transportReservedBytes:selected+Math.min(selected,ringBytes),residentBytes};
+}
 const addressSpace = 2 ** limits.addressBits;
 const positive = n => Number.isSafeInteger(n) && n > 0;
 
@@ -46,6 +55,7 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
   const arenaFootprint = Math.ceil(end / 65536) * 65536;
   const workers = options.rpc_workers;
   const indexed = options.moe_disk === true;
+  const external=externalMemory(arenaFootprint,capacity,indexed?pages:null);
   const required = preset?.paging != null;
   const payload = indexed ? pages?.residentBytes : size;
   const stats = reader?.stats();
@@ -70,7 +80,8 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
       pages.residentBytes - pages.workspaceBytes < addressSpace && workers === paging.rpcWorkers &&
       options.n_gpu_layers === paging.gpuLayers : !required,
     residentBound: budgets.residentBytes === undefined ||
-      (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint),
+      (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint - external.verificationBytes -
+        (external.transportReservedBytes-(indexed?pages?.workerBytes:0))),
     storageGrant, asyncWeightReader, simd, exceptions,
     threadMode: !needsSharedMemory(size, options) ||
       (threads === true && options.n_threads > 1),

@@ -25,9 +25,14 @@ const worker = original
   .replace('return new Uint8Array(data);', 'if (Array.isArray(offset)) return data; await PrismFrame.payloadReady; return PrismFrame.receive(data, name, offset, req_size, role);');
 if (!worker.includes('PrismFrame.receive(data, name, offset, req_size, role)') ||
     !worker.includes('args: [name, offset, req_size, role]') || worker.includes('Math.max(left, seqWindow)')) throw new Error('Missing worker read boundary');
-writeFileSync(input, code.replace(marker, () =>
+const key = 'nbThread: this.nbThread,';
+const binding = 'prismMemory: this.readWeight?.placement,';
+if (!code.includes(key)) throw Error('Missing worker activation');
+const bound=code.includes(binding)?code:code.replace(key,key+' '+binding);
+writeFileSync(input, bound.replace(marker, () =>
   'var LLAMA_CPP_WORKER_CODE = ' + JSON.stringify(prelude + worker + `
 const prismCells = PrismFrame.cellStore(sample => postMessage({verb:'fs.kv_confirm', args:[sample]}));
+if (RUN_OPTIONS.prismMemory) prismCells.configure(RUN_OPTIONS.prismMemory);
 const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}), prismCells.pool);
 const readTensorViews = (name, base, offsets, stride, role, dest, route) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest, route);
 `) + ';'));

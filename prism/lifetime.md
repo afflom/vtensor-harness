@@ -6,19 +6,40 @@ The [checkpoint inventory](lifetime.json) reconciles all 912 GGUF tensor extents
 
 [Paging](../src/prism/paging.mjs) subtracts indexed bytes from checkpoint size. Its admission estimate adds staging for the largest selection and space for an executable selection. Summing every tensor's routing width would imply that every selection is simultaneously live. The [inventory](lifetime.json) records the estimate, bridge allocation, GGML reports and observed pool bytes separately. Linux mappings, Wasm linear memory, browser heap and origin storage have different accounting boundaries.
 
-[Residency](../src/prism/residency.mjs) has a single byte account for executable expert leaves, embedding rows, attention keys, values and index extents. The graph allocator quotes live scores, masks and intermediates. The browser also reserves the planned CPU scratch. Fixed weights and recurrent allocations already committed to the heap reduce its reported free space. They stay live. Selection width controls execution, with no per-tensor retention quota.
+[Residency](../src/prism/residency.mjs) has a single byte account for executable expert leaves, embedding rows, attention keys, values and index extents. The graph allocator quotes live scores, masks and intermediates. The browser reserves planned CPU scratch plus a candidate array and a logits row sized from the vocabulary and their runtime types. Fixed weights and recurrent allocations already committed to the heap reduce its reported free space. They stay live. Selection width controls execution, with no per-tensor retention quota.
 
 A charged payload can have multiple semantic views. Readers pin both attention operands through a barrier. A writer splits an aliased representation before modifying it. Identical sealed extents can share backing. Context growth extends the declared domain without copying previous cells. Storage credit is charged when a displaced extent needs backing. A failed write or identity check prevents settlement.
 
-### How the worker resolves pressure
+### Competing lifetimes
+
+The [admission report](lifetime.json) records three boundaries. Summing the three would count the same buffers multiple times.
+
+| Boundary | Charged storage | What it excludes |
+| --- | --- | --- |
+| Browser bridge | The actual ring memory, two verifier memories and concurrent transfer credit for a selection plus in-flight reads | Origins, inactive file data and engine object overhead |
+| Wasm graph | Static data, runtime metadata, fixed weights, live logits and recurrence already in the heap. The plan adds graph buffers, scratch, sampler candidates, a possible sorted vector and indices. | The separate bridge and browser storage |
+| Settlement | Allocator break minus free blocks. Subtract pool reservations to observe everything outside that pool, including allocator metadata. | Unobserved peaks between samples |
+
+At settlement the worker reconciles the runtime measurement with fixed data, graph, sampler and scratch charges. A positive excess reduces the amount admitted for subsequent placement. The graph retains its high-water adjustment until the next graph plan. Repeated samples of the same allocation do not accumulate debits.
+
+The loader applies any supplied resident byte budget across both memory domains. Wasm also has its own address ceiling. A transport reservation is an upper bound on overlapping credits. A forwarded buffer transfers ownership without creating a second payload. The [verification probe](../tools/check-verifier.mjs) measures the pinned hash module's memory before and after a streaming update. The release test rejects a change to either its source identity or its measured size.
+
+The server has no alternate draft branch. Both chat hosts keep the current causal state. They omit the separate prompt cache and the recurrent rollback snapshots that would otherwise serialize the live sequence before decoding. Extending the current prefix still reuses the active state. Returning to a divergent earlier prefix can require evaluating it again.
+
+### How the worker places a selection
 
 1. Exclude every operand required by the current consumer. Compile the current query's selected runs in order, skipping masked positions. Dense runs need only address arithmetic. Routed matrix visits expose future expert dependencies in ordinal order.
 2. For each remaining representation, charge writeback if necessary and a single restoration if another disclosed use requires it. Missing observations are counted separately. KV transfer estimates use observed microseconds per byte in the relevant direction. Weight restoration uses observed acquisition and executable placement time. Historical hit counts never enter a quote.
-3. Minimize unpriced obligations first, measured microseconds second and prefer the set whose nearest future use is farthest away on ties. Compare mixed sizes by combining cheapest prefixes within each size class. Reclaim only on capacity or allocator pressure. A newly disclosed operation replaces the previous demand schedule.
-
-The server's independent RAM snapshot would serialize KV and recurrent data a second time when switching prompts. Both chat hosts retain the live slot and omit that copy. The sampler and server can request memory outside the numerical graph. On a refused owner allocation the Wasm malloc and aligned allocation boundaries ask the same planner to retire unpinned data. The request is reissued until placement succeeds or there is nothing eligible left. Other lanes cannot retire representations.
+3. Minimize unpriced obligations first, measured microseconds second and prefer the set whose nearest future use is farthest away on ties. The [placement planner](../src/prism/placement.mjs) resolves actual contiguous intervals. It borrows free intervals, coalesces adjacent holes and compares runs of releasable neighbors when needed. For equal zero-cost choices, use earlier completed chunks of the same contraction, then consumer order across the provider. An exact-size incumbent has no special priority. Otherwise the first layers to execute can effectively reserve most of the heap for one quantization format. A newly disclosed operation replaces the previous demand schedule.
+4. Reserve a physical extent for each distinct missing payload before starting expert I/O. Growth is bounded by both the remaining graph allowance and the measured gap between the allocator break and the Wasm maximum. Free bytes scattered elsewhere cannot satisfy a new span. Retiring a payload makes its interval reusable without a fresh allocation. A refused allocation fails the request. There is no retry loop.
 
 This is a local decision over known dependencies. It cannot predict later sampled tokens. Storage costs are observed when backing is needed. Host synchronization, page faults, implicit copies inside browser APIs, allocation metadata and physical reclamation are outside the selector's model.
+
+### Identity and verification
+
+A catalog view names an expected payload. The worker binds a successful verification to an immutable Blob slice in that tensor's source generation. Retiring a heap interval preserves that proof. Reopening the provider starts a new generation. Reads of externally supplied buffers and restored mutable KV backing still require verification. The provider keeps only the source capability and proof after retirement, freeing executable space for another dependency.
+
+For each expert payload, `first` is its first encounter in this activation. `cross` is the first encounter in a later request and `within` counts subsequent visits in the same request. These mutually exclusive groups each count visits, reads, verifications, installations and resident hits in bytes and events. Each visit is either a read or a hit. For this checkpoint each read installs one payload. Hash time is included in elapsed acquisition time. A restoration with an intact proof excludes that first-use hash cost.
 
 ### Direct weight consumption
 
@@ -29,6 +50,9 @@ The [replacement probe](replacement.json) reads an active Qwen expert tensor fro
 | First | 3,604,480 | 3,604,480 | 32 | 3,604,480 |
 | Disjoint replacement | 3,604,480 | 3,604,480 | 32 | 3,604,480 |
 | Resident repeat | 0 | 0 | 32 | 3,604,480 |
+| Restore first selection | 3,604,480 | 3,604,480 | 32 | 3,604,480 |
+
+The first two selections each required 3,604,480 bytes of verification. Both the immediate repeat and the restoration required zero new verification bytes. All four selections used one backing allocation.
 
 The executable pool peaked at 3,604,480 bytes. A miss also needs transient source buffers during verification and installation. The fixture excludes the checkpoint Blob, source buffers, hash state and metadata from that pool. The repeat uses the same physical addresses and has no workspace payload copy.
 

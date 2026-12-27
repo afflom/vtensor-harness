@@ -1,10 +1,11 @@
 {
-  "modelKappa": "blake3:4301c31a01e6250b5aed7aece57f7ae4b5f9bd7b3e4ad19304e789dceebcb193",
+  "modelKappa": "blake3:b394fcedf84c459d7b5ae439f542ab320e28d5b9f4434dd635fb2c9ca492f23e",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "name": "blk.0.ffn_gate_exps.weight",
   "width": 8,
   "stride": 450560,
   "first": {
+    "verifiedBytes": 3604480,
     "readBytes": 3604480,
     "retainedBytes": 3604480,
     "installedBytes": 3604480,
@@ -15,9 +16,15 @@
     "poolPeakBytes": 3604480,
     "poolRetiredBytes": 0,
     "poolDecisions": 0,
-    "poolPressure": 0
+    "poolReservedBytes": 3604480,
+    "poolReservedPeakBytes": 3604480,
+    "poolAllocations": 1,
+    "poolReuses": 7,
+    "poolPressure": 0,
+    "poolPlanMicros": 377
   },
   "replacement": {
+    "verifiedBytes": 3604480,
     "readBytes": 3604480,
     "retainedBytes": 3604480,
     "installedBytes": 3604480,
@@ -27,10 +34,16 @@
     "poolLiveBytes": 3604480,
     "poolPeakBytes": 3604480,
     "poolRetiredBytes": 3604480,
-    "poolDecisions": 1,
-    "poolPressure": 0
+    "poolDecisions": 8,
+    "poolReservedBytes": 3604480,
+    "poolReservedPeakBytes": 3604480,
+    "poolAllocations": 1,
+    "poolReuses": 15,
+    "poolPressure": 0,
+    "poolPlanMicros": 1388
   },
   "hit": {
+    "verifiedBytes": 0,
     "readBytes": 0,
     "retainedBytes": 3604480,
     "installedBytes": 0,
@@ -40,7 +53,31 @@
     "poolLiveBytes": 3604480,
     "poolPeakBytes": 3604480,
     "poolRetiredBytes": 3604480,
-    "poolDecisions": 1,
-    "poolPressure": 0
+    "poolDecisions": 8,
+    "poolReservedBytes": 3604480,
+    "poolReservedPeakBytes": 3604480,
+    "poolAllocations": 1,
+    "poolReuses": 15,
+    "poolPressure": 0,
+    "poolPlanMicros": 1388
+  },
+  "restored": {
+    "verifiedBytes": 0,
+    "readBytes": 3604480,
+    "retainedBytes": 3604480,
+    "installedBytes": 3604480,
+    "descriptorBytes": 32,
+    "logicalBytes": 3604480,
+    "poolCapacityBytes": 3604480,
+    "poolLiveBytes": 3604480,
+    "poolPeakBytes": 3604480,
+    "poolRetiredBytes": 7208960,
+    "poolDecisions": 16,
+    "poolReservedBytes": 3604480,
+    "poolReservedPeakBytes": 3604480,
+    "poolAllocations": 1,
+    "poolReuses": 23,
+    "poolPressure": 0,
+    "poolPlanMicros": 1839
   }
 }
