@@ -1,0 +1,109 @@
+--- a/leaves.rs
++++ b/leaves.rs
+@@ -1,3 +1,5 @@
+-//! Provider used by the isolated Qwen comparison. One owner per backend.
++//! One owner per admitted checkpoint and backend.
++#[path = "capacity.rs"]
++mod capacity;
+ use super::{
+     expert, linear, require_tensor, schedule::Schedule, threadpool::Execution, BackendError,
+@@ -95,12 +97,12 @@
+         let mut plans = Vec::with_capacity(inputs.len());
+         for x in inputs {
+-            let items = x
+-                .iter()
+-                .map(|a| Operand::new(&a.codes, a.scale).ok_or(INVALID))
+-                .collect::<Result<Vec<_>>>()?;
++            let mut items = Vec::with_capacity(x.len());
++            for a in *x {
++                items.push(Operand::new(&a.codes, a.scale).ok_or(INVALID)?);
++            }
+             plans.push(items);
+         }
+         require_tensor(s.distinct.iter().all(|&i| i < plans.len()))?;
+-        let mut pieces = Vec::new();
++        let mut pieces = Vec::with_capacity(piece_count(s, height, workers));
+         let grain = (s.distinct.len() * height)
+             .div_ceil(workers)
+@@ -191,9 +193,39 @@
+     prompt_ns: u128,
+ }
++fn piece_count(s: &Schedule, height: usize, workers: usize) -> usize {
++    let grain = (s.distinct.len() * height).div_ceil(workers).div_ceil(workers);
++    s.groups.iter().map(|&(_, _, _, width)| height.div_ceil(grain.div_ceil(width))).sum()
++}
+ impl Provider {
++    // Resolve the physical alternative before any activation plan or pinned
++    // reference exists. The direct schedule needs no additional rank storage.
++    pub(super) fn admit(&mut self, s: &Schedule, height: usize, workers: usize,
++        inputs: usize, blocks: usize) -> Result<bool> {
++        let grant = match self.grant {
++            Some(n) => n,
++            None => {
++                let n = capacity::grant(self.live).map_err(BackendError::invalid)?;
++                self.grant = Some(n);
++                n
++            }
++        };
++        require_tensor(!s.distinct.is_empty() && height > 0 && workers > 0 &&
++            s.groups.iter().all(|g| g.3 > 0))?;
++        let need = inputs * (blocks * size_of::<Operand>() + size_of::<Vec<Operand>>())
++            + s.groups.len() * size_of::<Group>()
++            + s.distinct.len() * (size_of::<usize>() + size_of::<&[Operand]>())
++            + piece_count(s,height,workers) * size_of::<(usize,usize,usize)>();
++        if need > grant || !std::is_x86_feature_detected!("avx2") {
++            self.route = None;
++            require_tensor(self.retire(0, grant, self.clock)?)?;
++            return Ok(false);
++        }
++        require_tensor(self.retire(need, grant, self.clock)?)?;
++        Ok(true)
++    }
+     pub(super) fn end_graph(&mut self) {
+         self.route = None;
+-        if let Some(grant) = self.grant {
+-            eprintln!(concat!("PRISM_COST {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
++        if let Some(grant) = self.grant.take() {
++            eprintln!(concat!("PRISM_LEAVES {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
+                 "\"plans\":{},\"plansReused\":{},\"hits\":{},\"prepared\":{},\"retired\":{},",
+                 "\"direct\":{},\"indexed\":{},\"operands\":{},\"operandsReused\":{},\"encodedBytes\":{},",
+@@ -202,8 +234,9 @@
+                 "\"prefetchNs\":{},\"prefetches\":{},\"borrowedSourceBytes\":{},\"workerPasses\":{},",
+                 "\"workerCpuNs\":{},\"workerSpanNs\":{},\"hintCpuNs\":{},\"allocationCpuNs\":{},\"probeCpuNs\":{},",
+-                "\"reoccupied\":{},\"promptPublications\":{},\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
++                "\"reoccupied\":{},\"promptPublications\":{},\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{},\"liveBytes\":{}}}"),
+                 self.projections,self.prompt,self.clock,self.plans,self.reuses,self.hits,self.builds,self.retired,
+                 self.direct,self.indexed,self.built_inputs,self.borrowed_inputs,self.encoded,self.quotes.len(),self.quote_bytes,
+-                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.worker_cpu,self.worker_span,self.hint_cpu,self.allocation_cpu,self.probe_cpu,self.reoccupied,self.prompt_publications,self.elapsed,self.prompt_ns,grant,self.peak);
++                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.worker_cpu,self.worker_span,self.hint_cpu,self.allocation_cpu,self.probe_cpu,self.reoccupied,self.prompt_publications,self.elapsed,self.prompt_ns,grant,self.peak.max(self.live),self.live);
++            self.peak = 0;
+         }
+     }
+@@ -235,15 +268,5 @@
+                 && out.len() == s.distinct.len() * height,
+         )?;
+-        let grant = match self.grant {
+-            Some(n) => n,
+-            None => {
+-                let n = std::env::var("TRIAL_GRANT_BYTES")
+-                    .map_err(|_| INVALID)?
+-                    .parse()
+-                    .map_err(|_| INVALID)?;
+-                self.grant = Some(n);
+-                n
+-            }
+-        };
++        let grant = self.grant.ok_or(INVALID)?;
+         let route = match self.route.take() {
+             Some(mut r) if r.matches(grid, s, x, height, team.threads) => {
+--- a/runner.rs
++++ b/runner.rs
+@@ -1473,3 +1473,7 @@
+-    if let Some(name)=leaf_name.filter(|_|live!=0) {
++    let indexed = leaf_name.is_some() && live != 0 &&
++        execution.owner.leaves.lock().map_err(BackendError::invalid)?.admit(
++            schedule, height, execution.threads, prepared.len(),
++            usize::try_from(blocks).map_err(BackendError::overflow)?)?;
++    if let Some(name)=leaf_name.filter(|_| indexed) {
+         let x=prepared.iter().map(|v|(v as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>().ok_or(BackendError::InvalidTensor)).collect::<Result<Vec<_>,_>>()?;
+         execution.owner.leaves.lock().map_err(BackendError::invalid)?.apply(

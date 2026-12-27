@@ -1,3 +1,4 @@
+import { projectionStream } from './projections.mjs';
 import { availableParallelism } from 'node:os';
 import { nativeHost } from '../prism/provider.mjs';
 import { spawn } from 'node:child_process';
@@ -109,7 +110,13 @@ export async function runServer(config, { signal, sdk, onReady }) {
       if (e.code !== 'ENOENT') stopped.abort(e);
     }
   }
+  const projections = projectionStream();
   log.on('line', line => {
+    if (line.startsWith('PRISM_LEAVES ')) {
+      try { sdk.providerLeaves(projections(JSON.parse(line.slice('PRISM_LEAVES '.length))),config.activation); }
+      catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
+      return;
+    }
     if (line.startsWith('PRISM_PLAN ')) {
       const [capacity,graph,scratch,batch] = line.slice('PRISM_PLAN '.length).split(' ').map(Number);
       if (![capacity,graph,scratch,batch].every(n=>Number.isSafeInteger(n)&&n>=0) ||

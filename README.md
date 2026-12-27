@@ -70,6 +70,8 @@ Cancelling a waiting request removes it from the queue. Cancelling the active st
 
 Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism-qwen-coder.service` after accounting for any pending requests.
 
+The local Linux candidate retains verified gate and up projections independently. Prompt positions sharing a route use one ordered plan. A new route can borrow individual experts. [Projection measurements](prism/lifetime.md) expose plan reuse, source hints, and prepared ranks via `vtensor.projection.count`, `vtensor.projection.duration`, and `vtensor.projection.volume`. The `vtensor.provider.memory` gauges separate the current grant, live rank bytes and peak payload. Borrowed source bytes measure logical spans served from existing ranks. Physical disk traffic requires host I/O measurements.
+
 The native service sends phase durations and execution counts to OpenTelemetry as `vtensor.provider.duration` and `vtensor.provider.decisions`. The [provider measurements](prism/verification.md#provider-lifetime-and-cancellation) explain overlaps between phases. The HTTP metrics endpoint exposes the private server’s counters.
 
 ### Updates and logs
@@ -175,7 +177,7 @@ Both applications initialize OpenTelemetry before model acquisition. Spans inclu
 
 The native and browser candidates build one ordered selection, use the same encoded activation for gate and up, and wait for the transformed intermediate before down. The [integer program](prism/products/consequence.rs) addresses signed four-lane results and their two-lane components independently of the consumer. Each consumer applies its own multiplier, scales and ordered floating-point fold.
 
-The [route scheduler](prism/products/disclosed.rs) can share one integer contribution between opposite orientations of a weight vector. It prices direct rows, pair lookup, on-demand canonical vectors, parallel sign construction, mirrored lookup and prepared indices. The prepared view keeps immutable coordinates across activations. Each activation rebuilds its own values.
+The [route scheduler](prism/products/disclosed.rs) can share one integer contribution between opposite orientations of a weight vector. It prices direct rows, pair lookup, on-demand canonical vectors, parallel sign construction, mirrored lookup and prepared indices. Each immutable expert has its own coordinate. Matching gate and up consumers borrow the ordered activation plan. The [fresh-process comparison](prism/verification.md#fresh-package-comparison) covers both sealed Linux packages. The local candidate used less decode CPU time but took longer to answer. The browser uses its existing SIMD128 execution path.
 
 Run `node tools/measure-consequences.mjs BUILD` with the built browser workspace and local checkpoint. This [route trial](prism/consequences.json) executes in native Rust and Chromium SIMD128 using verified weights and two deterministic synthetic activations. The [Prism flow](prism/contribution-flow.json) checks that both consumers finish before release. This experiment remains separate from the [application measurements](prism/verification.md).
 

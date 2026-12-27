@@ -43,11 +43,47 @@ Each oriented method agreed with direct arithmetic on 65,536 integer blocks befo
 
 Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 13,056 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The separate Cortex-M4 emulation below exercises selected operations on synthetic operands.
 
-### Native gate and up across the whole prompt
+### Native gate and up in the package
 
-The [isolated provider](../tools/leaf-provider.rs) receives the actual grouped Q8 inputs, ordered expert slots and interleaved destinations of the vTensor graph. The [lifetime contract](lifetime.md) describes the retained dependency plan, the cost of publishing signed ranks and admission of individual projections. The [Prism workflow](leaf-flow.json) separates immutable coordinates, activation planning, cost observation, admission and both consumers. The workflow checks the declared graph. Separate arithmetic tests check equality. After recording both comparisons, run `node tools/leaf-contract.mjs` to derive the workflow requests. Submit each request to `prism_flow_run` at [Prism Console](https://prism.uor.foundation/mcp), then pass its returned checkpoint as `flowRun` to `prism_flow_verify`. The regression test checks every recorded dependency and payload against the corresponding request.
+The [provider build](../native/provider.sh) stages the measured projection code and applies the [Linux lifetime binding](../native/leaves.patch). The [application graph](harness-model.json) binds the patches, compiled provider and control evidence. Prism Console checked structural completeness, semantic validity and the [execution flow](flow.json). The [native and Chromium comparison](verification.json) separately checks numerical results.
 
-With the current native package built and `VTENSOR_SRC` pointing to the pinned checkout, run `bash tools/build-leaves.sh` and then `node tools/measure-leaves.mjs`. The separate build under `.local/leaves` leaves the packaged backend and service unchanged. Each trial starts a fresh server on its own Unix socket. The [recorded comparison](leaf-inference.json) includes the exact request, backend digests, first nonempty content delta, streamed completion time and a digest of all visible tokens with their returned top five alternatives. A stop event without a content delta has no visible token score. Measurements exclude model verification and server startup.
+On the 48-position coding input, 40 ordered plans served 80 projections. The provider built 1,873 activation operands and reused all 1,873 in the paired projections. Of 7,378 expert references, 1,126 borrowed prepared views, 6,080 used indexed execution and 172 published ranks. Borrowed views covered 462,651,392 source bytes. Those logical bytes cannot establish physical disk savings. Calibration of 61 new geometries consumed 0.90 seconds within 5.23 seconds of projection time. Total native time to the first prediction was 20.83 seconds. Chromium took 26.73 seconds. The test exercised the local checkpoint after earlier requests, with prompt caching disabled for this input. It did not exercise Pages download or OpenCode.
+
+The package and [control](leaf-browser-control.json) produced identical selected tokens and top-five scores for the coding input and eight-token generation. The numerical browser module is unchanged. The new native rank policy is specific to Linux x86-64. The browser and emulated board checks cover portable arithmetic separately.
+
+### Fresh package comparison
+
+Run `node tools/compare-packages.mjs CONTROL CANDIDATE REQUEST` with both locally built packages and the request object from the [four recorded trials](package-comparison.json). The diagnostic launches separate loopback APIs in control, candidate, candidate, control order. It times each request from the ready state. Each request supplied 88 prompt positions, disabled prompt caching and produced the same Python comprehension. All four score digests matched across 20 visible tokens and five alternatives per position.
+
+| Mean of two trials | Control | Candidate |
+| --- | ---: | ---: |
+| First visible text | 27.81 s | 30.73 s |
+| Complete answer | 44.31 s | 50.04 s |
+| Generation | 1.216 tokens/s | 1.053 tokens/s |
+| CPU time per decode step | 4.417 s | 4.131 s |
+| Physical reads per decode step | 56.08 MB | 121.27 MB |
+
+The candidate regressed on first text and total latency in both orders. CPU time per decode fell 6.5% but physical reads more than doubled on average. Reads include kernel read-ahead and omit page-cache hits. These runs share the host's file cache. The differences do not establish a causal relationship between prepared storage and checkpoint eviction. Keep these results separate from the historical fixed-grant trial.
+
+### Memory at native graph boundaries
+
+The [join diagnostic](../tools/observe-projections.mjs) runs each private backend with the same public coding instructions and generation settings. Run `node tools/observe-projections.mjs CONTROL_LIBRARY TRIAL_LIBRARY` with the control and laboratory libraries from `b2dbcb5` after building the current package. It checks 88 uncached prompt positions, the answer and the complete score digest against the sealed API. The [Prism package workflow](package-flow.json) binds the declared dependencies and evidence. It does not certify a performance improvement.
+
+The [Linux samples](projection-io.json) cover one run per backend in the order shown. Each process reports anonymous and file-backed RSS, major faults and attributed storage reads at graph joins. The last two columns sum elapsed routed operator intervals for prefill and for all 20 subsequent decode steps. Worker waits overlap those intervals.
+
+| Provider | Final anonymous RSS | Final file RSS | Decode reads | Prepared hits | Routed prefill | Routed decode |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control | 0.37 GB | 7.44 GB | 1.104 GB | 0 | 11.43 s | 4.93 s |
+| Candidate | 1.67 GB | 6.53 GB | 1.121 GB | 6,579 | 11.31 s | 4.48 s |
+| Pressure fixture | 0.78 GB | 7.99 GB | 1.113 GB | 4,556 | 11.36 s | 4.27 s |
+
+The candidate published no retained ranks on the fresh prompt. It ended generation with 1.31 GB of prepared payload. File-backed RSS decreased relative to the control, yet attributed generation reads differed by only 1.5%. This check did not reproduce the larger read gap in the package comparison. Prefill reached visible text after 29.85 seconds versus 27.22 seconds on the control, despite slightly less routed time. The difference lies outside the measured routed operator intervals in this run. These samples cannot identify which specific pages were evicted. The pressure fixture's one-decode grant remains an experimental condition.
+
+### Original isolated comparison
+
+The [projection provider](../tools/leaf-provider.rs) receives the actual grouped Q8 inputs, ordered expert slots and interleaved destinations of the vTensor graph. The [lifetime contract](lifetime.md) describes the retained dependency plan, the cost of publishing signed ranks and admission of individual projections. The [Prism workflow](leaf-flow.json) separates immutable coordinates, activation planning, cost observation, admission and both consumers. The workflow checks the declared graph. Separate arithmetic tests check equality. After recording both comparisons, run `node tools/leaf-contract.mjs` to derive the workflow requests. Submit each request to `prism_flow_run` at [Prism Console](https://prism.uor.foundation/mcp), then pass its returned checkpoint as `flowRun` to `prism_flow_verify`. The regression test checks every recorded dependency and payload against the corresponding request.
+
+To reproduce the historical comparison, use commit `b2dbcb5` for the control package and the trial tools. With that native package built and `VTENSOR_SRC` pointing to the pinned checkout, run `bash tools/build-leaves.sh` and then `node tools/measure-leaves.mjs`. The separate build under `.local/leaves` leaves the packaged backend and service unchanged. Each trial starts a fresh server on its own Unix socket. The [recorded comparison](leaf-inference.json) includes the exact request, backend digests, first nonempty content delta, streamed completion time and a digest of all visible tokens with their returned top five alternatives. A stop event without a content delta has no visible token score. Measurements exclude model verification and server startup.
 
 The earlier selection comparison at local commit `c4e78f3` isolated address granularity on single-input projections. Using the same executable and a 2,991,861,760-byte grant, complete selection keys produced 136 and 137 hits. Individual keys produced 9,016 hits on each run. That experiment prepared every selected leaf and did not cover batched prompt evaluation.
 
@@ -67,7 +103,7 @@ Each candidate reused all 2,556 transformed operands and made 1,680 worker passe
 
 ### Multi-turn pressure check
 
-Run `node tools/check-leaf-pressure.mjs` after the isolated build. The [two-turn SQL conversation](leaf-pressure.json) uses the same verified binaries as the streaming comparison. Each process receives a new prompt and a dependent follow-up with prompt caching enabled. These are nonstreaming request durations. The experimental grant equals the measured encoded expert bytes in one browser decode, 407,371,776 bytes. This is a pressure fixture. It imposes no allocation policy on the application.
+At that same commit, run `node tools/check-leaf-pressure.mjs` after the isolated build. The [two-turn SQL conversation](leaf-pressure.json) uses the same verified binaries as the streaming comparison. Each process receives a new prompt and a dependent follow-up with prompt caching enabled. These are nonstreaming request durations. The experimental grant equals the measured encoded expert bytes in one browser decode, 407,371,776 bytes. This is a pressure fixture. It imposes no allocation policy on the application.
 
 | Process in execution order | First turn | Follow-up | Prepared | Retired | Hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -98,7 +134,7 @@ To reproduce, start `node tools/check-leaf-pressure.mjs` in the background and r
 
 ### Application measurements
 
-The Linux and browser candidates use the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [native coding graph](verification.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The packaged serving adapters still receive two separate matrix nodes. The application measurements below exclude the isolated leaf provider.
+The previous Linux and browser candidates used the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [previous native coding graph](leaf-browser-control.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The packaged serving adapters still receive two separate matrix nodes. The application measurements below exclude the isolated leaf provider.
 
 The [context check](context-comparison.json) matched the reference top five after 257 positions across a microbatch boundary. The smaller browser fixture exercised repeated context growth. Neither run covers the full model context or physical embedded execution.
 

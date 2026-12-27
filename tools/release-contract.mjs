@@ -21,6 +21,9 @@ export function patchSet() {
     const path = join('prism', 'products', file);
     entries[path] = kappa(readFileSync(path));
   }
+  for (const path of ['native/capacity.rs','tools/stage-leaves.mjs','tools/leaf-x86.rs','tools/leaf-provider.rs',
+    'prism/products/admission.rs','prism/products/disclosed.rs','prism/products/symbols.rs','prism/experts.json',
+    'src/host/projections.mjs']) entries[path]=kappa(readFileSync(path));
   for (const path of ['native/dense.rs','native/check-dense.rs','native/expert.rs','native/vector.mjs','native/verify-stream.c','src/native/cache.mjs','native/pack.mjs','native/check-projection.rs','native/check-slots.rs','native/schedule.rs','prism/provider.json','src/prism/execution.mjs','tools/emit-lifecycle.mjs','src/prism/facets.mjs','native/pointwise.rs','tools/agent.mjs','src/host/kappa-store.mjs','src/prism/transport.mjs','src/prism/gather.mjs','src/prism/cells.mjs','src/prism/residency.mjs','src/prism/placement.mjs','src/prism/payload.mjs','prism/verifier.json','src/prism/weights.mjs','pages/verifier/payload.c','pages/verifier/build.sh','src/prism/browser.mjs','pages/bind-worker.mjs','native/scores.rs','native/host.sh','pages/build.sh','tools/chat.mjs','src/prism/nextn.mjs','src/prism/paging.mjs','src/prism/context.mjs','native/provider.sh','src/prism/provider.mjs','src/host/llama-server.mjs','src/host/weight-reader.mjs','src/prism/qwen.mjs','src/prism/grant.mjs','src/native/api.mjs','pages/startup.mjs','src/telemetry.mjs']) entries[path]=kappa(readFileSync(path));
   return kappa(new TextEncoder().encode(canonicalJson(entries)));
 }

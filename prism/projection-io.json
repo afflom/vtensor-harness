@@ -1,0 +1,788 @@
+{
+  "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only a Python list comprehension for the squares of multiples of 3 in range(29). No markdown."
+      }
+    ],
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "cache_prompt": false,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "logprobs": true,
+    "top_logprobs": 5
+  },
+  "trials": [
+    {
+      "arm": "control",
+      "backend": "blake3:16f55768a3beb8b8f15903ba72c45857be2ea9903e37b507cbf90fb219f52e50",
+      "firstMs": 27219.908718000002,
+      "totalMs": 44485.58476500001,
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "start": {
+        "anon": 191197184,
+        "file": 22200320,
+        "swap": 0,
+        "read": 262144,
+        "major": 0
+      },
+      "graphs": [
+        {
+          "anon": 354988032,
+          "file": 8251797504,
+          "swap": 0,
+          "read": 5602254848,
+          "major": 949739,
+          "routed": 11431127431
+        },
+        {
+          "anon": 370556928,
+          "file": 8335163392,
+          "swap": 0,
+          "read": 5679996928,
+          "major": 962949,
+          "routed": 270294443
+        },
+        {
+          "anon": 370556928,
+          "file": 8407928832,
+          "swap": 0,
+          "read": 5748105216,
+          "major": 974545,
+          "routed": 270123681
+        },
+        {
+          "anon": 370556928,
+          "file": 8446734336,
+          "swap": 0,
+          "read": 5784219648,
+          "major": 980691,
+          "routed": 207806751
+        },
+        {
+          "anon": 370556928,
+          "file": 8487493632,
+          "swap": 0,
+          "read": 5821218816,
+          "major": 986943,
+          "routed": 215667103
+        },
+        {
+          "anon": 370638848,
+          "file": 8518217728,
+          "swap": 0,
+          "read": 5849759744,
+          "major": 991781,
+          "routed": 209412384
+        },
+        {
+          "anon": 370638848,
+          "file": 8543674368,
+          "swap": 0,
+          "read": 5871755264,
+          "major": 995504,
+          "routed": 190337156
+        },
+        {
+          "anon": 370638848,
+          "file": 7839211520,
+          "swap": 0,
+          "read": 5906313216,
+          "major": 1001200,
+          "routed": 208136718
+        },
+        {
+          "anon": 370638848,
+          "file": 7802826752,
+          "swap": 0,
+          "read": 6008905728,
+          "major": 1018805,
+          "routed": 331121851
+        },
+        {
+          "anon": 370761728,
+          "file": 7870631936,
+          "swap": 0,
+          "read": 6072127488,
+          "major": 1029686,
+          "routed": 265883296
+        },
+        {
+          "anon": 370761728,
+          "file": 6794416128,
+          "swap": 0,
+          "read": 6109859840,
+          "major": 1036170,
+          "routed": 222928450
+        },
+        {
+          "anon": 370765824,
+          "file": 6910619648,
+          "swap": 0,
+          "read": 6223659008,
+          "major": 1055542,
+          "routed": 354800743
+        },
+        {
+          "anon": 370765824,
+          "file": 6985957376,
+          "swap": 0,
+          "read": 6295785472,
+          "major": 1067890,
+          "routed": 285047446
+        },
+        {
+          "anon": 370847744,
+          "file": 7035478016,
+          "swap": 0,
+          "read": 6343503872,
+          "major": 1076055,
+          "routed": 239742829
+        },
+        {
+          "anon": 370847744,
+          "file": 7084134400,
+          "swap": 0,
+          "read": 6390132736,
+          "major": 1084021,
+          "routed": 207507939
+        },
+        {
+          "anon": 370847744,
+          "file": 7164862464,
+          "swap": 0,
+          "read": 6470074368,
+          "major": 1097794,
+          "routed": 274579987
+        },
+        {
+          "anon": 370847744,
+          "file": 7210143744,
+          "swap": 0,
+          "read": 6513164288,
+          "major": 1105140,
+          "routed": 214750776
+        },
+        {
+          "anon": 370970624,
+          "file": 7272988672,
+          "swap": 0,
+          "read": 6564864000,
+          "major": 1113895,
+          "routed": 236287791
+        },
+        {
+          "anon": 370970624,
+          "file": 7342931968,
+          "swap": 0,
+          "read": 6632439808,
+          "major": 1125341,
+          "routed": 277572049
+        },
+        {
+          "anon": 370970624,
+          "file": 7390416896,
+          "swap": 0,
+          "read": 6675210240,
+          "major": 1132637,
+          "routed": 229731291
+        },
+        {
+          "anon": 370970624,
+          "file": 7436419072,
+          "swap": 0,
+          "read": 6706536448,
+          "major": 1137995,
+          "routed": 218148658
+        }
+      ]
+    },
+    {
+      "arm": "candidate",
+      "backend": "blake3:8eae5f4ce3d16d283898232bffbf539d182d902bfdb2cc039af3302779bbf669",
+      "firstMs": 29849.065363999995,
+      "totalMs": 47082.720825,
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "start": {
+        "anon": 191197184,
+        "file": 23244800,
+        "swap": 0,
+        "read": 262144,
+        "major": 0
+      },
+      "graphs": [
+        {
+          "anon": 357081088,
+          "file": 8184279040,
+          "swap": 0,
+          "read": 5049823232,
+          "major": 854188,
+          "routed": 11312229996,
+          "ranks": {
+            "hits": 0,
+            "live": 0,
+            "grant": 1023111168
+          }
+        },
+        {
+          "anon": 402075648,
+          "file": 7511965696,
+          "swap": 0,
+          "read": 5108772864,
+          "major": 864244,
+          "routed": 228926198,
+          "ranks": {
+            "hits": 0,
+            "live": 44154880,
+            "grant": 1211109376
+          }
+        },
+        {
+          "anon": 611958784,
+          "file": 7671074816,
+          "swap": 0,
+          "read": 5267419136,
+          "major": 891381,
+          "routed": 484715760,
+          "ranks": {
+            "hits": 33,
+            "live": 252887040,
+            "grant": 2941673472
+          }
+        },
+        {
+          "anon": 749015040,
+          "file": 7755759616,
+          "swap": 0,
+          "read": 5350461440,
+          "major": 905626,
+          "routed": 281351306,
+          "ranks": {
+            "hits": 213,
+            "live": 393379840,
+            "grant": 2353827840
+          }
+        },
+        {
+          "anon": 848797696,
+          "file": 7841701888,
+          "swap": 0,
+          "read": 5433864192,
+          "major": 919762,
+          "routed": 271714212,
+          "ranks": {
+            "hits": 289,
+            "live": 489717760,
+            "grant": 3129069568
+          }
+        },
+        {
+          "anon": 935280640,
+          "file": 7907303424,
+          "swap": 0,
+          "read": 5498396672,
+          "major": 930743,
+          "routed": 238467983,
+          "ranks": {
+            "hits": 344,
+            "live": 580321280,
+            "grant": 2829082624
+          }
+        },
+        {
+          "anon": 1003139072,
+          "file": 7956594688,
+          "swap": 0,
+          "read": 5533679616,
+          "major": 936807,
+          "routed": 183485781,
+          "ranks": {
+            "hits": 348,
+            "live": 647413760,
+            "grant": 2471501824
+          }
+        },
+        {
+          "anon": 1044426752,
+          "file": 8001970176,
+          "swap": 0,
+          "read": 5587173376,
+          "major": 946061,
+          "routed": 204480303,
+          "ranks": {
+            "hits": 394,
+            "live": 687554560,
+            "grant": 2379702272
+          }
+        },
+        {
+          "anon": 1112096768,
+          "file": 8107569152,
+          "swap": 0,
+          "read": 5690318848,
+          "major": 963607,
+          "routed": 314925317,
+          "ranks": {
+            "hits": 208,
+            "live": 755220480,
+            "grant": 2557243392
+          }
+        },
+        {
+          "anon": 1163829248,
+          "file": 8165871616,
+          "swap": 0,
+          "read": 5743398912,
+          "major": 972749,
+          "routed": 221372270,
+          "ranks": {
+            "hits": 354,
+            "live": 807976960,
+            "grant": 2291728384
+          }
+        },
+        {
+          "anon": 1200529408,
+          "file": 8197058560,
+          "swap": 0,
+          "read": 5769527296,
+          "major": 977321,
+          "routed": 173789876,
+          "ranks": {
+            "hits": 391,
+            "live": 842383360,
+            "grant": 2051104768
+          }
+        },
+        {
+          "anon": 1215442944,
+          "file": 8241364992,
+          "swap": 0,
+          "read": 5811429376,
+          "major": 984473,
+          "routed": 187530288,
+          "ranks": {
+            "hits": 470,
+            "live": 858439680,
+            "grant": 1679802368
+          }
+        },
+        {
+          "anon": 1262469120,
+          "file": 8294895616,
+          "swap": 0,
+          "read": 5861748736,
+          "major": 993147,
+          "routed": 187869830,
+          "ranks": {
+            "hits": 452,
+            "live": 904314880,
+            "grant": 3613663232
+          }
+        },
+        {
+          "anon": 1295810560,
+          "file": 8322482176,
+          "swap": 0,
+          "read": 5890678784,
+          "major": 998112,
+          "routed": 149169534,
+          "ranks": {
+            "hits": 498,
+            "live": 938721280,
+            "grant": 3544784896
+          }
+        },
+        {
+          "anon": 1333084160,
+          "file": 8359047168,
+          "swap": 0,
+          "read": 5925216256,
+          "major": 1003990,
+          "routed": 175397985,
+          "ranks": {
+            "hits": 461,
+            "live": 977141760,
+            "grant": 4013727744
+          }
+        },
+        {
+          "anon": 1401901056,
+          "file": 8398290944,
+          "swap": 0,
+          "read": 5966811136,
+          "major": 1011184,
+          "routed": 213979463,
+          "ranks": {
+            "hits": 222,
+            "live": 1043660800,
+            "grant": 3860992000
+          }
+        },
+        {
+          "anon": 1450070016,
+          "file": 8428732416,
+          "swap": 0,
+          "read": 5995061248,
+          "major": 1015993,
+          "routed": 156052387,
+          "ranks": {
+            "hits": 458,
+            "live": 1091829760,
+            "grant": 3190153216
+          }
+        },
+        {
+          "anon": 1478864896,
+          "file": 8486666240,
+          "swap": 0,
+          "read": 6041849856,
+          "major": 1023905,
+          "routed": 195381912,
+          "ranks": {
+            "hits": 398,
+            "live": 1122795520,
+            "grant": 2869710848
+          }
+        },
+        {
+          "anon": 1552269312,
+          "file": 8549085184,
+          "swap": 0,
+          "read": 6101901312,
+          "major": 1034089,
+          "routed": 231253327,
+          "ranks": {
+            "hits": 276,
+            "live": 1195048960,
+            "grant": 3016241152
+          }
+        },
+        {
+          "anon": 1595850752,
+          "file": 8388775936,
+          "swap": 0,
+          "read": 6143320064,
+          "major": 1041149,
+          "routed": 182301244,
+          "ranks": {
+            "hits": 430,
+            "live": 1236336640,
+            "grant": 2130800640
+          }
+        },
+        {
+          "anon": 1670414336,
+          "file": 6527930368,
+          "swap": 0,
+          "read": 6170525696,
+          "major": 1045868,
+          "routed": 196122383,
+          "ranks": {
+            "hits": 340,
+            "live": 1312030720,
+            "grant": 2240921600
+          }
+        }
+      ]
+    },
+    {
+      "arm": "pressure",
+      "backend": "blake3:ca412102c60c39a7a38b49d76c47ea9c436c2dd2b9053c7b49216f61714b922d",
+      "firstMs": 29670.49852200001,
+      "totalMs": 45963.68638299999,
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "start": {
+        "anon": 191197184,
+        "file": 22441984,
+        "swap": 0,
+        "read": 262144,
+        "major": 0
+      },
+      "graphs": [
+        {
+          "anon": 357064704,
+          "file": 6761279488,
+          "swap": 0,
+          "read": 5002620928,
+          "major": 848266,
+          "routed": 11355701332,
+          "ranks": {
+            "hits": 0,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 372785152,
+          "file": 6944108544,
+          "swap": 0,
+          "read": 5180944384,
+          "major": 878692,
+          "routed": 449666165,
+          "ranks": {
+            "hits": 0,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 526495744,
+          "file": 7061676032,
+          "swap": 0,
+          "read": 5294841856,
+          "major": 898149,
+          "routed": 359497619,
+          "ranks": {
+            "hits": 1,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 586137600,
+          "file": 7137591296,
+          "swap": 0,
+          "read": 5369110528,
+          "major": 910796,
+          "routed": 250441613,
+          "ranks": {
+            "hits": 194,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 643481600,
+          "file": 7214723072,
+          "swap": 0,
+          "read": 5443768320,
+          "major": 923529,
+          "routed": 249278865,
+          "ranks": {
+            "hits": 212,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 673382400,
+          "file": 7273824256,
+          "swap": 0,
+          "read": 5501739008,
+          "major": 933453,
+          "routed": 215376644,
+          "ranks": {
+            "hits": 274,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 723849216,
+          "file": 7323942912,
+          "swap": 0,
+          "read": 5537665024,
+          "major": 939604,
+          "routed": 176613593,
+          "ranks": {
+            "hits": 246,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 752521216,
+          "file": 7374409728,
+          "swap": 0,
+          "read": 5590216704,
+          "major": 948673,
+          "routed": 201363972,
+          "ranks": {
+            "hits": 316,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 766283776,
+          "file": 7476322304,
+          "swap": 0,
+          "read": 5689331712,
+          "major": 965489,
+          "routed": 298135578,
+          "ranks": {
+            "hits": 156,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 778997760,
+          "file": 7536541696,
+          "swap": 0,
+          "read": 5740789760,
+          "major": 974332,
+          "routed": 203428757,
+          "ranks": {
+            "hits": 254,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 778997760,
+          "file": 7555846144,
+          "swap": 0,
+          "read": 5743988736,
+          "major": 974867,
+          "routed": 108730112,
+          "ranks": {
+            "hits": 296,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779001856,
+          "file": 7593992192,
+          "swap": 0,
+          "read": 5775515648,
+          "major": 980174,
+          "routed": 167692581,
+          "ranks": {
+            "hits": 342,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779001856,
+          "file": 7645216768,
+          "swap": 0,
+          "read": 5823594496,
+          "major": 988409,
+          "routed": 192893495,
+          "ranks": {
+            "hits": 310,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779083776,
+          "file": 7676690432,
+          "swap": 0,
+          "read": 5853089792,
+          "major": 993435,
+          "routed": 154227173,
+          "ranks": {
+            "hits": 338,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779083776,
+          "file": 7713779712,
+          "swap": 0,
+          "read": 5887942656,
+          "major": 999363,
+          "routed": 165139530,
+          "ranks": {
+            "hits": 326,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779083776,
+          "file": 7760568320,
+          "swap": 0,
+          "read": 5933912064,
+          "major": 1007276,
+          "routed": 195483618,
+          "ranks": {
+            "hits": 119,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779083776,
+          "file": 7791816704,
+          "swap": 0,
+          "read": 5962510336,
+          "major": 1012148,
+          "routed": 151567197,
+          "ranks": {
+            "hits": 324,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779206656,
+          "file": 7851405312,
+          "swap": 0,
+          "read": 6010953728,
+          "major": 1020324,
+          "routed": 194144799,
+          "ranks": {
+            "hits": 264,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779206656,
+          "file": 7913525248,
+          "swap": 0,
+          "read": 6067195904,
+          "major": 1029822,
+          "routed": 217657961,
+          "ranks": {
+            "hits": 117,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779206656,
+          "file": 7958470656,
+          "swap": 0,
+          "read": 6097727488,
+          "major": 1034940,
+          "routed": 173111137,
+          "ranks": {
+            "hits": 300,
+            "grant": 407371776,
+            "live": null
+          }
+        },
+        {
+          "anon": 779206656,
+          "file": 7993217024,
+          "swap": 0,
+          "read": 6115856384,
+          "major": 1037985,
+          "routed": 142154300,
+          "ranks": {
+            "hits": 167,
+            "grant": 407371776,
+            "live": null
+          }
+        }
+      ]
+    }
+  ]
+}

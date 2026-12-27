@@ -1,4 +1,4 @@
-// Reproduce the two Prism Console prism_flow_run requests from verified
+// Reproduce the Prism Console prism_flow_run requests from verified
 // build records. Verification of this graph covers dependencies only.
 import { readFileSync } from 'node:fs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
@@ -52,5 +52,24 @@ const conversation = run([
   ...turns,
   ['observations', file('leaf-pressure.json'), pressure.prompts.map((_, i) => 'scores-' + i)],
 ]);
-export const requests = { leaves, conversation };
+// The live grant and the isolated pressure fixture are distinct policies.
+const source = path => file('../'+path);
+const packaged = run([
+  ['application', model.modelKappa, []],
+  ['checkpoint', report.weights, []],
+  ['coordinates', report.catalog, ['checkpoint']],
+  ['provider', model.facets.desiredState.runtime.patchKappa, ['application','coordinates']],
+  ['capacity', source('native/capacity.rs'), ['provider']],
+  ['projection', source('native/leaves.patch'), ['provider','capacity']],
+  ['telemetry', source('src/host/projections.mjs'), ['projection']],
+  ['reference', file('leaf-browser-control.json'), ['checkpoint']],
+  ['agreement', file('verification.json'), ['reference','telemetry']],
+  ['boundary', file('context-comparison.json'), ['agreement']],
+  ['stream', source('tools/compare-packages.mjs'), ['agreement']],
+  ['trials', file('package-comparison.json'), ['stream']],
+  ['measure', source('tools/observe-projections.mjs'), ['trials','telemetry']],
+  ['pressure', file('leaf-pressure.json'), ['checkpoint']],
+  ['observation', file('projection-io.json'), ['measure','pressure']],
+]);
+export const requests = { leaves, conversation, packaged };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

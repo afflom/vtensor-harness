@@ -25,6 +25,7 @@ const task = { messages: [
   { role: 'system', content: 'Answer with JSON.' },
   { role: 'user', content: 'JS: [2,3].map(x=>x*x)? Array only.' },
 ], chat_template_kwargs: { enable_thinking: false } };
+const projections = [];
 let nativeActivation, control, prefill;
 async function nativeProbe() {
   const report = JSON.parse(
@@ -39,7 +40,10 @@ async function nativeProbe() {
   try {
     const config = createLaunch({ runtime, model: filenames[0], alias: product.id });
     await runServer(config, {
-      sdk:{...sdk,providerCosts(sample,activation) {
+      sdk:{...sdk,providerLeaves(sample,activation) {
+        sdk.providerLeaves(sample,activation);
+        projections.push(sample);
+      },providerCosts(sample,activation) {
         sdk.providerCosts(sample,activation);
         if (sample.work) receipts.push(sample);
       }},
@@ -213,8 +217,11 @@ for (const graphs of Object.values(executionCosts)) {
   for (const {work,synchronization} of graphs)
     assert.equal(work.dispatch+work.tail+work.settle,synchronization);
 }
+assert.ok(projections.some(p=>p.counts.promptProjections && p.counts.plansReused));
+assert.ok(projections.some(p=>p.counts.projections>p.counts.promptProjections));
 const report = {
   ...evidence,
+  projections,
   executionCosts,
   coding,
   control: trace,

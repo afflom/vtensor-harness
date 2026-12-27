@@ -63,6 +63,19 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       footprint.record(value,{'prism.provider.kappa':activation.providerKappa,'vtensor.memory.kind':kind});
     }
   }
+  const projectionCount = meter.createCounter('vtensor.projection.count',{unit:'{event}'});
+  const projectionTime = meter.createCounter('vtensor.projection.duration',{unit:'s'});
+  const projectionBytes = meter.createCounter('vtensor.projection.volume',{unit:'By'});
+  function providerLeaves({counts,spans,volume,memory},activation) {
+    const report = (metric,fields,divisor) => {
+      for (const [kind,value] of Object.entries(fields))
+        metric.add(value/divisor,{'prism.provider.kappa':activation.providerKappa,'prism.projection':kind});
+    };
+    report(projectionCount,counts,1);
+    report(projectionTime,spans,1e9);
+    report(projectionBytes,volume,1);
+    providerMemory(Object.fromEntries(Object.entries(memory).map(([k,v])=>['projection.'+k,v])),activation);
+  }
   const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
@@ -304,7 +317,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, providerCosts, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+    begin, run, providerCosts, providerLeaves, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

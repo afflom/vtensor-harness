@@ -62,7 +62,7 @@ test('signed IQ3 symbols preserve both activations on native and SIMD128 hosts',
 
 test('the disclosed route resolves each signed vector once across both projections',()=>{
   assert.equal(route.weights,sample.weights);
-  assert.equal(route.modelKappa,graph.modelKappa);
+  assert.equal(route.modelKappa,graph.facets.desiredState.execution.schedule.routed.control);
   assert.equal(route.indices.length,report.routed.width);
   assert.equal(new Set(route.indices).size,route.indices.length);
   assert.equal(route.operands[0].replace('.ffn_gate_', '.ffn_up_'),route.operands[1]);

@@ -6,6 +6,7 @@ import { requests } from '../tools/leaf-contract.mjs';
 import route from '../prism/consequences.json' with { type: 'json' };
 import pressure from '../prism/leaf-pressure.json' with { type: 'json' };
 import linux from '../prism/leaf-io.json' with { type: 'json' };
+import packageFlow from '../prism/package-flow.json' with {type:'json'};
 import pressureFlow from '../prism/pressure-flow.json' with { type: 'json' };
 import report from '../prism/leaf-inference.json' with { type: 'json' };
 import flow from '../prism/leaf-flow.json' with { type: 'json' };
@@ -15,7 +16,7 @@ import fixture from '../prism/representation-comparison.json' with { type: 'json
 import sample from '../prism/route-sample.json' with { type: 'json' };
 
 test('Prism workflows bind every declared dependency and its payload', () => {
-  for (const [key, result] of [['leaves', flow], ['conversation', pressureFlow]]) {
+  for (const [key, result] of [['leaves', flow], ['conversation', pressureFlow], ['packaged', packageFlow]]) {
     const { checkpoint, verification } = result;
     const steps = checkpoint.steps.map(({ id, payloadKappa, requires }) => ({ id, payloadKappa, requires }));
     assert.deepEqual(steps, requests[key].steps);
@@ -46,7 +47,11 @@ test('recorded route overlap distinguishes whole selections from individual leav
 });
 
 test('native changing-route trial binds program, admission, ordered consumers and observations', () => {
-  assert.equal(report.modelKappa, model.modelKappa);
+  const {control,evidence} = model.facets.desiredState.execution.schedule.routed;
+  assert.notEqual(control, model.modelKappa);
+  assert.equal(report.modelKappa, control);
+  for (const [file,digest] of Object.entries(evidence))
+    assert.equal(kappa(readFileSync('prism/'+file+'.json')),digest,file);
   assert.equal(report.weights, product.root);
   const files = {
     program: 'prism/products/disclosed.rs',

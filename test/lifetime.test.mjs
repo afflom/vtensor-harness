@@ -136,7 +136,7 @@ test('fresh streamed answers distinguish first-use work, restored weights and di
   const run=read('representation-comparison');
   const release=read('verification');
   assert.equal(run.weights,release.weights);
-  assert.equal(run.candidate.modelKappa,modelKappa);
+  assert.equal(run.candidate.modelKappa,read('harness-model').facets.desiredState.execution.schedule.routed.control);
   assert.equal(run.candidate.wasmSha256,release.wasmSha256);
   assert.equal(run.request.cache_prompt,false);
   assert.ok(run.text.trim());

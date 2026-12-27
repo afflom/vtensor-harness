@@ -39,6 +39,11 @@ node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-cor
 for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate dense index; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
+node tools/stage-leaves.mjs "$src"
+cp native/capacity.rs "$src/"
+patch --batch --fuzz=0 -d "$src" -p1 < native/leaves.patch
+rustc --edition 2021 --test native/capacity.rs -o "$root/check-capacity"
+"$root/check-capacity"
 export CARGO_TARGET_DIR=$base/provider
 export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup"
 # Keep the downloaded checkout immutable. Expose the

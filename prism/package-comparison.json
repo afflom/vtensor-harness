@@ -1,0 +1,101 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only a Python list comprehension for the squares of multiples of 3 in range(29). No markdown."
+      }
+    ],
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "cache_prompt": false,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "logprobs": true,
+    "top_logprobs": 5
+  },
+  "trials": [
+    {
+      "arm": "control",
+      "modelKappa": "blake3:99d967dbd37dc6dbed1fcb3a286b1a33ffcc2f42a02eb530b740ec7a4a1647f2",
+      "executableSha256": "100ca5ad259458bed928b1fc1722d8781654f233488927866fe739407b2c72db",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 28963.065385999995,
+        "totalMs": 46412.420004,
+        "decodeTokensPerSecond": 1.1462670581015835,
+        "cpuSecondsToVisible": 168.39999999999998,
+        "diskBytesToVisible": 5556678656,
+        "cpuSecondsPerDecode": 4.421500000000002,
+        "diskBytesPerDecode": 77710745.6
+      }
+    },
+    {
+      "arm": "candidate",
+      "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+      "executableSha256": "cbd78495f42ceb95d52ce80088c84691d8b0c77731bfc721000728294e4a5850",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 30316.122544,
+        "totalMs": 52100.970841,
+        "decodeTokensPerSecond": 0.9181624374421501,
+        "cpuSecondsToVisible": 163.52,
+        "diskBytesToVisible": 5550039040,
+        "cpuSecondsPerDecode": 4.356500000000001,
+        "diskBytesPerDecode": 163297484.8
+      }
+    },
+    {
+      "arm": "candidate",
+      "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+      "executableSha256": "cbd78495f42ceb95d52ce80088c84691d8b0c77731bfc721000728294e4a5850",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 31144.588932,
+        "totalMs": 47975.951054,
+        "decodeTokensPerSecond": 1.1882828184404859,
+        "cpuSecondsToVisible": 166.60000000000002,
+        "diskBytesToVisible": 5531553792,
+        "cpuSecondsPerDecode": 3.905499999999999,
+        "diskBytesPerDecode": 79238348.8
+      }
+    },
+    {
+      "arm": "control",
+      "modelKappa": "blake3:99d967dbd37dc6dbed1fcb3a286b1a33ffcc2f42a02eb530b740ec7a4a1647f2",
+      "executableSha256": "100ca5ad259458bed928b1fc1722d8781654f233488927866fe739407b2c72db",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 26648.751630000002,
+        "totalMs": 42201.501136000006,
+        "decodeTokensPerSecond": 1.2861871983730246,
+        "cpuSecondsToVisible": 166.37,
+        "diskBytesToVisible": 5335449600,
+        "cpuSecondsPerDecode": 4.411499999999999,
+        "diskBytesPerDecode": 34453094.4
+      }
+    }
+  ]
+}
