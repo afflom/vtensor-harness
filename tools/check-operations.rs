@@ -2,6 +2,7 @@
 //! Read inputs from the caller so no operation can be constant-folded.
 #![cfg_attr(target_os = "none", no_std)]
 #![cfg_attr(target_os = "none", no_main)]
+extern crate disclosed;
 use prism_products::{ops::Delta, provider::Operation, Expert, Grid, Q8, Q8_BYTES, Q8_WIDTH};
 
 const WIDTH: usize = 7;
@@ -9,7 +10,13 @@ const CELLS: usize = WIDTH * WIDTH;
 const LANES: usize = 3;
 const INPUT: usize = CELLS + (2 * LANES + 2) * WIDTH;
 const PROFILES: [Grid; 2] = [Grid::Indexed, Grid::Explicit];
-const OUTPUT: usize = CELLS + 4 * WIDTH + PROFILES.len() + 1;
+// Two rows, two activation positions and both visit orders in each grid.
+const ROWS: usize = 2;
+const POSITIONS: usize = 2;
+const VISITS: usize = 2;
+const BLOCKS: usize = 2;
+const PROJECTION: usize = ROWS * POSITIONS;
+const OUTPUT: usize = CELLS + 4 * WIDTH + PROFILES.len() + 1 + PROFILES.len() * VISITS * PROJECTION;
 
 fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
     let (prior, tail) = input.split_at(CELLS);
@@ -20,7 +27,8 @@ fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
     let (norm, tail) = tail.split_at_mut(WIDTH);
     let (mixed, tail) = tail.split_at_mut(WIDTH);
     let (first, tail) = tail.split_at_mut(WIDTH);
-    let (second, products) = tail.split_at_mut(WIDTH);
+    let (second, tail) = tail.split_at_mut(WIDTH);
+    let (products, folds) = tail.split_at_mut(PROFILES.len() + 1);
     state.copy_from_slice(prior);
     Operation::Rms {
         input: q,
@@ -64,6 +72,66 @@ fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
     }
     let weight = Q8::prepare(&block[..Q8_BYTES])?;
     *products.last_mut()? = weight.term(scale, activation.first_chunk::<Q8_WIDTH>()?)?;
+
+    use check_admission::ordered::{Extent, Plan};
+    use disclosed::symbols::{Block, Operand};
+    check_admission::check();
+    let reversed = core::array::from_fn(|j| activation[activation.len() - 1 - j]);
+    let slots = [
+        [
+            Operand::new(&activation, q[0])?,
+            Operand::new(&reversed, q[1])?,
+        ],
+        [
+            Operand::new(&reversed, q[2])?,
+            Operand::new(&activation, q[3])?,
+        ],
+    ];
+    let order: [&[Operand]; POSITIONS] = [&slots[0], &slots[1]];
+    let swapped = [order[1], order[0]];
+    let plan = Plan::resolve(&order)?;
+    let next = Plan::resolve(&swapped)?;
+    for (index, (profile, output)) in PROFILES
+        .into_iter()
+        .zip(folds.chunks_exact_mut(VISITS * PROJECTION))
+        .enumerate()
+    {
+        let grid = match profile {
+            Grid::Indexed => disclosed::Grid::Indexed,
+            Grid::Explicit => disclosed::Grid::Explicit,
+        };
+        let mut data = [0u8; Grid::Explicit.bytes() * ROWS * BLOCKS];
+        let bytes = &mut data[..profile.bytes() * ROWS * BLOCKS];
+        for (i, b) in bytes.chunks_exact_mut(profile.bytes()).enumerate() {
+            b.copy_from_slice(&block[..profile.bytes()]);
+            b[size_of::<u16>()] ^= code(index + i);
+        }
+        // Synthetic fixture identities, distinct per grid.
+        let id = core::array::from_fn(|j| code(j + index));
+        let extent = Extent::new(id, grid, BLOCKS, ROWS)?;
+        let mut grant = [Block::EMPTY; ROWS * BLOCKS];
+        let (front, back) = output.split_at_mut(PROJECTION);
+        let view = plan.publish(extent, bytes, &mut grant, front)?;
+        next.fold(view, 0, back)?;
+        for (i, row) in bytes.chunks_exact(BLOCKS * profile.bytes()).enumerate() {
+            let mut sums = [0f32; POSITIONS];
+            for (j, b) in row.chunks_exact(profile.bytes()).enumerate() {
+                let direct = Expert::prepare(profile, b)?;
+                let codes = [&activation, &reversed];
+                for (k, sum) in sums.iter_mut().enumerate() {
+                    *sum += direct.term(slots[k][j].scale, codes[k ^ j]);
+                }
+            }
+            for (j, sum) in sums.into_iter().enumerate() {
+                let expected = profile.normalize(sum)?.to_bits();
+                if front[i * POSITIONS + j].to_bits() != expected
+                    || back[i * POSITIONS + POSITIONS - 1 - j].to_bits() != expected
+                {
+                    return None;
+                }
+            }
+        }
+    }
     Some(())
 }
 

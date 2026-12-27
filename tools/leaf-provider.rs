@@ -25,6 +25,27 @@ type Geometry = (usize, usize, usize, usize, usize);
 type Group = (usize, u64, usize, usize);
 type Prepared = Box<[Block]>;
 type Direct<'a> = dyn Fn(&mut expert::Run<'_>, u64, &[usize], &mut [f32]) -> Result<()> + Sync + 'a;
+// Pricing uses one CPU clock domain on the owning thread. Keep an
+// independent wall interval for worker descheduling and mapped-page waits.
+struct Cpu(u128);
+impl Cpu {
+    fn start() -> Result<Self> {
+        let mut t = libc::timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        // SAFETY: a valid output timespec for this thread, no shared state.
+        let rc = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut t) };
+        require_tensor(rc == 0 && t.tv_sec >= 0 && t.tv_nsec >= 0)?;
+        Ok(Self(
+            std::time::Duration::new(t.tv_sec as u64, t.tv_nsec as u32).as_nanos(),
+        ))
+    }
+    fn elapsed(self) -> Result<u128> {
+        Self::start()?.0.checked_sub(self.0).ok_or(INVALID)
+    }
+}
+
 struct Resident {
     leaf: Prepared,
     demand: Demand,
@@ -161,6 +182,11 @@ pub(super) struct Provider {
     worker_passes: u64,
     reoccupied: u64,
     prompt_publications: u64,
+    worker_cpu: u128,
+    worker_span: u128,
+    hint_cpu: u128,
+    allocation_cpu: u128,
+    probe_cpu: u128,
     elapsed: u128,
     prompt_ns: u128,
 }
@@ -171,13 +197,14 @@ impl Provider {
             eprintln!(concat!("PRISM_COST {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
                 "\"plans\":{},\"plansReused\":{},\"hits\":{},\"prepared\":{},\"retired\":{},",
                 "\"direct\":{},\"indexed\":{},\"operands\":{},\"operandsReused\":{},\"encodedBytes\":{},",
-                "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationWorkerNs\":{},",
+                "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationCpuNs\":{},",
                 "\"allocationNs\":{},\"observations\":{},\"contested\":{},\"declined\":{},",
                 "\"prefetchNs\":{},\"prefetches\":{},\"borrowedSourceBytes\":{},\"workerPasses\":{},",
+                "\"workerCpuNs\":{},\"workerSpanNs\":{},\"hintCpuNs\":{},\"allocationCpuNs\":{},\"probeCpuNs\":{},",
                 "\"reoccupied\":{},\"promptPublications\":{},\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
                 self.projections,self.prompt,self.clock,self.plans,self.reuses,self.hits,self.builds,self.retired,
                 self.direct,self.indexed,self.built_inputs,self.borrowed_inputs,self.encoded,self.quotes.len(),self.quote_bytes,
-                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.reoccupied,self.prompt_publications,self.elapsed,self.prompt_ns,grant,self.peak);
+                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.worker_cpu,self.worker_span,self.hint_cpu,self.allocation_cpu,self.probe_cpu,self.reoccupied,self.prompt_publications,self.elapsed,self.prompt_ns,grant,self.peak);
         }
     }
     pub(super) fn apply(
@@ -291,6 +318,7 @@ impl Provider {
                 hint_ns = self.request_source(bytes)?;
                 raw = Some(bytes);
                 let t = Instant::now();
+                let cpu = Cpu::start()?;
                 let (quote, leaf) = calibrate(
                     team,
                     kernel.ok_or(INVALID)?,
@@ -303,6 +331,7 @@ impl Provider {
                     &direct,
                     &mut out[at..at + height * width],
                 )?;
+                self.probe_cpu += cpu.elapsed()?;
                 self.quote_ns += t.elapsed().as_nanos();
                 self.quote_bytes += stride as u64;
                 measured = Some(leaf);
@@ -387,6 +416,7 @@ impl Provider {
                             // The victim was unpinned and has been removed from
                             // the index. Every block is overwritten by the same
                             // disjoint row grants checked before publication.
+                            let cpu = Cpu::start()?;
                             let v = if let Some(storage) = vacant {
                                 require_tensor(storage.len() == key.blocks())?;
                                 self.reoccupied += 1;
@@ -394,8 +424,9 @@ impl Provider {
                             } else {
                                 acquire(key)?
                             };
-                            elapsed[g] = start.elapsed().as_nanos();
-                            self.allocation += elapsed[g];
+                            elapsed[g] = cpu.elapsed()?;
+                            self.allocation_cpu += elapsed[g];
+                            self.allocation += start.elapsed().as_nanos();
                             v
                         }
                     };
@@ -438,7 +469,7 @@ impl Provider {
             } else {
                 None
             };
-            jobs.push((g, first, chunk, dst, 0u128));
+            jobs.push((g, first, chunk, dst, 0u128, 0u128));
         }
         require_tensor(rest.is_empty() && targets.into_iter().flatten().all(|v| v.is_empty()))?;
         if !jobs.is_empty() {
@@ -446,8 +477,9 @@ impl Provider {
             let next = super::tickets(&mut jobs);
             team.fill(&mut workers, |_, _| {
                 let mut run = expert::Run::new(&team.owner.costs, team.threads, s.stride, true);
-                while let Some((_, (g, first, dst, publish, ticks))) = next() {
+                while let Some((_, (g, first, dst, publish, ticks, span))) = next() {
                     let t = Instant::now();
+                    let cpu = Cpu::start()?;
                     if let Some(grant) = publish {
                         let Some(View::Encoded(bytes)) = views[*g] else {
                             return Err(INVALID);
@@ -479,13 +511,16 @@ impl Provider {
                             )?;
                         }
                     }
-                    *ticks = t.elapsed().as_nanos();
+                    *ticks = cpu.elapsed()?;
+                    *span = t.elapsed().as_nanos();
                 }
                 Ok(())
             })?;
             self.worker_passes += 1;
         }
-        for (g, _, _, _, ticks) in jobs {
+        for (g, _, _, _, ticks, span) in jobs {
+            self.worker_cpu += ticks;
+            self.worker_span += span;
             elapsed[g] += ticks;
             if modes[g] == Choice::Prepare {
                 self.preparation += ticks;
@@ -528,11 +563,14 @@ impl Provider {
     }
     fn request_source(&mut self, bytes: &[u8]) -> Result<u64> {
         let t = Instant::now();
+        let c = Cpu::start()?;
         super::schedule::prefetch(bytes)?;
+        let cpu = c.elapsed()?;
+        self.hint_cpu += cpu;
         let ns = t.elapsed().as_nanos();
         self.requests += 1;
         self.prefetch += ns;
-        u64::try_from(ns).map_err(BackendError::overflow)
+        u64::try_from(cpu).map_err(BackendError::overflow)
     }
     fn retirement_order(&self, now: u64, count: usize) -> Vec<(Coordinate, Demand)> {
         let mut v: Vec<_> = self
@@ -594,36 +632,34 @@ fn calibrate(
     let mut candidate = vec![0f32; reference.len()];
     let mut quote = Quote::default();
     let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
-    let t = Instant::now();
+    let t = Cpu::start()?;
     for (i, row) in reference.chunks_exact_mut(width).enumerate() {
         direct(&mut run, base + i as u64 * stride, route.active(g), row)?;
     }
-    quote
-        .observe(Choice::Direct, t.elapsed().as_nanos())
-        .ok_or(INVALID)?;
+    quote.observe(Choice::Direct, t.elapsed()?).ok_or(INVALID)?;
     let matches = |y: &[f32]| {
         y.iter()
             .zip(reference.iter())
             .all(|(v, w)| v.to_bits() == w.to_bits())
     };
-    let t = Instant::now();
+    let t = Cpu::start()?;
     let mut leaf = acquire(key)?;
     kernel
         .publish(bytes, &mut leaf, inputs, &mut candidate)
         .ok_or(INVALID)?;
     quote
-        .observe(Choice::Prepare, t.elapsed().as_nanos())
+        .observe(Choice::Prepare, t.elapsed()?)
         .ok_or(INVALID)?;
     require_tensor(matches(&candidate))?;
     for (mode, view) in [
         (Choice::Indexed, View::Encoded(bytes)),
         (Choice::Borrow, View::Resident(&leaf)),
     ] {
-        let t = Instant::now();
+        let t = Cpu::start()?;
         kernel
             .fold(view, inputs, 0, &mut candidate)
             .ok_or(INVALID)?;
-        quote.observe(mode, t.elapsed().as_nanos()).ok_or(INVALID)?;
+        quote.observe(mode, t.elapsed()?).ok_or(INVALID)?;
         require_tensor(matches(&candidate))?;
     }
     Ok((quote, leaf))

@@ -13,9 +13,19 @@ out = Path('.local/products')
 target = 'thumbv7em-none-eabihf'
 native = out / 'check-operations'
 firmware = out / 'check-operations.elf'
-build = ['rustc', '--edition=2021', '-O', 'tools/check-operations.rs', '--extern']
-check_call(build + ['prism_products=' + str(out / 'libprism_products.rlib'), '-o', native])
-check_call(build + [f'prism_products={out}/libprism_products-{target}.rlib',
+local = next(line.split(': ')[1] for line in check_output(['rustc', '-vV'], text=True).splitlines()
+             if line.startswith('host: '))
+
+
+def build(triple):
+    return ['rustc', '--edition=2021', '-O', 'tools/check-operations.rs',
+            '--extern', f'disclosed={out}/libdisclosed-{triple}.rlib',
+            '--extern', f'check_admission={out}/libcheck_admission-{triple}.rlib',
+            '--extern', f'prism_products={out}/libprism_products-{triple}.rlib']
+
+
+check_call(build(local) + ['-o', native])
+check_call(build(target) + [
                     '--target', target, '-Cpanic=abort', '-Clink-arg=--entry=evaluate_rows',
                     '-Clink-arg=-Ttext=0x10000', '-o', firmware])
 reference = check_output([native])
@@ -53,4 +63,4 @@ cpu.reg_write(UC_ARM_REG_R1, ram + len(data))
 cpu.emu_start(entry, stop, timeout=10_000_000)
 assert cpu.reg_read(UC_ARM_REG_PC) == stop and cpu.reg_read(UC_ARM_REG_R0) == 1
 assert cpu.mem_read(ram + len(data), len(expected)) == expected
-print(f'Cortex-M4 emulation matched all {no} native words for RMS, gated HC, two delta steps, both IQ3 grids and Q8')
+print(f'Cortex-M4 emulation matched all {no} native words for RMS, gated HC, two delta steps, both IQ3 grids, Q8 and reordered grouped projections')

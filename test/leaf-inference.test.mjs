@@ -5,6 +5,7 @@ import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
 import { requests } from '../tools/leaf-contract.mjs';
 import route from '../prism/consequences.json' with { type: 'json' };
 import pressure from '../prism/leaf-pressure.json' with { type: 'json' };
+import linux from '../prism/leaf-io.json' with { type: 'json' };
 import pressureFlow from '../prism/pressure-flow.json' with { type: 'json' };
 import report from '../prism/leaf-inference.json' with { type: 'json' };
 import flow from '../prism/leaf-flow.json' with { type: 'json' };
@@ -103,7 +104,9 @@ function checkWork(a, reference) {
   assert.ok(a.reoccupied <= a.retired && a.reoccupied <= a.prepared);
   assert.ok(a.promptPublications <= a.prepared);
   assert.ok(a.workerPasses > 0 && a.workerPasses <= a.projections);
-  assert.ok(a.publicationWorkerNs > 0 && a.allocationNs > 0);
+  assert.ok(a.publicationCpuNs > 0 && a.allocationNs > 0);
+  assert.ok(a.workerCpuNs >= a.publicationCpuNs && a.workerSpanNs > 0);
+  assert.ok(a.hintCpuNs > 0 && a.allocationCpuNs > 0 && a.probeCpuNs > 0);
   assert.ok(a.wallNs >= a.allocationNs + a.quoteNs + a.prefetchNs);
 }
 
@@ -230,5 +233,17 @@ test('two-turn pressure comparison binds the admitted backends, conversation and
         assert.ok(a.plans > before.plans && a.promptProjections > before.promptProjections);
       }
     }
+  }
+});
+
+test('Linux read counters cover each private comparison process in execution order', () => {
+  assert.equal(linux.pressure, kappa(readFileSync('prism/leaf-pressure.json')));
+  assert.equal(linux.trials.length, pressure.trials.length);
+  for (const [i, row] of linux.trials.entries()) {
+    assert.equal(row.arm, pressure.trials[i].arm);
+    assert.equal(row.backend, pressure.trials[i].backend);
+    assert.ok(row.samples > 0 && row.sampledSeconds > 0);
+    for (const key of ['lastReadBytes', 'lastMajorFaults', 'lastMinorFaults', 'maxObservedRssBytes'])
+      assert.ok(Number.isSafeInteger(row[key]) && row[key] >= 0);
   }
 });

@@ -41,7 +41,7 @@ The [ordered fold](products/ordered.rs) also consumed the sixteen independent di
 
 Each oriented method agreed with direct arithmetic on 65,536 integer blocks before scaling and on all 8,192 final rows. Native and Chromium matched on 16,384 binary32 output words across both activations. The [Prism flow](contribution-flow.json) binds activation provenance, canonical coordinates, orientation and ordered consumers. Its verification covers declared dependencies. The numerical checks run separately.
 
-Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 13,056 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The ARM target was cross-compiled only.
+Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 13,056 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The separate Cortex-M4 emulation below exercises selected operations on synthetic operands.
 
 ### Native gate and up across the whole prompt
 
@@ -55,15 +55,15 @@ For the revised comparison, both arms processed all 45 prompt positions with zer
 
 | Mean across two fresh processes per arm | Packaged control | Resolved provider |
 | --- | ---: | ---: |
-| First visible delta | 16.92 s | 14.39 s |
-| Complete response | 34.51 s | 31.59 s |
-| Decode throughput | 1.163 tokens/s | 1.164 tokens/s |
-| Routed prompt work | 8.35 s | 5.45 s |
-| Routed decode work | 5.89 s | 5.40 s |
+| First visible delta | 12.40 s | 12.58 s |
+| Complete response | 27.08 s | 25.24 s |
+| Decode throughput | 1.393 tokens/s | 1.592 tokens/s |
+| Routed prompt work | 5.07 s | 5.15 s |
+| Routed decode work | 4.07 s | 2.77 s |
 
-In execution order the four responses took 31.70 s (control), 27.35 s (leaves), 35.84 s (leaves), 37.33 s (control). Both pairs completed earlier with the candidate. First text arrived earlier in only one pair. The sample is two executions per arm of one prompt. Routed work includes down projections and overlaps the request clock. The last prompt layer belongs to the prompt clock even though it has one output.
+In execution order the four responses took 32.74 s (control), 29.00 s (leaves), 21.48 s (leaves), 21.43 s (control). The first candidate completed sooner than the first control. The second pair was close. This sample does not establish an improvement in time to first text. Routed work includes down projections and overlaps the request clock. The last prompt layer belongs to the prompt clock even though it has one output.
 
-Each candidate reused all 2,556 transformed operands and made 1,680 worker passes. Across 20,038 leaf references the runs prepared 1,763 and 1,902 leaves and borrowed 5,389 and 6,525 respectively. Neither run retired a leaf. During the multi-input prompt the candidates retained no ranks. The 68 calibration projections in each run used transient grants. The scheduler requested 14,649 and 13,513 source extents including calibration. Borrowing avoided source hints for 2,220,990,464 and 2,676,989,952 bytes of logical views. These counts do not measure disk traffic. Peak accounted payload was 1,010,983,416 and 1,090,691,576 bytes within a common 1,386,065,920-byte grant. The Linux comparison does not measure browser inference or physical board execution.
+Each candidate reused all 2,556 transformed operands and made 1,680 worker passes. Across 20,038 leaf references each run prepared 2,079 leaves during generation and retired none. The runs borrowed 6,871 and 6,869 prepared views respectively. The scheduler requested 13,167 and 13,169 source extents including calibration. Borrowing avoided source hints for 2,817,056,768 and 2,816,253,952 bytes of logical views. These counts do not measure disk traffic. Both runs peaked at 1,192,190,456 bytes within a common 2,166,411,264-byte grant. Across disjoint worker tasks the candidates recorded 15.03 and 10.89 seconds of thread CPU time and 65.18 and 18.12 seconds of summed wall intervals. These overlapping intervals are separate from request latency. The Linux comparison does not measure browser inference or physical board execution.
 
 ### Multi-turn pressure check
 
@@ -71,14 +71,30 @@ Run `node tools/check-leaf-pressure.mjs` after the isolated build. The [two-turn
 
 | Process in execution order | First turn | Follow-up | Prepared | Retired | Hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Control | 49.40 s | 51.58 s | — | — | — |
-| Resolved | 55.61 s | 58.69 s | 4,838 | 4,128 | 17,917 |
-| Resolved | 52.29 s | 45.43 s | 4,753 | 4,043 | 18,125 |
-| Control | 52.25 s | 53.23 s | — | — | — |
+| Control | 53.91 s | 57.73 s | — | — | — |
+| Resolved | 55.71 s | 41.64 s | 4,759 | 4,049 | 18,125 |
+| Resolved | 49.67 s | 41.16 s | 4,750 | 4,040 | 18,151 |
+| Control | 50.87 s | 48.38 s | — | — | — |
 
-Each process evaluated all 81 initial positions, reused 113 positions on the follow-up and evaluated 36 new positions. The answers and token score records matched the control at both turns. Each candidate resolved 2,920 gate/up plans and 7,405 activation operands once and reused them for the second projection. Counts are cumulative across both turns. The two candidates replaced 4,128 and 4,043 unpinned grants respectively. Every contested publication won its measured comparison with a victim in this fixture. Both runs peaked at 407,234,976 bytes of accounted payload. The [Prism flow](pressure-flow.json) binds the grant source, backend comparison and dependency between the turns.
+Each process evaluated all 81 initial positions, reused 113 positions on the follow-up and evaluated 36 new positions. The answers and token score records matched the control at both turns. Each candidate resolved 2,920 gate/up plans and 7,405 activation operands once and reused them for the second projection. Counts are cumulative across both turns. Both candidates reused the storage of every displaced leaf, with 4,049 and 4,040 replacements respectively. Each peaked at 407,234,976 bytes of accounted payload. The [Prism flow](pressure-flow.json) binds the grant source, backend comparison and dependency between the turns.
 
-Mean time across both turns was 103.23 s for control and 106.01 s for the candidate. The provider priced all 99 first-turn shapes and retained no first-turn multi-input prompt projections. Both follow-ups retained three multi-input projections. Every displaced grant was reused. Native measurements at commit `7ca3344` recorded 5,381 and 13,269 publications on these turns. The gap narrowed considerably, but the new runs chose direct arithmetic 29,705 and 8,378 times respectively. The elapsed interval for a worker can include descheduling. These trials establish storage reuse under pressure and do not demonstrate a consistent latency advantage.
+Mean time across both turns was 105.44 s for control and 94.09 s for the candidate. The provider priced all 99 first-turn shapes and retained no first-turn multi-input prompt projections. Both follow-ups retained three multi-input projections. At commit `1ee4118` the elapsed-time selector chose direct execution 29,705 and 8,378 times. With CPU pricing the corresponding counts were 8 and 114. These comparisons use separate processes under variable host pressure.
+
+Almost all of the time saved came on the follow-up. The first turn averaged 52.39 s on control and 52.69 s on the candidate. The second averaged 53.05 s and 41.40 s respectively. Both arms reused the same context prefix.
+
+#### Linux storage and physical memory
+
+The [process samples](leaf-io.json) cover the four pressure runs in execution order. The observer read Linux `/proc` counters from the private child server about once per second. For reads and major faults, the table reports the mean of the last observed cumulative value in each process. For resident memory it reports the mean of the largest sample in each process. GB uses decimal units.
+
+| Two processes per arm | Control | Resolved | Change |
+| --- | ---: | ---: | ---: |
+| Storage reads charged by Linux | 14.22 GB | 9.85 GB | −30.7% |
+| Major faults | 2.43 million | 1.68 million | −30.9% |
+| Peak sampled resident memory | 8.01 GB | 9.41 GB | +17.4% |
+
+These quantities cover the entire process including initialization, mappings and both requests. Sampling can miss the last reads and transient memory peaks. The first observer sample arrived after the first control had started. The earlier cumulative reads are included in its counter. A shared page cache, memory pressure and run order affect the results. A reduced read counter alone cannot establish which tensor avoided a read. The provider grant constrains the measured projection payload only.
+
+To reproduce, start `node tools/check-leaf-pressure.mjs` in the background and run `python3 tools/observe-leaf-pressure.py "$!" > .local/leaves/linux.jsonl` in the same shell. After confirming the run succeeded, save the comparison output as `prism/leaf-pressure.json`. Run `node tools/leaf-io.mjs < .local/leaves/linux.jsonl` to generate the summary. The summarizer rejects overlapping processes, decreasing counters and missing arms.
 
 ### Application measurements
 
@@ -288,7 +304,7 @@ Two passes over 19 sampled matrix formats and widths used 60.972 ms of CPU time 
 
 OpenTelemetry reports seconds by phase in `vtensor.provider.duration` and counts by plan in `vtensor.provider.decisions`. Address resolution includes route validation and scratch reservation. Materialization includes encoding and scattering outputs. Projection measures calibration. Contraction includes in-loop projection and waits. Synchronization measures dispatch and waiting across the worker pool. Restoration and reclamation include private prompt restoration, clearing and graph release where exercised. Intervals overlap, so adding them overstates elapsed time.
 
-The portable host test issues an immutable projection once, uses it twice and rejects it after changing checkpoint identity. Cortex-M4 emulation agreed with 80 native output words. These checks cover the provider interface and selected numerical kernels. Full model inference on physical firmware remains untested.
+The portable host test issues an immutable projection once, uses it twice and rejects it after changing checkpoint identity. Cortex-M4 emulation agreed with 96 native output words. These checks cover the provider interface and selected numerical kernels. Full model inference on physical firmware remains untested.
 
 ## Fresh chat
 
@@ -432,7 +448,7 @@ The four uninstrumented Linux processes used the same local checkpoint, private 
 
 The separate matrix fixture supplies 23 sampled rows and seven inputs across 19 type and width combinations. Across two passes per native provider, graph compute and output retrieval took 0.090156 CPU seconds on v0.7.3 and 0.079817 on v0.7.4. The old and new native providers and WebAssembly matched on all 3,059 product words, 16,640 state and score words, and 70 RMS and gated or shared hyper-connection words. The [Verdant checks](products/reference.rs) cover scalar and coordinate decay, replay, cancellation, ties, underflow, gate arithmetic and the existing weight profiles.
 
-The [portable library](products/lib.rs) compiled for Linux x86-64, WebAssembly and bare-metal Thumb. The [driver](../tools/check-host.rs) checked activation identity, successful operations and refused inputs. The [ARM fixture](../tools/check-arm.py) ran the linked Thumb program under Unicorn 2.1.4 with Cortex-M4 floating-point support. It compared 80 output words, including both IQ3 encodings, Q8 and a nonzero state after two steps, with native execution. Every word matched. No physical board was measured. The [Atlas record](atlas.json) binds the formal source separately from the arithmetic evidence.
+The [portable library](products/lib.rs) compiled for Linux x86-64, WebAssembly and bare-metal Thumb. The [driver](../tools/check-host.rs) checked activation identity, successful operations and refused inputs. The [ARM fixture](../tools/check-arm.py) ran the linked Thumb program under Unicorn 2.1.4 with Cortex-M4 floating-point support. It compared 96 output words with native execution, including both IQ3 encodings, Q8 and a nonzero state after two steps. Sixteen words cover two rows of two activations in both IQ3 grids before and after reversing consumer order. The same firmware exercised the portable cost and displacement rules. Every word matched. No physical board was measured. The [Atlas record](atlas.json) binds the formal source separately from the arithmetic evidence.
 
 ## Token rows and prefix reuse
 
