@@ -1,0 +1,2622 @@
+{
+  "prismModel": {
+    "prism": "prism-qwen-computation",
+    "uri": "uor://afflom/prisms/prism-qwen-computation",
+    "title": "Prism Qwen computational settlement",
+    "operator": "uor://afflom/prisms/prism-qwen-computation/operator",
+    "version": "0.7.22",
+    "facets": {
+      "humanStakeholder": {
+        "goal": "Receive a verified result without changing the prior state on failure.",
+        "status": {
+          "role": "status",
+          "live": "polite"
+        }
+      },
+      "machineStakeholder": {
+        "goal": "Price authorized physical realizations independently of ordered computational identity.",
+        "address": "blake3"
+      },
+      "concerns": [
+        {
+          "id": "identity",
+          "title": "Separate immutable operands and ordered computation from placement and receipt."
+        },
+        {
+          "id": "authorization",
+          "title": "Admit only disclosed operations with an executable witness."
+        }
+      ],
+      "threats": [
+        {
+          "id": "stale",
+          "control": "Require the current predecessor before accepting a successor."
+        },
+        {
+          "id": "substitution",
+          "control": "Check operand addresses, grant, provider and numerical witness independently before commit."
+        },
+        {
+          "id": "capacity",
+          "control": "Deny unsupported operations or unpriced and infeasible plans."
+        }
+      ],
+      "opl": {
+        "objects": [
+          "Operand",
+          "Computation",
+          "Placement",
+          "Receipt"
+        ],
+        "processes": [
+          "Plan",
+          "Verify",
+          "Settle"
+        ],
+        "links": [
+          {
+            "from": "Plan",
+            "to": "Operand",
+            "label": "resolves"
+          },
+          {
+            "from": "Plan",
+            "to": "Computation",
+            "label": "addresses"
+          },
+          {
+            "from": "Plan",
+            "to": "Placement",
+            "label": "prices"
+          },
+          {
+            "from": "Verify",
+            "to": "Placement",
+            "label": "checks"
+          },
+          {
+            "from": "Settle",
+            "to": "Receipt",
+            "label": "records"
+          }
+        ]
+      },
+      "uml": {
+        "initialState": "Idle",
+        "states": [
+          "Idle",
+          "Bound",
+          "Planned",
+          "Running",
+          "Witnessed",
+          "Verified",
+          "Rejected"
+        ],
+        "transitions": [
+          {
+            "from": "Idle",
+            "event": "bind",
+            "to": "Bound"
+          },
+          {
+            "from": "Bound",
+            "event": "plan",
+            "to": "Planned"
+          },
+          {
+            "from": "Planned",
+            "event": "admit",
+            "to": "Running"
+          },
+          {
+            "from": "Planned",
+            "event": "deny",
+            "to": "Rejected"
+          },
+          {
+            "from": "Running",
+            "event": "witness",
+            "to": "Witnessed"
+          },
+          {
+            "from": "Running",
+            "event": "cancel",
+            "to": "Rejected"
+          },
+          {
+            "from": "Witnessed",
+            "event": "verify",
+            "to": "Verified"
+          },
+          {
+            "from": "Witnessed",
+            "event": "mismatch",
+            "to": "Rejected"
+          },
+          {
+            "from": "Verified",
+            "event": "settle",
+            "to": "Idle"
+          },
+          {
+            "from": "Rejected",
+            "event": "discard",
+            "to": "Idle"
+          }
+        ]
+      },
+      "authorization": {
+        "policy": "Require a bound computation and local verification before settlement. Reuse only from an active provider within its admitted scope.",
+        "operations": [
+          "dot.i8x4.i8x4.i32"
+        ],
+        "representations": [
+          "packed-i8-le"
+        ],
+        "result": "signed-i32-le"
+      },
+      "aesthetics": {
+        "tokenSet": "w3c.dtcg-1.0",
+        "lightCanvas": "oklch(0.972 0.007 84)",
+        "darkCanvas": "oklch(0.135 0.010 258)"
+      },
+      "desiredState": {
+        "identity": {
+          "name": "prism-qwen-computation"
+        },
+        "version": "0.7.22",
+        "kappaProgram": {
+          "expr": {
+            "op": "add",
+            "a": {
+              "op": "add",
+              "a": {
+                "op": "add",
+                "a": {
+                  "op": "mul",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "add",
+                                "a": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "x"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 1
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 1
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                },
+                                "b": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "x"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 2
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 2
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "x"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 4
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 4
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "x"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 8
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 8
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "x"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 16
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 16
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "x"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 32
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 32
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "x"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 64
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 64
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "x"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 128
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": -128
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "add",
+                                "a": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "y"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 1
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 1
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                },
+                                "b": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "y"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 2
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 2
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "y"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 4
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 4
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "y"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 8
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 8
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "y"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 16
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 16
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "y"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 32
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 32
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "y"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 64
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 64
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "y"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 128
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": -128
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  }
+                },
+                "b": {
+                  "op": "mul",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "add",
+                                "a": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "x"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 256
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 1
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                },
+                                "b": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "x"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 512
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 2
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "x"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 1024
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 4
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "x"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 2048
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 8
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "x"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 4096
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 16
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "x"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 8192
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 32
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "x"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 16384
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 64
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "x"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 32768
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": -128
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "add",
+                                "a": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "y"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 256
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 1
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                },
+                                "b": {
+                                  "op": "select",
+                                  "cond": {
+                                    "op": "and",
+                                    "a": {
+                                      "op": "y"
+                                    },
+                                    "b": {
+                                      "op": "const",
+                                      "value": 512
+                                    }
+                                  },
+                                  "a": {
+                                    "op": "const",
+                                    "value": 2
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 0
+                                  }
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "y"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 1024
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 4
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "y"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 2048
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 8
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "y"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 4096
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 16
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "y"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 8192
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 32
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "y"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 16384
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 64
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "y"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 32768
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": -128
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  }
+                }
+              },
+              "b": {
+                "op": "mul",
+                "a": {
+                  "op": "add",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "x"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 65536
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 1
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "x"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 131072
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 2
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "x"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 262144
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 4
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "x"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 524288
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 8
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "x"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 1048576
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 16
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "x"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 2097152
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 32
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "x"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 4194304
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": 64
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "select",
+                    "cond": {
+                      "op": "and",
+                      "a": {
+                        "op": "x"
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 8388608
+                      }
+                    },
+                    "a": {
+                      "op": "const",
+                      "value": -128
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": 0
+                    }
+                  }
+                },
+                "b": {
+                  "op": "add",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "add",
+                              "a": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "y"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 65536
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 1
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              },
+                              "b": {
+                                "op": "select",
+                                "cond": {
+                                  "op": "and",
+                                  "a": {
+                                    "op": "y"
+                                  },
+                                  "b": {
+                                    "op": "const",
+                                    "value": 131072
+                                  }
+                                },
+                                "a": {
+                                  "op": "const",
+                                  "value": 2
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 0
+                                }
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "y"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 262144
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 4
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "y"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 524288
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 8
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "y"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 1048576
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 16
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "y"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 2097152
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 32
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "y"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 4194304
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": 64
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "select",
+                    "cond": {
+                      "op": "and",
+                      "a": {
+                        "op": "y"
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 8388608
+                      }
+                    },
+                    "a": {
+                      "op": "const",
+                      "value": -128
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": 0
+                    }
+                  }
+                }
+              }
+            },
+            "b": {
+              "op": "mul",
+              "a": {
+                "op": "add",
+                "a": {
+                  "op": "add",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "x"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 16777216
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 1
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "x"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 33554432
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 2
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "x"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 67108864
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 4
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "x"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 134217728
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 8
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "x"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 268435456
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 16
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "x"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 536870912
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": 32
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "select",
+                    "cond": {
+                      "op": "and",
+                      "a": {
+                        "op": "x"
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 1073741824
+                      }
+                    },
+                    "a": {
+                      "op": "const",
+                      "value": 64
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": 0
+                    }
+                  }
+                },
+                "b": {
+                  "op": "select",
+                  "cond": {
+                    "op": "and",
+                    "a": {
+                      "op": "x"
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": -2147483648
+                    }
+                  },
+                  "a": {
+                    "op": "const",
+                    "value": -128
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 0
+                  }
+                }
+              },
+              "b": {
+                "op": "add",
+                "a": {
+                  "op": "add",
+                  "a": {
+                    "op": "add",
+                    "a": {
+                      "op": "add",
+                      "a": {
+                        "op": "add",
+                        "a": {
+                          "op": "add",
+                          "a": {
+                            "op": "add",
+                            "a": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "y"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 16777216
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 1
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            },
+                            "b": {
+                              "op": "select",
+                              "cond": {
+                                "op": "and",
+                                "a": {
+                                  "op": "y"
+                                },
+                                "b": {
+                                  "op": "const",
+                                  "value": 33554432
+                                }
+                              },
+                              "a": {
+                                "op": "const",
+                                "value": 2
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 0
+                              }
+                            }
+                          },
+                          "b": {
+                            "op": "select",
+                            "cond": {
+                              "op": "and",
+                              "a": {
+                                "op": "y"
+                              },
+                              "b": {
+                                "op": "const",
+                                "value": 67108864
+                              }
+                            },
+                            "a": {
+                              "op": "const",
+                              "value": 4
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 0
+                            }
+                          }
+                        },
+                        "b": {
+                          "op": "select",
+                          "cond": {
+                            "op": "and",
+                            "a": {
+                              "op": "y"
+                            },
+                            "b": {
+                              "op": "const",
+                              "value": 134217728
+                            }
+                          },
+                          "a": {
+                            "op": "const",
+                            "value": 8
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 0
+                          }
+                        }
+                      },
+                      "b": {
+                        "op": "select",
+                        "cond": {
+                          "op": "and",
+                          "a": {
+                            "op": "y"
+                          },
+                          "b": {
+                            "op": "const",
+                            "value": 268435456
+                          }
+                        },
+                        "a": {
+                          "op": "const",
+                          "value": 16
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 0
+                        }
+                      }
+                    },
+                    "b": {
+                      "op": "select",
+                      "cond": {
+                        "op": "and",
+                        "a": {
+                          "op": "y"
+                        },
+                        "b": {
+                          "op": "const",
+                          "value": 536870912
+                        }
+                      },
+                      "a": {
+                        "op": "const",
+                        "value": 32
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 0
+                      }
+                    }
+                  },
+                  "b": {
+                    "op": "select",
+                    "cond": {
+                      "op": "and",
+                      "a": {
+                        "op": "y"
+                      },
+                      "b": {
+                        "op": "const",
+                        "value": 1073741824
+                      }
+                    },
+                    "a": {
+                      "op": "const",
+                      "value": 64
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": 0
+                    }
+                  }
+                },
+                "b": {
+                  "op": "select",
+                  "cond": {
+                    "op": "and",
+                    "a": {
+                      "op": "y"
+                    },
+                    "b": {
+                      "op": "const",
+                      "value": -2147483648
+                    }
+                  },
+                  "a": {
+                    "op": "const",
+                    "value": -128
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "lifetimes": {
+          "Operand": "immutable bytes",
+          "Computation": "operation and ordered operands, semantics and prior state",
+          "Placement": "admitted provider representation and grant",
+          "Receipt": "verified result, successor, placement and observed costs"
+        }
+      },
+      "health": {
+        "invariant": "Only Verified may settle. Mismatch, denial and cancellation preserve the prior state."
+      },
+      "api": {
+        "uri": "uor://afflom/prisms/prism-qwen-computation",
+        "transport": "https://prism.uor.foundation/mcp",
+        "operation": "dot.i8x4.i8x4.i32",
+        "operands": [
+          "coefficients",
+          "activation"
+        ],
+        "encoding": "little-endian signed byte lanes",
+        "result": "signed i32",
+        "lanes": 4
+      },
+      "standardsProfile": {
+        "catalogArtifact": "/artifacts/standards-catalog.json",
+        "standards": [
+          "iso.19450",
+          "omg.uml-2.5",
+          "w3c.wcag-2.2",
+          "w3c.dtcg-1.0",
+          "mcp.2025-11-25",
+          "w3c.wasm-core-1.0"
+        ],
+        "referencedStandards": [
+          "iso.19450",
+          "omg.uml-2.5",
+          "w3c.wcag-2.2",
+          "w3c.dtcg-1.0",
+          "mcp.2025-11-25",
+          "w3c.wasm-core-1.0"
+        ]
+      }
+    },
+    "facetBitmask": 4095,
+    "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a"
+  },
+  "validation": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "wasm": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+    "bytes": 1420,
+    "compiled": true,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "target": "uor://afflom/prisms/prism-qwen-computation",
+      "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+    },
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+    "portableOpcodesOnly": true,
+    "prism": "prism-qwen-computation",
+    "refused": false,
+    "sha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+    "specVersion": "1.55.0",
+    "standard": "w3c.wasm-core-1.0",
+    "status": 200,
+    "umlEventIndex": {
+      "bind": 0,
+      "plan": 1,
+      "admit": 2,
+      "deny": 3,
+      "witness": 4,
+      "cancel": 5,
+      "verify": 6,
+      "mismatch": 7,
+      "settle": 8,
+      "discard": 9
+    },
+    "umlStateIndex": {
+      "Idle": 0,
+      "Bound": 1,
+      "Planned": 2,
+      "Running": 3,
+      "Witnessed": 4,
+      "Verified": 5,
+      "Rejected": 6
+    },
+    "uri": "uor://afflom/prisms/prism-qwen-computation",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCqwICgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEHCwQAQQQLBABBAwsEAEEFC64BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQJGIAFBA0ZxBEBBBg8LIABBA0YgAUEERnEEQEEEDwsgAEEDRiABQQVGcQRAQQYPCyAAQQRGIAFBBkZxBEBBBQ8LIABBBEYgAUEHRnEEQEEGDwsgAEEFRiABQQhGcQRAQQAPCyAAQQZGIAFBCUZxBEBBAA8LQX8LzwYBAX9BAUEAIABBAXEbQQJBACAAQQJxG2pBBEEAIABBBHEbakEIQQAgAEEIcRtqQRBBACAAQRBxG2pBIEEAIABBIHEbakHAAEEAIABBwABxG2pBgH9BACAAQYABcRtqQQFBACABQQFxG0ECQQAgAUECcRtqQQRBACABQQRxG2pBCEEAIAFBCHEbakEQQQAgAUEQcRtqQSBBACABQSBxG2pBwABBACABQcAAcRtqQYB/QQAgAUGAAXEbamxBAUEAIABBgAJxG0ECQQAgAEGABHEbakEEQQAgAEGACHEbakEIQQAgAEGAEHEbakEQQQAgAEGAIHEbakEgQQAgAEGAwABxG2pBwABBACAAQYCAAXEbakGAf0EAIABBgIACcRtqQQFBACABQYACcRtBAkEAIAFBgARxG2pBBEEAIAFBgAhxG2pBCEEAIAFBgBBxG2pBEEEAIAFBgCBxG2pBIEEAIAFBgMAAcRtqQcAAQQAgAUGAgAFxG2pBgH9BACABQYCAAnEbamxqQQFBACAAQYCABHEbQQJBACAAQYCACHEbakEEQQAgAEGAgBBxG2pBCEEAIABBgIAgcRtqQRBBACAAQYCAwABxG2pBIEEAIABBgICAAXEbakHAAEEAIABBgICAAnEbakGAf0EAIABBgICABHEbakEBQQAgAUGAgARxG0ECQQAgAUGAgAhxG2pBBEEAIAFBgIAQcRtqQQhBACABQYCAIHEbakEQQQAgAUGAgMAAcRtqQSBBACABQYCAgAFxG2pBwABBACABQYCAgAJxG2pBgH9BACABQYCAgARxG2psakEBQQAgAEGAgIAIcRtBAkEAIABBgICAEHEbakEEQQAgAEGAgIAgcRtqQQhBACAAQYCAgMAAcRtqQRBBACAAQYCAgIABcRtqQSBBACAAQYCAgIACcRtqQcAAQQAgAEGAgICABHEbakGAf0EAIABBgICAgHhxG2pBAUEAIAFBgICACHEbQQJBACABQYCAgBBxG2pBBEEAIAFBgICAIHEbakEIQQAgAUGAgIDAAHEbakEQQQAgAUGAgICAAXEbakEgQQAgAUGAgICAAnEbakHAAEEAIAFBgICAgARxG2pBgH9BACABQYCAgIB4cRtqbGoLC30CAEEAC0dibGFrZTM6MGJjMjgzOGY2MDkyMGU5NDU2ZGUxMDRmNTRkOWE2YWVkYjlkMTIxMTE2N2RiMjRiZWQ4ZWNlN2QzZDIzZmE0YQBBgAELKnVvcjovL2FmZmxvbS9wcmlzbXMvcHJpc20tcXdlbi1jb21wdXRhdGlvbg==",
+    "zeroForbiddenOpcodes": true
+  },
+  "runs": [
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Bound",
+        "x": -67836676,
+        "y": 2139160321,
+        "kappaEval": 925
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 1,
+        "nextState": 2,
+        "nextStateName": "Planned",
+        "x": -8355841,
+        "y": -2147483648,
+        "kappaEval": 128
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Running",
+        "x": -67836676,
+        "y": 2139160321,
+        "kappaEval": 925
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 3,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": -8355841,
+        "y": -2147483648,
+        "kappaEval": 128
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 4,
+        "nextState": 4,
+        "nextStateName": "Witnessed",
+        "x": 83625212,
+        "y": 2139160321,
+        "kappaEval": 1012
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 5,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": -8355841,
+        "y": -2147483648,
+        "kappaEval": 128
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 6,
+        "nextState": 5,
+        "nextStateName": "Verified",
+        "x": -67836676,
+        "y": 2139160321,
+        "kappaEval": 925
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 7,
+        "nextState": 6,
+        "nextStateName": "Rejected",
+        "x": -8355841,
+        "y": -2147483648,
+        "kappaEval": 128
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 5,
+        "event": 8,
+        "nextState": 0,
+        "nextStateName": "Idle",
+        "x": -67836676,
+        "y": 2139160321,
+        "kappaEval": 925
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 6,
+        "event": 9,
+        "nextState": 0,
+        "nextStateName": "Idle",
+        "x": -8355841,
+        "y": -2147483648,
+        "kappaEval": 128
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-computation",
+      "prism": "prism-qwen-computation",
+      "modelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+      "wasmSha256": "d28481c789e9efd104663565009e97b83053f7ed1d0cd4c62bf6ba9bfc238ca8",
+      "wasmBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+      "wasmBytes": 1420,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Idle": 0,
+        "Bound": 1,
+        "Planned": 2,
+        "Running": 3,
+        "Witnessed": 4,
+        "Verified": 5,
+        "Rejected": 6
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "plan": 1,
+        "admit": 2,
+        "deny": 3,
+        "witness": 4,
+        "cancel": 5,
+        "verify": 6,
+        "mismatch": 7,
+        "settle": 8,
+        "discard": 9
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 8,
+        "nextState": -1,
+        "x": -67836676,
+        "y": 2139160321,
+        "kappaEval": 925
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.55.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+        "outputBlake3": "blake3:32778e482994634c786525271472a6a5806b9906b69bf633b6a28f0f995133d5",
+        "target": "uor://afflom/prisms/prism-qwen-computation",
+        "emissionTagSha256": "0eb58565765d9be9aa9cda042d2ed9f83fd4a06ef602415f81eccbef8f49bf6f"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.55.0"
+    }
+  ]
+}

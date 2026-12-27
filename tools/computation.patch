@@ -1,0 +1,128 @@
+--- base/src/prism/facets.mjs
++++ stage/src/prism/facets.mjs
+@@ -10,7 +10,7 @@
+   if (desiredState.version !== model.version) fail('version');
+   if (![desiredState.execution.projectionQuote, desiredState.execution.benchmark].every(
+       name => api.browser.bridgeExports.includes(name))) fail('bridge');
+-  for (const target of ['browser', 'native']) {
++  for (const target of Object.keys(api).filter(name=>Object.hasOwn(desiredState.execution,name+'Graph'))) {
+     const { contracts, operations } = api[target];
+     const names = new Set(contracts.map(c => c.facet));
+     const grants = model.facets.authorization[target + 'Grants'];
+--- base/src/prism/grant.mjs
++++ stage/src/prism/grant.mjs
+@@ -1,11 +1,13 @@
+-import { providerScope } from './execution.mjs';
+-import { checkHost } from './provider.mjs';
++import {providerScope,executionScope,bindLifecycle} from './execution.mjs';
++import contract from '../../prism/computation.json' with {type:'json'};
++const settlement=bindLifecycle(contract);
++import { checkHost,sequenceCapability } from './provider.mjs';
+ import { address, debit, modelKappa, operation, checkpointKappa } from './admission.mjs';
+ import { contextPolicy, outputPlan } from './context.mjs';
+ import { isLabel } from '../../node_modules/prism-code/src/uorc.mjs';
+ import graph from '../../prism/harness-model.json' with { type: 'json' };
+
+-const { sequence, browserGraph, nativeGraph } = graph.facets.desiredState.execution;
++const { sequence, nativeGraph } = graph.facets.desiredState.execution;
+ const count = n => Number.isSafeInteger(n) && n >= 0;
+
+ // The agent and its loopback provider must derive exactly the same request.
+@@ -30,10 +32,10 @@
+ export function sequenceGrants(weights, budget, provider = nativeGraph, activation) {
+   const binding = activation === undefined ? {} : {providerKappa:checkHost(activation,provider,weights)};
+   if (!isLabel(6, weights)) throw Error('Missing weight identity');
+-  if (![browserGraph, nativeGraph].includes(provider)) throw Error('Unknown execution provider');
++  const capability=sequenceCapability(provider);
+   const running = new Set();
+-  const browser = provider === browserGraph ? providerScope() : null;
+-  browser?.step('bind');
++  const scope=providerScope();
++  scope.step('bind');
+   // Derive the same address for lookup and admission. Preparing a job
+   // doesn't start a sequence or charge a second evaluation for a receipt.
+   function prepare(request, context, measure) {
+@@ -55,8 +57,11 @@
+       observer?.transition(event);
+     }
+     step('admit');
+-    browser?.step('open');
+-    browser?.step('dispatch');
++    scope.step('open');
++    scope.step('dispatch');
++    const settlementEvents=[];
++    const verification=executionScope(settlement,event=>settlementEvents.push(event));
++    for(const event of ['bind','plan','admit']) verification.step(event);
+     running.add(input);
+     let result = null, reason = null, usage = null, receipt;
+     let chunks = 0;
+@@ -90,21 +95,29 @@
+       if (!Object.hasOwn(sequence.terminals, outcome)) throw Error('Invalid sequence outcome');
+       const costs = measure?.() ?? null;
+       if (outcome === 'ok') {
++        // This verifies the stream contract only. No claim of numerical
++        // equivalence or cross-provider replay follows from a stream.
++        if (reason && usage && chunks && verification.state==='Running') verification.step('witness');
+         confirm(costs);
++        if (!isLabel(6,result)) throw Error('Invalid stream witness');
++        verification.step('verify');
+         step('compute');
+       }
+       step(sequence.terminals[outcome][state]);
+-      if (browser) {
+-        if (outcome === 'ok') {
+-          browser.step('confirm');
+-          browser.step('finish');
+-        } else browser.step(outcome==='cancelled' ? 'revoke' : 'reject');
+-        // A drained stream cannot admit new work with a live transfer.
+-        browser.step(costs?.unconfirmed ? 'invalidate' : 'idle');
++      if (outcome==='ok') {
++        scope.step('confirm');
++        scope.step('finish');
++      } else {
++        scope.step(outcome==='cancelled'?'revoke':'reject');
++        verification.step(verification.state==='Witnessed'?'mismatch':'cancel');
+       }
++      scope.step(costs?.unconfirmed?'invalidate':'idle');
++      verification.step(outcome==='ok'?'settle':'discard');
+       running.delete(input);
+       const body = { type: sequence.receipt, modelKappa, checkpointKappa, weights, provider, ...binding, input,
+-        result, reason, outcome, events, units, usage, chunks, costs };
++        result, reason, outcome, events, units, usage, chunks, costs,
++        verification:Object.freeze({operation:capability.operation,modelKappa:settlement.modelKappa,
++          scope:sequence.confirmation,events:Object.freeze(settlementEvents)}) };
+       Object.freeze(events);
+       if (usage) Object.freeze(usage);
+       if (costs) Object.freeze(costs);
+--- base/src/prism/provider.mjs
++++ stage/src/prism/provider.mjs
+@@ -1,3 +1,6 @@
++import {sequenceCapability} from './realization.mjs';
++export {sequenceCapability};
++export {tensorProvider,tensorContract} from './computation.mjs';
+ import { lifecycle } from './execution.mjs';
+ import graph from '../../prism/harness-model.json' with {type:'json'};
+ import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
+@@ -48,7 +51,7 @@
+ }
+
+ export function checkHost(host,provider,weights) {
+-  if (!admitted.has(host) || host.weights!==weights || execution[host.target+'Graph']!==provider)
++  if (!admitted.has(host) || host.weights!==weights || sequenceCapability(provider).target!==host.target)
+     throw Error('Mismatched provider activation');
+   return host.providerKappa;
+ }
+--- base/src/prism/execution.mjs
++++ stage/src/prism/execution.mjs
+@@ -31,7 +31,10 @@
+ export const lifecycle = bindLifecycle(evidence);
+
+ export function providerScope(transition = ()=>{}) {
+-  const {guest,events,uml} = lifecycle;
++  return executionScope(lifecycle,transition);
++}
++
++export function executionScope({guest,events,uml},transition=()=>{}) {
+   let current=guest.uml_initial_state();
+   return {
+     get state() { return uml.states[current]; },

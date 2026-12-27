@@ -6,6 +6,23 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Console tensor component
+
+Prism Console validated all twelve facets of the [numerical model](computation.json). Its 1,420-byte import-free guest has ten permitted and sixty refused state/event combinations. The [tests](../test/computation.test.mjs) replay the ten successful transitions and the refused settlement of a witnessed result from the sandbox, then exhaust the local relation. The signed byte vectors `[-4, 4, -4, 4]` and `[1, -1, -128, 127]` produced **1012** in Console and locally.
+
+The [host adapter](../tools/console-fold.rs) imports that same guest function by value. It decodes both IQ3 grids, restores group multipliers and preserves the binary32 accumulation order. All [8,388,608 four-lane contributions](computation-fold.json) ran locally through the guest. The independent row decoder agreed on 131,072 blocks and every corresponding ordered prefix. These are deterministic numerical fixtures. Console has not loaded a Qwen checkpoint or served a full generation.
+
+The [dependency flow](computation-flow.json) binds the guest, grant integration, measurement and numerical probes. Prism verified it with zero contradictions. The [lifetime description](lifetime.md#verified-tensor-settlement) explains which checks the host must perform.
+
+```sh
+bash tools/check-computation.sh
+node tools/measure-computation.mjs
+node --test test/computation.test.mjs test/computation-grant.test.mjs
+node tools/computation-contract.mjs
+```
+
+The final command emits the input for `prism_flow_run`. Verify its checkpoint through `prism_flow_verify`. The numerical guest uses bit selection and signed place values in the admitted expression language. No MCP round trip occurs in the reduction loop.
+
 ## Activation-dependent contributions in the v0.7.22 candidate
 
 [Chapter 18 of UOR Reader](https://afflom.github.io/uor-reader/chapters/18/) describes a change of coordinates that preserves each contribution and its consumer. The [portable route program](products/disclosed.rs) uses that principle to change the loop order. It visits an activation block, the selected experts in order, then both gate and up. Each output retains its own accumulator. No consumer advances to the next activation block early.

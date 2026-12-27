@@ -2,6 +2,23 @@
 
 The [checkpoint inventory](lifetime.json) reconciles all 912 GGUF tensor extents and the shard headers with the 18,543,226,176-byte checkpoint. Its UOR address binds the shard identities, names, offsets, lengths, shapes, GGUF types and roles. A tensor can have multiple simultaneous physical representations. Two views can also share a single backing allocation. The browser records alias ownership and the peak of its shared pool. Whole-process physical peak remains unknown.
 
+## Verified tensor settlement
+
+The [computation component](computation.json) adds a numerical guest to the existing application. Its contract is a signed four-lane integer dot product. It has its own model identity because it adds arithmetic to the seven-state relation. A Console execution witnesses a value. The host must still check the current predecessor, the live placement and an independent integer result before advancing its causal head. A refused plan, cancellation, invalid witness or concurrent successor leaves the original head untouched by that computation.
+
+| Address | Material |
+| --- | --- |
+| Operand | BLAKE3 of one canonical little-endian word |
+| Computation | Operation, ordered operand identities, predecessor and numerical semantics |
+| Placement | Computation, bound provider, representation, grant, reserved bytes and any prior receipt |
+| Receipt | Placement, input provenance, verified result, successor and measured costs |
+
+The [resolver](../src/prism/computation.mjs) compares the supplied quotes in microseconds among representations that fit. Capacity and liveness are host disclosures. It retains a verified word through a provider-local weak association with the original receipt. Copies, retired leases, other activations and different causal heads cannot borrow it. Equality of the mathematical answer never transfers permission. A branch can start from a previously established root. The example uses in-memory causal heads, with no durable commit after process loss. Its storage grant measures operand and output bytes. Process memory, metadata and the guest heap require separate accounting.
+
+[OpenTelemetry observations](computation-receipts.json) distinguish resolution of a prior verified result from a new numerical evaluation. Each span binds provider, computation, physical placement, result, successor and receipt. The Console sample uses a recorded sandbox result on its exact inputs. Its local replay time excludes the remote call. The two workloads in the receipt fixture separately exercise computation and authorized reuse. They are correctness probes.
+
+The [staged grant integration](../tools/computation.patch) derives sequence capability from an API's graph, facet contracts, advertised operation and stakeholder grant. Current sequence admission remains limited to the APIs authorized to generate. The tensor guest cannot generate chat completions. Stream verification checks the model's declared finish, usage and outstanding delivery conditions. It cannot certify numerical agreement of arbitrary generations. Existing provider-bound request keys remain intact. The signed application and public distribution have not been reissued with these bindings.
+
 ## Browser admission and execution
 
 [Paging](../src/prism/paging.mjs) subtracts indexed bytes from checkpoint size. Its admission estimate adds staging for the largest selection and space for an executable selection. Summing every tensor's routing width would imply that every selection is simultaneously live. The [inventory](lifetime.json) records the estimate, bridge allocation, GGML reports and observed pool bytes separately. Linux mappings, Wasm linear memory, browser heap and origin storage have different accounting boundaries.
