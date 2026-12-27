@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { isDeepStrictEqual } from 'node:util';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { StringDecoder } from 'node:string_decoder';
@@ -7,7 +9,7 @@ import graph from '../../prism/harness-model.json' with { type: 'json' };
 import { nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { product, applyPrompt } from '../prism/qwen.mjs';
 import { checkHost } from '../prism/provider.mjs';
-import { sequenceGrants } from '../prism/grant.mjs';
+import { agentRequest, sequenceGrants } from '../prism/grant.mjs';
 
 export const target = graph.facets.api.native;
 const { routes, host } = target;
@@ -27,7 +29,7 @@ function respond(res, code, value) {
 }
 
 // Observe JSON and SSE in flight without altering the upstream wire format.
-export function observeReply(streaming, span) {
+export function observeReply(streaming, span, capture) {
   const decoder = new StringDecoder();
   let rest = '', done = false;
   function line(s) {
@@ -38,11 +40,19 @@ export function observeReply(streaming, span) {
       span.confirm();
       done = true;
     }
-    else span.chunk(JSON.parse(value));
+    else {
+      const item = JSON.parse(value);
+      if (capture && item.choices?.[0]?.delta?.content) {
+        if (typeof item.choices[0].delta.content !== 'string') throw Error('Invalid agent content');
+        capture.visible = true;
+      }
+      span.chunk(item);
+    }
   }
   return new Transform({
     transform(data, _, cb) {
       try {
+        capture?.push(data);
         rest += decoder.write(data);
         if (streaming) {
           const lines = rest.split('\n');
@@ -72,6 +82,10 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
   const provider = graph.facets.desiredState.execution.nativeGraph;
   const providerKappa = checkHost(activation,provider,product.root);
   const reserve = sequenceGrants(product.root,undefined,provider,activation);
+  // This provider owns the verified output streams for its lifetime.
+  // Arbitrary API calls never populate or consume the agent history.
+  const answers = new Map();
+  signal.addEventListener('abort', () => answers.clear(), {once:true});
   // Reserve one full model window at a time. Waiters share no KV state.
   const pending = new Set();
   let active = false;
@@ -133,11 +147,37 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       if (body.stream != null && typeof body.stream !== 'boolean') throw Error(message);
       if (body.n != null && body.n !== 1) throw Error(message);
       applyPrompt(body.messages);
-      await acquire(abort);
-      granted = true;
+      const job = reserve.prepare(body, info.meta.n_ctx);
+      const claim = req.headers['x-prism-input'];
+      const agent = claim !== undefined;
+      if (agent && (claim !== job.input ||
+          !isDeepStrictEqual(body, agentRequest(product.id, body.messages)) ||
+          !body.messages.every(m => typeof m.content === 'string' &&
+            (m.role === 'system' || m.role === 'user')))) throw Error(message);
+      // Check again when a waiting job gets the sequence. An earlier
+      // caller may have settled this exact input while the job waited.
+      if (!agent || !answers.has(job.input)) {
+        await acquire(abort);
+        granted = true;
+      }
       abort.throwIfAborted();
+      const prior = agent && answers.get(job.input);
+      if (prior) {
+        const {receipt, bytes, type} = prior;
+        admit(sdk, 'replay', {...facts, modelIdentity,
+          sameInput: receipt.input === job.input && receipt.providerKappa === providerKappa,
+          settled: receipt.outcome === 'ok' && receipt.reason === 'stop'}, op);
+        const stream = gunzipSync(bytes);
+        op.provider(activation);
+        op.replay(receipt);
+        res.writeHead(200, {'content-type':type, 'cache-control':'no-store',
+          'x-prism-provider':providerKappa, 'x-prism-receipt':receipt.kappa});
+        res.end(stream);
+        op.end();
+        return;
+      }
       admit(sdk, 'generate', { ...facts, modelIdentity, sequenceAvailable: granted }, op);
-      const grant = reserve(body, info.meta.n_ctx);
+      const grant = job.admit();
       op = grant.observe(op);
       delete body.max_completion_tokens;
       delete body.n_predict;
@@ -158,8 +198,12 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
         throw Error('Unexpected response');
       }
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
-      await pipeline(upstream, observeReply(body.stream, op), res, { signal: abort });
-      op.end();
+      const capture = agent ? [] : undefined;
+      await pipeline(upstream, observeReply(body.stream, op, capture), res, { signal: abort });
+      const receipt = op.end();
+      if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
+        answers.set(job.input, {receipt, type, bytes:gzipSync(Buffer.concat(capture))});
+      }
     } catch {
       op.end(abort.aborted ? 'cancelled' : 'error');
       if (!res.headersSent && !res.destroyed) fail(status, message);

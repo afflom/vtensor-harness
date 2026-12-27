@@ -53,4 +53,4 @@ cpu.reg_write(UC_ARM_REG_R1, ram + len(data))
 cpu.emu_start(entry, stop, timeout=10_000_000)
 assert cpu.reg_read(UC_ARM_REG_PC) == stop and cpu.reg_read(UC_ARM_REG_R0) == 1
 assert cpu.mem_read(ram + len(data), len(expected)) == expected
-print(f'Cortex-M4 emulation matched all {no} native words for RMS, gated HC and two delta steps')
+print(f'Cortex-M4 emulation matched all {no} native words for RMS, gated HC, two delta steps, both IQ3 grids and Q8')

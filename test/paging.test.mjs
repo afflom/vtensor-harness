@@ -172,6 +172,13 @@ test('worker executes an ordered gather, reuses immutable views and confirms phy
   assert.equal(reader.stats().residentBytes,1024+3*16);
   assert.equal(reader.stats().acceptedBytes,1584);
   assert.equal(reader.stats().workerHits,8);
+  // A partial group should evict only the oldest addressed view.
+  await run([576]);
+  const after = reader.stats();
+  await run([1088,576]);
+  assert.equal(reader.stats().sourceBytes,after.sourceBytes);
+  assert.equal(reader.stats().workerHits,after.workerHits+2);
+  assert.equal(reader.stats().residentBytes,after.residentBytes);
 });
 
 test('gather refuses misbound views before writing or claiming residency', async () => {

@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:f0790a7b44687032dcebd0f0e544e9cbb2a30141dc9876480a5ccba3831d1e60",
+  "modelKappa": "blake3:4e504ede8808ab8f49a59bd7bf5e076d7c1e5fe11d22a1d57a69d6941634a59b",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:200e7371029066aec9ceb358939f7bac57cd36cf7be9c8d60a60177a8c40ee94",
+      "providerKappa": "blake3:c302a0786ea3b4db1034cc1929ce7d4c6aaacd671422c896ed79dc6e4445b8aa",
       "surface": "blake3:62ca74eb7b280ff2e232bf98d04db13317acf42ec644a7601511a7e84d68315c",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:f0790a7b44687032dcebd0f0e544e9cbb2a30141dc9876480a5ccba3831d1e60",
+      "modelKappa": "blake3:4e504ede8808ab8f49a59bd7bf5e076d7c1e5fe11d22a1d57a69d6941634a59b",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -26,11 +26,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:5d44355e2323398411393c24913756202dfc7f13253d356a94e2cd9df181133d",
+      "providerKappa": "blake3:0dd05d3e813c1d492a34f9487a6ef095234e1792bce8fc80e82d914b049cfcb6",
       "surface": "blake3:6251d3c0dbee523a90b695b0d10a123377ecc9514d6ea91471a5d3304f3abc6a",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:f0790a7b44687032dcebd0f0e544e9cbb2a30141dc9876480a5ccba3831d1e60",
+      "modelKappa": "blake3:4e504ede8808ab8f49a59bd7bf5e076d7c1e5fe11d22a1d57a69d6941634a59b",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -60,8 +60,8 @@
       "context": 1048576
     }
   },
-  "wasmSha256": "acccea0cb71e0131cb8d62f28afb68b4796f4dc07a2a022c1f57556ce6cbb508",
-  "executableSha256": "95fe0cf12c9591ff0f58b085c25b44bab7cb85520bf963ee7a0fcc9cc9220382",
+  "wasmSha256": "1d9f74927397c3aae837690cea6b902cd8d576b5e22eabd35611cd4aefdf0b6e",
+  "executableSha256": "27cd40a3d136e8cd128d3c9be24757b34c6a7b8d4b287e2c59a4b1b4531ef5d3",
   "coding": {
     "task": {
       "messages": [
@@ -128,6 +128,16 @@
       248068,
       248069
     ],
+    "embeddings": {
+      "vocabulary": 248320,
+      "distinctTokens": 34,
+      "capacity": 160003584,
+      "orders": 3,
+      "heads": 8,
+      "lookups": 768,
+      "distinctRows": 664,
+      "repeatedRows": 104
+    },
     "native": [
       [
         71093,
@@ -182,8 +192,8 @@
         ]
       ]
     ],
-    "nativeMs": 44781.660325000004,
-    "browserMs": 87193.86999994516,
+    "nativeMs": 20263.229973,
+    "browserMs": 88933.95500004292,
     "usage": {
       "prompt": 48,
       "cached": 0,
@@ -209,23 +219,13 @@
       "gatheredBytes": 4702656000,
       "workerHits": 164,
       "acceptedBytes": 4677291696,
-      "waitMicros": 53352400,
-      "identifyMicros": 45004815,
-      "queueMicros": 6110,
+      "waitMicros": 56586915,
+      "identifyMicros": 44822525,
+      "queueMicros": 8240,
       "addressHits": 2274,
       "forwardedBytes": 1706766000,
-      "residentBytes": 204448032,
+      "residentBytes": 407372064,
       "unconfirmed": 0
-    },
-    "embeddings": {
-      "vocabulary": 248320,
-      "distinctTokens": 34,
-      "capacity": 160003584,
-      "orders": 3,
-      "heads": 8,
-      "lookups": 768,
-      "distinctRows": 664,
-      "repeatedRows": 104
     }
   },
   "control": {
@@ -443,27 +443,27 @@
     "native": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 1281.83,
-      "prompt_per_token_ms": 1281.83,
-      "prompt_per_second": 0.7801346512408042,
+      "prompt_ms": 1602.407,
+      "prompt_per_token_ms": 1602.407,
+      "prompt_per_second": 0.6240611779653983,
       "predicted_n": 8,
-      "predicted_ms": 12099.137,
-      "predicted_per_token_ms": 1728.448142857143,
-      "predicted_per_second": 0.578553660480082
+      "predicted_ms": 10865.817,
+      "predicted_per_token_ms": 1552.2595714285712,
+      "predicted_per_second": 0.6442221509896587
     },
     "browser": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 3092.11,
-      "prompt_per_token_ms": 3092.11,
-      "prompt_per_second": 0.3234037598921125,
+      "prompt_ms": 3660.676,
+      "prompt_per_token_ms": 3660.676,
+      "prompt_per_second": 0.2731735887032887,
       "predicted_n": 8,
-      "predicted_ms": 21573.625,
-      "predicted_per_token_ms": 3081.9464285714284,
-      "predicted_per_second": 0.32447027330826417
+      "predicted_ms": 27884.61,
+      "predicted_per_token_ms": 3983.5157142857142,
+      "predicted_per_second": 0.2510345312342543
     },
-    "nativeMs": 13432.170595999996,
-    "browserMs": 24720.1400000453,
+    "nativeMs": 12514.924584,
+    "browserMs": 31606.884999990463,
     "usage": {
       "prompt": 1,
       "cached": 0,
@@ -644,8 +644,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 2714.298840999996,
-      "browserMs": 4231.384999990463,
+      "nativeMs": 1469.7019569999975,
+      "browserMs": 4258.204999983311,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -678,8 +678,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 2.820357000004151,
-      "browserMs": 2.685000002384186,
+      "nativeMs": 3.616994000003615,
+      "browserMs": 3.8850000500679016,
       "gatheredBytes": 0
     },
     "resample": {
@@ -712,8 +712,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 2.866884000002756,
-      "browserMs": 2.5699999928474426,
+      "nativeMs": 2.9564550000068266,
+      "browserMs": 12.850000023841858,
       "gatheredBytes": 0
     },
     "narrow": {
@@ -730,8 +730,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 2.9477069999993546,
-      "browserMs": 2.4549999833106995,
+      "nativeMs": 3.6484869999985676,
+      "browserMs": 3.3199999928474426,
       "gatheredBytes": 0
     },
     "extend": {
@@ -764,8 +764,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 1420.253525,
-      "browserMs": 3091.089999973774,
+      "nativeMs": 1447.4586380000037,
+      "browserMs": 3461.060000002384,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -798,8 +798,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 2.4733239999986836,
-      "browserMs": 2.399999976158142,
+      "nativeMs": 3.4310889999978826,
+      "browserMs": 4.215000033378601,
       "gatheredBytes": 0
     }
   },
@@ -822,9 +822,9 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 407372064,
-    "waitMicros": 6166345,
-    "identifyMicros": 6118550,
-    "queueMicros": 410,
+    "waitMicros": 6110230,
+    "identifyMicros": 6054340,
+    "queueMicros": 570,
     "addressHits": 0,
     "forwardedBytes": 382107936,
     "residentBytes": 407372064,

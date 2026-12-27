@@ -1,0 +1,469 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1222,6 +1222,14 @@
+     }
+ }
+ 
++// Expand the activation scale once per addressed block, across all weight rows.
++fn prepared_q8(block: linear::SymmetricQ8Block<{ rows::Q8_WIDTH }>)
++    -> Result<(f32, [i8; rows::Q8_WIDTH]), BackendError>
++{
++    let scale = rows::half(&block.scale.to_le_bytes()).ok_or(BackendError::InvalidTensor)?;
++    Ok((scale, block.codes))
++}
++
+ fn execute_row_products(
+     execution: &threadpool::Execution,
+     tensor: &Tensor,
+@@ -1317,7 +1325,8 @@
+                 }
+             ),
+             PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 => packed!(
+-                @lanes linear::encode_symmetric_q8_block, symmetric_activation,
++                @lanes |lanes| prepared_q8(linear::encode_symmetric_q8_block(lanes)?),
++                |bytes| prepared_q8(symmetric_activation(bytes)?),
+                 |w, inputs, slots, output, _scratch| {
+                     let width=rows::Q8_BYTES;
+                     require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
+@@ -1327,7 +1336,7 @@
+                         let weight=rows::Q8::prepare(block).ok_or(BackendError::InvalidTensor)?;
+                         for (&slot,y) in slots.iter().zip(output.iter_mut()){
+                             let x=&inputs[slot][index];
+-                            *y+=weight.term(x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
++                            *y += weight.product(x.0, &x.1);
+                         }
+                     }
+                     require_tensor(output.iter().all(|x|x.is_finite()))
+@@ -1386,12 +1395,12 @@
+     }
+ }
+ 
+-fn execute_block_rows<Block: Sync>(
++fn execute_block_rows<Block: Sync + Send>(
+     execution: &threadpool::Execution,
+     scratch_width: u64,
+     tensor: &Tensor,
+     plan: RowProductPlan,
+-    prepare: impl Fn(&TensorInput, u64, &mut Vec<Block>) -> Result<(), BackendError>,
++    prepare: impl Fn(&TensorInput, u64, &mut Vec<Block>) -> Result<(), BackendError> + Sync,
+     dot: impl Fn(
+             &TensorInput,
+             u64,
+@@ -1415,6 +1424,7 @@
+     let count = usize::try_from(visits).map_err(BackendError::overflow)?;
+     let height = usize::try_from(rows).map_err(BackendError::overflow)?;
+     let mut prepared = reserved(count)?;
++    let mut addresses = reserved(count)?;
+     let mut inputs = std::collections::HashMap::new();
+     inputs.try_reserve(count)?;
+     let mut products = reserved(count)?;
+@@ -1439,9 +1449,8 @@
+         let slot = match inputs.entry(activation) {
+             std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+             std::collections::hash_map::Entry::Vacant(e) => {
+-                let mut blocks =
+-                    reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
+-                prepare(&activations, activation, &mut blocks)?;
++                addresses.push(activation);
++                let blocks = reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
+                 let slot = *e.insert(prepared.len());
+                 prepared.push(blocks);
+                 slot
+@@ -1449,6 +1458,14 @@
+         };
+         products.push((weight_base, slot, column as usize));
+     }
++    // C1/C4 establish the immutable input addresses before the team
++    // encodes them. Routed visits to the same input share a single slot.
++    execution.fill(&mut prepared, |start, batch| {
++        for (i, row) in batch.iter_mut().enumerate() {
++            prepare(&activations, addresses[start + i], row)?;
++        }
++        Ok(())
++    })?;
+     products.sort_unstable();
+     let mut distinct = reserved(products.len())?;
+     let mut groups = reserved(products.len())?;
+@@ -1578,15 +1595,21 @@
+ // The complete BF16 alphabet is finite. Materialize the certified
+ // conversion once, including its result for every exceptional bit pattern.
+ // No weight row, tensor pointer or model-dependent value is retained.
+-const BF16_STORAGE: u64 = 30;
+-fn bf16_alphabet() -> Result<&'static [Result<f32, BackendError>], BackendError> {
++const BF16_STORAGE: u64 = declarations::GGML_TYPE_BF16 as u64;
++fn floating_alphabet(storage: i32) -> Result<&'static [Result<f32, BackendError>], BackendError> {
+     type Alphabet = Result<Vec<Result<f32, BackendError>>, BackendError>;
+-    static TABLE: OnceLock<Alphabet> = OnceLock::new();
+-    TABLE
++    static F16: OnceLock<Alphabet> = OnceLock::new();
++    static BF16: OnceLock<Alphabet> = OnceLock::new();
++    let table = match storage {
++        declarations::GGML_TYPE_F16 => &F16,
++        declarations::GGML_TYPE_BF16 => &BF16,
++        _ => return Err(BackendError::InvalidTensor),
++    };
++    table
+         .get_or_init(|| {
+             let mut values = reserved(usize::from(u16::MAX) + 1)?;
+             for code in u16::MIN..=u16::MAX {
+-                values.push(decode_float(BF16_STORAGE, code.into()));
++                values.push(decode_float(storage as u64, code.into()));
+             }
+             Ok(values)
+         })
+@@ -2436,10 +2459,10 @@
+                 Attention(reply) => {
+                     use vtensor_attention::Adt7::*;
+                     match *reply {
+-                        C1(plan) => attention::execute(&*tensor, plan),
++                        C1(plan) => attention::execute(&execution, &*tensor, plan),
+                         C3(plan) => attention::softmax(&*tensor, plan),
+                         C5(plan) => attention::sparse_mask(&*tensor, plan),
+-                        C10(plan) => attention::indexer(&*tensor, plan),
++                        C10(plan) => attention::indexer(&execution, &*tensor, plan),
+                         C12(plan) => attention::recurrent(&execution, &*tensor, plan),
+                         _ => Err(BackendError::InvalidTensor),
+                     }
+@@ -2709,7 +2732,7 @@
+         Ok(())
+     }
+ 
+-    pub(super) fn indexer(tensor: &Tensor, plan: IndexerPlan) -> Result<(), BackendError> {
++    pub(super) fn indexer(execution: &super::threadpool::Execution, tensor: &Tensor, plan: IndexerPlan) -> Result<(), BackendError> {
+         tensor_fields!([Some(query), Some(key), Some(weights), Some(mask)] = tensor.inputs()?);
+         let offsets = |token, head, stream, key| {
+             let query = Request::C10(plan.clone(), token, head, stream, key);
+@@ -2719,59 +2742,48 @@
+         let [width, heads, tokens, streams] = query.ne.map(|n| n as u64);
+         let keys = key.ne[2] as u64;
+         let matrix = |rows: u64, cols| workspace(rows.checked_mul(cols).ok_or(Overflow)?, 0.0_f32);
+-        let mut key_row = workspace(width, 0.0_f32)?;
+-        let mut transposed_keys = matrix(width, keys)?;
+-        let mut queries = matrix(heads, width)?;
+-        let mut dots = matrix(heads, keys)?;
+-        let mut head_weights = workspace(heads, 0.0_f32)?;
+-        let mut summed = workspace(keys, 0.0_f32)?;
+-        let mut bias = workspace(keys, 0.0_f32)?;
++        // Keep each key contiguous for the exact product. The mask fixes
++        // which columns can contribute before any query/key contraction.
++        let mut cache = matrix(keys, width)?;
+         let destination = graph_tensor_data(tensor)?;
++        let mut results = workspace(tokens, (0_u64, Vec::new()))?;
+         for stream in 0..streams {
+-            for column in 0..keys {
+-                let [_, at, ..] = offsets(0, 0, stream, column)?;
+-                key.decode(at, &mut key_row)?;
+-                for (row, &value) in transposed_keys
+-                    .chunks_exact_mut(keys as usize)
+-                    .zip(&key_row)
+-                {
+-                    row[column as usize] = value;
+-                }
+-            }
+-            for token in 0..tokens {
+-                let [_, _, w, m, out] = offsets(token, 0, stream, 0)?;
+-                weights.decode(w, &mut head_weights)?;
+-                mask.decode(m, &mut bias)?;
+-                for (head, row) in queries.chunks_exact_mut(width as usize).enumerate() {
+-                    let [q, ..] = offsets(token, head as u64, stream, 0)?;
+-                    query.decode(q, row)?;
+-                }
+-                multiply_matrix_rows_f32(
+-                    heads as usize,
+-                    width as usize,
+-                    keys as usize,
+-                    &queries,
+-                    &transposed_keys,
+-                    &mut dots,
+-                )?;
+-                for dot in &mut dots {
+-                    let word = linear::evaluate_float_unary(4, 0, 0, dot.to_bits().into())?
+-                        .ok_or(InvalidTensor)?;
+-                    *dot = f32::from_bits(word as u32);
+-                }
+-                multiply_matrix_rows_f32(
+-                    1,
+-                    heads as usize,
+-                    keys as usize,
+-                    &head_weights,
+-                    &dots,
+-                    &mut summed,
+-                )?;
+-                for (sum, &mask) in summed.iter_mut().zip(&bias) {
+-                    *sum = evaluate_f32_scalar(0, *sum, mask)?;
+-                }
+-                // SAFETY: Prism bounds this contiguous result row and excludes all source aliases.
+-                unsafe { super::write_row(destination.add(out as usize), &summed) };
++            for (column, row) in cache.chunks_exact_mut(width as usize).enumerate() {
++                let [_, at, ..] = offsets(0, 0, stream, column as u64)?;
++                key.decode(at, row)?;
++            }
++            execution.fill(&mut results, |first, chunk| {
++                let mut queries = matrix(heads, width)?;
++                let mut weights_row = workspace(heads, 0.0_f32)?;
++                let mut dots = workspace(heads, 0.0_f32)?;
++                for (i, (dest, scores)) in chunk.iter_mut().enumerate() {
++                    let token = (first + i) as u64;
++                    let [_, _, w, m, out] = offsets(token, 0, stream, 0)?;
++                    *dest = out;
++                    scores.try_reserve((keys as usize).saturating_sub(scores.len()))?;
++                    scores.resize(keys as usize, 0.0);
++                    mask.decode(m, scores)?;
++                    weights.decode(w, &mut weights_row)?;
++                    for (head, row) in queries.chunks_exact_mut(width as usize).enumerate() {
++                        let [q, ..] = offsets(token, head as u64, stream, 0)?;
++                        query.decode(q, row)?;
++                    }
++                    for (score, k) in scores.iter_mut().zip(cache.chunks_exact(width as usize)) {
++                        if *score == f32::NEG_INFINITY {
++                            continue;
++                        }
++                        for (dot, q) in dots.iter_mut().zip(queries.chunks_exact(width as usize)) {
++                            *dot = super::ops::contract(q, k).ok_or(InvalidTensor)?.max(0.0);
++                        }
++                        let sum = super::ops::contract(&weights_row, &dots).ok_or(InvalidTensor)?;
++                        *score = evaluate_f32_scalar(0, sum, *score)?;
++                    }
++                }
++                Ok(())
++            })?;
++            for (out, scores) in &results {
++                // SAFETY: C11 bounds the result row and excludes all source aliases.
++                unsafe { super::write_row(destination.add(*out as usize), scores) };
+             }
+         }
+         Ok(())
+@@ -3007,10 +3019,12 @@
+                 float_bytes(out).copy_from_slice(bytes);
+                 return Ok(());
+             }
+-            if self.ty as u64 == super::BF16_STORAGE && self.nb[0] == size_of::<u16>() {
++            if matches!(self.ty, super::declarations::GGML_TYPE_BF16 | super::declarations::GGML_TYPE_F16)
++                && self.nb[0] == size_of::<u16>()
++            {
+                 super::require_tensor(self.block_lanes == 1 && self.block_bytes == self.nb[0])?;
+                 let bytes = self.blocks(offset, out.len())?;
+-                let table = super::bf16_alphabet()?;
++                let table = super::floating_alphabet(self.ty)?;
+                 for (dst, word) in out.iter_mut().zip(bytes.as_chunks::<2>().0) {
+                     *dst = table[usize::from(u16::from_ne_bytes(*word))]?;
+                 }
+@@ -3055,7 +3069,7 @@
+         Ok(())
+     }
+ 
+-    pub(super) fn execute(tensor: &Tensor, plan: Plan) -> Result<(), BackendError> {
++    pub(super) fn execute(execution: &super::threadpool::Execution, tensor: &Tensor, plan: Plan) -> Result<(), BackendError> {
+         tensor_fields!([Some(q), Some(k), Some(v), mask, sink, indices] = tensor.inputs()?);
+         let shape = q.ne;
+         let Plan::C0(.., columns, head_bias, cap) = &plan;
+@@ -3079,21 +3093,6 @@
+                 Ok(cells)
+             })
+             .transpose()?;
+-        let mut query = workspace(shape[0] as u64, 0.0)?;
+-        use super::PackedWeight::{Affine, Grouped, Symmetric};
+-        let blocks = query.len() / 32;
+-        let mut keys = match super::packed_weight(k.ty as u64) {
+-            Some(Symmetric(dot)) => KeyRows::Symmetric(dot, super::reserved(blocks)?),
+-            Some(Affine(dot)) => KeyRows::Affine(dot, super::reserved(blocks)?),
+-            Some(Grouped(kind)) => KeyRows::Grouped(kind, super::reserved(query.len() / 256)?),
+-            None => {
+-                let response = request(Request::C15(k.ty as u64))?;
+-                tensor_fields!(Response::C15(product, widen, add, narrow) = response);
+-                let stages = [product, widen, add, narrow];
+-                KeyRows::Scalar(workspace(query.len() as u64, 0.0)?, stages)
+-            }
+-        };
+-        let mut value = workspace(tensor.ne[0] as u64, 0.0)?;
+         let output = graph_tensor_data(tensor)?;
+         let [cap, head_bias] = [cap, head_bias].map(|word| word.map(|b| f32::from_bits(b as u32)));
+         let scalar = |op, a, b| evaluate_f32_scalar(op, a, b).map_err(BackendError::overflow);
+@@ -3101,86 +3100,111 @@
+         if let Some(cap) = cap {
+             scale = scalar(3, scale, cap)?;
+         }
+-        for head in 0..shape[2] as u64 {
+-            let slope = head_slope(head_bias, shape[2], head)?;
+-            let slope_word = u64::from(slope.unwrap_or(1.0).to_bits());
+-            for batch in 0..shape[3] as u64 {
+-                let cells = cells
+-                    .as_ref()
+-                    .map(|v| &v[batch as usize * columns..][..columns]);
+-                for token in 0..shape[1] as u64 {
+-                    let reply = request(Request::C1(plan.clone(), token, head, batch))?;
+-                    tensor_fields!(
+-                        Response::C2(qoff, koff, voff, moff, soff, dst, ks, vs, dot_type) = reply
+-                    );
+-                    q.decode(qoff, &mut query)?;
+-                    // GGML prepares the query in the key's dot-product storage once per head.
+-                    match (&mut keys, dot_type) {
+-                        (KeyRows::Symmetric(_, blocks), 8) => {
+-                            prepare_blocks(&query, blocks, linear::encode_symmetric_q8_block)?
++        // Each independent C1 address owns one complete online mean.
++        // Never partition a reduction or change the order of its live keys.
++        let count = shape[1..].iter().try_fold(1u64, |n, &v| n.checked_mul(v as u64).ok_or(Overflow))?;
++        let value_width = tensor.ne[0] as u64;
++        let mut results = workspace(count, (0_u64, Vec::new()))?;
++        execution.fill(&mut results, |first, chunk| {
++            let mut query = workspace(shape[0] as u64, 0.0)?;
++            use super::PackedWeight::{Affine, Grouped, Symmetric};
++            let blocks = query.len() / 32;
++            let mut keys = match super::packed_weight(k.ty as u64) {
++                Some(Symmetric(dot)) => KeyRows::Symmetric(dot, super::reserved(blocks)?),
++                Some(Affine(dot)) => KeyRows::Affine(dot, super::reserved(blocks)?),
++                Some(Grouped(kind)) => KeyRows::Grouped(kind, super::reserved(query.len() / 256)?),
++                None => {
++                    let response = request(Request::C15(k.ty as u64))?;
++                    tensor_fields!(Response::C15(product, widen, add, narrow) = response);
++                    let stages = [product, widen, add, narrow];
++                    KeyRows::Scalar(workspace(query.len() as u64, 0.0)?, stages)
++                }
++            };
++            let mut value = workspace(value_width, 0.0)?;
++            for (i, result) in chunk.iter_mut().enumerate() {
++                let index = (first + i) as u64;
++                let token = index % shape[1] as u64;
++                let group = index / shape[1] as u64;
++                let head = group % shape[2] as u64;
++                let batch = group / shape[2] as u64;
++                let slope = head_slope(head_bias, shape[2], head)?;
++                let slope_word = u64::from(slope.unwrap_or(1.0).to_bits());
++                let cells = cells.as_ref().map(|v| &v[batch as usize * columns..][..columns]);
++                let reply = request(Request::C1(plan.clone(), token, head, batch))?;
++                tensor_fields!(
++                    Response::C2(qoff, koff, voff, moff, soff, dst, ks, vs, dot_type) = reply
++                );
++                q.decode(qoff, &mut query)?;
++                // GGML prepares the query in the key's dot-product storage once per head.
++                match (&mut keys, dot_type) {
++                    (KeyRows::Symmetric(_, blocks), 8) => {
++                        prepare_blocks(&query, blocks, linear::encode_symmetric_q8_block)?
++                    }
++                    (KeyRows::Affine(_, blocks), 9) => {
++                        prepare_blocks(&query, blocks, linear::encode_affine_q8_block)?
++                    }
++                    (KeyRows::Grouped(_, blocks), 15) => {
++                        prepare_blocks(&query, blocks, linear::encode_grouped_q8_block)?
++                    }
++                    (KeyRows::Scalar(..), 0 | 30) => {
++                        super::round_activations(&mut query, dot_type)?
++                    }
++                    _ => return Err(InvalidTensor),
++                }
++                let mut mean = WeightedMeanF32::new(value.len());
++                for column in 0..columns {
++                    let Some(row) = cells.map_or(Some(column as u64), |v| v[column]) else {
++                        continue;
++                    };
++                    let bias = match &mask {
++                        Some(m) => {
++                            let half = u16::from_ne_bytes(
++                                m.word(moff + column as u64 * m.nb[0] as u64)?,
++                            );
++                            if vtensor_attention_mask::run(u64::from(half), slope_word) {
++                                continue;
++                            }
++                            let word = super::decode_float(1, half.into())?;
++                            match slope {
++                                Some(slope) => scalar(2, slope, word)?,
++                                None => word,
++                            }
+                         }
+-                        (KeyRows::Affine(_, blocks), 9) => {
+-                            prepare_blocks(&query, blocks, linear::encode_affine_q8_block)?
++                        None => 0.0,
++                    };
++                    let key_offset = koff + row * ks;
++                    let packed = || k.blocks(key_offset, query.len());
++                    let dot = match &mut keys {
++                        KeyRows::Symmetric(dot, blocks) => dot(packed()?, blocks)?,
++                        KeyRows::Affine(dot, blocks) => dot(packed()?, blocks)?,
++                        KeyRows::Grouped(kind, blocks) => {
++                            linear::dot_grouped_weight_row(packed()?, blocks, *kind)?
+                         }
+-                        (KeyRows::Grouped(_, blocks), 15) => {
+-                            prepare_blocks(&query, blocks, linear::encode_grouped_q8_block)?
++                        KeyRows::Scalar(key, stages) => {
++                            k.dot(key_offset, &query, key, Some(*stages))?
+                         }
+-                        (KeyRows::Scalar(..), 0 | 30) => {
+-                            super::round_activations(&mut query, dot_type)?
+-                        }
+-                        _ => return Err(InvalidTensor),
++                    };
++                    v.decode(voff + row * vs, &mut value)?;
++                    let mut scaled = scalar(2, dot, scale)?;
++                    if let Some(cap) = cap {
++                        scaled = scalar(2, cap, linear::tanh_f32(scaled)?)?;
+                     }
+-                    let mut mean = WeightedMeanF32::new(value.len());
+-                    for column in 0..columns {
+-                        let Some(row) = cells.map_or(Some(column as u64), |v| v[column]) else {
+-                            continue;
+-                        };
+-                        let bias = match &mask {
+-                            Some(m) => {
+-                                let half = u16::from_ne_bytes(
+-                                    m.word(moff + column as u64 * m.nb[0] as u64)?,
+-                                );
+-                                if vtensor_attention_mask::run(u64::from(half), slope_word) {
+-                                    continue;
+-                                }
+-                                let word = super::decode_float(1, half.into())?;
+-                                match slope {
+-                                    Some(slope) => scalar(2, slope, word)?,
+-                                    None => word,
+-                                }
+-                            }
+-                            None => 0.0,
+-                        };
+-                        let key_offset = koff + row * ks;
+-                        let packed = || k.blocks(key_offset, query.len());
+-                        let dot = match &mut keys {
+-                            KeyRows::Symmetric(dot, blocks) => dot(packed()?, blocks)?,
+-                            KeyRows::Affine(dot, blocks) => dot(packed()?, blocks)?,
+-                            KeyRows::Grouped(kind, blocks) => {
+-                                linear::dot_grouped_weight_row(packed()?, blocks, *kind)?
+-                            }
+-                            KeyRows::Scalar(key, stages) => {
+-                                k.dot(key_offset, &query, key, Some(*stages))?
+-                            }
+-                        };
+-                        v.decode(voff + row * vs, &mut value)?;
+-                        let mut scaled = scalar(2, dot, scale)?;
+-                        if let Some(cap) = cap {
+-                            scaled = scalar(2, cap, linear::tanh_f32(scaled)?)?;
+-                        }
+-                        let score = scalar(0, scaled, bias)?;
+-                        mean.push(score, Some(&value))
+-                            .map_err(BackendError::overflow)?;
+-                    }
+-                    if let Some(sink) = &sink {
+-                        mean.push(f32::from_ne_bytes(sink.word(soff)?), None)
+-                            .map_err(BackendError::overflow)?;
+-                    }
+-                    let row = mean.finish().map_err(BackendError::overflow)?;
+-                    // SAFETY: the Prism plan bounds this contiguous F32 row. Verdant owns its separate workspace.
+-                    unsafe { super::write_row(output.add(dst as usize), &row) }
+-                }
+-            }
++                    let score = scalar(0, scaled, bias)?;
++                    mean.push(score, Some(&value))
++                        .map_err(BackendError::overflow)?;
++                }
++                if let Some(sink) = &sink {
++                    mean.push(f32::from_ne_bytes(sink.word(soff)?), None)
++                        .map_err(BackendError::overflow)?;
++                }
++                let row = mean.finish().map_err(BackendError::overflow)?;
++                *result = (dst, row);
++            }
++            Ok(())
++        })?;
++        for (dst, row) in results {
++            // SAFETY: C2 bounds the row. All worker inputs have been released.
++            unsafe { super::write_row(output.add(dst as usize), &row) };
+         }
+         Ok(())
+     }

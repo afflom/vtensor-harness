@@ -205,7 +205,7 @@ pub const Q8_WIDTH: usize = GROUP;
 pub const Q8_BYTES: usize = HALF + Q8_WIDTH;
 pub struct Q8 {
     scale: f32,
-    codes: [i8; Q8_WIDTH],
+    codes: [i16; Q8_WIDTH],
 }
 impl Q8 {
     pub fn prepare(bytes: &[u8]) -> Option<Self> {
@@ -213,16 +213,16 @@ impl Q8 {
         let codes: &[u8; Q8_WIDTH] = bytes[HALF..].try_into().ok()?;
         Some(Self {
             scale: half(bytes)?,
-            codes: codes.map(|x| x as i8),
+            codes: codes.map(|x| i16::from(x as i8)),
         })
     }
     #[inline]
     pub fn term(&self, scale: u16, codes: &[i8; Q8_WIDTH]) -> Option<f32> {
-        let mut dot = 0i32;
-        for (&a, &b) in self.codes.iter().zip(codes) {
-            dot += i32::from(a) * i32::from(b);
-        }
-        Some((self.scale * half(&scale.to_le_bytes())?) * (dot as f32))
+        Some(self.product(half(&scale.to_le_bytes())?, codes))
+    }
+    #[inline]
+    pub fn product(&self, scale: f32, codes: &[i8; Q8_WIDTH]) -> f32 {
+        (self.scale * scale) * (integer_product(&self.codes, codes) as f32)
     }
 }
 
@@ -264,6 +264,34 @@ impl Grid {
         x.is_finite().then_some(x)
     }
 }
+// A grid code and its sign nibble identify a complete signed coefficient
+// vector. Derive the finite table from the verified grid at compile time.
+const PATTERNS: usize = 1 << GRID;
+const VECTORS: usize = SIGNS / GRID;
+static SIGNED: [[[i8; GRID]; PATTERNS]; VECTORS] = {
+    let mut out = [[[0; GRID]; PATTERNS]; VECTORS];
+    let mut code = 0;
+    while code < VECTORS {
+        let mut mask = 0;
+        while mask < PATTERNS {
+            let mut lane = 0;
+            while lane < GRID {
+                let value = TABLES[code * GRID + lane];
+                assert!(value <= i8::MAX as u8);
+                out[code][mask][lane] = if mask & (1 << lane) == 0 {
+                    value as i8
+                } else {
+                    -(value as i8)
+                };
+                lane += 1;
+            }
+            mask += 1;
+        }
+        code += 1;
+    }
+    out
+};
+
 pub struct Expert {
     scale: f32,
     coefficients: [i16; LANES],
@@ -310,12 +338,9 @@ impl Expert {
             for (i, lanes) in dst.as_chunks_mut::<GRID>().0.iter_mut().enumerate() {
                 let code = usize::from(codes[g * GROUP_CODES + i])
                     + ENTRIES * usize::from((upper >> i) & 1);
-                let at = base + GRID * code;
                 let bits = mask[i / 2] >> ((i % 2) * GRID);
-                for (j, lane) in lanes.iter_mut().enumerate() {
-                    let value = i16::from(TABLES[at + j]) * multiplier;
-                    *lane = if bits & (1 << j) == 0 { value } else { -value };
-                }
+                let signed = SIGNED[base / GRID + code][usize::from(bits) & (PATTERNS - 1)];
+                *lanes = signed.map(|value| i16::from(value) * multiplier);
             }
         }
         Some(Self {
@@ -325,11 +350,54 @@ impl Expert {
     }
     #[inline]
     pub fn term(&self, d: f32, x: &[i8; LANES]) -> f32 {
-        let mut dot = 0i32;
-        for (&w, &a) in self.coefficients.iter().zip(x) {
-            dot += i32::from(w) * i32::from(a);
-        }
-        (self.scale * d) * (dot as f32)
+        (self.scale * d) * (integer_product(&self.coefficients, x) as f32)
     }
 }
-const _: () = assert!(LANES as i64 * i16::MIN as i64 * i8::MIN as i64 <= i32::MAX as i64);
+// Q8 and IQ3 share one exact integer contraction. Partitioning is free
+// inside the signed bound. Scale and round only the completed block.
+#[inline(always)]
+fn integer_product<const N: usize>(weight: &[i16; N], input: &[i8; N]) -> i32 {
+    const {
+        assert!(N as i64 * i16::MIN as i64 * i8::MIN as i64 <= i32::MAX as i64);
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    {
+        use core::arch::wasm32::*;
+        const WIDTH: usize = size_of::<v128>() / size_of::<i16>();
+        const {
+            assert!(N.is_multiple_of(WIDTH));
+        }
+        let mut total = i32x4_splat(0);
+        for (w, x) in weight
+            .as_chunks::<WIDTH>()
+            .0
+            .iter()
+            .zip(input.as_chunks::<WIDTH>().0)
+        {
+            let a = i16x8(w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+            let b = i16x8(
+                x[0].into(),
+                x[1].into(),
+                x[2].into(),
+                x[3].into(),
+                x[4].into(),
+                x[5].into(),
+                x[6].into(),
+                x[7].into(),
+            );
+            total = i32x4_add(total, i32x4_dot_i16x8(a, b));
+        }
+        i32x4_extract_lane::<0>(total)
+            + i32x4_extract_lane::<1>(total)
+            + i32x4_extract_lane::<2>(total)
+            + i32x4_extract_lane::<3>(total)
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    {
+        weight
+            .iter()
+            .zip(input)
+            .map(|(&a, &b)| i32::from(a) * i32::from(b))
+            .sum()
+    }
+}

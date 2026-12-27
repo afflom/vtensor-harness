@@ -7,6 +7,13 @@ import graph from '../../prism/harness-model.json' with { type: 'json' };
 const { sequence, browserGraph, nativeGraph } = graph.facets.desiredState.execution;
 const count = n => Number.isSafeInteger(n) && n >= 0;
 
+// The agent and its loopback provider must derive exactly the same request.
+// A different sampler or template is a different computation.
+export function agentRequest(model, messages) {
+  return {model, messages, stream:true, temperature:0,
+    stream_options:{include_usage:true}, chat_template_kwargs:{enable_thinking:false}};
+}
+
 function charges(value, context, units) {
   const { prompt_tokens: prompt, completion_tokens: generated, total_tokens: total } = value;
   const cached = value.prompt_tokens_details?.cached_tokens ?? null;

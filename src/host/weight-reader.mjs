@@ -215,7 +215,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       if (payload) reusedAddressBytes += stride;
       return addressedFrame(target.buffer, identity, name, off, stride, role);
     });
-    if (role === 'row') for (const frame of frames) frame.retention = tensor.retention;
+    for (const frame of frames) frame.retention = tensor.retention;
     delivered += bytes;
     pendingViews = { role, stride, views: frames.map(f => f.view) };
     return frames;

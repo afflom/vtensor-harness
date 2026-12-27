@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { Readable } from 'node:stream';
+import { createAPI, target } from '../src/native/api.mjs';
+import { createTelemetry } from '../src/telemetry.mjs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { product } from '../src/prism/qwen.mjs';
@@ -23,6 +26,7 @@ async function fixture(t, overrides = {}) {
     const body = JSON.parse(Buffer.concat(parts));
     calls.push(body);
     const answer = body.messages.at(-1).content;
+    if (answer==='invalid replay') res.setHeader('X-Prism-Receipt',modelKappa);
     res.writeHead(200,{'Content-Type':'text/event-stream',
       'X-Prism-Provider':answer==='switch provider' ? nativeHost(3).providerKappa : providerKappa});
     const frame = value => res.write('data: '+JSON.stringify(value)+'\r\n\r\n');
@@ -36,7 +40,11 @@ async function fixture(t, overrides = {}) {
   server.listen(0,host);
   await once(server,'listening');
   t.after(()=>server.close());
-  return {calls,async run(...tasks) {
+  return {calls,run: pipeline(server)};
+}
+
+function pipeline(server) {
+  return async (...tasks) => {
     const agent = spawn(process.execPath,['tools/agent.mjs','--port',String(server.address().port),'--pipeline']);
     let out = '', err = '';
     agent.stdout.setEncoding('utf8').on('data',c=>out+=c);
@@ -44,7 +52,34 @@ async function fixture(t, overrides = {}) {
     agent.stdin.end(tasks.map(v=>JSON.stringify(v)).join('\n'));
     const [code] = await once(agent,'close');
     return {code,out,err};
-  }};
+  };
+}
+
+async function provider(t) {
+  const sdk = createTelemetry();
+  const stop = new AbortController();
+  const calls = [];
+  const facts = Object.fromEntries(target.contracts.flatMap(c =>
+    [...(c.all ?? []), ...Object.values(c.on ?? {}).flat()].map(k => [k, true])));
+  const server = createAPI({
+    info:{id:product.id,meta:{n_ctx:product.context}}, activation:nativeHost(2),
+    signal:stop.signal,
+    async send(path, body) {
+      calls.push(body);
+      const text = body.messages.at(-1).content;
+      const choice = {delta:{content:'Reviewed π'},finish_reason:text==='limit'?'length':'stop'};
+      const event = {choices:[choice],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5,
+        prompt_tokens_details:{cached_tokens:2}}};
+      const buf = Buffer.from('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n');
+      const i = buf.indexOf('π')+1;
+      return Object.assign(Readable.from([buf.subarray(0,i),buf.subarray(i)]),{
+        statusCode:200,headers:{'content-type':'text/event-stream'}});
+    }
+  }, facts, sdk);
+  server.listen(0,target.host);
+  await once(server,'listening');
+  t.after(async()=>{stop.abort(); server.close(); server.closeAllConnections(); await sdk.shutdown();});
+  return {calls,run:pipeline(server),sdk,url:'http://'+target.host+':'+server.address().port+target.routes.chat};
 }
 
 test('pipeline serializes complete local reviews, retaining per-task usage and source scope',async t=>{
@@ -100,8 +135,16 @@ test('agent refuses a provider change between admission and delivery',async t=>{
   assert.equal(result.out,'');
 });
 
+test('a replay with the wrong receipt never releases text',async t=>{
+  const {run}=await fixture(t);
+  const result=await run({id:'replay',task:'invalid replay'});
+  assert.notEqual(result.code,0);
+  assert.equal(result.out,'');
+  assert.match(result.err,/replay receipt mismatch/);
+});
+
 test('pipeline reuses only an identical settled computation across task IDs',async t=>{
-  const {run,calls}=await fixture(t);
+  const {run,calls}=await provider(t);
   const source={id:'a',task:'read',files:['package.json']};
   const {code,out,err}=await run(source,{...source,system:'different'},
     {...source,files:[]},{...source,id:'b'});
@@ -112,4 +155,36 @@ test('pipeline reuses only an identical settled computation across task IDs',asy
   assert.equal(first.reused,false);
   assert.equal(new Set([first,role,scope].map(r=>r.inputKappa)).size,3);
   assert.deepEqual(replay,{...first,id:'b',reused:true,work:{prefill:0,generated:0}});
+  const other = await run({...source,id:'c'});
+  assert.equal(other.code,0,other.err);
+  assert.deepEqual(JSON.parse(other.out),{...replay,id:'c'});
+  assert.equal(calls.length,3);
+});
+
+test('completed agent streams belong to the provider and replay is charged separately',async t=>{
+  const {run,calls,sdk,url} = await provider(t);
+  const task = {id:'a',task:'explain'};
+  const results = await Promise.all([run(task),run({...task,id:'b'})]);
+  for (const result of results) assert.equal(result.code,0,result.err);
+  const records = results.map(r=>JSON.parse(r.out));
+  assert.equal(calls.length,1);
+  assert.equal(records.filter(r=>r.reused).length,1);
+  assert.equal(records[0].receiptKappa,records[1].receiptKappa);
+  assert.equal(records[0].content,'Reviewed π');
+  const {spans} = await sdk.snapshot();
+  const replays = spans.filter(s=>s.attributes['prism.execution.reused']);
+  assert.equal(replays.length,1);
+  assert.equal(replays[0].attributes['gen_ai.usage.output_tokens'],0);
+  assert.equal(replays[0].attributes['vtensor.compute.prefill_tokens'],0);
+  const invalid = await fetch(url,{method:'POST',
+    headers:{'content-type':'application/json','x-prism-input':records[0].inputKappa},
+    body:JSON.stringify({...calls[0],temperature:1})});
+  assert.equal(invalid.status,400);
+  assert.equal(calls.length,1);
+  for (const id of ['c','d']) {
+    const failure = await run({id,task:'limit'});
+    assert.notEqual(failure.code,0);
+    assert.equal(failure.out,'');
+  }
+  assert.equal(calls.length,3);
 });

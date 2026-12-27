@@ -29,15 +29,19 @@ export function tensorGather(read, confirm) {
       const bytes = receive(frame, name, missing[i], stride, role);
       selected.set(missing[i], { bytes, view: frame.view, retention: frame.retention });
     }
-    // Each PLE input may span a full batch. Keep all rows needed for
-    // execution, then retain only the final token's GGUF-defined heads.
-    let next = selected;
-    if (role === 'row') {
-      const width = selected.get(offsets[0]).retention;
-      if (!Number.isSafeInteger(width) || width < 1 ||
-          [...selected.values()].some(v => v.retention !== width)) throw Error('Invalid row residency');
-      next = new Map();
-      for (const offset of offsets.slice(-width)) next.set(offset,selected.get(offset));
+    // The final gather of a routed tensor may be narrower than its GGUF
+    // routing width. Keep earlier verified views in the remaining slots.
+    // PLE requests can span an entire batch of repeated n-gram addresses.
+    const width = selected.get(offsets[0]).retention;
+    if (!Number.isSafeInteger(width) || width < 1 ||
+        [...selected.values()].some(v => v.retention !== width) ||
+        (prior && prior.values().next().value.retention !== width) ||
+        (role === 'expert' && selected.size > width)) throw Error('Invalid view residency');
+    const next = new Map(prior);
+    for (const offset of offsets) {
+      next.delete(offset);
+      next.set(offset, selected.get(offset));
+      if (next.size > width) next.delete(next.keys().next().value);
     }
     // An awaited read may have grown the WASM heap. Reacquire before writing.
     const target = heap();

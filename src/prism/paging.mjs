@@ -66,8 +66,8 @@ export async function planPages(cached, gguf) {
       } else {
         width = embeddingWidth(metadata, architecture);
         if (width > units) throw Error('Embedding width exceeds tensor');
-        entry.retention = width;
       }
+      entry.retention = width;
       workerBytes += width * stride;
       pageBytes = Math.max(pageBytes, stride);
       workspaceBytes = Math.max(workspaceBytes, Math.ceil(stride * width / alignment) * alignment);

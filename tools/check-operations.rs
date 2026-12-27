@@ -2,13 +2,14 @@
 //! Read inputs from the caller so no operation can be constant-folded.
 #![cfg_attr(target_os = "none", no_std)]
 #![cfg_attr(target_os = "none", no_main)]
-use prism_products::{ops::Delta, provider::Operation};
+use prism_products::{ops::Delta, provider::Operation, Expert, Grid, Q8, Q8_BYTES, Q8_WIDTH};
 
 const WIDTH: usize = 7;
 const CELLS: usize = WIDTH * WIDTH;
 const LANES: usize = 3;
 const INPUT: usize = CELLS + (2 * LANES + 2) * WIDTH;
-const OUTPUT: usize = CELLS + 4 * WIDTH;
+const PROFILES: [Grid; 2] = [Grid::Indexed, Grid::Explicit];
+const OUTPUT: usize = CELLS + 4 * WIDTH + PROFILES.len() + 1;
 
 fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
     let (prior, tail) = input.split_at(CELLS);
@@ -18,7 +19,8 @@ fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
     let (state, tail) = out.split_at_mut(CELLS);
     let (norm, tail) = tail.split_at_mut(WIDTH);
     let (mixed, tail) = tail.split_at_mut(WIDTH);
-    let (first, second) = tail.split_at_mut(WIDTH);
+    let (first, tail) = tail.split_at_mut(WIDTH);
+    let (second, products) = tail.split_at_mut(WIDTH);
     state.copy_from_slice(prior);
     Operation::Rms {
         input: q,
@@ -49,6 +51,19 @@ fn evaluate(input: &[f32; INPUT], out: &mut [f32; OUTPUT]) -> Option<()> {
         }
         .run()?;
     }
+    // Mix both signs and high code bits using the caller's binary32 input.
+    // Both encodings use one binary16 scale at the start of a weight block.
+    let code = |i: usize| input[i % INPUT].to_bits().rotate_left(i as u32) as u8;
+    let scale = 0x3c00_u16; // binary16 one
+    let mut block: [u8; Grid::Explicit.bytes()] = core::array::from_fn(code);
+    block[..size_of::<u16>()].copy_from_slice(&scale.to_le_bytes());
+    let activation: [i8; prism_products::LANES] = core::array::from_fn(|i| code(i + WIDTH) as i8);
+    for (dst, profile) in products.iter_mut().zip(PROFILES) {
+        let expert = Expert::prepare(profile, &block[..profile.bytes()])?;
+        *dst = profile.normalize(expert.term(q[0], &activation))?;
+    }
+    let weight = Q8::prepare(&block[..Q8_BYTES])?;
+    *products.last_mut()? = weight.term(scale, activation.first_chunk::<Q8_WIDTH>()?)?;
     Some(())
 }
 

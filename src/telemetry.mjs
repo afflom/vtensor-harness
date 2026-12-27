@@ -143,6 +143,11 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         if (ended || !reserved) throw Error('Unexpected execution event');
         span.addEvent('prism.' + event);
       },
+      replay(receipt) {
+        if (ended || reserved) throw Error('Unexpected replay');
+        span.setAttributes({'prism.execution.reused':true, 'prism.execution.receipt':receipt.kappa,
+          'vtensor.compute.prefill_tokens':0, 'gen_ai.usage.output_tokens':0});
+      },
       settlement({ outcome, chunks, usage, costs }) {
         if (ended || !reserved) throw Error('Unexpected settlement');
         reserved = false;
