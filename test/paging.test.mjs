@@ -41,16 +41,16 @@ test('index derives bounded expert and row memory without opening payloads', asy
   const cached = { files, open: async () => files, size: 4160 };
   const gguf = pageFixture();
   const pages = await planPages(cached, gguf);
-  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3200, workspaceBytes: 1024, workerBytes: 1088, pageBytes: 512, routingWidth: 2, tensors: 2 });
+  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3136, workspaceBytes: 1024, workerBytes: 1024, pageBytes: 512, routingWidth: 2, tensors: 2 });
   const options = pageOptions({ n_ctx: 0, n_threads: 2, n_batch: 16, rpc_workers: 5 }, pages);
   const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
-    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+3200} };
+    ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+3136} };
   const facts = observePlan(plan);
   assert.ok(facts.pagingRuntime && facts.workerPlan && facts.pagingPlan && facts.residentBound);
   assert.equal(observePlan({ ...plan, jspi:false }).pagingRuntime,false);
   assert.equal(observePlan({ ...plan, pages:null }).pagingPlan,false);
   assert.equal(observePlan({ ...plan, options:{ ...options, rpc_workers:1 }}).pagingPlan,false);
-  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+3199} }).residentBound,false);
+  assert.equal(observePlan({ ...plan, budgets:{residentBytes:131072+3135} }).residentBound,false);
   const [blob] = files;
   await checkPage('expert',64,512,blob,pages);
   for (const [role,offset,size] of [['expert',65,512],['expert',64,256],['row',64,16],['row',2112,16]]) {
@@ -134,6 +134,8 @@ test('indexed pages reuse addressed subranges without another source read', asyn
   assert.equal(stats.inFlight, 0);
 });
 
+import {fixturePool} from '../tools/fixture-pool.mjs';
+import {residency} from '../src/prism/residency.mjs';
 import { tensorGather } from '../src/prism/gather.mjs';
 
 test('worker executes an ordered gather, reuses immutable views and confirms physical traffic', async () => {
@@ -143,22 +145,26 @@ test('worker executes an ordered gather, reuses immutable views and confirms phy
     files:[{metadata:{originalURL:'weights'}}]},pageFixture());
   const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
     {ringSlots:2,slotBytes:1024,ringOffset:2**21}, {}, pages, kappa(data));
+  const {pool,heap:out,view,refs}=fixturePool(1024+3*16,4);
   const gather = tensorGather(async (name, offsets, stride, role) => {
     const frames = await reader.send(source,offsets,stride,name,role);
     return structuredClone(frames,{transfer:frames.map(f=>f.buffer)});
-  },reader.send.confirm);
-  const out = new Uint8Array(1024);
+  },reader.send.confirm,pool);
   const run = async (offsets,role='expert',stride=512) => {
     await gather('weights',role==='row'?3136:64,offsets,stride,role,()=>out,0);
-    for (const [i,at] of offsets.entries()) assert.deepEqual(out.slice(i*stride,(i+1)*stride),data.slice(at,at+stride));
+    for (const [i,at] of offsets.entries()) assert.deepEqual(view(i,stride),data.slice(at,at+stride));
   };
   await run([576,64]);
   assert.equal(reader.stats().sourceRuns,1);
   assert.equal(reader.stats().acceptedBytes,1024);
-  out.fill(0);
+  const first=[...refs];
+  refs.fill(0);
   await run([64,576]);
   assert.equal(reader.stats().sourceBytes,1024);
   assert.equal(reader.stats().workerHits,2);
+  assert.equal(reader.stats().installedBytes,1024);
+  assert.equal(reader.stats().descriptorBytes,4*Uint32Array.BYTES_PER_ELEMENT);
+  assert.deepEqual([...refs],[first[1],first[0],0,0]);
   await run([64,1088]);
   assert.equal(reader.stats().acceptedBytes,1536);
   assert.equal(reader.stats().residentBytes,1024);
@@ -172,8 +178,9 @@ test('worker executes an ordered gather, reuses immutable views and confirms phy
   assert.equal(reader.stats().residentBytes,1024+3*16);
   assert.equal(reader.stats().acceptedBytes,1584);
   assert.equal(reader.stats().workerHits,8);
-  // A partial group should evict only the oldest addressed view.
-  await run([576]);
+  // A full selection fits alongside the row views. Its immediate repeat
+  // must be a hit regardless of the earlier measured transfer prices.
+  await run([1088,576]);
   const after = reader.stats();
   await run([1088,576]);
   assert.equal(reader.stats().sourceBytes,after.sourceBytes);
@@ -183,7 +190,7 @@ test('worker executes an ordered gather, reuses immutable views and confirms phy
 
 test('gather refuses misbound views before writing or claiming residency', async () => {
   const heap = new Uint8Array(64).fill(7);
-  const gather = tensorGather(async () => [{buffer:new ArrayBuffer(16)}],()=>assert.fail());
+  const gather = tensorGather(async () => [{buffer:new ArrayBuffer(16)}],()=>assert.fail(),residency(64));
   await assert.rejects(gather('w',32,[32],16,'row',()=>heap,0),/mismatch/);
   assert.deepEqual(heap,new Uint8Array(64).fill(7));
 });
@@ -228,15 +235,15 @@ test('the release catalog binds each worker-local leaf before the first heap wri
   const corrupt = new Blob([changed]);
   for (const slotBytes of [256,1024]) {
     const reader = await open(intact,slotBytes);
-    const heap = new Uint8Array(1024);
+    const {pool,heap,view}=fixturePool(1024,2);
     const execute = (r,b,alter) => tensorGather(async (name,offsets,stride,role)=>{
       const proof=structuredClone(await r.send(b,offsets,stride,name,role));
       alter?.(proof);
       return proof;
-    },r.send.confirm)('weights',64,[576,64],512,'expert',()=>heap,0);
+    },r.send.confirm,pool)('weights',64,[576,64],512,'expert',()=>heap,0);
     await execute(reader,intact);
-    assert.deepEqual(heap.slice(0,512), data.slice(576,1088));
-    assert.deepEqual(heap.slice(512), data.slice(64,576));
+    assert.deepEqual(view(0,512), data.slice(576,1088));
+    assert.deepEqual(view(1,512), data.slice(64,576));
     const costs = reader.stats();
     assert.equal(costs.localBytes,1024);
     assert.equal(costs.localRuns,1);
@@ -251,10 +258,10 @@ test('the release catalog binds each worker-local leaf before the first heap wri
     const bad = await open(corrupt,slotBytes);
     await assert.rejects(execute(bad,corrupt),/identity mismatch/);
     assert.equal(bad.stats().unconfirmed,2);
-    assert.deepEqual(heap,new Uint8Array(1024).fill(7));
+    assert.deepEqual(heap,new Uint8Array(heap.length).fill(7));
     await assert.rejects(execute(await open(intact,slotBytes),intact,b=>b.frames.reverse()),/address mismatch/);
     await assert.rejects(execute(await open(intact,slotBytes),intact,b=>b.start++),/extent/);
-    assert.deepEqual(heap,new Uint8Array(1024).fill(7));
+    assert.deepEqual(heap,new Uint8Array(heap.length).fill(7));
     await assert.rejects((await open(corrupt,slotBytes)).read(corrupt,64,512,'expert'),/identity mismatch/);
     // A matching view alone cannot settle work. The first read needs a
     // receipt for the actual catalog identity and may be charged only once.
@@ -263,7 +270,7 @@ test('the release catalog binds each worker-local leaf before the first heap wri
       const batch = await unconfirmed.send(intact,[64],512,'weights','expert');
       assert.throws(() => unconfirmed.send.confirm({
         role:'expert', stride:512, count:1, views:[batch.frames[0].view],
-        residentBytes:512, materialized:{keys, micros:0},
+        capacity:512,residentBytes:512, materialized:{keys, micros:0},
       }), /Invalid expert materialization/);
       assert.equal(unconfirmed.stats().unconfirmed,1);
       assert.equal(unconfirmed.stats().localBytes,0);
@@ -330,17 +337,17 @@ test('equal expert leaf addresses can serve distinct coordinates from one placem
   const reader=await createWeightReader(readFileSync('dist/harness.wasm'),
     {ringSlots:1,slotBytes:512,ringOffset:2**21}, {},pages,root);
   const views=[];
+  const {pool,heap,view,refs}=fixturePool(512,1);
   const gather=tensorGather(async (name,offsets,stride,role)=>{
     const frames=await reader.send(source,offsets,stride,name,role);
     assert.equal(frames.source instanceof Blob, !views.length);
     views.push(frames.frames[0].view);
     return structuredClone(frames);
-  },reader.send.confirm);
-  const heap=new Uint8Array(512);
+  },reader.send.confirm,pool);
   for (const off of [64,576]) {
-    heap.fill(0);
+    refs.fill(0);
     await gather('w',64,[off],512,'expert',()=>heap,0);
-    assert.deepEqual(heap,bytes.slice(off,off+512));
+    assert.deepEqual(view(0,512),bytes.slice(off,off+512));
   }
   assert.notEqual(views[0],views[1]);
   assert.equal(reader.stats().sourceRuns,1);
@@ -352,7 +359,7 @@ test('equal expert leaf addresses can serve distinct coordinates from one placem
   assert.equal(reader.stats().expertHandles,1);
 });
 
-test('the routed matrix protects later resident hits and retains frequently visited early weights', async () => {
+test('the routed matrix protects future dependencies independently of past visit counts', async () => {
   const data = Uint8Array.from({length:4160}, (_,i) => i%251);
   const source = new Blob([data]);
   const pages = await planPages({size:data.length,open:async()=>[source],
@@ -360,23 +367,23 @@ test('the routed matrix protects later resident hits and retains frequently visi
   const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
     {ringSlots:2,slotBytes:1024,ringOffset:2**21}, {}, pages, kappa(data));
   const missing = [];
+  const {pool,heap:out,view}=fixturePool(3*512,2);
   const gather = tensorGather(async (name,offsets,stride,role) => {
     missing.push(offsets);
     return structuredClone(await reader.send(source,offsets,stride,name,role));
-  },reader.send.confirm);
-  const out = new Uint8Array(1024);
+  },reader.send.confirm,pool);
   const run = async (offsets,route) => {
     await gather('weights',64,offsets,512,'expert',()=>out,0,route);
     for (const [i, at] of offsets.entries())
-      assert.deepEqual(out.slice(i*512,(i+1)*512),data.slice(at,at+512));
-    assert.ok(reader.stats().residentBytes <= 1024);
+      assert.deepEqual(view(i,512),data.slice(at,at+512));
+    assert.ok(reader.stats().residentBytes <= 3*512);
   };
   await run([1600],[0,0,0,1]);
-  const route = [9,1,2,1];
+  await run([576,1088],[0,9,9,0]);
+  const route = [9,1,0,1];
   await run([64,576],route);
-  await run([1088,1600],route);
-  await run([64,1088],[1,0,1,0]);
-  assert.deepEqual(missing,[[1600],[64,576],[1088]]);
+  await run([1600],route);
+  assert.deepEqual(missing,[[1600],[576,1088],[64]]);
   await assert.rejects(run([64],[0,1,0,0]),/multiplicity/);
   await assert.rejects(run([1088,64],route),/multiplicity/);
 });

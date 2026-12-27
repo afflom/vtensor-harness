@@ -8,7 +8,7 @@ import { modelKappa } from '../src/prism/admission.mjs';
 const read = name => JSON.parse(readFileSync('prism/'+name+'.json'));
 test('cache-mounted chat evidence stays distinct from a deployed cache check', () => {
   const sample = read('chat-execution');
-  const release = read('verification');
+  const release = read('release-0.7.18');
   for (const key of ['modelKappa','weights','executableSha256','wasmSha256']) {
     assert.equal(sample[key],release[key]);
   }
@@ -30,7 +30,9 @@ test('checkpoint extent inventory separates retained capacity from bytes transpo
   assert.equal(b.admissionBytes,b.weightEstimate+b.arenaBytes);
   assert.equal(b.coding.retainedAfter,release.coding.costs.residentBytes);
   assert.equal(b.coding.gatheredBytes,release.coding.costs.gatheredBytes);
-  assert.ok(b.coding.retainedAfter<=b.retained);
+  const {poolLiveBytes,poolCapacityBytes,kvResidentBytes}=release.coding.costs;
+  assert.equal(b.coding.retainedAfter+kvResidentBytes,poolLiveBytes);
+  assert.ok(poolLiveBytes<=poolCapacityBytes);
   assert.equal(report.physicalPeakBytes,null);
 });
 
@@ -52,29 +54,61 @@ test('the linked Wasm memory ceiling is checked against both KV layouts', () => 
   assert.equal(sum(browser.initialCapacityMiB.KV)*c.logicalCells/c.initialCells,c.projectedFullKvMiB);
   assert.equal(sum(native.initialCapacityMiB.KV),c.projectedFullKvMiB);
   assert.equal(c.kvAloneExceedsAddressSpace,c.projectedFullKvMiB*2**20>c.linearMemoryMaxBytes);
+  const costs=read('verification').coding.costs;
+  assert.equal(c.kvResidentBytes,costs.kvResidentBytes);
+  assert.ok(c.kvResidentBytes>0 && c.kvResidentBytes<=costs.kvReservedBytes);
+  assert.ok(c.kvResidentBytes<c.linearMemoryMaxBytes);
+  assert.ok(costs.graphBytes>0 && costs.graphScratchBytes>0);
+  assert.ok(costs.graphBytes+costs.graphScratchBytes<=costs.graphCapacityBytes);
 });
 
-test('expert replacement accounts for distinct old and incoming leaves and a shared destination', () => {
+test('expert replacement installs once and hits deliver addresses without payload copies', () => {
   const {width,stride,first,replacement,hit,modelKappa:k,weights}=read('replacement');
   assert.equal(k,modelKappa);
   assert.equal(weights,product.root);
   assert.equal(width*stride,read('lifetime').browser.largestExpertBatch);
   assert.equal(first.readBytes,width*stride);
   assert.equal(replacement.readBytes,width*stride);
-  assert.equal(replacement.leafBytesDuringCopy,first.retainedBytes+replacement.readBytes);
-  assert.equal(replacement.destinationBytes,replacement.deliveredBytes);
+  assert.equal(replacement.poolRetiredBytes,first.retainedBytes);
+  assert.equal(replacement.installedBytes,replacement.readBytes);
+  for(const run of [first,replacement,hit]){
+    assert.equal(run.poolPeakBytes,width*stride);
+    assert.equal(run.descriptorBytes,width*Uint32Array.BYTES_PER_ELEMENT);
+    assert.equal(run.logicalBytes,width*stride);
+  }
   assert.equal(hit.readBytes,0);
-  assert.equal(hit.deliveredBytes,width*stride);
-  assert.equal(hit.leafBytesDuringCopy,replacement.retainedBytes);
+  assert.equal(hit.installedBytes,0);
 });
 
-test('the uncapped native reasoning sample completed with visible text and no cgroup OOM', () => {
+test('the v0.7.18 uncapped native reasoning sample completed with visible text and no cgroup OOM', () => {
   const r=read('reasoning');
-  assert.equal(r.modelKappa,modelKappa);
+  assert.equal(r.modelKappa,read('release-0.7.18').modelKappa);
   assert.ok(r.done && r.finish==='stop' && r.answer.trim());
   assert.ok(r.reasoningChunks>1 && r.lastReasoningMs>r.firstReasoningMs);
   assert.ok(r.firstTextMs>=r.lastReasoningMs && r.elapsedMs>=r.firstTextMs);
   for (const key of ['oom','oom_kill']) assert.equal(r.after.events[key],r.before.events[key]);
   assert.ok(r.sampledPeak<=r.after.peak && r.sampledPeak>=r.before.current);
   assert.ok(r.minHeadroom>=0 && r.minHeadroom<=r.before.available);
+});
+
+test('Qwen keeps its ordered attention distribution across the first extent boundary',()=>{
+  const report=read('context-comparison');
+  const reference=read('context-reference');
+  const release=read('verification');
+  assert.equal(report.modelKappa,modelKappa);
+  assert.equal(report.wasmSha256,release.wasmSha256);
+  assert.notEqual(report.wasmSha256,reference.wasmSha256);
+  assert.equal(report.resident.microBatch,reference.resident.microBatch);
+  assert.ok(report.paged.microBatch<report.resident.microBatch);
+  for (const run of [report.paged,report.resident]) {
+    assert.deepEqual(run.prediction,reference.resident.prediction);
+    assert.equal(run.usage.prompt,report.paged.microBatch+1);
+    assert.equal(run.usage.prefill,run.usage.prompt);
+    assert.equal(run.usage.generated,1);
+    assert.ok(run.kv.kvHits>0 && run.kv.kvTransitions>0);
+    assert.equal(run.kv.kvReadBytes,0);
+    assert.equal(run.kv.kvWriteBytes,0);
+    assert.equal(run.kv.kvClaimBytes-run.kv.kvReleaseBytes,run.kv.kvResidentBytes);
+    assert.ok(run.kv.poolLiveBytes<=run.kv.poolCapacityBytes);
+  }
 });

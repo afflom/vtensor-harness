@@ -1,40 +1,44 @@
 # What the provider can account for
 
-The [v0.7.18 inventory](lifetime.json) reconciles all 912 GGUF tensor extents and the shard headers with the 18,543,226,176-byte checkpoint. Its UOR address binds the shard identities, names, offsets, lengths, shapes, GGUF types and roles. A tensor can have multiple simultaneous physical representations. Two views can also share a single backing allocation. The current provider cannot reconstruct that relationship over time. The physical peak remains unknown.
+The [checkpoint inventory](lifetime.json) reconciles all 912 GGUF tensor extents and the shard headers with the 18,543,226,176-byte checkpoint. Its UOR address binds the shard identities, names, offsets, lengths, shapes, GGUF types and roles. A tensor can have multiple simultaneous physical representations. Two views can also share a single backing allocation. The browser records alias ownership and the peak of its shared pool. Whole-process physical peak remains unknown.
 
 ## Browser admission and execution
 
-[Paging](../src/prism/paging.mjs) subtracts 16,368,946,176 indexed bytes from file size and adds 3,604,480 bytes of gather workspace and 407,372,064 bytes of retention capacity. The result of 2,585,256,544 still includes the headers and 33,807,360 deferred fixed bytes. The [browser contract](../src/prism/browser.mjs) compares this plus the page-rounded 29,949,952-byte bridge against a resident budget only when supplied. Without that budget the predicate passes. Treat 2,615,206,496 bytes as the weight-plan comparison value only.
+[Paging](../src/prism/paging.mjs) subtracts indexed bytes from checkpoint size. Its admission estimate adds staging for the largest selection and space for an executable selection. Summing every tensor's routing width would imply that every selection is simultaneously live. The [inventory](lifetime.json) records the estimate, bridge allocation, GGML reports and observed pool bytes separately. Linux mappings, Wasm linear memory, browser heap and origin storage have different accounting boundaries.
 
-| Initial buffer capacity in MiB | Browser | Native |
-| --- | ---: | ---: |
-| KV | 10 + 2.5 | 20,480 + 5,120 |
-| Recurrent state | 63.09 | 63.09 |
-| Compute | 107.12 | 7,566.35 |
-| Output | 0.95 | 0.95 |
+[Residency](../src/prism/residency.mjs) has a single byte account for executable expert leaves, embedding rows, attention keys, values and index extents. The graph allocator quotes live scores, masks and intermediates. The browser also reserves the planned CPU scratch. Fixed weights and recurrent allocations already committed to the heap reduce its reported free space. They stay live. Selection width controls execution, with no per-tensor retention quota.
 
-These are allocator reports from the numerical verification run. Adding the columns to the weight plan would double count some workspace. The [gather destination](../pages/gather.patch) can be inside GGML work memory. The [virtual page backend](../pages/paging.patch) gives tensors logical addresses. Its reported 2,890.64 MiB does not establish that those pages occupy RAM. File mappings, Wasm linear memory, browser heap and storage quota have different accounting boundaries.
+A charged payload can have multiple semantic views. Readers pin both attention operands through a barrier. A writer splits an aliased representation before modifying it. Identical sealed extents can share backing. Context growth extends the declared domain without copying previous cells. Storage credit is charged when a displaced extent needs backing. A failed write or identity check prevents settlement.
 
-* [Gather](../src/prism/gather.mjs) keeps the prior selection live while reading and verifying distinct missing leaves. It copies selected bytes to the compute destination before updating the retained count. During a full replacement an expert batch can add 3,604,480 bytes while the old selection is still referenced. Aliases within a selection count once. An embedding batch can temporarily select more rows than it retains. Dropping a reference gives no timestamp for physical reclamation.
-* [Reader counters](../src/host/weight-reader.mjs) for the 48-position diagnostic report 4,411,490,304 local bytes, 4,702,656,000 delivered bytes and 407,372,064 retained bytes at completion. These measure different stages of the same work. Local reads may hit the page cache. A Blob slice alone says nothing about its resident pages. Transport queues, hashing scratch and overlapping copies have no common lifetime record.
-* [Context growth](context.patch) starts with 512 cells in this browser trace. The logical window is 1,048,576. A growing allocation may move, temporarily overlap its predecessor and require realignment. There is no shared record covering that transition, recurrent checkpoints and temporary activations.
-* [Native execution](../native/schedule.rs) invalidates aliased encodings on writes and clears active ownership on graph release. Scratch, result and column vectors can retain capacity after release. Quantized inputs and widened encodings can have different physical sizes. Static buffer reports do not measure worker high-water marks or page residency. There is no corresponding measured bare-metal trace.
+### How the worker resolves pressure
 
-## Replacement and hit measurements
+1. Exclude every operand required by the current consumer. Compile the current query's selected runs in order, skipping masked positions. Dense runs need only address arithmetic. Routed matrix visits expose future expert dependencies in ordinal order.
+2. For each remaining representation, charge writeback if necessary and a single restoration if another disclosed use requires it. Missing observations are counted separately. KV transfer estimates use observed microseconds per byte in the relevant direction. Weight restoration uses observed acquisition and executable placement time. Historical hit counts never enter a quote.
+3. Minimize unpriced obligations first, measured microseconds second and prefer the set whose nearest future use is farthest away on ties. Compare mixed sizes by combining cheapest prefixes within each size class. Reclaim only on capacity or allocator pressure. A newly disclosed operation replaces the previous demand schedule.
 
-The [replacement probe](replacement.json) uses GGUF routing width and the largest active expert stride. It reads one catalog tensor from the checkpoint, validates its extent and exercises the unmodified worker gather on two disjoint sets followed by an exact hit. The instrumented destination records backing identities with a WeakMap. After each delivery the probe checks the copied bytes against the selected leaf digests.
+The server's independent RAM snapshot would serialize KV and recurrent data a second time when switching prompts. Both chat hosts retain the live slot and omit that copy. The sampler and server can request memory outside the numerical graph. On a refused owner allocation the Wasm malloc and aligned allocation boundaries ask the same planner to retire unpinned data. The request is reissued until placement succeeds or there is nothing eligible left. Other lanes cannot retire representations.
 
-| Gather | Newly read bytes | Distinct leaf buffers during copy, bytes | Destination bytes | Retained after copy, bytes |
+This is a local decision over known dependencies. It cannot predict later sampled tokens. Storage costs are observed when backing is needed. Host synchronization, page faults, implicit copies inside browser APIs, allocation metadata and physical reclamation are outside the selector's model.
+
+### Direct weight consumption
+
+The [replacement probe](replacement.json) reads an active Qwen expert tensor from the local checkpoint and verifies the payload at every returned address. Its fixture heap deliberately fits one complete selection to force retirement. The GGML [consumer patch](cells.patch) uses the same table format for expert products and embedding rows.
+
+| Selection | Source bytes | Installed bytes | Address bytes | Logical bytes |
 | --- | ---: | ---: | ---: | ---: |
-| First | 3,604,480 | 3,604,480 | 3,604,480 | 3,604,480 |
-| Full replacement | 3,604,480 | 7,208,960 | 3,604,480 | 3,604,480 |
-| Exact hit | 0 | 3,604,480 | 3,604,480 | 3,604,480 |
+| First | 3,604,480 | 3,604,480 | 32 | 3,604,480 |
+| Disjoint replacement | 3,604,480 | 3,604,480 | 32 | 3,604,480 |
+| Resident repeat | 0 | 0 | 32 | 3,604,480 |
 
-The old leaves remain reachable until the worker installs the next selection. Replacing them requires 10,813,440 bytes of distinct backing across the selections and destination in this experiment. The destination is reusable. The hit still writes the whole destination. The fixture source, hasher and metadata are outside these counts. This is an ownership calculation for one tensor, separate from measuring process RSS or deployed storage.
+The executable pool peaked at 3,604,480 bytes. A miss also needs transient source buffers during verification and installation. The fixture excludes the checkpoint Blob, source buffers, hash state and metadata from that pool. The repeat uses the same physical addresses and has no workspace payload copy.
 
 ## Address space
 
-Binaryen reports one shared memory import with a maximum of 65,536 pages in the verified browser artifact. That permits 4 GiB. The initial 12.5 MiB across 512 cells scales to 25 GiB at the declared context, matching the Linux reservation. Even if the host had that much free RAM, the current browser layout could not address the full state. Growing the current buffers more slowly cannot change this. Full context needs independently addressable state extents with bounded working views for attention and indexing, or a different memory layout. Recurrent state must remain consistent across those views.
+The Wasm module imports one shared linear memory with a 4 GiB maximum. In the verified geometry, 512 cells describe 12.5 MiB of KV and index data. The full 1,048,576-cell logical domain represents 25 GiB. Any number of extents can be resident together within available capacity. The [worker](../src/prism/cells.mjs) binds a tensor, cell interval and BLAKE3 payload. The file offset and Wasm pointer are local placements. The worker reuses identical payloads, returns retired offsets to the free list and verifies bytes before reuse. The backing file is temporary and private to the owning worker. Losing it does not provide crash recovery.
+
+[Workspace planning](workspace.patch) asks the graph allocator for live bytes including scores and masks. The browser adds the CPU work plan. If the physical batch exceeds the quote, the scheduler searches for a fitting width before evaluation. The browser quote uses heap headroom and allocator free space. Linux observes available memory and applicable cgroup limits. These snapshots do not guarantee a contiguous allocation, protect against simultaneous demand, or account for every non-GGML allocation. Linux reports process memory at planning and idle boundaries. The board driver relies on its host to report remaining capacity and publish a complete immutable extent atomically.
+
+The Wasm paging fixture compared a 2,102-token prompt against an all-resident run. Both generated “Kitty was very happy to be”. The paged run ended with 1,441,792 live KV bytes after eight extensions and 1,240 transitions. It required no storage reads or writes for KV. The [pressure tests](../test/cells.test.mjs) force writeback, verify reloaded bytes and exercise the first and last extents of the 25 GiB domain. Neither test runs a million-token inference.
 
 ## What would establish a bound
 
@@ -47,5 +51,7 @@ Exercise cache discovery, loading, prefill, decode, context growth, cancellation
 Run `node tools/audit-lifetime.mjs "$build" "$log"` with Binaryen’s `wasm-dis` on PATH, the patched wllama build, local release shards and combined output from `tools/check-qwen.mjs`. This checks file extents and reported capacities. The numerical test and the [staged UI sample](chat-execution.json) use supplied weights.
 
 Run `node tools/check-replacement.mjs "$build"` for the isolated disjoint-selection and hit probe.
+
+Run `node tools/check-context.mjs "$build"` to compare a fresh Qwen prompt one position beyond the model's cache alignment at two physical batch widths. This diagnostic mounts local checkpoint files and records top token probabilities and KV movements. It tests the numerical path separately from cache discovery.
 
 Run `node tools/check-chat.mjs "$build" "$profile" https://afflom.github.io/vtensor-harness/` with a dedicated, closed Chromium profile populated through the app. It checks the release link, local readiness, two visible answers, reuse from the context gauge and return to Send. A missing cache fails the test. It never injects model files or starts a download.

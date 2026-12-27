@@ -56,6 +56,13 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const meters = new MeterProvider({ resource, readers });
   const tracer = traces.getTracer(service);
   const meter = meters.getMeter(service);
+  const footprint = meter.createGauge('vtensor.provider.memory',{unit:'By'});
+  function providerMemory(sample,activation) {
+    for (const [kind,value] of Object.entries(sample)) {
+      if (!Number.isSafeInteger(value) || value < 0) throw Error('Invalid provider memory');
+      footprint.record(value,{'prism.provider.kappa':activation.providerKappa,'vtensor.memory.kind':kind});
+    }
+  }
   const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
@@ -113,8 +120,21 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
     function recordStorage(stats) {
       const { reads, hits, stalls, sourceBytes, uniqueBytes, duplicateTiles, reusedAddressBytes, packedTiles } = stats;
       for (const [name, key] of Object.entries({
+        'vtensor.graph.capacity_bytes':'graphCapacityBytes','vtensor.graph.buffer_bytes':'graphBytes',
+        'vtensor.graph.scratch_bytes':'graphScratchBytes','vtensor.graph.batch':'graphBatch',
+        'vtensor.kv.claim_bytes':'kvClaimBytes','vtensor.kv.release_bytes':'kvReleaseBytes',
+        'vtensor.kv.file_bytes':'kvFileBytes','vtensor.kv.transition_us':'kvRestoreMicros',
+        'vtensor.pool.capacity_bytes':'poolCapacityBytes','vtensor.pool.live_bytes':'poolLiveBytes',
+        'vtensor.pool.peak_bytes':'poolPeakBytes','vtensor.pool.retired_bytes':'poolRetiredBytes',
+        'vtensor.pool.placement_pressure':'poolPressure',
+        'vtensor.pool.decisions':'poolDecisions','vtensor.kv.hits':'kvHits',
+        'vtensor.kv.resident_bytes':'kvResidentBytes', 'vtensor.kv.stored_bytes':'kvStoredBytes',
+        'vtensor.kv.reserved_bytes':'kvReservedBytes', 'vtensor.kv.transitions':'kvTransitions',
+        'vtensor.kv.read_bytes':'kvReadBytes', 'vtensor.kv.write_bytes':'kvWriteBytes',
+        'vtensor.kv.reused_bytes':'kvReusedBytes',
         'vtensor.worker.resident_bytes': 'residentBytes', 'vtensor.worker.hits': 'workerHits',
         'vtensor.transport.confirmed_bytes': 'acceptedBytes', 'vtensor.transport.unconfirmed_views': 'unconfirmed',
+        'vtensor.transport.installed_bytes':'installedBytes', 'vtensor.transport.descriptor_bytes':'descriptorBytes',
         'vtensor.transport.logical_bytes': 'gatheredBytes', 'vtensor.transport.gathers': 'gathers',
         'vtensor.transport.forwarded_bytes': 'forwardedBytes',
         'vtensor.worker.leaf_reads': 'leafReads', 'vtensor.worker.verification_us': 'hashMicros',
@@ -270,7 +290,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, providerCosts, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+    begin, run, providerCosts, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

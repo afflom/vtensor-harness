@@ -45,7 +45,8 @@ test('the basis comparison binds the same uncached task to its original releases
   const release = read('verification');
   const {previousRelease} = read('lease-comparison');
   assert.equal(release.modelKappa,modelKappa);
-  assert.equal(release.wasmSha256,previousRelease.wasmSha256);
+  assert.equal(read('release-0.7.18').wasmSha256,previousRelease.wasmSha256);
+  assert.notEqual(release.wasmSha256,previousRelease.wasmSha256);
   const evidence = read('basis-comparison');
   const current = read('fresh-native');
   const projection=read('projection-comparison');

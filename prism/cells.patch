@@ -1,0 +1,364 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1849,18 +1849,18 @@
+     struct ggml_tensor table = *dst->src[0], ids = *dst->src[1], out = *dst;
+     GGML_ASSERT(table.ne[2] == 1 && table.ne[3] == 1 && ids.type == GGML_TYPE_I32);
+     GGML_ASSERT(ids.ne[1] == 1 && ids.ne[2] == 1 && ids.ne[3] == 1);
+-    GGML_ASSERT(table.nb[1] <= params->wsize && ggml_is_contiguous(&table));
++    GGML_ASSERT(ggml_is_contiguous(&table));
+     struct ggml_compute_params one = *params;
+     one.nth = 1;
+     int32_t zero = 0;
+     table.ne[1] = ids.ne[0] = out.ne[1] = 1;
+-    GGML_ASSERT(dst->src[1]->ne[0] <= (int64_t) (params->wsize / table.nb[1]));
++    GGML_ASSERT(dst->src[1]->ne[0] <= (int64_t) (params->wsize / sizeof(uintptr_t)));
+     vtensor_gather(dst->src[0], params->wdata, ids.data, ids.nb[0], 0, dst->src[1]->ne[0], dst->src[0]->ne[1], 0);
+     ids.data = &zero;
+     out.src[0] = &table;
+     out.src[1] = &ids;
+     for (int64_t i = 0; i < dst->src[1]->ne[0]; ++i) {
+-        table.data = (char *)params->wdata + i*table.nb[1];
++        table.data = (void *)((const uintptr_t *)params->wdata)[i];
+         out.data = (char *)dst->data + i*dst->nb[1];
+         ggml_compute_forward_get_rows(&one, &out);
+     }
+@@ -2013,14 +2013,14 @@
+         const char * src0_cur;
+         if (paged) {
+             // Each thread visits nonempty experts in index order.
+-            char * pages = (char *)params->wdata + params->wsize - GGML_PAD(nb02*n_ids, GGML_CACHE_LINE);
++            char * pages = (char *)params->wdata + params->wsize - GGML_PAD(sizeof(uintptr_t)*n_ids, GGML_CACHE_LINE);
+             GGML_ASSERT(pages >= (char *)wdata_cur && ggml_is_contiguous(src0));
+             if (gathered == 0) {
+                 ggml_barrier(params->threadpool);
+                 if (ith == 0) vtensor_gather(src0, pages, matrix_row_counts, sizeof(int64_t), cur_a, n_ids, n_as, 1);
+                 ggml_barrier(params->threadpool);
+             }
+-            src0_cur = pages + nb02*gathered;
++            src0_cur = (const char *)((const uintptr_t *)pages)[gathered];
+             gathered = (gathered + 1) % n_ids;
+         } else {
+             src0_cur = (const char *) src0->data + cur_a * nb02;
+@@ -3350,6 +3350,9 @@
+                         size_t decode   = sizeof(float)*(neq2*n_chunks*(2+DV) + n_tasks*(DK + 2*DV));
+ 
+                         cur += MAX(prefill, decode);
++                        // Online means continue in the output itself. Only M and S
++                        // cross the boundary for each query in one shared slice.
++                        cur += sizeof(float)*2*neq2*node->src[0]->ne[1];
+                     } break;
+                 case GGML_OP_FLASH_ATTN_BACK:
+                     {
+@@ -3397,7 +3400,8 @@
+ 
+         if (vtensor_paged(node->src[0])) {
+             GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_GET_ROWS);
+-            size_t bytes = node->src[0]->nb[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1];
++            // The worker supplies borrowed addresses, never a duplicate payload slab.
++            size_t bytes = sizeof(uintptr_t);
+             const int64_t views = node->src[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1]->ne[0];
+             GGML_ASSERT(views > 0 && bytes <= (SIZE_MAX - (GGML_CACHE_LINE - 1)) / views);
+             bytes *= views;
+@@ -3458,6 +3462,7 @@
+     return 0;
+ }
+ 
++extern bool prism_kv_failed(void);
+ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     struct ggml_compute_state * state = (struct ggml_compute_state *) data;
+     struct ggml_threadpool    * tp    = state->threadpool;
+@@ -3507,7 +3512,10 @@
+             ggml_compute_forward(&params, node);
+         }
+ 
+-        if (state->ith == 0 && cplan->abort_callback &&
++        if (state->ith == 0 && prism_kv_failed()) {
++            atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
++            tp->ec = GGML_STATUS_FAILED;
++        } else if (state->ith == 0 && cplan->abort_callback &&
+                 cplan->abort_callback(cplan->abort_callback_data)) {
+             atomic_store_explicit(&tp->abort, node_n + 1, memory_order_relaxed);
+             tp->ec    = GGML_STATUS_ABORTED;
+--- a/llama.cpp/ggml/src/ggml-cpu/ops.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/ops.cpp
+@@ -8,6 +8,12 @@
+ extern "C" float prism_silu(float);
+ 
+ #include "ops.h"
++extern "C" bool prism_kv_paged(const ggml_tensor *);
++extern "C" bool prism_kv_failed(void);
++extern "C" void prism_kv_prepare(const ggml_tensor *, const ggml_tensor *, size_t, const int32_t *, size_t, size_t, size_t);
++extern "C" void * prism_kv_active(const ggml_tensor *);
++extern "C" size_t prism_kv_width(const ggml_tensor *);
++extern "C" void * prism_kv_row(const ggml_tensor *, size_t, size_t, bool);
+ 
+ #include "ggml-cpu.h"
+ #include "ggml-impl.h"
+@@ -5450,6 +5456,19 @@
+     assert(nb00 == sizeof(ggml_fp16_t));
+     assert(ggml_nrows(dst) == nr);
+ 
++    // Indexer views can start inside a raw-key / pooled-key pair.
++    if (prism_kv_paged(src0)) {
++        if (params->ith != 0) return;
++        GGML_ASSERT(ne11 == 1 && ne12 == 1 && dst->type == GGML_TYPE_F32);
++        for (int64_t i = 0; i < nr; ++i) {
++            const int32_t id = *(const int32_t *)((const char *)src1->data+i*nb10);
++            auto * row = (const ggml_fp16_t *)prism_kv_row(src0,id,nc*nb00,false);
++            if (!row) return;
++            ggml_cpu_fp16_to_fp32(row,(float *)((char *)dst->data+i*nb1),nc);
++        }
++        return;
++    }
++
+     const int ith = params->ith;
+     const int nth = params->nth;
+ 
+@@ -5652,8 +5671,11 @@
+     assert(ne02 % ne11 == 0);
+     assert(ne03 % ne12 == 0);
+ 
++    const bool paged = prism_kv_paged(dst);
++    if (paged && params->ith != 0) return;
++    GGML_ASSERT(!paged || (ne02 == 1 && ne03 == 1));
+     const int ith = params->ith;
+-    const int nth = params->nth;
++    const int nth = paged ? 1 : params->nth;
+ 
+     // rows per thread
+     const int64_t dr = (nr + nth - 1)/nth;
+@@ -5676,15 +5698,18 @@
+                 const int64_t i1 = *(idx_t *) ((char *) src1->data + i10*nb10 + i11*nb11 + i12*nb12);
+ 
+                 GGML_ASSERT(i1 >= 0 && i1 < ne1);
++                void * target = paged ? prism_kv_row(dst,i1,ggml_row_size(dst->type,nc),true)
++                                      : (char *)dst->data + i1*nb1 + i02*nb2 + i03*nb3;
++                if (!target) return;
+ 
+                 if constexpr (std::is_same_v<src_t, float>) {
+                     from_float(
+                             (const float *) ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3), nc);
++                                            target, nc);
+                 } else if constexpr (std::is_same_v<src_t, ggml_fp16_t>) {
+                     if (dst->type == GGML_TYPE_F16) {
+                         memcpy(
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3),
++                                            target,
+                                             ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+                                             rs);
+                     } else {
+@@ -5693,12 +5718,12 @@
+                                 (const ggml_fp16_t *) ((char *) src0->data + i*nb01 + i02*nb02 + i03*nb03),
+                                 wdata, nc);
+                         from_float(wdata,
+-                                ((char *) dst->data + i1*nb1 + i02*nb2 + i03*nb3), nc);
++                                target, nc);
+                     }
+                 } else if constexpr (std::is_same_v<src_t, ggml_bf16_t>) {
+                     if (dst->type == GGML_TYPE_BF16) {
+                         memcpy(
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3),
++                                            target,
+                                             ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+                                             rs);
+                     } else {
+@@ -5707,7 +5732,7 @@
+                                 (const ggml_bf16_t *) ((char *) src0->data + i*nb01 + i02*nb02 + i03*nb03),
+                                 wdata, nc);
+                         from_float(wdata,
+-                                ((char *) dst->data + i1*nb1 + i02*nb2 + i03*nb3), nc);
++                                target, nc);
+                     }
+                 } else {
+                     GGML_ABORT("src0->type = %d (%s) not supported", src0->type, ggml_type_name(src0->type));
+@@ -8858,7 +8883,7 @@
+         ggml_tensor * dst,
+         int ir0, int ir1,
+         int64_t ic_start, int64_t ic_end,
+-        float * partials, int64_t partial_stride) {
++        float * partials, int64_t partial_stride, float * means = nullptr, int64_t width = 0, bool finish = true) {
+ 
+     const bool write_partials = (partials != nullptr);
+     const ggml_tensor * q     = dst->src[0];
+@@ -8958,7 +8983,16 @@
+         float       * V32   =                 (VKQ32 + 1*DV); // (temporary) FP32 V buffer
+         ggml_fp16_t * Q_q   = (ggml_fp16_t *) (VKQ32 + 2*DV); // (temporary) buffer for Q converted to quantized/FP16
+ 
+-        memset(VKQ32, 0, DV*sizeof(float));
++        float * pair = means ? means + 2*(ir % (neq1*neq2)) : nullptr;
++        if (pair) {
++            VKQ32 = (float *)((char *) dst->data + (iq3*ne2*ne1 + iq2 + iq1*ne1)*nb1);
++        }
++        if (pair && ic_start) {
++            M = pair[0];
++            S = pair[1];
++        } else {
++            memset(VKQ32, 0, DV*sizeof(float));
++        }
+ 
+         const ggml_fp16_t * mp = mask ? (ggml_fp16_t *)((char *) mask->data + iq1*mask->nb[1] + (iq2%mask->ne[2])*mask->nb[2] + (iq3%mask->ne[3])*mask->nb[3]) : NULL;
+ 
+@@ -8998,7 +9032,8 @@
+                 continue;
+             }
+ 
+-            const int64_t ik1 = rows ? rows[ic] : ic;
++            int64_t ik1 = rows ? rows[ic] : ic;
++            if (means && ik1 >= 0) ik1 %= width;
+             if (ik1 < 0) {
+                 continue;
+             }
+@@ -9055,7 +9090,12 @@
+         }
+ 
+         // sinks - apply only on the first kv-chunk
+-        if (sinks && ic_start == 0) {
++        if (pair && !finish) {
++            pair[0] = M;
++            pair[1] = S;
++            continue;
++        }
++        if (sinks && (pair || ic_start == 0)) {
+             const float s = ((float *)((char *) sinks->data))[h];
+ 
+             float ms = 1.0f;
+@@ -9090,7 +9130,7 @@
+             const int i3 = iq3;
+ 
+             // permute(0, 2, 1, 3)
+-            memcpy((char *) dst->data + (i3*ne2*ne1 + i2 + i1*ne1)*nb1, VKQ32, nb1);
++            if (!pair) memcpy((char *) dst->data + (i3*ne2*ne1 + i2 + i1*ne1)*nb1, VKQ32, nb1);
+         }
+     }
+ }
+@@ -9549,6 +9589,49 @@
+     const auto * rows = dst->src[5];
+     const int64_t columns = rows ? rows->ne[0] : nek1;
+     const int64_t queries = neq1*neq2*neq3;
++    if (prism_kv_paged(k)) {
++        GGML_ASSERT(prism_kv_paged(v) && nek3 == 1 && nev3 == 1);
++        GGML_ASSERT(!rows || (rows->ne[1] == neq3 && rows->nb[0] == sizeof(int32_t)));
++        const int64_t width = prism_kv_width(k), slice = neq1*neq2;
++        GGML_ASSERT(width == (int64_t)prism_kv_width(v));
++        const size_t bytes = sizeof(float)*2*slice;
++        GGML_ASSERT(bytes <= params->wsize);
++        auto * means = (float *)((char *)params->wdata+params->wsize-bytes);
++        for (int64_t i = 0; i < neq3; ++i) {
++            const auto * ids = rows ? (const int32_t *)((const char *)rows->data+i*rows->nb[1]) : nullptr;
++            const int begin = i*slice + slice*ith/nth;
++            const int end = i*slice + slice*(ith+1)/nth;
++            // Consume maximal same-extent runs in the original order. Only
++            // the owner lane may replace a view while every reader is idle.
++            for (int64_t a = 0; a < columns;) {
++                int64_t b = a, row = -1;
++                while (b < columns) {
++                    const int64_t id = ids ? ids[b] : b;
++                    if (id >= 0) {
++                        GGML_ASSERT(id < nek1 && id < nev1);
++                        if (row >= 0 && id/width != row/width) break;
++                        row = id;
++                    }
++                    ++b;
++                }
++                if (ith == 0 && row >= 0) {
++                    prism_kv_prepare(k,v,row,ids,columns,width,a);
++                }
++                ggml_barrier(params->threadpool);
++                if (prism_kv_failed()) return;
++                ggml_tensor K = *k, V = *v, out = *dst;
++                K.data = prism_kv_active(k);
++                V.data = prism_kv_active(v);
++                out.src[1] = &K;
++                out.src[2] = &V;
++                if (begin < end) ggml_compute_forward_flash_attn_ext_f16_one_chunk(
++                    params,&out,begin,end,a,b,nullptr,0,means,width,b == columns);
++                ggml_barrier(params->threadpool);
++                a = b;
++            }
++        }
++        return;
++    }
+     const int64_t begin = queries * ith / nth;
+     const int64_t end   = queries * (ith+1) / nth;
+     if (begin < end) {
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -27,7 +27,7 @@
+     -sSTACK_SIZE=5MB
+     -sALLOW_MEMORY_GROWTH=1
+     -sFILESYSTEM=0 # files are handled by cpp/wllama-patch.cpp
+-    -sEXPORTED_FUNCTIONS=_main,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_debug,_wllama_rpc_serve
++    -sEXPORTED_FUNCTIONS=_main,_free,_wllama_malloc,_wllama_start,_wllama_action,_wllama_exit,_wllama_debug,_wllama_rpc_serve
+     -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,ENV,wasmMemory
+     -sNO_EXIT_RUNTIME=1
+     -sIMPORTED_MEMORY=1
+--- a/esm/index.js
++++ b/esm/index.js
+@@ -2545,6 +2545,14 @@
+       }
+       return;
+     }
++    if (verb === "fs.kv_confirm") {
++      try {
++        this.readWeight.cells(args[0]);
++      } catch (err) {
++        this.abort(String(err), err.stack || "");
++      }
++      return;
++    }
+     if (verb === "fs.view_confirm") {
+       try {
+         this.readWeight.confirm(args[0]);
+--- a/cpp/wllama-context.h
++++ b/cpp/wllama-context.h
+@@ -1155,4 +1155,9 @@
+       params.load_mode = LLAMA_LOAD_MODE_NONE;
+       params.warmup = false;
++      // The provider already owns live KV, index and recurrent state.
++      // A server RAM snapshot would copy all three outside graph admission.
++      // Reuse the active slot directly, including its live logits.
++      params.cache_ram_mib = 0;
++      params.cache_idle_slots = false;
+     }
+     if (n_rpc > 0)
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -43,4 +43,6 @@
+     -Wl,--wrap,ggml_threadpool_new
+     -Wl,--wrap,ggml_threadpool_free
++    -Wl,--wrap,malloc
++    -Wl,--wrap,posix_memalign
+     -Wl,--wrap,mtmd_init_from_file
+     -Wl,--wrap,llama_model_load_from_file
+--- a/llama.cpp/ggml/src/ggml-backend.cpp
++++ b/llama.cpp/ggml/src/ggml-backend.cpp
+@@ -3155,4 +3155,28 @@
+     void * active;
+ };
++
++#include <cerrno>
++#include <emscripten/threading.h>
++// Tensor payloads share the linear memory with the sampler, output logits,
++// GGML work buffers and request parsing. Only the owner may retire a view.
++// A failed placement reveals demand the dry graph quote could not observe.
++EM_JS(int, prism_pressure, (size_t bytes), {
++    return typeof prismCells !== 'undefined' && prismCells.pool.relieve(bytes >>> 0);
++});
++static bool prism_reclaim(size_t n) {
++    return n && emscripten_is_main_runtime_thread() && prism_pressure(n);
++}
++extern "C" void * __real_malloc(size_t);
++extern "C" void * __wrap_malloc(size_t n) {
++    void * p;
++    do { p = __real_malloc(n); } while (!p && prism_reclaim(n));
++    return p;
++}
++extern "C" int __real_posix_memalign(void **, size_t, size_t);
++extern "C" int __wrap_posix_memalign(void ** p, size_t alignment, size_t n) {
++    int err;
++    do { err = __real_posix_memalign(p, alignment, n); } while (err == ENOMEM && prism_reclaim(n));
++    return err;
++}
+ static bool prism_failed = false;
+ extern "C" bool prism_kv_failed(void) { return prism_failed; }

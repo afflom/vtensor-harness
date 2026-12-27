@@ -1,5 +1,5 @@
 {
-  "modelKappa": "blake3:7893f8f7ee74abb586e18eb429bb8e2beb7ec0efdbfbf526de32f9dd82be957b",
+  "modelKappa": "blake3:4301c31a01e6250b5aed7aece57f7ae4b5f9bd7b3e4ad19304e789dceebcb193",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "inventoryKappa": "blake3:edb3bf7683fc57162c5bd245ae75fdc0691b2b75433839934c2d6a3e0af7c3fe",
   "checkpointBytes": 18543226176,
@@ -29,11 +29,11 @@
   },
   "browser": {
     "indexBytes": 16368946176,
-    "retained": 407372064,
+    "retained": 3604480,
     "workspaceBytes": 3604480,
-    "weightEstimate": 2585256544,
+    "weightEstimate": 2181488960,
     "arenaBytes": 29949952,
-    "admissionBytes": 2615206496,
+    "admissionBytes": 2211438912,
     "largestExpertBatch": 3604480,
     "initialCapacityMiB": {
       "model": [
@@ -58,12 +58,13 @@
       "logicalCells": 1048576,
       "linearMemoryMaxBytes": 4294967296,
       "projectedFullKvMiB": 25600,
+      "kvResidentBytes": 6553600,
       "kvAloneExceedsAddressSpace": true
     },
     "coding": {
-      "localBytes": 4411490304,
+      "localBytes": 4591099904,
       "gatheredBytes": 4702656000,
-      "retainedAfter": 407372064
+      "retainedAfter": 1365344256
     }
   },
   "native": {
@@ -84,7 +85,7 @@
         63.09
       ],
       "compute": [
-        7566.35
+        7067.5
       ]
     }
   },

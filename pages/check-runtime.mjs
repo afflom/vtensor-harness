@@ -8,6 +8,7 @@ const [glue] = WebAssembly.Module.customSections(module, 'wllama_js');
 assert.ok(glue && bytes.includes(paging.buffer), 'Missing vTensor paging backend');
 const sourceGlue = new TextDecoder().decode(glue);
 assert.match(sourceGlue, /readTensorViews/);
+for (const op of ['forecast','borrow','plan','pool.relieve']) assert.ok(sourceGlue.includes('prismCells.'+op));
 assert.ok(sourceGlue.includes('getHeapU8().buffer,Number(ids)>>>0,count'), 'Signed WASM32 selection address');
 const version = readFileSync('src/workers-code/generated.ts', 'utf8').match(/LIBLLAMA_VERSION = '([^']+)'/)[1];
 assert.ok(bytes.includes(version), 'Runtime and JS versions differ');

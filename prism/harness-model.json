@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.18",
+  "version": "0.7.19",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.18",
+      "version": "0.7.19",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -297,7 +297,7 @@
             "expert": "\\.ffn_(up|down|gate|gate_up)_(ch|)exps\\.weight$",
             "row": "^per_layer_token_embd\\.weight$"
           },
-          "workingSet": "Gather the complete graph selection in order. Retain verified views by tensor within the model routing and embedding widths. Resolve catalog identities in the worker and confirm actual source materializations before settlement.",
+          "workingSet": "Admit concurrent dependencies of the active operation. Keep verified representations under their payload identities and resolve ordered views through borrowed executable addresses. Charge initial placement separately from pointer delivery.",
           "rpcWorkers": 0,
           "gpuLayers": 0,
           "requires": [
@@ -310,8 +310,8 @@
             "expert": "GGUF expert_used_count",
             "row": "graph row count",
             "coalescing": "Distinct missing expert payloads own independent buffers within the current routing width. Drain reads and verify every leaf before publication. Coalesce contiguous ring spans for embedding rows.",
-            "residency": "The GGML route determines expert residency. Protect pending hits in this matrix, then prefer higher visit counts and more recent use for ties. Bound resident leaves by GGUF routing width. Retain embedding rows by recency within the embedding width.",
-            "ordering": "logical destination order",
+            "residency": "Calculate the next disclosed use from the actual remaining expert route or attention runs. Exclude live operands. Minimize unpriced required transfers, then measured microseconds for writeback and demanded restoration, then defer the nearest re-use. Do not assign bytes a time value or charge past uses.",
+            "ordering": "ordered Wasm address table",
             "kernel": "uor_mixed_read_step"
           },
           "workspaceAlignment": 64,
@@ -326,8 +326,10 @@
           "shift": false,
           "parallelSequences": 1,
           "kvAllocation": {
-            "browser": "Allocate each owned context from its physical microbatch. Keep attention and index growth atomic within that context and preserve the full logical window. The scheduler parent is independent of memory ownership.",
-            "native": "stable virtual mapping, commit touched pages and discard zeroed private regions"
+            "browser": "Extend cell identifiers independently of placement. Charge only materialized extents. Maintain one shared capacity for executable weight leaves and KV and index state after reserving live graph and scratch. Share verified payloads until a writer diverges. Preserve recurrence, pin both operands through each attention barrier, consume selected runs in causal order and carry the online reduction across boundaries. Verify displaced bytes on restoration.",
+            "native": "Reserve stable virtual addresses. Commit touched pages on demand and discard cleared regions. Consume the ordered selection on the activated provider. Borrow the contiguous pooled-key view and partition the admitted graph score output by disjoint query rows. Keep neither a second key matrix nor a second score matrix.",
+            "embedded": "Publish K, V, index and recurrent extents under one parent and contiguous cell interval. Verify borrowed bytes before ordered consumption. Restore recurrence only from the latest head.",
+            "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. On browser owner allocation pressure release unpinned representations through the same cost plan until the requested placement succeeds or no admissible retirement remains."
           },
           "runtime": "JSPI",
           "substitution": false,
@@ -350,7 +352,7 @@
           "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
           "floatStorage": "Derive the complete BF16 and F16 storage domains from the pinned Verdant projections. Preserve conversion errors as part of each entry.",
           "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every new payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify every worker payload and view. Refill each returned credit independently and drain issued reads on failure. Count expert materializations and verification time independently from logical gathers and workspace delivery.",
-          "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix.",
+          "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix. The live provider owns KV, index and recurrent state. Exclude server RAM copies of idle slots on both hosts.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
           "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block. Browser dense visits stop at every broadcast boundary. Routed visits use the selected expert and the original input and output coordinates. Reuse each prepared weight block within compatible SIMD128 strips of the GGML tile. Keep one ordered accumulator per live input and scatter through the declared output conversion. Process every tail. Refuse a mismatched encoding or block stride. Binary16 scales and the complete IQ3 grid, sign and odd multiplier domains are immutable projections. Each coefficient vector is selected by those coordinates. The browser pairs K-format positions separated by the Verdant sum width before signed SIMD128 dot products. Preserve every independent sum and the original ordered floating point fold.",
@@ -433,7 +435,7 @@
           "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
           "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
-          "portable": "blake3:dd4ef15322b0164c1640725b8d75bc127c452134ae2ae7a44c886d40e5e4dce2"
+          "portable": "blake3:2e99bae9506aa352c7b13135a0c0e1d916cf4ccaac6f2b88fa7d05a6b1954bd9"
         },
         "prediction": {
           "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
@@ -508,11 +510,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "69b8f63418d2400adbe6e474c0dab42cb8dfa2ac96734a19f07f085c3c929399",
+          "providerSha256": "0e6d524657aedcb6e100a09f9e39a611a2248f02d93922ad5bc676326d789bc7",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:ea45223d1c4ea158676c42e28c6ee7af0617aa1fe448fae1a3b09a0a221917d7"
+        "patchKappa": "blake3:6a5e53900280f7d1b9f91556cccb5d9316598b06670b377b0493848e8f371905"
       },
       "cost": {
         "scope": "per operation",
@@ -526,8 +528,8 @@
         "denied": -1,
         "encoding": "Nonnegative safe integers. Compose the portable guest debit across base 2^30 limbs with borrow for wide byte counts.",
         "settlement": {
-          "storageBytes": "unique payload, source reads, live worker payload and ring capacity recorded separately",
-          "transportBytes": "Measure attempted, forwarded and accepted payload buffers across threads separately from expert reads local to the worker and handle grants. Confirm view addresses before settling a selection.",
+          "storageBytes": "Account shared resident, peak, retired and backing bytes separately from logical reservations. Quote graph buffers and scratch before execution. Report host resident samples independently.",
+          "transportBytes": "Separate source reads, confirmed transfers, first executable placements, pointer table writes and logical operand bytes. Track KV payload reads and writes, immutable reuse and transition time independently.",
           "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
           "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown"
         }
@@ -1041,5 +1043,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:7893f8f7ee74abb586e18eb429bb8e2beb7ec0efdbfbf526de32f9dd82be957b"
+  "modelKappa": "blake3:4301c31a01e6250b5aed7aece57f7ae4b5f9bd7b3e4ad19304e789dceebcb193"
 }

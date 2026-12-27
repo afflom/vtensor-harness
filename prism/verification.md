@@ -6,6 +6,23 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Demand and placement in v0.7.19
+
+The [numerical check](verification.json) ran the same tokenized coding request on Linux and in Chromium with local checkpoint files. The request evaluated all 48 positions without a prefix hit. The selected token and all five reported log probabilities matched on both hosts and agreed with [v0.7.18](release-0.7.18.json). The separate eight-token generation check also matched. These runs measure the numerical path, excluding deployed cache discovery, chat rendering and startup.
+
+| Measurement | Linux | Chromium |
+| --- | ---: | ---: |
+| Coding request through first prediction | 30.02 s | 43.27 s |
+| Decode rate on the eight-token control | 0.520 tokens/s | 0.373 tokens/s |
+
+The Chromium coding request made 11,835 operand visits comprising 4,702,656,000 logical bytes. The worker installed 4,591,111,856 bytes in the executable heap and published 47,340 bytes of addresses. The [isolated hit probe](replacement.json) verifies reuse of the same physical addresses with no additional payload writes. The [pool](lifetime.md) ended with 1,365,344,256 weight bytes and 6,553,600 KV bytes. Its observed peak was 1,378,891,408 bytes. KV required no backing reads or writes.
+
+The earlier coding run read 4,411,502,256 bytes from the snapshot. This run read 179,609,600 more bytes, an increase of 4.1%. The source counters measure browser API traffic. They cannot establish physical disk reads. The runs used different residency rules and host conditions, so their elapsed times do not isolate the effect of any single change. The active route and attention selection disclose upcoming uses within those operations. Later routes that depend on new activations are unknown. The provider recorded 9,345 placement pressure events. Free byte estimates alone cannot predict the next contiguous allocation.
+
+A preliminary build exhausted Wasm allocation during the transition from the eight-token control to the coding task. The release removes the extra server RAM snapshot, retains the live prefix and allows the owner to retire eligible representations under allocator pressure. The browser probe fails if any allocation error is reported. Neither this result nor the simulated board check establishes a whole-process limit or long-session stability.
+
+The [context comparison](context-comparison.json) evaluates token IDs 0 through 256 in order. The 256-position physical batch grew its logical allocation at the boundary and took 122.82 s. The 512-position batch took 107.82 s. Neither spilled KV data. Both agreed exactly with the [earlier resident reference](context-reference.json) for the selected token and all five returned probabilities. The reference was built locally during development. Its graph and Wasm identities are recorded separately. The two timings are single observations under different host load.
+
 ## Chat and memory accounting in v0.7.18
 
 The [staged chat](chat-execution.json) exercised rendering with supplied weight files. It bypassed discovery. The [lifetime audit](lifetime.md) separates the release vector from a deployed cache check and documents the limits of the resident-byte counters.

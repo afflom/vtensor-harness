@@ -72,6 +72,8 @@ test('the isolated host keeps the entire model context and refuses competing plu
     assert.equal(launch.args[launch.args.indexOf(flag)+1],String(launch.activation.available));
   }
   assert.ok(launch.args.includes('--no-context-shift'));
+  assert.ok(launch.args.includes('--no-cache-idle-slots'));
+  assert.equal(launch.args[launch.args.indexOf('--cache-ram')+1],'0');
   assert.equal(launch.args[launch.args.indexOf('--ctx-size')+1],'0');
   assert.ok(launch.socketPath.startsWith(runtime + '/'));
   assert.equal(launch.env.GGML_BACKEND_PATH,join(runtime,'lib','libvtensor_backend.so'));

@@ -1,0 +1,79 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -2782,32 +2782,45 @@
+         let [width, heads, tokens, streams] = query.ne.map(|n| n as u64);
+         let keys = key.ne[2] as u64;
+         let matrix = |rows: u64, cols| workspace(rows.checked_mul(cols).ok_or(Overflow)?, 0.0_f32);
+-        // Keep each key contiguous for the exact product. The mask fixes
+-        // which columns can contribute before any query/key contraction.
+-        let mut cache = matrix(keys, width)?;
+-        let destination = graph_tensor_data(tensor)?;
+-        let mut results = workspace(tokens, (0_u64, Vec::new()))?;
++        // Qwen gather produces a contiguous f32 matrix. Borrow that exact
++        // representation and partition the admitted score output by query.
++        // No second decoded cache or token-by-pool result matrix is live.
++        let word = size_of::<f32>();
++        let row = (width as usize).checked_mul(word).ok_or(Overflow)?;
++        let cols = keys as usize;
++        let score_bytes = cols.checked_mul(word).ok_or(Overflow)?;
++        let span = (tokens as usize).checked_mul(score_bytes).ok_or(Overflow)?;
++        let total = (streams as usize).checked_mul(span).ok_or(Overflow)?;
++        super::require_tensor(row > 0 && total > 0 && total <= isize::MAX as usize &&
++            key.ty == super::declarations::GGML_TYPE_F32 && key.nb[0] == word && key.nb[2] == row &&
++            tensor.ty == super::declarations::GGML_TYPE_F32 && super::dense(tensor, word) == Some(total) &&
++            super::tensor_span(tensor)? == total)?;
++        let destination = graph_tensor_data(tensor)?.cast::<f32>();
++        super::require_tensor(destination.is_aligned())?;
++        // SAFETY: C11 excludes source aliases. The exact dense span is checked
++        // above, the scheduler owns this output through the barrier, and
++        // fill_rows partitions it into disjoint whole query rows.
++        let output = unsafe { std::slice::from_raw_parts_mut(destination, total/word) };
+         for stream in 0..streams {
+-            for (column, row) in cache.chunks_exact_mut(width as usize).enumerate() {
+-                let [_, at, ..] = offsets(0, 0, stream, column as u64)?;
+-                key.decode(at, row)?;
+-            }
+-            let mut team=workspace(tokens.min(execution.threads as u64),())?;
+-            let claim=super::tickets(&mut results);
+-            execution.fill(&mut team, |_, _| {
++            let [_, base, ..] = offsets(0, 0, stream, 0)?;
++            let data = key.region(base, cols.checked_mul(row).ok_or(Overflow)?)?;
++            // SAFETY: all f32 bit patterns are valid. Reject a partial view.
++            let (prefix, cache, suffix) = unsafe { data.align_to::<f32>() };
++            super::require_tensor(prefix.is_empty() && suffix.is_empty())?;
++            let byte = stream as usize * span;
++            let target = &mut output[byte/word..(byte+span)/word];
++            execution.fill_rows(target, cols, |first, chunk| {
+                 let mut queries = matrix(heads, width)?;
+                 let mut weights_row = workspace(heads, 0.0_f32)?;
+                 let mut dots = workspace(heads, 0.0_f32)?;
+-                while let Some((i,(dest,scores)))=claim() {
+-                    let token=i as u64;
+-                    let [_, _, w, m, out] = offsets(token, 0, stream, 0)?;
+-                    *dest = out;
+-                    scores.try_reserve((keys as usize).saturating_sub(scores.len()))?;
+-                    scores.resize(keys as usize, 0.0);
++                for (i, scores) in chunk.chunks_exact_mut(cols).enumerate() {
++                    let token = first/cols + i;
++                    let [_, _, w, m, out] = offsets(token as u64, 0, stream, 0)?;
++                    super::require_tensor(out == (byte+token*score_bytes) as u64)?;
+                     mask.decode(m, scores)?;
+                     weights.decode(w, &mut weights_row)?;
+                     for (head, row) in queries.chunks_exact_mut(width as usize).enumerate() {
+-                        let [q, ..] = offsets(token, head as u64, stream, 0)?;
++                        let [q, ..] = offsets(token as u64, head as u64, stream, 0)?;
+                         query.decode(q, row)?;
+                     }
+                     for (score, k) in scores.iter_mut().zip(cache.chunks_exact(width as usize)) {
+@@ -2823,11 +2836,6 @@
+                 }
+                 Ok(())
+             })?;
+-            drop(claim);
+-            for (out, scores) in &results {
+-                // SAFETY: C11 bounds the result row and excludes all source aliases.
+-                unsafe { super::write_row(destination.add(*out as usize), scores) };
+-            }
+         }
+         Ok(())
+     }

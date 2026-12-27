@@ -8,7 +8,34 @@ fn digest(s: &str) -> Kappa {
     assert_eq!(hex.len(), size_of::<Kappa>() * 2);
     core::array::from_fn(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
 }
+use cells::{CellHost, Charge, Extent};
+impl CellHost for Board {
+    fn available(&self) -> usize {
+        self.data.len()
+    }
+    fn publish(&mut self, id: Kappa, e: Extent, bytes: &[u8]) -> Option<usize> {
+        if bytes.len() > self.available() {
+            return None;
+        }
+        self.pages.push((id, e, bytes.to_vec()));
+        Some(bytes.len())
+    }
+    fn extent(&self, id: Kappa) -> Option<Extent> {
+        self.pages.iter().find(|p| p.0 == id).map(|p| p.1)
+    }
+    fn borrow(&mut self, id: Kappa) -> Option<(&[u8], usize)> {
+        self.pages
+            .iter()
+            .find(|p| p.1.payload() == id)
+            .map(|p| (p.2.as_slice(), 0))
+    }
+    fn settle_cells(&mut self, _: Kappa, c: Charge, ok: bool) {
+        self.charges.push((c, ok));
+    }
+}
 struct Board {
+    pages: Vec<(Kappa, Extent, Vec<u8>)>,
+    charges: Vec<(Charge, bool)>,
     active: Activation,
     data: [u8; Q8_BYTES],
     calls: usize,
@@ -96,6 +123,8 @@ fn main() {
     let board = Board {
         active,
         data,
+        pages: vec![],
+        charges: vec![],
         calls: 0,
         operations: vec![],
         settled: vec![],
@@ -181,6 +210,43 @@ fn main() {
         })
         .is_none());
     assert_eq!(out, [6.0]);
+    let mut view = provider.cells(expected, [1, 1, 1, 1]).unwrap();
+    assert!(provider
+        .append(&mut view, 0, 2, &[1, 2, 3, 4, 5, 6, 7])
+        .is_some());
+    assert!(provider
+        .append(&mut view, 1, 1, &[11, 12, 13, 14])
+        .is_none());
+    assert!(provider
+        .append(&mut view, 2, 1, &[11, 12, 13, 14])
+        .is_some());
+    let mut result = vec![];
+    provider
+        .select(&view, &[2, 0, 1, 0], Q8_BYTES, |i, k, v, x| {
+            result.push((i, k[0], v[0], x[0]));
+            Some(())
+        })
+        .unwrap();
+    assert_eq!(
+        result,
+        [(2, 11, 12, 13), (0, 1, 2, 3), (1, 4, 5, 6), (0, 1, 2, 3)]
+    );
+    assert!(provider
+        .select(&view, &[0, 3], 0, |_, _, _, _| panic!())
+        .is_none());
+    assert!(provider
+        .select(&view, &[0], Q8_BYTES + 1, |_, _, _, _| panic!())
+        .is_none());
+    let mut state = [0];
+    provider.restore(&view, &mut state).unwrap();
+    assert_eq!(state, [14]);
+    let mut board = provider.into_host();
+    assert_eq!(board.charges[3].0.selected, 4);
+    board.pages[0].2[0] ^= 1;
+    let mut provider = Provider::activate(board, expected).unwrap();
+    assert!(provider
+        .select(&view, &[1], 0, |_, _, _, _| panic!())
+        .is_none());
     let mut board = provider.into_host();
     assert_eq!(
         board.operations.iter().map(|op| op.1).collect::<Vec<_>>(),

@@ -50,7 +50,7 @@ for(const [shard,{size,header}] of headers.entries()){
     const stride=bytes/shape.at(-1);
     assert.ok(Number.isSafeInteger(stride));
     const held=widths[role]*stride;
-    retained+=held;
+    retained=Math.max(retained,held);
     if(role==='expert') largestExpertBatch=Math.max(largestExpertBatch,held);
   }
 }
@@ -99,12 +99,15 @@ const initialCells=Number(geometry[0][1]),logicalCells=Number(geometry[0][2]);
 assert.equal(logicalCells,product.context);
 assert.equal(logicalCells,plan.context);
 assert.ok(initialCells>0 && initialCells<=logicalCells);
-// Cross-check the linear growth law against the native full reservation.
+// Cross-check logical bytes per cell against the full native virtual reservation.
 // The log values have MiB precision to two decimal places.
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const projectedFullKvMiB=sum(initial.KV)*logicalCells/initialCells;
 assert.equal(projectedFullKvMiB,sum(native.KV));
-const context={initialCells,logicalCells,linearMemoryMaxBytes,projectedFullKvMiB,
+const kvResidentBytes=release.coding.costs.kvResidentBytes;
+assert.ok(kvResidentBytes<=release.coding.costs.kvReservedBytes);
+assert.equal(kvResidentBytes+release.coding.costs.residentBytes,release.coding.costs.poolLiveBytes);
+const context={initialCells,logicalCells,linearMemoryMaxBytes,projectedFullKvMiB,kvResidentBytes,
   kvAloneExceedsAddressSpace:projectedFullKvMiB*2**20>linearMemoryMaxBytes};
 const costs=release.coding.costs;
 console.log(JSON.stringify({

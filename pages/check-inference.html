@@ -42,6 +42,10 @@ async function run(blob, wasm, plan, declared) {
       throw Error('Expected verified page reuse for this fixture');
     }
     if (reader.stats().inFlight) throw Error('Outstanding transfer');
+    if (plan && !(pages.kvTransitions > 0 && pages.kvHits > 0 &&
+        pages.poolLiveBytes <= pages.poolCapacityBytes && pages.installedBytes < pages.gatheredBytes &&
+        pages.kvStoredBytes <= pages.kvReservedBytes))
+      throw Error('Expected verified state transitions within provider capacity');
     if (plan && reply.usage.prompt_tokens <= info.n_ubatch) throw Error('No KV growth exercised');
     if (plan) {
       // Reuse an output row from a multi-token batch. Replacing the last

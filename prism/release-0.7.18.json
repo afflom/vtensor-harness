@@ -1,0 +1,182 @@
+{
+  "source": "https://github.com/afflom/vtensor-harness/blob/14201a6/prism/verification.json",
+  "modelKappa": "blake3:7893f8f7ee74abb586e18eb429bb8e2beb7ec0efdbfbf526de32f9dd82be957b",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "executableSha256": "7f8f27f3739dfed718c0f64249829fd1f15161b9406cca1bc7956c3ca0781546",
+  "wasmSha256": "479aa393769cb8eca054bab0db418ecbf2b099c912b42557311eb595987f124b",
+  "coding": {
+    "task": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer with JSON."
+        },
+        {
+          "role": "user",
+          "content": "JS: [2,3].map(x=>x*x)? Array only."
+        }
+      ],
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "prompt": [
+      248045,
+      8678,
+      198,
+      24342,
+      286,
+      4879,
+      369,
+      716,
+      310,
+      974,
+      13,
+      248046,
+      198,
+      248045,
+      8678,
+      198,
+      15666,
+      440,
+      4566,
+      13,
+      248046,
+      198,
+      248045,
+      846,
+      198,
+      12185,
+      25,
+      498,
+      17,
+      11,
+      18,
+      906,
+      2117,
+      2007,
+      2110,
+      87,
+      17930,
+      11504,
+      2816,
+      1132,
+      13,
+      248046,
+      198,
+      248045,
+      74455,
+      198,
+      248068,
+      248069
+    ],
+    "embeddings": {
+      "vocabulary": 248320,
+      "distinctTokens": 34,
+      "capacity": 160003584,
+      "orders": 3,
+      "heads": 8,
+      "lookups": 768,
+      "distinctRows": 664,
+      "repeatedRows": 104
+    },
+    "native": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "browser": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "nativeMs": 32137.471886,
+    "browserMs": 50679.50499999523,
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "costs": {
+      "expert": 11067,
+      "row": 768,
+      "bytes": 4702656000,
+      "packedTiles": 664,
+      "hits": 0,
+      "reads": 664,
+      "stalls": 0,
+      "reusedAddressBytes": 11952,
+      "uniqueBytes": 3712585392,
+      "sourceBytes": 4411502256,
+      "sourceRuns": 2107,
+      "uniqueTiles": 9397,
+      "duplicateTiles": 0,
+      "gathers": 1444,
+      "gatheredBytes": 4702656000,
+      "workerHits": 791,
+      "acceptedBytes": 11952,
+      "waitMicros": 3390235,
+      "identifyMicros": 3374700,
+      "queueMicros": 9575,
+      "addressHits": 0,
+      "forwardedBytes": 11952,
+      "localBytes": 4411490304,
+      "localRuns": 1443,
+      "leafReads": 10380,
+      "hashMicros": 13003160,
+      "localMicros": 23952280,
+      "localUniqueBytes": 3712573440,
+      "localAddressHits": 1647,
+      "expertHandles": 0,
+      "ringRuns": 664,
+      "residentBytes": 407372064,
+      "unconfirmed": 0
+    }
+  }
+}

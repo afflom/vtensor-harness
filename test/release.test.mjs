@@ -98,7 +98,11 @@ test('the admitted Atlas and row program are identical to the published sources'
   const dense = JSON.parse(readFileSync('prism/dense-comparison.json'));
   assert.equal(kappa(readFileSync('prism/dense-comparison.json')), execution.schedule.denseBenchmark);
   assert.equal(dense.previous, contraction.current);
-  assert.equal(dense.current, runtime.native.providerSha256);
+  const index = JSON.parse(readFileSync('prism/index-comparison.json'));
+  assert.equal(index.previous,dense.current);
+  assert.notEqual(index.previous,index.current);
+  assert.equal(index.current, runtime.native.providerSha256);
+  assert.equal(index.patch,kappa(readFileSync('native/index.patch')));
   assert.equal(dense.weights, product.root);
   assert.deepEqual(Object.keys(dense.seconds), Object.keys(contraction.seconds));
   for (const row of Object.values(dense.seconds)) {

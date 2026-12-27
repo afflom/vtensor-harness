@@ -1,0 +1,112 @@
+--- a/llama.cpp/src/llama-context.cpp
++++ b/llama.cpp/src/llama-context.cpp
+@@ -1,2 +1,63 @@
+ #include "llama-context.h"
++#include <cstdint>
++#include <stdexcept>
++#ifdef __EMSCRIPTEN__
++#include "ggml-cpu.h"
++#include <emscripten.h>
++#include <emscripten/heap.h>
++#include <malloc.h>
++#include <unistd.h>
++EM_JS(double, prism_reclaimable, (), { return prismCells.reclaimable(); });
++static uint64_t prism_available() {
++    // Uncommitted address space plus unoccupied bytes inside the heap.
++    const uint64_t end = (uintptr_t)sbrk(0);
++    const uint64_t limit = emscripten_get_heap_max();
++    if (end > limit) throw std::runtime_error("Invalid Prism heap extent");
++    return limit-end+mallinfo().fordblks+(uint64_t)prism_reclaimable();
++}
++EM_JS(void, prism_plan, (double capacity, double graph, double work, unsigned batch), {
++    prismCells.plan(capacity, graph, work, batch);
++});
++#else
++#include <fstream>
++#include <sstream>
++#include <cstdio>
++static uint64_t prism_available() {
++    std::ifstream mem("/proc/meminfo");
++    std::string line;
++    uint64_t available = 0;
++    while (std::getline(mem, line)) {
++        std::istringstream record(line);
++        std::string key, units;
++        uint64_t value;
++        if (record >> key >> value >> units && key == "MemAvailable:" && units == "kB") {
++            available = value*1024;
++            break;
++        }
++    }
++    if (!available) throw std::runtime_error("Missing Prism memory capacity");
++    std::ifstream group("/proc/self/cgroup");
++    while (std::getline(group,line)) {
++        if (line.compare(0,3,"0::") != 0) continue;
++        std::string path = line.substr(3);
++        while (!path.empty()) {
++            const std::string root = "/sys/fs/cgroup"+path;
++            uint64_t max, used;
++            if (std::ifstream(root+"/memory.max") >> max) {
++                if (!(std::ifstream(root+"/memory.current") >> used)) throw std::runtime_error("Missing group charge");
++                available = std::min(available, used >= max ? uint64_t(0) : max-used);
++            }
++            if (path == "/") break;
++            path = path.substr(0, path.rfind('/'));
++            if (path.empty()) path = "/";
++        }
++    }
++    return available;
++}
++static void prism_plan(uint64_t capacity, uint64_t graph, uint64_t work, unsigned batch) {
++    fprintf(stderr,"PRISM_PLAN %llu %llu %llu %u\n",(unsigned long long)capacity,
++            (unsigned long long)graph,(unsigned long long)work,batch);
++}
++#endif
++
+ 
+@@ -810,3 +871,3 @@
+     const uint32_t n_seqs = cparams.n_seq_max;
+-    const uint32_t n_tokens = std::min(cparams.n_ctx, cparams.n_ubatch);
++    uint32_t n_tokens = std::min(cparams.n_ctx, cparams.n_ubatch);
+ 
+@@ -846,2 +907,40 @@
+     resolve_fused_ops(mctx.get(), n_seqs);
++    // Measure the allocator's high water (including index scores, masks and
++    // live intermediates) before dispatch. No trial execution or lost tokens.
++    if (!model.no_alloc() && memory && n_seqs == 1 && cparams.causal_attn) {
++        std::vector<size_t> sizes(backend_buf_exp_size.size());
++        uint64_t capacity = prism_available();
++#ifdef __EMSCRIPTEN__
++        // The same scheduler slots are reusable across prefix transitions.
++        for (auto & backend : backends) capacity += ggml_backend_sched_get_buffer_size(sched.get(),backend.get());
++#endif
++        auto quote = [&](uint32_t width) {
++            auto * graph = graph_reserve(width, n_seqs, std::min(width,cparams.n_outputs_max),
++                                         mctx.get(),true,sizes.data());
++            if (!graph) throw std::runtime_error("Unmeasurable Prism graph");
++            uint64_t bytes = 0;
++            for (size_t size : sizes) bytes += size;
++            uint64_t scratch = 0;
++#ifdef __EMSCRIPTEN__
++            scratch = ggml_graph_plan(graph,std::max(cparams.n_threads_batch,cparams.n_threads),nullptr).work_size;
++#endif
++            return std::make_pair(bytes,scratch);
++        };
++        auto selected = quote(n_tokens);
++        if (selected.first + selected.second > capacity) {
++            uint32_t lo = 0, hi = n_tokens;
++            while (hi-lo > 1) {
++                const uint32_t mid = lo+(hi-lo)/2;
++                const auto cost = quote(mid);
++                if (cost.first + cost.second <= capacity) {
++                    lo = mid;
++                    selected = cost;
++                } else hi = mid;
++            }
++            if (!lo) throw std::runtime_error("Prism workspace exhausted");
++            n_tokens = cparams.n_ubatch = lo;
++        }
++        prism_plan(capacity,selected.first,selected.second,n_tokens);
++    }
++
+ 

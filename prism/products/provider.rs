@@ -1,5 +1,7 @@
 //! Single host boundary for a board or firmware integration. The host owns
 //! the admitted storage map, I/O, scheduler, BLAKE3 implementation and spans.
+#[path = "cells.rs"]
+pub mod cells;
 #[path = "lifecycle.rs"]
 mod lifecycle;
 use crate::{Accumulator, Block, Encoding, Expert, Grid, LANES, Q8, Q8_WIDTH};

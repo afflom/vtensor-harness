@@ -36,7 +36,7 @@ cp native/schedule.rs native/expert.rs native/dense.rs prism/products/lifecycle.
 node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
 node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
 node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
-for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate dense; do
+for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate dense index; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider

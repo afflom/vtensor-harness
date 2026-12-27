@@ -1,5 +1,6 @@
 // Controlled overlap experiment on an immutable local GGUF. This exercises
 // the worker gather, separately from deployed browser discovery.
+import {fixturePool} from './fixture-pool.mjs';
 import assert from 'node:assert/strict';
 import {open} from 'node:fs/promises';
 import {filenames} from './probe-browser.mjs';
@@ -59,6 +60,7 @@ for(let i=0;i<units && distinct.size<2*width;i++){
   batches.push(start+i*stride);
 }
 assert.equal(batches.length,2*width);
+const {pool,heap,refs,view}=fixturePool(width*stride,width);
 let opened=false,confirmation;
 const gather=tensorGather(async (id,offsets,step,role)=>{
   const frames=offsets.map(offset=>{
@@ -69,36 +71,27 @@ const gather=tensorGather(async (id,offsets,step,role)=>{
   if(!opened) batch.source=source;
   opened=true;
   return batch;
-},receipt=>{confirmation=receipt;});
-// Track backing identity without keeping extra strong references to retired buffers.
-const ids=new WeakMap();
-let previous=new Set(),current;
-class Destination extends Uint8Array {
-  set(bytes,at){
-    if(!ids.has(bytes.buffer)) ids.set(bytes.buffer,Symbol());
-    current.add(ids.get(bytes.buffer));
-    super.set(bytes,at);
-  }
-}
-const heap=new Destination(width*stride);
+},receipt=>{confirmation=receipt;},pool);
 const measurements=[];
+let previous=[];
 for(const offsets of [batches.slice(0,width),batches.slice(width),batches.slice(width)]){
-  current=new Set();
+  refs.fill(0);
   confirmation=undefined;
   await gather(name,start,offsets,stride,'expert',()=>heap,0);
-  const {materialized,residentBytes,count}=confirmation;
+  const {materialized,residentBytes,count,installedBytes,descriptorBytes}=confirmation;
   for(const [i,off] of offsets.entries()){
-    assert.equal(payloadKappa(new Uint8Array(heap.buffer,i*stride,stride)),leaf((off-start)/stride));
+    assert.equal(payloadKappa(view(i,stride)),leaf((off-start)/stride));
   }
-  const uniqueBuffers=new Set([...previous,...current]).size;
+  if (!installedBytes) assert.deepEqual([...refs],previous);
+  previous=[...refs];
   measurements.push({readBytes:(materialized?.keys.length??0)*stride,
-    retainedBytes:residentBytes,leafBytesDuringCopy:uniqueBuffers*stride,
-    destinationBytes:heap.byteLength,deliveredBytes:count*stride});
-  previous=current;
+    retainedBytes:residentBytes,installedBytes,descriptorBytes,logicalBytes:count*stride,
+    ...pool.stats()});
 }
 const [first,replacement,hit]=measurements;
-assert.equal(first.retainedBytes,heap.byteLength);
-assert.equal(replacement.leafBytesDuringCopy,first.retainedBytes+replacement.readBytes);
+assert.equal(first.retainedBytes,width*stride);
+assert.equal(replacement.poolRetiredBytes,width*stride);
 assert.equal(hit.readBytes,0);
-assert.equal(hit.deliveredBytes,heap.byteLength);
+assert.equal(hit.installedBytes,0);
+assert.equal(hit.logicalBytes,width*stride);
 console.log(JSON.stringify({modelKappa,weights:product.root,name,width,stride,first,replacement,hit},null,2));

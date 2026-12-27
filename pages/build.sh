@@ -41,6 +41,8 @@ patch --batch --fuzz=0 -p1 < "$repo/pages/products.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/attention.patch"
 patch --batch --fuzz=0 -p1 < "$repo/prism/nextn.patch"
 patch --batch --fuzz=0 -p1 < "$repo/prism/scores.patch"
+patch --batch --fuzz=0 -p1 < "$repo/prism/cells.patch"
+patch --batch --fuzz=0 -p1 < "$repo/prism/workspace.patch"
 bash "$repo/pages/activations/build.sh"
 node "$repo/pages/geometry.mjs"
 emcc --version | grep -F '4.0.20' >/dev/null || { echo 'Use Emscripten 4.0.20' >&2; exit 1; }

@@ -68,7 +68,9 @@ export async function planPages(cached, gguf) {
         if (width > units) throw Error('Embedding width exceeds tensor');
       }
       entry.retention = width;
-      workerBytes += width * stride;
+      // Only the executing selection must be addressable. Distinct tensors
+      // share capacity and their disclosed routing widths are not quotas.
+      workerBytes = Math.max(workerBytes,width * stride);
       pageBytes = Math.max(pageBytes, stride);
       workspaceBytes = Math.max(workspaceBytes, Math.ceil(stride * width / alignment) * alignment);
       tensors++;

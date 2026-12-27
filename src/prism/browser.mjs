@@ -67,7 +67,7 @@ export function observePlan({ options = {}, ring = {}, budgets = {}, size, prese
     pagingPlan: indexed ? positive(pages?.tensors) && positive(pages.indexedBytes) &&
       positive(pages.workspaceBytes) && pages.pageBytes <= capacity &&
       pages.residentBytes === size - pages.indexedBytes + pages.workspaceBytes + pages.workerBytes &&
-      pages.residentBytes - pages.workerBytes < addressSpace && workers === paging.rpcWorkers &&
+      pages.residentBytes - pages.workspaceBytes < addressSpace && workers === paging.rpcWorkers &&
       options.n_gpu_layers === paging.gpuLayers : !required,
     residentBound: budgets.residentBytes === undefined ||
       (positive(payload) && positive(budgets.residentBytes) && payload <= budgets.residentBytes - arenaFootprint),

@@ -17,6 +17,7 @@ const prelude = buildSync({
   bundle: true, minify: true, format: 'iife', globalName: 'PrismFrame', write: false,
 }).outputFiles[0].text;
 const worker = original
+  .replace('msg({ callbackId, result: outputBuffer }', 'prismCells.settle(); msg({ callbackId, result: outputBuffer }')
   // Avoid speculative transfers into the following expert tensor.
   .replace('Math.min(READ_CHUNK, Math.max(left, seqWindow))', 'Math.min(READ_CHUNK, left)')
   .replace('readFileBytes = async (name, offset, req_size)', 'readFileBytes = async (name, offset, req_size, role)')
@@ -26,6 +27,7 @@ if (!worker.includes('PrismFrame.receive(data, name, offset, req_size, role)') |
     !worker.includes('args: [name, offset, req_size, role]') || worker.includes('Math.max(left, seqWindow)')) throw new Error('Missing worker read boundary');
 writeFileSync(input, code.replace(marker, () =>
   'var LLAMA_CPP_WORKER_CODE = ' + JSON.stringify(prelude + worker + `
-const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}));
+const prismCells = PrismFrame.cellStore(sample => postMessage({verb:'fs.kv_confirm', args:[sample]}));
+const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}), prismCells.pool);
 const readTensorViews = (name, base, offsets, stride, role, dest, route) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest, route);
 `) + ';'));

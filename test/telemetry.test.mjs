@@ -84,6 +84,8 @@ test('model probes and generation report separate page charges, including cancel
   const chat = otel.begin('gen_ai.chat');
   chat.grant({ units: 8 });
   chat.settlement({ outcome:'cancelled', events:['admit','cancelReserved'], chunks:0, costs:{...generation,
+    installedBytes:2100, descriptorBytes:1068, poolPressure:2, poolLiveBytes:4300,
+    kvResidentBytes:2200, kvReleaseBytes:1024, kvClaimBytes:3224,
     sourceRuns:13, ringRuns:3, localRuns:10, leafReads:15, hashMicros:42, acceptedBytes:240, localBytes:2100, expertHandles:5} });
   chat.end('cancelled');
   chat.end();
@@ -100,4 +102,10 @@ test('model probes and generation report separate page charges, including cancel
   assert.equal(attributes['vtensor.worker.local_bytes'],2100);
   assert.equal(attributes['vtensor.worker.expert_handles'],5);
   assert.equal(attributes['vtensor.transport.confirmed_bytes'],240);
+  assert.equal(attributes['vtensor.transport.installed_bytes'],2100);
+  assert.equal(attributes['vtensor.transport.descriptor_bytes'],1068);
+  assert.equal(attributes['vtensor.pool.placement_pressure'],2);
+  assert.equal(attributes['vtensor.pool.live_bytes'],4300);
+  assert.equal(attributes['vtensor.kv.resident_bytes'],2200);
+  assert.equal(attributes['vtensor.kv.claim_bytes']-attributes['vtensor.kv.release_bytes'],2200);
 });

@@ -85,7 +85,24 @@ test('the browser agrees with native prefill for a tokenized coding task',()=>{
   assert.ok(coding.costs.sourceBytes>0 && coding.costs.workerHits>0);
 });
 
-test('route-aware retention reduces expert reads on the same workload and resident budget', () => {
+test('the active graph uses executable leaves without a second weight copy', () => {
+  const {coding,cold,warm}=JSON.parse(readFileSync('prism/verification.json'));
+  for (const c of [coding.costs,cold,warm]) {
+    assert.equal(c.descriptorBytes,(c.expert+c.row)*Uint32Array.BYTES_PER_ELEMENT);
+    assert.ok(c.installedBytes<=c.sourceBytes);
+    assert.equal(c.poolLiveBytes,c.kvResidentBytes+c.residentBytes);
+    assert.ok(c.poolLiveBytes<=c.poolCapacityBytes);
+    assert.equal(c.poolCapacityBytes+c.graphBytes+c.graphScratchBytes,c.graphCapacityBytes);
+  }
+  assert.equal(warm.installedBytes,0);
+  assert.ok(coding.costs.installedBytes>0 && coding.costs.installedBytes<coding.costs.gatheredBytes);
+  const prior=JSON.parse(readFileSync('prism/release-0.7.18.json')).coding;
+  assert.deepEqual(coding.prompt,prior.prompt);
+  assert.deepEqual(coding.browser,prior.browser);
+  assert.equal(coding.costs.gatheredBytes,prior.costs.gatheredBytes);
+});
+
+test('the historical v0.7.18 route comparison held the resident budget constant', () => {
   const {pilot, release} = JSON.parse(readFileSync('prism/locality-comparison.json'));
   const report = JSON.parse(readFileSync('prism/verification.json'));
   assert.equal(release.weights, report.weights);
@@ -98,7 +115,9 @@ test('route-aware retention reduces expert reads on the same workload and reside
   for (const key of ['sourceBytes','sourceRuns','acceptedBytes','localBytes','localRuns','workerHits']) {
     assert.equal(pilot.costs[key], release.costs[key]);
   }
-  const current = report.coding.costs;
+  const historical=JSON.parse(readFileSync('prism/release-0.7.18.json'));
+  assert.deepEqual(historical.coding.browser,release.browser);
+  const current = historical.coding.costs;
   for (const key of ['sourceRuns','acceptedBytes','localRuns','gatheredBytes','localUniqueBytes','residentBytes','expert','row']) {
     assert.equal(current[key],release.costs[key]);
   }

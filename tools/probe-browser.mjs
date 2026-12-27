@@ -16,7 +16,7 @@ export const weights = join(
 );
 export const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 
-export async function probeBrowser({ build, artifact, vector, trial, tokens, trace, sample }) {
+export async function probeBrowser({ build, artifact, vector, trial, tokens, trace, sample, microBatch }) {
   const { chromium } = await import(
     pathToFileURL(join(build, 'examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs'))
   );
@@ -57,10 +57,11 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
     if (sample) await page.exposeFunction('sample', sample);
     page.on('pageerror', (e) => console.error('page error', e));
     const roles = [],
-      unused = [];
+      unused = [], allocationFailures=[];
     page.on('console', (m) => {
       if (trace) trace(m.text());
       if (/Prism Qwen trunk=/.test(m.text())) roles.push(m.text());
+      if (/bad_alloc|failed to allocate memory|out of memory/i.test(m.text())) allocationFailures.push(m.text());
       if (/unused tensor/.test(m.text())) unused.push(m.text());
       if (
         /Prism Qwen|unused tensor|vTensor context|probe|error|exception|abort|invalid|failed|allocat|memory|buffer size|qtest|n_ctx|warn/i.test(
@@ -72,7 +73,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
     await page.locator('input').setInputFiles(filenames);
     const output = await page.evaluate(
-      async ({ model, config, vector, trial, tokens, profile, fresh }) => {
+      async ({ model, config, vector, trial, tokens, profile, fresh, microBatch }) => {
         const { Wllama } = await import('./runtime.js');
         const { prepareChat, verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
         const { prepareWeights } = await import('./shards.mjs');
@@ -97,7 +98,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
         console.log('qtest plan', JSON.stringify(plan));
         const weights = await prepareWeights(snapshot, gguf);
         const activation = browserHost(
-          pageOptions(loadOptions(deployment.load), plan),
+          pageOptions({ ...loadOptions(deployment.load), ...(microBatch ? { n_ubatch: microBatch } : {}) }, plan),
           plan,
           deployment.ring,
         );
@@ -182,11 +183,13 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
         vector,
         trial,
         tokens,
+        microBatch,
         profile: Boolean(trace),
         fresh: Boolean(sample),
         config: JSON.parse(readFileSync(repo + 'config.json')),
       },
     );
+    if (allocationFailures.length) throw Error(allocationFailures.join('\n'));
     return { output, roles, unused };
   } finally {
     await browser?.close();

@@ -1,3 +1,144 @@
+--- a/llama.cpp/ggml/src/ggml-backend.cpp
++++ b/llama.cpp/ggml/src/ggml-backend.cpp
+@@ -3145,6 +3145,138 @@
+     /* .cpy_tensor_n    = */ NULL,
+ };
+ 
++#include <stdexcept>
++// Only the descriptor has stable placement. GGML keeps logical
++// offsets. Only the caller lane may move or dirty a view between barriers.
++#include <emscripten.h>
++struct prism_window {
++    void * base;
++    size_t bytes;
++    void * active;
++};
++static bool prism_failed = false;
++extern "C" bool prism_kv_failed(void) { return prism_failed; }
++EM_JS(void, prism_open, (uintptr_t id, const char * name, size_t bytes, size_t stride), {
++    prismCells.bind(n => _malloc(n) >>> 0, p => _free(p), getHeapU8);
++    prismCells.register(id >>> 0, UTF8ToString(name >>> 0), bytes >>> 0, stride >>> 0);
++});
++EM_ASYNC_JS(int, prism_reserve, (size_t cells), {
++    try { await prismCells.reserve(cells); return 1; }
++    catch (e) { console.error("Prism KV reservation", String(e)); return 0; }
++});
++EM_JS(uintptr_t, prism_borrow, (uintptr_t id, size_t next, int dirty, int pair), {
++    try { return prismCells.borrow(id >>> 0,next,dirty,pair); }
++    catch (e) { console.error("Prism KV dependency", String(e)); return 0; }
++});
++EM_JS(void, prism_release, (uintptr_t id, int drop), {
++    prismCells.release(id >>> 0, drop);
++});
++static void * prism_base(ggml_backend_buffer_t b) {
++    return static_cast<prism_window *>(b->context)->base;
++}
++static void vtensor_free(ggml_backend_buffer_t b) {
++    prism_release((uintptr_t)b, 1);
++    free(b->context);
++}
++static void vtensor_clear(ggml_backend_buffer_t b, uint8_t value) {
++    GGML_ASSERT(value == 0);
++    auto & w = *static_cast<prism_window *>(b->context);
++    prism_release((uintptr_t)b, 0);
++    w.active = nullptr;
++}
++static ggml_backend_buffer_t prism_owner(const ggml_tensor * t) {
++    const auto * root = t->view_src ? t->view_src : t;
++    auto * b = root->buffer;
++    return b && b->iface.free_buffer == vtensor_free ? b : nullptr;
++}
++extern "C" bool prism_kv_paged(const ggml_tensor * t) {
++    return prism_owner(t) != nullptr;
++}
++static void * prism_span(ggml_backend_buffer_t b, size_t off, size_t len, bool write, bool pair = false) {
++    auto & w = *static_cast<prism_window *>(b->context);
++    GGML_ASSERT(off <= b->size && len <= b->size-off && len <= w.bytes-off%w.bytes);
++    if (prism_failed) return nullptr;
++    w.active = (void *)prism_borrow((uintptr_t)b,off/w.bytes,write,pair);
++    if (!w.active) { prism_failed = true; return nullptr; }
++    return (char *)w.active + off%w.bytes;
++}
++EM_JS(void, prism_demand, (uintptr_t k, uintptr_t v, const int32_t * ids, size_t columns, size_t width, size_t cursor), {
++    const rows = ids ? new Int32Array(getHeapU8().buffer,ids >>> 0,columns) : null;
++    prismCells.forecast(k >>> 0, v >>> 0, rows, columns, width, cursor);
++});
++extern "C" void prism_kv_prepare(const ggml_tensor * k, const ggml_tensor * v, size_t row,
++                                  const int32_t * ids, size_t columns, size_t width, size_t cursor) {
++    prism_demand((uintptr_t)prism_owner(k),(uintptr_t)prism_owner(v),ids,columns,width,cursor);
++    prism_span(prism_owner(k),row*k->nb[1],k->nb[1],false);
++    prism_span(prism_owner(v),row*v->nb[1],v->nb[1],false,true);
++}
++extern "C" void * prism_kv_active(const ggml_tensor * t) {
++    return static_cast<prism_window *>(prism_owner(t)->context)->active;
++}
++extern "C" size_t prism_kv_width(const ggml_tensor * t) {
++    auto * b = prism_owner(t);
++    GGML_ASSERT(b && t->data == prism_base(b));
++    const auto & w = *static_cast<prism_window *>(b->context);
++    GGML_ASSERT(t->nb[1] && w.bytes%t->nb[1] == 0);
++    return w.bytes/t->nb[1];
++}
++extern "C" void * prism_kv_row(const ggml_tensor * t, size_t row, size_t len, bool write) {
++    auto * b = prism_owner(t);
++    GGML_ASSERT(b && row < (size_t)t->ne[1] && len <= t->nb[1]);
++    const size_t view = (uintptr_t)t->data - (uintptr_t)prism_base(b);
++    return prism_span(b, view + row*t->nb[1], len, write);
++}
++static void prism_transfer(ggml_backend_buffer_t b, const ggml_tensor * t, size_t offset,
++                           size_t len, void * out, const void * in, uint8_t value) {
++    const auto & w = *static_cast<prism_window *>(b->context);
++    size_t pos = (uintptr_t)t->data - (uintptr_t)w.base + offset;
++    GGML_ASSERT(pos <= b->size && len <= b->size-pos);
++    for (size_t i = 0; i < len;) {
++        const size_t n = std::min(len-i, w.bytes-pos%w.bytes);
++        void * p = prism_span(b, pos, n, !out);
++        if (prism_failed) throw std::runtime_error("Prism state transfer refused");
++        if (out) memcpy((char *)out+i, p, n);
++        else if (in) memcpy(p, (const char *)in+i, n);
++        else memset(p, value, n);
++        i += n;
++        pos += n;
++    }
++}
++ggml_backend_buffer_t vtensor_kv_create(const ggml_tensor * tensor, size_t quantum);
++bool vtensor_kv_extend(ggml_backend_buffer_t buf, size_t bytes);
++ggml_backend_buffer_t vtensor_kv_create(const ggml_tensor * tensor, size_t quantum) {
++    auto iface = ggml_backend_cpu_buffer_i;
++    iface.free_buffer = vtensor_free;
++    iface.get_base = prism_base;
++    iface.clear = vtensor_clear;
++    iface.cpy_tensor = nullptr;
++    iface.get_tensor = [](ggml_backend_buffer_t b, const ggml_tensor * t, void * dst, size_t off, size_t len) {
++        prism_transfer(b, t, off, len, dst, nullptr, 0);
++    };
++    iface.set_tensor = [](ggml_backend_buffer_t b, ggml_tensor * t, const void * src, size_t off, size_t len) {
++        prism_transfer(b, t, off, len, nullptr, src, 0);
++    };
++    iface.memset_tensor = [](ggml_backend_buffer_t b, ggml_tensor * t, uint8_t v, size_t off, size_t len) {
++        prism_transfer(b, t, off, len, nullptr, nullptr, v);
++    };
++    const size_t bytes = ggml_nbytes(tensor);
++    const size_t overhead = sizeof(prism_window)+TENSOR_ALIGNMENT-1;
++    if (!bytes || bytes > SIZE_MAX-overhead) return nullptr;
++    auto * w = static_cast<prism_window *>(calloc(1, tensor->nb[1]+overhead));
++    if (!w) return nullptr;
++    w->base = (void *)GGML_PAD((uintptr_t)(w+1), TENSOR_ALIGNMENT);
++    w->bytes = tensor->nb[1]*quantum;
++    auto * b = ggml_backend_buffer_init(ggml_backend_cpu_buffer_type(), iface, w, bytes);
++    prism_open((uintptr_t)b, ggml_get_name(tensor), w->bytes, tensor->nb[1]);
++    return b;
++}
++bool vtensor_kv_extend(ggml_backend_buffer_t b, size_t bytes) {
++    if (b->iface.free_buffer != vtensor_free || prism_failed) return false;
++
++    b->size = std::max(b->size, bytes);
++    return true;
++}
++
+ static const struct ggml_backend_buffer_i ggml_backend_cpu_buffer_from_ptr_i = {
+     /* .free_buffer     = */ NULL, // ptr is not owned by the buffer, so it does not need to be freed
+     /* .get_base        = */ ggml_backend_cpu_buffer_get_base,
 --- a/llama.cpp/src/llama-context.cpp
 +++ b/llama.cpp/src/llama-context.cpp
 @@ -7,6 +7,7 @@
@@ -8,12 +149,13 @@
  #include "llama-mmap.h"
  #include "llama-model.h"
  #include "llama-moe-cache.h"
-@@ -166,6 +167,37 @@
+@@ -166,6 +167,38 @@
      /*.n_tokens_per_seq =*/ 1,
  };
  
 +// Keep the memory handle stable for batches that outlive a decode.
 +// The logical slot is unchanged. Allocate only the prefix in use.
++extern "C" int prism_reserve(size_t);
 +struct vtensor_context_memory final : llama_memory_i {
 +    uint32_t capacity;
 +    llama_memory_ptr live;
@@ -46,7 +188,7 @@
  llama_context::llama_context(
          const llama_model & model,
                llama_context_params params) :
-@@ -438,13 +470,13 @@
+@@ -438,13 +471,13 @@
      }
  
      // ref: https://github.com/ggml-org/llama.cpp/pull/17046#discussion_r2503085732
@@ -62,7 +204,7 @@
  
          if (cparams.n_ctx_seq == 0) {
              throw std::runtime_error("n_ctx_seq == 0");
-@@ -572,7 +604,16 @@
+@@ -572,7 +605,17 @@
              /*.no_alloc  =*/ model.no_alloc(),
          };
  
@@ -74,16 +216,18 @@
 +        }
 +        memory.reset(model.create_memory(params_mem, physical));
 +        if (elastic && memory) {
++            if (!prism_reserve(physical.n_ctx_seq)) throw std::runtime_error("Prism context admission refused");
 +            memory = std::make_unique<vtensor_context_memory>(physical.n_ctx_seq, std::move(memory));
 +            LLAMA_LOG_INFO("vTensor context starts at %u cells, logical context %u\n", physical.n_ctx_seq, cparams.n_ctx_seq);
 +        }
      }
  
      // init backends
-@@ -2489,6 +2530,17 @@
+@@ -2488,6 +2531,17 @@
+         t_compute_start_us = ggml_time_us();
      }
      n_queued_tokens += n_tokens_all;
- 
++
 +    if (auto * kv = dynamic_cast<vtensor_context_memory *>(memory.get())) {
 +        const uint32_t required = std::max(uint32_t(kv->seq_pos_max(0) + 1) + n_tokens_all,
 +                                           uint32_t(balloc->seq_pos_max(0) + 1));
@@ -94,14 +238,14 @@
 +            kv->grow(cparams, required);
 +        }
 +    }
-+
+ 
      output_swaps.clear();
      embd_batch_idxs.clear();
- 
-@@ -3705,6 +3757,27 @@
+@@ -3704,6 +3758,28 @@
+     };
      std::vector<read_info> rinfos;
  };
- 
++
 +void vtensor_context_memory::grow(const llama_cparams & logical, uint32_t required) {
 +    if (required > logical.n_ctx_seq) throw std::runtime_error("vTensor context exhausted");
 +    const uint32_t n = GGML_PAD(required, vtensor_kv_alignment);
@@ -113,8 +257,9 @@
 +    }
 +
 +    // All fallible reservations precede both logical commits. A refused
-+    // extension keeps the old cell layout, even if some allocations moved.
++    // extension keeps all prior cell identities and the recurrent state.
 +    // Recurrent memory and the hybrid pool index remain live throughout.
++    if (!prism_reserve(n)) throw std::runtime_error("Prism KV storage refused");
 +    attention->reserve_prefix(n);
 +    if (index) index->reserve_prefix(n);
 +    attention->commit_prefix(n);
@@ -122,23 +267,23 @@
 +    capacity = n;
 +    LLAMA_LOG_INFO("vTensor context grew to %u cells, logical context %u\n", capacity, logical.n_ctx_seq);
 +}
-+
+ 
  class llama_io_write_file : public llama_io_write_i {
  public:
-     llama_io_write_file(llama_file * f) : file(f) {}
 --- a/llama.cpp/src/llama-kv-cache.cpp
 +++ b/llama.cpp/src/llama-kv-cache.cpp
-@@ -14,6 +14,9 @@
+@@ -13,6 +13,10 @@
+ #include <map>
  #include <stdexcept>
  #include <unordered_map>
- 
-+extern ggml_backend_buffer_t vtensor_kv_create(size_t bytes);
-+extern bool vtensor_kv_extend(ggml_backend_buffer_t buf, size_t bytes);
 +
++#include "vtensor-geometry.h"
++extern ggml_backend_buffer_t vtensor_kv_create(const ggml_tensor * tensor, size_t quantum);
++extern bool vtensor_kv_extend(ggml_backend_buffer_t buf, size_t bytes);
+ 
  static bool ggml_is_power_of_2(int n) {
      return (n & (n - 1)) == 0;
- }
-@@ -275,9 +278,32 @@
+@@ -275,9 +279,32 @@
  
      // allocate the tensors and initialize the buffers to avoid NaNs in the padding
      for (auto & [buft, ctx] : ctx_map) {
@@ -164,7 +309,7 @@
 +                t->data = t->view_src->data;
 +                continue;
 +            }
-+            ggml_backend_buffer_ptr buf(vtensor_kv_create(ggml_nbytes(t)));
++            ggml_backend_buffer_ptr buf(vtensor_kv_create(t, vtensor_kv_alignment));
 +            if (!buf) throw std::runtime_error("vTensor KV allocation failed");
 +            t->buffer = buf.get();
 +            t->data = ggml_backend_buffer_get_base(buf.get());
@@ -174,7 +319,7 @@
      }
  
      {
-@@ -1252,6 +1278,53 @@
+@@ -1252,6 +1279,41 @@
      return true;
  }
  
@@ -187,11 +332,11 @@
 +        auto reserve = [&](ggml_tensor * t, ggml_tensor * stream) {
 +            if (!t) return;
 +            if (!stream || t->ne[1] != get_size() || t->nb[1] > SIZE_MAX/n ||
-+                    (v_trans && t == layer.v && ggml_blck_size(t->type) != 1) ||
++                    (v_trans && t == layer.v) ||
 +                    !vtensor_kv_extend(t->buffer, t->nb[1]*n)) {
 +                throw std::runtime_error("vTensor KV extension failed");
 +            }
-+            stream->data = t->data = ggml_backend_buffer_get_base(t->buffer);
++            GGML_ASSERT(stream->data == t->data && t->data == ggml_backend_buffer_get_base(t->buffer));
 +        };
 +        reserve(layer.k, layer.k_stream[0]);
 +        reserve(layer.v, layer.v_stream[0]);
@@ -199,21 +344,9 @@
 +}
 +
 +void llama_kv_cache::commit_prefix(uint32_t n) {
-+    const size_t old = get_size();
 +    for (auto & layer : layers) {
 +        auto commit = [&](ggml_tensor * t, ggml_tensor * stream) {
 +            if (!t) return;
-+            // Transposed V stores one old-length row for each channel.
-+            // Move high rows first so no unread channel can be overwritten.
-+            if (v_trans && t == layer.v) {
-+                const size_t element = ggml_type_size(t->type);
-+                auto * data = (uint8_t *) t->data;
-+                for (int64_t i = t->ne[0]; i-- > 0;) {
-+                    auto * row = data + i*n*element;
-+                    memmove(row, data + i*old*element, old*element);
-+                    memset(row + old*element, 0, (n - old)*element);
-+                }
-+            }
 +            for (auto * view : {t, stream}) {
 +                view->ne[1] = n;
 +                view->nb[2] = view->nb[3] = view->nb[1]*n;
@@ -241,10 +374,12 @@
      uint32_t get_n_stream() const;
 --- a/llama.cpp/src/llama-kv-cells.h
 +++ b/llama.cpp/src/llama-kv-cells.h
-@@ -107,6 +107,25 @@
-         return pos.size();
-     }
+@@ -105,6 +105,25 @@
  
+     uint32_t size() const {
+         return pos.size();
++    }
++
 +    // Reserve before publishing a wider cell domain. Keep positions, sequence
 +    // membership, shifts, occupancy and the ordered position index intact.
 +    static constexpr size_t bit_width = std::numeric_limits<uint64_t>::digits;
@@ -262,53 +397,6 @@
 +        shift.resize(n, 0);
 +        seq.resize(n);
 +        for (auto & bits : seq_bits) if (!bits.empty()) bits.resize((n + bit_width - 1)/bit_width, 0);
-+    }
-+
-     void resize(uint32_t n) {
-         pos.resize(n);
-         ext.resize(n);
---- a/llama.cpp/ggml/src/ggml-backend.cpp
-+++ b/llama.cpp/ggml/src/ggml-backend.cpp
-@@ -3145,6 +3145,42 @@
-     /* .cpy_tensor_n    = */ NULL,
- };
+     }
  
-+// A Prism KV tensor owns exactly one growable CPU allocation. Its
-+// logical address is (tensor, cell), independent of heap placement.
-+ggml_backend_buffer_t vtensor_kv_create(size_t bytes);
-+bool vtensor_kv_extend(ggml_backend_buffer_t buf, size_t bytes);
-+
-+static void vtensor_free(ggml_backend_buffer_t buf) { free(buf->context); }
-+static void vtensor_clear(ggml_backend_buffer_t buf, uint8_t value) {
-+    memset(ggml_backend_cpu_buffer_get_base(buf), value, buf->size);
-+}
-+
-+ggml_backend_buffer_t vtensor_kv_create(size_t bytes) {
-+    auto iface = ggml_backend_cpu_buffer_i;
-+    iface.free_buffer = vtensor_free;
-+    iface.clear = vtensor_clear;
-+    if (bytes > SIZE_MAX - (TENSOR_ALIGNMENT - 1)) return nullptr;
-+    void * ptr = calloc(1, bytes + TENSOR_ALIGNMENT - 1);
-+    if (!ptr) return nullptr;
-+    return ggml_backend_buffer_init(ggml_backend_cpu_buffer_type(), iface, ptr, bytes);
-+}
-+
-+bool vtensor_kv_extend(ggml_backend_buffer_t buf, size_t bytes) {
-+    if (buf->iface.free_buffer != vtensor_free || bytes > SIZE_MAX - (TENSOR_ALIGNMENT - 1)) return false;
-+    if (bytes <= buf->size) return true;
-+    const size_t old = buf->size;
-+    const size_t offset = (uint8_t *) ggml_backend_cpu_buffer_get_base(buf) - (uint8_t *) buf->context;
-+    void * ptr = realloc(buf->context, bytes + TENSOR_ALIGNMENT - 1);
-+    if (!ptr) return false;
-+    buf->context = ptr;
-+    buf->size = bytes;
-+    auto * base = (uint8_t *) ggml_backend_cpu_buffer_get_base(buf);
-+    auto * prefix = (uint8_t *) ptr + offset;
-+    if (prefix != base) memmove(base, prefix, old);
-+    memset(base + old, 0, bytes - old);
-+    return true;
-+}
-+
- static const struct ggml_backend_buffer_i ggml_backend_cpu_buffer_from_ptr_i = {
-     /* .free_buffer     = */ NULL, // ptr is not owned by the buffer, so it does not need to be freed
-     /* .get_base        = */ ggml_backend_cpu_buffer_get_base,
+     void resize(uint32_t n) {

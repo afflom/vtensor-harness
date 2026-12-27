@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os';
 import { nativeHost } from '../prism/provider.mjs';
 import { spawn } from 'node:child_process';
 import { request } from 'node:http';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
@@ -28,6 +28,9 @@ export function createLaunch({ runtime, model, alias }) {
       '--threads', width, '--threads-batch', width,
       '--model', model, '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument),
       '--no-context-shift', '--parallel', String(contextPolicy.parallelSequences),
+      // Keep the provider's live prefix. A server RAM snapshot duplicates
+      // the same KV, index and recurrent state outside the graph quote.
+      '--cache-ram', '0', '--no-cache-idle-slots',
       '--gpu-layers', '0', '--fit', 'off', '--no-warmup', '-lv', '4'],
   };
 }
@@ -92,8 +95,34 @@ export async function runServer(config, { signal, sdk, onReady }) {
       }
     }
   }
+  // Sample kernel charges at ownership boundaries. RSS and peak RSS
+  // already include resident mapped pages. Do not add graph estimates.
+  function observeMemory() {
+    if (!sdk.providerMemory) return;
+    try {
+      const status = readFileSync('/proc/'+child.pid+'/status','utf8');
+      const sample = {};
+      for (const [,kind,kib] of status.matchAll(/^(VmRSS|VmHWM|RssAnon|RssFile|RssShmem|VmSwap):\s+(\d+) kB$/gm))
+        sample[kind] = Number(kib)*1024;
+      sdk.providerMemory(sample,config.activation);
+    } catch (e) {
+      if (e.code !== 'ENOENT') stopped.abort(e);
+    }
+  }
   log.on('line', line => {
-    if (line==='PRISM_IDLE') { idle.dispatchEvent(new Event('idle')); return; }
+    if (line.startsWith('PRISM_PLAN ')) {
+      const [capacity,graph,scratch,batch] = line.slice('PRISM_PLAN '.length).split(' ').map(Number);
+      if (![capacity,graph,scratch,batch].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+          graph+scratch>capacity || !batch) {
+        stopped.abort(Error('Invalid Prism workspace'));
+        child.kill('SIGTERM');
+        return;
+      }
+      sdk.providerMemory?.({capacity,graph},config.activation);
+      observeMemory();
+      return;
+    }
+    if (line==='PRISM_IDLE') { observeMemory(); idle.dispatchEvent(new Event('idle')); return; }
     if (line.startsWith('PRISM_COST ')) {
       try { sdk.providerCosts(JSON.parse(line.slice('PRISM_COST '.length)),config.activation); }
       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }

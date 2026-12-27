@@ -102,6 +102,9 @@ if (process.argv.includes('--headless')) {
     const { chromium } = await import(pathToFileURL(resolve('examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs')));
     browser = await chromium.launch({headless:true});
     const page = await browser.newPage();
+    page.on('console',message=>{
+      if (/Prism KV|vTensor context|abort|error|assert|failed|\.cpp:|\.c:/i.test(message.text())) console.error(message.text());
+    });
     const failure = once(page, 'pageerror').then(([error]) => { throw error; });
     const run = async () => {
       await page.goto(url);

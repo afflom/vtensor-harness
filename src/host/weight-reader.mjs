@@ -52,7 +52,9 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   const opened = new WeakSet();
   const localKeys = new Set();
   let residentBytes = 0;
-  const movement = { gathers: 0, gatheredBytes: 0, workerHits: 0, acceptedBytes: 0,
+  const cells = {poolPressure:0,poolDecisions:0,poolRetiredBytes:0,kvHits:0,kvClaimBytes:0,kvReleaseBytes:0,kvRestoreMicros:0,kvReadBytes:0,kvWriteBytes:0,kvReusedBytes:0,kvTransitions:0};
+  const memory = {poolLiveBytes:0,poolPeakBytes:0,poolCapacityBytes:0,graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0,kvFileBytes:0,kvResidentBytes:0,kvStoredBytes:0,kvReservedBytes:0};
+  const movement = { gathers: 0, gatheredBytes: 0, installedBytes:0, descriptorBytes:0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
   const local = { localBytes:0, localRuns:0, leafReads:0, hashMicros:0, localMicros:0, localUniqueBytes:0,
     localAddressHits:0, expertHandles:0 };
@@ -64,7 +66,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       reads: arena.metrics.l2Hits,
       stalls: credits.stats.backpressureEvents,
       reusedAddressBytes,
-      ...source, ...movement, ...local,
+      ...source, ...movement, ...local, ...cells,
       sourceBytes:source.sourceBytes + local.localBytes,
       ringRuns:source.sourceRuns,
       sourceRuns:source.sourceRuns + local.localRuns,
@@ -251,10 +253,10 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     return frames;
   }
 
-  function confirm({ role, stride, count, views, residentBytes: retained, materialized }) {
+  function confirm({ role, capacity, stride, count, views, residentBytes: retained, materialized, installedBytes, descriptorBytes }) {
     if (failed || !['expert','row'].includes(role) || !Number.isSafeInteger(count) || count < 1 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Number.isSafeInteger(count * stride) ||
-        !Number.isSafeInteger(retained) || retained < 0 || retained > pages.workerBytes || !Array.isArray(views) || count < views.length ||
+        !Number.isSafeInteger(retained) || retained < 0 || !Number.isSafeInteger(capacity) || retained > capacity || !Array.isArray(views) || count < views.length ||
         (pendingViews ? pendingViews.stride !== stride || pendingViews.role !== role ||
           pendingViews.views.length !== views.length || views.some((v,i) => v !== pendingViews.views[i]) : views.length)) {
       failed = Error('Invalid worker confirmation');
@@ -284,6 +286,14 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     } else {
       movement.acceptedBytes += loaded * stride;
     }
+    if (!Number.isSafeInteger(installedBytes) || installedBytes<0 ||
+        installedBytes%stride || installedBytes>loaded*stride ||
+        descriptorBytes!==count*Uint32Array.BYTES_PER_ELEMENT) {
+      failed=Error('Invalid executable weight accounting');
+      throw failed;
+    }
+    movement.installedBytes+=installedBytes;
+    movement.descriptorBytes+=descriptorBytes;
     pendingViews = undefined;
     residentBytes = retained;
     movement.gathers++;
@@ -327,11 +337,26 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
         if (!pages) return;
         const after = { ...paged, ...counters() };
         for (const name of Object.keys(after)) after[name] -= before[name];
-        return { ...after, residentBytes, unconfirmed: pendingViews?.views.length ?? 0 };
+        return { ...after, ...memory, residentBytes, unconfirmed: pendingViews?.views.length ?? 0 };
       });
     },
-    stats: () => ({ ...counters(), residentBytes, unconfirmed: pendingViews?.views.length ?? 0, failed: Boolean(failed), delivered,
+    stats: () => ({ ...counters(), ...memory, residentBytes, unconfirmed: pendingViews?.views.length ?? 0, failed: Boolean(failed), delivered,
       paged: { ...paged }, inFlight: credits.inFlight })
+  };
+  reader.send.cells = sample => {
+    for (const [key,prior] of Object.entries({...cells,...memory})) {
+      if (!Number.isSafeInteger(sample[key]) || sample[key] < (key in cells ? prior : 0))
+        throw Error('Invalid state cost ' + key);
+    }
+    if (sample.poolLiveBytes > sample.poolCapacityBytes ||
+        sample.poolLiveBytes < sample.kvResidentBytes ||
+        sample.poolCapacityBytes !== sample.graphCapacityBytes-sample.graphBytes-sample.graphScratchBytes ||
+        sample.kvClaimBytes-sample.kvReleaseBytes !== sample.kvResidentBytes ||
+        sample.graphBytes+sample.graphScratchBytes > sample.graphCapacityBytes ||
+        sample.kvStoredBytes > sample.kvFileBytes || sample.kvStoredBytes > sample.kvReservedBytes) throw Error('Unreserved KV state');
+    residentBytes=sample.poolLiveBytes-sample.kvResidentBytes;
+    for (const key in cells) cells[key] = sample[key];
+    for (const key in memory) memory[key] = sample[key];
   };
   reader.send.confirm = confirm;
   return reader;
