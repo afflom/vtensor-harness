@@ -31,6 +31,10 @@ try {
   const native = widths
     .map((width) => run('./check', [width, resolve('.local/build/provider/release/libvtensor_backend.so')]))
     .join('');
+  if (process.argv[3]) {
+    const prior = widths.map(width => run('./check',[width,resolve(process.argv[3])])).join('');
+    assert.ok(prior === native, 'vTensor provider changed activation results');
+  }
   run('em++', [
     '-std=c++17',
     '-O1',

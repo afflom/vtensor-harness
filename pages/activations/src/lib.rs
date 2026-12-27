@@ -9,7 +9,10 @@ macro_rules! unary {
 }
 unary!(prism_exp, exponential_f32);
 unary!(prism_silu, silu_f32);
-unary!(prism_sigmoid, sigmoid_f32);
+#[no_mangle]
+pub extern "C" fn prism_sigmoid(x: f32) -> f32 {
+    ops::sigmoid(x).unwrap_or_else(|| core::arch::wasm32::unreachable())
+}
 unary!(prism_softplus, softplus_f32);
 
 enum BackendError {
@@ -19,14 +22,6 @@ impl BackendError {
     fn overflow<T>(_: T) -> Self {
         Self::InvalidTensor
     }
-}
-enum WordOperation {
-    C1(u64),
-}
-fn word_value(WordOperation::C1(kind): WordOperation, a: u64, b: u64) -> Result<u64, BackendError> {
-    linear::evaluate_f32_scalar(kind, f32::from_bits(a as u32), f32::from_bits(b as u32))
-        .map(|v| u64::from(v.to_bits()))
-        .map_err(BackendError::overflow)
 }
 include!("vector.rs");
 

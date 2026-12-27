@@ -157,7 +157,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
         upstream.destroy();
         throw Error('Unexpected response');
       }
-      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
       await pipeline(upstream, observeReply(body.stream, op), res, { signal: abort });
       op.end();
     } catch {

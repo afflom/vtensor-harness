@@ -231,3 +231,75 @@ test('the release catalog binds the complement and validates deferred leaves bef
     await assert.rejects(input.read(intact,64,1),/Untyped/);
   }
 });
+
+test('a free Prism credit advances a later extent while an earlier read waits',async ()=>{
+  const reader=await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:2,slotBytes:256,ringOffset:2**21});
+  const first = Promise.withResolvers();
+  const order=[];
+  const bytes=Uint8Array.from({length:768},(_,i)=>i%251);
+  const blob={size:bytes.length,slice(start,end){ return {async arrayBuffer(){
+    order.push(start);
+    if (!start) await first.promise;
+    return bytes.slice(start,end).buffer;
+  }};}};
+  const delivery=reader.read(blob,0,blob.size);
+  await new Promise(resolve=>setImmediate(resolve));
+  const issued=order.slice();
+  first.resolve();
+  assert.deepEqual(new Uint8Array(await delivery),bytes);
+  assert.deepEqual(issued,[0,256,512]);
+  assert.equal(reader.stats().inFlight,0);
+});
+
+test('a failed window drains other reads and refuses further transfers',async ()=>{
+  const reader=await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:2,slotBytes:256,ringOffset:2**21});
+  const pending=Promise.withResolvers(), issued=[];
+  const blob={size:768,slice(start,end){return {async arrayBuffer(){
+    issued.push(start);
+    if (!start) throw Error('bad extent');
+    await pending.promise;
+    return new ArrayBuffer(end-start);
+  }};}};
+  const delivery=assert.rejects(reader.read(blob,0,blob.size),/bad extent/);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(reader.stats().inFlight,1);
+  pending.resolve();
+  await delivery;
+  assert.deepEqual(issued,[0,256]);
+  assert.equal(reader.stats().inFlight,0);
+  await assert.rejects(reader.read(blob,0,1),/closed/);
+});
+
+test('equal expert leaf addresses can serve distinct coordinates from one placement',async ()=>{
+  const bytes=new Uint8Array(4160).fill(13);
+  const source=new Blob([bytes]);
+  const root=kappa(bytes), digest=kappa(bytes.subarray(64,576));
+  const catalog={root,shards:[{fixed:kappa(bytes.subarray(2048)),entries:[
+    {name:'blk.0.ffn_up_exps.weight',start:64,stride:512,
+      leaves:Buffer.from(digest.split(':')[1].repeat(4),'hex').toString('base64')}
+  ]}]};
+  const verified=await verifyExtents([source],catalog,{root,catalog:address(catalog),count:4});
+  const pages=await planPages({...verified,root,files:[{metadata:{originalURL:'weights'}}],
+    size:bytes.length,open:async()=>[source]},pageFixture());
+  const reader=await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:1,slotBytes:512,ringOffset:2**21}, {},pages,root);
+  const views=[];
+  const gather=tensorGather(async (name,offsets,stride,role)=>{
+    const frames=await reader.send(source,offsets,stride,name,role);
+    views.push(frames[0].view);
+    return structuredClone(frames,{transfer:frames.map(f=>f.buffer)});
+  },reader.send.confirm);
+  const heap=new Uint8Array(512);
+  for (const off of [64,576]) {
+    heap.fill(0);
+    await gather('w',64,[off],512,'expert',()=>heap,0);
+    assert.deepEqual(heap,bytes.slice(off,off+512));
+  }
+  assert.notEqual(views[0],views[1]);
+  assert.equal(reader.stats().sourceRuns,1);
+  assert.equal(reader.stats().forwardedBytes,512);
+  assert.equal(reader.stats().acceptedBytes,1024);
+  assert.equal(reader.stats().hits,1);
+});

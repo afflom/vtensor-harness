@@ -12,14 +12,14 @@ Both hosts returned identical token IDs and top-five log probabilities in all si
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 6.28 s | 6.18 s |
-| Same prompt | 1 | 0 | 49276 | 7.14 ms | 4.49 ms |
-| Exclude first choice | 1 | 0 | 1249 | 7.26 ms | 4.71 ms |
-| Exclude first choice, show one rank | 1 | 0 | 1249 | 7.84 ms | 4.33 ms |
-| Append first choice | 1 | 1 | 320 | 11.44 s | 4.74 s |
-| Repeat extended prompt | 2 | 0 | 320 | 14.68 ms | 3.29 ms |
+| First request | 0 | 1 | 49276 | 5.54 s | 2.60 s |
+| Same prompt | 1 | 0 | 49276 | 5.81 ms | 4.67 ms |
+| Exclude first choice | 1 | 0 | 1249 | 5.05 ms | 4.93 ms |
+| Exclude first choice, show one rank | 1 | 0 | 1249 | 4.86 ms | 3.27 ms |
+| Append first choice | 1 | 1 | 320 | 4.14 s | 2.42 s |
+| Repeat extended prompt | 2 | 0 | 320 | 11.50 ms | 2.85 ms |
 
-The [previous release](https://github.com/afflom/vtensor-harness/blob/v0.7.5/prism/verification.json) took 62.09 ms in Chromium and 47.27 ms in Linux on the identical repeat with scores requested. Evaluating a new position took longer in this run on both hosts. The previous extension took 5.98 s in Chromium and 3.68 s in Linux.
+The [v0.7.6 release](https://github.com/afflom/vtensor-harness/blob/v0.7.6/prism/verification.json) took 7.14 ms in Chromium and 4.49 ms in Linux for the identical repeat. Evaluating the extension took 11.44 s in Chromium and 4.74 s in Linux.
 
 These are single observations on a shared Intel Core i7-9850H after loading local weights. Build and fixture work overlapped with part of the Linux run. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
@@ -31,7 +31,15 @@ The [v0.7.5 comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.5/pr
 
 With probability reporting enabled, both applications retain the requested alternatives and the sampled score. A heap ranks candidates by logit and breaks ties by token ID. The vocabulary sum still includes every candidate in its original order. An exact repeat reuses one binary64 sum alongside the live row. The request uses its own sampler. A cache miss requires a new sum. Post-sampling probabilities still come from the sampler.
 
-The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.5. The run took 36.86 s on Linux and 48.42 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.6. The run took 18.91 s on Linux and 30.05 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+
+## Activation and weight transfer measurements
+
+The [four Linux runs](map-comparison.json) used the same checkpoint, server, 12 workers and single uncached input position. The v0.7.7 provider ran first and last (1.668 s and 1.597 s). The v0.7.6 provider ran in between (2.708 s and 2.582 s). The top five scores were identical. Mean server prompt time fell from **2.645 s to 1.632 s** (38.3%). This isolates the provider change from prompt formatting, model loading and shard verification. Two samples per build cannot establish sustained performance.
+
+The [activation comparison](activations.json) includes 49,116 words each for independent input and gate values, broadcast multiplication and sliding state-space convolution. Together with the four activation functions, all 180,092 words agreed across the previous Linux provider, the current Linux provider and WebAssembly. To include the previous provider in the comparison, run `node tools/check-activations.mjs PATH_TO_TREE PREVIOUS_PROVIDER_SO` with the same prepared build tree.
+
+On the first browser request, 382,107,936 of 407,372,064 bytes (93.8%) reached the worker in the original source buffers. This avoids a copy after the verified ring placement. Coalesced or split payloads still require independent output buffers. The transfer count measures bytes, not elapsed time.
 
 ## Host profiles
 
@@ -44,13 +52,19 @@ The [v0.7.4 measurements](row-comparison.json) cover three experiments on the sa
 | Hyper-connection preprocessing | 80 | 735.96 ms | 45.20 ms |
 | Combined | 324 | 3,390.10 ms | 141.25 ms |
 
-The three operations took 95.8% less elapsed time in these traces. Other operations now dominate. Dense matrix products took 1.057 s, unary operations 0.552 s, elementwise multiplication 0.511 s, routed expert products 0.499 s and state-space convolution 0.498 s. Timings of unrelated operations varied across runs.
+The three operations took 95.8% less elapsed time in these traces. In that profile, other operations dominated. Dense matrix products took 1.057 s, unary operations 0.552 s, elementwise multiplication 0.511 s, routed expert products 0.499 s and state-space convolution 0.498 s. Timings of unrelated operations varied across runs.
 
 The four uninstrumented Linux processes used the same local checkpoint, private host libraries, worker grant and one uncached position. The two v0.7.3 runs took 7.300 s and 6.850 s. The two v0.7.4 runs between them took 3.789 s and 3.638 s. Mean prompt time fell from **7.075 s to 3.714 s** (47.5%). Each run returned the same top five scores. Server prompt time excludes launch, weight verification and chat formatting. The OS file cache was shared. These measurements do not predict sustained decoding rates.
 
 The separate matrix fixture supplies 23 sampled rows and seven inputs across 19 type and width combinations. Across two passes per native provider, graph compute and output retrieval took 0.090156 CPU seconds on v0.7.3 and 0.079817 on v0.7.4. The old and new native providers and WebAssembly matched on all 3,059 product words, 16,640 state and score words, and 70 RMS and gated or shared hyper-connection words. The [Verdant checks](products/reference.rs) cover scalar and coordinate decay, replay, cancellation, ties, underflow, gate arithmetic and the existing weight profiles.
 
 The [portable library](products/lib.rs) compiled for Linux x86-64, WebAssembly and bare-metal Thumb. The [driver](../tools/check-host.rs) checked activation identity, successful operations and refused inputs. The [ARM fixture](../tools/check-arm.py) ran the linked Thumb program under Unicorn 2.1.4 with Cortex-M4 floating-point support. It compared 77 output words, including a nonzero state after two steps, with native execution. Every word matched. No physical board was measured. The [Atlas record](atlas.json) binds the formal source separately from the arithmetic evidence.
+
+## Token rows and prefix reuse
+
+The packaged agent evaluated the task `JS: [2,3].map(x=>x*x)? Array only.` with the system message `Answer with JSON.` and reasoning disabled. Its usage showed 48 prompt positions and zero cached prefix positions. Replaying the same request through the private host’s chat template and tokenizer produced **34 distinct IDs across those 48 positions**. The newline alone occurred seven times. Every ID indexes an existing 2,048-component row of the checkpoint’s 248,320-row input table.
+
+The [additional embedding table](../src/prism/context.mjs) depends on neighboring IDs. This GGUF declares eight heads each for bigrams and trigrams. Applying its multipliers, EOS rule, offsets and vocabulary sizes to the same prompt yields 768 row selections and 664 distinct rows. These are calculated indices. They do not measure physical reads. A [browser gather](../src/prism/gather.mjs) requests each missing row once in a batch and places it wherever needed. A repeated row does not establish equality of the preceding attention or recurrent state. Only valid sequence reuse counts toward cached prompt positions.
 
 ## Work measured
 

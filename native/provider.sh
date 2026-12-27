@@ -19,7 +19,8 @@ node --input-type=module - "$tree" <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs';
 const root = process.argv[2];
 const catalog=readFileSync(root+'/model/ggml-declarations.toml','utf8');
-const ids=['GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
+const ids=['GGML_OP_MUL','GGML_OP_SSM_CONV','GGML_OP_GLU','GGML_GLU_OP_SWIGLU',
+  'GGML_OP_UNARY','GGML_UNARY_OP_SIGMOID','GGML_UNARY_OP_SILU','GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
 const entries=[...catalog.matchAll(/^symbol = "(\w+)"\nvalue = (\d+)$/gm)];
 const definitions=ids.map(id=>{
   const match=entries.filter(m=>m[1]===id);
@@ -28,7 +29,10 @@ const definitions=ids.map(id=>{
 });
 writeFileSync(root+'/crates/conformance/src/declarations.rs',definitions.join('\n')+'\n');
 NODE
-for stage in reuse visits lanes virtual products host ops; do
+src="$tree/crates/conformance/src"
+cp native/pointwise.rs "$src/"
+node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
+for stage in reuse visits lanes virtual products host ops pointwise; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider

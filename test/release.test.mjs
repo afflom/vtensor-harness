@@ -56,13 +56,23 @@ test('the admitted Atlas and row program are identical to the published sources'
   // The earlier row benchmark predates the change to score reporting.
   assert.equal(kappa(readFileSync('prism/row-comparison.json')),rowProgram.benchmark);
   assert.notEqual(measurements.modelKappa,graph.modelKappa);
-  assert.equal(measurements.current,graph.facets.desiredState.runtime.native.providerSha256);
+  const maps = JSON.parse(readFileSync('prism/map-comparison.json'));
+  const {execution:{activations},runtime} = graph.facets.desiredState;
+  assert.equal(kappa(readFileSync('prism/map-comparison.json')),activations.benchmark);
+  assert.equal(kappa(readFileSync('prism/products/vector.mjs')),activations.specializer);
+  assert.equal(measurements.current,maps.previous);
+  assert.equal(maps.current,runtime.native.providerSha256);
+  assert.equal(maps.weights,product.root);
+  assert.deepEqual(maps.runs.map(r=>r.provider),['current','previous','previous','current']);
+  assert.ok(maps.runs.every(r=>Number.isFinite(r.promptMs)&&r.promptMs>0));
   assert.notEqual(measurements.previous,measurements.current);
   for (const sample of Object.values(measurements.seconds)) {
     assert.ok(sample.previous.length && sample.previous.length===sample.current.length);
     assert.ok([...sample.previous,...sample.current].every(n=>Number.isFinite(n) && n>=0));
   }
   const check = JSON.parse(readFileSync('prism/verification.json'));
+  assert.deepEqual(maps.scores,check.native);
+  assert.deepEqual(maps.vector,check.vector);
   const {weights,scores,runs} = measurements.nativePrompt;
   assert.equal(weights,product.root);
   assert.deepEqual(scores.map(([id])=>id),check.scenarios.cold.scores.map(([id])=>id));

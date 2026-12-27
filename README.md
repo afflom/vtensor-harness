@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.6/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.6/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.7/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.7/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -53,7 +53,7 @@ npm ci
 npm run agent -- --task "Review this context contract for missing edge cases." src/prism/context.mjs
 ```
 
-Before reading any files, the agent checks the graph, weights, worker grant and prediction role against `/health` and reconstructs the provider identity. It reads only explicitly named tracked files and streams a review through the local API. It sends complete files. Suggestions go to stdout and are never executed automatically. Run independent tasks as separate invocations. Use `--system` to provide a task-specific role and `--port` to select a different local port.
+Before reading any files, the agent checks the graph, weights, worker grant and prediction role against `/health` and reconstructs the provider identity. The agent and server apply the same system prompt policy before admission. The agent verifies the `X-Prism-Provider` response header against the admitted provider before consuming any model output. It reads only explicitly named tracked files and streams a review through the local API. It sends complete files. Suggestions go to stdout and are never executed automatically. Run independent tasks as separate invocations. Use `--system` to provide a task-specific role and `--port` to select a different local port.
 
 ### Local agent pipelines
 
@@ -66,7 +66,7 @@ node tools/agent.mjs --pipeline <<'TASKS'
 TASKS
 ```
 
-The process reads each task in turn. It emits a JSON line containing `id`, `modelKappa`, `content` and confirmed `usage` only after the stream closes successfully. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
+The process reads each task in turn. It emits a JSON line containing `id`, `modelKappa`, `providerKappa`, `receiptKappa`, `content` and confirmed `usage` only after the stream closes successfully. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
 
 ## Admission, cost and telemetry
 
@@ -87,7 +87,7 @@ Both applications initialize OpenTelemetry before model acquisition. Spans inclu
 The [provider contract](src/prism/provider.mjs) combines the verified graph, weights, host API and measured CPU grant into one κ. A launch uses that activation for execution and records its identity in OpenTelemetry and execution receipts. Weight addresses remain independent of the machine. The provider covers the capabilities needed for this computation. It does not request unrelated device permissions.
 
 - Linux uses the CPU count available to the process for both prefill and decode. The local `/health` route reports `providerKappa` and `workers`. Dense F32 copies and eligible indexed rows use checked whole spans. BF16 input conversions preserve the vTensor matrix plan.
-- Browser chat uses the reported worker capacity subject to explicit configuration. The defaults for ring placement, slot extent and concurrency come from the bound bridge heap, GGUF workspace, routed expert count and admitted Prism credit and occupancy limits. The existing limits of the WASM32 address space still apply.
+- Browser chat uses the reported worker capacity subject to explicit configuration. The defaults for ring placement, slot extent and concurrency come from the bound bridge heap, GGUF workspace, routed expert count and admitted Prism credit and occupancy limits. Each completed read releases its own credit. The reader checks a whole expert’s checkpoint address before scheduling I/O, so another coordinate can use the same resident bytes. With a verified ring copy in place, the worker can take ownership of a complete source buffer. Split and coalesced reads keep independent worker buffers. OpenTelemetry records the bytes handed off directly in `vtensor.transport.forwarded_bytes`. The existing limits of the WASM32 address space still apply.
 - The [bare-metal provider](prism/products/provider.rs) uses the same activation encoding. A board supplies a trusted activation digest, checkpoint map, BLAKE3, scheduling and settlement. It executes addressed blocks and live activation operations without an allocator, recording separate settlements for each. There is no board-specific firmware or full Qwen inference service in this release.
 
 ### Shared arithmetic
@@ -95,6 +95,8 @@ The [provider contract](src/prism/provider.mjs) combines the verified graph, wei
 [The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits, then expands each selected block once per worker segment. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
 
 The [activation kernels](prism/products/ops.rs) share one numerical implementation across native, browser and bare-metal targets. The gated delta transition decays a working row, contracts with the key, applies the correction and contracts with the query. Exact integer accumulation preserves cancellation and rounds each contraction once. The working state stays in place and scratch holds one factor per supplied gate. RMS preserves the ordered binary64 sum of binary32 squares. Hyper-connection preprocessing preserves connection order and supports both shared weights and per-coordinate gates. The build regenerates the [fixed-point exponential profile](prism/products/exponential.rs) from the locked Verdant source and checks it byte for byte.
+
+The [activation generator](prism/products/vector.mjs) specializes the pinned vTensor program at build time for Linux and WebAssembly. It keeps the SIMD128 grouping and per-row tail rule. The [Linux executor](native/pointwise.rs) partitions output elements across the admitted workers, observes input strides and broadcasts, and stages outputs until all reads have finished. This also covers sliding state-space convolution and in-place views. See [the measurements](prism/verification.md#activation-and-weight-transfer-measurements) for scope and reproduction.
 
 Run `node tools/check-portable.mjs` with the Rust targets declared in the graph installed. It emits a Rust library for each target under `.local/products/`. A bare-metal caller can prepare an immutable block, apply it to independent activation blocks and finish each accumulator in order. The check also runs a local host fixture with a shared activation, five different inputs, a corrupted payload address and a rejected offset. The native build regenerates the [IQ3 tables](prism/products/grid.bin) using the locked [Verdant grid program](prism/products/grid.rs) and requires exact equality.
 

@@ -80,6 +80,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.worker.resident_bytes': 'residentBytes', 'vtensor.worker.hits': 'workerHits',
         'vtensor.transport.confirmed_bytes': 'acceptedBytes', 'vtensor.transport.unconfirmed_views': 'unconfirmed',
         'vtensor.transport.logical_bytes': 'gatheredBytes', 'vtensor.transport.gathers': 'gathers',
+        'vtensor.transport.forwarded_bytes': 'forwardedBytes',
         'vtensor.ring.runs': 'sourceRuns', 'vtensor.storage.address_hits': 'addressHits',
         'vtensor.ring.wait_us': 'waitMicros', 'vtensor.storage.identify_us': 'identifyMicros',
         'vtensor.transport.queue_us': 'queueMicros'

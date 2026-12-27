@@ -38,12 +38,14 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.deepEqual(report.browser,report.native);
   assert.deepEqual(report.repeated,report.native);
   assert.ok(report.verifiedBytes < product.size && report.cold.sourceBytes > 0);
+  assert.ok(report.cold.forwardedBytes>0 && report.cold.forwardedBytes <= report.cold.acceptedBytes);
+  assert.equal(report.warm.forwardedBytes,0);
   assert.equal(report.warm.sourceBytes,0);
   assert.equal(report.warm.acceptedBytes,0);
   assert.ok(report.cold.gatheredBytes > 0);
   assert.equal(report.warm.gatheredBytes,0);
   assert.equal(report.warm.gathers,0);
-  for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU']) {
+  for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU','GATE','BROADCAST','CONV']) {
     const {samples,differences} = activations.comparisons[op];
     assert.ok(samples > 0);
     assert.equal(differences,0);

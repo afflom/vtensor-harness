@@ -47,11 +47,11 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   let delivered = 0;
   let reusedAddressBytes = 0;
   const paged = { expert: 0, row: 0, bytes: 0 };
-  let occupied = 0n;
+  let occupied = 0n; // Updated only while a checked placement is pinned.
   let pendingViews;
   let residentBytes = 0;
   const movement = { gathers: 0, gatheredBytes: 0, workerHits: 0, acceptedBytes: 0,
-    waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0 };
+    waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
   const counters = () => ({
     packedTiles: arena.metrics.packedTiles,
     hits: arena.metrics.l1Hits,
@@ -74,7 +74,17 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       pinned = await arena.ring_wait(id, key);
       occupied = kernels.uor_ring_occupancy_set(occupied, id, true);
       const relative = pinned.offset - arena.slots[id].offset + part.skip;
-      part.target.set(arena.slotView(id, relative, part.take), part.dest);
+      // An exact Blob read owns its transferable ArrayBuffer. Once the ring
+      // holds its verified copy, hand the original to the worker. Never
+      // transfer a coalesced buffer, a shared view or the ring itself.
+      if (!part.target && entry.bytes && !entry.bytes.byteOffset &&
+          entry.bytes.buffer instanceof ArrayBuffer && entry.bytes.buffer.byteLength === part.length) {
+        part.target = entry.bytes;
+        movement.forwardedBytes += part.length;
+      } else {
+        part.target ??= new Uint8Array(part.length);
+        part.target.set(arena.slotView(id, relative, part.take), part.dest);
+      }
       if (part.length === part.target.length && part.take === part.length) part.payload = key;
       return saturated;
     } finally {
@@ -88,37 +98,48 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
   }
 
+  // A completed placement immediately returns its credit. A slow extent
+  // cannot hold up independent reads. Drain all issued work before failure.
   async function execute(blob, runs) {
-    let cursor = 0;
-    while (cursor < runs.length) {
-      const count = kernels.uor_advise_read_window(runs.length - cursor, credits.availableCredits(), false);
-      if (count < 1 || count > ringSlots) throw Error('Invalid vRAM read window');
-      const jobs = Array.from({ length: count }, async () => {
-        const run = runs[cursor++];
-        const started = performance.now();
-        credits.onDispatch();
-        try {
-          const entries = await store.identifyRun(blob, run);
-          movement.identifyMicros += Math.round((performance.now() - started) * 1000);
-          let blocked = false;
-          for (const [i, part] of run.parts.entries()) {
-            const saturated = await stage(part, entries[i]);
-            blocked ||= saturated && cursor < runs.length;
-          }
-          const stallMs = performance.now() - started;
-          movement.waitMicros += Math.round(stallMs * 1000);
-          if (blocked) credits.onBackpressure();
-          else credits.onConfirm();
-        } catch (error) {
-          credits.onReject();
-          throw error;
+    let cursor = 0, failure;
+    async function dispatch(run) {
+      const started = performance.now();
+      credits.onDispatch();
+      try {
+        const entries = run.resident
+          ? [{key:run.resident, known:true}]
+          : await store.identifyRun(blob, run);
+        movement.identifyMicros += Math.round((performance.now() - started) * 1000);
+        let blocked = false;
+        for (const [i, part] of run.parts.entries()) {
+          const saturated = await stage(part, entries[i]);
+          blocked ||= saturated && cursor < runs.length;
         }
-      });
-      const results = await Promise.allSettled(jobs);
-      const failed = results.find(r => r.status === 'rejected');
-      if (failed) throw failed.reason;
-      if (!kernels.uor_ring_is_empty(occupied)) throw Error('Unreleased weight slot');
+        movement.waitMicros += Math.round((performance.now() - started) * 1000);
+        if (blocked) credits.onBackpressure();
+        else credits.onConfirm();
+      } catch (error) {
+        credits.onReject();
+        failure ??= {error};
+      }
     }
+    await new Promise(resolve => {
+      function refill() {
+        if (!failure && cursor < runs.length && credits.canDispatch()) {
+          const free = credits.availableCredits();
+          const count = kernels.uor_advise_read_window(runs.length - cursor, free, false);
+          if (count < 1 || count > Math.min(free, runs.length - cursor)) {
+            failure = {error:Error('Invalid vRAM read window')};
+          } else {
+            for (let i = 0; i < count; i++) dispatch(runs[cursor++]).then(refill);
+          }
+        }
+        if (!credits.inFlight) resolve();
+      }
+      refill();
+    });
+    if (failure) throw failure.error;
+    if (!kernels.uor_ring_is_empty(occupied)) throw Error('Unreleased weight slot');
   }
 
   async function transfer(blob, offset, size, role) {
@@ -156,19 +177,21 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     const bytes = offsets.length * stride;
     debit('transportBytes', budgets.transportBytes ?? bytes, bytes);
     const runs = [], parts = new Map();
-    let tensor;
+    const tensor = await checkPage(role, offsets[0], stride, blob, pages);
     for (const off of offsets.slice().sort((a,b) => a-b)) {
-      const span = await checkPage(role, off, stride, blob, pages);
-      if (tensor && span !== tensor) throw Error('Gather crosses tensor');
-      tensor = span;
-      const target = new Uint8Array(stride);
-      const ordinal = (off - span.start) / stride;
+      if (!Number.isSafeInteger(off) || off < tensor.start || off > tensor.end - stride ||
+          (off - tensor.start) % stride) throw Error('Gather crosses tensor');
+      const target = stride > slotBytes ? new Uint8Array(stride) : null;
+      const ordinal = (off - tensor.start) / stride;
+      const leaf = tensor.leaf?.(ordinal);
       for (let dest = 0; dest < stride; dest += slotBytes) {
         const start = off + dest, length = Math.min(slotBytes, stride - dest);
-        const part = { start, length, target, dest, skip: 0, take: length };
+        const part = { start, length, target, dest, leaf, skip: 0, take: length };
         if (!dest) parts.set(off, part);
-        const key = store.lookup(blob, start, length);
-        const resident = key && arena.kappa_probe(key) === PROBE_STATUS.L1_RING;
+        // Look up a whole expert by the checkpoint's κ even on the first
+        // visit to this coordinate. Partial extents have independent keys.
+        const key = length === stride && leaf ? leaf : store.lookup(blob, start, length);
+        const resident = key && arena.kappa_probe(key) === PROBE_STATUS.L1_RING ? key : null;
         const prev = runs.at(-1);
         const fits = prev && !prev.resident && !resident && prev.start + prev.length === start &&
           prev.length + length <= slotBytes;
@@ -186,13 +209,11 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
     await execute(blob, runs);
     const frames = offsets.map(off => {
-      const { target, payload } = parts.get(off);
-      if (tensor.leaf && !equalKappa(payload ?? payloadKappa(target), tensor.leaf((off - tensor.start) / stride))) {
-        throw Error('Qwen expert identity mismatch');
-      }
-      if (!payload) return frame(target.buffer, name, off, stride, role);
-      reusedAddressBytes += stride;
-      return addressedFrame(target.buffer, payload, name, off, stride, role);
+      const { target, payload, leaf } = parts.get(off);
+      const identity = payload ?? payloadKappa(target);
+      if (leaf && !equalKappa(identity, leaf)) throw Error('Qwen expert identity mismatch');
+      if (payload) reusedAddressBytes += stride;
+      return addressedFrame(target.buffer, identity, name, off, stride, role);
     });
     if (role === 'row') for (const frame of frames) frame.retention = tensor.retention;
     delivered += bytes;

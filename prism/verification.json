@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:28ec172e1bdd0e989f329c27e5be2ef7876b5acfe85c5ff5e1f3e29d131b8791",
+  "modelKappa": "blake3:b6e7648db412ba21869071101610e2dd4f1043cb1416bd55ec704cb023dc39d3",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:fe09efc0a1b25e3d8172e131a943bb06a2f1dffb37d68fcf8fc0b682cbaefd44",
+      "providerKappa": "blake3:f7b46de54424df987dacca7629f40d625c805bfb7bc215c3b982f1490864f993",
       "surface": "blake3:62ca74eb7b280ff2e232bf98d04db13317acf42ec644a7601511a7e84d68315c",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:28ec172e1bdd0e989f329c27e5be2ef7876b5acfe85c5ff5e1f3e29d131b8791",
+      "modelKappa": "blake3:b6e7648db412ba21869071101610e2dd4f1043cb1416bd55ec704cb023dc39d3",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -26,11 +26,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:0d654767930bb0411cdf7d8ec8992cd039847ad579a17f83208b583821a23d6d",
+      "providerKappa": "blake3:3e1c4a1795a9cfdd9bb5b51c716c3c8f31df21ffee7c56f73d62c10257ccb011",
       "surface": "blake3:6251d3c0dbee523a90b695b0d10a123377ecc9514d6ea91471a5d3304f3abc6a",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:28ec172e1bdd0e989f329c27e5be2ef7876b5acfe85c5ff5e1f3e29d131b8791",
+      "modelKappa": "blake3:b6e7648db412ba21869071101610e2dd4f1043cb1416bd55ec704cb023dc39d3",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -60,8 +60,8 @@
       "context": 1048576
     }
   },
-  "wasmSha256": "091e9198f26676b832f4490196cc46e8934b96aeff77ec1095a3e7ca4baacf8c",
-  "executableSha256": "d90de1879990b0ef2066b12c4c45775c64b22e4b08fc0d23287068e645844e82",
+  "wasmSha256": "e044539ba5198c2a9c993cd1b69fca2d7dc5ced2c60c5c2a4096de07756aa562",
+  "executableSha256": "176325c8efec64eabe8af27690e60b18a0c26ec778961581c10710c1ec908325",
   "control": {
     "vector": {
       "prompt": [
@@ -277,27 +277,27 @@
     "native": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 4178.173,
-      "prompt_per_token_ms": 4178.173,
-      "prompt_per_second": 0.23933906039792993,
+      "prompt_ms": 2396.342,
+      "prompt_per_token_ms": 2396.342,
+      "prompt_per_second": 0.4173027055403611,
       "predicted_n": 8,
-      "predicted_ms": 32625.583,
-      "predicted_per_token_ms": 4660.797571428571,
-      "predicted_per_second": 0.21455555292299297
+      "predicted_ms": 16478.099,
+      "predicted_per_token_ms": 2354.014142857143,
+      "predicted_per_second": 0.42480628378309904
     },
     "browser": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 9606.095,
-      "prompt_per_token_ms": 9606.095,
-      "prompt_per_second": 0.10410057364621109,
+      "prompt_ms": 4464.535,
+      "prompt_per_token_ms": 4464.535,
+      "prompt_per_second": 0.22398749253841665,
       "predicted_n": 8,
-      "predicted_ms": 38752.865,
-      "predicted_per_token_ms": 5536.123571428571,
-      "predicted_per_second": 0.18063180619032942
+      "predicted_ms": 25526.171,
+      "predicted_per_token_ms": 3646.595857142857,
+      "predicted_per_second": 0.27422835959220054
     },
-    "nativeMs": 36857.308456,
-    "browserMs": 48424.04000002146,
+    "nativeMs": 18911.229450000006,
+    "browserMs": 30050.09500002861,
     "usage": {
       "prompt": 1,
       "cached": 0,
@@ -478,8 +478,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 6178.370720999999,
-      "browserMs": 6282.280000030994,
+      "nativeMs": 2599.9713420000044,
+      "browserMs": 5541.539999961853,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -512,8 +512,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.485890000003565,
-      "browserMs": 7.139999985694885,
+      "nativeMs": 4.6688150000045425,
+      "browserMs": 5.814999997615814,
       "gatheredBytes": 0
     },
     "resample": {
@@ -546,8 +546,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.706851999995706,
-      "browserMs": 7.259999990463257,
+      "nativeMs": 4.930961000005482,
+      "browserMs": 5.050000011920929,
       "gatheredBytes": 0
     },
     "narrow": {
@@ -564,8 +564,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.330586000003677,
-      "browserMs": 7.839999973773956,
+      "nativeMs": 3.2738309999986086,
+      "browserMs": 4.860000014305115,
       "gatheredBytes": 0
     },
     "extend": {
@@ -598,8 +598,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 4742.968327000002,
-      "browserMs": 11444.25,
+      "nativeMs": 2424.942458999998,
+      "browserMs": 4139.324999988079,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -632,8 +632,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 3.2926709999956074,
-      "browserMs": 14.675000011920929,
+      "nativeMs": 2.8492460000052233,
+      "browserMs": 11.5,
       "gatheredBytes": 0
     }
   },
@@ -656,10 +656,11 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 407372064,
-    "waitMicros": 8220300,
-    "identifyMicros": 7987470,
-    "queueMicros": 660,
+    "waitMicros": 7792545,
+    "identifyMicros": 7710075,
+    "queueMicros": 705,
     "addressHits": 0,
+    "forwardedBytes": 382107936,
     "residentBytes": 407372064,
     "unconfirmed": 0
   },
@@ -685,6 +686,7 @@
     "identifyMicros": 0,
     "queueMicros": 0,
     "addressHits": 0,
+    "forwardedBytes": 0,
     "residentBytes": 407372064,
     "unconfirmed": 0
   }

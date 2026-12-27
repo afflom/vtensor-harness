@@ -23,7 +23,8 @@ async function fixture(t, overrides = {}) {
     const body = JSON.parse(Buffer.concat(parts));
     calls.push(body);
     const answer = body.messages.at(-1).content;
-    res.writeHead(200,{'Content-Type':'text/event-stream'});
+    res.writeHead(200,{'Content-Type':'text/event-stream',
+      'X-Prism-Provider':answer==='switch provider' ? nativeHost(3).providerKappa : providerKappa});
     const frame = value => res.write('data: '+JSON.stringify(value)+'\r\n\r\n');
     frame({choices:[{delta:{content:'Reviewed\n'},finish_reason:null}]});
     frame({choices:[{delta:{content:'ok'},finish_reason:'stop'}],
@@ -59,7 +60,9 @@ test('pipeline serializes complete local reviews, retaining per-task usage and s
   assert.equal(calls.length,2);
   assert.equal(calls[0].messages[0].content,a.system);
   assert.match(calls[0].messages[1].content,/package.json/);
-  assert.deepEqual(calls[1].messages,[{role:'user',content:b.task}]);
+  assert.deepEqual(calls[1].messages,[{role:'system',content:product.systemPrompt},{role:'user',content:b.task}]);
+  assert.ok(answers.every(r=>r.providerKappa===nativeHost(2).providerKappa && r.receiptKappa.startsWith('blake3:')));
+  assert.notEqual(answers[0].receiptKappa,answers[1].receiptKappa);
   assert.ok(calls.every(r=>r.stream_options.include_usage && !Object.hasOwn(r,'max_tokens')));
 });
 
@@ -87,4 +90,12 @@ test('agent refuses mismatched provider evidence before sending a task',async t=
     assert.match(rejected.err,/admitted provider/);
     assert.equal(invalid.calls.length,0);
   }
+});
+
+test('agent refuses a provider change between admission and delivery',async t=>{
+  const {run}=await fixture(t);
+  const result=await run({id:'drift',task:'switch provider'});
+  assert.notEqual(result.code,0);
+  assert.match(result.err,/different provider/);
+  assert.equal(result.out,'');
 });
