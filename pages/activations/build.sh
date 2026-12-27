@@ -7,7 +7,7 @@ revision=$(node -p "require('$repo/prism/harness-model.json').facets.desiredStat
 source_tree=$(realpath "${VTENSOR_SRC:?Set VTENSOR_SRC to a vTensor checkout}")
 cp -R "$repo/pages/activations" ./activations
 cd activations
-cp "$repo/prism/products/"{rows.rs,grid.bin,ops.rs,exponential.rs,scores.rs} src/
+cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs,scores.rs} src/
 git -C "$source_tree" archive "$revision" generated/typed/packages/rust-core/vtensor_vector_swiglu | tar --strip-components=4 -x
 git -C "$source_tree" show "$revision:crates/conformance/src/runner.rs" > runner.rs
 node "$repo/prism/products/vector.mjs" runner.rs vtensor_vector_swiglu/src/lib.rs > src/vector.rs

@@ -413,3 +413,30 @@ test('the routed matrix protects future dependencies independently of past visit
   await assert.rejects(run([64],[0,1,0,0]),/multiplicity/);
   await assert.rejects(run([1088,64],route),/multiplicity/);
 });
+
+test('one disclosed gate route protects executable up and down siblings from displacement', async()=>{
+  const {viewAddress}=await import('../src/prism/transport.mjs');
+  const width=Uint32Array.BYTES_PER_ELEMENT;
+  const {pool,heap,view}=fixturePool(paging.projections.length*width,1);
+  const reads=[],receipts=[];
+  const gather=tensorGather(async (name,[at],stride,role)=>{
+    reads.push(name);
+    const [family,projection]=name.split('.');
+    const data=new Uint8Array(stride).fill(reads.length);
+    const payload=kappa(data);
+    return {source:new Blob([data]),start:at,length:stride,retention:1,
+      projection:{family,index:paging.projections.indexOf(projection),consumers:paging.projections.length},
+      frames:[{payload,view:viewAddress(payload,name,at,stride,role)}]};
+  },receipt=>receipts.push(receipt),pool);
+  const run=name=>gather(name,0,[0],width,'expert',()=>heap,0,[1]);
+  await run('current.up');
+  await run('current.down');
+  await run('other.down');
+  await run('current.gate');
+  await run('current.up');
+  assert.equal(view(0,width)[0],1);
+  await run('current.down');
+  assert.equal(view(0,width)[0],2);
+  assert.deepEqual(reads,['current.up','current.down','other.down','current.gate']);
+  for(const receipt of receipts.slice(-2)) assert.equal(receipt.installedBytes,0);
+});

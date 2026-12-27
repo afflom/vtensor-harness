@@ -1,0 +1,312 @@
+--- orig/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ mod/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1242,6 +1242,10 @@
+ 
+ // Each tile has one weight base. Gather activation addresses in graph
+ // order, prepare each packed block once and scatter with GGML's conversion.
++extern prism_row prism_lookup_s, prism_lookup_xxs;
++extern void prism_quoted_tile(enum ggml_type, prism_row *, prism_row *, size_t, size_t, size_t,
++        const char *, size_t, const void * const *, size_t, size_t, float *, size_t);
++
+ static void prism_tile(const struct ggml_tensor * weight, const char * base,
+         int64_t start, int64_t end, int64_t tile_rows, int64_t count,
+         const void * const * inputs, char * const * outputs, const struct ggml_tensor * dst) {
+@@ -1253,7 +1257,11 @@
+     float tile[count][tile_rows];
+     for (int64_t i = start; i < end; i += tile_rows) {
+         const int64_t rows = MIN(tile_rows, end - i);
+-        for (int64_t r = 0; r < rows; ++r) {
++        if (type==GGML_TYPE_IQ3_S || type==GGML_TYPE_IQ3_XXS) {
++            prism_quoted_tile(type, prism_rows[type], type==GGML_TYPE_IQ3_S ? prism_lookup_s : prism_lookup_xxs,
++                    weight->ne[0], stride, weight->nb[1], base + i*weight->nb[1], rows,
++                    inputs, xstride, count, &tile[0][0], tile_rows);
++        } else for (int64_t r = 0; r < rows; ++r) {
+             prism_rows[type](weight->ne[0], stride, base + (i + r)*weight->nb[1],
+                     inputs, xstride, count, &tile[0][r], tile_rows);
+         }
+@@ -1682,12 +1690,52 @@
+ 
+ // ggml_compute_forward_mul_mat_id
+ 
+-#define MMID_MATRIX_ROW(row_id, i1) matrix_rows[(row_id)*ids->ne[0]*ids->ne[1] + (i1)]
+-
++// The route belongs to the graph. Its lifetime extends through the last
++// dependent projection. It stores only actual visits, in source order.
+ struct mmid_row_mapping {
+     int32_t i1;
+     int32_t i2;
+ };
++static_assert(sizeof(struct mmid_row_mapping) == sizeof(int64_t), "route layout");
++
++static void prism_select(struct ggml_tensor * dst, int ith, int nth, void * userdata) {
++    GGML_UNUSED(userdata);
++    GGML_UNUSED(nth);
++    if (ith != 0) return;
++    const struct ggml_tensor * ids = dst->src[0];
++    const int64_t experts = (ggml_nelements(dst) - ggml_nelements(ids))/2;
++    int64_t * counts = dst->data;
++    int64_t * offsets = counts + experts;
++    struct mmid_row_mapping * visits = (struct mmid_row_mapping *)(offsets + experts);
++    memset(counts, 0, experts*sizeof(*counts));
++    for (int64_t t=0; t<ids->ne[1]; ++t) {
++        for (int64_t k=0; k<ids->ne[0]; ++k) {
++            const int32_t e = *(const int32_t *)((const char *)ids->data + t*ids->nb[1] + k*ids->nb[0]);
++            GGML_ASSERT(e>=0 && e<experts);
++            ++counts[e];
++        }
++    }
++    int64_t end=0;
++    for (int64_t e=0; e<experts; ++e) {
++        offsets[e]=end;
++        end+=counts[e];
++        counts[e]=0;
++    }
++    GGML_ASSERT(end==ggml_nelements(ids));
++    for (int64_t t=0; t<ids->ne[1]; ++t) {
++        for (int64_t k=0; k<ids->ne[0]; ++k) {
++            const int32_t e = *(const int32_t *)((const char *)ids->data + t*ids->nb[1] + k*ids->nb[0]);
++            visits[offsets[e]+counts[e]++] = (struct mmid_row_mapping){k,t};
++        }
++    }
++}
++
++struct ggml_tensor * prism_route(struct ggml_context * ctx, struct ggml_tensor * ids, int64_t experts) {
++    GGML_ASSERT(ids->type == GGML_TYPE_I32 && ggml_is_matrix(ids) && experts>0);
++    GGML_ASSERT(ids->ne[0]<=INT32_MAX && ids->ne[1]<=INT32_MAX);
++    return ggml_custom_4d(ctx, GGML_TYPE_I64, 2*experts + ggml_nelements(ids), 1, 1, 1,
++            &ids, 1, prism_select, 1, NULL);
++}
+ 
+ static void ggml_compute_forward_mul_mat_id_one_chunk(
+     struct ggml_tensor * dst,
+@@ -1723,7 +1771,7 @@
+         for (int64_t col = ir1_start; col < ir1_end; col += blck_1) {
+             const int64_t count = MIN(blck_1, ir1_end - col);
+             for (int64_t j = 0; j < count; ++j) {
+-                const struct mmid_row_mapping row = MMID_MATRIX_ROW(cur_a, col + j);
++                const struct mmid_row_mapping row = matrix_rows[col + j];
+                 const int64_t i11 = row.i1 % ne11;
+                 const size_t offset = src1_cont || src1->type != vec_dot_type
+                         ? (i11 + row.i2*ne11)*row_size : i11*nb11 + row.i2*nb12;
+@@ -1742,7 +1790,7 @@
+             for (int64_t ir1 = iir1; ir1 < iir1 + blck_1 && ir1 < ir1_end; ++ir1) {
+                 const int64_t _i12 = ir1; // logical row index for this expert
+ 
+-                struct mmid_row_mapping row_mapping = MMID_MATRIX_ROW(cur_a, _i12);
++                struct mmid_row_mapping row_mapping = matrix_rows[_i12];
+                 const int id       = row_mapping.i1; // selected expert index
+ 
+                 const int64_t  i11 = id % ne11;
+@@ -1910,11 +1958,11 @@
+         incr_ptr_aligned(&wdata_cur, ggml_row_size(vec_dot_type, ggml_nelements(src1)), sizeof(int64_t));
+     }
+ 
+-    int64_t * matrix_row_counts = // [n_as]
+-        incr_ptr_aligned(&wdata_cur, n_as*sizeof(int64_t), sizeof(int64_t));
+-
+-    struct mmid_row_mapping * matrix_rows = // [n_as][ids->ne[0]*ids->ne[1]]
+-        incr_ptr_aligned(&wdata_cur, n_as*ids->ne[0]*ids->ne[1]*sizeof(struct mmid_row_mapping), sizeof(int64_t));
++    const struct ggml_tensor * route = dst->src[5];
++    GGML_ASSERT(route && route->src[0]==ids && ggml_nelements(route)==2*n_as+ggml_nelements(ids));
++    const int64_t * matrix_row_counts = route->data;
++    const int64_t * offsets = matrix_row_counts + n_as;
++    const struct mmid_row_mapping * matrix_rows = (const struct mmid_row_mapping *)(offsets + n_as);
+ 
+     char (*atomic_current_chunk)[CACHE_LINE_SIZE] = // [n_as]
+         incr_ptr_aligned(&wdata_cur, CACHE_LINE_SIZE * n_as, CACHE_LINE_SIZE);
+@@ -1966,28 +2014,6 @@
+ #endif
+     }
+ 
+-    if (ith == 0) {
+-        // initialize matrix_row_counts
+-        memset(matrix_row_counts, 0, n_as*sizeof(int64_t));
+-
+-        // group rows by src0 matrix
+-        for (int64_t iid1 = 0; iid1 < ids->ne[1]; ++iid1) {
+-            for (int id = 0; id < n_ids; ++id) {
+-                const int32_t i02 = *(const int32_t *) ((const char *) ids->data + iid1*ids->nb[1] + id*ids->nb[0]);
+-
+-                assert(i02 == -1 || (i02 >= 0 && i02 < n_as));
+-
+-                if (i02 == -1) {
+-                    memset((char *) dst->data + id*nb1 + iid1*nb2, 0, ne0*nb0);
+-                    continue;
+-                }
+-
+-                MMID_MATRIX_ROW(i02, matrix_row_counts[i02]) = (struct mmid_row_mapping) {id, iid1};
+-                matrix_row_counts[i02] += 1;
+-            }
+-        }
+-    }
+-
+     // reset current_chunk
+     for (int cur_a = ith; cur_a < n_as; cur_a += nth) {
+         atomic_int * current_chunk_ctr = (atomic_int *)(atomic_current_chunk + cur_a);
+@@ -2006,7 +2032,7 @@
+ 
+         // tiled takes over if profitable for this expert (see tiled.h)
+         const bool paged = vtensor_paged(src0);
+-        if (!paged && ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
++        if (!paged && ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &matrix_rows[offsets[cur_a]], tiled_scratch)) {
+             continue;
+         }
+ 
+@@ -2067,7 +2093,7 @@
+             ggml_compute_forward_mul_mat_id_one_chunk(
+                 dst, src0, src1, ids, cur_a,
+                 ir0_start, ir0_end, ir1_start, ir1_end,
+-                src0_cur, matrix_rows, row_size, src1_cont, wdata
++                src0_cur, matrix_rows + offsets[cur_a], row_size, src1_cont, wdata
+             );
+ 
+             if (nth >= nchunk0 * nchunk1) {
+@@ -3244,17 +3270,13 @@
+                         cur = 0;
+                         const struct ggml_tensor * src0 = node->src[0];
+                         const struct ggml_tensor * src1 = node->src[1];
+-                        const struct ggml_tensor * ids = node->src[2];
++                        GGML_ASSERT(node->src[5]);
+                         const enum ggml_type vec_dot_type = type_traits_cpu[src0->type].vec_dot_type;
+                         const int n_as = src0->ne[2];
+                         // src1
+                         if (src1->type != vec_dot_type) {
+                             cur += ggml_row_size(vec_dot_type, ggml_nelements(src1)) + sizeof(int64_t);
+                         }
+-                        // matrix_row_counts
+-                        cur += n_as * sizeof(int64_t) + sizeof(int64_t);
+-                        // matrix_rows
+-                        cur += n_as*ids->ne[0]*ids->ne[1]*sizeof(struct mmid_row_mapping) + sizeof(int64_t);
+                         // atomic_current_chunk
+                         cur += CACHE_LINE_SIZE*n_as + CACHE_LINE_SIZE;
+                         // Workspace for tiled (see tiled.h)
+--- orig/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ mod/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -9,6 +9,66 @@
+ #include <cctype>
+ #include <string>
+ #include <vector>
++#include <tuple>
++#include <map>
++#include <emscripten/emscripten.h>
++#include <cstring>
++
++// Charge one encoded selection, derived from admitted geometry, across
++// all projections. No pointers into the graph survive a contraction.
++// Extend only during graph construction before workers borrow the span.
++static std::vector<uint64_t> prism_terms;
++extern "C" void prism_offer(size_t bytes) {
++    const auto words = bytes / sizeof(uint64_t);
++    if (prism_terms.size()<words) prism_terms.resize(words);
++}
++extern "C" const uint64_t * prism_consequences(size_t * words) {
++    *words = prism_terms.size();
++    return prism_terms.data();
++}
++
++// Measure the complete current tile in both orders. The receipt is local to
++// the worker and geometry, with no pointers into a previous activation.
++using prism_row = void(size_t, size_t, const void *, const void * const *, size_t, size_t, float *, size_t);
++extern "C" void prism_quoted_tile(ggml_type type, prism_row * direct, prism_row * lookup,
++        size_t n, size_t stride, size_t row_bytes, const char * base, size_t rows,
++        const void * const * inputs, size_t xstride, size_t count, float * out, size_t pitch) {
++    using shape = std::tuple<ggml_type,size_t,size_t,size_t,size_t,size_t,size_t,size_t>;
++    static thread_local std::map<shape,prism_row *> quotes;
++    const shape key(type,n,stride,row_bytes,rows,xstride,count,pitch);
++    auto apply = [&](prism_row * op, float * buf) {
++        for (size_t r=0; r<rows; ++r) {
++            op(n, stride, base+r*row_bytes, inputs, xstride, count, buf+r, pitch);
++        }
++    };
++    auto it = quotes.find(key);
++    if (it != quotes.end()) {
++        apply(it->second, out);
++        return;
++    }
++    // Both routes use this same worker and resident operands. The clock
++    // includes symbol expansion, loads and all per-column work. Neither
++    // route dispatches a new worker, copies weights or inserts a barrier.
++    std::vector<float> check(pitch*count);
++    auto measure = [&](prism_row * op, float * buf) {
++        const double start = emscripten_get_now();
++        apply(op,buf);
++        return emscripten_get_now() - start;
++    };
++    auto agree = [&]() {
++        for (size_t j=0; j<count; ++j)
++            GGML_ASSERT(!memcmp(out+j*pitch,check.data()+j*pitch,rows*sizeof(float)));
++    };
++    double a = measure(direct,out);
++    double b = measure(lookup,check.data());
++    agree();
++    b += measure(lookup,check.data());
++    a += measure(direct,out);
++    agree();
++    quotes.emplace(key, b < a ? lookup : direct);
++    // The measured result is already the exact answer for this tile.
++}
++
+ 
+ #ifdef GGML_USE_CPU_HBM
+ #    include "hbm.h"
+--- orig/llama.cpp/src/llama-graph.cpp
++++ mod/llama.cpp/src/llama-graph.cpp
+@@ -17,6 +17,10 @@
+ #include "llama-memory-hybrid-iswa.h"
+ #include "llama-memory-recurrent.h"
+ 
++#include "ggml-cpu.h"
++extern "C" void prism_offer(size_t);
++extern "C" ggml_tensor * prism_route(ggml_context *, ggml_tensor *, int64_t);
++
+ #include <cassert>
+ #include <cmath>
+ #include <algorithm>
+@@ -2633,6 +2637,20 @@
+     // ids are the selected experts, for the biases and scales
+     auto build_experts = [&](ggml_tensor * cur, ggml_tensor * ids, ggml_tensor * mm_ids, bool cached) {
+         ggml_tensor * up = nullptr;
++        GGML_ASSERT(!mm_ids && !gate_up_exps && gate_exps);
++        GGML_ASSERT(up_exps->ne[2]==gate_exps->ne[2] && down_exps->ne[2]==gate_exps->ne[2]);
++        prism_offer(std::max({up_exps->nb[2],gate_exps->nb[2],down_exps->nb[2]}) * ids->ne[0]);
++        auto * selection = prism_route(ctx0, ids, up_exps->ne[2]);
++        auto bind = [&](ggml_tensor * node) {
++            GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID && node->src[2]==ids && !node->src[5]);
++            node->src[5] = selection;
++            return node;
++        };
++        // Both legs consume the same encoded activation. Down is created
++        // after the intermediate transform and therefore has its own input.
++        const auto profile = ggml_get_type_traits_cpu(up_exps->type)->vec_dot_type;
++        GGML_ASSERT(profile == ggml_get_type_traits_cpu(gate_exps->type)->vec_dot_type);
++        auto * encoded = cur->type == profile ? cur : ggml_cast(ctx0, cur, profile);
+ 
+         if (gate_up_exps) {
+             // merged gate_up path: one mul_mat_id, then split into gate and up views
+@@ -2651,7 +2669,7 @@
+             cb(up, "ffn_moe_up", il);
+         } else {
+             // separate gate and up path
+-            up = build_lora_mm_id(up_exps, cur, ids, mm_ids, cached); // [n_ff, n_expert_used, n_tokens]
++            up = bind(build_lora_mm_id(up_exps, encoded, ids, mm_ids, cached)); // [n_ff, n_expert_used, n_tokens]
+             cb(up, "ffn_moe_up", il);
+ 
+             if (up_exps_b) {
+@@ -2660,7 +2678,7 @@
+             }
+ 
+             if (gate_exps) {
+-                cur = build_lora_mm_id(gate_exps, cur, ids, mm_ids, cached); // [n_ff, n_expert_used, n_tokens]
++                cur = bind(build_lora_mm_id(gate_exps, encoded, ids, mm_ids, cached)); // [n_ff, n_expert_used, n_tokens]
+                 cb(cur, "ffn_moe_gate", il);
+             } else {
+                 cur = up;
+@@ -2770,7 +2788,7 @@
+             cur = amax_src1.res;
+         }
+ 
+-        ggml_tensor * experts = build_lora_mm_id(down_exps, cur, ids, mm_ids, cached); // [n_embd, n_expert_used, n_tokens]
++        ggml_tensor * experts = bind(build_lora_mm_id(down_exps, cur, ids, mm_ids, cached)); // [n_embd, n_expert_used, n_tokens]
+         cb(experts, "ffn_moe_down", il);
+ 
+         if (amax_src1.scale_s) {

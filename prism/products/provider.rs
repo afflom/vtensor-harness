@@ -4,7 +4,7 @@
 pub mod cells;
 #[path = "lifecycle.rs"]
 mod lifecycle;
-use crate::{Accumulator, Block, Encoding, Expert, Grid, LANES, Q8, Q8_WIDTH};
+use crate::{Accumulator, Block, Encoding, Expert, Grid, Substitution, LANES, Q8, Q8_WIDTH};
 use lifecycle::{Event, State};
 
 pub type Kappa = [u8; 32]; // Prism BLAKE3 digest
@@ -45,7 +45,29 @@ pub enum Profile {
     Grouped(Encoding),
     Symmetric,
 }
+// Times are measured critical paths in a single board clock domain.
+// Each candidate includes all unshared construction, dispatch, transfer,
+// arithmetic and retirement work. Shared graph costs cancel on comparison.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kernel {
+    Direct,
+    Dictionary,
+}
+#[derive(Clone, Copy)]
+pub struct Quote {
+    pub kernel: Kernel,
+    pub ticks: u64,
+    pub peak_bytes: usize,
+}
+pub fn select(available: usize, quotes: impl IntoIterator<Item = Quote>) -> Option<Kernel> {
+    quotes
+        .into_iter()
+        .filter(|q| q.peak_bytes <= available)
+        .min_by_key(|q| (q.ticks, q.peak_bytes))
+        .map(|q| q.kernel)
+}
 pub enum Prepared {
+    Dictionary(Substitution),
     Expert(Expert),
     Grouped(Block),
     Symmetric(Q8),
@@ -56,8 +78,23 @@ pub enum Input<'a> {
     Symmetric(u16, &'a [i8; Q8_WIDTH]),
 }
 impl Prepared {
+    // Only exact integer coordinates cross projections. Each consumer
+    // still contributes its own scale and ordered binary32 addition.
+    pub fn apply_resolved(
+        &self,
+        x: Input<'_>,
+        scalar: &mut f32,
+        bank: &(impl crate::Consequences + ?Sized),
+    ) -> Option<()> {
+        let (Self::Dictionary(w), Input::Expert(d, c)) = (self, x) else {
+            return None;
+        };
+        *scalar += w.resolve(d, c, bank);
+        scalar.is_finite().then_some(())
+    }
     pub fn apply(&self, x: Input<'_>, scalar: &mut f32, grouped: &mut Accumulator) -> Option<()> {
         match (self, x) {
+            (Self::Dictionary(w), Input::Expert(d, c)) => *scalar += w.term(d, c),
             (Self::Expert(w), Input::Expert(d, c)) => *scalar += w.term(d, c),
             (Self::Grouped(w), Input::Grouped(d, c, s)) => grouped.apply(w, d, c, s),
             (Self::Symmetric(w), Input::Symmetric(d, c)) => *scalar += w.term(d, c)?,
@@ -187,6 +224,15 @@ impl Operation<'_> {
         }
     }
 }
+// The local coordinate is reversible within the admitted dictionary.
+// Expand it at a provider boundary rather than hashing inside each lane.
+pub fn contribution_address<H: Host>(dictionary: Kappa, view: crate::Contribution) -> Kappa {
+    let mut bytes = [0; size_of::<Kappa>() + size_of::<u64>()];
+    bytes[..size_of::<Kappa>()].copy_from_slice(&dictionary);
+    bytes[size_of::<Kappa>()..].copy_from_slice(&view.coordinate().to_le_bytes());
+    H::kappa(&bytes)
+}
+
 pub trait Host {
     fn settle_operation(&mut self, provider: Kappa, work: Work, ok: bool);
     fn capabilities(&self) -> Activation;
@@ -197,6 +243,9 @@ pub trait Host {
     // Generation changes on replacement or loss of backing integrity.
     // The host owns the placement map and admits retention from live capacity.
     fn generation(&self) -> Kappa;
+    // Existing verified projections are consumed before planning new work.
+    // Omit infeasible plans. Unknown timing is never inferred from bytes.
+    fn expert_quotes(&self, view: View) -> Option<(usize, &[Quote])>;
     fn take_projection(&mut self, view: View) -> Option<Projection>;
     fn retain_projection(&mut self, projection: Projection);
     // Dispatch every selected input, preserving row order for each output.
@@ -274,13 +323,22 @@ impl<H: Host> Provider<H> {
                 return Some(p);
             }
         }
+        let kernel = if matches!(view.profile, Profile::Expert(_)) {
+            let (capacity, quotes) = self.host.expert_quotes(view)?;
+            Some(select(capacity, quotes.iter().copied())?)
+        } else {
+            None
+        };
         let data = self.host.resolve(self.activation.weights, view)?;
         if H::kappa(data) != view.payload {
             return None;
         }
         *bytes = data.len();
         let block = match view.profile {
-            Profile::Expert(f) => Prepared::Expert(Expert::prepare(f, data)?),
+            Profile::Expert(f) => match kernel? {
+                Kernel::Direct => Prepared::Expert(Expert::prepare(f, data)?),
+                Kernel::Dictionary => Prepared::Dictionary(Substitution::prepare(f, data)?),
+            },
             Profile::Grouped(f) => Prepared::Grouped(Block::prepare(f, data)?),
             Profile::Symmetric => Prepared::Symmetric(Q8::prepare(data)?),
         };

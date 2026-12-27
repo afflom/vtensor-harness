@@ -1,3 +1,11 @@
+# Candidate v0.7.22
+
+The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
+
+# Live acceptance for v0.7.21
+
+The deployed assets matched the staged application. The installed GitHub binary reported ready. Readiness does not establish interactive latency or an answer in OpenCode.
+
 # Live acceptance for v0.7.20
 
 Public Pages HTML, the service worker, the application chunk and Wasm matched the staged build. This was a deployment check. The [local browser comparison](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/representation-comparison.json) used a supplied checkpoint.

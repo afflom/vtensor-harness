@@ -45,6 +45,14 @@ export async function planPages(cached, gguf) {
       const stride = bytes / units;
       if (!Number.isSafeInteger(stride)) throw Error('Ambiguous indexed tensor stride');
       const entry = { kind, stride, bytes };
+      if (kind==='expert' && cached.experts && !deferred) {
+        const match=roles.find(([role])=>role===kind)[1].exec(t.name);
+        const family=t.name.slice(0,match.index);
+        const order=paging.projections;
+        const index=order.indexOf(match[1]);
+        if(index<0 || !family) throw Error('Unbound expert projection');
+        entry.projection={family,index,consumers:order.length};
+      }
       if (cached.experts && kind === 'expert') {
         const proof = remaining.get(t.name);
         if (!proof || proof.shard !== shard || proof.stride !== stride || proof.units !== units ||

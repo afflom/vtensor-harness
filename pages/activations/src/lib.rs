@@ -366,6 +366,36 @@ macro_rules! expert {
 expert!(prism_iq3_s, Explicit);
 expert!(prism_iq3_xxs, Indexed);
 
+// The embedding provider grants the live storage span. GGML owns its
+// lifetime outside the graph scratch arena and never moves it during use.
+extern "C" {
+    fn prism_consequences(len:*mut usize)->*const rows::Published;
+}
+unsafe fn contributions<'a>() -> &'a [rows::Published] {
+    let mut count=0;
+    let ptr=prism_consequences(&mut count);
+    assert!(count>0 && !ptr.is_null() && ptr.is_aligned());
+    core::slice::from_raw_parts(ptr,count)
+}
+macro_rules! dictionary {
+    ($name:ident, $kind:ident) => {
+        program!(
+            $name,
+            rows::LANES,
+            rows::Grid::$kind.bytes(),
+            Activation,
+            |data| rows::Substitution::prepare(rows::Grid::$kind, data),
+            |sum: &mut f32, weight: &rows::Substitution, input, i| {
+                let x = &*input.cast::<Activation>().add(i);
+                *sum += weight.resolve(x.scale,&x.codes,contributions());
+            },
+            |sum| rows::Grid::$kind.normalize(sum)
+        );
+    };
+}
+dictionary!(prism_lookup_s, Explicit);
+dictionary!(prism_lookup_xxs, Indexed);
+
 program!(
     prism_q8_0,
     rows::Q8_WIDTH,

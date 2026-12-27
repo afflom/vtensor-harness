@@ -72,6 +72,26 @@ async function materialize(batch, generation, payloads, selected, missing, name,
 // A routing width bounds the gather operation. The provider independently
 // chooses how much verified data survives across operations and tensors.
 export function tensorGather(read, confirm, pool) {
+  // One route is consumed in graph order. Register the admitted physical
+  // views, never an inferred list of experts for a future activation.
+  const families=new Map(),projections=new Map();
+  function bind(tensor,projection,prior,base,stride,units) {
+    if(!projection) return;
+    const {family,index,consumers}=projection;
+    if(!family || !Number.isSafeInteger(index) || !Number.isSafeInteger(consumers) ||
+       index<0 || index>=consumers || !Number.isSafeInteger(units) || units<=0)
+      throw Error('Invalid routed projection');
+    if(!families.has(family)) families.set(family,{units,consumers,views:new Map()});
+    const group=families.get(family);
+    if(group.units!==units || group.consumers!==consumers ||
+       (group.views.has(index) && group.views.get(index).prior!==prior))
+      throw Error('Inconsistent routed projections');
+    if(!group.views.has(index)) {
+      const view={group,index,prior,base,stride};
+      projections.set(tensor,view);
+      group.views.set(index,view);
+    }
+  }
   const tensors = new Map(), sources = new Map(), payloads=new Map();
   let residentBytes = 0;
   return async (name, base, offsets, stride, role, heap, dest, route) => {
@@ -93,6 +113,7 @@ export function tensorGather(read, confirm, pool) {
     pool.schedule();
     // GGML visits routed experts in ascending ordinal order. Multiplicity
     // describes the contraction, not the number of weight restorations.
+    let distance=0;
     if (route) {
       // An earlier chunk of this same contraction has completed. Release
       // its inputs before competing with other, still undisclosed routes.
@@ -100,7 +121,6 @@ export function tensorGather(read, confirm, pool) {
       for (const [offset,entry] of prior) {
         if (offset<offsets[0] && route[(offset-base)/stride]) pool.exhaust(entry.physical.offer);
       }
-      let distance=0;
       for(let i=(offsets.at(-1)-base)/stride+1;i<route.length;i++) {
         if (!route[i]) continue;
         ++distance;
@@ -123,6 +143,22 @@ export function tensorGather(read, confirm, pool) {
     let frames, materialized;
     const metadataMicros=Math.ceil((performance.now()-started)*1000);
     let placements=[];
+    if(role==='expert' && response.projection)
+      bind(tensor,response.projection,prior,base,stride,response.length/stride);
+    const view=projections.get(tensor);
+    if(view && route) {
+      if(route.length!==view.group.units) throw Error('Invalid shared route extent');
+      // Gate and up consume the common encoded activation. Down uses the
+      // ordered intermediate. All three address the same expert ordinals.
+      for(let stage=view.index+1;stage<view.group.consumers;stage++) {
+        const sibling=view.group.views.get(stage);
+        for(let i=0;i<route.length;i++) if(route[i]) {
+          ++distance;
+          const p=sibling?.prior.get(sibling.base+i*sibling.stride)?.physical;
+          if(p) pool.demand(p.offer,distance);
+        }
+      }
+    }
     const reserve=frames=>{
       const pending=new Set(frames.map(f=>f.payload));
       for(const key of pending) {

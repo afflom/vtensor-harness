@@ -154,7 +154,10 @@ fn main() {
                     core::array::from_fn(|j| seed.wrapping_sub((j + i) as u8) as i8 as f32);
                 let a = linear::encode_grouped_q8_block(&x).unwrap();
                 let w = rows::Expert::prepare(profile, block).unwrap();
-                sum += w.term(a.scale, &a.codes);
+                let term = w.term(a.scale, &a.codes);
+                let lookup = rows::Substitution::prepare(profile,block).unwrap();
+                assert_eq!(term.to_bits(),lookup.term(a.scale,&a.codes).to_bits());
+                sum += term;
                 activations.push(a);
             }
             let expected =

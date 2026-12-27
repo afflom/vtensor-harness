@@ -378,6 +378,8 @@ static BASIS: [[[[i16; GRID]; PATTERNS]; VECTORS]; FACTOR_COUNT] = {
     table
 };
 
+include!("consequence.rs");
+
 pub struct Expert {
     scale: f32,
     coefficients: [i16; LANES],

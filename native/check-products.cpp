@@ -125,18 +125,22 @@ static void recurrent(ggml_backend_t backend) {
 }
 
 #ifdef __EMSCRIPTEN__
+extern "C" ggml_tensor * prism_route(ggml_context *, ggml_tensor *, int64_t);
+extern "C" void prism_offer(size_t);
 // Exercise the graph dispatcher as well as the isolated row callback.
 // Alternate between the original matrix and a second one in reverse row order.
 static void check_visits(ggml_backend_t backend, ggml_type type, int cols,
                          const std::vector<uint8_t> & weights, const std::vector<float> & input,
                          const std::vector<float> & expected, bool routed) {
     constexpr int experts = 2;
-    auto * ctx = ggml_init({ggml_graph_overhead()+4*ggml_tensor_overhead(),nullptr,true});
+    auto * ctx = ggml_init({ggml_graph_overhead()+(routed ? 5 : 3)*ggml_tensor_overhead(),nullptr,true});
     assert(ctx);
     auto * w = ggml_new_tensor_3d(ctx, type, cols, rows, routed ? experts : 1);
     auto * x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, cols, routed ? 1 : samples, routed ? samples : 1);
     auto * ids = routed ? ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 1, samples) : nullptr;
     auto * y = routed ? ggml_mul_mat_id(ctx, w, x, ids) : ggml_mul_mat(ctx, w, x);
+    prism_offer(weights.size());
+    if(routed) y->src[5]=prism_route(ctx,ids,w->ne[2]);
     auto * graph = ggml_new_graph(ctx);
     ggml_build_forward_expand(graph, y);
     auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);

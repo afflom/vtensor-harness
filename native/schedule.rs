@@ -19,6 +19,7 @@ pub(super) struct Owner {
 #[derive(Default)]
 pub(super) struct Costs {
     pub quotes: super::expert::Quotes,
+    pub contributions: std::sync::OnceLock<Vec<rows::Published>>,
     pub lanes: AtomicU64,
     pub quoted: AtomicU64,
     pub quote_cpu: AtomicU64,
@@ -43,6 +44,9 @@ pub(super) struct Costs {
     pub retained: AtomicU64,
     pub compiled: AtomicU64,
     pub reused: AtomicU64,
+    pub substituted: AtomicU64,
+    pub selections: AtomicU64,
+    pub borrowed: AtomicU64,
     pub fused: AtomicU64,
     pub shared: AtomicU64,
 }
@@ -66,11 +70,11 @@ impl Costs {
     }
     fn publish(&self) {
         let read = |x: &AtomicU64| x.swap(0, Relaxed);
-        eprintln!("PRISM_COST {{\"work\":{{\"routed\":{},\"dense\":{},\"matrix\":{},\"transfer\":{},\"recurrent\":{},\"attention\":{},\"activation\":{},\"other\":{},\"dispatch\":{},\"tail\":{},\"settle\":{}}},\"lanes\":{},\"quoted\":{},\"quoteCpu\":{},\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"encoded\":{},\"retained\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
+        eprintln!("PRISM_COST {{\"work\":{{\"routed\":{},\"dense\":{},\"matrix\":{},\"transfer\":{},\"recurrent\":{},\"attention\":{},\"activation\":{},\"other\":{},\"dispatch\":{},\"tail\":{},\"settle\":{}}},\"lanes\":{},\"quoted\":{},\"quoteCpu\":{},\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"encoded\":{},\"retained\":{},\"compiled\":{},\"reused\":{},\"selections\":{},\"borrowed\":{},\"substituted\":{},\"fused\":{},\"shared\":{}}}",
             read(&self.routed),read(&self.dense),read(&self.matrix),read(&self.transfer),read(&self.recurrent),read(&self.attention),read(&self.activation),read(&self.other),read(&self.dispatch),read(&self.tail),read(&self.settle),
             read(&self.lanes),read(&self.quoted),read(&self.quote_cpu),read(&self.address),read(&self.projection),read(&self.contraction),
             read(&self.materialization),read(&self.synchronization),read(&self.reclamation),
-            read(&self.encoded),read(&self.retained),read(&self.compiled),read(&self.reused),read(&self.fused),read(&self.shared));
+            read(&self.encoded),read(&self.retained),read(&self.compiled),read(&self.reused),read(&self.selections),read(&self.borrowed),read(&self.substituted),read(&self.fused),read(&self.shared));
     }
 }
 impl Owner {
@@ -117,12 +121,14 @@ impl Drop for Graph<'_> {
         // Worker batches are joined before this guard drops, even on error.
         self.state.step(Event::Idle).expect("graph released");
         charge(&self.owner.costs.reclamation, start);
-        self.owner
+        let mut workspace = self
+            .owner
             .workspace
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .active
-            .clear();
+            .unwrap_or_else(|e| e.into_inner());
+        workspace.selections.clear();
+        workspace.active.clear();
+        drop(workspace);
         self.owner.costs.publish();
     }
 }
@@ -134,12 +140,19 @@ pub(super) struct Workspace {
     plans: std::collections::HashMap<RowProductPlan, Schedule>,
     pub results: Vec<f32>,
     pub column: Vec<f32>,
-    routes: Vec<u32>,
+    selections: Vec<Selection>,
+}
+// Share the exact ordered selectors through writes to unrelated intermediates.
+// Plans retain only values. Backing spans expire on writes or graph exit.
+struct Selection {
+    span: std::ops::Range<usize>,
+    offsets: Vec<Option<u64>>,
+    routes: std::sync::Arc<[u32]>,
 }
 #[derive(Default)]
 pub(super) struct Schedule {
     selectors: Vec<Option<u64>>,
-    routes: Vec<u32>,
+    routes: std::sync::Arc<[u32]>,
     present: bool,
     ready: bool,
     pub addresses: Vec<u64>,
@@ -163,11 +176,14 @@ impl Workspace {
     pub fn wrote(&mut self, tensor: &Tensor, opaque: bool) -> Result<()> {
         if opaque {
             self.active.clear();
+            self.selections.clear();
         }
-        if !self.active.is_empty() {
+        if !self.active.is_empty() || !self.selections.is_empty() {
             let size = tensor_span(tensor)?;
             let start = graph_tensor_region(tensor, size)? as usize;
             let end = start.checked_add(size).ok_or(BackendError::Overflow)?;
+            self.selections
+                .retain(|s| end <= s.span.start || s.span.end <= start);
             self.active
                 .retain(|_, e| end <= e.bytes.start || e.bytes.end <= start);
         }
@@ -199,8 +215,6 @@ impl Workspace {
         require_tensor(height > 0 && count.checked_mul(height) == Some(size))?;
         let schedule = self.plans.entry(plan.clone()).or_default();
         let ask = |query| run(query).map_err(BackendError::overflow);
-        let mut routes = std::mem::take(&mut self.routes);
-        routes.clear();
         if !schedule.ready {
             schedule.selectors.clear();
             schedule.selectors.try_reserve(count)?;
@@ -214,13 +228,39 @@ impl Workspace {
                     });
             }
         }
-        if let Some(tensor) = indices {
-            for &at in schedule.selectors.iter().flatten() {
-                routes.push(u32::from_ne_bytes(tensor.word(at)?));
+        let routes = if let Some(tensor) = indices {
+            let start = tensor.bytes.as_ptr() as usize;
+            let span = start
+                ..start
+                    .checked_add(tensor.bytes.len())
+                    .ok_or(BackendError::Overflow)?;
+            if let Some(s) = self
+                .selections
+                .iter()
+                .find(|s| s.span == span && s.offsets == schedule.selectors)
+            {
+                costs.borrowed.fetch_add(1, Relaxed);
+                s.routes.clone()
+            } else {
+                let mut values = Vec::new();
+                values.try_reserve(schedule.selectors.len())?;
+                for &at in schedule.selectors.iter().flatten() {
+                    values.push(u32::from_ne_bytes(tensor.word(at)?));
+                }
+                let routes: std::sync::Arc<[u32]> = values.into();
+                self.selections.try_reserve(1)?;
+                self.selections.push(Selection {
+                    span,
+                    offsets: schedule.selectors.clone(),
+                    routes: routes.clone(),
+                });
+                costs.selections.fetch_add(1, Relaxed);
+                routes
             }
         } else {
             require_tensor(schedule.selectors.iter().all(Option::is_none))?;
-        }
+            std::sync::Arc::default()
+        };
         if schedule.ready && routes == schedule.routes {
             costs.reused.fetch_add(1, Relaxed);
         } else {
@@ -289,11 +329,10 @@ impl Workspace {
                 }
                 schedule.groups.push((first * height, base, first, width));
             }
-            std::mem::swap(&mut schedule.routes, &mut routes);
+            schedule.routes = routes;
             schedule.ready = true;
             costs.compiled.fetch_add(1, Relaxed);
         }
-        self.routes = routes;
         // A compatible plan may still be attached to a different allocation.
         for &(_, base, _, _) in &schedule.groups {
             let end = base
@@ -305,13 +344,33 @@ impl Workspace {
                 .ok_or(BackendError::Overflow)?;
             let len = usize::try_from(bytes).map_err(BackendError::overflow)?;
             weights.region(end, len)?;
+            let n = usize::try_from(end - base)
+                .map_err(BackendError::overflow)?
+                .checked_add(len)
+                .ok_or(BackendError::Overflow)?;
+            if costs.contributions.get().is_none()
+                && weights.block_lanes == rows::LANES
+                && [rows::Grid::Indexed, rows::Grid::Explicit]
+                    .iter()
+                    .any(|grid| weights.block_bytes == grid.bytes())
+            {
+                // A standalone contraction discloses one matrix. A routed
+                // contraction discloses the selected width for each token.
+                let width = match indices {
+                    Some(ids) => usize::try_from(ids.ne[0]).map_err(BackendError::overflow)?,
+                    None => 1,
+                };
+                let words = n.checked_mul(width).ok_or(BackendError::Overflow)?
+                    / size_of::<rows::Published>();
+                let mut bank = Vec::new();
+                bank.try_reserve_exact(words)?;
+                bank.resize_with(words, rows::Published::empty);
+                costs
+                    .contributions
+                    .set(bank)
+                    .map_err(|_| BackendError::InvalidTensor)?;
+            }
             if indices.is_some() {
-                // Exactly one advice per routed group. Address only the checked
-                // encoded rows, inclusive of page sharing at either boundary.
-                let n = usize::try_from(end - base)
-                    .map_err(BackendError::overflow)?
-                    .checked_add(len)
-                    .ok_or(BackendError::Overflow)?;
                 let view = weights.region(base, n)?;
                 static PAGE: OnceLock<usize> = OnceLock::new();
                 let page =

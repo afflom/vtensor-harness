@@ -25,6 +25,7 @@ struct Geometry {
 enum Strategy {
     Fused,
     Shared,
+    Dictionary,
 }
 #[derive(Default)]
 pub(super) struct Quotes(Mutex<HashMap<Geometry, Arc<OnceLock<Option<Strategy>>>>>);
@@ -34,6 +35,7 @@ struct Row<'a> {
     weights: &'a [u8],
     inputs: &'a [Vec<linear::GroupedQ8Block>],
     slots: &'a [usize],
+    contributions: &'a [super::rows::Published],
 }
 impl Row<'_> {
     // The same entry point prices and executes a full row. The fused kernel
@@ -61,6 +63,16 @@ impl Row<'_> {
                         let x = &self.inputs[i][k];
                         last[0] +=
                             Expert::contract(self.grid, block, x.scale, &x.codes).ok_or(invalid)?;
+                    }
+                }
+            }
+            Strategy::Dictionary => {
+                for (k, block) in blocks {
+                    let dictionary =
+                        super::rows::Substitution::prepare(self.grid, block).ok_or(invalid)?;
+                    for (&i, y) in self.slots.iter().zip(out.iter_mut()) {
+                        let x = &self.inputs[i][k];
+                        *y += dictionary.resolve(x.scale, &x.codes, self.contributions);
                     }
                 }
             }
@@ -99,6 +111,14 @@ impl Row<'_> {
         if !same(&reference, &trial) {
             return None;
         }
+        let mut dictionary = measure(Strategy::Dictionary, &mut trial)?;
+        if !same(&reference, &trial) {
+            return None;
+        }
+        dictionary = dictionary.checked_add(measure(Strategy::Dictionary, &mut trial)?)?;
+        if !same(&reference, &trial) {
+            return None;
+        }
         // Reverse order on the same admitted row to balance first access.
         shared = shared.checked_add(measure(Strategy::Shared, &mut trial)?)?;
         fused = fused.checked_add(measure(Strategy::Fused, &mut reference)?)?;
@@ -106,7 +126,9 @@ impl Row<'_> {
             return None;
         }
         costs.quoted.fetch_add(1, Relaxed);
-        Some(if fused <= shared {
+        Some(if dictionary < fused.min(shared) {
+            Strategy::Dictionary
+        } else if fused <= shared {
             Strategy::Fused
         } else {
             Strategy::Shared
@@ -134,6 +156,7 @@ pub(super) struct Run<'a> {
     stride: u64,
     routed: bool,
     last: Option<(Geometry, Strategy)>,
+    dictionary: u64,
     fused: u64,
     shared: u64,
     lanes: u64,
@@ -146,6 +169,7 @@ impl<'a> Run<'a> {
             stride,
             routed,
             last: None,
+            dictionary: 0,
             fused: 0,
             shared: 0,
             lanes: 0,
@@ -173,6 +197,11 @@ impl<'a> Run<'a> {
             weights,
             inputs,
             slots,
+            contributions: self
+                .costs
+                .contributions
+                .get()
+                .ok_or(BackendError::InvalidTensor)?,
         };
         let strategy = if let Some((_, s)) = self.last.filter(|(g, _)| g == &key) {
             s
@@ -196,6 +225,7 @@ impl<'a> Run<'a> {
         match strategy {
             Strategy::Fused => self.fused += 1,
             Strategy::Shared => self.shared += 1,
+            Strategy::Dictionary => self.dictionary += 1,
         }
         self.lanes += slots.len() as u64;
         Ok(())
@@ -204,6 +234,7 @@ impl<'a> Run<'a> {
 impl Drop for Run<'_> {
     fn drop(&mut self) {
         if self.lanes != 0 {
+            self.costs.substituted.fetch_add(self.dictionary, Relaxed);
             self.costs.fused.fetch_add(self.fused, Relaxed);
             self.costs.shared.fetch_add(self.shared, Relaxed);
             self.costs.lanes.fetch_add(self.lanes, Relaxed);

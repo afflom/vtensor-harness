@@ -221,7 +221,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       const source = first ? blob.slice(tensor.start, tensor.end) : undefined;
       opened.add(tensor);
       pendingViews = {role, stride, views:frames.map(f=>f.view), keys:new Set(frames.map(f=>f.payload)), first};
-      return {source, start:tensor.start, length:tensor.bytes, retention:tensor.retention, frames};
+      return {source, projection:tensor.projection, start:tensor.start, length:tensor.bytes, retention:tensor.retention, frames};
     }
     debit('transportBytes', budgets.transportBytes ?? bytes, bytes);
     const runs = [], parts = new Map();

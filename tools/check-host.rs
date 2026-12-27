@@ -45,6 +45,9 @@ struct Board {
     charges: Vec<(Charge, bool)>,
     active: Activation,
     data: [u8; Q8_BYTES],
+    expert: Vec<u8>,
+    offers: Vec<Quote>,
+    terms: Vec<prism_products::Published>,
     calls: usize,
     operations: Vec<(Work, bool)>,
     settled: Vec<(usize, bool)>,
@@ -55,6 +58,9 @@ impl Host for Board {
     }
     fn generation(&self) -> Kappa {
         self.generation
+    }
+    fn expert_quotes(&self, _: View) -> Option<(usize, &[Quote])> {
+        Some((prism_products::Substitution::DICTIONARY_BYTES, &self.offers))
     }
     fn take_projection(&mut self, v: View) -> Option<Projection> {
         let i = self.projections.iter().position(|p| p.matches(v))?;
@@ -76,13 +82,34 @@ impl Host for Board {
         digest(std::str::from_utf8(&out.stdout).unwrap().trim())
     }
     fn resolve(&mut self, root: Kappa, view: View) -> Option<&[u8]> {
+        if let Profile::Expert(_) = view.profile {
+            return (root == self.active.weights && view.offset == 0).then_some(&self.expert);
+        }
         (root == self.active.weights
             && view.offset == 0
             && matches!(view.profile, Profile::Symmetric))
         .then_some(&self.data)
     }
-    fn dispatch(&mut self, _: View, prepared: &Prepared, workers: u32) -> Option<()> {
+    fn dispatch(&mut self, view: View, prepared: &Prepared, workers: u32) -> Option<()> {
         assert_eq!(workers, self.active.workers);
+        if let Profile::Expert(grid) = view.profile {
+            let reference = prism_products::Expert::prepare(grid, &self.expert)?;
+            for code in [i8::MIN, -1, 0, 1, i8::MAX] {
+                let x = [code; prism_products::LANES];
+                let mut out = 0.;
+                if matches!(prepared, Prepared::Dictionary(_)) {
+                    prepared.apply_resolved(
+                        Input::Expert(1., &x),
+                        &mut out,
+                        self.terms.as_slice(),
+                    )?;
+                } else {
+                    prepared.apply(Input::Expert(1., &x), &mut out, &mut Accumulator::default())?;
+                }
+                assert_eq!(out.to_bits(), (0.0 + reference.term(1., &x)).to_bits());
+            }
+            return Some(());
+        }
         for code in [i8::MIN, -1, 0, 1, i8::MAX] {
             let mut y = 0.0;
             prepared.apply(
@@ -120,6 +147,22 @@ fn check_scores() {
 
 fn main() {
     check_scores();
+    let table = prism_products::Substitution::DICTIONARY_BYTES;
+    let quotes = [
+        Quote {
+            kernel: Kernel::Direct,
+            ticks: 2,
+            peak_bytes: 0,
+        },
+        Quote {
+            kernel: Kernel::Dictionary,
+            ticks: 1,
+            peak_bytes: table,
+        },
+    ];
+    assert_eq!(select(table, quotes), Some(Kernel::Dictionary));
+    assert_eq!(select(table - 1, quotes), Some(Kernel::Direct));
+    assert_eq!(select(table, []), None);
     let mut args = std::env::args().skip(1);
     let mut next = || args.next().unwrap();
     let active = Activation {
@@ -140,6 +183,11 @@ fn main() {
     let board = Board {
         active,
         data,
+        expert: vec![],
+        offers: vec![],
+        terms: (0..table / size_of::<prism_products::Published>())
+            .map(|_| prism_products::Published::empty())
+            .collect(),
         pages: vec![],
         external: None,
         generation: active.weights,
@@ -309,6 +357,29 @@ fn main() {
     assert!(rebound.apply(&projection).is_none());
     let mut board = rebound.into_host();
     assert_eq!(board.calls, 5);
+    for grid in [
+        prism_products::Grid::Explicit,
+        prism_products::Grid::Indexed,
+    ] {
+        board.expert = (0..grid.bytes()).map(|i| i as u8).collect();
+        board.expert[..2].copy_from_slice(&0x3c00u16.to_le_bytes());
+        let input = View {
+            payload: Board::kappa(&board.expert),
+            offset: 0,
+            profile: Profile::Expert(grid),
+        };
+        for quote in quotes {
+            board.generation[0] ^= 1;
+            board.offers = vec![quote];
+            let mut engine = Provider::activate(board, other).unwrap();
+            engine.execute(input).unwrap();
+            engine.execute(input).unwrap();
+            board = engine.into_host();
+            assert!(board.settled.ends_with(&[(grid.bytes(), true), (0, true)]));
+            let retained = board.take_projection(input).unwrap();
+            board.retain_projection(retained);
+        }
+    }
     board.active.workers = 0;
     assert!(Provider::activate(board, expected).is_none());
     println!("Matched the Prism activation, verified one block, ran two sets of five inputs and all three operations, rejected invalid views and operands");

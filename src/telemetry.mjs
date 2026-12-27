@@ -66,7 +66,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
-  const decisions = new Set(['compiled','reused','fused','shared','encoded','retained','lanes','quoted']);
+  const decisions = new Set(['compiled','reused','fused','shared','substituted','selections','borrowed','encoded','retained','lanes','quoted']);
   const operatorTime=meter.createCounter('vtensor.provider.operator.duration',{unit:'s'});
   const joinTime=meter.createCounter('vtensor.provider.synchronization.duration',{unit:'s'});
   const quoteTime=meter.createCounter('vtensor.provider.quote.cpu',{unit:'s'});
@@ -84,7 +84,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       const keys=[...operators,...waits];
       if(!work || !valid(quoteCpu) || !valid(sample.quoted) ||
           !valid(sample.lanes) || !valid(sample.fused) || !valid(sample.shared) ||
-          sample.lanes<sample.fused+sample.shared || Object.keys(work).length!==keys.length ||
+          sample.lanes<sample.fused+sample.shared+(sample.substituted??0) || Object.keys(work).length!==keys.length ||
           !keys.every(key=>Object.hasOwn(work,key)&&valid(work[key])) ||
           waits.reduce((sum,key)=>sum+work[key],0)!==sample.synchronization)
         throw Error('Invalid vTensor work partition');

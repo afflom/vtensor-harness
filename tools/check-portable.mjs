@@ -21,6 +21,11 @@ for (const target of rowProgram.targets) {
     '--crate-type=rlib','--emit=obj,link','prism/products/lib.rs',
     '--out-dir',out,'-C','extra-filename=-'+target,
   ]);
+  await promisify(execFile)('rustc',[
+    '--edition=2021','--target',target,'-O','--crate-type=rlib',
+    ...(target.startsWith('wasm32-')?['-C','target-feature=+simd128']:[]),
+    'prism/products/disclosed.rs','-o',out+'/libdisclosed-'+target+'.rlib'
+  ]);
   const artifact = out+'/libprism_products-'+target+'.rlib';
   console.log(target,artifact,kappa(await readFile(artifact)));
 }
@@ -29,6 +34,19 @@ for (const target of rowProgram.targets) {
 const { availableParallelism } = await import('node:os');
 const { nativeHost } = await import('../src/prism/provider.mjs');
 const host = nativeHost(availableParallelism());
+const {stdout:triple}=await promisify(execFile)('rustc',['-vV']);
+const local=triple.match(/^host: (.+)$/m)[1];
+await promisify(execFile)('rustc',['--edition=2021','-O','--extern',
+  'disclosed='+out+'/libdisclosed-'+local+'.rlib','tools/check-disclosed.rs','-o',out+'/check-disclosed']);
+const nativeWords=(await promisify(execFile)(out+'/check-disclosed')).stdout.trim().split(/\s+/).map(Number);
+assert.ok(nativeWords.length>0);
+const wasmTarget=rowProgram.targets.find(t=>t.startsWith('wasm32-'));
+await promisify(execFile)('rustc',['--edition=2021','-O','--target',wasmTarget,
+  '-C','target-feature=+simd128','--crate-type=cdylib','--extern',
+  'disclosed='+out+'/libdisclosed-'+wasmTarget+'.rlib','tools/check-disclosed.rs','-o',out+'/check-disclosed.wasm']);
+const {instance:{exports:route}}=await WebAssembly.instantiate(await readFile(out+'/check-disclosed.wasm'));
+assert.deepEqual(Array.from({length:route.length()},(_,i)=>route.word(i)>>>0),nativeWords);
+console.log('Matched',nativeWords.length,'native and Wasm route words with mixed grids, reordered legs, repeated activations and capacity decisions');
 const library = out+'/libprism_products.rlib';
 const run = promisify(execFile);
 await run('rustc',['--edition=2021','-O','--crate-name','prism_products','--crate-type=rlib',

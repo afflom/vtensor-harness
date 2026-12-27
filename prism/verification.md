@@ -6,9 +6,49 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Activation-dependent contributions in the v0.7.22 candidate
+
+[Chapter 18 of UOR Reader](https://afflom.github.io/uor-reader/chapters/18/) describes a change of coordinates that preserves each contribution and its consumer. The [portable route program](products/disclosed.rs) uses that principle to change the loop order. It visits an activation block, the selected experts in order, then both gate and up. Each output retains its own accumulator. No consumer advances to the next activation block early.
+
+The integer view under the admitted grid identifies a signed coefficient vector and the ordered Q8 bytes it acts on. The two halves use ordered symbol pairs and their corresponding Q8 pairs. Scalar products come from the finite signed basis. The route addresses those same terms through an activation column and a signed code. A column covers the first through last block that can request its coordinate. Disjoint intervals share storage. Different entries cannot replace each other during a live interval. The consumer applies its own odd multiplier, block scale, activation scale and final normalization. Down depends on the transformed intermediate and shares only the route.
+
+The [Prism checkpoint](contribution-flow.json) binds the selection, program, basis and measurement. Both folds precede retirement. Prism verified the declared dependencies. Numerical equivalence was checked separately.
+
+### One recorded selection
+
+Run `node tools/measure-consequences.mjs` with the admitted checkpoint to reproduce the [route experiment](consequences.json). It verifies sixteen expert leaves from the first layer of the final complete recorded decode selection. The signed Q8 codes are synthetic. The experiment runs each traversal twice in reverse order on the second pass. The direct and activation-first results agreed bit for bit on all 8,192 rows.
+
+| Work on the same gate and up matrices | Conventional traversal with shared slots | Activation first | Independent demand census |
+| --- | ---: | ---: | ---: |
+| Four-lane evaluations | 3,951,820 | 2,275,832 | 2,275,832 |
+| Two-lane evaluations | 1,850,021 | 257,228 | 257,228 |
+
+There were 4,194,304 four-lane requests. Activation-first execution needed 1,417,216 bytes of visits, result storage and output accumulators. The conventional shared table alone used 3,604,480 bytes. The census kept a separate map to count remaining consumers. These are different storage layouts. The [lifetime notes](lifetime.md) describe their scope.
+
+The activation-first plan took 0.335 ms to construct and 63.18 ms on average to execute. Direct arithmetic took 14.96 ms. The provider selected direct rows. Fewer products did not compensate for decoding symbols, checking result slots and visiting strided weights in this measurement. The comparison uses resident operands in a single process. It does not price browser transport.
+
+Run `node tools/check-portable.mjs` to exercise both visit orders, signed scales, a nonadjacent activation reuse, simultaneous capacity claims and mixed IQ3 grids. All 48 output words agreed across native and SIMD128 WebAssembly execution. The ARM target was cross-compiled only.
+
+### Application measurements
+
+The Linux and browser candidates use the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [native coding graph](verification.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The separate activation-first program requires both matrices to be disclosed together. The serving adapters still receive the two matrix nodes independently. The application measurements below therefore exclude the combined traversal.
+
+The [context check](context-comparison.json) matched the reference top five after 257 positions across a microbatch boundary. The smaller browser fixture exercised repeated context growth. Neither run covers the full model context or physical embedded execution.
+
+The [fresh browser comparison](representation-comparison.json) used local checkpoint discovery and a fresh worker each time. Every run processed 87 input positions and returned the same 21 output tokens. Results follow execution order.
+
+| Build | First visible text | Completion | Decode tokens/s | Repeat bytes | Placement |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.7.21 | 52.50 s | 82.70 s | 0.619 | 2,370,338,816 | 0.55 s |
+| 0.7.22 | 70.79 s | 120.65 s | 0.347 | 2,288,066,560 | 3.99 s |
+| 0.7.22 | 52.95 s | 88.25 s | 0.537 | 2,288,066,560 | 4.09 s |
+| 0.7.21 | 61.55 s | 94.90 s | 0.526 | 2,370,338,816 | 0.61 s |
+
+Each worker read 6,790,053,888 expert bytes on first encounter. The candidate verified no repeated leaves. Placement time increased despite fewer repeat reads. Host load and file cache state varied. The timing evidence does not support replacing the deployed build.
+
 ## First encounters and repeated reads in v0.7.21
 
-The [fresh coding comparison](representation-comparison.json) ran the same deterministic request in two new Chromium workers with prompt caching and thinking disabled. Both processed 87 input positions and returned the same 21 tokens through the natural stop. The test used local GGUF files and excluded model discovery and startup. Each column is one run. System load and file cache state can affect the timings.
+The [fresh coding comparison](https://github.com/afflom/vtensor-harness/blob/a561647/prism/representation-comparison.json) ran the same deterministic request in two new Chromium workers with prompt caching and thinking disabled. Both processed 87 input positions and returned the same 21 tokens through the natural stop. The test used local GGUF files and excluded model discovery and startup. Each column is one run. System load and file cache state can affect the timings.
 
 | Browser measurement | v0.7.20 | v0.7.21 |
 | --- | ---: | ---: |
@@ -23,11 +63,11 @@ The [fresh coding comparison](representation-comparison.json) ran the same deter
 | CPU time through first visible text | 302.65 s | 295.08 s |
 | CPU seconds per decoder step after visible text, amortized over all 20 steps | 7.72 | 7.73 |
 
-The [SIMD128 verifier](../pages/verifier/payload.c) checked all 15,984 first encounters. Verification is included in local acquisition time. Of 17,466 later visits, 11,798 used executable weight addresses directly, saving 5,041,340,416 bytes of reads. The remaining 5,668 required installation from verified backing. No repeat visit incurred another hash or allocator refusal. The [replacement test](replacement.json) isolates direct use and retirement. Both runs had 19 complete positions left at the first visible event. The byte counts describe worker reads, which can hit operating system caches.
+The [SIMD128 verifier](../pages/verifier/payload.c) checked all 15,984 first encounters. Verification is included in local acquisition time. Of 17,466 later visits, 11,798 used executable weight addresses directly, saving 5,041,340,416 bytes of reads. The remaining 5,668 required installation from verified backing. No repeat visit incurred another hash or allocator refusal. The [replacement test](https://github.com/afflom/vtensor-harness/blob/a561647/prism/replacement.json) isolates direct use and retirement. Both runs had 19 complete positions left at the first visible event. The byte counts describe worker reads, which can hit operating system caches.
 
-The [separate 48-position check](verification.json) ran after earlier requests. Restorations across requests fell from 656 to 538, or 275,120,128 to 227,262,464 bytes, with no repeat verification. Another 1,796 earlier payloads were still executable. First reads totaled 3,712,573,440 bytes. Linux took 16.89 seconds and Chromium 30.42 seconds. Both selected token 71093 with identical top-five log probabilities. They also agreed at all positions of the eight-token control. The [allocation audit](lifetime.json) distinguishes measured memory from unobserved physical lifetimes.
+The [separate 48-position check](https://github.com/afflom/vtensor-harness/blob/a561647/prism/verification.json) ran after earlier requests. Restorations across requests fell from 656 to 538, or 275,120,128 to 227,262,464 bytes, with no repeat verification. Another 1,796 earlier payloads were still executable. First reads totaled 3,712,573,440 bytes. Linux took 16.89 seconds and Chromium 30.42 seconds. Both selected token 71093 with identical top-five log probabilities. They also agreed at all positions of the eight-token control. The [allocation audit](https://github.com/afflom/vtensor-harness/blob/a561647/prism/lifetime.json) distinguishes measured memory from unobserved physical lifetimes.
 
-The [257-position check](context-comparison.json) returned token 729 with the same ordered top-five probabilities as the [resident reference](context-reference.json). Both physical batch sizes processed all positions with no prompt-cache hit, KV spill or allocator refusal. The smaller batch crossed the first extent boundary. This test does not exercise the full logical context. Portable kernel checks include an ARM build and simulated host execution on Linux. Physical embedded inference is unverified.
+The [257-position check](https://github.com/afflom/vtensor-harness/blob/a561647/prism/context-comparison.json) returned token 729 with the same ordered top-five probabilities as the [resident reference](context-reference.json). Both physical batch sizes processed all positions with no prompt-cache hit, KV spill or allocator refusal. The smaller batch crossed the first extent boundary. This test does not exercise the full logical context. Portable kernel checks include an ARM build and simulated host execution on Linux. Physical embedded inference is unverified.
 
 ### How much traffic can placement change?
 

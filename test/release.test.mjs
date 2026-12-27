@@ -47,7 +47,7 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(kappa(readFileSync(program)),rowProgram.program);
   assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
   for (const path of ['native/provider.sh','pages/activations/build.sh']) {
-    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,grid\.bin,ops\.rs,exponential\.rs(?:,scores\.rs)?\} /);
+    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,consequence\.rs,grid\.bin,ops\.rs,exponential\.rs(?:,scores\.rs)?\} /);
   }
   assert.equal(kappa(readFileSync('prism/products/grid.bin')),rowProgram.grid);
   assert.equal(kappa(readFileSync('prism/products/provider.rs')),graph.facets.desiredState.execution.host.portable);
@@ -70,7 +70,9 @@ test('the admitted Atlas and row program are identical to the published sources'
   const basis = JSON.parse(readFileSync('prism/basis-comparison.json'));
   assert.equal(queries.current,basis.previous);
   assert.equal(basis.weights,product.root);
-  assert.equal(basis.program,rowProgram.program);
+  assert.equal(basis.program,rowProgram.previous);
+  assert.equal(kappa(readFileSync('prism/products/consequence.rs')),rowProgram.dictionary);
+  assert.equal(kappa(Buffer.from(readFileSync(program,'utf8').replace('include!("consequence.rs");\n\n',''))),basis.program);
   assert.notEqual(basis.previous,basis.current);
   const lease = JSON.parse(readFileSync("prism/lease-comparison.json"));
   assert.equal(lease.previous,basis.current);
@@ -101,7 +103,8 @@ test('the admitted Atlas and row program are identical to the published sources'
   const index = JSON.parse(readFileSync('prism/index-comparison.json'));
   assert.equal(index.previous,dense.current);
   assert.notEqual(index.previous,index.current);
-  assert.equal(index.current, runtime.native.providerSha256);
+  assert.equal(index.current, execution.schedule.previousProvider);
+  assert.notEqual(index.current, runtime.native.providerSha256);
   assert.equal(index.patch,kappa(readFileSync('native/index.patch')));
   assert.equal(dense.weights, product.root);
   assert.deepEqual(Object.keys(dense.seconds), Object.keys(contraction.seconds));
@@ -194,7 +197,7 @@ for (const [name, basis] of [
     const {work,synchronization,lanes,fused,shared,quoted,quoteCpu}=sample;
     assert.equal(waits.reduce((n,key)=>n+work[key],0),synchronization);
     assert.ok(operators.every(k=>Number.isSafeInteger(work[k]) && work[k]>=0));
-    assert.ok(lanes>=fused+shared && fused+shared>0);
+    assert.ok(lanes>=fused+shared+(sample.substituted??0) && fused+shared+(sample.substituted??0)>0);
     assert.ok(quoted>=0 && quoteCpu>=0);
   }
   for(const sample of trial.samples){
@@ -207,5 +210,10 @@ for (const [name, basis] of [
     }
   }
   assert.ok(report.executionCosts.coding.length && report.executionCosts.control.length);
-  for(const graphs of Object.values(report.executionCosts))graphs.forEach(check);
+  for(const graphs of Object.values(report.executionCosts))for(const graph of graphs){
+    check(graph);
+    assert.ok(graph.selections>0);
+    assert.equal(graph.borrowed,2*graph.selections);
+    assert.ok(Number.isSafeInteger(graph.substituted) && graph.substituted>=0);
+  }
 });

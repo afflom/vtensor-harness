@@ -13,7 +13,7 @@ trap 'rm -rf -- "$root"' EXIT
 tree=$root/vtensor
 mkdir "$tree"
 git -C "${VTENSOR_SRC:?Set VTENSOR_SRC to an afflom/vTensor checkout}" archive "$binding" | tar x -C "$tree"
-cp prism/products/{rows.rs,grid.bin,ops.rs,exponential.rs} "$tree/crates/conformance/src/"
+cp prism/products/{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs} "$tree/crates/conformance/src/"
 # Resolve operation and storage IDs from the exact imported GGML declarations.
 node --input-type=module - "$tree" <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -117,8 +117,9 @@ mkdir "$root/original" "$root/lowered"
 cp "$repo/prism/products/"{ops,exponential}.rs "$root/original/"
 cp "$src/"{ops,exponential}.rs "$root/lowered/"
 cp "$repo/native/check-dense.rs" "$root/"
-cp "$repo/prism/products/"{rows.rs,grid.bin} "$root/original/"
+cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin} "$root/original/"
 cp "$src/dense.rs" "$root/lowered/"
+cp "$src/consequence.rs" "$root/lowered/"
 sed '/^\/\/ The typed vTensor matrix/,$d' "$src/rows.rs" > "$root/lowered/rows.rs"
 rustc --edition 2021 -O -Cpanic=abort "$root/check-dense.rs" -o "$root/check-dense"
 "$root/check-dense"

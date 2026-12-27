@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder.sha256)
 
+**Local candidate v0.7.22** is under evaluation. The [candidate binary](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder) and [checksum](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder.sha256) are release targets and will only be available after publication.
+
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
 ## Browser
@@ -168,6 +170,12 @@ Both hosts derive the full-restore rule for hybrid sequences with no recurrent s
 Storage bytes, transported bytes and compute units have independent accounts. The i32 admission guest composes wide debits across limbs. Admission reserves output credit. The first accepted response confirms delivery. Completion requires a terminal choice, validated usage and confirmation of outstanding views. Cancellation and failure use separate transitions. A receipt distinguishes reported input, cache and generated tokens from reserved output. The model declares the logical context. The runtime allocates physical resources as needed. Optional deployment budgets in [config.json](config.json) are explicit controls. The file cannot select a model or override context.
 
 Both applications initialize OpenTelemetry before model acquisition. Spans include facet decisions, model traffic, inference lifetime and token usage. Prompt and reply contents are excluded. Export is opt-in through `telemetry.endpoint` in the browser or `OTEL_EXPORTER_OTLP_ENDPOINT` on Linux. The local API also exposes llama.cpp Prometheus metrics at `/metrics`.
+
+### How a route shares work
+
+The native and browser candidates build one ordered selection, use the same encoded activation for gate and up, and wait for the transformed intermediate before down. The [integer program](prism/products/consequence.rs) addresses signed four-lane results and their two-lane components independently of the consumer. Each consumer applies its own multiplier, scales and ordered floating-point fold.
+
+The [activation-first scheduler](prism/products/disclosed.rs) is a separate portable implementation for a fully disclosed route. It visits both legs of every selected expert before advancing the activation block. Run `node tools/measure-consequences.mjs` with the local checkpoint to compare its physical storage, exact arithmetic counts and timing with row traversal. The [measurements](prism/consequences.json) use recorded weights and a synthetic activation. The [verified flow](prism/contribution-flow.json) requires both folds before release. See [the evaluation](prism/verification.md) for which paths the applications actually run.
 
 ### One activation per host
 

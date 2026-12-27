@@ -10,6 +10,12 @@ The [checkpoint inventory](lifetime.json) reconciles all 912 GGUF tensor extents
 
 A charged payload can have multiple semantic views. Readers pin both attention operands through a barrier. A writer splits an aliased representation before modifying it. Identical sealed extents can share backing. Context growth extends the declared domain without copying previous cells. Storage credit is charged when a displaced extent needs backing. A failed write or identity check prevents settlement.
 
+### Routed contributions
+
+The browser candidate shares a publication span across the worker group. It is allocated outside graph scratch, inside the runtime heap. Its capacity follows the largest routed encoded matrix multiplied by selection width. The native provider retains its span in the execution cost state. An atomic entry contains a complete coordinate, a publication flag and the signed result. Placement conflicts can displace valid results. The reported heap includes the browser span. Neither the span nor the row quoting scratch has independent per-value retirement telemetry.
+
+The [disclosed traversal](products/disclosed.rs) handles a different lifetime. Each distinct Q8 vector and ordered pair occupies a column from the first block that requests it through the last block that could use it. A later disjoint interval can reuse the column. The provider lends visit metadata, output rows and the live result span. The [route measurement](consequences.json) counts these three buffers and excludes the already admitted input, weights, static dictionary, call stack, test oracle and compiler temporaries. Admission compares the working bytes plus competing reservations with the grant. This schedule executes separately from the browser heap measurement.
+
 ### Competing lifetimes
 
 The [admission report](lifetime.json) records three boundaries. Summing the three would count the same buffers multiple times.
