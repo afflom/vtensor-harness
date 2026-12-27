@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
+import route from '../prism/consequences.json' with { type: 'json' };
+import pressure from '../prism/leaf-pressure.json' with { type: 'json' };
+import pressureFlow from '../prism/pressure-flow.json' with { type: 'json' };
 import report from '../prism/leaf-inference.json' with { type: 'json' };
 import flow from '../prism/leaf-flow.json' with { type: 'json' };
 import model from '../prism/harness-model.json' with { type: 'json' };
@@ -114,4 +117,74 @@ test('fresh native inference preserves every visible score across changing selec
     assert.ok(a.peakPayloadBytes > 0 && a.peakPayloadBytes <= a.grantBytes);
   }
   assert.equal(new Set(backends.values()).size, 2);
+});
+
+test('two-turn pressure comparison binds the admitted backends, conversation and capacity', () => {
+  const digest = (file) => kappa(readFileSync(file));
+  assert.equal(pressure.driver, digest('tools/check-leaf-pressure.mjs'));
+  assert.equal(pressure.comparison, digest('prism/leaf-inference.json'));
+  assert.equal(pressure.grantBytes, fixture.routed.expertBytesPerDecode);
+  assert.ok(pressure.grantBytes < report.grantBytes);
+  assert.equal(pressure.request.cache_prompt, true);
+  assert.equal(pressure.request.stream, false);
+  assert.equal(pressure.request.model, report.request.model);
+  const steps = new Map(pressureFlow.checkpoint.steps.map((s) => [s.id, s]));
+  assert.equal(pressureFlow.verification.verified, true);
+  assert.deepEqual(pressureFlow.verification.contradictions, []);
+  assert.equal(steps.get('provider').payloadKappa, pressure.comparison);
+  assert.equal(steps.get('trace').payloadKappa, digest('prism/representation-comparison.json'));
+  assert.equal(steps.get('grant').payloadKappa, pressure.driver);
+  assert.deepEqual(steps.get('grant').requires, ['trace', 'provider']);
+  assert.equal(steps.get('request').payloadKappa, kappa(Buffer.from(JSON.stringify(pressure.request))));
+  assert.equal(steps.get('observations').payloadKappa, digest('prism/leaf-pressure.json'));
+  assert.deepEqual(steps.get('observations').requires, pressure.prompts.map((_, i) => 'scores-' + i));
+  for (const [i, prompt] of pressure.prompts.entries()) {
+    const step = steps.get('prompt-' + i);
+    assert.equal(step.payloadKappa, kappa(Buffer.from(prompt)));
+    assert.deepEqual(step.requires, i ? ['request', 'scores-' + (i - 1)] : ['request']);
+    assert.equal(steps.get('scores-' + i).payloadKappa, pressure.trials[0].turns[i].scoreKappa);
+  }
+  assert.deepEqual(pressure.trials.map(t => t.arm), report.trials.map(t => t.arm));
+  const layers = fixture.routed.tensors / 3;
+  const ranks = Object.fromEntries(route.traversals.map(t => [t.order, t.bytes]));
+  const bytesPerLeaf = (ranks.Prepared - ranks.Mirrored) / (route.indices.length * route.operands.length);
+  assert.ok(Number.isSafeInteger(bytesPerLeaf) && bytesPerLeaf > 0);
+  for (const [index, trial] of pressure.trials.entries()) {
+    assert.equal(trial.backend, report.trials[index].backend);
+    assert.equal(trial.turns.length, pressure.prompts.length);
+    let plans = 0;
+    let operands = 0;
+    for (const [i, turn] of trial.turns.entries()) {
+      const oracle = pressure.trials[0].turns[i];
+      assert.ok(turn.totalMs > 0 && turn.answer.length > 0 && turn.timings.prompt_n > 0);
+      assert.equal(turn.answer, oracle.answer);
+      assert.equal(turn.scoreKappa, oracle.scoreKappa);
+      for (const key of ['prompt_n', 'predicted_n', 'cache_n'])
+        assert.equal(turn.timings[key], oracle.timings[key]);
+      assert.equal(turn.timings.cache_n > 0, i > 0);
+      if (trial.arm === 'control') {
+        assert.equal(turn.leaves, undefined);
+        continue;
+      }
+      const a = turn.leaves;
+      assert.equal(a.grantBytes, pressure.grantBytes);
+      assert.ok(a.peakPayloadBytes <= a.grantBytes && a.peakPayloadBytes > 0);
+      plans += layers * turn.timings.predicted_n;
+      operands += (layers - 1) * turn.timings.prompt_n + 1 + layers * (turn.timings.predicted_n - 1);
+      assert.equal(a.plans, plans);
+      assert.equal(a.projections, 2 * plans);
+      assert.equal(a.promptProjections, 2 * (layers - 1) * (i + 1));
+      assert.equal(a.operands, operands);
+      assert.equal(a.plans, a.plansReused);
+      assert.equal(a.operands, a.operandsReused);
+      assert.equal(a.references, a.hits + a.prepared + a.indexed + a.direct);
+      assert.ok(a.prepared >= a.retired);
+      assert.ok((a.prepared - a.retired) * bytesPerLeaf <= a.peakPayloadBytes);
+      if (i) {
+        const before = trial.turns[i - 1].leaves;
+        assert.ok(a.hits > before.hits && a.retired > before.retired);
+        assert.ok(a.plans > before.plans && a.promptProjections > before.promptProjections);
+      }
+    }
+  }
 });

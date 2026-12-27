@@ -63,6 +63,21 @@ Both pairs favored the candidate. The first pair took 36.11 s and 27.68 s to com
 
 Each candidate reused all 2,556 transformed activation operands across the two projections. Across 20,038 leaf references the two runs prepared 1,731 and 2,355 leaves and borrowed prepared leaves 6,096 and 7,271 times. On-demand indexed execution covered the remaining references. The provider calibrated 68 geometries in 294 and 278 ms respectively. The selected encoded views covered 5,708,480,512 and 5,236,039,680 bytes, with another 28,819,456 bytes of source views for calibration in each run. These counts do not measure physical disk traffic. Peak accounted payload was 992,633,336 and 1,350,459,896 bytes within a common 3,597,529,088-byte grant. No leaf needed retirement under this grant. The Linux comparison does not measure browser inference or physical board execution.
 
+### Multi-turn pressure check
+
+Run `node tools/check-leaf-pressure.mjs` after the isolated build. The [two-turn SQL conversation](leaf-pressure.json) uses the same verified binaries as the streaming comparison. Each process receives a new prompt and a dependent follow-up with prompt caching enabled. These are nonstreaming request durations. The experimental grant equals the measured encoded expert bytes in one browser decode, 407,371,776 bytes. This is a pressure fixture. It imposes no allocation policy on the application.
+
+| Process in execution order | First turn | Follow-up | Prepared | Retired | Hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 58.42 s | 64.26 s | — | — | — |
+| Resolved | 60.38 s | 42.54 s | 5,381 | 4,671 | 16,942 |
+| Resolved | 52.17 s | 67.21 s | 13,269 | 12,559 | 11,825 |
+| Control | 57.34 s | 45.40 s | — | — | — |
+
+Each process evaluated all 81 initial positions, reused 113 positions on the follow-up and evaluated 36 new positions. The answers and token score records matched the control at both turns. Each candidate resolved 2,920 gate/up plans and 7,405 activation operands once and reused them for the second projection. Counts are cumulative across both turns. Both retained 710 prepared leaves at completion. Their peak accounted payload was 407,234,976 bytes. The [Prism flow](pressure-flow.json) binds the grant source, backend comparison and dependency between the turns.
+
+Mean time across both turns was 112.71 s for control and 111.15 s for the candidate. The first candidate process prepared 2,703 projections on its first turn and the second prepared 6,238. Admission uses a timing sample per geometry, so publication and retirement counts can vary even for identical routing. The native scheduler still issues OS prefetch hints before resolving leaf hits. These measurements establish reuse under retirement pressure. They do not establish a consistent speedup or measure physical reads.
+
 ### Application measurements
 
 The Linux and browser candidates use the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [native coding graph](verification.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The packaged serving adapters still receive two separate matrix nodes. The application measurements below exclude the isolated leaf provider.

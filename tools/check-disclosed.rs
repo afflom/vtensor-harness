@@ -291,6 +291,47 @@ fn evaluate() -> Vec<u32> {
         let next = ready.rebind(&changed, &mut more).unwrap();
         let mut changed_ref = vec![0.; expected.len()];
         next.direct(&mut changed_ref).unwrap();
+        // Adjacent prompt slots must not alias, even when a later slot
+        // refers to an earlier operand. Exercise nonzero row offsets and
+        // signed-zero scales on each of the three native execution views.
+        #[cfg(target_arch = "x86_64")]
+        {
+            let second = changed
+                .each_ref()
+                .map(|x| symbols::Operand::new(x.codes, x.scale).unwrap());
+            let slots: [&[symbols::Operand]; 3] = [&second, &operands, &second];
+            for (leg, matrix) in [gate, up].iter().enumerate() {
+                let Some(kernel) = x86::Kernel::admit(matrix.grid) else {
+                    continue;
+                };
+                let blocks = matrix.bytes.len() / matrix.grid.bytes();
+                let rows = blocks / inputs.len();
+                let mut leaf = vec![symbols::Block::EMPTY; blocks];
+                let mut values = vec![f32::NAN; rows * slots.len()];
+                kernel
+                    .publish(matrix.bytes, &mut leaf, &slots, &mut values)
+                    .unwrap();
+                for (i, row) in values.chunks_exact(slots.len()).enumerate() {
+                    let j = leg * rows + i;
+                    assert_eq!(
+                        row.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
+                        [changed_ref[j], expected[j], changed_ref[j]].map(f32::to_bits)
+                    );
+                }
+                for view in [x86::View::Encoded(matrix.bytes), x86::View::Resident(&leaf)] {
+                    let mut out = vec![f32::NAN; values.len()];
+                    for (i, part) in out.chunks_exact_mut(slots.len()).enumerate().rev() {
+                        kernel.fold(view, &slots, i, part).unwrap();
+                    }
+                    assert!(out
+                        .iter()
+                        .zip(&values)
+                        .all(|(v, w)| v.to_bits() == w.to_bits()));
+                    assert!(kernel.fold(view, &slots, 1, &mut out).is_none());
+                    assert!(kernel.fold(view, &slots, 0, &mut out[1..]).is_none());
+                }
+            }
+        }
         next.evaluate(Traversal::Prepared, &mut scratch, &mut actual)
             .unwrap();
         assert!(actual
