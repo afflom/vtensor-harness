@@ -10,7 +10,7 @@ export { planPages, pageOptions, paging } from '../prism/paging.mjs';
 import { browserLimits } from '../prism/browser.mjs';
 export { browserLimits, needsSharedMemory, admitBrowser } from '../prism/browser.mjs';
 import { KappaStore } from './kappa-store.mjs';
-import { addressedFrame, frame } from '../prism/transport.mjs';
+import { addressedFrame, frame, viewAddress } from '../prism/transport.mjs';
 import { debit } from '../prism/admission.mjs';
 import { RingArena } from './ring-arena.mjs';
 import { VTensorAdapter } from './vtensor-adapter.mjs';
@@ -49,17 +49,29 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   const paged = { expert: 0, row: 0, bytes: 0 };
   let occupied = 0n; // Updated only while a checked placement is pinned.
   let pendingViews;
+  const opened = new WeakSet();
+  const localKeys = new Set();
   let residentBytes = 0;
   const movement = { gathers: 0, gatheredBytes: 0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
-  const counters = () => ({
-    packedTiles: arena.metrics.packedTiles,
-    hits: arena.metrics.l1Hits,
-    reads: arena.metrics.l2Hits,
-    stalls: credits.stats.backpressureEvents,
-    reusedAddressBytes,
-    ...store.stats(), ...movement,
-  });
+  const local = { localBytes:0, localRuns:0, localMicros:0, localUniqueBytes:0,
+    localAddressHits:0, expertHandles:0 };
+  const counters = () => {
+    const source = store.stats();
+    return {
+      packedTiles: arena.metrics.packedTiles,
+      hits: arena.metrics.l1Hits,
+      reads: arena.metrics.l2Hits,
+      stalls: credits.stats.backpressureEvents,
+      reusedAddressBytes,
+      ...source, ...movement, ...local,
+      sourceBytes:source.sourceBytes + local.localBytes,
+      ringRuns:source.sourceRuns,
+      sourceRuns:source.sourceRuns + local.localRuns,
+      uniqueBytes:source.uniqueBytes + local.localUniqueBytes,
+      uniqueTiles:source.uniqueTiles + localKeys.size,
+    };
+  };
 
   async function stage(part, entry) {
     const { key } = entry;
@@ -175,9 +187,27 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     if (pendingViews || !offsets.length || new Set(offsets).size !== offsets.length) throw Error('Invalid view batch');
     if (role === 'expert' && offsets.length > pages.routingWidth) throw Error('Invalid routing width');
     const bytes = offsets.length * stride;
+    const tensor = await checkPage(role, offsets[0], stride, blob, pages);
+    if (role === 'expert' && pages.catalog) {
+      if (offsets.length > tensor.retention) throw Error('Invalid expert request');
+      // The admitted catalog already supplies the payload addresses. Share
+      // one immutable file-backed tensor handle, never a second weight pack.
+      if (!tensor.leaf || tensor.deferred) throw Error('Missing expert proof');
+      debit('storageBytes', pages.workspaceBytes, bytes);
+      const frames = offsets.map(offset => {
+        if (!Number.isSafeInteger(offset) || offset < tensor.start ||
+            offset > tensor.end - stride || (offset - tensor.start) % stride) throw Error('Gather crosses tensor');
+        const payload = tensor.leaf((offset - tensor.start) / stride);
+        return {payload,view:viewAddress(payload,name,offset,stride,role)};
+      });
+      const first = !opened.has(tensor);
+      const source = first ? blob.slice(tensor.start, tensor.end) : undefined;
+      opened.add(tensor);
+      pendingViews = {role, stride, views:frames.map(f=>f.view), keys:new Set(frames.map(f=>f.payload)), first};
+      return {source, start:tensor.start, length:tensor.bytes, retention:tensor.retention, frames};
+    }
     debit('transportBytes', budgets.transportBytes ?? bytes, bytes);
     const runs = [], parts = new Map();
-    const tensor = await checkPage(role, offsets[0], stride, blob, pages);
     for (const off of offsets.slice().sort((a,b) => a-b)) {
       if (!Number.isSafeInteger(off) || off < tensor.start || off > tensor.end - stride ||
           (off - tensor.start) % stride) throw Error('Gather crosses tensor');
@@ -221,7 +251,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     return frames;
   }
 
-  function confirm({ role, stride, count, views, residentBytes: retained }) {
+  function confirm({ role, stride, count, views, residentBytes: retained, materialized }) {
     if (failed || !['expert','row'].includes(role) || !Number.isSafeInteger(count) || count < 1 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Number.isSafeInteger(count * stride) ||
         !Number.isSafeInteger(retained) || retained < 0 || retained > pages.workerBytes || !Array.isArray(views) || count < views.length ||
@@ -230,12 +260,33 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       failed = Error('Invalid worker confirmation');
       throw failed;
     }
+    let loaded = views.length;
+    if (pendingViews?.keys || materialized !== undefined) {
+      const {keys, micros} = materialized ?? {};
+      if (!pendingViews?.keys || !Array.isArray(keys) || new Set(keys).size !== keys.length ||
+          keys.some(key => !pendingViews.keys.has(key)) ||
+          [...pendingViews.keys].some(key => !localKeys.has(key) && !keys.includes(key)) ||
+          !Number.isSafeInteger(micros) || micros < 0) {
+        failed = Error('Invalid expert materialization');
+        throw failed;
+      }
+      loaded = keys.length;
+      local.expertHandles += Number(pendingViews.first);
+      local.localRuns += Number(loaded > 0);
+      local.localBytes += loaded * stride;
+      local.localMicros += micros;
+      for (const key of keys) {
+        if (localKeys.has(key)) local.localAddressHits++;
+        else { localKeys.add(key); local.localUniqueBytes += stride; }
+      }
+    } else {
+      movement.acceptedBytes += loaded * stride;
+    }
     pendingViews = undefined;
     residentBytes = retained;
     movement.gathers++;
-    movement.acceptedBytes += views.length * stride;
     movement.gatheredBytes += count * stride;
-    movement.workerHits += count - views.length;
+    movement.workerHits += count - loaded;
     paged[role] += count;
     paged.bytes += count * stride;
   }

@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.9",
+  "version": "0.7.10",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.9",
+      "version": "0.7.10",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -297,7 +297,7 @@
             "expert": "\\.ffn_(up|down|gate|gate_up)_(ch|)exps\\.weight$",
             "row": "^per_layer_token_embd\\.weight$"
           },
-          "workingSet": "Gather the complete graph selection in order. Retain the latest routing group and token embedding views by tensor. Reuse only immutable worker payloads after verified delivery.",
+          "workingSet": "Gather the complete graph selection in order. Retain verified views by tensor within the model routing and embedding widths. Resolve catalog identities in the worker and confirm actual source materializations before settlement.",
           "rpcWorkers": 0,
           "gpuLayers": 0,
           "requires": [
@@ -309,8 +309,8 @@
           "gather": {
             "expert": "GGUF expert_used_count",
             "row": "graph row count",
-            "coalescing": "contiguous verified spans in one tensor within an admitted vRAM slot",
-            "residency": "Last selected expert group per tensor and the final token's PLE rows, derived from (ple.ngram_size - 1) * ple.heads_per_ngram",
+            "coalescing": "One worker-local Blob read for all distinct missing expert addresses in the admitted selection. Coalesce contiguous ring spans for embedding rows.",
+            "residency": "Most recent verified views per tensor up to the GGUF expert routing or n-gram width. Share identical expert payloads within this live set.",
             "ordering": "logical destination order",
             "kernel": "uor_mixed_read_step"
           },
@@ -349,7 +349,7 @@
           "scope": "immutable input within the admitted operation",
           "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
           "floatStorage": "Derive the complete BF16 and F16 storage domains from the pinned Verdant projections. Preserve conversion errors as part of each entry.",
-          "transport": "Bind each gather to one verified tensor extent. Prefer resident expert content by catalog identity irrespective of position. Refill each returned Prism credit independently. Drain issued reads before reporting failure. Transfer exclusive complete source buffers after ring placement. Reframe partial and shared extents. Verify every worker payload and view. Account forwarded bytes within total transport. Retain the most recently visited verified views per tensor up to its GGUF routing or n-gram width, preserving still-live views across partial gathers.",
+          "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every new payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify every worker payload and view. Refill each returned credit independently and drain issued reads on failure.",
           "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
@@ -463,7 +463,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:8fc6beb1941e2d6fe49f1c6c96cdf0b1516e1eb64bfc28717c0979c5c495e4dd"
+        "patchKappa": "blake3:e04de7fc28ea18db298d649876829310ff8ab693fd440f5eaacb39b41d0a88fe"
       },
       "cost": {
         "scope": "per operation",
@@ -478,7 +478,7 @@
         "encoding": "Nonnegative safe integers. Compose the portable guest debit across base 2^30 limbs with borrow for wide byte counts.",
         "settlement": {
           "storageBytes": "unique payload, source reads, live worker payload and ring capacity recorded separately",
-          "transportBytes": "physical frames per operation, accepted views and attempted transfers distinguished",
+          "transportBytes": "Measure attempted, forwarded and accepted payload buffers across threads separately from expert reads local to the worker and handle grants. Confirm view addresses before settling a selection.",
           "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
           "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown"
         }
@@ -992,5 +992,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:4e504ede8808ab8f49a59bd7bf5e076d7c1e5fe11d22a1d57a69d6941634a59b"
+  "modelKappa": "blake3:218355b5f836287d81a6070bb8e5f96f9a5141d58ecdad1d7ff5b4305ad47e3b"
 }

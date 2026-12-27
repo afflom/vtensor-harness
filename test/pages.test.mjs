@@ -1,3 +1,4 @@
+import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
 import { modelKappa } from '../src/prism/admission.mjs';
 import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
@@ -38,6 +39,7 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.deepEqual(report.browser,report.native);
   assert.deepEqual(report.repeated,report.native);
   assert.ok(report.verifiedBytes < product.size && report.cold.sourceBytes > 0);
+  checkLocality(report);
   assert.ok(report.cold.forwardedBytes>0 && report.cold.forwardedBytes <= report.cold.acceptedBytes);
   assert.equal(report.warm.forwardedBytes,0);
   assert.equal(report.warm.sourceBytes,0);
@@ -81,6 +83,21 @@ test('the browser agrees with native prefill for a tokenized coding task',()=>{
   assert.deepEqual(coding.native,coding.browser);
   assert.equal(coding.costs.unconfirmed,0);
   assert.ok(coding.costs.sourceBytes>0 && coding.costs.workerHits>0);
+});
+
+test('expert locality is reproducible across the pilot and the released worker', () => {
+  const {pilot, release} = JSON.parse(readFileSync('prism/locality-comparison.json'));
+  const report = JSON.parse(readFileSync('prism/verification.json'));
+  assert.equal(release.modelKappa, report.modelKappa);
+  assert.equal(release.providerKappa, report.providers.browser.providerKappa);
+  assert.deepEqual(release.costs, report.coding.costs);
+  assert.equal(release.browserMs, report.coding.browserMs);
+  for (const key of ['weights','wasmSha256','workers','prompt','browser']) {
+    assert.deepEqual(pilot[key], release[key]);
+  }
+  for (const key of ['sourceBytes','sourceRuns','acceptedBytes','localBytes','localRuns','workerHits']) {
+    assert.equal(pilot.costs[key], release.costs[key]);
+  }
 });
 
 test('the two hosts agree on reuse, resampling and incremental decoding', () => {

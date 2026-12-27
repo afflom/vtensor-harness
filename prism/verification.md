@@ -12,12 +12,12 @@ Both hosts returned identical token IDs and top-five log probabilities in all si
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 4.26 s | 1.47 s |
-| Same prompt | 1 | 0 | 49276 | 3.89 ms | 3.62 ms |
-| Exclude first choice | 1 | 0 | 1249 | 12.85 ms | 2.96 ms |
-| Exclude first choice, show one rank | 1 | 0 | 1249 | 3.32 ms | 3.65 ms |
-| Append first choice | 1 | 1 | 320 | 3.46 s | 1.45 s |
-| Repeat extended prompt | 2 | 0 | 320 | 4.22 ms | 3.43 ms |
+| First request | 0 | 1 | 49276 | 4.84 s | 2.26 s |
+| Same prompt | 1 | 0 | 49276 | 5.51 ms | 4.36 ms |
+| Exclude first choice | 1 | 0 | 1249 | 5.69 ms | 4.64 ms |
+| Exclude first choice, show one rank | 1 | 0 | 1249 | 5.43 ms | 3.25 ms |
+| Append first choice | 1 | 1 | 320 | 3.78 s | 1.88 s |
+| Repeat extended prompt | 2 | 0 | 320 | 5.00 ms | 3.35 ms |
 
 These are single observations on a shared Intel Core i7-9850H after loading local weights. Build and fixture work overlapped with part of the Linux run. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
@@ -29,17 +29,38 @@ The [v0.7.5 comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.5/pr
 
 With probability reporting enabled, both applications retain the requested alternatives and the sampled score. A heap ranks candidates by logit and breaks ties by token ID. The vocabulary sum still includes every candidate in its original order. An exact repeat reuses one binary64 sum alongside the live row. The request uses its own sampler. A cache miss requires a new sum. Post-sampling probabilities still come from the sampler.
 
-The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.8. The run took 12.51 s on Linux and 31.61 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.9. The run took 15.46 s on Linux and 30.61 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
 
 ## What the 48 input positions reused
 
-The coding request used the checkpoint chat template and tokenizer. Its 48 positions referenced 34 distinct rows in the 248,320-entry token embedding table. The [embedding check](../tools/check-embeddings.mjs) reads the PLE metadata from GGUF and reconstructs every bigram and trigram lookup, including the EOS boundary rule. The 768 selections resolved to 664 distinct row addresses. That gives 104 repeats. The worker reported 164 hits across all requested views, including experts. The browser read 4,677,291,696 bytes from the local snapshot. Of the 11,671 reads into the ring, 2,274 used addresses already known to the store. Knowing an address can save a lookup while the payload itself still needs to move.
+The coding request used the checkpoint chat template and tokenizer. Its 48 positions referenced 34 distinct rows in the 248,320-entry token embedding table. The [embedding check](../tools/check-embeddings.mjs) reads the PLE metadata from GGUF and reconstructs every bigram and trigram lookup, including the EOS boundary rule. The 768 selections resolved to 664 distinct row addresses. That gives 104 repeats. The worker reported 164 hits across all requested views, including experts.
 
-A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 20.26 s on Linux and 88.93 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
+A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 27.60 s on Linux and 93.52 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
 
 The sequence planner no longer splits a fixed suffix off every prompt. Native vTensor shares the post gate across a stream and reads residuals in model order. Chromium uses the same rotary spectrum and indexer products. Sparse attention resolves live cells from the selected pools and incomplete tail once per query, in ascending storage order. The earlier browser path visited the tail backwards, which changed rounding in the online attention sum.
 
 The [interleaved Linux comparison](prefill-comparison.json) used the same rebuilt host, token IDs, weights and workers for both providers. Server prompt time averaged **41.25 s with v0.7.7 and 29.84 s with v0.7.8**. Each provider ran twice. The scores matched in all four runs. The comparison isolates the provider change under variable machine load. All four runs use the revised scheduler.
+
+## Browser expert reads in v0.7.10
+
+The [previous release](https://github.com/afflom/vtensor-harness/blob/v0.7.9/prism/verification.json) passed each missing expert from the page to the worker as a buffer. The page had already authenticated the catalog and its coordinates. The worker now receives one immutable handle for each active tensor, then resolves the selected κ addresses directly. It checks the coordinate and hashes the bytes before writing them to GGML.
+
+| Same 48-position coding prompt | v0.7.9 | v0.7.10 |
+| --- | ---: | ---: |
+| Logical bytes requested | 4,702,656,000 | 4,702,656,000 |
+| Snapshot bytes read | 4,677,291,696 | 4,677,291,696 |
+| Snapshot read calls | 8,146 | 2,107 |
+| Expert bytes read inside the worker | 0 | 4,677,279,744 |
+| Weight bytes transferred from page to worker | 4,677,291,696 | 11,952 |
+| Chromium time to first prediction | 88.93 s | 93.52 s |
+
+The remaining cross-thread payload was 664 distinct embedding rows of 18 bytes. Coordinates, handle grants and confirmations still cross the boundary. The [release check](../tools/check-locality.mjs) derives the cold expert volume from the target blocks and published strides. It checks the remaining payload against the embedding replay and requires zero new handle grants on the coding request.
+
+Run `node tools/check-locality.mjs` against the published report to reproduce the counts. The catalog contains 30,720 distinct payload addresses for the 30,720 coordinates across 120 active tensors. A different coordinate cannot supply an identical expert in this checkpoint. The worker can reuse an earlier selection of the same expert while it is resident.
+
+The worker spent 27.09 s assembling, reading, verifying and retaining the expert selections. That interval excludes the final GGML write and graph execution. Of the bytes read locally for experts, 964,706,304 came from addresses seen earlier in the session. A known address can still need a read after eviction. Read calls count Blob materializations, including those that combine several ranges. They cannot establish physical device reads. These are single runs on a shared host.
+
+The [pilot and release traces](locality-comparison.json) used the same worker path, checkpoint, token IDs and WebAssembly. The release separates ring runs from total runs in telemetry. The pilot took 86.39 s through the first prediction, including 20.39 s inside the worker’s expert read and verification step. Subtracting that step leaves 66.00 s in the pilot and 66.43 s in the release. These intervals also include embedding reads, worker coordination, heap writes and sampling. They do not isolate arithmetic. The reduction in transferred bytes did **not** establish an end-to-end speedup. Further profiling should measure graph execution and time waiting for each selection independently.
 
 ## Computation and replay in v0.7.9
 
@@ -49,7 +70,7 @@ The program now derives signed IQ3 vectors at build time from the verified grid.
 
 In the [four-run comparison](query-comparison.json) on the same Linux host, v0.7.9 ran first and last (20.006 s and 19.345 s). v0.7.8 ran in between (26.948 s and 28.430 s). Mean server prompt time fell from **27.69 s to 19.68 s** (28.9%). All five reported scores matched in every run. This measures one prompt after model loading. It does not establish sustained generation throughput.
 
-The [previous browser measurement](https://github.com/afflom/vtensor-harness/blob/v0.7.8/prism/verification.json) took 87.19 s for the same coding prompt and 24.72 s for the eight-token continuation. The corresponding times here were 88.93 s and 31.61 s. The new worker retained 407,372,064 bytes after the coding prompt, up from 204,448,032. The read count and worker hits were unchanged on this prompt. These measurements show no end-to-end browser speedup. The [partial-gather test](../test/paging.test.mjs) verifies reuse on a subsequent visit to a retained address.
+The [previous browser measurement](https://github.com/afflom/vtensor-harness/blob/v0.7.8/prism/verification.json) took 87.19 s for the same coding prompt and 24.72 s for the eight-token continuation. The corresponding times in v0.7.9 were 88.93 s and 31.61 s. The new worker retained 407,372,064 bytes after the coding prompt, up from 204,448,032. The read count and worker hits were unchanged on this prompt. These measurements show no end-to-end browser speedup. The [partial-gather test](../test/paging.test.mjs) verifies reuse on a subsequent visit to a retained address.
 
 The API now owns agent results for the lifetime of the provider. Before replay, Prism checks the verified input, provider and successful stop receipt. A second process verifies the stream against that receipt before releasing text. An exact replay receives no new compute grant on the server. OpenTelemetry records reused work separately. The [agent checks](../test/agent.test.mjs) cover simultaneous requests, receipt mismatch, changed inputs and incomplete generations.
 
@@ -59,7 +80,7 @@ The [four Linux runs](map-comparison.json) used the same checkpoint, server, 12 
 
 The [activation comparison](activations.json) now covers broadcast addition, repeat, concatenation, scaling, post-gate residuals with and without mixing, and causal attention alongside the existing gates, nonlinearities and convolution. All 422,094 words agreed across the previous Linux provider, the current Linux provider and WebAssembly. To include the previous provider in the comparison, run `node tools/check-activations.mjs PATH_TO_TREE PREVIOUS_PROVIDER_SO` with the same prepared build tree.
 
-On the first browser request, 382,107,936 of 407,372,064 bytes (93.8%) reached the worker in the original source buffers. This avoids a copy after the verified ring placement. Coalesced or split payloads still require independent output buffers. The transfer count measures bytes, not elapsed time.
+On the first v0.7.9 browser request, 382,107,936 of 407,372,064 bytes (93.8%) reached the worker in the original source buffers. This avoids a copy after the verified ring placement. Coalesced or split payloads still require independent output buffers. The transfer count measures bytes, not elapsed time.
 
 ## Host profiles
 
@@ -94,7 +115,8 @@ The [additional embedding table](../src/prism/context.mjs) depends on neighborin
 | Requested expert and embedding views | 976 | 0 |
 | Bytes requested by browser GGML | 407,372,064 | 0 |
 | Bytes read from the backing snapshot | 407,372,064 | 0 |
-| Bytes delivered to the worker for those views | 407,372,064 | 0 |
+| Expert bytes read locally by the worker | 407,371,776 | 0 |
+| Weight bytes transferred from page to worker | 288 | 0 |
 | Worker hits | 0 | 0 |
 | Worker payload bytes held after completion | 407,372,064 | 407,372,064 |
 

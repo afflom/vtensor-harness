@@ -81,7 +81,11 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.transport.confirmed_bytes': 'acceptedBytes', 'vtensor.transport.unconfirmed_views': 'unconfirmed',
         'vtensor.transport.logical_bytes': 'gatheredBytes', 'vtensor.transport.gathers': 'gathers',
         'vtensor.transport.forwarded_bytes': 'forwardedBytes',
-        'vtensor.ring.runs': 'sourceRuns', 'vtensor.storage.address_hits': 'addressHits',
+        'vtensor.worker.local_bytes': 'localBytes', 'vtensor.worker.local_runs': 'localRuns',
+        'vtensor.worker.unique_bytes': 'localUniqueBytes', 'vtensor.worker.local_read_us': 'localMicros',
+        'vtensor.worker.known_addresses': 'localAddressHits', 'vtensor.worker.expert_handles': 'expertHandles',
+        'vtensor.ring.runs': 'ringRuns', 'vtensor.storage.source_runs': 'sourceRuns',
+        'vtensor.storage.address_hits': 'addressHits',
         'vtensor.ring.wait_us': 'waitMicros', 'vtensor.storage.identify_us': 'identifyMicros',
         'vtensor.transport.queue_us': 'queueMicros'
       })) if (Number.isSafeInteger(stats[key])) span.setAttribute(name, stats[key]);

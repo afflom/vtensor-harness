@@ -12,8 +12,12 @@ export function frame(buffer, name, offset, requested, role = 'weight') {
 // Only the sender owns the pinned tile. The receiving worker always derives
 // the payload from its own bytes, even when the sender already has the address.
 export function addressedFrame(buffer, payload, name, offset, requested, role = 'weight') {
-  const view = address({ modelKappa, payload, name, offset, requested, role, length: buffer.byteLength });
+  const view = viewAddress(payload, name, offset, requested, role, buffer.byteLength);
   return { buffer, payload, view };
+}
+
+export function viewAddress(payload, name, offset, requested, role, length = requested) {
+  return address({ modelKappa, payload, name, offset, requested, role, length });
 }
 
 export function receive(message, name, offset, requested, role = 'weight') {

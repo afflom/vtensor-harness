@@ -123,7 +123,7 @@
          this.worker.postMessage(
            { verb: "fs.read_res", args: [frame] },
 -          { transfer: [frame.buffer] }
-+          { transfer: Array.isArray(frame) ? frame.map(f => f.buffer) : [frame.buffer] }
++          { transfer: Array.isArray(frame) ? frame.map(f => f.buffer) : frame.frames ? [] : [frame.buffer] }
          );
        } catch (err) {
          this.logger.error("fileReadResponse failed, terminating worker:", err);

@@ -1,5 +1,6 @@
 // Integration gate. Run from a built checkout with the prepared wllama tree as argv[2].
 // The numeric prompt and comparison depth below describe a single test vector.
+import { checkLocality } from './check-locality.mjs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -341,6 +342,7 @@ try {
     cold: output.cold.receipt.costs,
     warm: output.repeat.receipt.costs,
   };
+  checkLocality(report);
   writeFileSync('.local/qwen-comparison.json', JSON.stringify(report, null, 2) + '\n');
   assert.equal(report.browser.length, vector.max_tokens);
   assert.equal(report.browser[0][1].length, vector.logprobs);

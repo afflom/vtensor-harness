@@ -202,7 +202,7 @@ test('source latency is measured separately from actual ring backpressure',async
   assert.equal(inFlight,0);
 });
 
-test('the release catalog binds the complement and validates deferred leaves before transfer', async () => {
+test('the release catalog binds each worker-local leaf before the first heap write', async () => {
   const data = Uint8Array.from({length:4160}, (_,i)=>i%251);
   const root = kappa(data);
   const fixed = kappa(new Uint8Array([...data.slice(0,64), ...data.slice(2112)]));
@@ -228,10 +228,45 @@ test('the release catalog binds the complement and validates deferred leaves bef
   const corrupt = new Blob([changed]);
   for (const slotBytes of [256,1024]) {
     const reader = await open(intact,slotBytes);
-    const frames = await reader.send(intact,[576,64],512,'weights','expert');
-    assert.deepEqual(receive(frames[1],'weights',64,512,'expert'),data.slice(64,576));
-    await assert.rejects((await open(corrupt,slotBytes)).send(corrupt,[576,64],512,'weights','expert'),/identity mismatch/);
+    const heap = new Uint8Array(1024);
+    const execute = (r,b,alter) => tensorGather(async (name,offsets,stride,role)=>{
+      const proof=structuredClone(await r.send(b,offsets,stride,name,role));
+      alter?.(proof);
+      return proof;
+    },r.send.confirm)('weights',64,[576,64],512,'expert',()=>heap,0);
+    await execute(reader,intact);
+    assert.deepEqual(heap.slice(0,512), data.slice(576,1088));
+    assert.deepEqual(heap.slice(512), data.slice(64,576));
+    const costs = reader.stats();
+    assert.equal(costs.localBytes,1024);
+    assert.equal(costs.localRuns,1);
+    assert.equal(costs.expertHandles,1);
+    assert.equal(costs.acceptedBytes,0);
+    assert.equal(costs.sourceBytes,1024);
+    assert.equal(costs.residentBytes,1024);
+    assert.equal(costs.unconfirmed,0);
+    heap.fill(7);
+    const bad = await open(corrupt,slotBytes);
+    await assert.rejects(execute(bad,corrupt),/identity mismatch/);
+    assert.equal(bad.stats().unconfirmed,2);
+    assert.deepEqual(heap,new Uint8Array(1024).fill(7));
+    await assert.rejects(execute(await open(intact,slotBytes),intact,b=>b.frames.reverse()),/address mismatch/);
+    await assert.rejects(execute(await open(intact,slotBytes),intact,b=>b.start++),/extent/);
+    assert.deepEqual(heap,new Uint8Array(1024).fill(7));
     await assert.rejects((await open(corrupt,slotBytes)).read(corrupt,64,512,'expert'),/identity mismatch/);
+    // A matching view alone cannot settle work. The first read needs a
+    // receipt for the actual catalog identity and may be charged only once.
+    for (const keys of [[], [fixed]]) {
+      const unconfirmed = await open(intact,slotBytes);
+      const batch = await unconfirmed.send(intact,[64],512,'weights','expert');
+      assert.throws(() => unconfirmed.send.confirm({
+        role:'expert', stride:512, count:1, views:[batch.frames[0].view],
+        residentBytes:512, materialized:{keys, micros:0},
+      }), /Invalid expert materialization/);
+      assert.equal(unconfirmed.stats().unconfirmed,1);
+      assert.equal(unconfirmed.stats().localBytes,0);
+      assert.equal(unconfirmed.stats().failed,true);
+    }
     const input = await open(intact,slotBytes);
     assert.deepEqual(new Uint8Array(await input.read(intact,63,2)), data.slice(63,64));
     assert.equal(input.stats().sourceBytes,64);
@@ -295,8 +330,9 @@ test('equal expert leaf addresses can serve distinct coordinates from one placem
   const views=[];
   const gather=tensorGather(async (name,offsets,stride,role)=>{
     const frames=await reader.send(source,offsets,stride,name,role);
-    views.push(frames[0].view);
-    return structuredClone(frames,{transfer:frames.map(f=>f.buffer)});
+    assert.equal(frames.source instanceof Blob, !views.length);
+    views.push(frames.frames[0].view);
+    return structuredClone(frames);
   },reader.send.confirm);
   const heap=new Uint8Array(512);
   for (const off of [64,576]) {
@@ -306,7 +342,10 @@ test('equal expert leaf addresses can serve distinct coordinates from one placem
   }
   assert.notEqual(views[0],views[1]);
   assert.equal(reader.stats().sourceRuns,1);
-  assert.equal(reader.stats().forwardedBytes,512);
-  assert.equal(reader.stats().acceptedBytes,1024);
-  assert.equal(reader.stats().hits,1);
+  assert.equal(reader.stats().forwardedBytes,0);
+  assert.equal(reader.stats().acceptedBytes,0);
+  assert.equal(reader.stats().workerHits,1);
+  assert.equal(reader.stats().residentBytes,512);
+  assert.equal(reader.stats().localBytes,512);
+  assert.equal(reader.stats().expertHandles,1);
 });
