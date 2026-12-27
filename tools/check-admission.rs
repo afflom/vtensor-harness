@@ -2,6 +2,8 @@
 //! targets. Times in this fixture are synthetic, in one common clock unit.
 #![no_std]
 extern crate disclosed as product;
+#[path = "../prism/products/ordered.rs"]
+pub mod ordered;
 #[path = "../prism/products/admission.rs"]
 mod admission;
 use admission::{History, Quote};
@@ -19,6 +21,15 @@ pub fn check() {
         quote.observe(mode, ns).unwrap();
     }
     let p = quote.prices().unwrap();
+    // A fast fused timing cannot manufacture future demand.
+    let noisy = product::Economics {
+        construction: 0,
+        ..p
+    };
+    let mut cold = History::default();
+    assert_eq!(cold.select(noisy, false, 1, 2), Some(Choice::Indexed));
+    assert_eq!(cold.select(noisy, false, 4, 2), Some(Choice::Indexed));
+    assert_eq!(cold.select(noisy, false, 5, 2), Some(Choice::Prepare));
     assert_eq!(p.construction, 60);
     let mut history = History::default();
     let other = Demand {

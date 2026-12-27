@@ -2,7 +2,10 @@
 #![forbid(unsafe_code)]
 #[cfg(target_arch = "wasm32")]
 use super::Instant;
+use disclosed as product;
 use disclosed::*;
+#[path = "../prism/products/ordered.rs"]
+mod ordered;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 use std::{
@@ -102,6 +105,9 @@ pub fn main() {
     println!("{}", measure(&operands, width, stride));
 }
 pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
+    let unit = stride + size_of::<[u8; 32]>();
+    assert!(operands.len().is_multiple_of(unit));
+    let (operands, coordinates) = operands.split_at(operands.len() / unit * stride);
     let (gate, up) = operands.split_at(operands.len() / 2);
     assert_eq!(gate.len(), up.len());
     assert_eq!(gate.len() % stride, 0);
@@ -305,13 +311,18 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
     let leaves: Vec<_> = selection
         .iter()
         .flat_map(|s| [s.gate, s.up])
-        .map(|m| {
-            m.bytes
-                .chunks_exact(m.grid.bytes())
-                .map(|b| symbols::Block::read(m.grid, b).unwrap())
-                .collect::<Vec<_>>()
+        .zip(coordinates.as_chunks::<32>().0)
+        .map(|(m, &digest)| {
+            let rows = m.bytes.len() / (m.grid.bytes() * inputs.len());
+            let extent = ordered::Extent::new(digest, m.grid, inputs.len(), rows).unwrap();
+            let key = extent.key();
+            let sealed =
+                symbols::Sealed::prepare(key, m.bytes, vec![symbols::Block::EMPTY; key.blocks()])
+                    .unwrap();
+            (extent, sealed, m.bytes)
         })
         .collect();
+    assert_eq!(leaves.len(), selection.len() * 2);
     let symbol_preparation = start.elapsed().as_nanos();
     let alphabet = symbols::basis(grid);
     #[cfg(target_arch = "x86_64")]
@@ -332,8 +343,8 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
             .map(|v| symbols::Operand::new(v.codes, v.scale).unwrap())
             .collect();
         let mut j = 0;
-        for w in &leaves {
-            for row in w.chunks_exact(activation.len()) {
+        for (_, w, _) in &leaves {
+            for row in w.blocks().chunks_exact(activation.len()) {
                 for (k, (weight, a)) in row.iter().zip(&activation).enumerate() {
                     let integer = weight.integer(&alphabet, a);
                     assert_eq!(schedule.check_integer(j, k, integer), Some(true));
@@ -354,24 +365,20 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
                 .map(|v| symbols::Operand::new(v.codes, v.scale).unwrap())
                 .collect();
             let mut result = vec![0.; output_len];
-            for (leaf, out) in leaves
+            let group: [&[symbols::Operand]; 1] = [&activation];
+            let fold = ordered::Plan::resolve(&group).unwrap();
+            for ((extent, leaf, _), out) in leaves
                 .iter()
                 .zip(result.chunks_exact_mut(output_len / leaves.len()))
             {
                 #[cfg(target_arch = "x86_64")]
                 if let Some(kernel) = host {
                     kernel
-                        .fold(super::x86::View::Resident(leaf), &[&activation], 0, out)
+                        .fold(super::x86::View::Resident(leaf.blocks()), &group, 0, out)
                         .unwrap();
                     continue;
                 }
-                for (row, dst) in leaf.chunks_exact(activation.len()).zip(out) {
-                    let mut sum = 0.;
-                    for (w, a) in row.iter().zip(&activation) {
-                        sum += (w.scale * a.scale) * (w.integer(&alphabet, a) as f32);
-                    }
-                    *dst = grid.normalize(sum).unwrap();
-                }
+                fold.fold(extent.sealed(leaf).unwrap(), 0, out).unwrap();
             }
             drop(activation);
             std::hint::black_box(&result);
@@ -382,6 +389,52 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
                 .all(|(a, b)| a.to_bits() == b.to_bits()));
         }
     }
+    // Untimed. Resolve a real two-position group once, then change both
+    // input and leaf order without regenerating the immutable coordinates.
+    let ordered_words = {
+        let bind = |x: &[disclosed::Activation<'_>]| {
+            x.iter()
+                .map(|v| symbols::Operand::new(v.codes, v.scale).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let a = bind(&inputs);
+        let b = bind(&other);
+        let x: [&[symbols::Operand]; 2] = [&a, &b];
+        let reversed = [x[1], x[0]];
+        let forward = ordered::Plan::resolve(&x).unwrap();
+        let reverse = ordered::Plan::resolve(&reversed).unwrap();
+        let rows = output_len / leaves.len();
+        let mut values = vec![0.; rows * x.len()];
+        let mut ordered_words = 0;
+        for (i, (extent, leaf, bytes)) in leaves.iter().enumerate().rev() {
+            let mut grant = vec![symbols::Block::EMPTY; extent.key().blocks()];
+            let published = forward
+                .publish(*extent, bytes, &mut grant, &mut values)
+                .unwrap();
+            assert_eq!(published.key(), leaf.key());
+            let verify = |out: &[f32], first: &[f32], second: &[f32]| {
+                for (r, pair) in out.chunks_exact(2).enumerate() {
+                    let j = i * rows + r;
+                    assert_eq!(
+                        [pair[0].to_bits(), pair[1].to_bits()],
+                        [first[j].to_bits(), second[j].to_bits()]
+                    );
+                }
+            };
+            verify(&values, &direct, &expected);
+            ordered_words += values.len();
+            for projection in [
+                published,
+                extent.sealed(leaf).unwrap(),
+                extent.encoded(bytes).unwrap(),
+            ] {
+                reverse.fold(projection, 0, &mut values).unwrap();
+                verify(&values, &expected, &direct);
+                ordered_words += values.len();
+            }
+        }
+        ordered_words
+    };
     let symbol_mean = symbol_samples.iter().sum::<u128>() / symbol_samples.len() as u128;
     let symbol_bytes = inputs.len() * size_of::<symbols::Operand>();
     let words: Vec<u32> = direct
@@ -402,7 +455,7 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
         })
         .collect();
     let report = format!(
-        r#""symbols":{{"host":"{symbol_host}","blocks":{checked},"activationBytes":{symbol_bytes},"prepareNs":{symbol_preparation},"samplesNs":{symbol_samples:?},"meanNs":{symbol_mean}}},"activation":{activation:?},"referenceWords":{words:?},"preparedNs":{preparation},"rebindNs":{rebind},"changedExecutionNs":{reuse_ns},"grantBytes":{grant},"residentTraversal":"{warm:?}","canonicalVectors":{},"integerBlocksMatched":{integer_blocks},"traversals":[{measurements}],"selectedTraversal":"{selected:?}","blockVectorBuilds":{},"blockPairBuilds":{},"blockStorageBytes":{activation_bytes},"blockSamplesNs":{activation_samples:?},"directSamplesNs":{direct_samples:?},"blockPlanningNs":{disclosed},"blockExecutionNs":{activation_ns},"directExecutionNs":{direct_ns},"rowsMatched":{output_len}"#,
+        r#""symbols":{{"host":"{symbol_host}","orderedWords":{ordered_words},"blocks":{checked},"activationBytes":{symbol_bytes},"prepareNs":{symbol_preparation},"samplesNs":{symbol_samples:?},"meanNs":{symbol_mean}}},"activation":{activation:?},"referenceWords":{words:?},"preparedNs":{preparation},"rebindNs":{rebind},"changedExecutionNs":{reuse_ns},"grantBytes":{grant},"residentTraversal":"{warm:?}","canonicalVectors":{},"integerBlocksMatched":{integer_blocks},"traversals":[{measurements}],"selectedTraversal":"{selected:?}","blockVectorBuilds":{},"blockPairBuilds":{},"blockStorageBytes":{activation_bytes},"blockSamplesNs":{activation_samples:?},"directSamplesNs":{direct_samples:?},"blockPlanningNs":{disclosed},"blockExecutionNs":{activation_ns},"directExecutionNs":{direct_ns},"rowsMatched":{output_len}"#,
         built[2].vectors, work.vectors, work.pairs
     );
     #[cfg(target_arch = "wasm32")]

@@ -159,6 +159,8 @@ pub(super) struct Provider {
     requests: u64,
     borrowed_bytes: u64,
     worker_passes: u64,
+    reoccupied: u64,
+    prompt_publications: u64,
     elapsed: u128,
     prompt_ns: u128,
 }
@@ -172,10 +174,10 @@ impl Provider {
                 "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationWorkerNs\":{},",
                 "\"allocationNs\":{},\"observations\":{},\"contested\":{},\"declined\":{},",
                 "\"prefetchNs\":{},\"prefetches\":{},\"borrowedSourceBytes\":{},\"workerPasses\":{},",
-                "\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
+                "\"reoccupied\":{},\"promptPublications\":{},\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
                 self.projections,self.prompt,self.clock,self.plans,self.reuses,self.hits,self.builds,self.retired,
                 self.direct,self.indexed,self.built_inputs,self.borrowed_inputs,self.encoded,self.quotes.len(),self.quote_bytes,
-                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.elapsed,self.prompt_ns,grant,self.peak);
+                self.quote_ns,self.preparation,self.allocation,self.observed,self.contested,self.declined,self.prefetch,self.requests,self.borrowed_bytes,self.worker_passes,self.reoccupied,self.prompt_publications,self.elapsed,self.prompt_ns,grant,self.peak);
         }
     }
     pub(super) fn apply(
@@ -335,12 +337,14 @@ impl Provider {
                 raw = Some(bytes);
             }
             transfers.push(hint_ns);
+            let mut vacant = None;
             if mode == Choice::Prepare {
                 let p = price.ok_or(INVALID)?;
                 let mut admit = !pending.contains_key(&key);
                 if admit && self.live + reserved + scratch + size > grant {
                     self.contested += 1;
-                    let order = victims.get_or_insert_with(|| self.retirement_order(mark));
+                    let order =
+                        victims.get_or_insert_with(|| self.retirement_order(mark, keys.len() - g));
                     let history = self.history.get(&key).ok_or(INVALID)?;
                     let bid = history.demand(
                         mark,
@@ -354,7 +358,7 @@ impl Provider {
                     if admit {
                         let (id, _) = order.pop().ok_or(INVALID)?;
                         require_tensor(id.bytes() == size)?;
-                        self.remove(id)?;
+                        vacant = Some(self.remove(id)?);
                     } else {
                         self.declined += 1;
                     }
@@ -380,7 +384,16 @@ impl Provider {
                         Some(v) => v,
                         None => {
                             let start = Instant::now();
-                            let v = acquire(key)?;
+                            // The victim was unpinned and has been removed from
+                            // the index. Every block is overwritten by the same
+                            // disjoint row grants checked before publication.
+                            let v = if let Some(storage) = vacant {
+                                require_tensor(storage.len() == key.blocks())?;
+                                self.reoccupied += 1;
+                                storage
+                            } else {
+                                acquire(key)?
+                            };
                             elapsed[g] = start.elapsed().as_nanos();
                             self.allocation += elapsed[g];
                             v
@@ -499,6 +512,9 @@ impl Provider {
             require_tensor(self.cache.insert(key, Resident { leaf, demand }).is_none())?;
             self.live += key.bytes();
             self.builds += 1;
+            if x.len() > 1 {
+                self.prompt_publications += 1;
+            }
         }
         self.route = Some(route);
         let elapsed = start.elapsed().as_nanos();
@@ -518,27 +534,38 @@ impl Provider {
         self.prefetch += ns;
         u64::try_from(ns).map_err(BackendError::overflow)
     }
-    fn retirement_order(&self, now: u64) -> Vec<(Coordinate, Demand)> {
+    fn retirement_order(&self, now: u64, count: usize) -> Vec<(Coordinate, Demand)> {
         let mut v: Vec<_> = self
             .cache
             .iter()
             .filter(|(_, v)| v.demand.last != now)
             .map(|(&key, v)| (key, v.demand))
             .collect();
-        v.sort_unstable_by(|(_, a), (_, b)| b.compare(*a, now).expect("monotone provider clock"));
+        // At most one victim can be consumed per unresolved group. Rank
+        // only this prefix, breaking ties by immutable coordinate.
+        let rank = |(ka, a): &(Coordinate, Demand), (kb, b): &(Coordinate, Demand)| {
+            a.compare(*b, now)
+                .expect("monotone provider clock")
+                .then_with(|| ka.cmp(kb))
+        };
+        if count < v.len() {
+            v.select_nth_unstable_by(count, rank);
+            v.truncate(count);
+        }
+        v.sort_unstable_by(|a, b| rank(b, a));
         v
     }
-    fn remove(&mut self, key: Coordinate) -> Result<()> {
-        self.cache.remove(&key).ok_or(INVALID)?;
+    fn remove(&mut self, key: Coordinate) -> Result<Prepared> {
+        let old = self.cache.remove(&key).ok_or(INVALID)?;
         self.retired += 1;
         self.live -= key.bytes();
-        Ok(())
+        Ok(old.leaf)
     }
     fn retire(&mut self, required: usize, grant: usize, mark: u64) -> Result<bool> {
         if self.live + required <= grant {
             return Ok(true);
         }
-        let mut victims = self.retirement_order(mark);
+        let mut victims = self.retirement_order(mark, self.cache.len());
         if self.live + required - grant > victims.iter().map(|(k, _)| k.bytes()).sum::<usize>() {
             return Ok(false);
         }

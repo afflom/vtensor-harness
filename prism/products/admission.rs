@@ -67,7 +67,18 @@ impl History {
             self.interval = core::num::NonZeroU64::new(now.checked_sub(at)?);
         }
         self.last = Some(now);
-        self.savings.resolve(price, 0, resident, now, capacity)
+        let choice = self.savings.resolve(price, 0, resident, now, capacity)?;
+        // Publishing computes the same indexed fold plus additional stores.
+        // Current work cannot justify retaining those stores for an unknown
+        // consumer. Only carry evidence across a viable reuse interval.
+        if choice == Choice::Prepare && !self.interval.is_some_and(|d| d.get() <= capacity) {
+            return Some(if price.indexed < price.direct {
+                Choice::Indexed
+            } else {
+                Choice::Direct
+            });
+        }
+        Some(choice)
     }
     // A published coordinate has spent its credit even if retired before
     // another consumer arrives. Retain the interval independently.

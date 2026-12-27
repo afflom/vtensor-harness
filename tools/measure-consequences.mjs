@@ -48,7 +48,11 @@ function read({file,name,start,stride:width,ordinal,id}) {
 }
 assert.ok(gate.every(x=>x.name===gate[0].name && x.name.includes('.ffn_gate_')));
 assert.ok(up.every(x=>x.name===gate[0].name.replace('.ffn_gate_','.ffn_up_')));
-const input=Buffer.concat([...gate,...up].map(read));
+const operands=[...gate,...up].map(read);
+// Weights stay in projection order. Coordinate digests follow the shared
+// traversal order, after verification against the checkpoint above.
+const coordinates=gate.flatMap((record,i)=>[record.id,up[i].id]);
+const input=Buffer.concat([...operands,...coordinates.map(id=>Buffer.from(id.split(':')[1],'hex'))]);
 const exe='.local/products/measure-consequences';
 mkdirSync('.local/products',{recursive:true});
 const program='prism/products/disclosed.rs';
@@ -94,6 +98,7 @@ const reference=Buffer.alloc(referenceWords.length*Uint32Array.BYTES_PER_ELEMENT
 referenceWords.forEach((word,i)=>reference.writeUInt32LE(word,i*Uint32Array.BYTES_PER_ELEMENT));
 console.log(JSON.stringify({modelKappa:model.modelKappa,weights:sample.weights,
   program:kappa(readFileSync(program)),
+  orderedProgram:kappa(readFileSync('prism/products/ordered.rs')),coordinates,
   symbolProgram:kappa(readFileSync('prism/products/symbols.rs')),
   source:'Last complete recorded decode route, first layer. Deterministic synthetic signed Q8 coordinates.',
   operands:[gate[0].name,up[0].name],indices,stride,matchedWords:referenceWords.length,activationKappa:kappa(Uint8Array.from(activation)),outputKappa:kappa(reference),...result,chromium:chromiumTrial},null,2));

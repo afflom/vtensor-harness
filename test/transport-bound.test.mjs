@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
+import catalog from '../prism/experts.json' with {type:'json'};
 import repeated from '../prism/contribution-repeat.json' with {type:'json'};
 import flow from '../prism/contribution-flow.json' with {type:'json'};
 import {test} from 'node:test';
@@ -35,10 +36,21 @@ test('the routed trace distinguishes first reads from the offline restoration bo
 
 test('signed IQ3 symbols preserve both activations on native and SIMD128 hosts',()=>{
   for(const data of [route,repeated]){
+    assert.equal(data.orderedProgram,kappa(readFileSync('prism/products/ordered.rs')));
+    const leaves=data.operands.map(name=>{
+      const entry=catalog.shards.flatMap(s=>s.entries).find(e=>e.name===name);
+      assert.equal(entry.stride,data.stride);
+      return Buffer.from(entry.leaves,'base64');
+    });
+    const bytes=Buffer.from(catalog.root.split(':')[1],'hex').length;
+    const coordinates=data.indices.flatMap(i=>leaves.map(ids=>'blake3:'+ids.toString('hex',i*bytes,(i+1)*bytes)));
+    assert.deepEqual(data.coordinates,coordinates);
     assert.equal(data.symbolProgram,kappa(readFileSync('prism/products/symbols.rs')));
     for(const provider of [data,data.chromium]){
       const s=provider.symbols;
       assert.equal(s.blocks,2*data.integerBlocksMatched);
+      // Fused publication and three reverse-order executions on both inputs.
+      assert.equal(s.orderedWords,4*data.matchedWords);
       assert.ok(s.prepareNs>0 && s.activationBytes>0);
       assert.equal(s.activationBytes,data.symbols.activationBytes);
       assert.ok(s.samplesNs.length>0 && s.samplesNs.every(n=>n>0));
@@ -102,6 +114,15 @@ test('the disclosed route resolves each signed vector once across both projectio
   assert.deepEqual(verification.contradictions,[]);
   const steps=new Map(checkpoint.steps.map(s=>[s.id,s]));
   assert.equal(steps.get('selection').payloadKappa,kappa(readFileSync('prism/route-sample.json')));
+  for (const [i,id] of route.coordinates.entries()) {
+    const extent=steps.get('extent-'+i);
+    assert.equal(extent.payloadKappa,id);
+    assert.deepEqual(extent.requires,['selection','basis']);
+  }
+  assert.equal(steps.get('ranks').payloadKappa,route.symbolProgram);
+  assert.deepEqual(steps.get('ranks').requires,route.coordinates.map((_,i)=>'extent-'+i));
+  assert.equal(steps.get('ordered').payloadKappa,route.orderedProgram);
+  assert.deepEqual(steps.get('ordered').requires,['activation','ranks','traversal']);
   assert.equal(steps.get('traversal').payloadKappa,route.program);
   assert.equal(steps.get('basis').payloadKappa,graph.facets.desiredState.execution.rowProgram.grid);
   assert.equal(steps.get('release').payloadKappa,kappa(readFileSync('prism/consequences.json')));
@@ -115,6 +136,7 @@ test('the disclosed route resolves each signed vector once across both projectio
     assert.equal(steps.get(leg).payloadKappa,sample.weights);
     assert.equal(steps.get(leg+'-fold').payloadKappa,route.outputKappa);
     assert.ok(steps.get(leg+'-fold').requires.includes('vector'));
+    assert.ok(steps.get(leg+'-fold').requires.includes('ordered'));
   }
   assert.ok(route.disclosedPairBuilds>0 && route.disclosedPairBuilds<=route.pairBuilds);
   assert.ok(route.disclosedLiveValuePeakBytes>0 && route.rowsMatched>0);

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
+import { requests } from '../tools/leaf-contract.mjs';
 import route from '../prism/consequences.json' with { type: 'json' };
 import pressure from '../prism/leaf-pressure.json' with { type: 'json' };
 import pressureFlow from '../prism/pressure-flow.json' with { type: 'json' };
@@ -11,6 +12,17 @@ import model from '../prism/harness-model.json' with { type: 'json' };
 import product from '../prism/qwen.json' with { type: 'json' };
 import fixture from '../prism/representation-comparison.json' with { type: 'json' };
 import sample from '../prism/route-sample.json' with { type: 'json' };
+
+test('Prism workflows bind every declared dependency and its payload', () => {
+  for (const [key, result] of [['leaves', flow], ['conversation', pressureFlow]]) {
+    const { checkpoint, verification } = result;
+    const steps = checkpoint.steps.map(({ id, payloadKappa, requires }) => ({ id, payloadKappa, requires }));
+    assert.deepEqual(steps, requests[key].steps);
+    assert.equal(checkpoint.credits, requests[key].initialCredits);
+    assert.equal(verification.verified, true);
+    assert.deepEqual(verification.contradictions, []);
+  }
+});
 
 test('recorded route overlap distinguishes whole selections from individual leaves', () => {
   const { tensors, width } = fixture.routed;
@@ -66,7 +78,7 @@ test('native changing-route trial binds program, admission, ordered consumers an
   assert.equal(steps.get('observe').payloadKappa, report.admission);
   assert.equal(steps.get('source').payloadKappa, report.stage);
   assert.deepEqual(steps.get('pin').requires, ['coordinates', 'route']);
-  assert.deepEqual(steps.get('quote').requires, ['plan', 'pin', 'kernel']);
+  assert.deepEqual(steps.get('quote').requires, ['plan', 'pin', 'kernel', 'probe']);
   assert.deepEqual(steps.get('admit').requires, ['pin', 'quote']);
   assert.deepEqual(steps.get('source').requires, ['pin', 'admit']);
   assert.deepEqual(steps.get('products').requires, ['plan', 'admit', 'source']);
@@ -86,7 +98,10 @@ function checkWork(a, reference) {
   assert.equal(source(a), source(reference));
   assert.ok(a.borrowedSourceBytes > 0 && a.prefetchNs > 0);
   assert.ok(a.observations > a.quotes && a.observations + a.quotes <= a.references);
-  assert.ok(a.declined <= a.contested && a.contested - a.declined <= a.retired);
+  assert.ok(a.declined <= a.contested);
+  assert.equal(a.reoccupied, a.contested - a.declined);
+  assert.ok(a.reoccupied <= a.retired && a.reoccupied <= a.prepared);
+  assert.ok(a.promptPublications <= a.prepared);
   assert.ok(a.workerPasses > 0 && a.workerPasses <= a.projections);
   assert.ok(a.publicationWorkerNs > 0 && a.allocationNs > 0);
   assert.ok(a.wallNs >= a.allocationNs + a.quoteNs + a.prefetchNs);
@@ -131,6 +146,7 @@ test('fresh native inference preserves every visible score across changing selec
     assert.equal(a.quotes === 0, a.quoteBytes === 0);
     assert.equal(a.quotes === 0, a.quoteNs === 0);
     assert.ok(a.quotes > 0 && a.prepared > 0 && a.hits > 0);
+    assert.equal(a.promptPublications, 0);
     checkWork(a, trials.find(t => t.arm === 'leaves').leaves);
     const operands = (layers - 1) * t.timings.prompt_n + 1 + (t.timings.predicted_n - 1) * layers;
     assert.equal(a.operands, operands);
@@ -204,7 +220,11 @@ test('two-turn pressure comparison binds the admitted backends, conversation and
       assert.equal(a.references, a.hits + a.prepared + a.indexed + a.direct);
       assert.ok(a.prepared >= a.retired);
       assert.ok((a.prepared - a.retired) * bytesPerLeaf <= a.peakPayloadBytes);
+      if (!i) assert.equal(a.promptPublications, 0);
       if (i) {
+        // Pressure must exercise exclusive storage reuse. Whether a
+        // particular offer wins depends on the measured displacement price.
+        assert.ok(a.reoccupied > 0 && a.contested >= a.reoccupied);
         const before = trial.turns[i - 1].leaves;
         assert.ok(a.hits > before.hits && a.retired > before.retired);
         assert.ok(a.plans > before.plans && a.promptProjections > before.promptProjections);

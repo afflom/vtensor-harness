@@ -294,42 +294,98 @@ fn evaluate() -> Vec<u32> {
         next.direct(&mut changed_ref).unwrap();
         // Adjacent prompt slots must not alias, even when a later slot
         // refers to an earlier operand. Exercise nonzero row offsets and
-        // signed-zero scales on each of the three native execution views.
-        #[cfg(target_arch = "x86_64")]
+        // signed-zero scales on native and portable execution views.
         {
             let second = changed
                 .each_ref()
                 .map(|x| symbols::Operand::new(x.codes, x.scale).unwrap());
             let slots: [&[symbols::Operand]; 3] = [&second, &operands, &second];
             for (leg, matrix) in [gate, up].iter().enumerate() {
-                let Some(kernel) = x86::Kernel::admit(matrix.grid) else {
-                    continue;
-                };
                 let blocks = matrix.bytes.len() / matrix.grid.bytes();
                 let rows = blocks / inputs.len();
-                let mut leaf = vec![symbols::Block::EMPTY; blocks];
-                let mut values = vec![f32::NAN; rows * slots.len()];
-                kernel
-                    .publish(matrix.bytes, &mut leaf, &slots, &mut values)
+                use check_admission::ordered::{Extent, Plan};
+                let extent = Extent::new([leg as u8; 32], matrix.grid, inputs.len(), rows).unwrap();
+                let plan = Plan::resolve(&slots).unwrap();
+                assert!(Plan::resolve(&[&operands, &second[1..]]).is_none());
+                let mut grant = vec![symbols::Block::EMPTY; blocks];
+                let mut result = vec![f32::NAN; rows * slots.len()];
+                assert!(plan
+                    .publish(extent, matrix.bytes, &mut grant[1..], &mut result)
+                    .is_none());
+                let resident = plan
+                    .publish(extent, matrix.bytes, &mut grant, &mut result)
                     .unwrap();
-                for (i, row) in values.chunks_exact(slots.len()).enumerate() {
+                assert_eq!(resident.key(), extent.key());
+                let sealed = symbols::Sealed::prepare(
+                    extent.key(),
+                    matrix.bytes,
+                    vec![symbols::Block::EMPTY; blocks],
+                )
+                .unwrap();
+                let flat = Extent::new([leg as u8; 32], matrix.grid, blocks, 1).unwrap();
+                assert!(flat.sealed(&sealed).is_none());
+                assert!(plan
+                    .fold(flat.encoded(matrix.bytes).unwrap(), 0, &mut result)
+                    .is_none());
+                let mut check = Vec::new();
+                for i in 0..rows {
                     let j = leg * rows + i;
-                    assert_eq!(
-                        row.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
-                        [changed_ref[j], expected[j], changed_ref[j]].map(f32::to_bits)
-                    );
+                    check.extend([changed_ref[j], expected[j], changed_ref[j]].map(f32::to_bits));
                 }
-                for view in [x86::View::Encoded(matrix.bytes), x86::View::Resident(&leaf)] {
-                    let mut out = vec![f32::NAN; values.len()];
-                    for (i, part) in out.chunks_exact_mut(slots.len()).enumerate().rev() {
-                        kernel.fold(view, &slots, i, part).unwrap();
+                assert_eq!(
+                    result.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
+                    check
+                );
+                for v in [
+                    extent.encoded(matrix.bytes).unwrap(),
+                    extent.sealed(&sealed).unwrap(),
+                    resident,
+                ] {
+                    for (i, row) in result.chunks_exact_mut(slots.len()).enumerate().rev() {
+                        row.fill(f32::NAN);
+                        plan.fold(v, i, row).unwrap();
                     }
-                    assert!(out
-                        .iter()
-                        .zip(&values)
-                        .all(|(v, w)| v.to_bits() == w.to_bits()));
-                    assert!(kernel.fold(view, &slots, 1, &mut out).is_none());
-                    assert!(kernel.fold(view, &slots, 0, &mut out[1..]).is_none());
+                    assert_eq!(
+                        result.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
+                        check
+                    );
+                    assert!(plan.fold(v, 1, &mut result).is_none());
+                    assert!(plan.fold(v, 0, &mut result[1..]).is_none());
+                    bits.extend(result.iter().copied().map(f32::to_bits));
+                }
+                let revisit: [&[symbols::Operand]; 1] = [&operands];
+                let rebound = Plan::resolve(&revisit).unwrap();
+                rebound.fold(resident, 0, &mut result[..rows]).unwrap();
+                for (i, v) in result[..rows].iter().enumerate() {
+                    assert_eq!(v.to_bits(), expected[leg * rows + i].to_bits());
+                    bits.push(v.to_bits());
+                }
+                #[cfg(target_arch = "x86_64")]
+                if let Some(kernel) = x86::Kernel::admit(matrix.grid) {
+                    let mut leaf = vec![symbols::Block::EMPTY; blocks];
+                    let mut values = vec![f32::NAN; rows * slots.len()];
+                    kernel
+                        .publish(matrix.bytes, &mut leaf, &slots, &mut values)
+                        .unwrap();
+                    for (i, row) in values.chunks_exact(slots.len()).enumerate() {
+                        let j = leg * rows + i;
+                        assert_eq!(
+                            row.iter().copied().map(f32::to_bits).collect::<Vec<_>>(),
+                            [changed_ref[j], expected[j], changed_ref[j]].map(f32::to_bits)
+                        );
+                    }
+                    for view in [x86::View::Encoded(matrix.bytes), x86::View::Resident(&leaf)] {
+                        let mut out = vec![f32::NAN; values.len()];
+                        for (i, part) in out.chunks_exact_mut(slots.len()).enumerate().rev() {
+                            kernel.fold(view, &slots, i, part).unwrap();
+                        }
+                        assert!(out
+                            .iter()
+                            .zip(&values)
+                            .all(|(v, w)| v.to_bits() == w.to_bits()));
+                        assert!(kernel.fold(view, &slots, 1, &mut out).is_none());
+                        assert!(kernel.fold(view, &slots, 0, &mut out[1..]).is_none());
+                    }
                 }
             }
         }
