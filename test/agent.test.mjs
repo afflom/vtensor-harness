@@ -4,15 +4,17 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { product } from '../src/prism/qwen.mjs';
+import { nativeHost } from '../src/prism/provider.mjs';
 import { modelKappa } from '../src/prism/admission.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
 
-async function fixture(t) {
+async function fixture(t, nextn = false, overrides = {}) {
+  const {workers,providerKappa,prediction} = nativeHost(2,nextn);
   const {host,routes} = graph.facets.api.native;
   const calls = [];
   const server = createServer(async (req,res)=>{
     if (req.url === routes.health) {
-      res.end(JSON.stringify({status:'ok',model:product.id,weights:product.root,modelKappa}));
+      res.end(JSON.stringify({status:'ok',model:product.id,weights:product.root,modelKappa,workers,providerKappa,prediction,...overrides}));
       return;
     }
     assert.equal(req.url,routes.chat);
@@ -24,7 +26,8 @@ async function fixture(t) {
     res.writeHead(200,{'Content-Type':'text/event-stream'});
     const frame = value => res.write('data: '+JSON.stringify(value)+'\r\n\r\n');
     frame({choices:[{delta:{content:'Reviewed\n'},finish_reason:null}]});
-    frame({choices:[{delta:{content:'ok'},finish_reason:'stop'}]});
+    frame({choices:[{delta:{content:'ok'},finish_reason:'stop'}],
+      timings:nextn ? {draft_n:2,draft_n_accepted:1} : {predicted_n:2}});
     if (answer !== 'missing usage') frame({choices:[],usage:{prompt_tokens:3,
       completion_tokens:2,total_tokens:5,prompt_tokens_details:{cached_tokens:2}}});
     res.end('data: [DONE]\n\n');
@@ -74,4 +77,17 @@ test('failed local tasks stop the pipeline before releasing an unconfirmed answe
   assert.match(result.err,/Incomplete Qwen result/);
   assert.equal(result.out,'');
   assert.equal(calls.length,1);
+});
+
+test('agent admits the active prediction role before streaming a task',async t=>{
+  const task = {id:'review',task:'check'};
+  const draft = await fixture(t,true);
+  const result = await draft.run(task);
+  assert.equal(result.code,0,result.err);
+  assert.deepEqual(JSON.parse(result.out).usage.draft,{proposed:2,accepted:1,rejected:1});
+  const invalid = await fixture(t,true,{providerKappa:nativeHost(2,false).providerKappa});
+  const rejected = await invalid.run(task);
+  assert.notEqual(rejected.code,0);
+  assert.match(rejected.err,/admitted provider/);
+  assert.equal(invalid.calls.length,0);
 });

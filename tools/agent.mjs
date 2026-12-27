@@ -1,7 +1,7 @@
 // Repository tasks stay on the admitted loopback API. Model responses are
 // reviewable text, never instructions for the runner or another task.
 import { request } from 'node:http';
-import { parseArgs } from 'node:util';
+import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { createInterface } from 'node:readline';
 import { lstat, readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { product } from '../src/prism/qwen.mjs';
 import { equalKappa } from '../src/prism/simd.mjs';
 import { modelKappa } from '../src/prism/admission.mjs';
+import { nativeHost } from '../src/prism/provider.mjs';
 import { sequenceGrants } from '../src/prism/grant.mjs';
 import graph from '../prism/harness-model.json' with { type: 'json' };
 
@@ -22,7 +23,6 @@ if ((values.pipeline ? values.task || values.system || positionals.length : !val
   throw Error('Use --pipeline or --task "task" [--system "role"] [tracked source files]');
 }
 const base = 'http://' + host + ':' + values.port;
-const reserve = sequenceGrants(product.root);
 async function trackedFile(name) {
   if (typeof name !== 'string' || !name || name.startsWith('/') ||
       name.split('/').some(p => !p || p === '.' || p === '..')) throw Error('Expected a tracked source path');
@@ -45,6 +45,12 @@ async function run({ id, task, system, files = [] }) {
   const health = await (await fetch(base + routes.health, {redirect:'error'})).json();
   if (health.status !== 'ok' || health.model !== product.id || !equalKappa(health.weights,product.root) ||
       !equalKappa(health.modelKappa,modelKappa)) throw Error('Agent and server must share the admitted release');
+  const activation = nativeHost(health.workers, health.prediction?.enabled);
+  if (!equalKappa(health.providerKappa,activation.providerKappa) ||
+      !isDeepStrictEqual(health.prediction,activation.prediction)) {
+    throw Error('Agent and server must share the admitted provider');
+  }
+  const reserve = sequenceGrants(product.root,undefined,activation.provider,activation);
   const sources = [];
   for (const name of files) sources.push(await trackedFile(name));
   const messages = [{role:'user', content:task + (sources.length ?

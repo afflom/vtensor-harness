@@ -57,7 +57,7 @@ npm ci
 npm run agent -- --task "Review this context contract for missing edge cases." src/prism/context.mjs
 ```
 
-The agent verifies the graph and weight identities against `/health`, reads only explicitly named tracked files, and streams a review through the local API. It sends complete files. Suggestions go to stdout and are never executed automatically. Run independent tasks as separate invocations. Use `--system` to provide a task-specific role and `--port` to select a different local port.
+Before reading any files, the agent checks the graph, weights, worker grant and prediction role against `/health` and reconstructs the provider identity. It reads only explicitly named tracked files and streams a review through the local API. It sends complete files. Suggestions go to stdout and are never executed automatically. Run independent tasks as separate invocations. Use `--system` to provide a task-specific role and `--port` to select a different local port.
 
 ### Local agent pipelines
 
@@ -70,7 +70,7 @@ node tools/agent.mjs --pipeline <<'TASKS'
 TASKS
 ```
 
-The process reads each task in turn. It emits a JSON line containing `id`, `modelKappa`, `content` and confirmed `usage` only after the stream closes successfully. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
+The process reads each task in turn. It emits a JSON line containing `id`, `modelKappa`, `content` and confirmed `usage` only after the stream closes successfully. With NextN enabled, `usage.draft` reports confirmed proposal counts or `null` when the server supplies no timings. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
 
 ## Admission, cost and telemetry
 
