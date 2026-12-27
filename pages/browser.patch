@@ -90,7 +90,7 @@
  // the llama-server HTTP API (router mode), answered by WllamaServer
  // only the routes that Llama Chat calls are here
  
-+import { applyPrompt } from './startup.mjs';
++import { prepareChat } from './startup.mjs';
 +import { telemetry } from './telemetry.mjs';
  import { errorMessage, toastError } from './errors';
  import { getWllamaServer, type ModelEntry, type ModelsSseEvent } from './wllama-server';
@@ -172,7 +172,7 @@
  		return error(errorMessage(e), 400);
  	}
  	try {
-+		applyPrompt(body.messages);
++		prepareChat(body);
  		for (const msg of body.messages ?? []) {
  			msg.content = await convertContent(msg.content);
  		}

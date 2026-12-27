@@ -2,7 +2,7 @@ import { workers } from '../src/prism/provider.mjs';
 import { contextPolicy } from '../src/prism/context.mjs';
 import graph from '../prism/harness-model.json' with { type: 'json' };
 import { product } from '../src/prism/qwen.mjs';
-export { applyPrompt, verifiedSnapshot } from '../src/prism/qwen.mjs';
+export { applyPrompt, prepareChat, verifiedSnapshot } from '../src/prism/qwen.mjs';
 
 export const deployment = { defaultModel: product };
 

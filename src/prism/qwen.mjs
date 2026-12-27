@@ -29,6 +29,21 @@ export function applyPrompt(messages) {
   }
 }
 
+// Normalize the actual request before either host derives its input identity.
+// The chat template otherwise opens a reasoning section even on short prompts.
+export function prepareChat(body) {
+  applyPrompt(body.messages);
+  const kwargs = body.chat_template_kwargs ?? {};
+  if (typeof kwargs !== 'object' || Array.isArray(kwargs)) throw Error('Invalid chat template options');
+  if (Object.hasOwn(kwargs, 'enable_thinking')) {
+    if (typeof kwargs.enable_thinking !== 'boolean') throw Error('Invalid thinking selection');
+    return;
+  }
+  if (body.reasoning_effort != null || body.thinking_budget_tokens != null ||
+      kwargs.reasoning_effort != null || kwargs.thinking_budget != null) return;
+  body.chat_template_kwargs = { ...kwargs, enable_thinking: execution.sequence.chat.defaultThinking };
+}
+
 // Reuse the same immutable Blobs for verification, splitting and demand reads.
 export async function verifiedSnapshot(cached, signal) {
   if (cached.url !== product.url || cached.size !== product.size || cached.mmprojUrl) {

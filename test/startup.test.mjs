@@ -1,7 +1,28 @@
 import { product } from '../src/prism/qwen.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPrompt, formatBytes, loadOptions, parseConfig, readConfig, startModel } from '../pages/startup.mjs';
+import { applyPrompt, prepareChat, formatBytes, loadOptions, parseConfig, readConfig, startModel } from '../pages/startup.mjs';
+
+test('chat defaults to a direct response before admission and preserves explicit reasoning', () => {
+  const messages = [{role:'system', content:'custom'}, {role:'user',content:'full question'}];
+  const body = {messages:structuredClone(messages), chat_template_kwargs:{other:true}};
+  prepareChat(body);
+  assert.deepEqual(body.messages,messages);
+  assert.deepEqual(body.chat_template_kwargs,{other:true,enable_thinking:false});
+  for (const setting of [
+    {chat_template_kwargs:{enable_thinking:true}},
+    {chat_template_kwargs:{enable_thinking:false}},
+    {reasoning_effort:'high'},
+    {thinking_budget_tokens:0},
+  ]) {
+    const request={messages:structuredClone(messages),...structuredClone(setting)};
+    prepareChat(request);
+    assert.deepEqual(request,{messages,...setting});
+  }
+  for (const chat_template_kwargs of [[], 'yes', {enable_thinking:'false'}]) {
+    assert.throws(()=>prepareChat({messages,chat_template_kwargs}), /Invalid/);
+  }
+});
 
 const origin = 'https://example.org/any/project/';
 const preset = { id: 'example', url: origin + 'fixture.gguf', size: 1234567, systemPrompt: 'Please help.' };

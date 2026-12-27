@@ -114,11 +114,10 @@ test('the streamed projection trials compare the same uncached request and answe
 
 for (const [name, prompt, basisName, next] of [
   ['fresh-contraction','fresh-lambda','contraction-comparison','dense-comparison'],
-  ['fresh-dense','fresh-double','dense-comparison',null]
+  ['fresh-dense','fresh-double','dense-comparison','chat-execution']
 ]) test(name + ' binds both packages and all returned top-five positions', () => {
   const read = name => JSON.parse(readFileSync('prism/' + name + '.json'));
   const trace = read(name);
-  const release = read('verification');
   const basis = read(basisName);
   const {previous, current, request} = trace;
   assert.equal(trace.weights, product.root);
@@ -127,8 +126,8 @@ for (const [name, prompt, basisName, next] of [
   assert.ok(request.logprobs && request.stream && trace.text.trim());
   assert.equal(previous.modelKappa, basis.previousModel);
   assert.equal(previous.executableSha256, basis.previousExecutable);
-  assert.equal(current.modelKappa, next ? read(next).previousModel : modelKappa);
-  assert.equal(current.executableSha256, next ? read(next).previousExecutable : release.executableSha256);
+  assert.equal(current.modelKappa, read(next).previousModel);
+  assert.equal(current.executableSha256, read(next).previousExecutable);
   assert.match(current.streamedScoresSha256, /^[0-9a-f]{64}$/);
   assert.equal(previous.streamedScoresSha256, current.streamedScoresSha256);
   assert.equal(previous.metrics.promptTokens, current.metrics.promptTokens);

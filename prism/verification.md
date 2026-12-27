@@ -6,6 +6,10 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Chat and memory accounting in v0.7.18
+
+The [staged chat](chat-execution.json) exercised rendering with supplied weight files. It bypassed discovery. The [lifetime audit](lifetime.md) separates the release vector from a deployed cache check and documents the limits of the resident-byte counters.
+
 ## Dense execution in v0.7.17
 
 The Linux provider prepares the Q8 inputs for Q4_K, Q5_K and Q6_K once per distinct live activation. SSE2 reads the paired words directly and projects the packed weight planes in registers. The provider keeps the original eight integer sums, affine correction and final binary32 fold order. The larger input takes an extra byte per code. The workspace can retain that capacity between graphs. Address reuse still ends on invalidation or graph release. There is no new persistent weight copy.

@@ -74,7 +74,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
     const output = await page.evaluate(
       async ({ model, config, vector, trial, tokens, profile, fresh }) => {
         const { Wllama } = await import('./runtime.js');
-        const { applyPrompt, verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
+        const { prepareChat, verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
         const { prepareWeights } = await import('./shards.mjs');
         const { planPages, pageOptions, createWeightReader, browserHost } =
           await import('./weight-reader.mjs');
@@ -120,7 +120,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
           if (fresh) {
             await window.sample();
             const start = performance.now();
-            applyPrompt(vector.messages);
+            prepareChat(vector);
             const lease = reader.grant(vector, plan.context);
             let firstMs,
               first,

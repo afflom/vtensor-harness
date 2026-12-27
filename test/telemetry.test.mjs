@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createTelemetry } from '../src/telemetry.mjs';
 
+test('prefill, whitespace and reasoning never count as a visible chat answer',async t=>{
+  const sdk=createTelemetry();
+  t.after(()=>sdk.shutdown());
+  const op=sdk.begin('gen_ai.chat');
+  op.chunk({prompt_progress:{total:1,cache:0,processed:0}});
+  op.chunk({choices:[{delta:{reasoning_content:'reasoning'}}]});
+  op.chunk({choices:[{delta:{content:'  \n'}}]});
+  op.end('cancelled');
+  const {spans:[span]}=await sdk.snapshot();
+  assert.ok(span.events.some(e=>e.name==='first_generated_content'));
+  assert.ok(!span.events.some(e=>e.name==='first_visible_content'));
+});
+
 test('local OTel keeps related spans, usage and durations without content or exception details', async t => {
   const otel = createTelemetry({ serviceName: 'test', historySize: 3 });
   t.after(() => otel.shutdown());

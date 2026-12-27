@@ -7,6 +7,8 @@ const { id, title, context, systemPrompt, thinking, tools } = product;
 const baseURL = new URL(posix.dirname(target.routes.models), 'http://' + target.host + ':' + target.port);
 if (tools || !target.routes.chat.startsWith(baseURL.pathname + '/')) throw Error('Unexpected Prism chat contract');
 const config = {
+  default_agent: 'prism',
+  model: id + '/' + id,
   providers: {
     [id]: {
       name: title, package: '@opencode/ai/providers/openai-compatible',

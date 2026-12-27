@@ -232,7 +232,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
           span.addEvent('first_generated_content');
           span.setAttribute('vtensor.compute.first_generated_content_seconds', elapsed(started));
         }
-        if (firstText && data?.content) {
+        if (firstText && typeof data?.content === 'string' && data.content.trim()) {
           firstText = false;
           span.addEvent('first_visible_content');
           span.setAttribute('vtensor.compute.first_visible_content_seconds', elapsed(started));

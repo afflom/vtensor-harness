@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.17",
+  "version": "0.7.18",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.17",
+      "version": "0.7.18",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -390,7 +390,11 @@
           "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider.",
           "cancellation": "One live task owns the native graph. Cancel only the matching active task at a joined vTensor operation boundary. Clear incomplete recurrent state, KV entries and borrowed logits before granting the next request. A waiting cancellation cannot revoke the active lease.",
           "progress": "Stream the native provider’s prompt position counts separately from generated text. Observe total, cached and processed positions through health and OpenTelemetry and clear them on release. Never retain live progress in agent history.",
-          "checkpoint": "Restore only a validated matching prefix with prompt-cache consent. Preserve message checkpoints with recurrent state. Use the physical capacity of the admitted native logical batch."
+          "checkpoint": "Restore only a validated matching prefix with prompt-cache consent. Preserve message checkpoints with recurrent state. Use the physical capacity of the admitted native logical batch.",
+          "chat": {
+            "defaultThinking": false,
+            "policy": "Resolve template defaults before computing the request identity on both chat hosts. A request that omits reasoning controls asks for a direct answer. Preserve explicit reasoning and complete input. Count visible text only when a content delta contains a non-whitespace character. Reasoning and prompt progress are separate. OpenCode uses the dedicated text agent with the admitted model."
+          }
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
@@ -508,7 +512,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:c4243f39eb980cba06abeab9515daaa488e3a58ced6122873392498d88ebb9cd"
+        "patchKappa": "blake3:ea45223d1c4ea158676c42e28c6ee7af0617aa1fe448fae1a3b09a0a221917d7"
       },
       "cost": {
         "scope": "per operation",
@@ -1037,5 +1041,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:16327026fc201e74016fbdc3c61c2b5810d7b24136ef802ff8f4ad1a98677826"
+  "modelKappa": "blake3:7893f8f7ee74abb586e18eb429bb8e2beb7ec0efdbfbf526de32f9dd82be957b"
 }

@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { StringDecoder } from 'node:string_decoder';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import { nativeDecision, modelKappa } from '../prism/admission.mjs';
-import { product, applyPrompt } from '../prism/qwen.mjs';
+import { product, prepareChat } from '../prism/qwen.mjs';
 import { providerScope, lifecycle } from '../prism/execution.mjs';
 import { checkHost } from '../prism/provider.mjs';
 import { agentRequest, sequenceGrants } from '../prism/grant.mjs';
@@ -211,7 +211,7 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       }
       if (body.stream != null && typeof body.stream !== 'boolean') throw Error(message);
       if (body.n != null && body.n !== 1) throw Error(message);
-      applyPrompt(body.messages);
+      prepareChat(body);
       const claim = req.headers['x-prism-input'];
       const agent = claim !== undefined;
       // Bind the wire profile before deriving the input address. Native

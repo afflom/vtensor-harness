@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.17/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.17/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.18/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.18/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -40,17 +40,20 @@ Systemd can report an active process while the checkpoint is still being verifie
 
 ### Use Prism in OpenCode
 
-Start the service and check its health first. In OpenCode v2, select both the **prism** agent and the **Prism: Qwen Coder 4** model for local coding chat. Confirm the model in the picker before submitting. The CLI can retain its previous model when only the agent is specified. Selecting only the model in a general agent can send the descriptions of tools this checkpoint does not support. In a clean OpenCode 2.0.18 test, the request `Reply only OK.` occupied 9,166 positions with the general agent and 322 with the Prism agent. The exact count depends on the workspace. Both included the user’s entire message.
+Start the service and wait for its [health check](#check-readiness). OpenCode selects the agent and model separately. The **prism** agent uses the local model with a text-only system prompt. Build can include thousands of positions of tool descriptions even for a greeting.
 
-To configure a new installation, run `node tools/opencode.mjs` in a checkout with the project dependencies installed. Merge the printed `providers.prism-qwen-coder` and `agents.prism` entries into `~/.config/opencode/opencode.jsonc`. Preserve the other entries. This helper reads the model window, identifier, system prompt, capabilities and API address from the harness. The service itself needs no Node installation.
+Run `node tools/opencode.mjs` in a checkout with dependencies installed. Merge the printed entries into `~/.config/opencode/opencode.jsonc`, preserving other providers and agents. The top-level `default_agent` and `model` entries set Prism as the default for new chats. The helper reads the window, model, prompt, capabilities and local API address from the harness.
 
 ```sh
+opencode reload
 opencode models | grep prism-qwen-coder
 opencode debug agents | grep prism
-opencode run --agent prism --model prism-qwen-coder/prism-qwen-coder 'Explain what a Python generator does.'
+opencode run 'Give the Python expression for the square of x.'
 ```
 
-The profile is text-only. It can suggest code and review text you supply. It cannot run commands or edit files. It leaves other agents and the default model unchanged.
+Open a **new chat** after reloading. An existing Build conversation can retain its agent and retry a cancelled request. Stop that request from the conversation before switching. Check for **prism** and **Prism: Qwen Coder 4** in the picker. The profile can suggest code and review text you supply. Build remains available for other models.
+
+Both chat hosts request a direct answer when the client leaves reasoning unspecified. Explicit reasoning selections still apply. Progress and reasoning tokens are tracked separately from the first visible answer. There is no new output or context limit.
 
 ### Track a long request
 
@@ -205,6 +208,8 @@ For a scored native trial, run `node tools/measure-fresh.mjs native .local/prism
 The request file is a test input. Each measurement requires zero cached tokens, visible text and at least one subsequent decode step. Linux process I/O includes read-ahead and excludes page cache hits. CPU seconds sum work across the team. Browser counters also describe verified leaf buffers and deliveries to GGML.
 
 ## Build and verification
+
+The [provider memory audit](prism/lifetime.md) distinguishes weight estimates, initial buffer capacities and transfer counts. It also describes how to test the deployed chat through normal browser cache discovery.
 
 Use the root of `main` for GitHub Pages. The generated static files are committed alongside their sources. The executable and checksum belong to the corresponding GitHub release. Weights, intermediate builds and test logs stay outside Git.
 

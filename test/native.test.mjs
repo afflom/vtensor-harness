@@ -128,6 +128,7 @@ test('loopback API preserves a complete prompt, serializes requests, and account
   assert.equal(calls[0].max_tokens,-1);
   assert.equal(calls[1].max_tokens,8);
   for (const body of calls) {
+    assert.equal(body.chat_template_kwargs.enable_thinking,false);
     assert.equal(body.messages[0].content,product.systemPrompt);
     assert.equal(body.messages[1].content,content);
   }
