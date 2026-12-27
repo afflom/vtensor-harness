@@ -51,6 +51,36 @@ On the 48-position coding input, 40 ordered plans served 80 projections. The pro
 
 The package and [control](leaf-browser-control.json) produced identical selected tokens and top-five scores for the coding input and eight-token generation. The numerical browser module is unchanged. The new native rank policy is specific to Linux x86-64. The browser and emulated board checks cover portable arithmetic separately.
 
+### Recurrent factors and measured source service
+
+Each [comparison](radix-comparison.json) runs four private native workers in reference, candidate, candidate, reference order. The reference is the preceding packed worker with residency pricing. The arithmetic candidate [shares key and query factors](lifetime.md#transition-local-factors), uses exact signed bins and resolves a broadcast routing coefficient once per row segment. The service candidate also [updates source prices](lifetime.md#source-service-at-a-graph-boundary) at graph joins. The running service, release bundle and Pages application are separate from these experiments.
+
+The driver verifies the package before every trial, sends the same coding request with prompt caching disabled, checks all 88 input positions, waits for a complete stream and compares the text and digest of the returned top-five scores. The first graph includes 117 multi-position projections and the final three single-position projections. It resolves 80 plans, shares 40 across gate and up, and reuses 3,433 activation operands. All 14,373 source references in this graph use encoded execution and none publishes a prepared rank. The remaining 20 graphs account for 19,200 expert references. They produce the remaining tokens after the first visible response.
+
+| Series and worker | First text (s) | Complete (s) | Decode steps/s | Prompt recurrence (s) | Decode recurrence (s) | Read MB/step | Decode hits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Arithmetic reference | 28.47 | 45.42 | 1.181 | 4.96 | 1.63 | 61.31 | 6960.5 |
+| Shared factors and scalar views | 26.49 | 44.59 | 1.124 | 3.66 | 1.25 | 98.93 | 6047.5 |
+| Source service reference | 28.43 | 47.18 | 1.107 | 4.93 | 1.57 | 112.02 | 5136.0 |
+| Shared factors, scalar views and priced reads | 26.77 | 42.25 | 1.292 | 3.71 | 1.13 | 61.93 | 9169.5 |
+
+The entries are means of two runs per worker in each series. Generation rate is the mean of the per-run decode rates after first text. Physical reads are Linux process `read_bytes` deltas after the first graph, in decimal MB per decode step. They cover the entire worker. They exclude verification before the request and can reflect read-ahead, shared file cache and other workloads. The evidence preserves each step's reads, routed time, fault-associated waits, hits, publications, retirements, live bytes and grant. Worker wait intervals can overlap. The code never adds them to wall time.
+
+The arithmetic series cut prompt recurrence by 26.2% but decode reads increased by 61.4%. One run fell from 498 resident hits at decode step 10 to 3 at step 20. In the second series both candidates improved first text and completion against their adjacent reference. The final pair finished in 40.63 and 42.01 seconds, much closer than the first pair at 43.87 and 52.35 seconds. The change is promising for this request. Two observations per worker with variable storage traffic cannot establish a durable speedup. The source service series also recorded higher prompt reads (5.30 versus 5.08 GB) and more routed prompt time (10.74 versus 10.07 seconds). The experiment has yet to make first encounters inexpensive.
+
+The [numerical test](../tools/check-radix.rs) checks signed zero, underflow, cancellation across carry spans, halfway values, invalid inputs, 16,384 random contractions and 1,589,924 state and score words. The carry interval is derived from the maximum shifted product and the signed accumulator width. The caller still rounds once using the original guard, sticky and tie rules. The portable fixture compares 96 reference words with native, Wasm SIMD128 in Node and emulated Cortex-M4. It includes two recurrent transitions, RMS, hyper-connection mixing and reordered IQ3 projections. The [Prism receipt](radix-flow.json) verifies the declared dependencies. The Linux storage observations and native row broadcast change have no browser or board performance measurement.
+
+To reproduce, first run the portable and Cortex-M4 checks in the reproduction section below. Use the same pinned vTensor checkout, package and local model as the packed comparison.
+
+```sh
+d=.local/radix
+bash tools/build-radix.sh
+bash tools/check-radix-hosts.sh
+bash tools/measure-radix.sh "$d/reference.so" "$d/revised.so" "$d/arithmetic.json"
+bash tools/measure-radix.sh "$d/reference.so" "$d/service.so" "$d/service.json"
+node tools/summarize-radix.mjs "$d/arithmetic.json" "$d/service.json" "$d/check.json" "$d/portable/words.bin"
+```
+
 ### Signed lookup and physical retention
 
 The [packed comparison](packed-comparison.json) uses the corrected all-projection backend from the preceding [resolved operation](resolved-comparison.json) as the reference. The first series changes only the encoded fold. The second also prices [competing residency](lifetime.md#signed-weights-and-the-cost-of-residency). These are independent native worker experiments. They leave the packaged runtime and the deployed browser unchanged.

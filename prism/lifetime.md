@@ -66,6 +66,16 @@ Let W be that aggregate in worker nanoseconds during a graph of N references. Fo
 
 During admission the previous graph supplies W and N. The cost of a new lease reduces the advantage of publication. An existing view can still serve its current dependency. At the join, the completed graph supplies new prices. The greater of observed interval and elapsed distance prices retention against arithmetic savings and source service observed during publication. Reclamation follows the last borrow and may occur before capacity is exhausted. The host grant remains a bound on the measured plan and rank payload only. The trial does not establish a process-wide memory bound.
 
+### Source service at a graph boundary
+
+The [second worker comparison](radix-comparison.json) changes how a later visit prices another encoded read. A restoration spike previously increased the opportunity cost of holding every resident rank while the avoided read kept its price from the original publication. An expert prepared while its source was hot could lose its grant just as reading that source became expensive.
+
+The [service estimator](products/service.rs) collects one observation per recurring source extent after the last disjoint row job has joined. It includes the hint CPU interval and the sum of fault-associated worker waits. It excludes cold references, calibration and borrowed ranks. Hot reads remain in the denominator. The estimator groups observations by encoded request length. This assumes comparable exposure for similarly sized reads within one graph. It cannot know which individual pages will still be present at the next visit.
+
+At the join, the [provider](../tools/service.patch) replaces the transport component of a rank's demand when the graph supplies a price for its source length. The new price and the cost of holding a grant come from the same graph. A rank without new evidence keeps its own observation. At the next return the estimate increases the cost of both encoded alternatives. Construction still pays only the incremental work of publication because either current path must read the source. Absent a sample, the provider adds no estimated service to the arithmetic quote. A contending request has already paid its own observed hint CPU time. A first visit still cannot earn a grant from available bytes alone.
+
+The two small estimator maps track the current and last completed graphs. Their keys are source lengths, independent of the number of expert identities. They are runtime metadata outside the reported expert payload. The estimate prices a choice, and never increments the measured restoration counter.
+
 ### Competing lifetimes
 
 The [admission report](lifetime.json) records three boundaries. Summing the three would count the same buffers multiple times.
@@ -119,6 +129,14 @@ The Wasm module imports one shared linear memory with a 4 GiB maximum. In the ve
 [Workspace planning](workspace.patch) asks the graph allocator for live bytes including scores and masks. The browser adds the CPU work plan. If the physical batch exceeds the quote, the scheduler searches for a fitting width before evaluation. The browser quote uses heap headroom and allocator free space. Linux observes available memory and applicable cgroup limits. These snapshots do not guarantee a contiguous allocation, protect against simultaneous demand, or account for every non-GGML allocation. Linux reports process memory at planning and idle boundaries. The board driver relies on its host to report remaining capacity and publish a complete immutable extent atomically.
 
 The Wasm paging fixture compared a 2,102-token prompt against an all-resident run. Both generated “Kitty was very happy to be”. The paged run ended with 1,441,792 live KV bytes after eight extensions and 1,240 transitions. It required no storage reads or writes for KV. The [pressure tests](../test/cells.test.mjs) force writeback, verify reloaded bytes and exercise the first and last extents of the 25 GiB domain. Neither test runs a million-token inference.
+
+## Transition-local factors
+
+The [private worker](../tools/radix.patch) borrows the decoded key and query for one causal state transition. Their signed significands and exponents stay valid across all state rows of that head and position. The provider allocates space for the two views once per participating worker for the recurrent operation. It uses the sum of the actual key and query lengths times the size of a [factor](products/radix.rs). The portable caller supplies the storage. Replay needs only the key. Insufficient space fails before a row changes. The decayed row feeds the correction, the updated row feeds the score, and only the updated state can continue into the next transition.
+
+A reduction retains one signed bin per word of the exact product domain. Its carry interval follows from the maximum shifted significand product and available signed accumulator range. A later interval can change every earlier bit through cancellation. Only the final magnitude passes to the existing binary32 rounding operation. These bins are local to a reduction and cannot be shared across different rows.
+
+For scalar routing weights the pointwise consumer resolves the strided coefficient once for each contiguous row segment and uses the original output staging rules. No extra tensor is retained. Existing OTel operation times include both changes. The expert payload counters do not cover these worker buffers or stack storage. Process samples at graph joins can miss their peaks.
 
 ## What would establish a bound
 

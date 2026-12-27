@@ -140,5 +140,36 @@ const packed = run([
   ['embedded', source('tools/check-operations.rs'), ['portable','admission']],
   ['observations', file('packed-comparison.json'), ['reduce','wasm','embedded']],
 ]);
-export const requests = { leaves, conversation, packaged, resolved, packed };
+// Shared key/query words expire at the transition boundary. Only the state
+// crosses that boundary. The expert coefficient is local to its ordered row.
+const radix = run([
+  ['reference', file('packed-comparison.json'), []],
+  ['activation', source('native/resolve-vector.mjs'), ['reference']],
+  ['operands', source('prism/products/ops.rs'), ['activation']],
+  ['factor', source('prism/products/radix.rs'), ['operands']],
+  ['keys', source('tools/radix.patch'), ['factor']],
+  ['queries', source('tools/radix.patch'), ['factor']],
+  ['prior', source('native/projection.patch'), ['operands']],
+  ['decay', source('prism/products/ops.rs'), ['prior']],
+  ['correction', source('prism/products/radix.rs'), ['keys','decay']],
+  ['transition', source('tools/radix.patch'), ['correction','prior']],
+  ['scores', source('prism/products/radix.rs'), ['queries','transition']],
+  ['route', source('native/schedule.rs'), ['activation','scores']],
+  ['experts', source('tools/leaf-provider.rs'), ['route']],
+  ['coefficient', source('native/pointwise.rs'), ['route']],
+  ['weighted', source('tools/radix.patch'), ['experts','coefficient']],
+  ['stage', source('tools/stage-radix.sh'), ['scores','weighted']],
+  ['words', source('tools/check-radix.rs'), ['stage','reference']],
+  ['check', source('tools/check-radix.sh'), ['words']],
+  ['scratch', source('tools/radix-hosts.patch'), ['check']],
+  ['hosts', source('tools/check-radix-hosts.sh'), ['scratch']],
+  ['worker', source('tools/build-radix.sh'), ['stage','check']],
+  ['service', source('prism/products/service.rs'), ['experts']],
+  ['price', source('tools/service.patch'), ['service','weighted']],
+  ['priced', source('tools/stage-service.sh'), ['price','worker']],
+  ['measure', source('tools/measure-radix.sh'), ['worker','priced','reference']],
+  ['reduce', source('tools/summarize-radix.mjs'), ['measure','hosts']],
+  ['observations', file('radix-comparison.json'), ['reduce']],
+]);
+export const requests = { leaves, conversation, packaged, resolved, packed, radix };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

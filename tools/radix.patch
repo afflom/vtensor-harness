@@ -1,0 +1,179 @@
+--- a/ops.rs
++++ b/ops.rs
+@@ -23,22 +23,4 @@
+ }
+
+-#[inline]
+-fn add(a: &mut Magnitude, bit: usize, value: u64) {
+-    let i = bit / WORD;
+-    let split = (value as u128) << (bit % WORD);
+-    let (lo, carry) = a[i].overflowing_add(split as u64);
+-    a[i] = lo;
+-    let (hi, mut carry) = a[i + 1].overflowing_add((split >> WORD) as u64 + carry as u64);
+-    a[i + 1] = hi;
+-    if carry {
+-        for word in &mut a[i + 2..] {
+-            (*word, carry) = word.overflowing_add(1);
+-            if !carry {
+-                break;
+-            }
+-        }
+-        debug_assert!(!carry);
+-    }
+-}
+ fn window(a: &Magnitude, bit: usize) -> u64 {
+     let i = bit / WORD;
+@@ -51,60 +33,13 @@
+     }
+ }
+-/// Exact binary32 UOR contraction. Integer products have no intermediate
+-/// rounding. Subtract before extracting guard and sticky bits for ties to even.
++#[path = "radix.rs"]
++pub mod radix;
++
+ pub fn contract(x: &[f32], y: &[f32]) -> Option<f32> {
+-    if x.is_empty() || x.len() != y.len() {
+-        return None;
+-    }
+-    let mut pos = [0; WORDS];
+-    let mut neg = [0; WORDS];
+-    let mut low=WORDS;
+-    let mut high=0;
+-    // Bound all carries by the number of terms, independent of signs.
+-    let growth=(usize::BITS-(x.len()-1).leading_zeros()) as usize;
+-    let mut deposit=|a:u32,b:u32,product:u64| {
+-        if product!=0 {
+-            let bit=parts(a).0+parts(b).0;
+-            low=low.min(bit/WORD);
+-            high=high.max((bit+2*f32::MANTISSA_DIGITS as usize+growth).div_ceil(WORD));
+-            add(if (a^b)&SIGN==0{&mut pos}else{&mut neg},bit,product);
+-        }
+-    };
+-    use core::arch::x86_64::*;
+-    const PAIRS:usize=size_of::<__m128i>()/size_of::<u64>();
+-    let (xs,xt)=x.as_chunks::<PAIRS>();
+-    let (ys,yt)=y.as_chunks::<PAIRS>();
+-    for (a,b) in xs.iter().zip(ys) {
+-        if !(a[0].is_finite()&&a[1].is_finite()&&b[0].is_finite()&&b[1].is_finite()){return None}
+-        let (a,b)=(a.map(f32::to_bits),b.map(f32::to_bits));
+-        let mut product=[0u64;PAIRS];
+-        // SAFETY: each mantissa fits 24 bits and each product fits one
+-        // 64-bit lane. No float reduction occurs before final rounding.
+-        unsafe {
+-            let pair=|x:[u32;PAIRS]|_mm_set_epi64x(parts(x[1]).1 as i64,parts(x[0]).1 as i64);
+-            _mm_storeu_si128(product.as_mut_ptr().cast(),_mm_mul_epu32(pair(a),pair(b)));
+-        }
+-        for i in 0..PAIRS {deposit(a[i],b[i],product[i]);}
+-    }
+-    for (&a,&b) in xt.iter().zip(yt) {
+-        if !a.is_finite() || !b.is_finite() {return None;}
+-        let (a,b)=(a.to_bits(),b.to_bits());
+-        deposit(a,b,parts(a).1*parts(b).1);
+-    }
+-    if high==0 {return Some(0.0)}
+-    let sign = if pos[low..high].iter().rev().lt(neg[low..high].iter().rev()) {
+-        core::mem::swap(&mut pos, &mut neg);
+-        SIGN
+-    } else {
+-        0
+-    };
+-    let mut borrow = false;
+-    for (p, &n) in pos[low..high].iter_mut().zip(&neg[low..high]) {
+-        let (d, b) = p.overflowing_sub(n);
+-        let (d, c) = d.overflowing_sub(borrow as u64);
+-        *p = d;
+-        borrow = b || c;
+-    }
+-    let Some(i) = pos[low..high].iter().rposition(|&v| v != 0).map(|i|low+i) else {
++    radix::reduce(x, y, radix::Factor::new)
++}
++
++fn round(pos: Magnitude, sign: u32) -> Option<f32> {
++    let Some(i) = pos.iter().rposition(|&v| v != 0) else {
+         return Some(0.0);
+     };
+@@ -230,5 +165,5 @@
+ }
+ /// The replay transition deliberately has no score output. Both transitions
+-/// use one caller-owned state and at most one vector of scratch, independent
++/// use one caller-owned state and one factor view per shared operand, independent
+ /// of token count. Failure invalidates the unpublished working state.
+ pub fn delta(
+@@ -236,4 +171,5 @@
+     state: &mut [f32],
+     scratch: &mut [f32],
++    words: &mut [radix::Factor],
+     projection: Option<(&[f32], &mut [f32])>,
+ ) -> Option<()> {
+@@ -259,5 +195,18 @@
+     }
+     let scale = inverse_root(n as f32)?;
+-    let mut projection = projection;
++    // Each key and query is immutable across every row of this transition.
++    let (keys, queries) = words.split_at_mut_checked(n)?;
++    for (dst, &src) in keys.iter_mut().zip(d.key) {
++        *dst = radix::Factor::new(src)?;
++    }
++    let mut projection = if let Some((q, out)) = projection {
++        let qs = queries.get_mut(..n)?;
++        for (dst, &src) in qs.iter_mut().zip(q) {
++            *dst = radix::Factor::new(src)?;
++        }
++        Some((&*qs, out))
++    } else {
++        None
++    };
+     for (j, (row, &v)) in state.chunks_exact_mut(n).zip(d.value).enumerate() {
+         if let [g] = factors {
+@@ -270,10 +219,10 @@
+             }
+         }
+-        let correction = (v - contract(row, d.key)?) * d.gain;
++        let correction = (v - radix::reduce(row, keys, Some)?) * d.gain;
+         for (s, &k) in row.iter_mut().zip(d.key) {
+             *s += k * correction;
+         }
+         if let Some((q, out)) = &mut projection {
+-            out[j] = contract(row, q)? * scale;
++            out[j] = radix::reduce(row, q, Some)? * scale;
+         } else if !row.iter().all(|s| s.is_finite()) {
+             return None;
+--- a/runner.rs
++++ b/runner.rs
+@@ -2731,4 +2731,8 @@
+             let mut coefficients = workspace(gate.ne[0] as u64, 0.0f32)?;
+             let mut state = workspace(cells, 0.0f32)?;
++            let extent = if selective { 0 } else {
++                (key.len() as u64).checked_add(query.len() as u64).ok_or(Overflow)?
++            };
++            let mut words = workspace(extent, super::ops::radix::Factor::default())?;
+             let mut scratch = workspace(if selective {capacity} else {gate.ne[0] as u64}, 0.0f32)?;
+             for stream in start..start + chunk.len() {
+@@ -2775,5 +2779,5 @@
+                             gain: rate,
+                         };
+-                        super::ops::delta(input, &mut state, &mut scratch, Some((&query,&mut scores)))
++                        super::ops::delta(input, &mut state, &mut scratch, &mut words, Some((&query,&mut scores)))
+                             .ok_or(InvalidTensor)?;
+                     }
+--- a/pointwise.rs
++++ b/pointwise.rs
+@@ -167,4 +167,18 @@
+                 let (other, bt) = if let Some(y) = right.as_ref() {
+                     let w = y.ne[0] as usize;
++                    // A single routing coefficient is shared by the complete
++                    // expert row. Resolve its view once at the row boundary.
++                    if w == 1 && matches!(op, GGML_OP_MUL | GGML_OP_ADD) {
++                        let scalar = word(y, offset(y, coord))?;
++                        let src = x.region(at as u64, len * size_of::<f32>())?
++                            .as_chunks::<{ size_of::<f32>() }>().0;
++                        let dst = &mut chunk[done..done + len];
++                        for (out, &bytes) in dst.iter_mut().zip(src) {
++                            let value = f32::from_ne_bytes(bytes);
++                            *out = if op == GGML_OP_MUL { value * scalar } else { value + scalar };
++                        }
++                        done += len;
++                        continue;
++                    }
+                     len = len.min(w - lane % w);
+                     (y, offset(y, coord))

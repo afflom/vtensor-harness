@@ -1,0 +1,61 @@
+--- a/provider.rs
++++ b/provider.rs
+@@ -148,4 +148,5 @@
+         state: &'a mut [f32],
+         scratch: &'a mut [f32],
++        words: &'a mut [ops::radix::Factor],
+         projection: Option<(&'a [f32], &'a mut [f32])>,
+     },
+@@ -220,6 +221,7 @@
+                 state,
+                 scratch,
++                words,
+                 projection,
+-            } => ops::delta(step, state, scratch, projection),
++            } => ops::delta(step, state, scratch, words, projection),
+         }
+     }
+--- a/check-operations.rs
++++ b/check-operations.rs
+@@ -1,6 +1,6 @@
+ //! Same fixture is executed by the native CPU and an emulated Cortex-M4.
+ //! Read inputs from the caller so no operation can be constant-folded.
+-#![cfg_attr(target_os = "none", no_std)]
+-#![cfg_attr(target_os = "none", no_main)]
++#![cfg_attr(any(target_os = "none", target_arch = "wasm32"), no_std)]
++#![cfg_attr(any(target_os = "none", target_arch = "wasm32"), no_main)]
+ extern crate disclosed;
+ use prism_products::{ops::Delta, provider::Operation, Expert, Grid, Q8, Q8_BYTES, Q8_WIDTH};
+@@ -46,4 +46,5 @@
+     .run()?;
+     let mut scratch = [0.0; WIDTH];
++    let mut words = [prism_products::ops::radix::Factor::default(); WIDTH + WIDTH];
+     for (log_decay, scores) in [(&gates[..1], first), (&gates[..WIDTH], second)] {
+         Operation::Delta {
+@@ -56,4 +57,5 @@
+             state,
+             scratch: &mut scratch,
++            words: &mut words,
+             projection: Some((norm, scores)),
+         }
+@@ -145,5 +147,5 @@
+ }
+
+-#[cfg(target_os = "none")]
++#[cfg(any(target_os = "none", target_arch = "wasm32"))]
+ #[panic_handler]
+ fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
+@@ -153,5 +155,5 @@
+ }
+
+-#[cfg(target_os = "none")]
++#[cfg(any(target_os = "none", target_arch = "wasm32"))]
+ #[no_mangle]
+ pub extern "C" fn evaluate_rows(input: &[f32; INPUT], output: &mut [f32; OUTPUT]) -> u32 {
+@@ -159,5 +161,5 @@
+ }
+
+-#[cfg(not(target_os = "none"))]
++#[cfg(not(any(target_os = "none", target_arch = "wasm32")))]
+ fn main() {
+     use std::io::Write;
