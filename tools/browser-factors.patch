@@ -1,0 +1,198 @@
+--- trial/activations/src/lib.rs
++++ factor/activations/src/lib.rs
+@@ -47,6 +47,16 @@
+ mod rows;
+ mod scores;
+
++// Both the GGML planner and worker ask the same ABI for the exact
++// per-head workspace, measured in f32 words including decay coefficients.
++#[no_mangle]
++pub extern "C" fn prism_delta_words(n: usize) -> usize {
++    const _: () = assert!(align_of::<ops::radix::Factor>() <= align_of::<f32>());
++    const PAIR: usize = size_of::<[ops::radix::Factor; 2]>();
++    const _: () = assert!(PAIR.is_multiple_of(size_of::<f32>()));
++    n.checked_mul(1 + PAIR / size_of::<f32>()).unwrap()
++}
++
+ // GGML assigns a disjoint working state and scratch to each active head.
+ // A null query/output pair denotes replay of a previously admitted token.
+ #[no_mangle]
+@@ -71,10 +81,15 @@
+         log_decay: input(g, gates),
+         gain,
+     };
++    // A replay consumes only keys. The query interval stays unborrowed.
++    let count = if projection.is_some() { n.checked_mul(2).unwrap() } else { n };
++    let operands = scratch.add(n).cast::<ops::radix::Factor>();
++    operands.write_bytes(0, count);
+     ops::delta(
+         d,
+         work(state, n.checked_mul(n).unwrap()),
+         work(scratch, gates),
++        work(operands, count),
+         projection,
+     )
+     .unwrap_or_else(|| core::arch::wasm32::unreachable());
+--- trial/activations/src/ops.rs
++++ factor/activations/src/ops.rs
+@@ -22,24 +22,6 @@
+     )
+ }
+
+-#[inline]
+-fn add(a: &mut Magnitude, bit: usize, value: u64) {
+-    let i = bit / WORD;
+-    let split = (value as u128) << (bit % WORD);
+-    let (lo, carry) = a[i].overflowing_add(split as u64);
+-    a[i] = lo;
+-    let (hi, mut carry) = a[i + 1].overflowing_add((split >> WORD) as u64 + carry as u64);
+-    a[i + 1] = hi;
+-    if carry {
+-        for word in &mut a[i + 2..] {
+-            (*word, carry) = word.overflowing_add(1);
+-            if !carry {
+-                break;
+-            }
+-        }
+-        debug_assert!(!carry);
+-    }
+-}
+ fn window(a: &Magnitude, bit: usize) -> u64 {
+     let i = bit / WORD;
+     let r = bit % WORD;
+@@ -53,41 +35,13 @@
+ /// Exact binary32 UOR contraction. Integer products have no intermediate
+ /// rounding. Subtract before extracting guard and sticky bits for ties to even.
+ pub fn contract(x: &[f32], y: &[f32]) -> Option<f32> {
+-    if x.is_empty() || x.len() != y.len() {
+-        return None;
+-    }
+-    let mut pos = [0; WORDS];
+-    let mut neg = [0; WORDS];
+-    for (&a, &b) in x.iter().zip(y) {
+-        if !a.is_finite() || !b.is_finite() {
+-            return None;
+-        }
+-        let (a, b) = (a.to_bits(), b.to_bits());
+-        let (ea, ma) = parts(a);
+-        let (eb, mb) = parts(b);
+-        add(
+-            if (a ^ b) & SIGN == 0 {
+-                &mut pos
+-            } else {
+-                &mut neg
+-            },
+-            ea + eb,
+-            ma * mb,
+-        );
+-    }
+-    let sign = if pos.iter().rev().lt(neg.iter().rev()) {
+-        core::mem::swap(&mut pos, &mut neg);
+-        SIGN
+-    } else {
+-        0
+-    };
+-    let mut borrow = false;
+-    for (p, n) in pos.iter_mut().zip(neg) {
+-        let (d, b) = p.overflowing_sub(n);
+-        let (d, c) = d.overflowing_sub(borrow as u64);
+-        *p = d;
+-        borrow = b || c;
+-    }
++    radix::reduce(x, y, radix::Factor::new)
++}
++
++#[path="radix.rs"]
++pub mod radix;
++
++fn round(pos: Magnitude, sign: u32) -> Option<f32> {
+     let Some(i) = pos.iter().rposition(|&v| v != 0) else {
+         return Some(0.0);
+     };
+@@ -212,12 +166,13 @@
+     pub gain: f32,
+ }
+ /// The replay transition deliberately has no score output. Both transitions
+-/// use one caller-owned state and at most one vector of scratch, independent
++/// use one caller-owned state and one factor view per shared operand, independent
+ /// of token count. Failure invalidates the unpublished working state.
+ pub fn delta(
+     d: Delta<'_>,
+     state: &mut [f32],
+     scratch: &mut [f32],
++    words: &mut [radix::Factor],
+     projection: Option<(&[f32], &mut [f32])>,
+ ) -> Option<()> {
+     let n = d.key.len();
+@@ -241,7 +196,20 @@
+         }
+     }
+     let scale = inverse_root(n as f32)?;
+-    let mut projection = projection;
++    // Each key and query is immutable across every row of this transition.
++    let (keys, queries) = words.split_at_mut_checked(n)?;
++    for (dst, &src) in keys.iter_mut().zip(d.key) {
++        *dst = radix::Factor::new(src)?;
++    }
++    let mut projection = if let Some((q, out)) = projection {
++        let qs = queries.get_mut(..n)?;
++        for (dst, &src) in qs.iter_mut().zip(q) {
++            *dst = radix::Factor::new(src)?;
++        }
++        Some((&*qs, out))
++    } else {
++        None
++    };
+     for (j, (row, &v)) in state.chunks_exact_mut(n).zip(d.value).enumerate() {
+         if let [g] = factors {
+             for s in &mut *row {
+@@ -252,12 +220,12 @@
+                 *s *= g;
+             }
+         }
+-        let correction = (v - contract(row, d.key)?) * d.gain;
++        let correction = (v - radix::reduce(row, keys, Some)?) * d.gain;
+         for (s, &k) in row.iter_mut().zip(d.key) {
+             *s += k * correction;
+         }
+         if let Some((q, out)) = &mut projection {
+-            out[j] = contract(row, q)? * scale;
++            out[j] = radix::reduce(row, q, Some)? * scale;
+         } else if !row.iter().all(|s| s.is_finite()) {
+             return None;
+         }
+--- trial/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ factor/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3402,7 +3402,8 @@
+                         const int64_t S_v  = node->src[2]->ne[0];
+                         const int64_t K    = ggml_get_op_params_i32(node, 0);
+                         const bool    keep = node->src[6] && ggml_get_op_params_i32(node, 2) != 0;
+-                        const int64_t per_thread = S_v + (K > 1 || keep ? S_v * S_v : 0);
++                        extern size_t prism_delta_words(size_t);
++                        const int64_t per_thread = prism_delta_words(S_v) + (K > 1 || keep ? S_v * S_v : 0);
+                         cur = per_thread * sizeof(float) * n_tasks;
+                     } break;
+                 case GGML_OP_COUNT:
+--- trial/llama.cpp/ggml/src/ggml-cpu/ops.cpp
++++ factor/llama.cpp/ggml/src/ggml-cpu/ops.cpp
+@@ -1,4 +1,5 @@
+ #include <stddef.h>
++extern "C" size_t prism_delta_words(size_t);
+ extern "C" void prism_delta(size_t, float *, float *, const float *, const float *, const float *, size_t, float, const float *, float *);
+ extern "C" void prism_rms(size_t, float, const void *, void *, const float *, bool);
+ extern "C" float prism_hyper(size_t, float, bool, bool, const void *, size_t, const void *, size_t);
+@@ -11263,11 +11264,12 @@
+     const int64_t n_pend = src_pk ? ggml_get_op_params_i32(dst, 1) : 0;
+     const bool    keep   = src_pk && ggml_get_op_params_i32(dst, 2) != 0;
+
+-    const int64_t per_thread = S_v + (K > 1 || keep ? S_v * S_v : 0);
++    const int64_t scratch_words = prism_delta_words(S_v);
++    const int64_t per_thread = scratch_words + (K > 1 || keep ? S_v * S_v : 0);
+     const int ith = params->ith;
+
+     float * delta       = (float *)params->wdata + ith * per_thread + CACHE_LINE_SIZE_F32;
+-    float * state_work  = K > 1 || keep ? (delta + S_v) : nullptr;
++    float * state_work  = K > 1 || keep ? (delta + scratch_words) : nullptr;
+
+     // output layout: [attn_scores | new_states]
+     // attn_scores: S_v * H * n_tokens * n_seqs    floats

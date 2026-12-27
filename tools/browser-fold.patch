@@ -1,0 +1,115 @@
+--- base/activations/src/lib.rs
++++ trial/activations/src/lib.rs
+@@ -27,15 +27,23 @@
+
+ // The vTensor typed kernel defines profile 1 for ungated SiLU and 0 for SwiGLU.
+ #[no_mangle]
+-pub extern "C" fn prism_vector_silu(value: f32) -> f32 {
+-    vector_activation(1, value, 1.0).unwrap_or_else(|_| core::arch::wasm32::unreachable())
++pub unsafe extern "C" fn prism_vector_silu(dst: *mut f32, x: *const f32) {
++    let a = x.cast::<[f32; VECTOR]>().read();
++    let values = map_vector::<1>(a, [1.0; VECTOR]).unwrap_or_else(|_| core::arch::wasm32::unreachable());
++    dst.cast::<[f32; VECTOR]>().write(values);
+ }
+ #[no_mangle]
+-pub extern "C" fn prism_vector_swiglu(value: f32, gate: f32) -> f32 {
+-    vector_activation(0, value, gate).unwrap_or_else(|_| core::arch::wasm32::unreachable())
++pub unsafe extern "C" fn prism_vector_swiglu(dst: *mut f32, x: *const f32, g: *const f32) {
++    // Inputs may alias the destination. Finish both reads before publication.
++    let a = x.cast::<[f32; VECTOR]>().read();
++    let b = g.cast::<[f32; VECTOR]>().read();
++    let values = map_vector::<0>(a, b).unwrap_or_else(|_| core::arch::wasm32::unreachable());
++    dst.cast::<[f32; VECTOR]>().write(values);
+ }
+
+ mod ops;
++#[allow(dead_code, unused_attributes)]
++#[path = "disclosed.rs"]
+ mod rows;
+ mod scores;
+
+@@ -366,6 +374,25 @@
+ expert!(prism_iq3_s, Explicit);
+ expert!(prism_iq3_xxs, Indexed);
+
++macro_rules! compact {
++    ($name:ident, $kind:ident, $high:literal) => {
++        program!(
++            $name,
++            rows::LANES,
++            rows::Grid::$kind.bytes(),
++            Activation,
++            rows::simd::Compact::read::<$high>,
++            |sum: &mut f32, weight: &rows::simd::Compact, input, i| {
++                let x = &*input.cast::<Activation>().add(i);
++                *sum += weight.term(x.scale, &x.codes);
++            },
++            |sum| rows::Grid::$kind.normalize(sum)
++        );
++    };
++}
++compact!(prism_compact_s, Explicit, true);
++compact!(prism_compact_xxs, Indexed, false);
++
+ // The embedding provider grants the live storage span. GGML owns its
+ // lifetime outside the graph scratch arena and never moves it during use.
+ extern "C" {
+--- base/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ trial/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -30,6 +30,7 @@
+ // Measure the complete current tile in both orders. The receipt is local to
+ // the worker and geometry, with no pointers into a previous activation.
+ using prism_row = void(size_t, size_t, const void *, const void * const *, size_t, size_t, float *, size_t);
++extern "C" prism_row prism_compact_s, prism_compact_xxs;
+ extern "C" void prism_quoted_tile(ggml_type type, prism_row * direct, prism_row * lookup,
+         size_t n, size_t stride, size_t row_bytes, const char * base, size_t rows,
+         const void * const * inputs, size_t xstride, size_t count, float * out, size_t pitch) {
+@@ -59,13 +60,18 @@
+         for (size_t j=0; j<count; ++j)
+             GGML_ASSERT(!memcmp(out+j*pitch,check.data()+j*pitch,rows*sizeof(float)));
+     };
++    auto compact = type == GGML_TYPE_IQ3_S ? prism_compact_s : prism_compact_xxs;
+     double a = measure(direct,out);
+     double b = measure(lookup,check.data());
+     agree();
++    double c = measure(compact,check.data());
++    agree();
++    c += measure(compact,check.data());
++    agree();
+     b += measure(lookup,check.data());
+     a += measure(direct,out);
+     agree();
+-    quotes.emplace(key, b < a ? lookup : direct);
++    quotes.emplace(key, c < std::min(a,b) ? compact : (b < a ? lookup : direct));
+     // The measured result is already the exact answer for this tile.
+ }
+
+--- base/llama.cpp/ggml/src/ggml-cpu/vec.cpp
++++ trial/llama.cpp/ggml/src/ggml-cpu/vec.cpp
+@@ -1,6 +1,6 @@
+ #include <wasm_simd128.h>
+-extern "C" float prism_vector_silu(float);
+-extern "C" float prism_vector_swiglu(float, float);
++extern "C" void prism_vector_silu(float *, const float *);
++extern "C" void prism_vector_swiglu(float *, const float *, const float *);
+ // Bound to the same certified Verdant binary32 evaluators as vTensor.
+ extern "C" float prism_exp(float);
+ extern "C" float prism_silu(float);
+@@ -476,7 +476,7 @@
+     int i = 0;
+     // vTensor starts a fresh vector profile at each binary32 row.
+     constexpr int lanes = sizeof(v128_t) / sizeof(float);
+-    for (; i < n - n % lanes; ++i) y[i] = prism_vector_silu(x[i]);
++    for (; i < n - n % lanes; i += lanes) prism_vector_silu(y+i, x+i);
+ #if defined(__AVX512F__) && defined(__AVX512DQ__)
+     for (; i + 15 < n; i += 16) {
+         _mm512_storeu_ps(y + i, ggml_v_silu(_mm512_loadu_ps(x + i)));
+@@ -520,7 +520,7 @@
+     int i = 0;
+     // vTensor starts a fresh vector profile at each binary32 row.
+     constexpr int lanes = sizeof(v128_t) / sizeof(float);
+-    for (; i < n - n % lanes; ++i) y[i] = prism_vector_swiglu(x[i],g[i]);
++    for (; i < n - n % lanes; i += lanes) prism_vector_swiglu(y+i, x+i, g+i);
+ #if defined(__AVX512F__) && defined(__AVX512DQ__)
+     for (; i + 15 < n; i += 16) {
+         _mm512_storeu_ps(y + i, _mm512_mul_ps(ggml_v_silu(_mm512_loadu_ps(x + i)), _mm512_loadu_ps(g + i)));

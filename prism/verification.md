@@ -43,6 +43,44 @@ Each oriented method agreed with direct arithmetic on 65,536 integer blocks befo
 
 Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 13,056 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The separate Cortex-M4 emulation below exercises selected operations on synthetic operands.
 
+### Browser signed words and recurrent factors
+
+The [browser comparison](browser-fold.json) holds the JavaScript entry points, weights, request and worker count fixed. It supplies local checkpoint files to fresh Chromium processes. Only the compiled CPU worker changes. The public cache discovery and download path is outside this measurement.
+
+The [compact kernel](../tools/packed-simd.rs) uses the same [signed IQ3 basis](products/packed.rs) as the native gather. A word represents four signed coefficients independently of expert or projection. An encoded expert already in the provider heap is a directly executable input. No expanded copy is retained. Each Q8 input is consumed in its original order, with no even/odd staging pass. Four products fit one signed 16-bit lane by the checked bounds of both grids. A signed dot applies the group factor in 32-bit lanes. Only the complete integer block receives its floating scales, followed by the original row order and normalization.
+
+For a newly encountered tile shape the [worker](../tools/browser-fold.patch) times the existing row, activation dictionary and compact fold in forward and reverse order. It compares each answer against direct arithmetic before caching the worker-local choice. This includes the extra cost of the first comparison. A cached choice holds no activation pointer. Gate and up share the graph's encoded activation and selection. Down retains its own intermediate input. The resolved SiLU and SwiGLU instructions use the same [vTensor lowering](../native/resolve-vector.mjs) as Linux, with the original scalar tail.
+
+The [recurrent build](../tools/browser-factors.patch) adds the [signed exact reduction](products/radix.rs). A head resolves its key and query once per transition. Replay resolves the key alone. The graph planner and the executing thread call the same sizing function, which charges decay scratch and both factor arrays before any optional snapshot workspace. Factors expire at the transition. State decay, correction, update, and score remain in causal order.
+
+The [SIMD128 check](../tools/check-browser-fold.sh) compared 131,072 blocks and their ordered accumulation prefixes with the original expansion. The [browser score check](browser-scores.json) matched all 17 tested positions against the native reference, including cached and uncached evaluations, resampling and a 48-position coding prompt. The independent product fixtures agreed on 3,059 products, 16,640 recurrent words and 70 RMS and hyper-connection words. The [Prism flow](browser-fold-flow.json) binds the source and measurement dependencies. It cannot certify performance.
+
+| Worker in trial order | First text (s) | Complete (s) | Tokens/s | CPU to first text (s) | CPU per decode step (s) | Process reads (GB) | Materialization (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline | 58.30 | 102.92 | 0.422 | 321.60 | 8.04 | 11.13 | 25.99 |
+| compact | 66.62 | 108.04 | 0.406 | 318.47 | 7.34 | 13.26 | 28.19 |
+| recurrent | 48.57 | 78.13 | 0.639 | 292.42 | 7.24 | 8.74 | 22.30 |
+| recurrent | 59.05 | 102.24 | 0.403 | 301.75 | 7.49 | 12.97 | 26.13 |
+| baseline | 54.83 | 85.84 | 0.607 | 318.14 | 7.66 | 10.20 | 23.74 |
+
+Every run returned `[x**3 for x in range(17) if x % 2 != 0]` with 87 input and 21 generated positions. The recurrent worker averaged 53.81 seconds through first text and 90.18 seconds to completion. The baseline averaged 56.57 seconds and 94.38 seconds. CPU cost decreased in both pairs, averaging 7.1% less through first text and 6.1% less per decode step. The reverse pair took longer on the recurrent worker. The measurements provide no reliable latency win. The compact-only row is one exploratory trial. It cannot isolate the contribution of each change.
+
+All five processes requested exactly 6,790,053,888 first-encounter expert bytes and 2,288,066,560 repeated bytes. They borrowed 5,123,612,672 bytes directly. No repeated leaf required verification. Linux process reads varied between 8.74 and 13.26 GB. This includes read-ahead and excludes filesystem cache hits. The browser measured 19 complete positions of expert traffic after visible text, with a mean 141.76 MB read per position. Receipt counters measure API traffic. Elapsed time, CPU time and materialization intervals overlap.
+
+**Release decision.** Keep these as measured workers until the change consistently improves real prompts. Neither kernel reduces the cost of a missing executable view. An additional expanded copy would compete with verified resident leaves. These measurements do not justify retaining one. The comparison covers the worker executing browser inference through the local checkpoint fixture. It establishes neither full-context memory safety nor a public Pages session.
+
+To reproduce from this revision, preserve a complete baseline Pages build tree before applying the first patch to a disposable copy. Use the pinned Rust and Emscripten toolchains and the local checkpoint. Each worker build below updates the disposable tree. Save the intermediate WASM before the next build. The [comparison driver](../tools/compare-browser-fold.sh) uses the baseline's JavaScript for all workers.
+
+```sh
+bash tools/check-browser-fold.sh
+bash tools/build-browser-fold.sh "$scratch"
+cp "$scratch/esm/wasm/wllama.wasm" "$compact"
+bash tools/build-browser-factors.sh "$scratch"
+node tools/check-activations.mjs "$scratch"
+node tools/check-products.mjs "$scratch" "$weights"
+bash tools/compare-browser-fold.sh "$baseline" "$compact" "$scratch/esm/wasm/wllama.wasm" "$out"
+```
+
 ### Full routed package
 
 The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.
