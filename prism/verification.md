@@ -24,24 +24,24 @@ Of 4,194,304 vector requests, 2,275,832 signed coordinates reduced to **1,556,75
 
 | Strategy | Native mean | Chromium SIMD128 mean | Native workspace |
 | --- | ---: | ---: | ---: |
-| Direct rows | 17.63 ms | 15.53 ms | 106,496 B |
-| Signed vectors and pairs | 73.75 ms | 91.47 ms | 1,417,216 B |
-| Canonical on demand | 53.97 ms | 65.06 ms | 630,784 B |
-| Parallel canonical table | 22.21 ms | 21.36 ms | 630,784 B |
-| Mirrored signs | 17.42 ms | 20.97 ms | 1,155,072 B |
-| Mirrored signs with resident indices | 8.90 ms | 10.18 ms | 10,330,112 B |
+| Direct rows | 12.88 ms | 13.03 ms | 106,496 B |
+| Signed vectors and pairs | 56.47 ms | 73.14 ms | 1,417,216 B |
+| Canonical on demand | 42.62 ms | 53.25 ms | 630,784 B |
+| Parallel canonical table | 17.19 ms | 18.62 ms | 630,784 B |
+| Mirrored signs | 12.47 ms | 17.17 ms | 1,155,072 B |
+| Mirrored signs with resident indices | 6.82 ms | 8.47 ms | 10,330,112 B |
 
-The means include table construction, workspace acquisition, contraction and scratch release. Each first-use quote adds shared route planning and any required index preparation. Native preparation cost 6.03 ms, Chromium preparation cost 24.32 ms. The index consumes 9,175,040 bytes for this selection. [Provider lifetime accounting](lifetime.md) charges those bytes while retained. Capacity in the test accommodates all six alternatives. The selector rejects any quote whose full footprint and competing reservations exceed its grant.
+The means include table construction, workspace acquisition, contraction and scratch release. Each first-use quote adds shared route planning and any required index preparation. Native preparation took 5.90 ms and Chromium preparation took 15.51 ms. The index consumes 9,175,040 bytes for this selection. [Provider lifetime accounting](lifetime.md) charges those bytes while retained. Capacity in the test accommodates all six alternatives. The selector rejects any quote whose full footprint and competing reservations exceed its grant.
 
-On first use the native provider chose prepared indices at 15.11 ms including planning. Chromium chose direct rows at 16.81 ms. The [other balanced trial](contribution-repeat.json) favored mirrored lookup on native and direct rows in Chromium. Both trials chose prepared indices on both hosts when already resident. The changed activation ran against that view without rebuilding weight coordinates. Retention only pays if there is another compatible use before retirement.
+On first use the native provider chose mirrored lookup at 12.66 ms including planning. Chromium chose direct rows at 13.77 ms. The [other balanced trial](contribution-repeat.json) favored direct rows on both. Both trials chose prepared indices on both hosts when already resident. The changed activation ran against that view without rebuilding weight coordinates. These are isolated kernel timings.
 
 Each oriented method agreed with direct arithmetic on 65,536 integer blocks before scaling and on all 8,192 final rows. Native and Chromium matched on 16,384 binary32 output words across both activations. The [Prism flow](contribution-flow.json) binds activation provenance, canonical coordinates, orientation and ordered consumers. Its verification covers declared dependencies. The numerical checks run separately.
 
-Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 240 output words. The ARM target was cross-compiled only.
+Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 432 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The ARM target was cross-compiled only.
 
 ### Application measurements
 
-The Linux and browser candidates use the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [native coding graph](verification.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The separate activation-first program requires both matrices to be disclosed together. The serving adapters still receive the two matrix nodes independently. The application measurements below therefore exclude the combined traversal.
+The Linux and browser candidates use the shared selection and encoded gate/up activation. They quote direct and dictionary row arithmetic. The [native coding graph](verification.json) computed 40 selections and borrowed them 80 times. It chose zero dictionary rows. The packaged serving adapters still receive two separate matrix nodes. The application measurements below exclude the isolated leaf provider.
 
 The [context check](context-comparison.json) matched the reference top five after 257 positions across a microbatch boundary. The smaller browser fixture exercised repeated context growth. Neither run covers the full model context or physical embedded execution.
 

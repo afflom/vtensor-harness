@@ -130,9 +130,118 @@ impl IndexBlock {
     }
 }
 
+/// Identity of a verified, contiguous projection in the admitted IQ3 basis.
+/// The provider supplies the authenticated leaf digest, never a route ordinal,
+/// tensor name, activation address or pointer into a particular mapping.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Coordinate {
+    digest: [u8; 32],
+    explicit: bool,
+    blocks: usize,
+    rows: usize,
+}
+impl Coordinate {
+    pub fn new(digest: [u8; 32], grid: Grid, blocks: usize, rows: usize) -> Option<Self> {
+        let count = blocks.checked_mul(rows)?;
+        count.checked_mul(grid.bytes())?;
+        count.checked_mul(size_of::<IndexBlock>())?;
+        (count != 0).then_some(Self {
+            digest,
+            explicit: matches!(grid, Grid::Explicit),
+            blocks,
+            rows,
+        })
+    }
+    pub fn grid(self) -> Grid {
+        if self.explicit {
+            Grid::Explicit
+        } else {
+            Grid::Indexed
+        }
+    }
+    pub fn blocks(self) -> usize {
+        self.blocks * self.rows
+    }
+    pub fn bytes(self) -> usize {
+        self.blocks() * size_of::<IndexBlock>()
+    }
+    pub fn encoded(self, bytes: &[u8]) -> Option<Projection<'_>> {
+        (bytes.len() == self.blocks() * self.grid().bytes()).then_some(Projection {
+            key: self,
+            source: View::Encoded(bytes),
+        })
+    }
+    pub fn prepare<B: AsMut<[IndexBlock]> + AsRef<[IndexBlock]>>(
+        self,
+        bytes: &[u8],
+        mut grant: B,
+    ) -> Option<Leaf<B>> {
+        self.encoded(bytes)?;
+        if grant.as_mut().len() != self.blocks() {
+            return None;
+        }
+        transpose(
+            Matrix {
+                grid: self.grid(),
+                bytes,
+            },
+            self.blocks,
+            grant.as_mut(),
+        )?;
+        Some(Leaf { key: self, grant })
+    }
+}
+
+fn transpose(matrix: Matrix<'_>, blocks: usize, dst: &mut [IndexBlock]) -> Option<()> {
+    let bytes = matrix.grid.bytes();
+    let rows = dst.len() / blocks;
+    for (j, row) in matrix.bytes.chunks_exact(bytes * blocks).enumerate() {
+        for (k, block) in row.chunks_exact(bytes).enumerate() {
+            let item = &mut dst[k * rows + j];
+            match matrix.grid {
+                Grid::Indexed => item.encode::<false>(block)?,
+                Grid::Explicit => item.encode::<true>(block)?,
+            }
+        }
+    }
+    Some(())
+}
+
+/// The grant can be a provider allocation or a borrowed embedded slice.
+/// Once sealed there is no dependency on the lifetime of encoded storage.
+pub struct Leaf<B> {
+    key: Coordinate,
+    grant: B,
+}
+impl<B: AsRef<[IndexBlock]>> Leaf<B> {
+    pub fn view(&self) -> Projection<'_> {
+        Projection {
+            key: self.key,
+            source: View::Resident(self.grant.as_ref()),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum View<'a> {
+    Encoded(&'a [u8]),
+    Resident(&'a [IndexBlock]),
+}
+#[derive(Clone, Copy)]
+pub struct Projection<'a> {
+    key: Coordinate,
+    source: View<'a>,
+}
+impl Projection<'_> {
+    pub fn key(&self) -> Coordinate {
+        self.key
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Schedule<'a> {
     program: Option<&'a [IndexBlock]>,
+    projections: &'a [Projection<'a>],
     inputs: &'a [Activation<'a>],
     selection: &'a [Selected<'a>],
     vectors: &'a [Visit],
@@ -155,12 +264,40 @@ impl<'a> Schedule<'a> {
         selection: &'a [Selected<'a>],
         visits_space: &'a mut [Visit],
     ) -> Option<Self> {
-        if inputs.is_empty() || selection.is_empty() {
+        Self::build(inputs, selection, &[], visits_space)
+    }
+    /// Projection order is gate, up for each selected expert. Resident and
+    /// encoded legs consume the same activation columns and ordered folds.
+    pub fn compose(
+        inputs: &'a [Activation<'a>],
+        projections: &'a [Projection<'a>],
+        visits_space: &'a mut [Visit],
+    ) -> Option<Self> {
+        if projections.is_empty() || projections.len() % 2 != 0 {
+            return None;
+        }
+        Self::build(inputs, &[], projections, visits_space)
+    }
+    fn build(
+        inputs: &'a [Activation<'a>],
+        selection: &'a [Selected<'a>],
+        projections: &'a [Projection<'a>],
+        visits_space: &'a mut [Visit],
+    ) -> Option<Self> {
+        if inputs.is_empty() || (selection.is_empty() && projections.is_empty()) {
             return None;
         }
         let mut indexed = false;
         let mut explicit = false;
         let mut rows = None;
+        for p in projections {
+            let key = p.key;
+            if key.blocks != inputs.len() || rows.replace(key.rows).is_some_and(|r| r != key.rows) {
+                return None;
+            }
+            explicit |= key.explicit;
+            indexed |= !key.explicit;
+        }
         for s in selection {
             for m in [s.gate, s.up] {
                 let pitch = inputs.len().checked_mul(m.grid.bytes())?;
@@ -210,6 +347,7 @@ impl<'a> Schedule<'a> {
         let extent = roots.checked_add(colour(pairs, CODES * PAIRS).checked_mul(PAIR_WIDTH)?)?;
         Some(Self {
             program: None,
+            projections,
             inputs,
             selection,
             vectors,
@@ -225,33 +363,18 @@ impl<'a> Schedule<'a> {
         self.outputs()?.checked_mul(self.inputs.len())
     }
     pub fn prepare<'b>(&'b self, dst: &'b mut [IndexBlock]) -> Option<Schedule<'b>> {
-        if self.program.is_some() {
+        if self.program.is_some() || !self.projections.is_empty() {
             return None;
         }
         let dst = dst.get_mut(..self.blocks()?)?;
-        let outputs = self.outputs()?;
-        // Read each encoded row once, writing the transpose into the
-        // provider grant. Each activation then consumes a linear stream.
-        for (m, matrix) in self
+        let span = self.rows * self.inputs.len();
+        for (matrix, leaf) in self
             .selection
             .iter()
             .flat_map(|s| [s.gate, s.up])
-            .enumerate()
+            .zip(dst.chunks_exact_mut(span))
         {
-            let bytes = matrix.grid.bytes();
-            for (j, row) in matrix
-                .bytes
-                .chunks_exact(bytes * self.inputs.len())
-                .enumerate()
-            {
-                for (k, block) in row.chunks_exact(bytes).enumerate() {
-                    let item = &mut dst[k * outputs + m * self.rows + j];
-                    match matrix.grid {
-                        Grid::Indexed => item.encode::<false>(block)?,
-                        Grid::Explicit => item.encode::<true>(block)?,
-                    }
-                }
-            }
+            transpose(matrix, self.inputs.len(), leaf)?;
         }
         Some(Schedule {
             program: Some(dst),
@@ -266,6 +389,9 @@ impl<'a> Schedule<'a> {
     ) -> Option<Schedule<'b>> {
         if inputs.len() != self.inputs.len() {
             return None;
+        }
+        if !self.projections.is_empty() {
+            return Schedule::compose(inputs, self.projections, events);
         }
         let mut next = Schedule::disclose(inputs, self.selection, events)?;
         next.program = self.program;
@@ -285,7 +411,25 @@ impl<'a> Schedule<'a> {
     pub fn bytes_for(&self, order: Traversal) -> Option<usize> {
         // A bound program remains live even if direct rows win. An unbound
         // program competes for capacity only in the plan which constructs it.
-        let extra = if self.program.is_some() || order == Traversal::Prepared {
+        let extra = if !self.projections.is_empty() {
+            if order != Traversal::Prepared {
+                return None;
+            }
+            let mut bytes = size_of_val(self.projections);
+            for (i, p) in self.projections.iter().enumerate() {
+                if let View::Resident(blocks) = p.source {
+                    // Count an aliased grant once. Two physical copies with
+                    // identical content would still consume two grants.
+                    if !self.projections[..i]
+                        .iter()
+                        .any(|q| matches!(q.source, View::Resident(b) if core::ptr::eq(b,blocks)))
+                    {
+                        bytes = bytes.checked_add(size_of_val(blocks))?;
+                    }
+                }
+            }
+            bytes
+        } else if self.program.is_some() || order == Traversal::Prepared {
             self.blocks()?.checked_mul(size_of::<IndexBlock>())?
         } else {
             0
@@ -298,13 +442,24 @@ impl<'a> Schedule<'a> {
             .checked_add(self.outputs()?.checked_mul(size_of::<f32>())?)
     }
     pub fn outputs(&self) -> Option<usize> {
-        self.rows.checked_mul(self.selection.len())?.checked_mul(2)
+        if self.projections.is_empty() {
+            self.rows.checked_mul(self.selection.len())?.checked_mul(2)
+        } else {
+            self.rows.checked_mul(self.projections.len())
+        }
     }
     pub fn bytes(&self) -> Option<usize> {
-        self.bytes_for(Traversal::Activation)
+        self.bytes_for(if self.projections.is_empty() {
+            Traversal::Activation
+        } else {
+            Traversal::Prepared
+        })
     }
     // Same verified matrices, activation, expert order and output views.
     pub fn direct(&self, out: &mut [f32]) -> Option<()> {
+        if !self.projections.is_empty() {
+            return None;
+        }
         let out = out.get_mut(..self.outputs()?)?;
         for (m, matrix) in self
             .selection
@@ -352,7 +507,10 @@ impl<'a> Schedule<'a> {
         if space.len() < self.slots_for(order) || out.len() < self.outputs()? {
             return None;
         }
-        let bound = if order == Traversal::Prepared && self.program.is_none() {
+        let bound = if order == Traversal::Prepared
+            && self.program.is_none()
+            && self.projections.is_empty()
+        {
             self.prepare(program)?
         } else {
             *self
@@ -373,6 +531,9 @@ impl<'a> Schedule<'a> {
     // Expert order comes from the router. Each destination is the gate
     // or up slice of that expert. Only independent rows change order.
     pub fn execute(&self, space: &mut [i16], out: &mut [f32]) -> Option<Work> {
+        if !self.projections.is_empty() {
+            return None;
+        }
         let space = space.get_mut(..self.extent)?;
         let out = out.get_mut(..self.outputs()?)?;
         let (vectors, pairs) = space.split_at_mut(self.roots);
@@ -690,6 +851,9 @@ impl Schedule<'_> {
         out: &mut [f32],
         observe: impl FnMut(usize, usize, i32),
     ) -> Option<Work> {
+        if !self.projections.is_empty() && order != Traversal::Prepared {
+            return None;
+        }
         let space = space.get_mut(..self.slots_for(order))?;
         let out = out.get_mut(..self.outputs()?)?;
         match order {
@@ -697,7 +861,10 @@ impl Schedule<'_> {
             Traversal::Parallel => self.traverse::<false, false>(space, out, None, observe),
             Traversal::Mirrored => self.traverse::<false, true>(space, out, None, observe),
             Traversal::Prepared => {
-                self.traverse::<false, true>(space, out, Some(self.program?), observe)
+                if self.projections.is_empty() && self.program.is_none() {
+                    return None;
+                }
+                self.traverse::<false, true>(space, out, self.program, observe)
             }
             _ => None,
         }
@@ -735,37 +902,53 @@ impl Schedule<'_> {
                 0
             };
             let explicit = roots.map(|at| at + offset);
-            for (m, matrix) in self
-                .selection
-                .iter()
-                .flat_map(|s| [s.gate, s.up])
-                .enumerate()
-            {
+            for m in 0..out_len / self.rows {
                 let pos = m * self.rows;
-                let bytes = matrix.grid.bytes();
-                let pitch = self.inputs.len() * bytes;
+                let (grid, view) = if let Some(p) = self.projections.get(m) {
+                    (p.key.grid(), p.source)
+                } else {
+                    let s = &self.selection[m / 2];
+                    let matrix = if m % 2 == 0 { s.gate } else { s.up };
+                    let view = match program {
+                        Some(all) => {
+                            let at = pos * self.inputs.len();
+                            View::Resident(&all[at..at + self.rows * self.inputs.len()])
+                        }
+                        None => View::Encoded(matrix.bytes),
+                    };
+                    (matrix.grid, view)
+                };
                 let mut apply = |j: usize, scale: f32, integer: i32| -> Option<()> {
                     observe(pos + j, k, integer);
                     let dst = &mut out[pos + j];
                     *dst += (scale * x.scale) * (integer as f32);
                     if k + 1 == self.inputs.len() {
-                        *dst = matrix.grid.normalize(*dst)?
+                        *dst = grid.normalize(*dst)?
                     }
                     Some(())
                 };
-                if let Some(program) = program {
-                    let at = k * out_len + pos;
-                    let rows = &program[at..at + self.rows];
-                    match matrix.grid {
-                        Grid::Indexed => {
-                            prepared_rows::<{ ENTRIES * PATTERNS }>(rows, &roots, space, apply)?
+                let encoded = match view {
+                    View::Encoded(bytes) => bytes,
+                    View::Resident(program) => {
+                        let at = k * self.rows;
+                        let rows = &program[at..at + self.rows];
+                        match grid {
+                            Grid::Indexed => {
+                                prepared_rows::<{ ENTRIES * PATTERNS }>(rows, &roots, space, apply)?
+                            }
+                            Grid::Explicit => prepared_rows::<{ 2 * ENTRIES * PATTERNS }>(
+                                rows, &explicit, space, apply,
+                            )?,
                         }
-                        Grid::Explicit => prepared_rows::<{ 2 * ENTRIES * PATTERNS }>(
-                            rows, &explicit, space, apply,
-                        )?,
+                        continue;
                     }
-                    continue;
-                }
+                };
+                let matrix = Matrix {
+                    grid,
+                    bytes: encoded,
+                };
+                let bytes = grid.bytes();
+                let pitch = self.inputs.len() * bytes;
                 if MIRROR {
                     match matrix.grid {
                         Grid::Indexed => indexed_rows::<false, { ENTRIES * PATTERNS }>(
@@ -800,5 +983,199 @@ impl Schedule<'_> {
             }
         }
         Some(work)
+    }
+}
+/// Provider-side scheduling for projections split across graph nodes. A
+/// column belongs to the exact Q8 word and grid, independent of its scale.
+/// Workers may publish disjoint column ranges in parallel before borrowing.
+pub struct Columns<'a> {
+    grid: Grid,
+    visits: &'a [Visit],
+    distinct: usize,
+}
+impl<'a> Columns<'a> {
+    pub fn plan(grid: Grid, inputs: &[Activation<'_>], events: &'a mut [Visit]) -> Option<Self> {
+        if inputs.is_empty() {
+            return None;
+        }
+        let visits = events.get_mut(..inputs.len().checked_mul(CODES)?)?;
+        for (k, x) in inputs.iter().enumerate() {
+            if !x.scale.is_finite() {
+                return None;
+            }
+            for (lane, word) in x.codes.as_chunks::<GRID>().0.iter().enumerate() {
+                let ordinal = k * CODES + lane;
+                visits[ordinal] = Visit {
+                    word: u32::from_le_bytes(word.map(|v| v as u8)),
+                    ordinal,
+                    ..Visit::default()
+                };
+            }
+        }
+        visits.sort_unstable_by_key(|v| v.word);
+        let mut previous = None;
+        let mut distinct = 0;
+        for v in visits.iter_mut() {
+            if previous.replace(v.word) != Some(v.word) {
+                distinct += 1;
+            }
+            v.slot = distinct - 1;
+        }
+        visits.sort_unstable_by_key(|v| v.ordinal);
+        // first is now the inverse map. All column owners are interchangeable.
+        for i in 0..visits.len() {
+            visits[visits[i].slot].first = i;
+        }
+        Some(Self {
+            grid,
+            visits,
+            distinct,
+        })
+    }
+    pub fn width(&self) -> usize {
+        match self.grid {
+            Grid::Indexed => ENTRIES * PATTERNS,
+            Grid::Explicit => 2 * ENTRIES * PATTERNS,
+        }
+    }
+    pub fn slots(&self) -> Option<usize> {
+        self.distinct.checked_mul(self.width())
+    }
+    pub fn publish(&self, start: usize, out: &mut [i16]) -> Option<()> {
+        let width = self.width();
+        let first = match self.grid {
+            Grid::Indexed => 0,
+            Grid::Explicit => GRID_BYTES / GRID,
+        };
+        if start % width != 0
+            || out.len() % width != 0
+            || start.checked_add(out.len())? > self.slots()?
+        {
+            return None;
+        }
+        for (i, column) in out.chunks_exact_mut(width).enumerate() {
+            let owner = self.visits[start / width + i].first;
+            let x = self.visits[owner].word.to_le_bytes().map(|v| v as i8);
+            populate::<false, true>(column, first, &x);
+        }
+        Some(())
+    }
+    pub fn matches(&self, grid: Grid, inputs: &[Activation<'_>]) -> bool {
+        self.grid.bytes() == grid.bytes()
+            && inputs.len() == self.visits.len() / CODES
+            && inputs.iter().enumerate().all(|(k, x)| {
+                x.scale.is_finite()
+                    && x.codes
+                        .as_chunks::<GRID>()
+                        .0
+                        .iter()
+                        .enumerate()
+                        .all(|(i, word)| {
+                            self.visits[k * CODES + i].word
+                                == u32::from_le_bytes(word.map(|v| v as u8))
+                        })
+            })
+    }
+    /// Consume a disjoint row range. The host joins all writes before
+    /// granting shared access to the populated table.
+    pub fn fold(
+        &self,
+        table: &[i16],
+        projection: Projection<'_>,
+        scales: &[f32],
+        start: usize,
+        out: &mut [f32],
+    ) -> Option<()> {
+        let key = projection.key;
+        if key.grid().bytes() != self.grid.bytes()
+            || key.blocks != self.visits.len() / CODES
+            || key.blocks != scales.len()
+            || start.checked_add(out.len())? > key.rows
+            || table.len() != self.slots()?
+        {
+            return None;
+        }
+        let width = self.width();
+        out.fill(0.);
+        for (k, &scale) in scales.iter().enumerate() {
+            let roots = core::array::from_fn(|i| self.visits[k * CODES + i].slot * width);
+            let len = out.len();
+            let apply = |j: usize, w: f32, n: i32| {
+                out[j] += (w * scale) * (n as f32);
+                if k + 1 == key.blocks {
+                    out[j] = self.grid.normalize(out[j])?;
+                }
+                Some(())
+            };
+            match projection.source {
+                View::Resident(blocks) => {
+                    let at = k * key.rows + start;
+                    let rows = blocks.get(at..at + len)?;
+                    match self.grid {
+                        Grid::Indexed => {
+                            prepared_rows::<{ ENTRIES * PATTERNS }>(rows, &roots, table, apply)?
+                        }
+                        Grid::Explicit => {
+                            prepared_rows::<{ 2 * ENTRIES * PATTERNS }>(rows, &roots, table, apply)?
+                        }
+                    }
+                }
+                View::Encoded(bytes) => {
+                    let pitch = self.grid.bytes() * key.blocks;
+                    let m = Matrix {
+                        grid: self.grid,
+                        bytes: bytes.get(start * pitch..(start + len) * pitch)?,
+                    };
+                    match self.grid {
+                        Grid::Indexed => indexed_rows::<false, { ENTRIES * PATTERNS }>(
+                            m, pitch, k, &roots, table, apply,
+                        )?,
+                        Grid::Explicit => indexed_rows::<true, { 2 * ENTRIES * PATTERNS }>(
+                            m, pitch, k, &roots, table, apply,
+                        )?,
+                    }
+                }
+            }
+        }
+        Some(())
+    }
+}
+
+/// Compare equal-sized grants by measured restoration work per unit of
+/// reuse distance. Unknown demand stays distinct from a disclosed consumer.
+/// Elapsed distance is a lower bound on the next observed interval.
+#[derive(Clone, Copy, Debug)]
+pub struct Demand {
+    pub preparation: u64,
+    pub transport: u64,
+    pub last: u64,
+    pub interval: Option<core::num::NonZeroU64>,
+    pub next: Option<u64>,
+}
+impl Demand {
+    pub fn touch(&mut self, now: u64) -> Option<()> {
+        if let Some(delta) = core::num::NonZeroU64::new(now.checked_sub(self.last)?) {
+            self.interval = Some(delta);
+        }
+        self.last = now;
+        self.next = None;
+        Some(())
+    }
+    pub fn compare(self, other: Self, now: u64) -> Option<core::cmp::Ordering> {
+        let quote = |d: Demand| {
+            let age = now.checked_sub(d.last)?.checked_add(1)?;
+            let distance = match d.next {
+                Some(n) => n.checked_sub(now)?.checked_add(1)?,
+                None => age.max(d.interval.map_or(age, |v| v.get())),
+            };
+            Some((
+                d.next.is_some(),
+                u128::from(d.preparation.checked_add(d.transport)?),
+                u128::from(distance),
+            ))
+        };
+        let (known, a, x) = quote(self)?;
+        let (certain, b, y) = quote(other)?;
+        Some(known.cmp(&certain).then_with(|| (a * y).cmp(&(b * x))))
     }
 }

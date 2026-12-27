@@ -58,7 +58,8 @@ fn evaluate() -> Vec<u32> {
         [Grid::Explicit, Grid::Explicit],
     ] {
         let gate = matrix(grids[0], inputs.len(), 3);
-        let up = matrix(grids[1], inputs.len(), 3);
+        let mut up = matrix(grids[1], inputs.len(), 3);
+        up[2] ^= u8::MAX;
         let gate = Matrix {
             grid: grids[0],
             bytes: &gate,
@@ -200,6 +201,111 @@ fn evaluate() -> Vec<u32> {
         );
         assert!(equal(&actual));
         bits.extend(actual.iter().map(|v| v.to_bits()));
+        let n = inputs.len();
+        let g = Coordinate::new([1; 32], gate.grid, n, 3).unwrap();
+        let u = Coordinate::new([2; 32], up.grid, n, 3).unwrap();
+        assert!(Coordinate::new([1; 32], gate.grid, usize::MAX, 3).is_none());
+        let grant = |key: Coordinate| vec![IndexBlock::empty(); key.blocks()].into_boxed_slice();
+        assert!(u.prepare(&up.bytes[1..], grant(u)).is_none());
+        let first = g.prepare(gate.bytes, grant(g)).unwrap();
+        let other = u.prepare(up.bytes, grant(u)).unwrap();
+        let cold = u.encoded(up.bytes).unwrap();
+        let mut fresh = up.bytes.to_vec();
+        for block in fresh.chunks_exact_mut(up.grid.bytes()) {
+            block[3] ^= u8::MAX;
+        }
+        let third = Coordinate::new([3; 32], up.grid, n, 3)
+            .unwrap()
+            .encoded(&fresh)
+            .unwrap();
+        let orders = [
+            [first.view(), cold, other.view(), first.view()],
+            [other.view(), first.view(), first.view(), third],
+        ];
+        let mut meta = vec![Visit::default(); visits(n).unwrap()];
+        for (i, legs) in orders.iter().enumerate() {
+            let x = if i == 0 { &inputs } else { &changed };
+            let mut expected = expected.clone();
+            if i != 0 {
+                let changed_route = [
+                    Selected { gate: up, up: gate },
+                    Selected {
+                        gate,
+                        up: Matrix {
+                            grid: up.grid,
+                            bytes: &fresh,
+                        },
+                    },
+                ];
+                Schedule::disclose(x, &changed_route, &mut meta)
+                    .unwrap()
+                    .direct(&mut expected)
+                    .unwrap();
+            }
+            assert!(Schedule::compose(x, &legs[..3], &mut meta).is_none());
+            assert!(Schedule::compose(&x[1..], legs, &mut meta).is_none());
+            let composed = Schedule::compose(x, legs, &mut meta).unwrap();
+            let grant = composed.bytes().unwrap();
+            assert_eq!(
+                grant,
+                schedule.bytes_for(Traversal::Mirrored).unwrap()
+                    + size_of_val(legs)
+                    + g.bytes()
+                    + u.bytes()
+            );
+            assert!(composed.direct(&mut actual).is_none());
+            assert!(composed
+                .run(grant - 1, costs(), &mut scratch, &mut actual)
+                .is_none());
+            assert_eq!(
+                composed.run(grant, costs(), &mut scratch, &mut actual),
+                Some(Traversal::Prepared)
+            );
+            assert_eq!(
+                expected.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                actual.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+            );
+            bits.extend(actual.iter().map(|v| v.to_bits()));
+            let scales = x.each_ref().map(|a| a.scale);
+            for (leg, dst) in legs.iter().zip(actual.chunks_exact_mut(3)) {
+                let grid = leg.key().grid();
+                let columns = Columns::plan(grid, x, &mut more).unwrap();
+                assert!(columns.matches(grid, x));
+                assert!(!columns.matches(grid, if i == 0 { &changed } else { &inputs }));
+                let mut table = vec![0; columns.slots().unwrap()];
+                for (at, chunk) in table.chunks_mut(columns.width()).enumerate() {
+                    columns.publish(at * columns.width(), chunk).unwrap();
+                }
+                for (start, part) in dst.chunks_mut(1).enumerate() {
+                    columns.fold(&table, *leg, &scales, start, part).unwrap();
+                }
+                assert!(columns.fold(&table[1..], *leg, &scales, 0, dst).is_none());
+            }
+            assert!(actual
+                .iter()
+                .zip(&expected)
+                .all(|(a, b)| a.to_bits() == b.to_bits()));
+            bits.extend(actual.iter().map(|v| v.to_bits()));
+        }
+        let mut d = Demand {
+            preparation: 7,
+            transport: 3,
+            last: 5,
+            interval: None,
+            next: None,
+        };
+        let remote = Demand { transport: 4, ..d };
+        assert!(remote.compare(d, 6).unwrap().is_gt());
+        d.touch(6).unwrap();
+        assert!(remote.compare(d, 6).unwrap().is_lt());
+        assert!(Demand {
+            next: Some(8),
+            ..remote
+        }
+        .compare(d, 6)
+        .unwrap()
+        .is_gt());
+        assert!(d.touch(5).is_none());
         let same = Schedule::disclose(&inputs, &route[..1], &mut events).unwrap();
         assert_eq!(one, same.execute(&mut scratch, &mut actual).unwrap());
     }

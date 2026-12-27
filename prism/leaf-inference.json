@@ -1,0 +1,206 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "modelKappa": "blake3:99d967dbd37dc6dbed1fcb3a286b1a33ffcc2f42a02eb530b740ec7a4a1647f2",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only the Python list comprehension for the cubes of the odd integers in range(17). No markdown."
+      }
+    ],
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "cache_prompt": false,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "logprobs": true,
+    "top_logprobs": 5
+  },
+  "program": "blake3:a1c5902e97a1179ff884a806fad4fa1f97a9cbe78a120fc1a2ccfc9ee4382ed1",
+  "adapter": "blake3:a80499ca69d37db97e21329cb0f8339799984803f7478e5798ac5e4c389a8071",
+  "driver": "blake3:0755e5013669aa20ff495c1455051cbd038ea3968eee3992e325c6b761455a1f",
+  "stage": "blake3:3451b4fa977a1df346913e44b5c99c1bdc24f8dba388998d58d198bc9d83b63d",
+  "catalog": "blake3:def800c5dffd66b90237bfde86deab83b053c082789dbb8532f86a0beef9458d",
+  "trials": [
+    {
+      "arm": "control",
+      "backend": "blake3:16f55768a3beb8b8f15903ba72c45857be2ea9903e37b507cbf90fb219f52e50",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 20711.477053,
+      "totalMs": 44089.515212,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 20665.79,
+        "prompt_per_token_ms": 459.2397777777778,
+        "prompt_per_second": 2.1775117234811736,
+        "predicted_n": 21,
+        "predicted_ms": 23384.164,
+        "predicted_per_token_ms": 1169.2082,
+        "predicted_per_second": 0.8552796670430467
+      },
+      "routedNs": 9683859021
+    },
+    {
+      "arm": "selection",
+      "backend": "blake3:9f015137422cd860c4aedf0fa4ab138fc3e4ded191af0d8f66db52ab826f8a2a",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 16338.983737000002,
+      "totalMs": 42775.893954,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 16296.807,
+        "prompt_per_token_ms": 362.1512666666667,
+        "prompt_per_second": 2.7612771017046467,
+        "predicted_n": 21,
+        "predicted_ms": 26438.133,
+        "predicted_per_token_ms": 1321.9066500000001,
+        "predicted_per_second": 0.7564830693604574
+      },
+      "routedNs": 13492057607,
+      "leaves": {
+        "projections": 1602,
+        "hits": 136,
+        "prepared": 12680,
+        "retired": 7478,
+        "columnsReused": 801,
+        "encodedBytes": 5215682560,
+        "preparationWorkerNs": 30154213548,
+        "wallNs": 10415527502,
+        "grantBytes": 2991861760,
+        "peakPayloadBytes": 2991497216
+      }
+    },
+    {
+      "arm": "leaves",
+      "backend": "blake3:9f015137422cd860c4aedf0fa4ab138fc3e4ded191af0d8f66db52ab826f8a2a",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 16731.646108999994,
+      "totalMs": 33474.68077899999,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 16690.831,
+        "prompt_per_token_ms": 370.9073555555555,
+        "prompt_per_second": 2.696091045436863,
+        "predicted_n": 21,
+        "predicted_ms": 16745.078,
+        "predicted_per_token_ms": 837.2539,
+        "predicted_per_second": 1.1943808204416844
+      },
+      "routedNs": 5765536692,
+      "leaves": {
+        "projections": 1602,
+        "hits": 9016,
+        "prepared": 3800,
+        "retired": 0,
+        "columnsReused": 801,
+        "encodedBytes": 1566048256,
+        "preparationWorkerNs": 4812055443,
+        "wallNs": 4402375839,
+        "grantBytes": 2991861760,
+        "peakPayloadBytes": 2187534336
+      }
+    },
+    {
+      "arm": "leaves",
+      "backend": "blake3:9f015137422cd860c4aedf0fa4ab138fc3e4ded191af0d8f66db52ab826f8a2a",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 12023.121929999994,
+      "totalMs": 31597.937410000013,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 11980.178,
+        "prompt_per_token_ms": 266.22617777777776,
+        "prompt_per_second": 3.756204624004752,
+        "predicted_n": 21,
+        "predicted_ms": 19571.817,
+        "predicted_per_token_ms": 978.5908499999999,
+        "predicted_per_second": 1.0218775293065536
+      },
+      "routedNs": 7728061956,
+      "leaves": {
+        "projections": 1602,
+        "hits": 9016,
+        "prepared": 3800,
+        "retired": 0,
+        "columnsReused": 801,
+        "encodedBytes": 1566048256,
+        "preparationWorkerNs": 7970985661,
+        "wallNs": 5906886351,
+        "grantBytes": 2991861760,
+        "peakPayloadBytes": 2187534336
+      }
+    },
+    {
+      "arm": "selection",
+      "backend": "blake3:9f015137422cd860c4aedf0fa4ab138fc3e4ded191af0d8f66db52ab826f8a2a",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 13687.451702999999,
+      "totalMs": 30377.84782700002,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 13651.024,
+        "prompt_per_token_ms": 303.35608888888885,
+        "prompt_per_second": 3.2964560021284854,
+        "predicted_n": 21,
+        "predicted_ms": 16684.017,
+        "predicted_per_token_ms": 834.20085,
+        "predicted_per_second": 1.198752075114764
+      },
+      "routedNs": 5370133056,
+      "leaves": {
+        "projections": 1602,
+        "hits": 137,
+        "prepared": 12679,
+        "retired": 7477,
+        "columnsReused": 801,
+        "encodedBytes": 5215281152,
+        "preparationWorkerNs": 9260092075,
+        "wallNs": 4211005119,
+        "grantBytes": 2991861760,
+        "peakPayloadBytes": 2991497216
+      }
+    },
+    {
+      "arm": "control",
+      "backend": "blake3:16f55768a3beb8b8f15903ba72c45857be2ea9903e37b507cbf90fb219f52e50",
+      "answer": "[x**3 for x in range(17) if x % 2 != 0]",
+      "scoreKappa": "blake3:f96d13374bdca11a4d7f1edef7905a61b4852ebf23a5f38342e32b1b5b00581f",
+      "scoredTokens": 20,
+      "firstMs": 10765.15710500002,
+      "totalMs": 24408.567727999995,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 10726.154,
+        "prompt_per_token_ms": 238.3589777777778,
+        "prompt_per_second": 4.195352779756845,
+        "predicted_n": 21,
+        "predicted_ms": 13644.78,
+        "predicted_per_token_ms": 682.239,
+        "predicted_per_second": 1.465761998361278
+      },
+      "routedNs": 2546646918
+    }
+  ],
+  "grantBytes": 2991861760
+}
