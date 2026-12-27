@@ -29,6 +29,8 @@ const report = {
   modelKappa: info.modelKappa,
   request,
   program: digest('prism/products/disclosed.rs'),
+  symbols: digest('prism/products/symbols.rs'),
+  kernel: digest('tools/leaf-x86.rs'),
   adapter: digest('tools/leaf-provider.rs'),
   driver: digest('tools/measure-leaves.mjs'),
   stage: digest('tools/stage-leaves.mjs'),

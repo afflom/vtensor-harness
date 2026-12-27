@@ -91,7 +91,7 @@ impl Consequences for Live {
         value
     }
 }
-fn main() {
+pub fn main() {
     let mut args = std::env::args()
         .skip(1)
         .map(|n| n.parse::<usize>().unwrap());
@@ -299,6 +299,91 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
         .iter()
         .zip(&output)
         .all(|(a, b)| a.to_bits() == b.to_bits()));
+    // Compare the same two activations with no product-table dependency.
+    // Preserve the exact disclosed gate/up mapping and row reduction order.
+    let start = Instant::now();
+    let leaves: Vec<_> = selection
+        .iter()
+        .flat_map(|s| [s.gate, s.up])
+        .map(|m| {
+            m.bytes
+                .chunks_exact(m.grid.bytes())
+                .map(|b| symbols::Block::read(m.grid, b).unwrap())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let symbol_preparation = start.elapsed().as_nanos();
+    let alphabet = symbols::basis(grid);
+    #[cfg(target_arch = "x86_64")]
+    let host = super::x86::Kernel::admit(grid);
+    #[cfg(target_arch = "x86_64")]
+    let symbol_host = if host.is_some() { "avx2" } else { "portable" };
+    #[cfg(not(target_arch = "x86_64"))]
+    let symbol_host = if cfg!(target_feature = "simd128") {
+        "simd128"
+    } else {
+        "portable"
+    };
+    let mut symbol_samples = Vec::new();
+    let mut checked = 0;
+    for (schedule, x, y) in [(plan, &inputs, &direct), (next, &other, &expected)] {
+        let activation: Vec<_> = x
+            .iter()
+            .map(|v| symbols::Operand::new(v.codes, v.scale).unwrap())
+            .collect();
+        let mut j = 0;
+        for w in &leaves {
+            for row in w.chunks_exact(activation.len()) {
+                for (k, (weight, a)) in row.iter().zip(&activation).enumerate() {
+                    let integer = weight.integer(&alphabet, a);
+                    assert_eq!(schedule.check_integer(j, k, integer), Some(true));
+                    #[cfg(target_arch = "x86_64")]
+                    if let Some(kernel) = host {
+                        assert_eq!(kernel.integer(weight, a), integer);
+                    }
+                    checked += 1;
+                }
+                j += 1;
+            }
+        }
+        assert_eq!(j, y.len());
+        for _ in 0..samples[0].len() / 2 {
+            let start = Instant::now();
+            let activation: Vec<_> = x
+                .iter()
+                .map(|v| symbols::Operand::new(v.codes, v.scale).unwrap())
+                .collect();
+            let mut result = vec![0.; output_len];
+            for (leaf, out) in leaves
+                .iter()
+                .zip(result.chunks_exact_mut(output_len / leaves.len()))
+            {
+                #[cfg(target_arch = "x86_64")]
+                if let Some(kernel) = host {
+                    kernel
+                        .fold(super::x86::View::Resident(leaf), &[&activation], 0, out)
+                        .unwrap();
+                    continue;
+                }
+                for (row, dst) in leaf.chunks_exact(activation.len()).zip(out) {
+                    let mut sum = 0.;
+                    for (w, a) in row.iter().zip(&activation) {
+                        sum += (w.scale * a.scale) * (w.integer(&alphabet, a) as f32);
+                    }
+                    *dst = grid.normalize(sum).unwrap();
+                }
+            }
+            drop(activation);
+            std::hint::black_box(&result);
+            symbol_samples.push(start.elapsed().as_nanos());
+            assert!(result
+                .iter()
+                .zip(y)
+                .all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
+    }
+    let symbol_mean = symbol_samples.iter().sum::<u128>() / symbol_samples.len() as u128;
+    let symbol_bytes = inputs.len() * size_of::<symbols::Operand>();
     let words: Vec<u32> = direct
         .iter()
         .chain(&expected)
@@ -317,7 +402,7 @@ pub fn measure(operands: &[u8], width: usize, stride: usize) -> String {
         })
         .collect();
     let report = format!(
-        r#""activation":{activation:?},"referenceWords":{words:?},"preparedNs":{preparation},"rebindNs":{rebind},"changedExecutionNs":{reuse_ns},"grantBytes":{grant},"residentTraversal":"{warm:?}","canonicalVectors":{},"integerBlocksMatched":{integer_blocks},"traversals":[{measurements}],"selectedTraversal":"{selected:?}","blockVectorBuilds":{},"blockPairBuilds":{},"blockStorageBytes":{activation_bytes},"blockSamplesNs":{activation_samples:?},"directSamplesNs":{direct_samples:?},"blockPlanningNs":{disclosed},"blockExecutionNs":{activation_ns},"directExecutionNs":{direct_ns},"rowsMatched":{output_len}"#,
+        r#""symbols":{{"host":"{symbol_host}","blocks":{checked},"activationBytes":{symbol_bytes},"prepareNs":{symbol_preparation},"samplesNs":{symbol_samples:?},"meanNs":{symbol_mean}}},"activation":{activation:?},"referenceWords":{words:?},"preparedNs":{preparation},"rebindNs":{rebind},"changedExecutionNs":{reuse_ns},"grantBytes":{grant},"residentTraversal":"{warm:?}","canonicalVectors":{},"integerBlocksMatched":{integer_blocks},"traversals":[{measurements}],"selectedTraversal":"{selected:?}","blockVectorBuilds":{},"blockPairBuilds":{},"blockStorageBytes":{activation_bytes},"blockSamplesNs":{activation_samples:?},"directSamplesNs":{direct_samples:?},"blockPlanningNs":{disclosed},"blockExecutionNs":{activation_ns},"directExecutionNs":{direct_ns},"rowsMatched":{output_len}"#,
         built[2].vectors, work.vectors, work.pairs
     );
     #[cfg(target_arch = "wasm32")]

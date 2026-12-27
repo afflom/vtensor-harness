@@ -4,73 +4,66 @@ use super::{
     TensorInput,
 };
 use std::{collections::BTreeMap, time::Instant};
+#[path = "leaf-x86.rs"]
+mod lane;
 #[allow(dead_code, unused_attributes)]
 #[path = "products/disclosed.rs"]
 mod product;
+use lane::{Kernel, View};
 use product::{
-    Activation, Choice, Columns, Coordinate, Demand, Economics, Grid, IndexBlock, Leaf, Projection,
-    Savings, Visit,
+    symbols::{Block, Operand},
+    Choice, Coordinate, Demand, Economics, Grid, Savings,
 };
 include!("catalog.rs");
 type Result<T> = std::result::Result<T, BackendError>;
 const INVALID: BackendError = BackendError::InvalidTensor;
 type Input = Vec<linear::GroupedQ8Block>;
-type Plan = Columns<Box<[Visit]>>;
 type Geometry = (usize, usize, usize, usize, usize);
 type Group = (usize, u64, usize, usize);
-type Prepared = Leaf<Box<[IndexBlock]>>;
+type Prepared = Box<[Block]>;
 type Direct<'a> = dyn Fn(&mut expert::Run<'_>, u64, &[usize], &mut [f32]) -> Result<()> + Sync + 'a;
 struct Resident {
     leaf: Prepared,
     demand: Demand,
 }
-fn prepare(key: Coordinate, bytes: &[u8]) -> Result<Prepared> {
+// Construct and consume one verified leaf in the same worker pass.
+// No partially written grant escapes a failed job or enters the cache.
+fn publish(
+    team: &Execution,
+    kernel: Kernel,
+    key: Coordinate,
+    bytes: &[u8],
+    inputs: &[&[Operand]],
+    out: &mut [f32],
+) -> Result<Prepared> {
+    key.encoded(bytes).ok_or(INVALID)?;
+    let blocks = inputs.first().ok_or(INVALID)?.len();
+    let rows = out.len() / inputs.len();
+    require_tensor(
+        rows > 0
+            && rows.checked_mul(blocks) == Some(key.blocks())
+            && out.len().is_multiple_of(inputs.len()),
+    )?;
     let mut grant = Vec::new();
     grant.try_reserve_exact(key.blocks())?;
-    grant.resize(key.blocks(), IndexBlock::empty());
-    key.prepare(bytes, grant.into_boxed_slice()).ok_or(INVALID)
-}
-struct InputPlan {
-    columns: Plan,
-    scales: Vec<f32>,
-    products: Vec<i16>,
-    consumers: usize,
-    publication: Option<u128>,
-}
-fn borrow(x: &Input) -> Vec<Activation<'_>> {
-    x.iter()
-        .map(|v| Activation {
-            codes: &v.codes,
-            scale: v.scale,
-        })
-        .collect()
-}
-impl InputPlan {
-    fn bytes(&self) -> usize {
-        self.columns.metadata()
-            + self.scales.capacity() * size_of::<f32>()
-            + self.products.capacity() * size_of::<i16>()
-    }
-    fn product_bytes(&self) -> Result<usize> {
-        self.columns
-            .slots()
-            .and_then(|n| n.checked_mul(size_of::<i16>()))
-            .ok_or(BackendError::Overflow)
-    }
-    fn publish(&mut self, team: &Execution) -> Result<()> {
-        let t = Instant::now();
-        let slots = self.columns.slots().ok_or(INVALID)?;
-        self.products.try_reserve_exact(slots)?;
-        self.products.resize(slots, 0);
-        team.fill_rows(&mut self.products, self.columns.width(), |at, out| {
-            self.columns.publish(at, out).ok_or(INVALID)
-        })?;
-        self.publication = Some(t.elapsed().as_nanos());
+    grant.resize(key.blocks(), Block::EMPTY);
+    let grain = rows.div_ceil(team.threads);
+    let mut slices: Vec<_> = out
+        .chunks_mut(grain * inputs.len())
+        .zip(grant.chunks_mut(grain * blocks))
+        .zip(bytes.chunks(grain * blocks * key.grid().bytes()))
+        .collect();
+    team.fill(&mut slices, |_, piece| {
+        for ((result, dst), src) in piece {
+            kernel.publish(src, dst, inputs, result).ok_or(INVALID)?;
+        }
         Ok(())
-    }
+    })?;
+    Ok(grant.into_boxed_slice())
 }
 struct Route {
-    inputs: Vec<InputPlan>,
+    inputs: Vec<Vec<Operand>>,
+    grid: Grid,
     groups: Vec<Group>,
     slots: Vec<usize>,
     // Projection-independent, disjoint row intervals in schedule order.
@@ -87,16 +80,15 @@ impl Route {
         height: usize,
         workers: usize,
     ) -> bool {
-        self.height == height
+        self.grid.bytes() == grid.bytes()
+            && self.height == height
             && self.workers == workers
             && self.groups == s.groups
             && self.slots == s.distinct
             && self.inputs.len() == inputs.len()
-            && self
-                .inputs
-                .iter()
-                .zip(inputs)
-                .all(|(v, x)| v.columns.matches(grid, &borrow(x)))
+            && self.inputs.iter().zip(inputs).all(|(v, x)| {
+                v.len() == x.len() && v.iter().zip(*x).all(|(o, b)| o.matches(&b.codes))
+            })
     }
     fn resolve(
         grid: Grid,
@@ -105,22 +97,15 @@ impl Route {
         height: usize,
         workers: usize,
     ) -> Result<Self> {
-        let mut plans = Vec::new();
+        let mut plans = Vec::with_capacity(inputs.len());
         for x in inputs {
-            let entries = Plan::entries(x.len()).ok_or(INVALID)?;
-            let events = vec![Visit::default(); entries].into_boxed_slice();
-            let columns = Plan::plan(grid, &borrow(x), events).ok_or(INVALID)?;
-            plans.push(InputPlan {
-                columns,
-                scales: x.iter().map(|b| b.scale).collect(),
-                products: Vec::new(),
-                consumers: 0,
-                publication: None,
-            });
+            let items = x
+                .iter()
+                .map(|a| Operand::new(&a.codes, a.scale).ok_or(INVALID))
+                .collect::<Result<Vec<_>>>()?;
+            plans.push(items);
         }
-        for &i in &s.distinct {
-            plans.get_mut(i).ok_or(INVALID)?.consumers += 1;
-        }
+        require_tensor(s.distinct.iter().all(|&i| i < plans.len()))?;
         let mut pieces = Vec::new();
         let grain = (s.distinct.len() * height)
             .div_ceil(workers)
@@ -138,6 +123,7 @@ impl Route {
         require_tensor(pos == s.distinct.len() * height)?;
         Ok(Self {
             inputs: plans,
+            grid,
             groups: s.groups.clone(),
             slots: s.distinct.clone(),
             pieces,
@@ -146,8 +132,11 @@ impl Route {
         })
     }
     fn bytes(&self) -> usize {
-        self.inputs.iter().map(InputPlan::bytes).sum::<usize>()
-            + self.inputs.capacity() * size_of::<InputPlan>()
+        self.inputs
+            .iter()
+            .map(|p| p.capacity() * size_of::<Operand>())
+            .sum::<usize>()
+            + self.inputs.capacity() * size_of::<Vec<Operand>>()
             + self.groups.capacity() * size_of::<Group>()
             + self.slots.capacity() * size_of::<usize>()
             + self.pieces.capacity() * size_of::<(usize, usize, usize)>()
@@ -156,31 +145,19 @@ impl Route {
         let (_, _, start, n) = self.groups[g];
         &self.slots[start..start + n]
     }
-    fn fold(&self, g: usize, view: Projection<'_>, start: usize, out: &mut [f32]) -> Result<()> {
-        let active = self.active(g);
-        for (col, &i) in active.iter().enumerate() {
-            let p = &self.inputs[i];
-            p.columns
-                .fold_column(&p.products, view, &p.scales, start, out, active.len(), col)
-                .ok_or(INVALID)?;
-        }
-        Ok(())
+    fn operands(&self) -> Vec<&[Operand]> {
+        self.slots
+            .iter()
+            .map(|&i| self.inputs[i].as_slice())
+            .collect()
     }
-}
-#[derive(Clone, Copy)]
-struct Price {
-    costs: Economics,
-    publication: u128,
 }
 #[derive(Default)]
 pub(super) struct Provider {
     route: Option<Route>,
     cache: BTreeMap<Coordinate, Resident>,
     history: BTreeMap<Coordinate, Savings>,
-    quotes: BTreeMap<Geometry, Price>,
-    baseline: BTreeMap<Geometry, u128>,
-    publication: BTreeMap<(usize, usize, usize), u128>,
-    pruned: u64,
+    quotes: BTreeMap<Geometry, Economics>,
     grant: Option<usize>,
     live: usize,
     peak: usize,
@@ -194,8 +171,8 @@ pub(super) struct Provider {
     retired: u64,
     direct: u64,
     indexed: u64,
-    published: u64,
-    shared: u64,
+    built_inputs: u64,
+    borrowed_inputs: u64,
     encoded: u64,
     quote_bytes: u64,
     quote_ns: u128,
@@ -209,11 +186,11 @@ impl Provider {
         if let Some(grant) = self.grant {
             eprintln!(concat!("PRISM_COST {{","\"projections\":{},\"promptProjections\":{},\"references\":{},",
                 "\"plans\":{},\"plansReused\":{},\"hits\":{},\"prepared\":{},\"retired\":{},",
-                "\"direct\":{},\"indexed\":{},\"published\":{},\"columnsReused\":{},\"encodedBytes\":{},",
-                "\"quotes\":{},\"baselines\":{},\"pruned\":{},\"quoteBytes\":{},\"quoteNs\":{},\"preparationWorkerNs\":{},",
+                "\"direct\":{},\"indexed\":{},\"operands\":{},\"operandsReused\":{},\"encodedBytes\":{},",
+                "\"quotes\":{},\"quoteBytes\":{},\"quoteNs\":{},\"publicationWallNs\":{},",
                 "\"wallNs\":{},\"promptNs\":{},\"grantBytes\":{},\"peakPayloadBytes\":{}}}"),
                 self.projections,self.prompt,self.clock,self.plans,self.reuses,self.hits,self.builds,self.retired,
-                self.direct,self.indexed,self.published,self.shared,self.encoded,self.quotes.len(),self.baseline.len(),self.pruned,self.quote_bytes,
+                self.direct,self.indexed,self.built_inputs,self.borrowed_inputs,self.encoded,self.quotes.len(),self.quote_bytes,
                 self.quote_ns,self.preparation,self.elapsed,self.prompt_ns,grant,self.peak);
         }
     }
@@ -255,14 +232,16 @@ impl Provider {
                 n
             }
         };
-        let mut route = match self.route.take() {
+        let route = match self.route.take() {
             Some(mut r) if r.matches(grid, s, x, height, team.threads) => {
                 self.reuses += 1;
                 // Integer coordinates do not depend on scales. Rebind only
                 // the scale inputs to the already ordered reductions.
+                self.borrowed_inputs += x.len() as u64;
                 for (p, v) in r.inputs.iter_mut().zip(x) {
-                    for (scale, b) in p.scales.iter_mut().zip(*v) {
-                        *scale = b.scale;
+                    for (operand, b) in p.iter_mut().zip(*v) {
+                        require_tensor(b.scale.is_finite())?;
+                        operand.scale = b.scale;
                     }
                 }
                 r
@@ -270,6 +249,7 @@ impl Provider {
             previous => {
                 drop(previous);
                 self.plans += 1;
+                self.built_inputs += x.len() as u64;
                 Route::resolve(grid, s, x, height, team.threads)?
             }
         };
@@ -286,7 +266,10 @@ impl Provider {
             keys.push(key);
         }
         let size = keys.first().ok_or(INVALID)?.bytes();
-        let mut scratch = route.bytes();
+        let operands = route.operands();
+        let kernel = Kernel::admit(grid);
+        let scratch = route.bytes() + operands.capacity() * size_of::<&[Operand]>();
+
         if !self.retire(scratch, grant, mark)? {
             return Err(BackendError::Allocation);
         }
@@ -300,161 +283,50 @@ impl Provider {
             let (_, base, _, width) = s.groups[g];
             let geometry = (grid.bytes(), blocks, height, width, team.threads);
             let mut measured = None;
-            let mut finished = false;
-            if !self.quotes.contains_key(&geometry) {
-                let domain = (grid.bytes(), blocks, team.threads);
-                let mut timed = None;
-                let at = s.groups[g].0;
-                let reference = &mut out[at..at + height * width];
-                if !self.baseline.contains_key(&geometry) {
-                    // Obtain the reference by doing useful work. New fanouts
-                    // never require a speculative weight or full product table.
-                    let t = Instant::now();
-                    team.fill_rows(reference, width, |at, rows| {
-                        let mut run =
-                            expert::Run::new(&team.owner.costs, team.threads, s.stride, true);
-                        for (j, row) in rows.chunks_exact_mut(width).enumerate() {
-                            direct(
-                                &mut run,
-                                base + ((at / width + j) as u64) * s.stride,
-                                route.active(g),
-                                row,
-                            )?;
-                        }
-                        Ok(())
-                    })?;
-                    let ns = t.elapsed().as_nanos();
-                    self.baseline.insert(geometry, ns);
-                    timed = Some(ns);
-                    finished = true;
-                    self.encoded += stride as u64;
-                }
-                // Measure publication once for this actual grid and input
-                // width. Bound the missing work before timing either lookup.
-                if !self.publication.contains_key(&domain) {
-                    if let Some(&i) = route
-                        .active(g)
-                        .iter()
-                        .find(|&&i| route.inputs[i].products.is_empty())
-                    {
-                        let p = &mut route.inputs[i];
-                        let bytes = p.product_bytes()?;
-                        if self.live + scratch + bytes <= grant {
-                            p.publish(team)?;
-                            let ns = p.publication.ok_or(INVALID)?;
-                            self.publication.insert(domain, ns);
-                            self.published += 1;
-                            self.quote_ns += ns;
-                            scratch += bytes;
-                            self.peak = self.peak.max(scratch + self.live);
-                        }
-                    }
-                }
-                let publication = self.publication.get(&domain).copied();
-                let lookup = publication.map(|ns| {
-                    route
-                        .active(g)
-                        .iter()
-                        .filter(|&&i| route.inputs[i].products.is_empty())
-                        .map(|&i| ns.div_ceil(route.inputs[i].consumers as u128))
-                        .sum::<u128>()
-                });
-                let viable = lookup.is_some_and(|v| v < self.baseline[&geometry]);
-                if !viable {
-                    self.pruned += 1;
-                }
-                let missing = route
-                    .active(g)
-                    .iter()
-                    .filter(|&&i| route.inputs[i].products.is_empty())
-                    .try_fold(0usize, |n, &i| {
-                        n.checked_add(route.inputs[i].product_bytes()?)
-                            .ok_or(BackendError::Overflow)
-                    })?;
-                let trial = scratch + missing + size + width * height * size_of::<f32>();
-                if viable && self.live + trial <= grant {
-                    let t = Instant::now();
-                    let before = route
-                        .inputs
-                        .iter()
-                        .filter(|v| v.publication.is_some())
-                        .count();
+            if let Some(kernel) = kernel {
+                let trial = scratch + size + width * height * size_of::<f32>();
+                if !self.quotes.contains_key(&geometry) && self.live + trial <= grant {
                     self.peak = self.peak.max(self.live + trial);
+                    let t = Instant::now();
+                    let (at, _, slot, n) = route.groups[g];
                     let (price, leaf) = calibrate(
                         team,
-                        &mut route,
+                        kernel,
+                        &operands[slot..slot + n],
+                        &route,
                         g,
                         key,
                         weights.region(base, stride)?,
                         s.stride,
                         &direct,
-                        reference,
-                        timed,
+                        &mut out[at..at + height * width],
                     )?;
-                    finished = true;
-                    self.publication.insert(domain, price.publication);
-                    measured = Some((leaf, price.costs.construction));
-                    self.published += (route
-                        .inputs
-                        .iter()
-                        .filter(|v| v.publication.is_some())
-                        .count()
-                        - before) as u64;
-                    scratch = route.bytes();
                     self.quote_ns += t.elapsed().as_nanos();
                     self.quote_bytes += stride as u64;
+                    measured = Some((leaf, price.construction));
                     self.quotes.insert(geometry, price);
                 }
             }
-            resolved.push(finished);
+            resolved.push(measured.is_some());
             self.clock += 1;
             let mut choice = Choice::Direct;
-            if let Some(price) = self.quotes.get(&geometry) {
-                let lookup = route
-                    .active(g)
-                    .iter()
-                    .filter(|&&i| route.inputs[i].products.is_empty())
-                    .map(|&i| {
-                        price
-                            .publication
-                            .div_ceil(route.inputs[i].consumers as u128)
-                    })
-                    .sum();
+            if let Some(&price) = self.quotes.get(&geometry) {
+                // The activation view is already resolved for the route.
+                // No additional dictionary publication is required.
                 let resident = self.cache.contains_key(&key);
                 let horizon = grant.saturating_sub(scratch) / size;
                 choice = self
                     .history
                     .entry(key)
                     .or_default()
-                    .resolve(price.costs, lookup, resident, self.clock, horizon as u64)
+                    .resolve(price, 0, resident, self.clock, horizon as u64)
                     .ok_or(INVALID)?;
-                if choice != Choice::Direct {
-                    let remaining = route
-                        .active(g)
-                        .iter()
-                        .filter(|&&i| route.inputs[i].products.is_empty())
-                        .try_fold(0usize, |n, &i| {
-                            n.checked_add(route.inputs[i].product_bytes()?)
-                                .ok_or(BackendError::Overflow)
-                        })?;
-                    let required =
-                        scratch + remaining + if choice == Choice::Prepare { size } else { 0 };
-                    if !self.retire(required, grant, mark)? {
-                        choice = Choice::Direct;
-                    }
-                }
-            }
-            if choice != Choice::Direct {
-                for j in 0..width {
-                    let i = route.active(g)[j];
-                    let p = &mut route.inputs[i];
-                    if p.products.is_empty() {
-                        p.publish(team)?;
-                        scratch += p.product_bytes()?;
-                        self.published += 1;
+                if choice == Choice::Prepare && !self.retire(scratch + size, grant, mark)? {
+                    choice = if price.indexed < price.direct {
+                        Choice::Indexed
                     } else {
-                        self.shared += 1;
-                    }
+                        Choice::Direct
+                    };
                 }
             }
             match choice {
@@ -466,10 +338,21 @@ impl Provider {
                         Some(pair) => pair,
                         None => {
                             let t = Instant::now();
-                            let leaf = prepare(key, weights.region(base, stride)?)?;
+                            let (at, _, slot, n) = s.groups[g];
+                            let leaf = publish(
+                                team,
+                                kernel.ok_or(INVALID)?,
+                                key,
+                                weights.region(base, stride)?,
+                                &operands[slot..slot + n],
+                                &mut out[at..at + n * height],
+                            )?;
+                            resolved[g] = true;
+                            self.encoded += stride as u64;
                             let ns = t.elapsed().as_nanos();
                             self.preparation += ns;
-                            (leaf, ns)
+                            let prepared = self.quotes.get(&geometry).ok_or(INVALID)?.prepared;
+                            (leaf, ns.saturating_sub(prepared))
                         }
                     };
                     let preparation = u64::try_from(ns).map_err(BackendError::overflow)?;
@@ -504,11 +387,8 @@ impl Provider {
             }
             views.push(match choices[i] {
                 Choice::Direct => None,
-                Choice::Indexed => Some(
-                    k.encoded(weights.region(s.groups[i].1, stride)?)
-                        .ok_or(INVALID)?,
-                ),
-                _ => Some(self.cache.get(&k).ok_or(INVALID)?.leaf.view()),
+                Choice::Indexed => Some(View::Encoded(weights.region(s.groups[i].1, stride)?)),
+                _ => Some(View::Resident(&self.cache.get(&k).ok_or(INVALID)?.leaf)),
             });
         }
         let mut jobs = Vec::with_capacity(route.pieces.len());
@@ -528,7 +408,11 @@ impl Provider {
                 let mut run = expert::Run::new(&team.owner.costs, team.threads, s.stride, true);
                 while let Some((_, (g, first, dst))) = next() {
                     if let Some(view) = views[*g] {
-                        route.fold(*g, view, *first, dst)?;
+                        let (_, _, slot, width) = route.groups[*g];
+                        kernel
+                            .ok_or(INVALID)?
+                            .fold(view, &operands[slot..slot + width], *first, dst)
+                            .ok_or(INVALID)?;
                     } else {
                         let (_, base, _, width) = route.groups[*g];
                         for (j, row) in dst.chunks_exact_mut(width).enumerate() {
@@ -585,48 +469,25 @@ impl Provider {
 
 fn calibrate(
     team: &Execution,
-    route: &mut Route,
+    kernel: Kernel,
+    inputs: &[&[Operand]],
+    route: &Route,
     g: usize,
     key: Coordinate,
     bytes: &[u8],
     stride: u64,
     direct: &Direct<'_>,
     reference: &mut [f32],
-    timed: Option<u128>,
-) -> Result<(Price, Prepared)> {
+) -> Result<(Economics, Prepared)> {
     let (_, base, _, width) = route.groups[g];
-    let mut time = 0;
-    let mut count = 0;
-    for col in 0..width {
-        let index = route.active(g)[col];
-        let p = &mut route.inputs[index];
-        if p.products.is_empty() {
-            let t = Instant::now();
-            p.publish(team)?;
-            time += t.elapsed().as_nanos();
-            count += 1;
-        }
-    }
-    let publication = if count == 0 {
-        route
-            .inputs
-            .iter()
-            .find_map(|v| v.publication)
-            .ok_or(INVALID)?
-    } else {
-        time / count
-    };
-    let t = Instant::now();
-    let leaf = prepare(key, bytes)?;
-    let construction = t.elapsed().as_nanos();
-    let encoded = key.encoded(bytes).ok_or(INVALID)?;
+    let encoded = View::Encoded(bytes);
     let mut candidate = vec![0f32; reference.len()];
-    let measure = |view: Option<Projection<'_>>, dst: &mut [f32]| -> Result<u128> {
+    let measure = |view: Option<View<'_>>, dst: &mut [f32]| -> Result<u128> {
         let t = Instant::now();
         team.fill_rows(dst, width, |at, out| {
             let first = at / width;
             if let Some(v) = view {
-                route.fold(g, v, first, out)
+                kernel.fold(v, inputs, first, out).ok_or(INVALID)
             } else {
                 let mut run = expert::Run::new(&team.owner.costs, team.threads, stride, true);
                 for (j, row) in out.chunks_exact_mut(width).enumerate() {
@@ -642,14 +503,23 @@ fn calibrate(
         })?;
         Ok(t.elapsed().as_nanos())
     };
-    let mut raw = match timed {
-        Some(t) => t,
-        None => measure(None, reference)?,
-    };
+    let mut raw = measure(None, reference)?;
+    let t = Instant::now();
+    let leaf = publish(team, kernel, key, bytes, inputs, &mut candidate)?;
+    let fused = t.elapsed().as_nanos();
+    require_tensor(
+        candidate
+            .iter()
+            .zip(reference.iter())
+            .all(|(a, b)| a.to_bits() == b.to_bits()),
+    )?;
     let mut indexed = 0;
     let mut prepared = 0;
     // Balance the two lookup orders and require the exact same f32 words.
-    for (view, total) in [(encoded, &mut indexed), (leaf.view(), &mut prepared)] {
+    for (view, total) in [
+        (encoded, &mut indexed),
+        (View::Resident(&leaf), &mut prepared),
+    ] {
         *total += measure(Some(view), &mut candidate)?;
         require_tensor(
             candidate
@@ -658,18 +528,16 @@ fn calibrate(
                 .all(|(a, b)| a.to_bits() == b.to_bits()),
         )?;
     }
-    prepared += measure(Some(leaf.view()), &mut candidate)?;
+    prepared += measure(Some(View::Resident(&leaf)), &mut candidate)?;
     indexed += measure(Some(encoded), &mut candidate)?;
     raw += measure(None, reference)?;
     Ok((
-        Price {
-            costs: Economics {
-                direct: raw / 2,
-                indexed: indexed / 2,
-                prepared: prepared / 2,
-                construction,
-            },
-            publication,
+        Economics {
+            direct: raw / 2,
+            indexed: indexed / 2,
+            prepared: prepared / 2,
+            // Price only the increment over using an already resident leaf.
+            construction: fused.saturating_sub(prepared / 2),
         },
         leaf,
     ))

@@ -1,4 +1,9 @@
+#[cfg(target_arch = "x86_64")]
+use disclosed as product;
 use disclosed::*;
+#[cfg(target_arch = "x86_64")]
+#[path = "leaf-x86.rs"]
+mod x86;
 
 fn matrix(grid: Grid, blocks: usize, rows: usize) -> Vec<u8> {
     let mut bytes = vec![0; grid.bytes() * blocks * rows];
@@ -32,8 +37,66 @@ pub extern "C" fn word(i: usize) -> u32 {
     RESULTS.with(|rows| rows[i])
 }
 
+// Check every code and sign nibble against the original unscaled row.
+// The compact selector carries seven sign bits plus a derived parity bit.
+fn alphabet_words(bits: &mut Vec<u32>) {
+    let codes = core::array::from_fn(|i| [i8::MIN, i8::MAX, 0, -1, 1, 37, -89, 94][i % 8]);
+    let input = [Activation {
+        codes: &codes,
+        scale: 1.,
+    }];
+    let operand = symbols::Operand::new(&codes, 1.).unwrap();
+    let mut events = vec![Visit::default(); visits(input.len()).unwrap()];
+    for grid in [Grid::Indexed, Grid::Explicit] {
+        let count = match grid {
+            Grid::Indexed => 256,
+            Grid::Explicit => 512,
+        };
+        let mut data = vec![0u8; grid.bytes() * count * symbols::RANKS];
+        for (ordinal, block) in data.chunks_exact_mut(grid.bytes()).enumerate() {
+            let code = ordinal / symbols::RANKS;
+            let signs = (ordinal % symbols::RANKS) as u8;
+            block[..2].copy_from_slice(&0x3c00u16.to_le_bytes());
+            let (ids, aux) = block[2..].split_at_mut(LANES / 4);
+            ids.fill(code as u8);
+            match grid {
+                Grid::Indexed => {
+                    for (g, word) in aux.chunks_exact_mut(4).enumerate() {
+                        let mut mask = 0u32;
+                        for i in 0..4 {
+                            mask |= (u32::from(signs) | (((i + g) as u32 & 7) << 4)) << (7 * i);
+                        }
+                        word.copy_from_slice(&(mask | ((signs as u32) << 28)).to_le_bytes());
+                    }
+                }
+                Grid::Explicit => {
+                    let (high, rest) = aux.split_at_mut(SUMS);
+                    high.fill(if code >= 256 { u8::MAX } else { 0 });
+                    let (masks, factors) = rest.split_at_mut(LANES / 8);
+                    masks.fill(signs | ((signs ^ 15) << 4));
+                    factors.fill(signs | (signs << 4));
+                }
+            }
+        }
+        let gate = Matrix { grid, bytes: &data };
+        let selection = [Selected { gate, up: gate }];
+        let schedule = Schedule::disclose(&input, &selection, &mut events).unwrap();
+        for (row, block) in data.chunks_exact(grid.bytes()).enumerate() {
+            let rank = symbols::Block::read(grid, block).unwrap();
+            let n = rank.integer(&symbols::basis(grid), &operand);
+            assert_eq!(schedule.check_integer(row, 0, n), Some(true));
+            #[cfg(target_arch = "x86_64")]
+            if let Some(kernel) = x86::Kernel::admit(grid) {
+                assert_eq!(kernel.integer(&rank, &operand), n);
+            }
+            bits.push(n as u32);
+        }
+    }
+}
+
 fn evaluate() -> Vec<u32> {
     let mut bits = Vec::new();
+    alphabet_words(&mut bits);
     // A coordinate reappears after an unrelated block with a different scale.
     let a = core::array::from_fn(|i| i as i8);
     let b = core::array::from_fn(|i| (i as i8).wrapping_neg());
@@ -76,6 +139,77 @@ fn evaluate() -> Vec<u32> {
         let mut actual = vec![f32::NAN; schedule.outputs().unwrap()];
         let mut expected = actual.clone();
         schedule.direct(&mut expected).unwrap();
+        let operands = inputs
+            .each_ref()
+            .map(|x| symbols::Operand::new(x.codes, x.scale).unwrap());
+        for (leg, matrix) in [gate, up].iter().enumerate() {
+            let key = Coordinate::new([leg as u8; 32], matrix.grid, inputs.len(), 3).unwrap();
+            let leaf = symbols::Sealed::prepare(
+                key,
+                matrix.bytes,
+                vec![symbols::Block::EMPTY; key.blocks()],
+            )
+            .unwrap();
+            for (r, row) in leaf.blocks().chunks_exact(inputs.len()).enumerate() {
+                let mut sum = 0f32;
+                for (k, (block, x)) in row.iter().zip(&operands).enumerate() {
+                    assert!(x.matches(inputs[k].codes));
+                    let integer = block.integer(&symbols::basis(matrix.grid), x);
+                    assert_eq!(schedule.check_integer(leg * 3 + r, k, integer), Some(true));
+                    #[cfg(target_arch = "x86_64")]
+                    if let Some(kernel) = x86::Kernel::admit(matrix.grid) {
+                        assert_eq!(kernel.integer(block, x), integer);
+                    }
+                    sum += (block.scale * x.scale) * (integer as f32);
+                    bits.push(integer as u32);
+                }
+                let value = matrix.grid.normalize(sum).unwrap();
+                assert_eq!(value.to_bits(), expected[leg * 3 + r].to_bits());
+                bits.push(value.to_bits());
+            }
+            #[cfg(target_arch = "x86_64")]
+            if let Some(kernel) = x86::Kernel::admit(matrix.grid) {
+                let mut acquired = vec![symbols::Block::EMPTY; key.blocks()];
+                let mut produced = [f32::NAN; 6];
+                assert!(kernel
+                    .publish(
+                        matrix.bytes,
+                        &mut acquired[1..],
+                        &[&operands, &operands],
+                        &mut produced
+                    )
+                    .is_none());
+                kernel
+                    .publish(
+                        matrix.bytes,
+                        &mut acquired,
+                        &[&operands, &operands],
+                        &mut produced,
+                    )
+                    .unwrap();
+                for (a, b) in acquired.iter().zip(leaf.blocks()) {
+                    assert_eq!(a.ranks, b.ranks);
+                    assert_eq!(a.factors, b.factors);
+                    assert_eq!(a.scale.to_bits(), b.scale.to_bits());
+                }
+                for view in [
+                    x86::View::Encoded(matrix.bytes),
+                    x86::View::Resident(&acquired),
+                    x86::View::Resident(leaf.blocks()),
+                ] {
+                    let mut out = [f32::NAN; 6];
+                    kernel
+                        .fold(view, &[&operands, &operands], 0, &mut out)
+                        .unwrap();
+                    assert_eq!(out.map(f32::to_bits), produced.map(f32::to_bits));
+                    for (i, pair) in out.chunks_exact(2).enumerate() {
+                        assert!(pair
+                            .iter()
+                            .all(|v| v.to_bits() == expected[leg * 3 + i].to_bits()));
+                    }
+                }
+            }
+        }
         let one = schedule.execute(&mut scratch, &mut actual).unwrap();
         let equal = |y: &[f32]| {
             y.iter()

@@ -7,8 +7,9 @@ import release from '../prism/qwen.json' with { type: 'json' };
 const src = process.argv[2];
 assert.equal(catalog.root, release.root);
 mkdirSync(join(src, 'products'));
-for (const file of ['disclosed.rs', 'grid.bin', 'rows.rs', 'consequence.rs'])
+for (const file of ['disclosed.rs', 'symbols.rs', 'grid.bin', 'rows.rs', 'consequence.rs'])
   copyFileSync('prism/products/' + file, join(src, 'products', file));
+copyFileSync('tools/leaf-x86.rs',join(src,'leaf-x86.rs'));
 copyFileSync('tools/leaf-provider.rs', join(src, 'leaves.rs'));
 const size = Buffer.from(catalog.root.split(':')[1], 'hex').length;
 const lines = [];

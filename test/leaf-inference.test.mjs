@@ -34,6 +34,8 @@ test('native changing-route trial binds program, admission, ordered consumers an
   assert.equal(report.weights, product.root);
   const files = {
     program: 'prism/products/disclosed.rs',
+    symbols: 'prism/products/symbols.rs',
+    kernel: 'tools/leaf-x86.rs',
     adapter: 'tools/leaf-provider.rs',
     driver: 'tools/measure-leaves.mjs',
     stage: 'tools/stage-leaves.mjs',
@@ -50,11 +52,13 @@ test('native changing-route trial binds program, admission, ordered consumers an
   );
   assert.equal(steps.get('coordinates').payloadKappa, report.program);
   assert.equal(steps.get('admit').payloadKappa, report.adapter);
+  assert.equal(steps.get('symbols').payloadKappa, report.symbols);
+  assert.equal(steps.get('kernel').payloadKappa, report.kernel);
   assert.equal(steps.get('basis').payloadKappa, model.facets.desiredState.execution.rowProgram.grid);
   assert.equal(steps.get('catalog').payloadKappa, report.catalog);
   assert.deepEqual(steps.get('coordinates').requires, ['basis', 'catalog']);
   assert.deepEqual(steps.get('plan').requires, ['activation', 'basis', 'route']);
-  assert.deepEqual(steps.get('quote').requires, ['plan', 'coordinates']);
+  assert.deepEqual(steps.get('quote').requires, ['plan', 'coordinates', 'kernel']);
   assert.deepEqual(steps.get('admit').requires, ['coordinates', 'route', 'quote']);
   assert.deepEqual(steps.get('products').requires, ['plan', 'admit']);
   assert.equal(steps.get('trial').payloadKappa, report.driver);
@@ -97,12 +101,16 @@ test('fresh native inference preserves every visible score across changing selec
     assert.ok(a.references > a.projections * product.geometry.expert_used_count);
     assert.ok(a.prepared >= a.retired && a.prepared < a.references);
     assert.equal(a.grantBytes, report.grantBytes);
-    assert.ok(a.baselines > 0 && a.quotes <= a.baselines && a.quoteNs > 0);
+    assert.ok(a.quotes <= a.references);
     assert.equal(a.quotes === 0, a.quoteBytes === 0);
-    assert.ok(a.quotes + a.pruned <= a.references);
-    if (!a.quotes) assert.equal(a.direct, a.references);
+    assert.equal(a.quotes === 0, a.quoteNs === 0);
+    assert.ok(a.quotes > 0 && a.prepared > 0 && a.hits > 0);
+    assert.ok(a.publicationWallNs > 0 && a.wallNs >= a.publicationWallNs + a.quoteNs);
+    const operands = (layers - 1) * t.timings.prompt_n + 1 + (t.timings.predicted_n - 1) * layers;
+    assert.equal(a.operands, operands);
+    assert.equal(a.operandsReused, operands);
     assert.ok(a.wallNs >= a.promptNs && a.promptNs > 0 && t.promptRoutedNs > 0);
-    assert.ok(a.encodedBytes > 0 && a.published > 0);
+    assert.ok(a.encodedBytes > 0);
     assert.ok(a.peakPayloadBytes > 0 && a.peakPayloadBytes <= a.grantBytes);
   }
   assert.equal(new Set(backends.values()).size, 2);

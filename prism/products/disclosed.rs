@@ -4,6 +4,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 include!("rows.rs");
+pub mod symbols;
 
 const EMPTY: i16 = i16::MIN;
 const PAIRS: usize = GRID / 2;

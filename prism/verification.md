@@ -24,24 +24,26 @@ Of 4,194,304 vector requests, 2,275,832 signed coordinates reduced to **1,556,75
 
 | Strategy | Native mean | Chromium SIMD128 mean | Native workspace |
 | --- | ---: | ---: | ---: |
-| Direct rows | 13.62 ms | 17.42 ms | 106,496 B |
-| Signed vectors and pairs | 57.36 ms | 98.32 ms | 1,417,216 B |
-| Canonical on demand | 45.01 ms | 72.96 ms | 630,784 B |
-| Parallel canonical table | 19.85 ms | 27.69 ms | 630,784 B |
-| Mirrored signs | 14.60 ms | 25.92 ms | 1,155,072 B |
-| Mirrored signs with resident indices | 7.98 ms | 11.44 ms | 10,330,112 B |
+| Direct rows | 12.42 ms | 14.46 ms | 106,496 B |
+| Signed vectors and pairs | 58.46 ms | 81.95 ms | 1,417,216 B |
+| Canonical on demand | 43.21 ms | 57.93 ms | 630,784 B |
+| Parallel canonical table | 16.75 ms | 20.40 ms | 630,784 B |
+| Mirrored signs | 11.97 ms | 19.43 ms | 1,155,072 B |
+| Mirrored signs with resident indices | 6.58 ms | 9.57 ms | 10,330,112 B |
 
-The means include table construction, workspace acquisition, contraction and scratch release. Each first-use quote adds shared route planning and any required index preparation. Native preparation took 5.86 ms and Chromium preparation took 17.25 ms. The index consumes 9,175,040 bytes for this selection. [Provider lifetime accounting](lifetime.md) charges those bytes while retained. Capacity in the test accommodates all six alternatives. The selector rejects any quote whose full footprint and competing reservations exceed its grant.
+The means include table construction, workspace acquisition, contraction and scratch release. Each first-use quote adds shared route planning and any required index preparation. Native preparation took 5.45 ms and Chromium preparation took 18.09 ms. The index consumes 9,175,040 bytes for this selection. [Provider lifetime accounting](lifetime.md) charges those bytes while retained. Capacity in the test accommodates all six alternatives. The selector rejects any quote whose full footprint and competing reservations exceed its grant.
 
-On first use both providers chose direct rows, taking 13.81 ms on native and 18.30 ms in Chromium including planning. The [other balanced trial](contribution-repeat.json) favored mirrored lookup on native and direct rows in Chromium. Both trials chose prepared indices on both hosts when already resident. The changed activation ran against that view without rebuilding weight coordinates. These are isolated kernel timings.
+On first use native chose mirrored lookup at 12.16 ms and Chromium chose direct rows at 15.79 ms including planning. The [other balanced trial](contribution-repeat.json) favored prepared indices on native and direct rows in Chromium. Both trials chose prepared indices on both hosts when already resident. The changed activation ran against that view without rebuilding weight coordinates.
+
+A separate pilot on the same leaves prepared [signed ranks](products/symbols.rs) in 7.62 ms on native and 10.89 ms on Chromium. Resident contraction including the 2,080-byte activation transformation averaged 1.21 ms on AVX2 and 3.40 ms on SIMD128. The repeat measured 1.32 ms and 4.26 ms respectively. Each host checked 131,072 integer blocks across the two activations before scaling and compared the ordered outputs with the reference. The pilot ran after the six-way comparison and was excluded from its selector. These are isolated kernel timings.
 
 Each oriented method agreed with direct arithmetic on 65,536 integer blocks before scaling and on all 8,192 final rows. Native and Chromium matched on 16,384 binary32 output words across both activations. The [Prism flow](contribution-flow.json) binds activation provenance, canonical coordinates, orientation and ordered consumers. Its verification covers declared dependencies. The numerical checks run separately.
 
-Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 432 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The ARM target was cross-compiled only.
+Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 12,816 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The ARM target was cross-compiled only.
 
 ### Native gate and up across the whole prompt
 
-The [isolated provider](../tools/leaf-provider.rs) receives the actual grouped Q8 inputs, ordered expert slots and interleaved destinations of the vTensor graph. The [lifetime contract](lifetime.md) describes the retained dependency plan, the cost of publishing missing columns and admission of individual projections. The [Prism workflow](leaf-flow.json) separates immutable coordinates, activation planning, cost observation, admission and both consumers. The workflow checks the declared graph. Separate arithmetic tests check equality.
+The [isolated provider](../tools/leaf-provider.rs) receives the actual grouped Q8 inputs, ordered expert slots and interleaved destinations of the vTensor graph. The [lifetime contract](lifetime.md) describes the retained dependency plan, the cost of publishing signed ranks and admission of individual projections. The [Prism workflow](leaf-flow.json) separates immutable coordinates, activation planning, cost observation, admission and both consumers. The workflow checks the declared graph. Separate arithmetic tests check equality.
 
 With the current native package built and `VTENSOR_SRC` pointing to the pinned checkout, run `bash tools/build-leaves.sh` and then `node tools/measure-leaves.mjs`. The separate build under `.local/leaves` leaves the packaged backend and service unchanged. Each trial starts a fresh server on its own Unix socket. The [recorded comparison](leaf-inference.json) includes the exact request, backend digests, first nonempty content delta, streamed completion time and a digest of all visible tokens with their returned top five alternatives. A stop event without a content delta has no visible token score. Measurements exclude model verification and server startup.
 
@@ -51,15 +53,15 @@ For the revised comparison, both arms processed all 45 prompt positions with zer
 
 | Mean across two fresh processes per arm | Packaged control | Resolved provider |
 | --- | ---: | ---: |
-| First visible delta | 15.61 s | 14.93 s |
-| Complete response | 33.90 s | 33.02 s |
-| Decode throughput | 1.103 tokens/s | 1.106 tokens/s |
-| Routed prompt work | 6.78 s | 5.36 s |
-| Routed decode work | 4.12 s | 4.48 s |
+| First visible delta | 14.87 s | 11.49 s |
+| Complete response | 31.19 s | 26.29 s |
+| Decode throughput | 1.230 tokens/s | 1.354 tokens/s |
+| Routed prompt work | 5.43 s | 2.41 s |
+| Routed decode work | 3.93 s | 2.21 s |
 
-The first pair favored the candidate and the reverse-order pair favored the control. This sample cannot establish a repeatable speedup. The clock for routed work includes down projections. It overlaps the request clock. The last prompt layer is included in the prompt clock even though it has one output.
+Both pairs favored the candidate. The first pair took 36.11 s and 27.68 s to complete, while the reverse-order pair took 24.90 s and 26.27 s. The smaller difference on the second pair and the single prompt limit generalization. Routed work includes down projections and overlaps the request clock. The last prompt layer belongs to the prompt clock even though it has one output.
 
-The provider observed 68 direct geometries and measured 40 full comparisons per run. Across 20,038 leaf references, the two runs prepared 1,217 and 1,627 leaves and borrowed prepared leaves 4,398 and 4,917 times. Lookup calibration took 1.47 and 2.14 seconds including publication probes. Peak accounted payload was 702,102,368 and 937,212,768 bytes within a common 4,255,526,912-byte grant. No leaf needed retirement under this grant. The Linux comparison does not measure browser inference or physical board execution.
+Each candidate reused all 2,556 transformed activation operands across the two projections. Across 20,038 leaf references the two runs prepared 1,731 and 2,355 leaves and borrowed prepared leaves 6,096 and 7,271 times. On-demand indexed execution covered the remaining references. The provider calibrated 68 geometries in 294 and 278 ms respectively. The selected encoded views covered 5,708,480,512 and 5,236,039,680 bytes, with another 28,819,456 bytes of source views for calibration in each run. These counts do not measure physical disk traffic. Peak accounted payload was 992,633,336 and 1,350,459,896 bytes within a common 3,597,529,088-byte grant. No leaf needed retirement under this grant. The Linux comparison does not measure browser inference or physical board execution.
 
 ### Application measurements
 

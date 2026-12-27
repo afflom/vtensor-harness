@@ -33,6 +33,21 @@ test('the routed trace distinguishes first reads from the offline restoration bo
   }
 });
 
+test('signed IQ3 symbols preserve both activations on native and SIMD128 hosts',()=>{
+  for(const data of [route,repeated]){
+    assert.equal(data.symbolProgram,kappa(readFileSync('prism/products/symbols.rs')));
+    for(const provider of [data,data.chromium]){
+      const s=provider.symbols;
+      assert.equal(s.blocks,2*data.integerBlocksMatched);
+      assert.ok(s.prepareNs>0 && s.activationBytes>0);
+      assert.equal(s.activationBytes,data.symbols.activationBytes);
+      assert.ok(s.samplesNs.length>0 && s.samplesNs.every(n=>n>0));
+      assert.equal(s.meanNs,Math.floor(s.samplesNs.reduce((a,b)=>a+b,0)/s.samplesNs.length));
+    }
+    assert.equal(data.chromium.symbols.host,'simd128');
+  }
+});
+
 test('the disclosed route resolves each signed vector once across both projections',()=>{
   assert.equal(route.weights,sample.weights);
   assert.equal(route.modelKappa,graph.modelKappa);

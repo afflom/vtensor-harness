@@ -54,7 +54,7 @@ mkdirSync('.local/products',{recursive:true});
 const program='prism/products/disclosed.rs';
 const library='.local/products/libdisclosed.rlib';
 execFileSync('rustc',[program,'--edition=2021','-O','--crate-type=rlib','-o',library]);
-execFileSync('rustc',['--extern','disclosed='+library,'tools/measure-consequences.rs','--edition=2021','-O','-o',exe]);
+execFileSync('rustc',['--extern','disclosed='+library,'tools/measure-native.rs','--edition=2021','-O','-o',exe]);
 const target=model.facets.desiredState.execution.rowProgram.targets.find(t=>t.startsWith('wasm32-'));
 const flags=['--edition=2021','-O','--target',target,'-C','target-feature=+simd128'];
 const wasm=exe+'.wasm';
@@ -94,5 +94,6 @@ const reference=Buffer.alloc(referenceWords.length*Uint32Array.BYTES_PER_ELEMENT
 referenceWords.forEach((word,i)=>reference.writeUInt32LE(word,i*Uint32Array.BYTES_PER_ELEMENT));
 console.log(JSON.stringify({modelKappa:model.modelKappa,weights:sample.weights,
   program:kappa(readFileSync(program)),
+  symbolProgram:kappa(readFileSync('prism/products/symbols.rs')),
   source:'Last complete recorded decode route, first layer. Deterministic synthetic signed Q8 coordinates.',
   operands:[gate[0].name,up[0].name],indices,stride,matchedWords:referenceWords.length,activationKappa:kappa(Uint8Array.from(activation)),outputKappa:kappa(reference),...result,chromium:chromiumTrial},null,2));
