@@ -1,0 +1,270 @@
+--- original/src/prism/placement.mjs
++++ variant/src/prism/placement.mjs
+@@ -1,26 +1,89 @@
+ // Each backing region belongs to a disclosed graph selection. Adjacent
+ // unoccupied intervals coalesce. Borrowers never move, including at growth.
+ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
+-  const regions=new Set(),leases=new Map(),holes=new Set(),order=new Set();
+-  const widths=new Map();
+-  let consumedBytes=0n;
++  // Iterate the same global consumer order, excluding regions that cannot
++  // fit even if completely vacant. No format gets its own physical grant.
++  function candidatesByRegion() {
++    const groups=new Map();
++    let ticket=0n;
++    return {
++      add(b) {
++        const n=b.region.size;
++        if (!groups.has(n)) groups.set(n,new Map());
++        groups.get(n).set(b,++ticket);
++      },
++      delete(b) {
++        const n=b.region.size,group=groups.get(n);
++        if (group?.delete(b) && !group.size) groups.delete(n);
++      },
++      *eligible(size) {
++        const runs=[];
++        for(const [n,group] of groups) if(n>=size) {
++          const it=group.entries();
++          runs.push({it,head:it.next().value});
++        }
++        while (runs.length) {
++          let first=0;
++          for(let i=1;i<runs.length;i++)
++            if (runs[i].head[1]<runs[first].head[1]) first=i;
++          const run=runs[first];
++          yield run.head[0];
++          run.head=run.it.next().value;
++          if (!run.head) runs.splice(first,1);
++        }
++      }
++    };
++  }
++  const regions=new Set(),leases=new Map(),holes=new Set(),order=candidatesByRegion();
++  const widths=new Map(),firstWidths=new Map(),cold=candidatesByRegion(),warm=new Set();
++  let installedBytes=0n,consumedBytes=0n;
+   function detach(block) {
+     order.delete(block);
+-    const set=widths.get(block.size);
+-    set?.delete(block);
+-    if (!set?.size) widths.delete(block.size);
++    cold.delete(block);
++    warm.delete(block);
++    for (const index of [widths,firstWidths]) {
++      const set=index.get(block.size);
++      set?.delete(block);
++      if (!set?.size) index.delete(block.size);
++    }
++  }
++  function indexWidth(index,block) {
++    if (!index.has(block.size)) index.set(block.size,new Set());
++    index.get(block.size).add(block);
++  }
++  function unprotected(block) {
++    // A formerly recurrent view joins the unprotected order at expiry.
++    // Keep that index monotone independently of the actual last consumer.
++    block.availableSince=consumedBytes;
++    cold.add(block);
++    indexWidth(firstWidths,block);
+   }
+   function remember(block) {
+     if (!block.offer.immutable) return;
+     order.add(block);
+-    if (!widths.has(block.size)) widths.set(block.size,new Set());
+-    widths.get(block.size).add(block);
++    if (block.hot) warm.add(block);
++    else unprotected(block);
++    indexWidth(widths,block);
+     block.barrier=consumedBytes;
+   }
+   let reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
++  // Each free extent occurs once in the bucket for its current size.
++  // Use the smallest sufficient size, then the earliest available extent.
++  // Splits, joins and released regions update both indices together.
++  const available=new Map();
++  function insert(block) {
++    holes.add(block);
++    if (!available.has(block.size)) available.set(block.size,new Set());
++    available.get(block.size).add(block);
++  }
++  function remove(block) {
++    const bucket=available.get(block.size);
++    if (!holes.delete(block) || !bucket?.delete(block)) throw Error('Invalid free interval');
++    if (!bucket.size) available.delete(block.size);
++  }
+   function discard(block) {
+     const region=block.region;
+-    holes.delete(block);
++    remove(block);
+     regions.delete(region);
+     reserved-=region.size;
+     free(region.ptr);
+@@ -34,6 +97,7 @@
+     let current=block;
+     if (current.left && holes.has(current.left)) {
+       const before=current.left;
++      remove(before);
+       before.size+=current.size;
+       before.right=current.right;
+       if (before.right) before.right.left=before;
+@@ -41,30 +105,29 @@
+     }
+     if (current.right && holes.has(current.right)) {
+       const after=current.right;
+-      holes.delete(after);
++      remove(after);
+       current.size+=after.size;
+       current.right=after.right;
+       if (current.right) current.right.left=current;
+     }
+-    holes.add(current);
++    insert(current);
+   }
+   function bestHole(size) {
+-    let best;
+-    for (const h of holes) {
+-      if (h.size===size) return h;
+-      if (h.size>size && (!best || h.size<best.size)) best=h;
+-    }
+-    return best;
++    const exact=available.get(size);
++    if (exact) return exact.values().next().value;
++    let width=Infinity;
++    for (const n of available.keys()) if (n>size && n<width) width=n;
++    return available.get(width)?.values().next().value;
+   }
+   function take(block,size) {
+-    holes.delete(block);
++    remove(block);
+     if (block.size>size) {
+       const rest={region:block.region,ptr:block.ptr+size,size:block.size-size,
+         left:block,right:block.right};
+       if (rest.right) rest.right.left=rest;
+       block.right=rest;
+       block.size=size;
+-      holes.add(rest);
++      insert(rest);
+     }
+     leases.set(block.ptr,block);
+     return block.ptr;
+@@ -84,7 +147,7 @@
+     const region={ptr,size:bytes};
+     const first={ptr,size:bytes,region};
+     region.first=first;
+-    holes.add(first);
++    insert(first);
+     regions.add(region);
+     reserved+=bytes;
+     peak=Math.max(peak,reserved);
+@@ -92,35 +155,44 @@
+     return first;
+   }
+   // Zero-obligation releases are a minimum. A split route discloses its
+-  // exhausted operands. Otherwise break ties by the last consumer barrier
+-  // across the entire provider. Matching the incoming size first would
+-  // silently reserve separate pools for different quantization formats.
++  // exhausted operands. Prefer views without a witnessed return, then
++  // compare the full order. Every pass respects pins and disclosed costs.
+   function resolve(size,exhausted) {
+-    for(const candidates of [exhausted,order]) for(const block of candidates) {
+-      if (!block.offer || block.offer.pinned || block.region.size<size) continue;
+-      let width=holes.has(block.left)?block.left.size:0;
+-      const victims=[];
+-      for(let b=block;b;b=b.right) {
+-        if (!holes.has(b)) {
+-          if (!b.offer || b.offer.pinned || compare(quote(b.offer),empty)) break;
+-          victims.push(b.offer);
+-        }
+-        width+=b.size;
+-        if (width>=size) {
+-          // A single exact interval can avoid fragmenting a region or
+-          // evicting a newer neighbor. It must have stood through a full
+-          // pool's worth of demand or precede the latest displaced input.
+-          // This is a tie between known zero-cost releases only.
+-          if (candidates===order && (width!==size || victims.length>1)) {
+-            let frontier=consumedBytes-BigInt(reserved);
+-            for(const p of victims) if (p.immutable && p.block.barrier>frontier)
+-              frontier=p.block.barrier;
+-            for(const peer of widths.get(size)??[]) {
+-              if (peer.barrier>frontier) break;
+-              if (!peer.offer.pinned && !compare(quote(peer.offer),empty)) return [peer.offer];
++    for(const candidates of [exhausted,cold,order]) {
++      // A failed contiguous interval also rules out every suffix for
++      // this pass. A different eligibility set requires a new proof.
++      const failed=new Set();
++      for(const block of candidates===exhausted?exhausted:candidates.eligible(size)) {
++        if (failed.has(block)) continue;
++        if (!block.offer || block.offer.pinned || block.region.size<size) continue;
++        let width=holes.has(block.left)?block.left.size:0;
++        if (block.region.ptr+block.region.size-block.ptr+width<size) continue;
++        const victims=[];
++        for(let b=block;b;b=b.right) {
++          if (!holes.has(b)) {
++            if (!b.offer || b.offer.pinned || (candidates===cold && b.hot) || compare(quote(b.offer),empty)) break;
++            failed.add(b);
++            victims.push(b.offer);
++          }
++          width+=b.size;
++          if (width>=size) {
++            // A single exact interval can avoid fragmenting a region or
++            // evicting a newer neighbor. It must have stood through a full
++            // pool's worth of demand or precede the latest displaced input.
++            // This is a tie between known zero-cost releases only.
++            if (candidates!==exhausted && (width!==size || victims.length>1)) {
++              let frontier=consumedBytes-BigInt(reserved);
++              const age=candidates===cold?'availableSince':'barrier';
++              for(const p of victims) if (p.immutable && p.block[age]>frontier)
++                frontier=p.block[age];
++              const index=candidates===cold?firstWidths:widths;
++              for(const peer of index.get(size)??[]) {
++                if (peer[age]>frontier) break;
++                if (!peer.offer.pinned && !compare(quote(peer.offer),empty)) return [peer.offer];
++              }
+             }
++            return victims;
+           }
+-          return victims;
+         }
+       }
+     }
+@@ -182,13 +254,28 @@
+     consumed(block) {
+       if (!block.offer.immutable) return;
+       consumedBytes+=BigInt(block.size);
++      // Reuse survives relocation via the source-generation proof. Only
++      // competing installations age that evidence, never resident reads.
++      if (!block.seen) installedBytes+=BigInt(block.size);
++      block.hot=block.seen || block.offer.restored===true;
++      block.seen=true;
++      block.stamp=installedBytes;
+       detach(block);
+       remember(block);
++      const frontier=installedBytes-BigInt(reserved);
++      for(const p of warm) {
++        if (p.stamp>frontier) break;
++        warm.delete(p);
++        p.hot=false;
++        unprotected(p);
++      }
+     },
+     publish(ptr,offer) {
+       const b=leases.get(ptr);
+       if(!b || b.offer || b.size!==offer.bytes) throw Error('Invalid placement publication');
+       b.offer=offer;
++      b.seen=false;
++      b.hot=false;
+       remember(b);
+       return b;
+     },
+--- original/src/prism/gather.mjs
++++ variant/src/prism/gather.mjs
+@@ -211,6 +211,9 @@
+             payloads.delete(payload);
+             residentBytes-=stride;
+           },placements.pop());
++          // An immutable proof survives retirement. It witnesses a prior
++          // use of this address even when its executable interval is new.
++          offer.restored=!!materialized && !materialized.verified.includes(payload);
+           p={ptr,offer,aliases};
+           payloads.set(payload,p);
+           residentBytes+=stride;

@@ -124,6 +124,32 @@ node tools/measure-fresh.mjs browser "$out/recurrent" "$out/request.json" > "$ou
 node tools/route-phases.mjs "$out" "$out/early" "$out/early.json" "$out/serial.json"
 ```
 
+### Browser placement after a verified return
+
+The [indexed worker](../tools/browser-resident.patch) uses an existing immutable proof to recognize a returning operand after its physical interval has been recycled. For equal release costs it prefers to release a view with no observed return. The preference expires after new installations consume the currently reserved byte volume. It reserves no expert slots. Current dependencies remain protected. This is a local tie-break under uncertainty, with no prediction of future routes.
+
+The worker indexes holes by their current sizes. For each placement it merges the consumer orders of regions large enough for the request. If a whole consecutive run is insufficient, every suffix of that run is insufficient for the same pass. A different eligibility set starts a new search. Small embedding allocations share the provider without forcing each expert request to scan every smaller region.
+
+The [cold comparison](browser-resident.json) changes worker JavaScript while keeping the recurrent WASM and model fixed. Both fresh Chromium processes returned the same Python expression using 87 prompt and 21 output positions. The [flow](browser-resident-flow.json) binds both applications, the numerical check and the measurement.
+
+| Measure | Control | Indexed |
+| --- | ---: | ---: |
+| First text | 54.92 s | 48.60 s |
+| Completion | 85.69 s | 75.97 s |
+| Generation | 0.612 t/s | 0.690 t/s |
+| Placement planning | 3.58 s | 0.38 s |
+| First expert reads | 6,790,053,888 B | 6,790,053,888 B |
+| Repeated expert reads | 2,288,066,560 B | 2,097,635,328 B |
+| Restored expert views | 5,459 | 4,959 |
+| Repeated verification | 0 B | 0 B |
+
+These are logical bytes fetched by the worker. Filesystem read-ahead and page-cache hits are separate. Both workers read exactly the same volume through the first visible text. Faster first text cannot be attributed to fewer initial reads. A single pair does not establish repeatable latency or cover normal Pages discovery. The benchmark supplies local checkpoint files. An additional open-ended JavaScript trial was interrupted before the driver returned a terminal receipt and is excluded from the timing pair.
+
+```sh
+bash tools/build-browser-resident.sh "$baseline" "$out/recurrent/esm/wasm/wllama.wasm" "$out/indexed"
+node tools/compare-browser-resident.mjs "$out/recurrent" "$out/indexed" "$out/paired"
+```
+
 ### Full routed package
 
 The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.
