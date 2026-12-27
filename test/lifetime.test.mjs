@@ -42,3 +42,39 @@ test('OpenCode defaults choose the dedicated text agent and local provider toget
   assert.equal(config.model,product.id+'/'+product.id);
   assert.equal(config.providers[product.id].models[product.id].capabilities.tools,product.tools);
 });
+
+test('the linked Wasm memory ceiling is checked against both KV layouts', () => {
+  const {browser,native}=read('lifetime');
+  const c=browser.context;
+  const sum=values=>values.reduce((a,b)=>a+b,0);
+  assert.equal(c.logicalCells,product.context);
+  assert.ok(c.linearMemoryMaxBytes>0 && c.initialCells>0);
+  assert.equal(sum(browser.initialCapacityMiB.KV)*c.logicalCells/c.initialCells,c.projectedFullKvMiB);
+  assert.equal(sum(native.initialCapacityMiB.KV),c.projectedFullKvMiB);
+  assert.equal(c.kvAloneExceedsAddressSpace,c.projectedFullKvMiB*2**20>c.linearMemoryMaxBytes);
+});
+
+test('expert replacement accounts for distinct old and incoming leaves and a shared destination', () => {
+  const {width,stride,first,replacement,hit,modelKappa:k,weights}=read('replacement');
+  assert.equal(k,modelKappa);
+  assert.equal(weights,product.root);
+  assert.equal(width*stride,read('lifetime').browser.largestExpertBatch);
+  assert.equal(first.readBytes,width*stride);
+  assert.equal(replacement.readBytes,width*stride);
+  assert.equal(replacement.leafBytesDuringCopy,first.retainedBytes+replacement.readBytes);
+  assert.equal(replacement.destinationBytes,replacement.deliveredBytes);
+  assert.equal(hit.readBytes,0);
+  assert.equal(hit.deliveredBytes,width*stride);
+  assert.equal(hit.leafBytesDuringCopy,replacement.retainedBytes);
+});
+
+test('the uncapped native reasoning sample completed with visible text and no cgroup OOM', () => {
+  const r=read('reasoning');
+  assert.equal(r.modelKappa,modelKappa);
+  assert.ok(r.done && r.finish==='stop' && r.answer.trim());
+  assert.ok(r.reasoningChunks>1 && r.lastReasoningMs>r.firstReasoningMs);
+  assert.ok(r.firstTextMs>=r.lastReasoningMs && r.elapsedMs>=r.firstTextMs);
+  for (const key of ['oom','oom_kill']) assert.equal(r.after.events[key],r.before.events[key]);
+  assert.ok(r.sampledPeak<=r.after.peak && r.sampledPeak>=r.before.current);
+  assert.ok(r.minHeadroom>=0 && r.minHeadroom<=r.before.available);
+});

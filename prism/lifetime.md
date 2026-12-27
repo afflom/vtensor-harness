@@ -20,6 +20,22 @@ These are allocator reports from the numerical verification run. Adding the colu
 * [Context growth](context.patch) starts with 512 cells in this browser trace. The logical window is 1,048,576. A growing allocation may move, temporarily overlap its predecessor and require realignment. There is no shared record covering that transition, recurrent checkpoints and temporary activations.
 * [Native execution](../native/schedule.rs) invalidates aliased encodings on writes and clears active ownership on graph release. Scratch, result and column vectors can retain capacity after release. Quantized inputs and widened encodings can have different physical sizes. Static buffer reports do not measure worker high-water marks or page residency. There is no corresponding measured bare-metal trace.
 
+## Replacement and hit measurements
+
+The [replacement probe](replacement.json) uses GGUF routing width and the largest active expert stride. It reads one catalog tensor from the checkpoint, validates its extent and exercises the unmodified worker gather on two disjoint sets followed by an exact hit. The instrumented destination records backing identities with a WeakMap. After each delivery the probe checks the copied bytes against the selected leaf digests.
+
+| Gather | Newly read bytes | Distinct leaf buffers during copy, bytes | Destination bytes | Retained after copy, bytes |
+| --- | ---: | ---: | ---: | ---: |
+| First | 3,604,480 | 3,604,480 | 3,604,480 | 3,604,480 |
+| Full replacement | 3,604,480 | 7,208,960 | 3,604,480 | 3,604,480 |
+| Exact hit | 0 | 3,604,480 | 3,604,480 | 3,604,480 |
+
+The old leaves remain reachable until the worker installs the next selection. Replacing them requires 10,813,440 bytes of distinct backing across the selections and destination in this experiment. The destination is reusable. The hit still writes the whole destination. The fixture source, hasher and metadata are outside these counts. This is an ownership calculation for one tensor, separate from measuring process RSS or deployed storage.
+
+## Address space
+
+Binaryen reports one shared memory import with a maximum of 65,536 pages in the verified browser artifact. That permits 4 GiB. The initial 12.5 MiB across 512 cells scales to 25 GiB at the declared context, matching the Linux reservation. Even if the host had that much free RAM, the current browser layout could not address the full state. Growing the current buffers more slowly cannot change this. Full context needs independently addressable state extents with bounded working views for attention and indexing, or a different memory layout. Recurrent state must remain consistent across those views.
+
 ## What would establish a bound
 
 Track each backing allocation by provider, memory domain and allocation generation. Attach semantic UOR identities, representation, byte ranges and view lifetimes. Record reservation, materialization, copy start and completion, ownership transfer, retirement and allocator release. Count overlapping ranges once within a backing and count simultaneous copies separately. Measure peaks on the same timeline across workers. Distinguish owned bytes, allocator capacity, committed pages, observed physical residency and cumulative traffic. Preserve unknowns where the host cannot observe a quantity.
@@ -28,6 +44,8 @@ Exercise cache discovery, loading, prefill, decode, context growth, cancellation
 
 ## Reproduce
 
-Run `node tools/audit-lifetime.mjs "$build" "$log"` with the patched wllama build, local release shards and combined output from `tools/check-qwen.mjs`. This checks file extents and reported capacities. The numerical test and the [staged UI sample](chat-execution.json) use supplied weights.
+Run `node tools/audit-lifetime.mjs "$build" "$log"` with Binaryen’s `wasm-dis` on PATH, the patched wllama build, local release shards and combined output from `tools/check-qwen.mjs`. This checks file extents and reported capacities. The numerical test and the [staged UI sample](chat-execution.json) use supplied weights.
 
-Run `node tools/check-chat.mjs "$build" "$profile" https://afflom.github.io/vtensor-harness/` with a dedicated, closed Chromium profile populated through the app. It checks the release link, local readiness, visible answer and return to Send. A missing cache fails the test. It never injects model files or starts a download.
+Run `node tools/check-replacement.mjs "$build"` for the isolated disjoint-selection and hit probe.
+
+Run `node tools/check-chat.mjs "$build" "$profile" https://afflom.github.io/vtensor-harness/` with a dedicated, closed Chromium profile populated through the app. It checks the release link, local readiness, two visible answers, reuse from the context gauge and return to Send. A missing cache fails the test. It never injects model files or starts a download.

@@ -209,7 +209,7 @@ The request file is a test input. Each measurement requires zero cached tokens, 
 
 ## Build and verification
 
-The [provider memory audit](prism/lifetime.md) distinguishes weight estimates, initial buffer capacities and transfer counts. It also describes how to test the deployed chat through normal browser cache discovery.
+The [live acceptance report](prism/acceptance.md) covers OpenCode, deployed chat, reasoning, prefix reuse and the outstanding physical memory bound. The [provider memory audit](prism/lifetime.md) distinguishes weight estimates, initial buffer capacities and transfer counts. It also describes how to test the deployed chat through normal browser cache discovery.
 
 Use the root of `main` for GitHub Pages. The generated static files are committed alongside their sources. The executable and checksum belong to the corresponding GitHub release. Weights, intermediate builds and test logs stay outside Git.
 

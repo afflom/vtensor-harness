@@ -1,6 +1,12 @@
 // Read-only audit. File extents, reserved address space, and transfer volume
 // are different quantities. Never sum them into a process memory estimate.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import {join} from 'node:path';
+import {browserLimits} from '../src/prism/browser.mjs';
 import {readFileSync} from 'node:fs';
 import {checkpointHeaders} from './checkpoint-headers.mjs';
 import {address,modelKappa} from '../src/prism/admission.mjs';
@@ -70,14 +76,44 @@ function capacities(lines,provider){
   for (const kind of ['model','KV','RS','compute','output']) assert.ok(result[kind]?.length,'Missing '+provider+' '+kind);
   return result;
 }
+// The upper bound comes from the linked module, independently of device RAM.
+// Read Binaryen's declarations as a stream so the function bodies are not retained.
+const artifact=join(build,'esm/wasm/wllama.wasm');
+assert.equal(createHash('sha256').update(readFileSync(artifact)).digest('hex'),release.wasmSha256);
+const dis=spawn('wasm-dis',[artifact,'-o','-'],{stdio:['ignore','pipe','inherit']});
+const completion=once(dis,'close');
+const imports=[];
+for await(const line of createInterface({input:dis.stdout})){
+  const match=line.match(/\(import "env" "memory" \(memory \S+ (\d+) (\d+) shared\)\)/);
+  if(match) imports.push(match);
+}
+assert.equal((await completion)[0],0);
+assert.equal(imports.length,1,'Expected one shared env.memory with a maximum');
+const linearMemoryMaxBytes=Number(imports[0][2])*wasmPage;
+assert.ok(linearMemoryMaxBytes<=2**browserLimits.addressBits);
+const initial=capacities(trace.slice(bind),'CPU');
+const native=capacities(trace.slice(0,bind),'vTensor');
+const geometry=trace.slice(bind).map(l=>l.match(/context starts at (\d+) cells, logical context (\d+)/)).filter(Boolean);
+assert.equal(geometry.length,1);
+const initialCells=Number(geometry[0][1]),logicalCells=Number(geometry[0][2]);
+assert.equal(logicalCells,product.context);
+assert.equal(logicalCells,plan.context);
+assert.ok(initialCells>0 && initialCells<=logicalCells);
+// Cross-check the linear growth law against the native full reservation.
+// The log values have MiB precision to two decimal places.
+const sum=xs=>xs.reduce((a,b)=>a+b,0);
+const projectedFullKvMiB=sum(initial.KV)*logicalCells/initialCells;
+assert.equal(projectedFullKvMiB,sum(native.KV));
+const context={initialCells,logicalCells,linearMemoryMaxBytes,projectedFullKvMiB,
+  kvAloneExceedsAddressSpace:projectedFullKvMiB*2**20>linearMemoryMaxBytes};
 const costs=release.coding.costs;
 console.log(JSON.stringify({
   modelKappa,weights:product.root,inventoryKappa:address(inventory),checkpointBytes:product.size,
   tensors:names.size,headerBytes,files,
   browser:{indexBytes,retained,workspaceBytes:plan.workspaceBytes,weightEstimate,arenaBytes,
     admissionBytes:weightEstimate+arenaBytes,largestExpertBatch,
-    initialCapacityMiB:capacities(trace.slice(bind),'CPU'),
+    initialCapacityMiB:initial,context,
     coding:{localBytes:costs.localBytes,gatheredBytes:costs.gatheredBytes,retainedAfter:costs.residentBytes}},
-  native:{initialCapacityMiB:capacities(trace.slice(0,bind),'vTensor')},
+  native:{initialCapacityMiB:native},
   physicalPeakBytes:null
 },null,2));
