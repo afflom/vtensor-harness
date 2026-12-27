@@ -81,6 +81,32 @@ node tools/check-products.mjs "$scratch" "$weights"
 bash tools/compare-browser-fold.sh "$baseline" "$compact" "$scratch/esm/wasm/wllama.wasm" "$out"
 ```
 
+### Where the browser actually restores an expert
+
+The recurrent worker reproduced every entry of the [route trace](route-sample.json) in a separate instrumented run. The [phase analysis](../tools/route-phases.mjs) counts complete expert projections from the end using the checkpoint geometry and the actual number of predicted positions. It checks the logical and physical totals against the two fresh [browser observations](browser-transit.json). This attribution assumes the same deterministic route in the timed runs. The runs contain the same answer, position counts and byte totals. They do not themselves store every route.
+
+| Phase | Positions | First reads (bytes) | Restored (bytes) | Borrowed (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| Initial prompt graph | 87 | 6,054,297,600 | 0 | 0 |
+| Decode through visible text | 1 | 89,776,128 | 240,590,848 | 77,004,800 |
+| After visible text | 19 | 645,980,160 | 2,047,475,712 | 5,046,607,872 |
+
+The prompt graph uses each distinct leaf once for all positions routed to that expert. A new retention policy alone cannot remove these first reads. Every restored byte in this trace belongs to decode. The first UI observation already included one complete decode position, which explains the difference between the initial graph and the 6,384,664,576 bytes reported at first text.
+
+The [transport experiment](../tools/browser-transit.patch) transfers the next disclosed group of missing leaves during the current computation. It borrows the released transport grant and keeps the current executable views pinned. The next barrier requires the same tensor, ordinals, missing set and authenticated payloads. No future route is predicted. The [tests](../test/browser-transit.test.mjs) exercise missing ordinals, repeated identities, changed routes and corrupt pending payloads. [Prism verified the dependency flow](browser-transit-flow.json).
+
+One fresh early-read run took 65.31 seconds to first text and 104.38 seconds to finish. The matching serial worker took 57.67 and 92.74 seconds. Both used the same compiled WASM, requested the same expert bytes, had no second verification and peaked at 3,604,480 reported transport bytes. Linux attributed 8.83 GB and 7.20 GB of reads respectively through first text. Early acquisition elapsed intervals overlap CPU work and cannot be treated as stalls. This pair provides no evidence for enabling early acquisition in the app.
+
+To reproduce with the overlay and workers above, use the same input as [the arithmetic comparison](browser-fold.json). Keep the identity capture separate from the timed trials.
+
+```sh
+node tools/transport-bound.mjs "$out/recurrent" > "$out/routes.json"
+bash tools/build-browser-transit.sh "$baseline" "$out/recurrent/esm/wasm/wllama.wasm" "$out/early"
+node tools/measure-fresh.mjs browser "$out/early" "$out/request.json" > "$out/early.json"
+node tools/measure-fresh.mjs browser "$out/recurrent" "$out/request.json" > "$out/serial.json"
+node tools/route-phases.mjs "$out" "$out/early" "$out/early.json" "$out/serial.json"
+```
+
 ### Full routed package
 
 The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.

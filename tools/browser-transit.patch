@@ -1,0 +1,91 @@
+--- orig/src/prism/gather.mjs
++++ piped/src/prism/gather.mjs
+@@ -94,6 +94,11 @@
+   }
+   const tensors = new Map(), sources = new Map(), payloads=new Map();
+   let residentBytes = 0;
++  // Each GGML projection discloses its full visit vector. Once the current
++  // batch is installed, its transport grant is free while the CPU reads
++  // immutable WASM views. Lend that grant to the next disclosed batch.
++  let transit;
++  const same=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i]);
+   return async (name, base, offsets, stride, role, heap, dest, route) => {
+     if (!['expert','row'].includes(role) || !Number.isSafeInteger(base) || base < 0 ||
+         !Number.isSafeInteger(stride) || stride < 1 || !Array.isArray(offsets) || !offsets.length ||
+@@ -137,11 +142,19 @@
+       if (!entry) missing.push(offset);
+       else pool.touch(entry.physical.offer);
+     }
++    const pending=transit;
++    transit=undefined;
++    if (pending && (pending.tensor!==tensor || !same(pending.offsets,offsets) ||
++        !same(pending.missing,missing))) {
++      await pending.ready;
++      throw Error('Routed transport dependency changed before consumption');
++    }
+     const started=performance.now();
+-    const response = missing.length ? await read(name, missing, stride, role) : [];
++    const response = pending ? pending.response :
++      missing.length ? await read(name, missing, stride, role) : [];
+     await payloadReady;
+     let frames, materialized;
+-    const metadataMicros=Math.ceil((performance.now()-started)*1000);
++    const metadataMicros=pending ? pending.metadataMicros : Math.ceil((performance.now()-started)*1000);
+     let placements=[];
+     if(role==='expert' && response.projection)
+       bind(tensor,response.projection,prior,base,stride,response.length/stride);
+@@ -185,7 +198,16 @@
+         if (route != null && route.length * stride !== response.length)
+           throw Error('Routing extent mismatch');
+         reserve(response.frames);
+-        materialized = await materialize(response,generation,payloads,selected,missing,name,base,stride);
++        if (pending) {
++          const wait=performance.now();
++          materialized=await pending.ready;
++          // Only time on the dependency path contributes to another
++          // restoration quote. The receipt retains the transport lifetime.
++          materialized.waitMicros=Math.ceil((performance.now()-wait)*1000);
++          for(const [offset,entry] of pending.views) selected.set(offset,entry);
++        } else {
++          materialized = await materialize(response,generation,payloads,selected,missing,name,base,stride);
++        }
+         sources.set(tensor,generation);
+         frames = response.frames;
+       }
+@@ -196,7 +218,7 @@
+       const loads=materialized?.keys.length ?? missing.length;
+       // One elapsed interval for overlapping reads. Hashing occupies the
+       // owner lane and is not an obligation on a witnessed restoration.
+-      const readMicros=materialized ? Math.max(0,materialized.micros-materialized.hashMicros) : 0;
++      const readMicros=materialized ? Math.max(0,(materialized.waitMicros??materialized.micros)-materialized.hashMicros) : 0;
+       const restore=loads ? Math.ceil((metadataMicros+readMicros)/loads) : null;
+       let installedBytes=0;
+       for (const offset of missing) {
+@@ -230,6 +252,27 @@
+       const operands=offsets.map(offset=>selected.get(offset).payload);
+       confirm({role,stride,operands,capacity:pool.stats().poolCapacityBytes,count:offsets.length,
+         views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,descriptorBytes:refs.byteLength});
++      const generation=sources.get(tensor);
++      if (generation && route && view) {
++        const next=[];
++        for(let i=(offsets.at(-1)-base)/stride+1;i<route.length && next.length<width;i++)
++          if(route[i]) next.push(base+i*stride);
++        const absent=next.filter(offset=>!prior.has(offset));
++        if(absent.length) {
++          const stamp=performance.now();
++          const batch=await read(name,absent,stride,role);
++          const metadataMicros=Math.ceil((performance.now()-stamp)*1000);
++          if(!batch || batch.source!==undefined || batch.retention!==width ||
++             batch.length!==stride*route.length)
++            throw Error('Changed projection during routed transport');
++          const views=new Map();
++          const ready=materialize(batch,generation,payloads,views,absent,name,base,stride);
++          // Keep the original rejection for the consuming barrier. A failed
++          // transfer is never retried or published to the executable heap.
++          void ready.catch(()=>{});
++          transit={tensor,offsets:next,missing:absent,response:batch,metadataMicros,views,ready};
++        }
++      }
+     } finally {
+       for (const ptr of placements) pool.vacate(ptr);
+     }
