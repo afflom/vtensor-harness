@@ -1,0 +1,368 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -7,6 +7,8 @@
+ use std::time::Instant;
+ #[path = "rows.rs"]
+ mod rows;
++#[path = "expert.rs"]
++mod expert;
+ #[path = "ops.rs"]
+ mod ops;
+ #[path = "declarations.rs"]
+@@ -844,7 +846,7 @@
+     Ok(result)
+ }
+ 
+-fn execute_matrix(tensor: &Tensor, plan: GraphPlan) -> Result<(), BackendError> {
++fn execute_matrix(execution:&threadpool::Execution,tensor: &Tensor, plan: GraphPlan) -> Result<(), BackendError> {
+     use vtensor_matrix_execution::{Adt0 as Strides, Adt1 as Instruction};
+     tensor_fields!(GraphPlan::C3(m, k, n, b2, b3, r2, r3, left_count, right_count, _) = plan);
+     tensor_fields!([Some(left), Some(right)] = tensor.inputs()?);
+@@ -924,17 +926,26 @@
+                 let (right, output) = rest.split_at_mut(right_count as usize);
+                 if let Instruction::C6(product, widen, add, narrow) = instruction {
+                     let stages = [product, widen, add, narrow];
+-                    // The C3 program has already performed its prescribed
+-                    // conversions. Gather each column once for all rows.
+-                    let mut column = workspace(k as u64, 0.0_f32)?;
+-                    for j in 0..n {
+-                        for (dst, src) in column.iter_mut().zip(right.iter().skip(j).step_by(n)) {
+-                            *dst = *src;
+-                        }
+-                        for (row, value) in left.chunks_exact(k).zip(output.iter_mut().skip(j).step_by(n)) {
+-                            *value = rows::ordered(stages, row, &column).ok_or(BackendError::InvalidTensor)?;
++                    // C3 owns the conversions. Transpose once, then let
++                    // each worker own whole output rows in their original order.
++                    require_tensor(n>0 && k>0 && m.checked_mul(k)==Some(left.len())
++                        && n.checked_mul(k)==Some(right.len()) && m.checked_mul(n)==Some(output.len()))?;
++                    let mut columns=workspace(right_count,0.0_f32)?;
++                    for (j,column) in columns.chunks_exact_mut(k).enumerate() {
++                        for (dst,src) in column.iter_mut().zip(right.iter().skip(j).step_by(n)){
++                            *dst=*src;
+                         }
+                     }
++                    execution.fill_rows(output,n,|first,chunk| {
++                        for (i,dst) in chunk.chunks_exact_mut(n).enumerate() {
++                            let pos=(first/n+i)*k;
++                            let row=&left[pos..pos+k];
++                            for (cell,column) in dst.iter_mut().zip(columns.chunks_exact(k)) {
++                                *cell=rows::ordered(stages,row,column).ok_or(BackendError::InvalidTensor)?;
++                            }
++                        }
++                        Ok(())
++                    })?;
+                 } else {
+                     linear::multiply_matrix_rows_f32(m, k, n, left, right, output)?;
+                 }
+@@ -1242,7 +1253,6 @@
+ ) -> Result<(), BackendError> {
+     use vtensor_matrix_q8::Adt4::C0 as Stages;
+     use linear::GroupedWeightEncoding::{AffineFour, AffineFive, SignedSix};
+-    let metrics=&execution.owner.costs;
+     let RowProductPlan::C0(inner, weight_bytes, .., precision, kind, ref arithmetic) = plan;
+     macro_rules! packed {
+         ($encode:expr, $read:expr, $dot:expr) => {
+@@ -1253,7 +1263,7 @@
+                 Ok(())
+             })
+         };
+-        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident, $acc:ident| $body:block) => {
++        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident, $acc:ident $(,$quote:ident)?| $body:block) => {
+             execute_block_rows(
+                 execution,
+                 0,
+@@ -1274,7 +1284,8 @@
+                     }
+                     Ok(())
+                 },
+-                |source, at, $inputs, $slots, $output, _, $acc| {
++                |source, at, $inputs, $slots, $output, _, $acc, _strategy| {
++                    $(let $quote=_strategy;)?
+                     let $w = source.region(at, weight_bytes as usize)?;
+                     $body
+                 },
+@@ -1296,7 +1307,7 @@
+                     input.decode(at, prepared)?;
+                     round_activations(prepared, precision)
+                 },
+-                |source, at, inputs, slots, output, weights, _| {
++                |source, at, inputs, slots, output, weights, _, _| {
+                     source.decode(at, weights)?;
+                     for (&slot, value) in slots.iter().zip(output) {
+                         *value = TensorInput::dot_decoded(&inputs[slot], weights, stages)?;
+@@ -1309,7 +1320,7 @@
+             PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind @
+                 (linear::CodebookEncoding::FourLaneIndexedSigns | linear::CodebookEncoding::FourLaneExplicitSigns))) => packed!(
+                 @lanes linear::encode_grouped_q8_block, grouped_activation,
+-                |w, inputs, slots, output, _scratch| {
++                |w, inputs, slots, output, _scratch,quote| {
+                     let format = match kind {
+                         linear::CodebookEncoding::FourLaneIndexedSigns => rows::Grid::Indexed,
+                         linear::CodebookEncoding::FourLaneExplicitSigns => rows::Grid::Explicit,
+@@ -1318,38 +1329,7 @@
+                     let width=format.bytes();
+                     require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
+                         slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
+-                    output.fill(0.0);
+-                    let direct=metrics.choose(format,slots.len(),w,inputs[slots[0]][0].scale,
+-                        &inputs[slots[0]][0].codes)?;
+-                    if direct {
+-                        metrics.fused.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+-                        for (index,block) in w.chunks_exact(width).enumerate(){
+-                            let (pairs,tail)=slots.as_chunks::<2>();
+-                            let (sums,last)=output.as_chunks_mut::<2>();
+-                            for (&[i,j],y) in pairs.iter().zip(sums) {
+-                                let a=&inputs[i][index]; let b=&inputs[j][index];
+-                                let [u,v]=rows::Expert::pair(format,block,[a.scale,b.scale],&a.codes,&b.codes)
+-                                    .ok_or(BackendError::InvalidTensor)?;
+-                                y[0]+=u; y[1]+=v;
+-                            }
+-                            if let Some(&slot)=tail.first() {
+-                                let x=&inputs[slot][index];
+-                                last[0]+=rows::Expert::contract(format,block,x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
+-                            }
+-                        }
+-                        for y in output.iter_mut(){*y=format.normalize(*y).ok_or(BackendError::InvalidTensor)?;}
+-                        return Ok(());
+-                    }
+-                    metrics.shared.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+-                    for (index,block) in w.chunks_exact(width).enumerate() {
+-                        let expert=rows::Expert::prepare(format,block).ok_or(BackendError::InvalidTensor)?;
+-                        for (&slot,y) in slots.iter().zip(output.iter_mut()){
+-                            let x=&inputs[slot][index];
+-                            *y+=expert.term(x.scale,&x.codes);
+-                        }
+-                    }
+-                    for y in output.iter_mut(){*y=format.normalize(*y).ok_or(BackendError::InvalidTensor)?;}
+-                    Ok(())
++                    quote.apply(format,w,inputs,slots,output)
+                 }
+             ),
+             PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 ||
+@@ -1440,6 +1420,7 @@
+             &mut [f32],
+             &mut [f32],
+             &mut Vec<rows::Accumulator>,
++            &mut expert::Run,
+         ) -> Result<(), BackendError>
+         + Sync,
+ ) -> Result<(), BackendError> {
+@@ -1468,42 +1449,45 @@
+         }
+         Ok(())
+     })?;
+-    schedule::charge(&costs.materialization,start);
++    schedule::charge(&costs.projection,start);
+     } else {schedule::charge(&costs.address,start);}
+     let start=Instant::now();
+     let live = height
+         .checked_mul(distinct.len())
+         .ok_or(BackendError::Overflow)?;
+     require_tensor(live <= results.len())?;
+-    // One threadpool dispatch for the complete admitted product. A worker
+-    // obtains one certified row per run, shared by all its activation lanes.
++    // Each lane can help each peer. Subdivide by the admitted team width,
++    // then align to whole weight rows so one projection serves all slots.
+     if live != 0 {
+-        execution.fill(&mut results[..live], |first, chunk| {
+-            let mut scratch = workspace(scratch_width, 0.0_f32)?;
+-            let mut accumulators = Vec::new();
+-            let mut i = groups.partition_point(|g| g.0 <= first) - 1;
+-            let mut consumed = 0;
+-            while consumed < chunk.len() {
+-                let (base, weight, slot, width) = groups[i];
+-                let at = first + consumed - base;
+-                let row = at / width;
+-                let lane = at % width;
+-                let stop = (chunk.len() - consumed).min(width - lane);
+-                // C2 is affine. Both endpoints and the current extent have
+-                // been certified before dispatch, and row < height.
+-                let start = weight + (row as u64) * schedule.stride;
+-                dot(
+-                    &weights,
+-                    start,
+-                    &prepared,
+-                    &distinct[slot + lane..slot + lane + stop],
+-                    &mut chunk[consumed..consumed + stop],
+-                    &mut scratch,
+-                    &mut accumulators,
+-                )?;
+-                consumed += stop;
+-                if at + stop == width * height {
+-                    i += 1;
++        let lanes=execution.threads.min(live);
++        let grain=live.div_ceil(lanes).div_ceil(lanes);
++        let mut pieces=Vec::new();
++        let mut rest=&mut results[..live];
++        for &(base, weight, slot, width) in groups {
++            require_tensor(base==live-rest.len() && width>0)?;
++            let span=height.checked_mul(width).ok_or(BackendError::Overflow)?;
++            let (region,next)=rest.split_at_mut_checked(span).ok_or(BackendError::InvalidTensor)?;
++            rest=next;
++            let stripe=grain.div_ceil(width).checked_mul(width).ok_or(BackendError::Overflow)?;
++            pieces.try_reserve(span.div_ceil(stripe))?;
++            for (i,slice) in region.chunks_mut(stripe).enumerate() {
++                pieces.push((weight,slot,width,i*stripe/width,slice));
++            }
++        }
++        require_tensor(rest.is_empty())?;
++        pieces.reverse();
++        let mut team=workspace(lanes.min(pieces.len()) as u64,())?;
++        let next=tickets(&mut pieces);
++        execution.fill(&mut team, |_,_| {
++            let mut scratch=workspace(scratch_width,0.0_f32)?;
++            let mut accumulators=Vec::new();
++            let mut strategy=expert::Run::new(costs,lanes,schedule.stride,indices.is_some());
++            while let Some((_,piece))=next() {
++                let (weight,slot,width,first,chunk)=piece;
++                let slots=&distinct[*slot..*slot+*width];
++                for (i,out) in chunk.chunks_exact_mut(*width).enumerate(){
++                    let at=*weight+((*first+i) as u64)*schedule.stride;
++                    dot(&weights,at,&prepared,slots,out,&mut scratch,&mut accumulators,&mut strategy)?;
+                 }
+             }
+             Ok(())
+@@ -2083,6 +2067,31 @@
+     let Some(source) = t.source(0) else { return Ok(false); };
+     if t.ty != GGML_TYPE_F32 || source.ty != t.ty { return Ok(false); }
+     let Some(bytes) = dense(t, size_of::<f32>()) else { return Ok(false); };
++    // C4 preserves logical element order across reshapes. Collapse disjoint
++    // contiguous source rows even when the next row begins after a gap.
++    if matches!(t.op,GGML_OP_CPY|GGML_OP_CONT) && source.nb[0]==size_of::<f32>()
++        && dense(source,size_of::<f32>()).is_none() {
++        let [x,y,z,w]=source.ne.map(|n|n as usize);
++        let row=x.checked_mul(size_of::<f32>()).ok_or(BackendError::Overflow)?;
++        let count=[y,z,w].into_iter().try_fold(row,usize::checked_mul).ok_or(BackendError::Overflow)?;
++        let span=tensor_span(source)?;
++        require_tensor(count==bytes && tensor_span(t)?==bytes && row>0)?;
++        let origin=graph_tensor_region(source,span)?;
++        let [_,dy,dz,dw]=source.nb;
++        let end=[(y,dy),(z,dz),(w,dw)].into_iter().try_fold(row,|a,(n,d)|
++            a.checked_add(n.checked_sub(1)?.checked_mul(d)?)).ok_or(BackendError::Overflow)?;
++        require_tensor(end<=span)?;
++        if origin.addr().checked_add(span).is_some_and(|q|q<=destination.addr()) ||
++           destination.addr().checked_add(bytes).is_some_and(|q|q<=origin.addr()) {
++            let mut at=0;
++            for l in 0..w {for k in 0..z {for j in 0..y {
++                // SAFETY: disjoint validated views, and every row ends by end.
++                unsafe {ptr::copy_nonoverlapping(origin.add(l*dw+k*dz+j*dy),destination.add(at),row);}
++                at+=row;
++            }}}
++            return Ok(true);
++        }
++    }
+     let from = match t.op {
+         GGML_OP_CPY | GGML_OP_CONT if dense(source, size_of::<f32>()) == Some(bytes) => 0,
+         GGML_OP_GET_ROWS if source.nb[0] == size_of::<f32>() &&
+@@ -2450,13 +2459,25 @@
+                     return Ok(GGML_STATUS_ABORTED);
+                 }
+             }
++            let costs=&execution.owner.costs;
++            let category=match &plan {
++                RowProduct(_) if (*tensor).source(2).is_some()=>&costs.routed,
++                RowProduct(_)=>&costs.dense,
++                Standard(GraphPlan::C3(..))=>&costs.matrix,
++                Standard(GraphPlan::C4(..))=>&costs.transfer,
++                Attention(reply) if matches!(**reply,vtensor_attention::Adt7::C12(_))=>&costs.recurrent,
++                Attention(_)=>&costs.attention,
++                _ if maps::supports(&*tensor) || matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE)=>&costs.activation,
++                _=>&costs.other,
++            };
++            let started=std::time::Instant::now();
+             let opaque=matches!(plan,Callback(_) | Attention(_));
+             match plan {
+                 _ if maps::supports(&*tensor) => maps::execute(&execution, &*tensor),
+                 _ if matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE) =>
+                     execute_activation(&execution,&*tensor),
+                 Callback(callback) => callback.invoke(tensor, callback_width, &execution),
+-                Standard(plan @ GraphPlan::C3(..)) => execute_matrix(&*tensor, plan),
++                Standard(plan @ GraphPlan::C3(..)) => execute_matrix(&execution, &*tensor, plan),
+                 Standard(plan @ GraphPlan::C4(..)) => execute_copy(&*tensor, plan),
+                 Standard(plan @ (GraphPlan::C10(..) | GraphPlan::C11(..))) => {
+                     execute_stored_reduction(&*tensor, plan)
+@@ -2483,6 +2504,7 @@
+                 _ => Err(BackendError::InvalidTensor),
+             }?;
+             execution.owner.workspace.lock().map_err(BackendError::invalid)?.wrote(&*tensor,opaque)?;
++            schedule::charge(category,started);
+         }
+         lease.confirm();
+     }
+@@ -3313,7 +3335,7 @@
+         bit:u32,
+         state:AtomicU32,
+         job:std::cell::UnsafeCell<Option<Job>>,
+-        result:std::cell::UnsafeCell<Status>,
++        result:std::cell::UnsafeCell<(Status,Option<std::time::Instant>)>,
+     }
+     // SAFETY: only the serialized submitter owns an idle slot. Publication
+     // hands it to a single consumer until the release of DONE.
+@@ -3325,7 +3347,7 @@
+                 // SAFETY: the grant transfers the job. An empty job means stop.
+                 unsafe {
+                     let Some(job)=(*self.job.get()).take() else {return};
+-                    *self.result.get()=job.execute();
++                    *self.result.get()=(job.execute(),Some(std::time::Instant::now()));
+                 }
+                 if self.state.swap(DONE,Ordering::Release)==JOINING {
+                     // SAFETY: only the submitting owner can join this slot.
+@@ -3339,7 +3361,7 @@
+             // SAFETY: the caller holds the pool lock and has not published yet.
+             unsafe{*self.job.get()=Some(job);}
+         }
+-        fn join(&self)->Status {
++        fn join(&self)->(Status,Option<std::time::Instant>) {
+             if self.state.compare_exchange(IDLE,JOINING,Ordering::Acquire,Ordering::Acquire).is_ok() {
+                 while self.state.load(Ordering::Acquire)!=DONE {
+                     // SAFETY: the expected value guards against a lost wakeup.
+@@ -3416,7 +3438,7 @@
+                 let ready=if bit==1 {Arc::new(Ready::default())}
+                     else {Arc::clone(&workers[index-1].slot.ready)};
+                 let slot=Arc::new(Slot{ready,bit,state:AtomicU32::new(IDLE),
+-                    job:std::cell::UnsafeCell::new(None),result:std::cell::UnsafeCell::new(Ok(()))});
++                    job:std::cell::UnsafeCell::new(None),result:std::cell::UnsafeCell::new((Ok(()),None))});
+                 let lane=slot.clone();
+                 let idle=paused.clone();
+                 let settings=params.clone();
+@@ -3449,14 +3471,16 @@
+             }
+             self.2=true;
+         }
+-        fn join(&mut self)->Status{
++        fn join(&mut self)->(Status,Option<std::time::Instant>){
+             self.publish();
+-            let mut result=Ok(());
++            let mut result=Ok(()); let mut last=None;
+             while self.1!=0 {
+                 self.1-=1;
+-                result=result.and(self.0[self.1].slot.join());
+-            }
+-            result
++                let (status,end)=self.0[self.1].slot.join();
++                result=result.and(status);
++                last=last.max(end);
++            }
++            (result,last)
+         }
+     }
+     impl Drop for Batch<'_> {
+@@ -3507,12 +3531,14 @@
+                 batch.1+=1;
+             }
+             batch.publish();
+-            super::schedule::charge(&self.owner.costs.synchronization,submitted);
++            let dispatched=std::time::Instant::now();
+             let own=fill(0,first);
+             let wait=std::time::Instant::now();
+-            let result=own.and(batch.join());
+-            super::schedule::charge(&self.owner.costs.synchronization,wait);
+-            result
++            let (status,last)=batch.join();
++            let finished=std::time::Instant::now();
++            let end=last.unwrap_or(wait).max(wait);
++            self.owner.costs.synchronize(dispatched-submitted,end-wait,finished-end);
++            own.and(status)
+         }
+     }
+ 

@@ -34,17 +34,22 @@ async function nativeProbe() {
   assert.equal(report.weights, product.root);
   const runtime = await unpackRuntime(readFileSync('.local/build/sea/host.uorc.gz'), report.runtime);
   const sdk = createTelemetry();
+  const receipts=[];
   let answer;
   try {
     const config = createLaunch({ runtime, model: filenames[0], alias: product.id });
     await runServer(config, {
-      sdk,
+      sdk:{...sdk,providerCosts(sample,activation) {
+        sdk.providerCosts(sample,activation);
+        if (sample.work) receipts.push(sample);
+      }},
       signal: new AbortController().signal,
-      onReady: async ({ info, send, signal, activation }) => {
+      onReady: async ({ info, send, signal, activation, waitIdle }) => {
         nativeActivation = activation;
         assert.equal(info.meta.n_ctx, product.context);
         assert.equal(info.meta.n_ctx_train, product.context);
         async function run(options = {}) {
+          const first=receipts.length;
           const start = performance.now();
           const reply = await send(
             '/completion',
@@ -61,7 +66,9 @@ async function nativeProbe() {
           const blocks = [];
           for await (const b of reply) blocks.push(b);
           const result = JSON.parse(Buffer.concat(blocks));
-          return { ...result, elapsedMs: performance.now() - start };
+          const elapsedMs=performance.now()-start;
+          await waitIdle();
+          return { ...result, elapsedMs, graphs:receipts.slice(first) };
         }
         const sample = () => run({ n_predict: trial.max_tokens, cache_prompt: trial.cache_prompt });
         const cold = await run();
@@ -200,8 +207,15 @@ assert.ok(coding.costs.workerHits >= coding.embeddings.repeatedRows);
 assert.equal(coding.usage.prefill, coding.prompt.length);
 assert.equal(prefill.native.timings.prompt_n, coding.prompt.length);
 assert.deepEqual(coding.browser, coding.native);
+const executionCosts = {coding:prefill.native.graphs,control:control.graphs};
+for (const graphs of Object.values(executionCosts)) {
+  assert.ok(graphs.length);
+  for (const {work,synchronization} of graphs)
+    assert.equal(work.dispatch+work.tail+work.settle,synchronization);
+}
 const report = {
   ...evidence,
+  executionCosts,
   coding,
   control: trace,
   vector,

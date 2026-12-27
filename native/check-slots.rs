@@ -23,7 +23,7 @@ fn main() {
             bit,
             state: AtomicU32::new(IDLE),
             job: std::cell::UnsafeCell::new(None),
-            result: std::cell::UnsafeCell::new(Ok(())),
+            result: std::cell::UnsafeCell::new((Ok(()), None)),
         });
         let lane = slot.clone();
         let thread = thread::spawn(move || lane.work(index, &AtomicBool::new(false)));
@@ -51,7 +51,7 @@ fn main() {
         }
         if n % 3 != 0 {
             b.publish();
-            b.join().unwrap();
+            b.join().0.unwrap();
         }
         drop(b);
         for (i, r) in v.iter().take(k).enumerate() {

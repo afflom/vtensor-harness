@@ -200,7 +200,7 @@ int main() {
 // reshaped copy. The reference is a byte span, including signed zero.
 static void transfers(ggml_backend_t backend) {
     constexpr size_t width = samples, pitch = width + 1;
-    auto * ctx = ggml_init({ggml_graph_overhead()+6*ggml_tensor_overhead(),nullptr,true});
+    auto * ctx = ggml_init({ggml_graph_overhead()+8*ggml_tensor_overhead(),nullptr,true});
     assert(ctx);
     auto * data = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, pitch, rows);
     auto * view = ggml_view_2d(ctx, data, width, rows, data->nb[1], sizeof(float));
@@ -208,8 +208,10 @@ static void transfers(ggml_backend_t backend) {
     auto * selected = ggml_get_rows(ctx, view, index);
     auto * target = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 1, width);
     auto * result = ggml_cpy(ctx, selected, target);
+    auto * packed = ggml_cont_1d(ctx, view, rows * width);
     auto * graph = ggml_new_graph(ctx);
     ggml_build_forward_expand(graph,result);
+    ggml_build_forward_expand(graph,packed);
     auto buffer = ggml_backend_alloc_ctx_tensors(ctx,backend);
     assert(buffer);
     std::vector<float> source(pitch*rows), captured(width);
@@ -221,6 +223,10 @@ static void transfers(ggml_backend_t backend) {
         assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
         ggml_backend_tensor_get(result,captured.data(),0,ggml_nbytes(result));
         assert(!memcmp(captured.data(),source.data()+id*pitch+1,width*sizeof(float)));
+        std::vector<float> flattened(width*rows);
+        ggml_backend_tensor_get(packed,flattened.data(),0,ggml_nbytes(packed));
+        for (int row=0;row<rows;++row)
+            assert(!memcmp(flattened.data()+row*width,source.data()+row*pitch+1,width*sizeof(float)));
     }
     ggml_backend_buffer_free(buffer);
     ggml_free(ctx);

@@ -32,11 +32,11 @@ writeFileSync(root+'/crates/conformance/src/declarations.rs',definitions.join('\
 NODE
 src="$tree/crates/conformance/src"
 cp native/pointwise.rs "$src/"
-cp native/schedule.rs prism/products/lifecycle.rs "$src/"
+cp native/schedule.rs native/expert.rs prism/products/lifecycle.rs "$src/"
 node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
 node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
 node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
-for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection; do
+for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider

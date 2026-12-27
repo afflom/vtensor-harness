@@ -18,8 +18,21 @@ pub(super) struct Owner {
 }
 #[derive(Default)]
 pub(super) struct Costs {
-    explicit: OnceLock<Option<Rates>>,
-    indexed: OnceLock<Option<Rates>>,
+    pub quotes: super::expert::Quotes,
+    pub lanes: AtomicU64,
+    pub quoted: AtomicU64,
+    pub quote_cpu: AtomicU64,
+    pub routed: AtomicU64,
+    pub dense: AtomicU64,
+    pub matrix: AtomicU64,
+    pub transfer: AtomicU64,
+    pub recurrent: AtomicU64,
+    pub attention: AtomicU64,
+    pub activation: AtomicU64,
+    pub other: AtomicU64,
+    pub dispatch: AtomicU64,
+    pub tail: AtomicU64,
+    pub settle: AtomicU64,
     pub address: AtomicU64,
     pub projection: AtomicU64,
     pub contraction: AtomicU64,
@@ -37,10 +50,25 @@ pub(super) fn charge(counter: &AtomicU64, start: Instant) {
     counter.fetch_add(start.elapsed().as_nanos() as u64, Relaxed);
 }
 impl Costs {
+    // The caller's synchronization time includes unfinished worker
+    // computation. Expose the residual after the last worker separately.
+    pub fn synchronize(
+        &self,
+        dispatch: std::time::Duration,
+        tail: std::time::Duration,
+        settle: std::time::Duration,
+    ) {
+        let [a, b, c] = [dispatch, tail, settle].map(|t| t.as_nanos() as u64);
+        self.dispatch.fetch_add(a, Relaxed);
+        self.tail.fetch_add(b, Relaxed);
+        self.settle.fetch_add(c, Relaxed);
+        self.synchronization.fetch_add(a + b + c, Relaxed);
+    }
     fn publish(&self) {
         let read = |x: &AtomicU64| x.swap(0, Relaxed);
-        eprintln!("PRISM_COST {{\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"encoded\":{},\"retained\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
-            read(&self.address),read(&self.projection),read(&self.contraction),
+        eprintln!("PRISM_COST {{\"work\":{{\"routed\":{},\"dense\":{},\"matrix\":{},\"transfer\":{},\"recurrent\":{},\"attention\":{},\"activation\":{},\"other\":{},\"dispatch\":{},\"tail\":{},\"settle\":{}}},\"lanes\":{},\"quoted\":{},\"quoteCpu\":{},\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"encoded\":{},\"retained\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
+            read(&self.routed),read(&self.dense),read(&self.matrix),read(&self.transfer),read(&self.recurrent),read(&self.attention),read(&self.activation),read(&self.other),read(&self.dispatch),read(&self.tail),read(&self.settle),
+            read(&self.lanes),read(&self.quoted),read(&self.quote_cpu),read(&self.address),read(&self.projection),read(&self.contraction),
             read(&self.materialization),read(&self.synchronization),read(&self.reclamation),
             read(&self.encoded),read(&self.retained),read(&self.compiled),read(&self.reused),read(&self.fused),read(&self.shared));
     }
@@ -349,62 +377,5 @@ impl Workspace {
             &mut pool[..active],
             reuse,
         ))
-    }
-}
-
-// Calibrate once per encoded alphabet, on real admitted checkpoint data.
-// Compare equal work. Shared preparation is paid once across all live lanes.
-struct Rates {
-    prepare: u128,
-    dot: u128,
-    direct: u128,
-}
-impl Costs {
-    pub fn choose(
-        &self,
-        format: rows::Grid,
-        width: usize,
-        row: &[u8],
-        d: f32,
-        x: &[i8; rows::LANES],
-    ) -> Result<bool> {
-        use std::hint::black_box;
-        let cell = match format {
-            rows::Grid::Explicit => &self.explicit,
-            rows::Grid::Indexed => &self.indexed,
-        };
-        let rate = cell
-            .get_or_init(|| {
-                let mut prepared = Vec::new();
-                prepared.try_reserve(row.len() / format.bytes()).ok()?;
-                let start = Instant::now();
-                for b in row.chunks_exact(format.bytes()) {
-                    prepared.push(rows::Expert::prepare(format, b)?);
-                }
-                let prepare = start.elapsed().as_nanos();
-                self.projection.fetch_add(prepare as u64, Relaxed);
-                let start = Instant::now();
-                let result = prepared
-                    .iter()
-                    .fold(0f32, |y, b| y + b.term(d, black_box(x)));
-                let dot = start.elapsed().as_nanos();
-                let start = Instant::now();
-                let mut comparison = 0f32;
-                for b in row.chunks_exact(format.bytes()) {
-                    comparison += rows::Expert::contract(format, b, d, black_box(x))?;
-                }
-                let direct = start.elapsed().as_nanos();
-                if comparison.to_bits() != result.to_bits() {
-                    return None;
-                }
-                Some(Rates {
-                    prepare,
-                    dot,
-                    direct,
-                })
-            })
-            .as_ref()
-            .ok_or(BackendError::InvalidTensor)?;
-        Ok(rate.direct * width as u128 <= rate.prepare + rate.dot * width as u128)
     }
 }

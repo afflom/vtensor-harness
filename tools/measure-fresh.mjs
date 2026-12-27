@@ -1,6 +1,7 @@
 // Linux release diagnostic. Run the two hosts separately on an idle machine.
 // Supply the same streaming chat request JSON. A fresh provider is mandatory.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -133,6 +134,7 @@ async function native(path, vector, samples) {
   try {
     await ready;
     samples.push(meter(child.pid));
+    const scores=[];
     const start = performance.now();
     const response = await fetch(api + '/chat/completions', {
       method: 'POST',
@@ -153,17 +155,25 @@ async function native(path, vector, samples) {
       }
       const frame = JSON.parse(data);
       if (frame.timings) timings = frame.timings;
+      const position = frame.choices[0]?.logprobs?.content;
+      if (position) scores.push(...position);
       const content = frame.choices[0]?.delta?.content;
       if (firstMs == null && content?.trim()) {
         firstMs = performance.now() - start;
         samples.push(meter(child.pid));
+        console.error('First visible text (ms)',firstMs);
       }
       text += content ?? '';
     }
     const totalMs = performance.now() - start;
     samples.push(meter(child.pid));
     assert.ok(done);
-    return { firstMs, totalMs, text, timings };
+    if (vector.logprobs) {
+      assert.ok(scores.length>0 && scores.every(s=>Number.isFinite(s.logprob) &&
+        s.top_logprobs?.length===vector.top_logprobs &&
+        s.top_logprobs.every(p=>Number.isFinite(p.logprob))), 'Incomplete streamed scores');
+    }
+    return { firstMs, totalMs, text, timings, scores:vector.logprobs ? scores : undefined };
   } finally {
     child.kill('SIGTERM');
     await exited;
@@ -197,6 +207,8 @@ async function main(host, path, input) {
         host,
         weights: product.root,
         text: result.text,
+        executableSha256: host==='native' ? createHash('sha256').update(readFileSync(build)).digest('hex') : undefined,
+        scores: result.scores,
         metrics: metrics({ ...result, samples }),
         routed: host === 'browser' ? await routeWork(build) : undefined,
         costs: result.receipt?.costs,

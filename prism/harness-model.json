@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.15",
+  "version": "0.7.16",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.15",
+      "version": "0.7.16",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -449,7 +449,7 @@
         "schedule": {
           "benchmark": "blake3:ecc8953ea93497766844b855f1480a893c74d4cb708d6600407bcaa7178c5e6f",
           "address": "Retain only compatible plans. Certify row extents and compare route dependencies before reuse.",
-          "contraction": "Calibrate the IQ3 basis contraction and shared projection on matching checkpoint rows. Admit the lower measured cost for the active width after bit agreement.",
+          "contraction": "Price actual fused pair and odd tail versus shared expansion over identical full IQ3 rows in both orders. Bind decisions to one admitted provider, codebook, encoded bytes, input width, stride, team and routing. Require bit equality before retaining a decision. No strategy may change the input order or the score.",
           "resources": "A provider owns worker slots, admitted plans and buffer capacity. One graph owns encoded activation values by SSA identity, source span, ordered addresses and representation. Any overlapping destination or opaque mutation invalidates them. Purge on release, error or revocation.",
           "measurements": [
             "address",
@@ -463,7 +463,27 @@
           "projectionBenchmark": "blake3:af2e900b7c5726f8810eba3df953dcd15484aaa57214dd5bb56b04c7bbbc9157",
           "locality": "Keep full native shard verification. Advise its open description for a one-time scan, sparse host mappings for random reads and selected routed spans for demand prefetch. Never authorize a weight by page residency.",
           "order": "Distribute independent causal rows by exclusive tickets and RMS and pointwise maps by whole rows. Publish only the assigned lanes by futex bitset and signal a completion only to a waiting submitter. Keep the ordered binary64 square fold, exact integer contraction through all carries and one final ties-even rounding. Native K sums retain their eight partial lanes.",
-          "encoding": "Lower Q8_K ties to nearest even and Q8_0 ties away from zero. Derive IQ4_NL pairs from pinned Verdant wires, combine paired IQ3 slots, retain input order. Compare the lowered programs with original encoders."
+          "encoding": "Lower Q8_K ties to nearest even and Q8_0 ties away from zero. Derive IQ4_NL pairs from pinned Verdant wires, combine paired IQ3 slots, retain input order. Compare the lowered programs with original encoders.",
+          "contractionBenchmark": "blake3:6c0f40c8b0880447ae53da53ec9d63a0b71289836e62b73061674763444f2b8e",
+          "distribution": "Keep all active lanes of one addressed weight row together. Divide by granted team width and let workers claim aligned stripes until exhausted. Reuse immutable signed factors and scales under the checkpoint and executable identities. Do not retain graph addresses.",
+          "partition": {
+            "operators": [
+              "routed",
+              "dense",
+              "matrix",
+              "transfer",
+              "recurrent",
+              "attention",
+              "activation",
+              "other"
+            ],
+            "waits": [
+              "dispatch",
+              "tail",
+              "settle"
+            ],
+            "accounting": "Each completed numerical node contributes to one operator. Synchronization is a nested interval. Partition it into dispatch, unfinished worker tail and completion settlement. Count completed fused and shared rows by selected execution strategy, activation lanes separately. Quote CPU is thread time. Projection covers encoding, materialization covers scatter. Do not add nested times to node durations or equate logical transfers with physical disk reads."
+          }
         }
       },
       "observability": {
@@ -482,11 +502,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
+          "providerSha256": "1509897bac5569da47195bc85ff832188d63a99c05705fdfe6db2bfad88fa3ce",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:04aba0fe591514519ee0fc62581a27bc9b8de8c5fd74edf9b1f1c7380f4e64e4"
+        "patchKappa": "blake3:811949da7e6ef8995582a075457a6496de87ab9a474a90721846ea325235071c"
       },
       "cost": {
         "scope": "per operation",
@@ -1015,5 +1035,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab"
+  "modelKappa": "blake3:442530d24382811035423c1baedb170c0d44e8155fb4a90c76db8e723c7346ed"
 }

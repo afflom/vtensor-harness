@@ -1,0 +1,390 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "previous": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
+  "current": "1509897bac5569da47195bc85ff832188d63a99c05705fdfe6db2bfad88fa3ce",
+  "prompt": [
+    248045,
+    8678,
+    198,
+    24342,
+    286,
+    4879,
+    369,
+    716,
+    310,
+    974,
+    13,
+    248046,
+    198,
+    248045,
+    8678,
+    198,
+    15666,
+    440,
+    4566,
+    13,
+    248046,
+    198,
+    248045,
+    846,
+    198,
+    12185,
+    25,
+    498,
+    17,
+    11,
+    18,
+    906,
+    2117,
+    2007,
+    2110,
+    87,
+    17930,
+    11504,
+    2816,
+    1132,
+    13,
+    248046,
+    198,
+    248045,
+    74455,
+    198,
+    248068,
+    248069
+  ],
+  "cache_prompt": false,
+  "n_predict": 5,
+  "scores": [
+    [
+      71093,
+      [
+        [
+          71093,
+          -0.7958219647407532
+        ],
+        [
+          2,
+          -0.8778055310249329
+        ],
+        [
+          550,
+          -3.4438321590423584
+        ],
+        [
+          332,
+          -3.6616151332855225
+        ],
+        [
+          760,
+          -4.030517578125
+        ]
+      ]
+    ],
+    [
+      2164,
+      [
+        [
+          2164,
+          -0.12729491293430328
+        ],
+        [
+          13670,
+          -2.380689859390259
+        ],
+        [
+          2439,
+          -3.674267292022705
+        ],
+        [
+          198,
+          -7.500214099884033
+        ],
+        [
+          47887,
+          -7.545605182647705
+        ]
+      ]
+    ],
+    [
+      198,
+      [
+        [
+          198,
+          -0.00011337445903336629
+        ],
+        [
+          19,
+          -10.277238845825195
+        ],
+        [
+          20,
+          -11.292288780212402
+        ],
+        [
+          18,
+          -12.331928253173828
+        ],
+        [
+          21,
+          -12.39854621887207
+        ]
+      ]
+    ],
+    [
+      90,
+      [
+        [
+          90,
+          -0.09836384654045105
+        ],
+        [
+          4754,
+          -2.741853713989258
+        ],
+        [
+          58,
+          -3.66082763671875
+        ],
+        [
+          1143,
+          -6.422430038452148
+        ],
+        [
+          320,
+          -7.695775985717773
+        ]
+      ]
+    ],
+    [
+      198,
+      [
+        [
+          198,
+          -0.005116296466439962
+        ],
+        [
+          328,
+          -5.285508155822754
+        ],
+        [
+          220,
+          -12.190890312194824
+        ],
+        [
+          1,
+          -12.826672554016113
+        ],
+        [
+          248069,
+          -13.043335914611816
+        ]
+      ]
+    ]
+  ],
+  "samples": [
+    {
+      "release": "previous",
+      "provider": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
+      "prompt_ms": 21593.546,
+      "predicted_ms": 4395.29,
+      "scoreSha256": "352ce280cd62b6dec5822a7395d82360e8296ae3924bd3163e38f4ff957db2d1",
+      "prefill": {
+        "address": 74579823,
+        "projection": 54422,
+        "contraction": 11206817443,
+        "materialization": 411596880,
+        "synchronization": 5005694306,
+        "reclamation": 367,
+        "encoded": 33472,
+        "retained": 4706,
+        "compiled": 101,
+        "reused": 512,
+        "fused": 11044641,
+        "shared": 288738
+      },
+      "decode": {
+        "address": 16874579,
+        "projection": 0,
+        "contraction": 2265381561,
+        "materialization": 50257889,
+        "synchronization": 1055943067,
+        "reclamation": 696,
+        "encoded": 2852,
+        "retained": 400,
+        "compiled": 326,
+        "reused": 2126,
+        "fused": 3932160,
+        "shared": 0
+      }
+    },
+    {
+      "release": "current",
+      "provider": "1509897bac5569da47195bc85ff832188d63a99c05705fdfe6db2bfad88fa3ce",
+      "prompt_ms": 13598.645,
+      "predicted_ms": 4098.324,
+      "scoreSha256": "352ce280cd62b6dec5822a7395d82360e8296ae3924bd3163e38f4ff957db2d1",
+      "prefill": {
+        "work": {
+          "routed": 2357050184,
+          "dense": 4429779345,
+          "matrix": 486312143,
+          "transfer": 2215485914,
+          "recurrent": 2482472560,
+          "attention": 729978152,
+          "activation": 647055768,
+          "other": 240585229,
+          "dispatch": 52674339,
+          "tail": 1320978498,
+          "settle": 48808170
+        },
+        "lanes": 46030848,
+        "quoted": 117,
+        "quoteCpu": 7804925,
+        "address": 53152780,
+        "projection": 128858131,
+        "contraction": 6348292647,
+        "materialization": 254980703,
+        "synchronization": 1422461007,
+        "reclamation": 236,
+        "encoded": 33472,
+        "retained": 4706,
+        "compiled": 101,
+        "reused": 512,
+        "fused": 0,
+        "shared": 11332608
+      },
+      "decode": {
+        "work": {
+          "routed": 651259876,
+          "dense": 1617020782,
+          "matrix": 389871450,
+          "transfer": 650533636,
+          "recurrent": 310875598,
+          "attention": 139984831,
+          "activation": 127417056,
+          "other": 26201373,
+          "dispatch": 109777342,
+          "tail": 450518125,
+          "settle": 52489544
+        },
+        "lanes": 3932160,
+        "quoted": 0,
+        "quoteCpu": 0,
+        "address": 18625201,
+        "projection": 49740323,
+        "contraction": 2192654029,
+        "materialization": 4563654,
+        "synchronization": 612785011,
+        "reclamation": 1558,
+        "encoded": 2852,
+        "retained": 400,
+        "compiled": 326,
+        "reused": 2126,
+        "fused": 0,
+        "shared": 3932160
+      }
+    },
+    {
+      "release": "current",
+      "provider": "1509897bac5569da47195bc85ff832188d63a99c05705fdfe6db2bfad88fa3ce",
+      "prompt_ms": 15516.435,
+      "predicted_ms": 4345.167,
+      "scoreSha256": "352ce280cd62b6dec5822a7395d82360e8296ae3924bd3163e38f4ff957db2d1",
+      "prefill": {
+        "work": {
+          "routed": 2759454283,
+          "dense": 5000769959,
+          "matrix": 529623297,
+          "transfer": 2499138420,
+          "recurrent": 2885036126,
+          "attention": 815874889,
+          "activation": 774043328,
+          "other": 241917454,
+          "dispatch": 111480609,
+          "tail": 1878818932,
+          "settle": 57397222
+        },
+        "lanes": 46030848,
+        "quoted": 117,
+        "quoteCpu": 8195100,
+        "address": 56844385,
+        "projection": 150487196,
+        "contraction": 7271474064,
+        "materialization": 279607250,
+        "synchronization": 2047696763,
+        "reclamation": 290,
+        "encoded": 33472,
+        "retained": 4706,
+        "compiled": 101,
+        "reused": 512,
+        "fused": 0,
+        "shared": 11332608
+      },
+      "decode": {
+        "work": {
+          "routed": 691129933,
+          "dense": 1720780729,
+          "matrix": 374466689,
+          "transfer": 689410681,
+          "recurrent": 351376395,
+          "attention": 146487184,
+          "activation": 134528752,
+          "other": 29552284,
+          "dispatch": 78446597,
+          "tail": 496973346,
+          "settle": 52568351
+        },
+        "lanes": 3932160,
+        "quoted": 0,
+        "quoteCpu": 0,
+        "address": 19441734,
+        "projection": 50037322,
+        "contraction": 2334761873,
+        "materialization": 4792391,
+        "synchronization": 627988294,
+        "reclamation": 1459,
+        "encoded": 2852,
+        "retained": 400,
+        "compiled": 326,
+        "reused": 2126,
+        "fused": 0,
+        "shared": 3932160
+      }
+    },
+    {
+      "release": "previous",
+      "provider": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
+      "prompt_ms": 20972.814,
+      "predicted_ms": 4657.578,
+      "scoreSha256": "352ce280cd62b6dec5822a7395d82360e8296ae3924bd3163e38f4ff957db2d1",
+      "prefill": {
+        "address": 50615428,
+        "projection": 80803,
+        "contraction": 10812222219,
+        "materialization": 378990720,
+        "synchronization": 4685261471,
+        "reclamation": 174,
+        "encoded": 33472,
+        "retained": 4706,
+        "compiled": 101,
+        "reused": 512,
+        "fused": 11192163,
+        "shared": 141216
+      },
+      "decode": {
+        "address": 17032352,
+        "projection": 0,
+        "contraction": 2464697367,
+        "materialization": 51621160,
+        "synchronization": 1229249529,
+        "reclamation": 617,
+        "encoded": 2852,
+        "retained": 400,
+        "compiled": 326,
+        "reused": 2126,
+        "fused": 3932160,
+        "shared": 0
+      }
+    }
+  ]
+}

@@ -88,14 +88,14 @@ test('the basis comparison binds the same uncached task to its original releases
 test('the streamed projection trials compare the same uncached request and answer through worker revisions', () => {
   const read = name => JSON.parse(readFileSync('prism/' + name + '.json'));
   const trace = read('fresh-projection');
-  const release = read('verification');
+  const release = read('contraction-comparison');
   const baseline = read('fresh-native');
   const { unicast, ...published } = trace.releases;
   assert.match(unicast.sha256, /^[0-9a-f]{64}$/);
-  assert.notEqual(unicast.sha256, release.executableSha256);
+  assert.notEqual(unicast.sha256, release.previousExecutable);
   assert.deepEqual(published, {
     previous: { modelKappa: baseline.modelKappa, sha256: baseline.executableSha256 },
-    current: { modelKappa, sha256: release.executableSha256 },
+    current: { modelKappa: release.previousModel, sha256: release.previousExecutable },
   });
   assert.equal(trace.weights, product.root);
   assert.deepEqual(trace.request, read('fresh-request'));
@@ -109,5 +109,36 @@ test('the streamed projection trials compare the same uncached request and answe
     assert.ok(sample.decodeTokensPerSecond > 0);
     assert.ok(sample.diskBytesToVisible >= 0 && sample.diskBytesPerDecode >= 0);
     assert.ok(sample.cpuSecondsToVisible > 0 && sample.cpuSecondsPerDecode > 0);
+  }
+});
+
+test('scored uncached request binds both packages and all returned top-five positions', () => {
+  const read = name => JSON.parse(readFileSync('prism/' + name + '.json'));
+  const trace = read('fresh-contraction');
+  const release = read('verification');
+  const basis = read('contraction-comparison');
+  const {previous, current, request} = trace;
+  assert.equal(trace.weights, product.root);
+  assert.deepEqual(request, read('fresh-lambda'));
+  assert.equal(request.cache_prompt, false);
+  assert.ok(request.logprobs && request.stream && trace.text.trim());
+  assert.equal(previous.modelKappa, basis.previousModel);
+  assert.equal(previous.executableSha256, basis.previousExecutable);
+  assert.equal(current.modelKappa, modelKappa);
+  assert.equal(current.executableSha256, release.executableSha256);
+  assert.match(current.streamedScoresSha256, /^[0-9a-f]{64}$/);
+  assert.equal(previous.streamedScoresSha256, current.streamedScoresSha256);
+  assert.equal(previous.metrics.promptTokens, current.metrics.promptTokens);
+  assert.equal(previous.metrics.outputTokens, current.metrics.outputTokens);
+  assert.equal(trace.scores.length, trace.positions);
+  assert.ok(trace.positions > 0 && trace.positions <= current.metrics.outputTokens);
+  for (const [id, score, candidates] of trace.scores) {
+    assert.equal(candidates.length, request.top_logprobs);
+    assert.ok(candidates.some(([token, value]) => id === token && score === value));
+  }
+  for (const {metrics:m} of [previous, current]) {
+    assert.ok(m.totalMs > m.firstMs && m.firstMs > 0 && m.decodeTokensPerSecond > 0);
+    assert.ok(m.diskBytesToVisible >= 0 && m.diskBytesPerDecode >= 0);
+    assert.ok(m.cpuSecondsToVisible > 0 && m.cpuSecondsPerDecode > 0);
   }
 });

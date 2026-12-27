@@ -6,6 +6,45 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Matrix execution in v0.7.16
+
+The [scored fresh chat](fresh-contraction.json) asked for a Python lambda that halves its argument. Each package started in a new process with prompt caching disabled. The timer began after full checkpoint verification. The candidate ran first. Both returned `lambda x: x / 2` in a Python code block. The complete streamed score objects agreed on all 12 returned positions, including the five highest-ranked candidates at each position. Both packages counted 13 output tokens including termination.
+
+| Metric | v0.7.15 | v0.7.16 |
+|---|---:|---:|
+| First visible text | 49.59 s | 34.53 s |
+| Full response | 75.05 s | 49.18 s |
+| Decode tokens per second | 0.471 | 0.819 |
+| Process CPU to first text | 229.44 s | 192.82 s |
+| Process CPU per decode step | 6.50 s | 6.65 s |
+| Physical reads to first text | 4.96 GB | 4.56 GB |
+| Physical reads per decode step | 137.67 MB | 51.65 MB |
+
+This pair measures a complete response on one host. Disk traffic depends on page residency and unrelated activity. Lower elapsed time came with a small increase in CPU per decode step. An earlier run on a different question overlapped a client retry and a browser build. It was stopped and excluded from this comparison.
+
+The [release check](verification.json) measured 19.56 seconds through the first prediction on Linux and 43.61 seconds in Chromium for the 48-position coding prompt. The browser numerical WASM stayed unchanged. Its elapsed time varied across builds. The native and browser top-five scores agreed on the coding and eight-token tests. The packaged native provider released two cancelled batches in 1.35 and 1.03 seconds.
+
+### Paired matrix diagnostic
+
+The [48-position comparison](row-execution.json) loaded the two provider libraries in both orders against the same host and checkpoint. The harness checked each file at the loader path before starting the process. Each run used an empty prompt cache, one prefill and four subsequent decode steps. All selected tokens and all five scores at each of the five positions matched the original diagnostic. Trial times exclude process startup.
+
+| Trial | Provider | Prefill (s) | Four decode steps (s) |
+|---|---|---:|---:|
+| 1 | v0.7.15 | 21.594 | 4.395 |
+| 2 | v0.7.16 | 13.599 | 4.098 |
+| 3 | v0.7.16 | 15.516 | 4.345 |
+| 4 | v0.7.15 | 20.973 | 4.658 |
+
+Mean prefill fell 31.6% and mean decode time fell 6.7%. Both v0.7.16 trials selected shared execution for all admitted IQ3 rows on this host. The older provider selected fused execution for more than 97% of the rows. The measured differences include the new scheduling and transfer paths. This experiment cannot attribute the change to a single kernel. It also does not establish performance at full context or under concurrent workloads.
+
+### What a worker wait measures
+
+In the release check, the Linux operator partition for the coding prompt recorded 7.66 seconds of routed products, 4.66 seconds of dense row products, 0.49 seconds of general matrix operations, 2.59 seconds of recurrence, 2.39 seconds of transfer nodes, 0.76 seconds of attention, 0.64 seconds of activation operations and 0.28 seconds of other nodes. Transfer nodes include copies and gathers. Their times cannot isolate storage stalls inside other operations.
+
+Of 2.05 seconds recorded as synchronization **inside those operations**, dispatch took 303 ms and the time from the caller finishing its share until the last worker finished took 1.70 seconds. The remaining 47 ms elapsed after both the caller and workers finished. The 1.70 seconds can include computation, scheduling delays and page faults. Counting the whole interval as synchronization overhead would overstate the savings available from removing barriers.
+
+The [selector](../native/expert.rs) evaluated 114 geometries using 5.42 ms of thread CPU time during this prefill. It selected shared execution for 11,332,608 rows serving 46,030,848 activation lanes. The table of signed grid coefficients and scales stays immutable for the provider lifetime. A ticket owns every activation lane of its weight row. No expanded copy of the entire checkpoint is required. The [fixture results](contraction-comparison.json) include full calibration cost. In v0.7.16 the projection phase measures activation encoding and materialization measures output scatter. Earlier phase totals used different boundaries.
+
 ## Native locality and projection in v0.7.15
 
 The [uncached 48-position coding test](verification.json) took 25.81 seconds on Linux and 33.65 seconds in Chromium through the first prediction. Both hosts agreed on all top-five scores for that prediction and each position of a separate eight-token test. The eight-token runs took 12.77 and 14.83 seconds respectively. Chromium still read 4.41 GB locally for the coding request. Its timing is sensitive to system load and page residency.

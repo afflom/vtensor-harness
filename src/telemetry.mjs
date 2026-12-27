@@ -59,12 +59,35 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
-  const decisions = new Set(['compiled','reused','fused','shared','encoded','retained']);
-  function providerCosts(sample, activation) {
+  const decisions = new Set(['compiled','reused','fused','shared','encoded','retained','lanes','quoted']);
+  const operatorTime=meter.createCounter('vtensor.provider.operator.duration',{unit:'s'});
+  const joinTime=meter.createCounter('vtensor.provider.synchronization.duration',{unit:'s'});
+  const quoteTime=meter.createCounter('vtensor.provider.quote.cpu',{unit:'s'});
+  function providerCosts({work,quoteCpu,...sample}, activation) {
     const labels={'prism.provider.kappa':activation.providerKappa};
-    for(const [phase,value] of Object.entries(sample)){
-      if(!Number.isSafeInteger(value)||value<0||(!phases.has(phase)&&!decisions.has(phase)))
+    const valid=value=>Number.isSafeInteger(value) && value>=0;
+    for(const [phase,value] of Object.entries(sample)) {
+      if(!valid(value)||(!phases.has(phase)&&!decisions.has(phase)))
         throw Error('Invalid vTensor cost sample');
+    }
+    // Native host lifecycle events are separate from complete graph receipts.
+    // Validate both partitions before recording any of the sample.
+    if(work!==undefined || quoteCpu!==undefined || 'synchronization' in sample) {
+      const {operators,waits}=graph.facets.desiredState.execution.schedule.partition;
+      const keys=[...operators,...waits];
+      if(!work || !valid(quoteCpu) || !valid(sample.quoted) ||
+          !valid(sample.lanes) || !valid(sample.fused) || !valid(sample.shared) ||
+          sample.lanes<sample.fused+sample.shared || Object.keys(work).length!==keys.length ||
+          !keys.every(key=>Object.hasOwn(work,key)&&valid(work[key])) ||
+          waits.reduce((sum,key)=>sum+work[key],0)!==sample.synchronization)
+        throw Error('Invalid vTensor work partition');
+      quoteTime.add(quoteCpu/1e9,labels);
+      for(const key of operators)
+        operatorTime.add(work[key]/1e9,{...labels,'prism.operator':key});
+      for(const key of waits)
+        joinTime.add(work[key]/1e9,{...labels,'prism.wait':key});
+    }
+    for(const [phase,value] of Object.entries(sample)){
       if(phases.has(phase)) costTime.add(value/1e9,{...labels,'prism.phase':phase});
       else choices.add(value,{...labels,'prism.plan':phase});
     }
