@@ -81,6 +81,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.transport.confirmed_bytes': 'acceptedBytes', 'vtensor.transport.unconfirmed_views': 'unconfirmed',
         'vtensor.transport.logical_bytes': 'gatheredBytes', 'vtensor.transport.gathers': 'gathers',
         'vtensor.transport.forwarded_bytes': 'forwardedBytes',
+        'vtensor.worker.leaf_reads': 'leafReads', 'vtensor.worker.verification_us': 'hashMicros',
         'vtensor.worker.local_bytes': 'localBytes', 'vtensor.worker.local_runs': 'localRuns',
         'vtensor.worker.unique_bytes': 'localUniqueBytes', 'vtensor.worker.local_read_us': 'localMicros',
         'vtensor.worker.known_addresses': 'localAddressHits', 'vtensor.worker.expert_handles': 'expertHandles',

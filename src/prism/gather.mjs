@@ -5,8 +5,8 @@ import { equalKappa } from './simd.mjs';
 import { address, modelKappa } from './admission.mjs';
 
 // Resolve a verified catalog selection where it is consumed. A capability
-// covers exactly one tensor. The browser composes its disjoint ranges into
-// one Blob read. Only independently verified leaf bytes may reach GGML.
+// covers exactly one tensor. Read disjoint leaves into their own final buffers.
+// Only independently verified leaf bytes may reach GGML.
 async function materialize(batch, source, prior, selected, missing, name, base, stride) {
   const {start, length, retention, frames} = batch;
   if (start !== base || !(source instanceof Blob) || source.size !== length ||
@@ -29,22 +29,24 @@ async function materialize(batch, source, prior, selected, missing, name, base, 
     }
   }
   const keys = [...spans.keys()];
-  if (keys.length) {
-    const bytes = new Uint8Array(await new Blob([...spans.values()]).arrayBuffer());
-    if (bytes.length !== keys.length * stride) throw Error('Incomplete expert read');
-    for (const [i, key] of keys.entries()) {
-      const part = bytes.subarray(i*stride, (i+1)*stride);
-      if (!equalKappa(payloadKappa(part), key)) throw Error('Qwen expert identity mismatch');
-      // Independently owned leaves allow partial eviction without keeping
-      // the entire read alive for one resident address.
-      known.set(key, keys.length === 1 ? part : part.slice());
-    }
-  }
+  // One read per distinct missing address within the admitted routing width.
+  // The browser can overlap I/O with hashing. A leaf already owns its buffer,
+  // so retiring one address never pins a larger pack or needs another copy.
+  let hashMicros = 0;
+  const reads = await Promise.allSettled(keys.map(async key => {
+    const bytes = new Uint8Array(await spans.get(key).arrayBuffer());
+    if (bytes.length !== stride) throw Error('Incomplete expert read');
+    const begin = performance.now();
+    if (!equalKappa(payloadKappa(bytes), key)) throw Error('Qwen expert identity mismatch');
+    hashMicros += Math.round((performance.now()-begin)*1000);
+    known.set(key, bytes);
+  }));
+  for (const read of reads) if (read.status === "rejected") throw read.reason;
   for (const [i, offset] of missing.entries()) {
     const {payload,view} = frames[i];
     selected.set(offset,{bytes:known.get(payload),payload,view,retention});
   }
-  return {keys, micros:Math.round((performance.now()-started)*1000)};
+  return {keys, hashMicros, micros:Math.round((performance.now()-started)*1000)};
 }
 
 function retainedCount(entries) {
@@ -57,11 +59,15 @@ export function tensorGather(read, confirm) {
   const tensors = new Map();
   const sources = new Map();
   let residentBytes = 0;
-  return async (name, base, offsets, stride, role, heap, dest) => {
+  return async (name, base, offsets, stride, role, heap, dest, route) => {
     if (!['expert','row'].includes(role) || !Number.isSafeInteger(base) || base < 0 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Array.isArray(offsets) || !offsets.length ||
         !Number.isSafeInteger(dest) || dest < 0 || offsets.some(off =>
           !Number.isSafeInteger(off) || off < base || (off - base) % stride)) throw Error('Invalid gather');
+    if (route != null && (role !== 'expert' || !Array.isArray(route) ||
+        !route.every(n => Number.isSafeInteger(n) && n >= 0) ||
+        offsets.some((off,i) => !route[(off-base)/stride] || (i && off <= offsets[i-1]))))
+      throw Error('Invalid routing multiplicity');
     const tensor = address({ modelKappa, name, base, stride, role });
     const prior = tensors.get(tensor);
     const selected = new Map();
@@ -88,6 +94,8 @@ export function tensorGather(read, confirm) {
       if (role !== 'expert' || !response || sources.has(tensor) === (response.source !== undefined))
         throw Error('Unexpected expert capability');
       const source = sources.has(tensor) ? sources.get(tensor) : response.source;
+      if (route != null && route.length * stride !== response.length)
+        throw Error('Routing extent mismatch');
       materialized = await materialize(response,source,prior,selected,missing,name,base,stride);
       sources.set(tensor,source);
       frames = response.frames;
@@ -104,8 +112,20 @@ export function tensorGather(read, confirm) {
     for (const offset of offsets) {
       next.delete(offset);
       next.set(offset, selected.get(offset));
-      if (next.size > width) next.delete(next.keys().next().value);
     }
+    if (next.size > width && route != null) {
+      // GGML visits nonempty experts in ascending index order. Protect
+      // resident leaves still due in this matrix. Among consumed leaves
+      // prefer the weights used by more positions, breaking ties by recency.
+      const last = offsets.at(-1);
+      const rank = off => {
+        const uses = route[(off-base)/stride];
+        return uses && off > last ? Infinity : uses;
+      };
+      const victims = [...next.keys()].sort((a,b) => rank(a)-rank(b));
+      for (const off of victims.slice(0,next.size-width)) next.delete(off);
+    }
+    while (next.size > width) next.delete(next.keys().next().value);
     // An awaited read may have grown the WASM heap. Reacquire before writing.
     const target = heap();
     if (dest + offsets.length * stride > target.length) throw Error('Gather outside workspace');

@@ -85,7 +85,7 @@ test('the browser agrees with native prefill for a tokenized coding task',()=>{
   assert.ok(coding.costs.sourceBytes>0 && coding.costs.workerHits>0);
 });
 
-test('expert locality is reproducible across the pilot and the released worker', () => {
+test('route-aware retention reduces expert reads on the same workload and resident budget', () => {
   const {pilot, release} = JSON.parse(readFileSync('prism/locality-comparison.json'));
   const report = JSON.parse(readFileSync('prism/verification.json'));
   assert.equal(release.weights, report.weights);
@@ -97,8 +97,17 @@ test('expert locality is reproducible across the pilot and the released worker',
   }
   for (const key of ['sourceBytes','sourceRuns','acceptedBytes','localBytes','localRuns','workerHits']) {
     assert.equal(pilot.costs[key], release.costs[key]);
-    assert.equal(report.coding.costs[key], release.costs[key]);
   }
+  const current = report.coding.costs;
+  for (const key of ['sourceRuns','acceptedBytes','localRuns','gatheredBytes','localUniqueBytes','residentBytes','expert','row']) {
+    assert.equal(current[key],release.costs[key]);
+  }
+  const saved = release.costs.localBytes - current.localBytes;
+  assert.ok(saved > 0);
+  assert.equal(release.costs.sourceBytes - current.sourceBytes,saved);
+  assert.ok(current.workerHits > release.costs.workerHits);
+  assert.equal(current.leafReads + current.workerHits, current.expert + current.row - report.coding.embeddings.distinctRows);
+  assert.equal(current.workerHits - release.costs.workerHits,release.costs.localAddressHits - current.localAddressHits);
 });
 
 test('the two browser profiles execute identical graph work and the release omits instrumentation', () => {

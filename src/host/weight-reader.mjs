@@ -54,7 +54,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   let residentBytes = 0;
   const movement = { gathers: 0, gatheredBytes: 0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
-  const local = { localBytes:0, localRuns:0, localMicros:0, localUniqueBytes:0,
+  const local = { localBytes:0, localRuns:0, leafReads:0, hashMicros:0, localMicros:0, localUniqueBytes:0,
     localAddressHits:0, expertHandles:0 };
   const counters = () => {
     const source = store.stats();
@@ -262,11 +262,11 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
     let loaded = views.length;
     if (pendingViews?.keys || materialized !== undefined) {
-      const {keys, micros} = materialized ?? {};
+      const {keys, micros, hashMicros} = materialized ?? {};
       if (!pendingViews?.keys || !Array.isArray(keys) || new Set(keys).size !== keys.length ||
           keys.some(key => !pendingViews.keys.has(key)) ||
           [...pendingViews.keys].some(key => !localKeys.has(key) && !keys.includes(key)) ||
-          !Number.isSafeInteger(micros) || micros < 0) {
+          !Number.isSafeInteger(hashMicros) || hashMicros < 0 || !Number.isSafeInteger(micros) || micros < 0) {
         failed = Error('Invalid expert materialization');
         throw failed;
       }
@@ -275,6 +275,8 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       local.localRuns += Number(loaded > 0);
       local.localBytes += loaded * stride;
       local.localMicros += micros;
+      local.leafReads += loaded;
+      local.hashMicros += hashMicros;
       for (const key of keys) {
         if (localKeys.has(key)) local.localAddressHits++;
         else { localKeys.add(key); local.localUniqueBytes += stride; }

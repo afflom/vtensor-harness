@@ -16,7 +16,7 @@ export const weights = join(
 );
 export const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 
-export async function probeBrowser({ build, artifact, vector, trial, tokens, trace }) {
+export async function probeBrowser({ build, artifact, vector, trial, tokens, trace, sample }) {
   const { chromium } = await import(
     pathToFileURL(join(build, 'examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs'))
   );
@@ -54,6 +54,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
   try {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
+    if (sample) await page.exposeFunction('sample', sample);
     page.on('pageerror', (e) => console.error('page error', e));
     const roles = [],
       unused = [];
@@ -71,11 +72,12 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
     await page.locator('input').setInputFiles(filenames);
     const output = await page.evaluate(
-      async ({ model, config, vector, trial, tokens, profile }) => {
+      async ({ model, config, vector, trial, tokens, profile, fresh }) => {
         const { Wllama } = await import('./runtime.js');
-        const { verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
+        const { applyPrompt, verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
         const { prepareWeights } = await import('./shards.mjs');
-        const { planPages, pageOptions, createWeightReader, browserHost } = await import('./weight-reader.mjs');
+        const { planPages, pageOptions, createWeightReader, browserHost } =
+          await import('./weight-reader.mjs');
         const gguf = await import('./gguf.mjs');
         const deployment = parseConfig(config);
         const blobs = [...document.querySelector('input').files];
@@ -94,7 +96,11 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
         const plan = await planPages(snapshot, gguf);
         console.log('qtest plan', JSON.stringify(plan));
         const weights = await prepareWeights(snapshot, gguf);
-        const activation = browserHost(pageOptions(loadOptions(deployment.load), plan), plan, deployment.ring);
+        const activation = browserHost(
+          pageOptions(loadOptions(deployment.load), plan),
+          plan,
+          deployment.ring,
+        );
         const reader = await createWeightReader(
           await (await fetch('./harness.wasm')).arrayBuffer(),
           activation.ring,
@@ -111,6 +117,32 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
           const info = w.getLoadedContextInfo();
           if (info.n_ctx !== plan.context || info.n_ctx_train !== plan.context)
             throw Error('Unexpected Qwen context');
+          if (fresh) {
+            await window.sample();
+            const start = performance.now();
+            applyPrompt(vector.messages);
+            const lease = reader.grant(vector, plan.context);
+            let firstMs,
+              first,
+              timings,
+              text = '';
+            const frames = await w.createChatCompletion({ ...vector, max_tokens: lease.maxTokens });
+            for await (const frame of frames) {
+              lease.chunk(frame);
+              if (frame.timings) timings = frame.timings;
+              const content = frame.choices[0]?.delta?.content;
+              if (firstMs == null && content?.trim()) {
+                firstMs = performance.now() - start;
+                first = reader.stats();
+                await window.sample();
+              }
+              text += content ?? '';
+            }
+            const receipt = lease.finish('ok');
+            const totalMs = performance.now() - start;
+            await window.sample();
+            return { firstMs, first, totalMs, text, timings, receipt, activation };
+          }
           async function run(options = {}) {
             const opts = { ...vector, ...options };
             const lease = reader.grant(opts, plan.context);
@@ -119,7 +151,8 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
             const elapsedMs = performance.now() - start;
             lease.chunk(result);
             const receipt = lease.finish('ok');
-            if (receipt.providerKappa !== activation.providerKappa) throw Error('Unexpected browser provider');
+            if (receipt.providerKappa !== activation.providerKappa)
+              throw Error('Unexpected browser provider');
             console.log('qtest completed', elapsedMs, JSON.stringify(receipt.usage));
             return { result, receipt, elapsedMs };
           }
@@ -144,7 +177,15 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
           await w.exit();
         }
       },
-      { model, vector, trial, tokens, profile: Boolean(trace), config: JSON.parse(readFileSync(repo + 'config.json')) },
+      {
+        model,
+        vector,
+        trial,
+        tokens,
+        profile: Boolean(trace),
+        fresh: Boolean(sample),
+        config: JSON.parse(readFileSync(repo + 'config.json')),
+      },
     );
     return { output, roles, unused };
   } finally {

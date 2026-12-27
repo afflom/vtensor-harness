@@ -24,12 +24,16 @@ export function checkLocality({providers, weights, cold, warm, coding}) {
   for (const charge of [cold, coding.costs]) {
     assert.equal(charge.sourceRuns, charge.localRuns + charge.ringRuns);
     assert.ok(charge.localRuns > 0 && charge.localRuns <= charge.gathers);
+    assert.ok(Number.isSafeInteger(charge.leafReads) && charge.leafReads >= charge.localRuns);
+    assert.ok(charge.leafReads <= charge.expert);
+    assert.ok(Number.isSafeInteger(charge.hashMicros) && charge.hashMicros >= 0 &&
+      charge.hashMicros <= charge.localMicros + charge.leafReads);
     assert.ok(charge.localBytes > 0 && charge.localBytes >= charge.localUniqueBytes);
     assert.equal(charge.sourceBytes, charge.localBytes + charge.acceptedBytes);
     assert.ok(charge.sourceBytes <= charge.gatheredBytes);
     assert.equal(charge.unconfirmed, 0);
   }
-  for (const field of ['localBytes','localRuns','expertHandles','acceptedBytes','sourceBytes']) {
+  for (const field of ['localBytes','localRuns','leafReads','hashMicros','expertHandles','acceptedBytes','sourceBytes']) {
     assert.equal(warm[field], 0);
   }
   // Count aliases across all active expert coordinates, including those
@@ -49,7 +53,8 @@ export function checkLocality({providers, weights, cold, warm, coding}) {
   const {costs} = coding;
   return {
     activeTensors:active.length, coordinates, distinctPayloads:identities.size,
-    rowBytes, snapshotReads:costs.sourceRuns, snapshotBytes:costs.sourceBytes,
+    rowBytes, routingBatches:costs.localRuns, expertLeafReads:costs.leafReads,
+    verificationMs:costs.hashMicros / 1000, snapshotReads:costs.ringRuns + costs.leafReads, snapshotBytes:costs.sourceBytes,
     workerExpertBytes:costs.localBytes, rereadExpertBytes:costs.localBytes - costs.localUniqueBytes,
     transferredBytes:costs.acceptedBytes, workerExpertMs:costs.localMicros / 1000,
     browserMs:coding.browserMs,

@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify and install the current Prism Qwen Coder release
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/lib/prism-qwen-coder/update.py
+NoNewPrivileges=yes
+UMask=0077

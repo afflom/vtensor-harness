@@ -6,20 +6,45 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Fresh chat
+
+Both releases received the [same streamed Python request](fresh-request.json) in fresh processes. Both processed all 75 prompt positions, including the template and coding instructions. Each reported 13 output tokens and returned the same visible text. The response contained `lambda x: x * 3`. The [comparison](basis-comparison.json) identifies both native providers and both production WebAssembly files.
+
+| Host | Release | First visible text | Complete | Decode tokens/s | CPU s/step | Storage MB/step |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Linux | v0.7.11 | 72.44 s | 112.88 s | 0.297 | 8.14 | 83.0 |
+| Linux | v0.7.12 | 52.50 s | 80.63 s | 0.426 | 6.47 | 75.2 |
+| Chromium | v0.7.11 | 168.42 s | 220.48 s | 0.231 | 17.26 | 139.7 |
+| Chromium | v0.7.12 | 70.64 s | 115.03 s | 0.270 | 10.11 | 243.5 |
+
+These are single runs on a shared Linux machine. The two Chromium tests ran separately. The final Linux service check overlapped a Chromium release test. In a separate sequential comparison before the service changes, the same native compute provider took 63.90 s to show text and generated 0.366 tokens/s. These wall times are sensitive to competing workloads. The [measurement tool](../tools/measure-fresh.mjs) reports CPU work and storage reads independently. Startup, checkpoint verification at load and downloads are separate. The first visible content arrived with the first prediction. The rate uses the remaining 12 decode steps and the provider’s decode interval. The CPU column sums user and kernel seconds across the process tree. Storage is Linux `read_bytes`, which includes read-ahead and varies with filesystem cache residency. A short answer cannot predict long generation throughput.
+
+The active GGUF expert shapes imply **1,006,632,960 multiply-accumulates** per fresh position in routed projections alone. The execution still visits the same mathematical terms. Precomputed scales and signed, scaled grid vectors replace repeated expansion. SIMD128 pairs coefficients contributing to the same Verdant sum, preserving the floating-point fold.
+
+Each subsequent position delivered 407,372,064 bytes into browser compute memory, including embedding rows. Freshly materialized expert bytes per step went from 254,066,688 to 243,625,984. Retaining weights by the actual route costs the same resident payload budget. Distinct missing leaves are read into separate owned buffers, avoiding a full extra copy out of a combined Blob. Every newly read leaf is verified. The browser spent 55.40 s on expert reads and verification across the request, including 26.33 s checking payload identities. The local run counter counts routing batches. The leaf read counter counts individual buffers.
+
+The comparison covers ordinary inference with the full coding prompt. The following warm-prefix results describe different workloads.
+
+## Service checks
+
+On Linux the installed user service reported matching runtime and training contexts of 1,048,576. The private host rejected a 1,048,641-position request with HTTP 400 and reported the complete input length. The first progress event for an admitted 1,048,575-position request reported that exact total, leaving one position for generation. The test cancelled it after the first event. This establishes the admission boundary only. Full-window evaluation, long-duration reliability and a full-context browser run remain unverified.
+
+Cancelling the active and queued requests left the public queue empty and 100 subsequent health checks succeeded. A large cancelled batch could still occupy the private provider while the public API was idle. A graceful service reload cleared the backend. The new process completed the uncached coding request above. A scheduled check compares public and private activity and requests a drain when the backend still holds work after the API returns idle. The updater test covers rejected checksums, version selection, failed runtime verification and the queue checks. Run it with `python3 -B test/service.py`.
+
 ## Live prefix measurements
 
 Both hosts returned identical token IDs and top-five log probabilities in all six cases. The uncached two-token browser generation returned the same distributions as the separate first and extension requests. Excluding the original winner tested whether the provider actually ran the new sampler.
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 4.17 s | 2.10 s |
-| Same prompt | 1 | 0 | 49276 | 7.09 ms | 4.73 ms |
-| Exclude first choice | 1 | 0 | 1249 | 4.31 ms | 4.13 ms |
-| Exclude first choice, show one rank | 1 | 0 | 1249 | 4.69 ms | 3.58 ms |
-| Append first choice | 1 | 1 | 320 | 3.65 s | 1.87 s |
-| Repeat extended prompt | 2 | 0 | 320 | 5.30 ms | 2.86 ms |
+| First request | 0 | 1 | 49276 | 4.74 s | 6.63 s |
+| Same prompt | 1 | 0 | 49276 | 7.32 ms | 6.29 ms |
+| Exclude first choice | 1 | 0 | 1249 | 4.53 ms | 10.35 ms |
+| Exclude first choice, show one rank | 1 | 0 | 1249 | 5.26 ms | 8.43 ms |
+| Append first choice | 1 | 1 | 320 | 3.70 s | 3.47 s |
+| Repeat extended prompt | 2 | 0 | 320 | 3.60 ms | 4.40 ms |
 
-These are single observations on a shared Intel Core i7-9850H after loading local weights. Build and fixture work overlapped with part of the Linux run. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
+These are single observations on a shared Intel Core i7-9850H after loading local weights. Service and build work overlapped with the release check. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
 The [v0.7.0 release](https://github.com/afflom/vtensor-harness/blob/v0.7.0/prism/verification.json) reused every requested view on the repeat. The current release avoids all 976 view requests, so it needs zero worker hits. Its resident weight payload stays available for the next new position.
 
@@ -29,13 +54,13 @@ The [v0.7.5 comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.5/pr
 
 With probability reporting enabled, both applications retain the requested alternatives and the sampled score. A heap ranks candidates by logit and breaks ties by token ID. The vocabulary sum still includes every candidate in its original order. An exact repeat reuses one binary64 sum alongside the live row. The request uses its own sampler. A cache miss requires a new sum. Post-sampling probabilities still come from the sampler.
 
-The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.10. The run took 14.00 s on Linux and 31.45 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.11. The run took 20.89 s on Linux and 26.83 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
 
 ## What the 48 input positions reused
 
 The coding request used the checkpoint chat template and tokenizer. Its 48 positions referenced 34 distinct rows in the 248,320-entry token embedding table. The [embedding check](../tools/check-embeddings.mjs) reads the PLE metadata from GGUF and reconstructs every bigram and trigram lookup, including the EOS boundary rule. The 768 selections resolved to 664 distinct row addresses. That gives 104 repeats. The worker reported 164 hits across all requested views, including experts.
 
-A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 25.31 s on Linux and 73.39 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
+A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 27.32 s on Linux and 88.28 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
 
 The sequence planner no longer splits a fixed suffix off every prompt. Native vTensor shares the post gate across a stream and reads residuals in model order. Chromium uses the same rotary spectrum and indexer products. Sparse attention resolves live cells from the selected pools and incomplete tail once per query, in ascending storage order. The earlier browser path visited the tail backwards, which changed rounding in the online attention sum.
 
@@ -56,7 +81,7 @@ The [two profiles](visit-comparison.json) used the same 48 positions and 12 work
 
 The probe times the main compute thread from dispatch through the node barrier, including waits. Fused work belongs to the first operation. Local expert time is part of routed time. Subtracting it still leaves coordination, copying and scheduling alongside arithmetic. Each cold run read 4,702,654,128 bytes. The page transferred 11,952 bytes of embedding payload. These counts differ from a coding request issued after earlier generations because the worker starts empty.
 
-In the separate, uninstrumented [release check](verification.json), the coding prompt followed the shorter tests. Chromium took **73.39 s**, compared with [93.52 s in v0.7.10](https://github.com/afflom/vtensor-harness/blob/v0.7.10/prism/verification.json). It read 4,677,291,696 bytes and transferred 11,952 payload bytes. This measures one prediction on a shared machine. It does not establish sustained generation speed.
+In the separate, uninstrumented [v0.7.11 release check](https://github.com/afflom/vtensor-harness/blob/v0.7.11/prism/verification.json), the coding prompt followed the shorter tests. Chromium took **73.39 s**, compared with [93.52 s in v0.7.10](https://github.com/afflom/vtensor-harness/blob/v0.7.10/prism/verification.json). It read 4,677,291,696 bytes and transferred 11,952 payload bytes. This measures one prediction on a shared machine. It does not establish sustained generation speed.
 
 The [product fixture](../native/check-products.cpp) now checks both dense and routed graphs against independent single-row results. Alternating between two experts with reversed weight rows detects incorrect routing and scatter. Each sampled result must agree bit for bit. The graph probes only run in the diagnostic builds.
 

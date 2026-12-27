@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.11",
+  "version": "0.7.12",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.11",
+      "version": "0.7.12",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -309,8 +309,8 @@
           "gather": {
             "expert": "GGUF expert_used_count",
             "row": "graph row count",
-            "coalescing": "One worker-local Blob read for all distinct missing expert addresses in the admitted selection. Coalesce contiguous ring spans for embedding rows.",
-            "residency": "Most recent verified views per tensor up to the GGUF expert routing or n-gram width. Share identical expert payloads within this live set.",
+            "coalescing": "Distinct missing expert payloads own independent buffers within the current routing width. Drain reads and verify every leaf before publication. Coalesce contiguous ring spans for embedding rows.",
+            "residency": "The GGML route determines expert residency. Protect pending hits in this matrix, then prefer higher visit counts and more recent use for ties. Bound resident leaves by GGUF routing width. Retain embedding rows by recency within the embedding width.",
             "ordering": "logical destination order",
             "kernel": "uor_mixed_read_step"
           },
@@ -349,11 +349,11 @@
           "scope": "immutable input within the admitted operation",
           "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
           "floatStorage": "Derive the complete BF16 and F16 storage domains from the pinned Verdant projections. Preserve conversion errors as part of each entry.",
-          "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every new payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify every worker payload and view. Refill each returned credit independently and drain issued reads on failure.",
+          "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every new payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify every worker payload and view. Refill each returned credit independently and drain issued reads on failure. Count expert materializations and verification time independently from logical gathers and workspace delivery.",
           "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
-          "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block. Browser dense visits stop at every broadcast boundary. Routed visits use the selected expert and the original input and output coordinates. Reuse each prepared weight block within compatible SIMD128 strips of the GGML tile. Keep one ordered accumulator per live input and scatter through the declared output conversion. Process every tail. Refuse a mismatched encoding or block stride.",
+          "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block. Browser dense visits stop at every broadcast boundary. Routed visits use the selected expert and the original input and output coordinates. Reuse each prepared weight block within compatible SIMD128 strips of the GGML tile. Keep one ordered accumulator per live input and scatter through the declared output conversion. Process every tail. Refuse a mismatched encoding or block stride. Binary16 scales and the complete IQ3 grid, sign and odd multiplier domains are immutable projections. Each coefficient vector is selected by those coordinates. The browser pairs K-format positions separated by the Verdant sum width before signed SIMD128 dot products. Preserve every independent sum and the original ordered floating point fold.",
           "browserProducts": "Both CPU hosts use the same ordered F32, Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K profiles. Preserve ordered sums and compare output words to independent Verdant arithmetic.",
           "frontier": {
             "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
@@ -387,7 +387,7 @@
             "length",
             "tool_calls"
           ],
-          "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output."
+          "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider."
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
@@ -403,7 +403,7 @@
           "queries": "blake3:4fd84f5b9d4eb478e64c2c0bdb96b91d3e0e1f797ac89f83a155be29e08d73ce"
         },
         "rowProgram": {
-          "program": "blake3:ba823b088db485ee0b0b45de2c698f64010a815f304b838b2e04699c3248dd9d",
+          "program": "blake3:8351bfd64b9075872cc34ceadfdbf3792424f108276c067562ae9e64a59b07a5",
           "atlas": "blake3:df294e30ca477665a0e30c30473ee034e0f4943b937ae3b7f33f4178793757cd",
           "provenance": "The Atlas reference names the formal source separately from the model root and executable program. The checked Verdant and vTensor sources define the numerical profiles.",
           "inputs": "Admit by exact weight view, encoding, extent and arithmetic profile. For each immutable block prepare coefficients once for all selected activation lanes. Apply new inputs separately. Refuse malformed extents and nonfinite scales. Resolve the selected IQ3 sign and four-lane grid tables from the pinned Verdant program. Share signed Q8 and expert coefficients across all compatible inputs.",
@@ -459,11 +459,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "1ed37fc2f3dafa36bdfa81597c74e21fd055e32bee8715b44b50aba76ae18275",
+          "providerSha256": "531aa9d0ee4e8c85d2ad09dd27be8ac6c4b6238401e5e1f6a92553c0f5969070",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:d59f933c8a97deaf877ba1f375b232ede68e984ea1252edc9adfe8858fa93120"
+        "patchKappa": "blake3:c40b6c596784224507d86286182d578929c6003efd134da0ce5c464f390d94a4"
       },
       "cost": {
         "scope": "per operation",
@@ -992,5 +992,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e"
+  "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549"
 }

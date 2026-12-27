@@ -1,0 +1,202 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "previous": "1ed37fc2f3dafa36bdfa81597c74e21fd055e32bee8715b44b50aba76ae18275",
+  "current": "531aa9d0ee4e8c85d2ad09dd27be8ac6c4b6238401e5e1f6a92553c0f5969070",
+  "program": "blake3:8351bfd64b9075872cc34ceadfdbf3792424f108276c067562ae9e64a59b07a5",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only a Python lambda that triples its argument."
+      }
+    ],
+    "cache_prompt": false,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "cpu": "Intel Core i7-9850H",
+  "native": {
+    "before": {
+      "sha256": "914cace78347a01ff870850c74b67be14339b6f96b1e29315ec8314f3b2d774d",
+      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
+      "workers": 12,
+      "metrics": {
+        "promptTokens": 75,
+        "outputTokens": 13,
+        "firstMs": 72441.015201,
+        "totalMs": 112881.713357,
+        "decodeTokensPerSecond": 0.2967896926720473,
+        "cpuSecondsToVisible": 255.08000000000004,
+        "diskBytesToVisible": 8051425280,
+        "cpuSecondsPerDecode": 8.144166666666669,
+        "diskBytesPerDecode": 83003392
+      }
+    },
+    "beforeService": {
+      "sha256": "a43f2d8a968eb647f43288f1f18f6dafe32c5e778f55fe2aeb8d6c12f0b95811",
+      "modelKappa": "blake3:5c601e3a5b1c40dd0f5d1901f19b45f255a4528e4fea42220db770691b1740d6",
+      "workers": 12,
+      "metrics": {
+        "promptTokens": 75,
+        "outputTokens": 13,
+        "firstMs": 63904.458505,
+        "totalMs": 96655.31820600001,
+        "decodeTokensPerSecond": 0.36641212423520625,
+        "cpuSecondsToVisible": 233.79999999999998,
+        "diskBytesToVisible": 2347835392,
+        "cpuSecondsPerDecode": 6.968333333333334,
+        "diskBytesPerDecode": 2379093.3333333335
+      }
+    },
+    "after": {
+      "sha256": "ffdbd7ab9a67c13f0013bbe3ad139ee880c931ccdc78271f1723d56f389966f5",
+      "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549",
+      "workers": 12,
+      "metrics": {
+        "promptTokens": 75,
+        "outputTokens": 13,
+        "firstMs": 52495.811719000005,
+        "totalMs": 80632.75645,
+        "decodeTokensPerSecond": 0.42649993362594785,
+        "cpuSecondsToVisible": 220.23000000000002,
+        "diskBytesToVisible": 1863987200,
+        "cpuSecondsPerDecode": 6.469999999999999,
+        "diskBytesPerDecode": 75191978.66666667
+      }
+    }
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "browser": {
+    "before": {
+      "sha256": "b881b596dd103fab4269e9648d797e3e1a402f594777331f6e4f45a1f2abd865",
+      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
+      "workers": 12,
+      "metrics": {
+        "promptTokens": 75,
+        "outputTokens": 13,
+        "firstMs": 168423.78500002623,
+        "totalMs": 220484.00499999523,
+        "decodeTokensPerSecond": 0.23051845329033396,
+        "cpuSecondsToVisible": 731.5500000000001,
+        "diskBytesToVisible": 6020825088,
+        "cpuSecondsPerDecode": 17.25916666666666,
+        "diskBytesPerDecode": 139747669.33333334,
+        "localBytesToVisible": 7169925120,
+        "localBytesPerDecode": 254066688,
+        "gatheredBytesToVisible": 7169946720,
+        "gatheredBytesPerDecode": 407372064,
+        "localMicrosToVisible": 60076110,
+        "localMicrosPerDecode": 1655995.4166666667
+      },
+      "routed": {
+        "tensors": 120,
+        "width": 8,
+        "multiplyAccumulatesPerPosition": 1006632960,
+        "expertBytesPerDecode": 407371776
+      },
+      "costs": {
+        "expert": 28389,
+        "row": 1392,
+        "bytes": 12058411488,
+        "packedTiles": 1287,
+        "hits": 24,
+        "reads": 1288,
+        "stalls": 0,
+        "reusedAddressBytes": 23616,
+        "uniqueBytes": 6190914192,
+        "sourceBytes": 10218748560,
+        "sourceRuns": 4936,
+        "uniqueTiles": 15856,
+        "duplicateTiles": 0,
+        "gathers": 3665,
+        "gatheredBytes": 12058411488,
+        "workerHits": 4412,
+        "acceptedBytes": 23616,
+        "waitMicros": 3971175,
+        "identifyMicros": 3944365,
+        "queueMicros": 25875,
+        "addressHits": 24,
+        "forwardedBytes": 23184,
+        "localBytes": 10218725376,
+        "localRuns": 3648,
+        "localMicros": 79948055,
+        "localUniqueBytes": 6190891008,
+        "localAddressHits": 9489,
+        "expertHandles": 120,
+        "ringRuns": 1288,
+        "residentBytes": 407372064,
+        "unconfirmed": 0
+      }
+    },
+    "after": {
+      "sha256": "479aa393769cb8eca054bab0db418ecbf2b099c912b42557311eb595987f124b",
+      "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549",
+      "workers": 12,
+      "metrics": {
+        "promptTokens": 75,
+        "outputTokens": 13,
+        "firstMs": 70643.69999998808,
+        "totalMs": 115034.31000000238,
+        "decodeTokensPerSecond": 0.2703136787506642,
+        "cpuSecondsToVisible": 289.33,
+        "diskBytesToVisible": 4797878272,
+        "cpuSecondsPerDecode": 10.113333333333335,
+        "diskBytesPerDecode": 243538602.66666666,
+        "localBytesToVisible": 6827458560,
+        "localBytesPerDecode": 243625984,
+        "gatheredBytesToVisible": 7169946720,
+        "gatheredBytesPerDecode": 407372064,
+        "localMicrosToVisible": 33398485,
+        "localMicrosPerDecode": 1833135.4166666667
+      },
+      "routed": {
+        "tensors": 120,
+        "width": 8,
+        "multiplyAccumulatesPerPosition": 1006632960,
+        "expertBytesPerDecode": 407371776
+      },
+      "costs": {
+        "expert": 28389,
+        "row": 1392,
+        "bytes": 12058411488,
+        "packedTiles": 1287,
+        "hits": 24,
+        "reads": 1288,
+        "stalls": 0,
+        "reusedAddressBytes": 23616,
+        "uniqueBytes": 6190914192,
+        "sourceBytes": 9750993552,
+        "sourceRuns": 4936,
+        "uniqueTiles": 15856,
+        "duplicateTiles": 0,
+        "gathers": 3665,
+        "gatheredBytes": 12058411488,
+        "workerHits": 5513,
+        "acceptedBytes": 23616,
+        "waitMicros": 3773600,
+        "identifyMicros": 3748515,
+        "queueMicros": 26330,
+        "addressHits": 24,
+        "forwardedBytes": 23184,
+        "localBytes": 9750970368,
+        "localRuns": 3648,
+        "leafReads": 22956,
+        "hashMicros": 26326940,
+        "localMicros": 55396110,
+        "localUniqueBytes": 6190891008,
+        "localAddressHits": 8388,
+        "expertHandles": 120,
+        "ringRuns": 1288,
+        "residentBytes": 407372064,
+        "unconfirmed": 0
+      }
+    }
+  }
+}

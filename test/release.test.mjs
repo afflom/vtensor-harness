@@ -67,7 +67,12 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(kappa(readFileSync('prism/query-comparison.json')),activations.queries);
   assert.equal(prefill.current,queries.previous);
   assert.notEqual(queries.current,queries.previous);
-  assert.equal(queries.current,runtime.native.providerSha256);
+  const basis = JSON.parse(readFileSync('prism/basis-comparison.json'));
+  assert.equal(queries.current,basis.previous);
+  assert.equal(basis.weights,product.root);
+  assert.equal(basis.program,rowProgram.program);
+  assert.notEqual(basis.previous,basis.current);
+  assert.equal(basis.current,runtime.native.providerSha256);
   for (const key of ['weights','vector','scores','workers']) assert.deepEqual(queries[key],prefill[key]);
   assert.deepEqual(queries.runs.map(r=>r.provider),prefill.runs.map(r=>r.provider));
   assert.ok(queries.runs.every(r=>Number.isFinite(r.promptMs)&&r.promptMs>0));

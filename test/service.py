@@ -1,0 +1,82 @@
+"""Release selection, atomic replacement and service drain checks."""
+from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+spec = spec_from_file_location("updater", Path(__file__).parents[1] / "native/systemd/update.py")
+updater = module_from_spec(spec)
+spec.loader.exec_module(updater)
+name = "prism-qwen-coder"
+
+
+def asset(label, content):
+    return dict(name=label, state="uploaded", size=len(content), digest="sha256:" + sha256(content).hexdigest())
+
+
+class Service(unittest.TestCase):
+    def setUp(self):
+        self.exe = b"test executable"
+        self.checksum = (sha256(self.exe).hexdigest() + "  " + name + "\n").encode()
+        self.assets = {name: asset(name, self.exe), name+".sha256": asset(name+".sha256", self.checksum)}
+
+    def test_release_order(self):
+        def release(tag, draft=False, missing=False):
+            return dict(draft=draft, prerelease=True, tag_name=tag, published_at="now",
+                        assets=[] if missing else list(self.assets.values()))
+        tag, _ = updater.newest([release("v1.9.1"), release("v1.10.0"), release("v1.11.0", missing=True),
+                                 release("v2.0.0", draft=True)], name)
+        self.assertEqual(tag, "v1.10.0")
+
+    def test_integrity_and_promotion(self):
+        def fetch(url, out=None):
+            if out is None:
+                return self.checksum
+            out.write(self.exe)
+        with TemporaryDirectory() as tmp, patch.object(updater, "fetch", fetch), \
+             patch.object(updater, "identity", return_value=((1,2,3), "fixture")), \
+             patch.object(updater.subprocess, "check_output") as verify:
+            target = Path(tmp)/name
+            target.write_bytes(b"original")
+            install = lambda: updater.install(target, "https://example.org/", "v1.2.3", self.assets)
+            valid = self.exe
+            self.exe += b"corrupt"
+            self.assertRaises(ValueError, install)
+            self.assertEqual(target.read_bytes(), b"original")
+            verify.assert_not_called()
+            self.exe = valid
+            verify.return_value = b'{"model":"prism-qwen-coder","modelKappa":"other"}'
+            self.assertRaises(ValueError, install)
+            self.assertEqual(target.read_bytes(), b"original")
+            verify.return_value = b'{"model":"prism-qwen-coder","modelKappa":"fixture"}'
+            install()
+            self.assertEqual(target.read_bytes(), valid)
+
+    def test_reload_requires_an_idle_queue(self):
+        config = dict(name=name, health="health", metrics="metrics")
+        idle = b'{"model":"prism-qwen-coder","busy":false,"queued":0}'
+        queued = b'{"model":"prism-qwen-coder","busy":false,"queued":1}'
+        active = b'{"model":"prism-qwen-coder","busy":true,"queued":0}'
+        work = 'llamacpp:requests_processing 1\n'
+        for same, replies, reload in [
+            (True, [b"0"], False),
+            (False, [b"1", active], False),
+            (False, [b"1", queued], False),
+            (False, [b"1", idle], True),
+            (True, [b"1", idle, "llamacpp:requests_processing 0\n"], False),
+            (True, [b"1", idle, work, active], False),
+            (True, [b"1", idle, work, idle], True),
+        ]:
+            with patch.object(updater.subprocess,"check_output",side_effect=replies), \
+                 patch.object(updater.os.path,"samefile",return_value=same), \
+                 patch.object(updater.subprocess,"run") as run:
+                updater.reconcile(config, Path(name))
+                self.assertEqual(run.called, reload)
+                if reload:
+                    run.assert_called_once_with(["systemctl","--user","reload",name+".service"],check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

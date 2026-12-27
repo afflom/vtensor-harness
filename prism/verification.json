@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
+  "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:e526a4daaba339382a51a4bdd256699c6d728726423c8b7a5d09528ae644f730",
+      "providerKappa": "blake3:86df16956d499c2bd06656a9fe68d9d6f7e106187061ef8f002ab9f539cecfbb",
       "surface": "blake3:62ca74eb7b280ff2e232bf98d04db13317acf42ec644a7601511a7e84d68315c",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
+      "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -26,11 +26,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:174879875348d5e9c9236f2b9143d852aa13503b348b6e0959f4c62d01936bdc",
+      "providerKappa": "blake3:cd2783370e6d53f912a67b9770a80cf3fbaa90feab4c9b6909b4c8ffb56c1464",
       "surface": "blake3:6251d3c0dbee523a90b695b0d10a123377ecc9514d6ea91471a5d3304f3abc6a",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
+      "modelKappa": "blake3:6eaf6a7044bcc2b05590689ac79d1e762797408b7259d9c6c743514adf017549",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -60,8 +60,8 @@
       "context": 1048576
     }
   },
-  "wasmSha256": "b881b596dd103fab4269e9648d797e3e1a402f594777331f6e4f45a1f2abd865",
-  "executableSha256": "914cace78347a01ff870850c74b67be14339b6f96b1e29315ec8314f3b2d774d",
+  "wasmSha256": "479aa393769cb8eca054bab0db418ecbf2b099c912b42557311eb595987f124b",
+  "executableSha256": "ffdbd7ab9a67c13f0013bbe3ad139ee880c931ccdc78271f1723d56f389966f5",
   "coding": {
     "task": {
       "messages": [
@@ -192,8 +192,8 @@
         ]
       ]
     ],
-    "nativeMs": 25314.038105,
-    "browserMs": 73388.74000000954,
+    "nativeMs": 27315.656891000006,
+    "browserMs": 88276.90499997139,
     "usage": {
       "prompt": 48,
       "cached": 0,
@@ -211,24 +211,26 @@
       "stalls": 0,
       "reusedAddressBytes": 11952,
       "uniqueBytes": 3712585392,
-      "sourceBytes": 4677291696,
+      "sourceBytes": 4411502256,
       "sourceRuns": 2107,
       "uniqueTiles": 9397,
       "duplicateTiles": 0,
       "gathers": 1444,
       "gatheredBytes": 4702656000,
-      "workerHits": 164,
+      "workerHits": 791,
       "acceptedBytes": 11952,
-      "waitMicros": 2118200,
-      "identifyMicros": 2104430,
-      "queueMicros": 8555,
+      "waitMicros": 1748340,
+      "identifyMicros": 1736815,
+      "queueMicros": 11075,
       "addressHits": 0,
       "forwardedBytes": 11952,
-      "localBytes": 4677279744,
+      "localBytes": 4411490304,
       "localRuns": 1443,
-      "localMicros": 27002670,
+      "leafReads": 10380,
+      "hashMicros": 15142790,
+      "localMicros": 54258265,
       "localUniqueBytes": 3712573440,
-      "localAddressHits": 2274,
+      "localAddressHits": 1647,
       "expertHandles": 0,
       "ringRuns": 664,
       "residentBytes": 407372064,
@@ -450,27 +452,27 @@
     "native": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 1659.091,
-      "prompt_per_token_ms": 1659.091,
-      "prompt_per_second": 0.6027396930005648,
+      "prompt_ms": 2062.01,
+      "prompt_per_token_ms": 2062.01,
+      "prompt_per_second": 0.48496370046702,
       "predicted_n": 8,
-      "predicted_ms": 12297.783,
-      "predicted_per_token_ms": 1756.8261428571427,
-      "predicted_per_second": 0.5692082873799286
+      "predicted_ms": 18792.969,
+      "predicted_per_token_ms": 2684.7098571428573,
+      "predicted_per_second": 0.3724797289880061
     },
     "browser": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 3700.81,
-      "prompt_per_token_ms": 3700.81,
-      "prompt_per_second": 0.2702111159448877,
+      "prompt_ms": 3469.089,
+      "prompt_per_token_ms": 3469.089,
+      "prompt_per_second": 0.28826011670499085,
       "predicted_n": 8,
-      "predicted_ms": 27663.625,
-      "predicted_per_token_ms": 3951.9464285714284,
-      "predicted_per_second": 0.25303986733481243
+      "predicted_ms": 23287.425,
+      "predicted_per_token_ms": 3326.775,
+      "predicted_per_second": 0.30059141360627034
     },
-    "nativeMs": 14000.069217000004,
-    "browserMs": 31446.314999997616,
+    "nativeMs": 20893.63014400001,
+    "browserMs": 26831.62999999523,
     "usage": {
       "prompt": 1,
       "cached": 0,
@@ -651,8 +653,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 2101.1896909999996,
-      "browserMs": 4169.535000026226,
+      "nativeMs": 6631.680809999991,
+      "browserMs": 4743.27999997139,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -685,8 +687,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.725593000002846,
-      "browserMs": 7.089999973773956,
+      "nativeMs": 6.291756000005989,
+      "browserMs": 7.315000057220459,
       "gatheredBytes": 0
     },
     "resample": {
@@ -719,8 +721,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.133793000000878,
-      "browserMs": 4.310000002384186,
+      "nativeMs": 10.351689000002807,
+      "browserMs": 4.5299999713897705,
       "gatheredBytes": 0
     },
     "narrow": {
@@ -737,8 +739,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 3.5761809999967227,
-      "browserMs": 4.689999997615814,
+      "nativeMs": 8.426115000009304,
+      "browserMs": 5.260000050067902,
       "gatheredBytes": 0
     },
     "extend": {
@@ -771,8 +773,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 1866.977135000001,
-      "browserMs": 3651.6050000190735,
+      "nativeMs": 3470.725826000009,
+      "browserMs": 3703.960000038147,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -805,8 +807,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 2.8638260000006994,
-      "browserMs": 5.300000011920929,
+      "nativeMs": 4.397988000011537,
+      "browserMs": 3.5950000286102295,
       "gatheredBytes": 0
     }
   },
@@ -829,14 +831,16 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 288,
-    "waitMicros": 197580,
-    "identifyMicros": 197285,
-    "queueMicros": 625,
+    "waitMicros": 94325,
+    "identifyMicros": 93900,
+    "queueMicros": 775,
     "addressHits": 0,
     "forwardedBytes": 288,
     "localBytes": 407371776,
     "localRuns": 120,
-    "localMicros": 1734270,
+    "leafReads": 960,
+    "hashMicros": 1117495,
+    "localMicros": 2299675,
     "localUniqueBytes": 407371776,
     "localAddressHits": 0,
     "expertHandles": 120,
@@ -869,6 +873,8 @@
     "forwardedBytes": 0,
     "localBytes": 0,
     "localRuns": 0,
+    "leafReads": 0,
+    "hashMicros": 0,
     "localMicros": 0,
     "localUniqueBytes": 0,
     "localAddressHits": 0,

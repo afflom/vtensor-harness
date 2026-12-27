@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.11/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.11/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.12/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.12/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -11,6 +11,55 @@ Open the page and choose **Download & start** once. Plan for 18.54 GB of local s
 **Runtime** shows the checkpoint and local cache controls. Use **Save diagnostics** for local OpenTelemetry data. Chats stay in the browser. A browser cache belongs to its origin and is separate from the CLI data directory.
 
 The app uses the established Llama Chat UI and wllama. GGML executes the browser graph in CPU WASM. The vTensor bridge transfers fixed weights and requested per-layer embedding rows through a vRAM ring. The worker reads selected experts directly from the local checkpoint. The browser links the pinned vTensor activation interpreter and Verdant binary32 evaluators into its CPU module. Other graph operations run in the patched GGML browser backend. No WebGPU, alternate model, remote inference or compatibility runtime is selected.
+
+## Run prism-qwen-coder as a Linux service
+
+For an always-available local API, use the [systemd user service](native/systemd/prism-qwen-coder.service). It installs the executable from [GitHub Releases](https://github.com/afflom/vtensor-harness/releases) and checks for updates every five minutes. Use your normal account. The API listens on `127.0.0.1:8080`. Stop any foreground instance using that port first.
+
+You need Linux x86-64, a systemd user manager, Git, curl, Python 3.11 or later, glibc 2.38 and libstdc++ with GLIBCXX_3.4.32 or newer. Allow 18.54 GB for the checkpoint plus space for the executable, downloads and working memory. The installer verifies the runtime and acquires the model on first install. No local compilation or Node installation is needed.
+
+```sh
+git clone https://github.com/afflom/vtensor-harness.git
+cd vtensor-harness
+bash native/systemd/install.sh
+loginctl enable-linger "$USER"
+```
+
+If you already have the repository, run the last two commands from its root. Lingering lets the user manager start at boot and continue after logout. Your operating system may require administrator approval for that setting.
+
+### Check readiness
+
+```sh
+systemctl --user status prism-qwen-coder.service --no-pager
+journalctl --user -u prism-qwen-coder.service -n 30 --no-pager
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/v1/models
+```
+
+Systemd can report an active process while the checkpoint is still being verified. Wait for the ready message and an HTTP 200 health response before sending requests. Check `context` and `trainedContext` for the full model window. The health response also reports `busy`, `queued` and `modelKappa`. Use `http://127.0.0.1:8080/v1` as your client’s base URL and `prism-qwen-coder` as its model.
+
+### Updates and logs
+
+```sh
+systemctl --user list-timers prism-qwen-coder-update.timer
+systemctl --user start prism-qwen-coder-update.service
+journalctl --user -u prism-qwen-coder-update.service -n 20 --no-pager
+"$HOME/.local/bin/prism-qwen-coder" --version
+```
+
+The second command checks immediately. The [updater](native/systemd/update.py) selects the highest published `vMAJOR.MINOR.PATCH` release with both assets, including prereleases. Drafts and incomplete uploads are excluded. It checks GitHub’s asset digests, the SHA-256 file, the binary version and the embedded runtime before replacing the installed file atomically. A failed check leaves the installed executable in place. It never downgrades. A busy API keeps serving the running version until an idle check. During the subsequent restart the API is unavailable while the new process verifies the model. Compare the health response’s model identity with `--version` to confirm activation.
+
+The timer updates the binary. To refresh the service files themselves, run `git pull --ff-only` and rerun the installer. Systemd restarts an unexpectedly exited process. The timer checks for a cancelled batch still occupying the private provider while the public queue is idle. It requests a graceful reload if the two disagree and the API remains idle. This check has no generation time limit. For an intentional restart, wait for the queue to drain and run `systemctl --user restart prism-qwen-coder.service`. A manual stop stays stopped until the next start or login manager startup.
+
+### Disable or remove the service
+
+```sh
+systemctl --user disable --now prism-qwen-coder-update.timer
+systemctl --user stop prism-qwen-coder-update.service
+systemctl --user disable --now prism-qwen-coder.service
+```
+
+To uninstall after disabling, remove `~/.local/bin/prism-qwen-coder`, `~/.local/lib/prism-qwen-coder/update.py`, `~/.local/lib/prism-qwen-coder/release.json` and the three matching unit files under `~/.config/systemd/user/`. Run `systemctl --user daemon-reload`. The model cache is separate and can be kept for future use. Lingering is shared by all services for your account.
 
 ## Local inference API
 
@@ -36,7 +85,7 @@ curl -N http://127.0.0.1:8080/v1/chat/completions \
 
 The OpenAI-compatible chat route accepts JSON and SSE. Omit the output limit for generation until model end or the context boundary. An explicit system or developer message takes precedence over the coding prompt. The host uses a private Unix socket. The API binds to loopback, has no login and must remain private. Only vTensor is packaged as a GGML compute provider.
 
-A single active sequence owns the full 1,048,576-token window. Concurrent callers wait in arrival order. Disconnecting a queued caller cancels its turn. On Linux, vTensor reserves virtual addresses for the model window. Writes commit physical pages and zeroing a complete private allocation discards its pages. In the browser, each KV tensor grows with the live prefix. Attention and index capacity commit together while recurrent state stays in place. Addressability does not guarantee that a particular machine can allocate every context state. Allocation failures and excess requests surface as errors. There is no automatic prompt shortening, context shift or smaller-model retry. CPU inference on this checkpoint can be very slow.
+A single active sequence owns the full 1,048,576-token window. The chat template, prompt and generated tokens share that space. Leave at least one position for the reply. Concurrent callers wait in arrival order. Disconnecting a queued caller cancels its turn. On Linux, vTensor reserves virtual addresses for the model window. Writes commit physical pages and zeroing a complete private allocation discards its pages. In the browser, each KV tensor grows with the live prefix. Attention and index capacity commit together while recurrent state stays in place. Addressability does not guarantee that a particular machine can allocate every context state. Allocation failures and excess requests surface as errors. There is no automatic prompt shortening, context shift or smaller-model retry. At full length the native host reserves 25 GiB for attention and index state alone. The current WASM32 runtime cannot hold that full state in one linear memory. Browser context growth remains limited by available memory. CPU inference on this checkpoint can be very slow.
 
 When the next prompt exactly matches the evaluated tokens still in the provider, both hosts sample from the live output row with the new request’s settings. An extension evaluates only the new suffix. The provider drops the row before changing the sequence. An earlier turn may already have advanced past your prompt, so repeating a chat message can still require prefill. The [verification results](prism/verification.md) separate this case from generation of new tokens.
 
@@ -66,7 +115,7 @@ node tools/agent.mjs --pipeline <<'TASKS'
 TASKS
 ```
 
-The process reads each task in turn. After a successful stream it emits `id`, `modelKappa`, `providerKappa`, `inputKappa`, `receiptKappa`, `content`, `usage`, `reused` and `work`. A second task with the same verified input can reuse the completed greedy answer even if its ID changes. The runner checks the active provider and reads the requested files again before lookup. A change in file contents, instructions, weights or provider changes the input address. `usage` describes the original receipt. `work` counts newly evaluated prompt and generated positions, both zero on replay. The local API holds compressed, verified streams in memory until the API exits. Separate agent processes can reuse the same result. Memory grows with the number and size of distinct completed jobs. Ordinary chat requests stay outside this history. The agent checks the original receipt against the replayed stream before releasing text. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
+The process reads each task in turn. After a successful stream it emits `id`, `modelKappa`, `providerKappa`, `inputKappa`, `receiptKappa`, `content`, `usage`, `reused` and `work`. A second task with the same verified input can reuse the completed greedy answer even if its ID changes. The runner checks the active provider and reads the requested files again before lookup. A change in file contents, instructions, weights or provider changes the input address. `usage` describes the original receipt. `work` counts newly evaluated prompt and generated positions, both zero on replay. The local API retains compressed, verified streams across agent processes. It charges the original prompt and generated tokens against one model window of history, evicting least recently used records whole. Restarting the API clears this history. Ordinary chat requests stay outside this history. The agent checks the original receipt against the replayed stream before releasing text. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
 
 ## Admission, cost and telemetry
 
@@ -74,7 +123,7 @@ The [Prism MCP](https://prism.uor.foundation/mcp) validates the twelve facets, c
 
 Shard lengths and BLAKE3 identities determine the ordered weight root. The browser authenticates the header and fixed regions of immutable snapshots before resharding. The [expert catalog](prism/experts.json) binds each deferred matrix to a tensor, shard position, stride and payload address. A selected expert must match its published address before the worker writes it into GGML memory. Each indexed read must match the tensor role, stride and extent. Frames carry the payload address and a view address for the graph, file, position and role. Native vTensor uses mapped local files. The verified root binds every compute grant. Native page faults are handled by the OS and are not reported as browser ring transfers.
 
-For each active expert tensor the host grants the worker one immutable Blob slice. Subsequent requests send the selected payload and view addresses. The worker groups missing κ addresses into one local Blob read per selection and verifies each distinct payload. A resident payload can satisfy multiple positions. The ring coalesces adjacent embedding reads while keeping their identities separate. The worker retains the most recently used verified views up to each tensor’s routing or n-gram width. A partial gather replaces only the views it needs. It derives their counts from GGUF, verifies new frames and scatters the ordered selection into GGML scratch space. The plan accounts for the retained payloads separately from the ring. See the [measurement notes](prism/verification.md) for the cost of this reuse.
+For each active expert tensor the host grants the worker one immutable Blob slice. Subsequent requests send the selected payload and view addresses. The worker reads each distinct missing κ into an independently owned buffer and verifies it before the selection reaches GGML. A resident payload can satisfy multiple positions. Within the routing width, the worker keeps weights still due in this matrix and favors those that served more positions. The ring coalesces adjacent embedding reads while keeping their identities separate. Embedding rows use recency within their GGUF width. OpenTelemetry records individual leaf reads, time spent checking their identities, and logical workspace traffic separately. See the [measurement notes](prism/verification.md) for the cost of this reuse.
 
 Both hosts derive the full-restore rule for hybrid sequences with no recurrent snapshots without decoding probe tokens. Native vTensor groups certified operand addresses within a matrix operation, prepares distinct activations once and scatters results in visit order. Distinct input addresses are prepared in parallel. Dense rows and signed Verdant codebook vectors are shared across the active lanes of a row segment. The indexer skips masked products and each attention query retains its own ordered reduction. The x86-64 SIMD product derives its lane count from Verdant and the vector type. A compile-time bound covers every signed integer partial sum. Floating-point reductions retain Verdant’s ordering.
 
@@ -92,7 +141,7 @@ The [provider contract](src/prism/provider.mjs) combines the verified graph, wei
 
 ### Shared arithmetic
 
-[The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits and expands each selected block once per worker segment. The [browser dispatcher](pages/products.patch) groups dense inputs by weight address and routed inputs by expert. Its [WebAssembly kernel](pages/activations/src/lib.rs) expands the block once per strip of the GGML tile, keeps independent sums in input order and handles partial strips. A change of broadcast position ends a group before a different weight base can enter. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
+[The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The program derives every legal IQ3 coefficient vector from the verified grid, its sign pattern and odd multiplier at build time. It projects every binary16 scale once and rejects non-finite values. Together the tables use 1.75 MiB of read-only storage across all rows. The native planner groups compatible visits and expands each selected block once per worker segment. The [browser dispatcher](pages/products.patch) groups dense inputs by weight address and routed inputs by expert. Its [WebAssembly kernel](pages/activations/src/lib.rs) expands the block once per strip of the GGML tile, keeps independent sums in input order and handles partial strips. A change of broadcast position ends a group before a different weight base can enter. The SIMD128 kernel pairs K-format positions that contribute to the same sum, so integer dot products leave the final floating-point reduction unchanged. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
 
 The [activation kernels](prism/products/ops.rs) share one numerical implementation across native, browser and bare-metal targets. The gated delta transition decays a working row, contracts with the key, applies the correction and contracts with the query. Exact integer accumulation preserves cancellation and rounds each contraction once. The working state stays in place and scratch holds one factor per supplied gate. RMS preserves the ordered binary64 sum of binary32 squares. Hyper-connection preprocessing preserves connection order and supports both shared weights and per-coordinate gates. The build regenerates the [fixed-point exponential profile](prism/products/exponential.rs) from the locked Verdant source and checks it byte for byte.
 
@@ -103,6 +152,17 @@ Run `node tools/check-portable.mjs` with the Rust targets declared in the graph 
 The board API accepts `Operation::Rms` for one row, `Operation::Hyper` for a token and `Operation::Delta` for a head. Submit these through `Provider::compute` with exclusive output and scratch views. Only publish the working state and outputs after success. To reproduce the Cortex-M4 arithmetic test after the portable build, install Python packages `unicorn` and `pyelftools` in a test environment and run `python3 tools/check-arm.py`.
 
 [Atlas source identities](prism/atlas.json) record the formal reference separately from weights, arithmetic and host builds. Run `node tools/atlas-source.mjs PATH_TO_LEXLEAN` on the recorded revision to compare every source and Lean output against its manifest. This check establishes file identity. It does not prove the learned weights or infer model correctness from the Atlas.
+
+## Uncached inference
+
+[Fresh chat measurements](prism/verification.md#fresh-chat) include the system prompt, template and sampling. The Linux diagnostic uses a new process for each host and excludes model startup. After building both targets, run the commands separately on an idle machine with the checkpoint installed. The browser argument is the prepared wllama directory.
+
+```sh
+node tools/measure-fresh.mjs native .local/prism-qwen-coder prism/fresh-request.json
+node tools/measure-fresh.mjs browser "$WLLAMA_BUILD" prism/fresh-request.json
+```
+
+The request file is a test input. Each measurement requires zero cached tokens, visible text and at least one subsequent decode step. Linux process I/O includes read-ahead and excludes page cache hits. CPU seconds sum work across the team. Browser counters also describe verified leaf buffers and deliveries to GGML.
 
 ## Build and verification
 

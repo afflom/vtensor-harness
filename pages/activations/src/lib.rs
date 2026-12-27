@@ -307,13 +307,15 @@ macro_rules! program {
             pitch: usize,
         ) {
             assert_eq!(input_stride, size_of::<$input>());
+            let columns = core::slice::from_raw_parts(inputs, count);
+            assert!(columns.iter().all(|p| p.cast::<$input>().is_aligned()));
             assert_eq!(stride, $bytes);
             assert!(n > 0 && n.is_multiple_of($width));
             let bytes = (n / $width).checked_mul(stride).unwrap();
             visit(
                 core::slice::from_raw_parts(weights, bytes),
                 stride,
-                core::slice::from_raw_parts(inputs, count),
+                columns,
                 output,
                 pitch,
                 $prepare,
@@ -334,7 +336,7 @@ macro_rules! grouped {
             Activation,
             |data| rows::Block::prepare(rows::Encoding::$kind, data),
             |sum: &mut rows::Accumulator, weight, input, i| {
-                let x = input.cast::<Activation>().add(i).read_unaligned();
+                let x = &*input.cast::<Activation>().add(i);
                 sum.apply(weight, x.scale, &x.codes, &x.sums);
             },
             rows::Accumulator::finish
@@ -354,7 +356,7 @@ macro_rules! expert {
             Activation,
             |data| rows::Expert::prepare(rows::Grid::$kind, data),
             |sum: &mut f32, weight, input, i| {
-                let x = input.cast::<Activation>().add(i).read_unaligned();
+                let x = &*input.cast::<Activation>().add(i);
                 *sum += weight.term(x.scale, &x.codes);
             },
             |sum| rows::Grid::$kind.normalize(sum)

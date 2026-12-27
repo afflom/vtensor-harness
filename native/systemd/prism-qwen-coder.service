@@ -1,0 +1,18 @@
+[Unit]
+Description=Prism Qwen Coder local inference API
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/prism-qwen-coder
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=always
+RestartSec=10s
+RuntimeDirectory=prism-qwen-coder
+RuntimeDirectoryMode=0700
+Environment=TMPDIR=%t/prism-qwen-coder
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

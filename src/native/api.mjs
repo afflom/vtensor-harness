@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { isDeepStrictEqual } from 'node:util';
-import { gzipSync, gunzipSync } from 'node:zlib';
+import { isDeepStrictEqual, promisify } from 'node:util';
+import { gzip, gunzip } from 'node:zlib';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { StringDecoder } from 'node:string_decoder';
@@ -11,6 +11,7 @@ import { product, applyPrompt } from '../prism/qwen.mjs';
 import { checkHost } from '../prism/provider.mjs';
 import { agentRequest, sequenceGrants } from '../prism/grant.mjs';
 
+const compress = promisify(gzip), expand = promisify(gunzip);
 export const target = graph.facets.api.native;
 const { routes, host } = target;
 
@@ -78,13 +79,45 @@ export function observeReply(streaming, span, capture) {
   });
 }
 
+// A provider may retain one model window of completed agent work. Aging
+// removes entire replay records only. It never truncates a live request.
+export function answerHistory(context) {
+  const entries = new Map();
+  let units = 0;
+  return {
+    has: input => entries.has(input),
+    clear() { entries.clear(); units = 0; },
+    get(input) {
+      const hit = entries.get(input);
+      if (hit) {
+        entries.delete(input);
+        entries.set(input, hit);
+      }
+      return hit?.record;
+    },
+    set(input, record) {
+      const {prompt, generated} = record.receipt.usage;
+      const cost = prompt + generated;
+      if (!Number.isSafeInteger(cost) || cost <= 0 || cost > context) return;
+      if (entries.has(input)) throw Error('Duplicate settled answer');
+      while (units > context - cost) {
+        const [key, oldest] = entries.entries().next().value;
+        units -= oldest.cost;
+        entries.delete(key);
+      }
+      entries.set(input, {record, cost});
+      units += cost;
+    },
+  };
+}
+
 export function createAPI({ info, signal, send, activation }, facts, sdk) {
   const provider = graph.facets.desiredState.execution.nativeGraph;
   const providerKappa = checkHost(activation,provider,product.root);
   const reserve = sequenceGrants(product.root,undefined,provider,activation);
   // This provider owns the verified output streams for its lifetime.
   // Arbitrary API calls never populate or consume the agent history.
-  const answers = new Map();
+  const answers = answerHistory(info.meta.n_ctx);
   signal.addEventListener('abort', () => answers.clear(), {once:true});
   // Reserve one full model window at a time. Waiters share no KV state.
   const pending = new Set();
@@ -118,7 +151,9 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
     if (![host, 'localhost'].includes(hostname)) return fail(403, 'Unexpected API host');
     if (method === 'GET' && path === routes.health) {
       return respond(res, 200, { status: 'ok', model: product.id, modelKappa,
-        weights: product.root, backend: target.provider, providerKappa, workers:activation.workers, prediction:activation.prediction, busy: active, queued: pending.size });
+        weights: product.root, backend: target.provider, providerKappa, workers:activation.workers,
+        context:info.meta.n_ctx, trainedContext:info.meta.n_ctx_train, prediction:activation.prediction,
+        busy: active, queued: pending.size });
     }
     if (method === 'GET' && path === routes.models) return respond(res, 200, { object: 'list', data: [info] });
     if (method === 'GET' && path === routes.metrics) {
@@ -167,7 +202,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
         admit(sdk, 'replay', {...facts, modelIdentity,
           sameInput: receipt.input === job.input && receipt.providerKappa === providerKappa,
           settled: receipt.outcome === 'ok' && receipt.reason === 'stop'}, op);
-        const stream = gunzipSync(bytes);
+        const stream = await expand(bytes);
         op.provider(activation);
         op.replay(receipt);
         res.writeHead(200, {'content-type':type, 'cache-control':'no-store',
@@ -202,7 +237,8 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       await pipeline(upstream, observeReply(body.stream, op, capture), res, { signal: abort });
       const receipt = op.end();
       if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
-        answers.set(job.input, {receipt, type, bytes:gzipSync(Buffer.concat(capture))});
+        const bytes = await compress(Buffer.concat(capture));
+        if (!abort.aborted) answers.set(job.input, {receipt, type, bytes});
       }
     } catch {
       op.end(abort.aborted ? 'cancelled' : 'error');
@@ -221,12 +257,17 @@ export async function serve(backend, facts, sdk, port) {
     contextIdentity: info.meta?.n_ctx === product.context && info.meta.n_ctx_train === product.context };
   admit(sdk, 'activate', evidence);
   const server = createAPI(backend, evidence, sdk);
+  // A service update drains accepted work before systemd starts the new
+  // executable. An explicit stop or a provider failure still cancels it.
+  const drain = () => server.close();
   try {
     server.listen(port, host);
     await once(server, 'listening', { signal });
     console.error(product.title + ' ready at http://' + host + ':' + server.address().port + '/v1');
-    if (!signal.aborted) await once(signal, 'abort');
+    process.on('SIGUSR2', drain);
+    if (!signal.aborted) await once(server, 'close', { signal });
   } finally {
+    process.off('SIGUSR2', drain);
     server.close();
     server.closeAllConnections();
   }

@@ -240,6 +240,8 @@ test('the release catalog binds each worker-local leaf before the first heap wri
     const costs = reader.stats();
     assert.equal(costs.localBytes,1024);
     assert.equal(costs.localRuns,1);
+    assert.equal(costs.leafReads,2);
+    assert.ok(Number.isSafeInteger(costs.hashMicros) && costs.hashMicros >= 0);
     assert.equal(costs.expertHandles,1);
     assert.equal(costs.acceptedBytes,0);
     assert.equal(costs.sourceBytes,1024);
@@ -348,4 +350,33 @@ test('equal expert leaf addresses can serve distinct coordinates from one placem
   assert.equal(reader.stats().residentBytes,512);
   assert.equal(reader.stats().localBytes,512);
   assert.equal(reader.stats().expertHandles,1);
+});
+
+test('the routed matrix protects later resident hits and retains frequently visited early weights', async () => {
+  const data = Uint8Array.from({length:4160}, (_,i) => i%251);
+  const source = new Blob([data]);
+  const pages = await planPages({size:data.length,open:async()=>[source],
+    files:[{metadata:{originalURL:'weights'}}]},pageFixture());
+  const reader = await createWeightReader(readFileSync('dist/harness.wasm'),
+    {ringSlots:2,slotBytes:1024,ringOffset:2**21}, {}, pages, kappa(data));
+  const missing = [];
+  const gather = tensorGather(async (name,offsets,stride,role) => {
+    missing.push(offsets);
+    return structuredClone(await reader.send(source,offsets,stride,name,role));
+  },reader.send.confirm);
+  const out = new Uint8Array(1024);
+  const run = async (offsets,route) => {
+    await gather('weights',64,offsets,512,'expert',()=>out,0,route);
+    for (const [i, at] of offsets.entries())
+      assert.deepEqual(out.slice(i*512,(i+1)*512),data.slice(at,at+512));
+    assert.ok(reader.stats().residentBytes <= 1024);
+  };
+  await run([1600],[0,0,0,1]);
+  const route = [9,1,2,1];
+  await run([64,576],route);
+  await run([1088,1600],route);
+  await run([64,1088],[1,0,1,0]);
+  assert.deepEqual(missing,[[1600],[64,576],[1088]]);
+  await assert.rejects(run([64],[0,1,0,0]),/multiplicity/);
+  await assert.rejects(run([1088,64],route),/multiplicity/);
 });

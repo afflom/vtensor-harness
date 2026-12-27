@@ -27,5 +27,5 @@ if (!worker.includes('PrismFrame.receive(data, name, offset, req_size, role)') |
 writeFileSync(input, code.replace(marker, () =>
   'var LLAMA_CPP_WORKER_CODE = ' + JSON.stringify(prelude + worker + `
 const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}));
-const readTensorViews = (name, base, offsets, stride, role, dest) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest);
+const readTensorViews = (name, base, offsets, stride, role, dest, route) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest, route);
 `) + ';'));

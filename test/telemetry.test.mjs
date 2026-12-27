@@ -71,7 +71,7 @@ test('model probes and generation report separate page charges, including cancel
   const chat = otel.begin('gen_ai.chat');
   chat.grant({ units: 8 });
   chat.settlement({ outcome:'cancelled', events:['admit','cancelReserved'], chunks:0, costs:{...generation,
-    sourceRuns:13, ringRuns:3, localRuns:10, acceptedBytes:240, localBytes:2100, expertHandles:5} });
+    sourceRuns:13, ringRuns:3, localRuns:10, leafReads:15, hashMicros:42, acceptedBytes:240, localBytes:2100, expertHandles:5} });
   chat.end('cancelled');
   chat.end();
   const { spans } = await otel.snapshot();
@@ -82,6 +82,8 @@ test('model probes and generation report separate page charges, including cancel
   assert.equal(attributes['vtensor.storage.source_runs'],13);
   assert.equal(attributes['vtensor.ring.runs'],3);
   assert.equal(attributes['vtensor.worker.local_runs'],10);
+  assert.equal(attributes['vtensor.worker.leaf_reads'],15);
+  assert.equal(attributes['vtensor.worker.verification_us'],42);
   assert.equal(attributes['vtensor.worker.local_bytes'],2100);
   assert.equal(attributes['vtensor.worker.expert_handles'],5);
   assert.equal(attributes['vtensor.transport.confirmed_bytes'],240);

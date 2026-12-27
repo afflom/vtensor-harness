@@ -38,7 +38,24 @@ impl Encoding {
 // IEEE binary16 storage. Subnormal fractions are exact multiples of 2^-24.
 // Preserve the sign of zero. Reject non-finite model scales before use.
 pub(crate) fn half(bytes: &[u8]) -> Option<f32> {
-    let bits = u16::from_le_bytes([bytes[0], bytes[1]]) as u32;
+    let word = u16::from_le_bytes([bytes[0], bytes[1]]);
+    let value = SCALES[usize::from(word)];
+    value.is_finite().then_some(value)
+}
+
+// Binary16 is a closed address space. Compile the scale projection once,
+// including signed zero and rejected exponent patterns.
+const SCALE_COUNT: usize = 1 << u16::BITS;
+static SCALES: [f32; SCALE_COUNT] = {
+    let mut table = [0.; SCALE_COUNT];
+    let mut i = 0;
+    while i < SCALE_COUNT {
+        table[i] = project_half(i as u32);
+        i += 1;
+    }
+    table
+};
+const fn project_half(bits: u32) -> f32 {
     const FRAC: u32 = 10;
     const BIAS: u32 = 15;
     let sign = (bits >> (u16::BITS - 1)) << (u32::BITS - 1);
@@ -48,10 +65,10 @@ pub(crate) fn half(bytes: &[u8]) -> Option<f32> {
     let magnitude = match exponent {
         0 => (fraction as f32 * f32::from_bits((f32::MAX_EXP as u32 - BIAS - FRAC) << mantissa))
             .to_bits(),
-        x if x > BIAS * 2 => return None,
+        x if x > BIAS * 2 => return f32::NAN,
         x => ((x + f32::MAX_EXP as u32 - 1 - BIAS) << mantissa) | (fraction << (mantissa - FRAC)),
     };
-    Some(f32::from_bits(sign | magnitude))
+    f32::from_bits(sign | magnitude)
 }
 
 pub struct Block {
@@ -129,6 +146,13 @@ impl Block {
                 (half(d)?, None)
             }
         };
+        // Pair positions separated by SUMS. Each signed dot lane then
+        // contributes to just one Verdant sum, in both halves of a vector.
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        for group in coefficients.as_chunks_mut::<HALF_GROUP>().0 {
+            let source = *group;
+            *group = core::array::from_fn(|i| source[i / 2 + (i % 2) * SUMS]);
+        }
         Some(Self {
             coefficients,
             minima,
@@ -146,16 +170,52 @@ pub struct Accumulator {
 impl Accumulator {
     #[inline]
     pub fn apply(&mut self, w: &Block, d: f32, codes: &[i8; LANES], sums: &[i16; PARTS]) {
-        let mut partial = [0_i32; SUMS];
-        for (a, b) in w
-            .coefficients
-            .chunks_exact(SUMS)
-            .zip(codes.chunks_exact(SUMS))
-        {
-            for j in 0..SUMS {
-                partial[j] += i32::from(a[j]) * i32::from(b[j]);
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        let partial = {
+            use core::arch::wasm32::*;
+            let mut lo = i32x4_splat(0);
+            let mut hi = lo;
+            for (a, b) in w
+                .coefficients
+                .as_chunks::<HALF_GROUP>()
+                .0
+                .iter()
+                .zip(codes.as_chunks::<HALF_GROUP>().0)
+            {
+                let x = i8x16(
+                    b[0], b[8], b[1], b[9], b[2], b[10], b[3], b[11], b[4], b[12], b[5], b[13],
+                    b[6], b[14], b[7], b[15],
+                );
+                let wl = i16x8(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+                let wh = i16x8(a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
+                lo = i32x4_add(lo, i32x4_dot_i16x8(wl, i16x8_extend_low_i8x16(x)));
+                hi = i32x4_add(hi, i32x4_dot_i16x8(wh, i16x8_extend_high_i8x16(x)));
             }
-        }
+            [
+                i32x4_extract_lane::<0>(lo),
+                i32x4_extract_lane::<1>(lo),
+                i32x4_extract_lane::<2>(lo),
+                i32x4_extract_lane::<3>(lo),
+                i32x4_extract_lane::<0>(hi),
+                i32x4_extract_lane::<1>(hi),
+                i32x4_extract_lane::<2>(hi),
+                i32x4_extract_lane::<3>(hi),
+            ]
+        };
+        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+        let partial = {
+            let mut partial = [0_i32; SUMS];
+            for (a, b) in w
+                .coefficients
+                .chunks_exact(SUMS)
+                .zip(codes.chunks_exact(SUMS))
+            {
+                for j in 0..SUMS {
+                    partial[j] += i32::from(a[j]) * i32::from(b[j]);
+                }
+            }
+            partial
+        };
         let scale = w.scale * d;
         for (s, t) in self.sums.iter_mut().zip(partial) {
             *s += scale * (t as f32);
@@ -292,6 +352,32 @@ static SIGNED: [[[i8; GRID]; PATTERNS]; VECTORS] = {
     out
 };
 
+// Every legal odd factor is encoded by one nibble. A grid coordinate,
+// sign pattern and factor now select the four final coefficients directly.
+const FACTOR_COUNT: usize = 1 << NIBBLE;
+#[allow(long_running_const_eval)]
+static BASIS: [[[[i16; GRID]; PATTERNS]; VECTORS]; FACTOR_COUNT] = {
+    let mut table = [[[[0; GRID]; PATTERNS]; VECTORS]; FACTOR_COUNT];
+    let mut f = 0;
+    while f < FACTOR_COUNT {
+        let mut c = 0;
+        while c < VECTORS {
+            let mut p = 0;
+            while p < PATTERNS {
+                let mut j = 0;
+                while j < GRID {
+                    table[f][c][p][j] = SIGNED[c][p][j] as i16 * (1 + 2 * f as i16);
+                    j += 1;
+                }
+                p += 1;
+            }
+            c += 1;
+        }
+        f += 1;
+    }
+    table
+};
+
 pub struct Expert {
     scale: f32,
     coefficients: [i16; LANES],
@@ -310,18 +396,13 @@ impl Expert {
             .iter_mut()
             .enumerate()
         {
-            let (base, upper, mask, multiplier) = match format {
+            let (base, upper, mask, factor) = match format {
                 Grid::Indexed => {
                     let word = u32::from_le_bytes(aux.as_chunks::<GRID>().0[g]);
                     let signs: [u8; GROUP_MASKS] = core::array::from_fn(|i| {
                         TABLES[SIGNS + ((word as usize >> (i * SELECTOR)) & (ENTRIES / 2 - 1))]
                     });
-                    (
-                        0,
-                        0,
-                        signs,
-                        1 + 2 * (word >> (u32::BITS - NIBBLE as u32)) as i16,
-                    )
+                    (0, 0, signs, (word >> (u32::BITS - NIBBLE as u32)) as usize)
                 }
                 Grid::Explicit => {
                     let (high, tail) = aux.split_at(SUMS);
@@ -331,7 +412,7 @@ impl Expert {
                         GRID_BYTES,
                         high[g],
                         masks.as_chunks::<GROUP_MASKS>().0[g],
-                        1 + 2 * i16::from(factor),
+                        usize::from(factor),
                     )
                 }
             };
@@ -339,8 +420,7 @@ impl Expert {
                 let code = usize::from(codes[g * GROUP_CODES + i])
                     + ENTRIES * usize::from((upper >> i) & 1);
                 let bits = mask[i / 2] >> ((i % 2) * GRID);
-                let signed = SIGNED[base / GRID + code][usize::from(bits) & (PATTERNS - 1)];
-                *lanes = signed.map(|value| i16::from(value) * multiplier);
+                *lanes = BASIS[factor][base / GRID + code][usize::from(bits) & (PATTERNS - 1)];
             }
         }
         Some(Self {

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { once } from 'node:events';
 import { acquire } from '../src/native/cache.mjs';
-import { createAPI, target } from '../src/native/api.mjs';
+import { answerHistory, createAPI, target } from '../src/native/api.mjs';
 import { product, verifiedSnapshot } from '../src/prism/qwen.mjs';
 import { nativeDecision, modelKappa } from '../src/prism/admission.mjs';
 import { createTelemetry } from '../src/telemetry.mjs';
@@ -117,4 +117,75 @@ test('loopback API preserves a complete prompt, serializes requests, and account
   const {spans} = await sdk.snapshot();
   assert.equal(spans.filter(s=>s.attributes['gen_ai.usage.output_tokens']===1).length,2);
   assert.ok(!JSON.stringify(spans).includes('private private'));
+});
+
+test('agent history retains complete records by charged context and evicts by recency', () => {
+  const record = (prompt, generated) => ({receipt:{usage:{prompt,generated}}});
+  const history = answerHistory(product.context);
+  const part = product.context / 2;
+  const a = record(part-1,1);
+  history.set('a',a);
+  history.set('b',record(1,part-1));
+  assert.equal(history.get('a'),a);
+  history.set('c',record(1,1));
+  assert.ok(history.has('a') && history.has('c') && !history.has('b'));
+  const whole = record(product.context-1,1);
+  history.set('full',whole);
+  assert.equal(history.get('full'),whole);
+  assert.ok(!history.has('a') && !history.has('c'));
+  history.clear();
+  assert.ok(!history.has('full'));
+});
+
+test('a cancelled queued chat and an interrupted stream release the full context', async t => {
+  const sdk = createTelemetry({serviceName:product.id});
+  const lifetime = new AbortController();
+  const entered = Promise.withResolvers();
+  const calls = [];
+  const server = createAPI({
+    info:{id:product.id,meta:{n_ctx:product.context,n_ctx_train:product.context}},
+    activation:nativeHost(2), signal:lifetime.signal,
+    async send(path,body,signal) {
+      calls.push(body);
+      if (calls.length === 1) {
+        entered.resolve();
+        await once(signal,'abort');
+        throw signal.reason;
+      }
+      const usage = {prompt_tokens:product.context-1,completion_tokens:1,total_tokens:product.context};
+      const event = {choices:[{message:{content:'ok'},finish_reason:'stop'}],usage};
+      return Object.assign(Readable.from([Buffer.from(JSON.stringify(event))]),{
+        statusCode:200, headers:{'content-type':'application/json'}
+      });
+    }
+  },evidence,sdk);
+  t.after(async()=>{lifetime.abort();server.close();server.closeAllConnections();await sdk.shutdown();});
+  server.listen(0,target.host);
+  await once(server,'listening');
+  const base = 'http://'+target.host+':'+server.address().port;
+  const health = async () => (await fetch(base+target.routes.health)).json();
+  const send = (signal,content) => fetch(base+target.routes.chat,{method:'POST',signal,
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({model:product.id,messages:[{role:'user',content}]})});
+  const active = new AbortController(), queued = new AbortController();
+  const a = assert.rejects(send(active.signal,'first'),{name:'AbortError'});
+  await entered.promise;
+  const b = assert.rejects(send(queued.signal,'second'),{name:'AbortError'});
+  while (!(await health()).queued) await new Promise(resolve=>setImmediate(resolve));
+  queued.abort();
+  await b;
+  while ((await health()).queued) await new Promise(resolve=>setImmediate(resolve));
+  active.abort();
+  await a;
+  const content = 'π'.repeat(product.context)+' end';
+  const response = await send(undefined,content);
+  assert.equal((await response.json()).usage.total_tokens,product.context);
+  assert.equal(calls.length,2);
+  assert.equal(calls.at(-1).messages.at(-1).content,content);
+  assert.equal(calls.at(-1).max_tokens,-1);
+  const final = await health();
+  assert.equal(final.context,product.context);
+  assert.equal(final.trainedContext,product.context);
+  assert.equal(final.busy,false);
+  assert.equal(final.queued,0);
 });

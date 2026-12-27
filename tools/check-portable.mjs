@@ -37,3 +37,5 @@ await run('rustc',['--edition=2021','-O','--extern','prism_products='+library,'t
 const {stdout} = await run(out+'/check-host',[host.modelKappa,host.weights,host.surface,
   String(host.available),String(host.workers),host.providerKappa]);
 console.log(stdout.trim());
+await run('rustc',['--edition=2021','-O','tools/check-basis.rs','-o',out+'/check-basis']);
+console.log((await run(out+'/check-basis')).stdout.trim());
