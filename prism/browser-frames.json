@@ -1,0 +1,688 @@
+{
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write only a JavaScript arrow function that returns the last two elements of an array in reverse order without changing the array. No markdown."
+      }
+    ],
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "cache_prompt": false,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "application": "blake3:7987e015ea5bd647d18239fa76ec5d77071d2a13b41b454cacfd3a1c7ebe3b77",
+  "samples": [
+    {
+      "ms": 0,
+      "length": 0,
+      "bytes": 6407954432,
+      "planMicros": 115844,
+      "finish": null
+    },
+    {
+      "ms": 1,
+      "length": 5,
+      "bytes": 6407954432,
+      "planMicros": 115844,
+      "finish": null
+    },
+    {
+      "ms": 1370,
+      "length": 10,
+      "bytes": 6671269888,
+      "planMicros": 122913,
+      "finish": null
+    },
+    {
+      "ms": 2533,
+      "length": 13,
+      "bytes": 6806085632,
+      "planMicros": 127286,
+      "finish": null
+    },
+    {
+      "ms": 3817,
+      "length": 15,
+      "bytes": 6978961408,
+      "planMicros": 133795,
+      "finish": null
+    },
+    {
+      "ms": 4979,
+      "length": 21,
+      "bytes": 7114784768,
+      "planMicros": 138022,
+      "finish": null
+    },
+    {
+      "ms": 6342,
+      "length": 23,
+      "bytes": 7220019200,
+      "planMicros": 141916,
+      "finish": null
+    },
+    {
+      "ms": 7573,
+      "length": 25,
+      "bytes": 7329873920,
+      "planMicros": 161588,
+      "finish": null
+    },
+    {
+      "ms": 8972,
+      "length": 28,
+      "bytes": 7488765952,
+      "planMicros": 227984,
+      "finish": null
+    },
+    {
+      "ms": 10329,
+      "length": 29,
+      "bytes": 7574315008,
+      "planMicros": 279444,
+      "finish": null
+    },
+    {
+      "ms": 11693,
+      "length": 32,
+      "bytes": 7670677504,
+      "planMicros": 350969,
+      "finish": null
+    },
+    {
+      "ms": 13091,
+      "length": 36,
+      "bytes": 7782744064,
+      "planMicros": 438779,
+      "finish": null
+    },
+    {
+      "ms": 14452,
+      "length": 42,
+      "bytes": 7923736576,
+      "planMicros": 570516,
+      "finish": null
+    },
+    {
+      "ms": 15849,
+      "length": 44,
+      "bytes": 8069087232,
+      "planMicros": 707498,
+      "finish": null
+    },
+    {
+      "ms": 17250,
+      "length": 45,
+      "bytes": 8211062784,
+      "planMicros": 851195,
+      "finish": null
+    },
+    {
+      "ms": 18445,
+      "length": 47,
+      "bytes": 8288174080,
+      "planMicros": 936526,
+      "finish": null
+    },
+    {
+      "ms": 19704,
+      "length": 54,
+      "bytes": 8381046784,
+      "planMicros": 1053776,
+      "finish": null
+    },
+    {
+      "ms": 21363,
+      "length": 57,
+      "bytes": 8628772864,
+      "planMicros": 1369035,
+      "finish": null
+    },
+    {
+      "ms": 23099,
+      "length": 59,
+      "bytes": 8850644992,
+      "planMicros": 1797327,
+      "finish": null
+    },
+    {
+      "ms": 25136,
+      "length": 63,
+      "bytes": 9081536512,
+      "planMicros": 2293492,
+      "finish": null
+    },
+    {
+      "ms": 26964,
+      "length": 72,
+      "bytes": 9284517888,
+      "planMicros": 2761314,
+      "finish": null
+    },
+    {
+      "ms": 28614,
+      "length": 73,
+      "bytes": 9421324288,
+      "planMicros": 3072070,
+      "finish": null
+    },
+    {
+      "ms": 29942,
+      "length": 74,
+      "bytes": 9506013184,
+      "planMicros": 3269402,
+      "finish": null
+    },
+    {
+      "ms": 31328,
+      "length": 75,
+      "bytes": 9613402112,
+      "planMicros": 3526379,
+      "finish": null
+    },
+    {
+      "ms": 32925,
+      "length": 80,
+      "bytes": 9788694528,
+      "planMicros": 3912430,
+      "finish": null
+    },
+    {
+      "ms": 34569,
+      "length": 82,
+      "bytes": 9968582656,
+      "planMicros": 4231214,
+      "finish": null
+    },
+    {
+      "ms": 36725,
+      "length": 87,
+      "bytes": 10187898880,
+      "planMicros": 4675732,
+      "finish": null
+    },
+    {
+      "ms": 38344,
+      "length": 89,
+      "bytes": 10372685824,
+      "planMicros": 5026943,
+      "finish": null
+    },
+    {
+      "ms": 40028,
+      "length": 90,
+      "bytes": 10540023808,
+      "planMicros": 5344515,
+      "finish": null
+    },
+    {
+      "ms": 41696,
+      "length": 92,
+      "bytes": 10670817280,
+      "planMicros": 5626259,
+      "finish": null
+    },
+    {
+      "ms": 43236,
+      "length": 95,
+      "bytes": 10808369152,
+      "planMicros": 5908750,
+      "finish": null
+    },
+    {
+      "ms": 44962,
+      "length": 99,
+      "bytes": 10974158848,
+      "planMicros": 6281933,
+      "finish": null
+    },
+    {
+      "ms": 46725,
+      "length": 103,
+      "bytes": 11129724928,
+      "planMicros": 6660117,
+      "finish": null
+    },
+    {
+      "ms": 48514,
+      "length": 108,
+      "bytes": 11276517376,
+      "planMicros": 7026818,
+      "finish": null
+    },
+    {
+      "ms": 50207,
+      "length": 112,
+      "bytes": 11363868672,
+      "planMicros": 7256074,
+      "finish": null
+    },
+    {
+      "ms": 52186,
+      "length": 121,
+      "bytes": 11478638592,
+      "planMicros": 7593838,
+      "finish": null
+    },
+    {
+      "ms": 54398,
+      "length": 129,
+      "bytes": 11643920384,
+      "planMicros": 8095693,
+      "finish": null
+    },
+    {
+      "ms": 56350,
+      "length": 138,
+      "bytes": 11784683520,
+      "planMicros": 8508712,
+      "finish": null
+    },
+    {
+      "ms": 58388,
+      "length": 142,
+      "bytes": 11915018240,
+      "planMicros": 8911158,
+      "finish": null
+    },
+    {
+      "ms": 60343,
+      "length": 151,
+      "bytes": 12006973440,
+      "planMicros": 9212511,
+      "finish": null
+    },
+    {
+      "ms": 62225,
+      "length": 157,
+      "bytes": 12131868672,
+      "planMicros": 9615613,
+      "finish": null
+    },
+    {
+      "ms": 64639,
+      "length": 158,
+      "bytes": 12366798848,
+      "planMicros": 10397742,
+      "finish": null
+    },
+    {
+      "ms": 66994,
+      "length": 159,
+      "bytes": 12537839616,
+      "planMicros": 10988338,
+      "finish": null
+    },
+    {
+      "ms": 69123,
+      "length": 160,
+      "bytes": 12675784704,
+      "planMicros": 11470852,
+      "finish": null
+    },
+    {
+      "ms": 71310,
+      "length": 167,
+      "bytes": 12858458112,
+      "planMicros": 12123019,
+      "finish": null
+    },
+    {
+      "ms": 73457,
+      "length": 170,
+      "bytes": 13028753408,
+      "planMicros": 12715007,
+      "finish": null
+    },
+    {
+      "ms": 75583,
+      "length": 177,
+      "bytes": 13181050880,
+      "planMicros": 13298899,
+      "finish": null
+    },
+    {
+      "ms": 77703,
+      "length": 180,
+      "bytes": 13285023744,
+      "planMicros": 13731146,
+      "finish": null
+    },
+    {
+      "ms": 81028,
+      "length": 183,
+      "bytes": 13449347072,
+      "planMicros": 14570697,
+      "finish": null
+    },
+    {
+      "ms": 84646,
+      "length": 187,
+      "bytes": 13593944064,
+      "planMicros": 15313049,
+      "finish": null
+    },
+    {
+      "ms": 87179,
+      "length": 194,
+      "bytes": 13712261120,
+      "planMicros": 15882760,
+      "finish": null
+    },
+    {
+      "ms": 89144,
+      "length": 199,
+      "bytes": 13817593856,
+      "planMicros": 16321235,
+      "finish": null
+    },
+    {
+      "ms": 91567,
+      "length": 202,
+      "bytes": 13990649856,
+      "planMicros": 17081277,
+      "finish": null
+    },
+    {
+      "ms": 93652,
+      "length": 209,
+      "bytes": 14087716864,
+      "planMicros": 17558618,
+      "finish": null
+    },
+    {
+      "ms": 95982,
+      "length": 214,
+      "bytes": 14204428288,
+      "planMicros": 18154714,
+      "finish": null
+    },
+    {
+      "ms": 98448,
+      "length": 217,
+      "bytes": 14332911616,
+      "planMicros": 18825301,
+      "finish": null
+    },
+    {
+      "ms": 101247,
+      "length": 225,
+      "bytes": 14467424256,
+      "planMicros": 19611910,
+      "finish": null
+    },
+    {
+      "ms": 103938,
+      "length": 231,
+      "bytes": 14623891456,
+      "planMicros": 20437306,
+      "finish": null
+    },
+    {
+      "ms": 106814,
+      "length": 232,
+      "bytes": 14868594688,
+      "planMicros": 21616747,
+      "finish": null
+    },
+    {
+      "ms": 109140,
+      "length": 233,
+      "bytes": 15035383808,
+      "planMicros": 22327526,
+      "finish": null
+    },
+    {
+      "ms": 111114,
+      "length": 234,
+      "bytes": 15150473216,
+      "planMicros": 22846824,
+      "finish": null
+    },
+    {
+      "ms": 113402,
+      "length": 242,
+      "bytes": 15327240192,
+      "planMicros": 23617054,
+      "finish": null
+    },
+    {
+      "ms": 115797,
+      "length": 244,
+      "bytes": 15493423104,
+      "planMicros": 24440430,
+      "finish": null
+    },
+    {
+      "ms": 118136,
+      "length": 248,
+      "bytes": 15627272192,
+      "planMicros": 25125739,
+      "finish": null
+    },
+    {
+      "ms": 120325,
+      "length": 254,
+      "bytes": 15783559168,
+      "planMicros": 25880659,
+      "finish": null
+    },
+    {
+      "ms": 122686,
+      "length": 255,
+      "bytes": 15939371008,
+      "planMicros": 26703471,
+      "finish": null
+    },
+    {
+      "ms": 124789,
+      "length": 263,
+      "bytes": 16081584128,
+      "planMicros": 27396787,
+      "finish": null
+    },
+    {
+      "ms": 127268,
+      "length": 267,
+      "bytes": 16234332160,
+      "planMicros": 28230188,
+      "finish": null
+    },
+    {
+      "ms": 129991,
+      "length": 276,
+      "bytes": 16343998464,
+      "planMicros": 28902423,
+      "finish": null
+    },
+    {
+      "ms": 132953,
+      "length": 286,
+      "bytes": 16514981888,
+      "planMicros": 29924032,
+      "finish": null
+    },
+    {
+      "ms": 136662,
+      "length": 287,
+      "bytes": 16816775168,
+      "planMicros": 31651739,
+      "finish": null
+    },
+    {
+      "ms": 139175,
+      "length": 289,
+      "bytes": 16938500096,
+      "planMicros": 32419793,
+      "finish": null
+    },
+    {
+      "ms": 142117,
+      "length": 296,
+      "bytes": 17129889792,
+      "planMicros": 33636776,
+      "finish": null
+    },
+    {
+      "ms": 144993,
+      "length": 297,
+      "bytes": 17323646976,
+      "planMicros": 34773179,
+      "finish": null
+    },
+    {
+      "ms": 147949,
+      "length": 299,
+      "bytes": 17500209152,
+      "planMicros": 35965198,
+      "finish": null
+    },
+    {
+      "ms": 151006,
+      "length": 303,
+      "bytes": 17730478080,
+      "planMicros": 37398805,
+      "finish": null
+    },
+    {
+      "ms": 154333,
+      "length": 306,
+      "bytes": 17968889856,
+      "planMicros": 38983305,
+      "finish": null
+    },
+    {
+      "ms": 157132,
+      "length": 308,
+      "bytes": 18137030656,
+      "planMicros": 40187879,
+      "finish": null
+    },
+    {
+      "ms": 159371,
+      "length": 314,
+      "bytes": 18245165056,
+      "planMicros": 40931284,
+      "finish": null
+    },
+    {
+      "ms": 162376,
+      "length": 316,
+      "bytes": 18415894528,
+      "planMicros": 42136463,
+      "finish": null
+    },
+    {
+      "ms": 165285,
+      "length": 317,
+      "bytes": 18601385984,
+      "planMicros": 43435582,
+      "finish": null
+    },
+    {
+      "ms": 168127,
+      "length": 318,
+      "bytes": 18752544768,
+      "planMicros": 44538298,
+      "finish": null
+    },
+    {
+      "ms": 171876,
+      "length": 319,
+      "bytes": 19033882624,
+      "planMicros": 46530526,
+      "finish": null
+    },
+    {
+      "ms": 174856,
+      "length": 320,
+      "bytes": 19190702080,
+      "planMicros": 47738459,
+      "finish": null
+    },
+    {
+      "ms": 177419,
+      "length": 321,
+      "bytes": 19298910208,
+      "planMicros": 48613552,
+      "finish": null
+    },
+    {
+      "ms": 180508,
+      "length": 322,
+      "bytes": 19476193280,
+      "planMicros": 49993540,
+      "finish": null
+    },
+    {
+      "ms": 183456,
+      "length": 323,
+      "bytes": 19588595712,
+      "planMicros": 50974583,
+      "finish": null
+    },
+    {
+      "ms": 185707,
+      "length": 324,
+      "bytes": 19662667776,
+      "planMicros": 51581274,
+      "finish": null
+    },
+    {
+      "ms": 189417,
+      "length": 325,
+      "bytes": 19887382528,
+      "planMicros": 53371605,
+      "finish": null
+    },
+    {
+      "ms": 191601,
+      "length": 326,
+      "bytes": 19990986752,
+      "planMicros": 54133259,
+      "finish": null
+    },
+    {
+      "ms": 193459,
+      "length": 327,
+      "bytes": 20050624512,
+      "planMicros": 54594543,
+      "finish": null
+    },
+    {
+      "ms": 196650,
+      "length": 328,
+      "bytes": 20266721280,
+      "planMicros": 56214773,
+      "finish": null
+    },
+    {
+      "ms": 198776,
+      "length": 329,
+      "bytes": 20364509184,
+      "planMicros": 56950652,
+      "finish": null
+    },
+    {
+      "ms": 201580,
+      "length": 331,
+      "bytes": 20517240832,
+      "planMicros": 58161447,
+      "finish": null
+    },
+    {
+      "ms": 204403,
+      "length": 332,
+      "bytes": 20668579840,
+      "planMicros": 59429838,
+      "finish": null
+    }
+  ]
+}

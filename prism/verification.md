@@ -150,6 +150,19 @@ bash tools/build-browser-resident.sh "$baseline" "$out/recurrent/esm/wasm/wllama
 node tools/compare-browser-resident.mjs "$out/recurrent" "$out/indexed" "$out/paired"
 ```
 
+#### Longer delivery trace
+
+The [separate diagnostic](browser-frames.json) asked for a JavaScript arrow function. It recorded 95 frame observations, including the initial role, with 332 UTF-16 code units of delivered content. I stopped the diagnostic after observing sustained degradation. There was no terminal frame or settled answer. A smaller stalled-looking request can still have active workers and a growing stream. This trace does not identify the generated content or establish why the model kept generating.
+
+| Intervals from first frame | Wall time | Placement time | Expert bytes read |
+| --- | ---: | ---: | ---: |
+| First 47 | 77.70 s | 13.62 s | 6,877,069,312 |
+| Next 47 | 126.70 s | 45.70 s | 7,383,556,096 |
+
+The increase in planning time was 32.08 seconds over equal numbers of frame intervals. The last sample recorded 20,668,579,840 cumulative expert bytes including prefill. These counters cannot establish peak physical memory. Samples refer to the receipt counters visible at frame delivery and may span multiple graph operations. This diagnostic included concurrent test activity during startup and is excluded from the paired comparison.
+
+Run `node tools/trace-placement.mjs BUILD INPUT > result.json 2> frames.log` with the request from the diagnostic. Run the same command with `frames.log result.json` as additional arguments to summarize the trace. An empty result produces observations with no settlement. The driver never changes the model's output budget.
+
 ### Full routed package
 
 The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.
