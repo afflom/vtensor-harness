@@ -61,7 +61,13 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(kappa(readFileSync('prism/map-comparison.json')),activations.benchmark);
   assert.equal(kappa(readFileSync('prism/products/vector.mjs')),activations.specializer);
   assert.equal(measurements.current,maps.previous);
-  assert.equal(maps.current,runtime.native.providerSha256);
+  const prefill = JSON.parse(readFileSync('prism/prefill-comparison.json'));
+  assert.equal(maps.current,prefill.previous);
+  assert.equal(prefill.current,runtime.native.providerSha256);
+  assert.notEqual(prefill.previous,prefill.current);
+  assert.equal(prefill.weights,product.root);
+  assert.deepEqual(prefill.runs.map(r=>r.provider),maps.runs.map(r=>r.provider));
+  assert.ok(prefill.runs.every(r=>Number.isFinite(r.promptMs)&&r.promptMs>0));
   assert.equal(maps.weights,product.root);
   assert.deepEqual(maps.runs.map(r=>r.provider),['current','previous','previous','current']);
   assert.ok(maps.runs.every(r=>Number.isFinite(r.promptMs)&&r.promptMs>0));
@@ -71,6 +77,9 @@ test('the admitted Atlas and row program are identical to the published sources'
     assert.ok([...sample.previous,...sample.current].every(n=>Number.isFinite(n) && n>=0));
   }
   const check = JSON.parse(readFileSync('prism/verification.json'));
+  assert.deepEqual(prefill.vector,{...check.vector,prompt:check.coding.prompt});
+  assert.deepEqual(prefill.scores,check.coding.native);
+  assert.equal(prefill.workers,check.providers.native.workers);
   assert.deepEqual(maps.scores,check.native);
   assert.deepEqual(maps.vector,check.vector);
   const {weights,scores,runs} = measurements.nativePrompt;

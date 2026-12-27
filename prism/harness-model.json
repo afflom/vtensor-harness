@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -229,7 +229,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.7",
+      "version": "0.7.8",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -346,7 +346,7 @@
           "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
           "floatStorage": "index the complete BF16 domain by storage word using Verdant-generated projections",
           "transport": "Bind each gather to one verified tensor extent. Prefer resident expert content by catalog identity irrespective of position. Refill each returned Prism credit independently. Drain issued reads before reporting failure. Transfer exclusive complete source buffers after ring placement. Reframe partial and shared extents. Verify every worker payload and view. Account forwarded bytes within total transport.",
-          "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode",
+          "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
           "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order.",
@@ -383,18 +383,19 @@
             "length",
             "tool_calls"
           ],
-          "agent": "Admit tasks in order on one verified loopback provider. Apply the same system message before computing request identity. Match X-Prism-Provider before streaming. Require confirmed usage and termination. Return provider and receipt addresses with pipeline results. Never execute output."
+          "agent": "Admit tasks in order on one verified loopback provider. Apply the same system message before computing request identity. Match X-Prism-Provider before streaming. Require confirmed usage and termination. Return provider and receipt addresses with pipeline results. Never execute output. Within one pipeline reuse a completed greedy answer only by the full verified input address. Preserve the receipt and its usage. Distinguish new work from replay, and discard history with the pipeline."
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
           "browser": "Linked directly into the CPU WebAssembly module. Each row uses complete SIMD128 groups and the certified scalar profile for its remaining lanes.",
-          "verification": "Compare SiLU, sigmoid, softplus, SwiGLU, independent gates, broadcast products and multi-position convolution words. Check the same Qwen inputs and scores on Linux and Chromium.",
+          "verification": "Compare the complete activation and residual fixtures on Linux and WebAssembly, and check coding prefill, reuse, resampling and continuation probabilities on Linux and Chromium.",
           "recurrent": "Admitted scalar or coordinate log decay, gain and key define an ordered rank-one state update. Replay omits the query. Each key and query contraction accumulates exact binary32 products in integer limbs with a single nearest-even rounding. State width determines the scale and the supplied decay extent determines scratch. Publish only successful transitions.",
           "normalization": "Every row retains the imported binary32 squares, ordered binary64 sum, narrowed mean, operation epsilon, rounded binary32 root and reciprocal. The fused profile applies its weight last.",
           "hyper": "Preserve connection order and token strides. The operation selects shared weights or per-coordinate logistic gates and the final scale. The pinned Verdant fixed-point reduction, order and precision are bound by the exponential digest.",
           "specializer": "blake3:a7c73fd0fe55bff61656772fd8745a09262106ebaa21ab29f34b4384a9387cbf",
           "benchmark": "blake3:89a8d36bd6eb0b4e0c69d1b9938ba55f48bba812772f864cc7f16bc744264c0c",
-          "maps": "Specialize vTensor vector stages from the pinned interpreter at build time. Keep literal selection, binary32 operation order, row group boundaries and scalar tails. Lower admitted F32 broadcast products, gates, sigmoid and sliding SSM convolution over verified tensor shapes and strides. Publish staged results after all reads."
+          "maps": "Specialize vTensor vector stages from the pinned interpreter at build time. Keep literal selection, binary32 operation order, row group boundaries and scalar tails. Lower admitted F32 broadcast products, gates, sigmoid and sliding SSM convolution over verified tensor shapes and strides. Publish staged results after all reads. Map admitted addition, repeat, concatenation, scale and post-gated residual streams over tensor strides. Share each post gate within the addressed stream. Preserve the order of all mixed inputs.",
+          "attention": "Both hosts derive position coefficients from the pinned Verdant RotarySpectrum. Use the exact UOR product for indexer heads and their weighted reduction. Give each attention query one ordered normalized sum in unique ascending KV cell order across pools and tails, with query storage selected by the key. Validate multi-position scores against the same tokenized coding task."
         },
         "rowProgram": {
           "program": "blake3:4a104ce3f1c8a672769636681483cbb32268ca2101ae8b8e1a627f314cd57de9",
@@ -453,11 +454,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "9404a341618d7b32ca6cfda25cacd3a139a67827b340e7b84cf1afb6c01bb2b5",
+          "providerSha256": "5801c6656e5f44b3381f4168dc9988738fc792d6dc89b845b65a070c78ec59a2",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:2ded044ee55b69ed4beea97946f8b834be59432b7913aaa95d71f3efa1523606"
+        "patchKappa": "blake3:b33c54ff4cec9c7ef7329836c7b0d7b1db607df6bd9eace4b0d6e01a146bc566"
       },
       "cost": {
         "scope": "per operation",
@@ -971,5 +972,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:b6e7648db412ba21869071101610e2dd4f1043cb1416bd55ec704cb023dc39d3"
+  "modelKappa": "blake3:f0790a7b44687032dcebd0f0e544e9cbb2a30141dc9876480a5ccba3831d1e60"
 }

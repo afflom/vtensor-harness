@@ -14,6 +14,7 @@ import { product } from '../src/prism/qwen.mjs';
 import { modelKappa } from '../src/prism/admission.mjs';
 import { createTelemetry } from '../src/telemetry.mjs';
 import { createLaunch, runServer } from '../src/host/llama-server.mjs';
+import { embeddingEvidence } from './check-embeddings.mjs';
 import { unpackRuntime } from '../src/native/bundle.mjs';
 const build = resolve(process.argv[2]);
 const { chromium } = await import(
@@ -28,7 +29,13 @@ const weights = join(
 const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 const nativePath = resolve('.local', product.id);
 const trial = { ...vector, max_tokens: 8, cache_prompt: false };
-let nativeActivation, control;
+// Reproduce a real pipeline request. Resolve the template and IDs through
+// the packaged host so its checkpoint determines the vocabulary and syntax.
+const task = { messages: [
+  { role: 'system', content: 'Answer with JSON.' },
+  { role: 'user', content: 'JS: [2,3].map(x=>x*x)? Array only.' },
+], chat_template_kwargs: { enable_thinking: false } };
+let nativeActivation, control, prefill;
 async function nativeProbe() {
   const report = JSON.parse(
     execFileSync(nativePath, ['--verify'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }),
@@ -79,6 +86,17 @@ async function nativeProbe() {
           extendedRepeat: await run({ prompt }),
         };
         control = await sample();
+        async function post(path, body) {
+          const reply = await send(path, body, signal);
+          assert.equal(reply.statusCode, 200);
+          const blocks = [];
+          for await (const b of reply) blocks.push(b);
+          return JSON.parse(Buffer.concat(blocks));
+        }
+        const rendered = await post('/apply-template', task);
+        const { tokens } = await post('/tokenize', { content: rendered.prompt, add_special: true, parse_special: true });
+        assert.ok(tokens.length > new Set(tokens).size);
+        prefill = { prompt: tokens, native: await run({ prompt: tokens, cache_prompt: false }) };
       },
     });
   } finally {
@@ -142,7 +160,7 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/');
   await page.locator('input').setInputFiles(filenames);
   const output = await page.evaluate(
-    async ({ model, config, vector, trial }) => {
+    async ({ model, config, vector, trial, tokens }) => {
       const { Wllama } = await import('./runtime.js');
       const { verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
       const { prepareWeights } = await import('./shards.mjs');
@@ -206,6 +224,7 @@ try {
           extendedRepeat: await run({ prompt }),
           reference: await run({ cache_prompt: false, max_tokens: vector.max_tokens + 1 }),
           trial: await run(trial),
+          prefill: await run({ prompt: tokens, cache_prompt: false }),
           activation,
           verifiedBytes: snapshot.verifiedBytes,
         };
@@ -213,7 +232,7 @@ try {
         await w.exit();
       }
     },
-    { model, vector, trial, config: JSON.parse(readFileSync(repo + 'config.json')) },
+    { model, vector, trial, tokens: prefill.prompt, config: JSON.parse(readFileSync(repo + 'config.json')) },
   );
   const distribution = (rows) => rows.map((row) => [row.id, row.top_logprobs.map((t) => [t.id, t.logprob])]);
   const browserRows = ({ result }) => distribution(result.choices[0].logprobs.content);
@@ -244,6 +263,13 @@ try {
       2,
     ),
   );
+  const coding = {
+    task, prompt: prefill.prompt, embeddings: await embeddingEvidence(build, prefill.prompt),
+    native: distribution(prefill.native.completion_probabilities), browser: browserRows(output.prefill),
+    nativeMs: prefill.native.elapsedMs, browserMs: output.prefill.elapsedMs,
+    usage: output.prefill.receipt.usage, costs: output.prefill.receipt.costs,
+  };
+  writeFileSync('.local/coding-probe.json', JSON.stringify(coding, null, 2) + '\n');
   assert.equal(scores.length, trial.max_tokens);
   for (const [, alternatives] of scores) assert.equal(alternatives.length, trial.logprobs);
   assert.deepEqual(browserRows(output.trial), scores);
@@ -296,8 +322,14 @@ try {
   assert.notEqual(chosen, ranked[0][0]);
   assert.equal(native.narrow.completion_probabilities[0].logprob, selected[1]);
   assert.equal(output.narrow.result.choices[0].logprobs.content[0].logprob, selected[1]);
+  assert.equal(coding.costs.row, coding.embeddings.lookups);
+  assert.ok(coding.costs.workerHits >= coding.embeddings.repeatedRows);
+  assert.equal(coding.usage.prefill, coding.prompt.length);
+  assert.equal(prefill.native.timings.prompt_n, coding.prompt.length);
+  assert.deepEqual(coding.browser, coding.native);
   const report = {
     ...evidence,
+    coding,
     control: trace,
     vector,
     native: distribution(native.cold.completion_probabilities),

@@ -99,5 +99,82 @@ int main(int argc, char ** argv) {
         ggml_backend_buffer_free(buffer);
         ggml_free(ctx);
     }
+    // Logical row maps across broadcast, concatenation and HC output mixing.
+    for (auto name : {"ADD", "REPEAT", "CONCAT", "SCALE", "POST", "MIX"}) {
+        auto ctx = ggml_init({ggml_graph_overhead() + 6*ggml_tensor_overhead(), nullptr, true});
+        assert(ctx);
+        const int streams=3, positions=2;
+        auto x = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, width, positions);
+        auto r = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, width, streams, positions);
+        auto g = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, streams, positions);
+        auto c = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, streams, streams, positions);
+        auto b = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, width);
+        auto y = !strcmp(name,"ADD") ? ggml_add(ctx,r,b) :
+                 !strcmp(name,"REPEAT") ? ggml_repeat(ctx,b,r) :
+                 !strcmp(name,"CONCAT") ? ggml_concat(ctx,x,b,1) :
+                 !strcmp(name,"SCALE") ? ggml_scale_bias(ctx,x,0.375f,0.125f) :
+                 ggml_dsv4_hc_post(ctx,x,r,g,!strcmp(name,"MIX") ? c : nullptr);
+        auto graph=ggml_new_graph(ctx);
+        ggml_build_forward_expand(graph,y);
+        auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);
+        assert(buffer);
+        int salt=0;
+        for(auto t : {x,r,g,c,b}) {
+            std::vector<float> data(ggml_nelements(t));
+            ++salt;
+            for(size_t j=0; j<data.size(); j++) data[j]=float(int((j*salt+7)%131)-65)/17.0f;
+            ggml_backend_tensor_set(t,data.data(),0,ggml_nbytes(t));
+        }
+        assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+        std::vector<float> result(ggml_nelements(y));
+        ggml_backend_tensor_get(y,result.data(),0,ggml_nbytes(y));
+        for(size_t j=0; j<result.size(); j++){
+            uint32_t word;
+            assert(std::isfinite(result[j]));
+            memcpy(&word,&result[j],sizeof word);
+            printf("%s %08x %08x\n",name,unsigned(j),word);
+        }
+        ggml_backend_buffer_free(buffer);
+        ggml_free(ctx);
+    }
+    // Binary32 query, half-storage K/V and a causal mask. Exercise more
+    // than one nonzero position and both shared and per-head queries.
+    {
+        constexpr int d=64, heads=2, positions=9, cells=64;
+        auto ctx = ggml_init({ggml_graph_overhead()+5*ggml_tensor_overhead(),nullptr,true});
+        assert(ctx);
+        auto q=ggml_new_tensor_3d(ctx,GGML_TYPE_F32,d,positions,heads);
+        auto k=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,d,cells);
+        auto v=ggml_dup_tensor(ctx,k);
+        auto mask=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,cells,positions);
+        auto y=ggml_flash_attn_ext(ctx,q,k,v,mask,1/std::sqrt(float(d)),0,0);
+        auto graph=ggml_new_graph(ctx);
+        ggml_build_forward_expand(graph,y);
+        auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);
+        assert(buffer);
+        std::vector<float> queries(ggml_nelements(q));
+        for (size_t i=0;i<queries.size();++i) queries[i]=float(int((i*width)%353)-176)/51;
+        ggml_backend_tensor_set(q,queries.data(),0,ggml_nbytes(q));
+        for (auto t:{k,v,mask}) {
+            std::vector<ggml_fp16_t> data(ggml_nelements(t));
+            for(size_t i=0;i<data.size();++i) {
+                float a=t==mask ? (i%cells<=i/cells ? 0.0f : -INFINITY)
+                    : float(int((i*(t==k?73:43))%101)-50)/23;
+                data[i]=ggml_fp32_to_fp16(a);
+            }
+            ggml_backend_tensor_set(t,data.data(),0,ggml_nbytes(t));
+        }
+        assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+        std::vector<float> result(ggml_nelements(y));
+        ggml_backend_tensor_get(y,result.data(),0,ggml_nbytes(y));
+        for(size_t j=0;j<result.size();++j) {
+            uint32_t word;
+            assert(std::isfinite(result[j]));
+            memcpy(&word,&result[j],sizeof word);
+            printf("ATTENTION %08x %08x\n",unsigned(j),word);
+        }
+        ggml_backend_buffer_free(buffer);
+        ggml_free(ctx);
+    }
     ggml_backend_free(backend);
 }

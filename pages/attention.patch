@@ -1,0 +1,470 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ops.cpp
++++ b/llama.cpp/ggml/src/ggml-cpu/ops.cpp
+@@ -18,6 +18,7 @@
+ #include "vec.h"
+ 
+ #include <algorithm>
++#include <vector>
+ #include <cfloat>
+ #include <cmath>
+ 
+@@ -6313,116 +6314,10 @@
+ 
+ // ggml_compute_forward_rope
+ 
+-static float rope_yarn_ramp(const float low, const float high, const int i0) {
+-    const float y = (i0 / 2 - low) / MAX(0.001f, high - low);
+-    return 1 - MIN(1, MAX(0, y));
+-}
+-
+-// YaRN algorithm based on LlamaYaRNScaledRotaryEmbedding.py from https://github.com/jquesnelle/yarn
+-// MIT licensed. Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng.
+-static void rope_yarn(
+-    float theta_extrap, float freq_scale, float corr_dims[2], int64_t i0, float ext_factor, float mscale,
+-    float * cos_theta, float * sin_theta) {
+-    // Get n-d rotational scaling corrected for extrapolation
+-    float theta_interp = freq_scale * theta_extrap;
+-    float theta = theta_interp;
+-    if (ext_factor != 0.0f) {
+-        float ramp_mix = rope_yarn_ramp(corr_dims[0], corr_dims[1], i0) * ext_factor;
+-        theta = theta_interp * (1 - ramp_mix) + theta_extrap * ramp_mix;
+-
+-        // Get n-d magnitude scaling corrected for interpolation
+-        mscale *= 1.0f + 0.1f * logf(1.0f / freq_scale);
+-    }
+-    *cos_theta = cosf(theta) * mscale;
+-    *sin_theta = sinf(theta) * mscale;
+-}
+-
+-static void ggml_rope_cache_init(
+-     float theta_base, float freq_scale, const float * freq_factors, float corr_dims[2], int64_t ne0, float ext_factor, float mscale,
+-     float * cache, float sin_sign, float theta_scale) {
+-    // ref: https://github.com/jquesnelle/yarn/blob/master/scaled_rope/LlamaYaRNScaledRotaryEmbedding.py
+-    float theta = theta_base;
+-    for (int64_t i0 = 0; i0 < ne0; i0 += 2) {
+-        const float ff = freq_factors ? freq_factors[i0/2] : 1.0f;
+-        rope_yarn(
+-            theta/ff, freq_scale, corr_dims, i0, ext_factor, mscale, &cache[i0 + 0], &cache[i0 + 1]
+-        );
+-        cache[i0 + 1] *= sin_sign;
+-
+-        theta *= theta_scale;
+-    }
+-}
+-
+-static void ggml_mrope_cache_init(
+-     float theta_base_t, float theta_base_h, float theta_base_w, float theta_base_e, int sections[4], bool is_imrope, bool indep_sects,
+-     float freq_scale, const float * freq_factors, float corr_dims[2], int64_t ne0, float ext_factor, float mscale,
+-     float * cache, float sin_sign, float theta_scale) {
+-    // ref: https://github.com/jquesnelle/yarn/blob/master/scaled_rope/LlamaYaRNScaledRotaryEmbedding.py
+-    float theta_t = theta_base_t;
+-    float theta_h = theta_base_h;
+-    float theta_w = theta_base_w;
+-    float theta_e = theta_base_e;  // extra position id for vision encoder
+-    int sect_dims = sections[0] + sections[1] + sections[2] + sections[3];
+-    int sec_w = sections[1] + sections[0];
+-    int sec_e = sections[2] + sec_w;
+-    GGML_ASSERT(sect_dims <= ne0);
+-
+-    for (int64_t i0 = 0; i0 < ne0; i0 += 2) {
+-        const float ff = freq_factors ? freq_factors[i0/2] : 1.0f;
+-
+-        int sector = (i0 / 2) % sect_dims;
+-        if (indep_sects) {
+-            // compute theta independently for each dim sections
+-            // (i.e. reset corresponding theta when `i0` go from one section to another)
+-            if (sector == 0) {
+-                theta_t = theta_base_t;
+-            }
+-            else if (sector == sections[0]) {
+-                theta_h = theta_base_h;;
+-            }
+-            else if (sector == sec_w) {
+-                theta_w = theta_base_w;
+-            }
+-            else if (sector == sec_e) {
+-                theta_e = theta_base_e;
+-            }
+-        }
+-
+-        float theta = theta_t;
+-        if (is_imrope) { // qwen3vl apply interleaved mrope
+-            if (sector % 3 == 1 && sector < 3 * sections[1]) {
+-                theta = theta_h;
+-            } else if (sector % 3 == 2 && sector < 3 * sections[2]) {
+-                theta = theta_w;
+-            } else if (sector % 3 == 0 && sector < 3 * sections[0]) {
+-                theta = theta_t;
+-            } else {
+-                theta = theta_e;
+-            }
+-        } else {
+-            if (sector >= sections[0] && sector < sec_w) {
+-                theta = theta_h;
+-            }
+-            else if (sector >= sec_w && sector < sec_w + sections[2]) {
+-                theta = theta_w;
+-            }
+-            else if (sector >= sec_w + sections[2]) {
+-                theta = theta_e;
+-            }
+-        }
+-
+-        rope_yarn(
+-            theta/ff, freq_scale, corr_dims, i0, ext_factor, mscale, &cache[i0 + 0], &cache[i0 + 1]
+-        );
+-        cache[i0 + 1] *= sin_sign;
+-
+-        theta_t *= theta_scale;
+-        theta_w *= theta_scale;
+-        theta_h *= theta_scale;
+-        theta_e *= theta_scale;
+-    }
+-}
+-
++extern "C" void prism_rotary_cache(float *, size_t, uint32_t, int32_t,
++    float, float, float, float, float, float, bool, bool, const int32_t *, const int32_t *, bool, bool, const float *);
++extern "C" float prism_contract(size_t, const float *, const float *);
++extern "C" float prism_half_dot(size_t, const void *, const float *);
+ 
+ template<typename T>
+ static void rotate_pairs(const int64_t n, const int64_t n_offset, const float * cache, const T * src_data, T * dst_data, const int scale = 2) {
+@@ -6505,11 +6400,6 @@
+     // row index used to determine which thread to use
+     int ir = 0;
+ 
+-    const float theta_scale = powf(freq_base, -2.0f/n_dims);
+-
+-    float corr_dims[2];
+-    ggml_rope_yarn_corr_dims(n_dims, n_ctx_orig, freq_base, beta_fast, beta_slow, truncate, corr_dims);
+-
+     const bool is_imrope = mode == GGML_ROPE_TYPE_IMROPE; // qwen3vl apply interleaved mrope
+     const bool mrope_used = mode & GGML_ROPE_TYPE_MROPE;  // ggml_rope_multi, note: also true for vision (24 & 8 == true) and for imrope
+     const bool is_vision = mode == GGML_ROPE_TYPE_VISION;
+@@ -6530,11 +6420,6 @@
+         freq_factors = (const float *) src2->data;
+     }
+ 
+-    // backward process uses inverse rotation by cos and sin.
+-    // cos and sin build a rotation matrix, where the inverse is the transpose.
+-    // this essentially just switches the sign of sin.
+-    const float sin_sign = forward ? 1.0f : -1.0f;
+-
+     const int32_t * pos = (const int32_t *) src1->data;
+ 
+     int64_t last_i2 = -1;
+@@ -6547,20 +6432,13 @@
+ 
+                 float * cache = (float *) params->wdata + (ne0 + CACHE_LINE_SIZE_F32)*ith;
+                 if (last_i2 != i2) {
+-                    if (!mrope_used) {
+-                        const int64_t p = pos[i2];
+-                        ggml_rope_cache_init(p, freq_scale, freq_factors, corr_dims, ne0, ext_factor, attn_factor, cache, sin_sign, theta_scale);
+-                    }
+-                    else {
+-                        const int64_t p_t = pos[i2];
+-                        const int64_t p_h = pos[i2 + ne2];
+-                        const int64_t p_w = pos[i2 + ne2 * 2];
+-                        const int64_t p_e = pos[i2 + ne2 * 3];
+-                        ggml_mrope_cache_init(
+-                            p_t, p_h, p_w, p_e, sections, is_imrope, is_vision,
+-                            freq_scale, freq_factors, corr_dims, ne0, ext_factor, attn_factor, cache, sin_sign, theta_scale);
+-                    }
+-
++                    const int32_t positions[] = {pos[i2], mrope_used ? pos[i2 + ne2] : 0,
++                        mrope_used ? pos[i2 + 2*ne2] : 0, mrope_used ? pos[i2 + 3*ne2] : 0};
++                    const auto width = is_vision ? ne0 : n_dims;
++                    GGML_ASSERT(!src2 || src2->ne[0] >= width/2);
++                    prism_rotary_cache(cache, width, n_dims, n_ctx_orig, freq_base, freq_scale,
++                        ext_factor, attn_factor, beta_fast, beta_slow, truncate, !forward, positions,
++                        mrope_used ? sections : nullptr, is_imrope, is_vision, freq_factors);
+                     last_i2 = i2;
+                 }
+ 
+@@ -9106,6 +8984,10 @@
+         // ref: https://arxiv.org/pdf/2112.05682.pdf
+ 
+         for (int64_t ic = ic_start; ic < ic_end; ++ic) {
++            // Per-query top-k lists have one contiguous live prefix.
++            if (rows && neq1 == 1 && rows[ic] < 0) {
++                break;
++            }
+             float mv = mp ? GGML_CPU_FP16_TO_FP32(mp[ic]) : 0.0f;
+             if (bias_row) {
+                 GGML_ASSERT(bins[ic] >= 0 && bins[ic] < n_bins);
+@@ -9124,7 +9006,12 @@
+             float s; // KQ value
+ 
+             const char * k_data = (const char *) k->data + (ik1*nbk1 + ik2*nbk2 + ik3*nbk3);
+-            kq_vec_dot(DK, &s, 0, k_data, 0, Q_q, 0, 1);
++            if (k->type == GGML_TYPE_F16) {
++                GGML_ASSERT(k_vec_dot_type == GGML_TYPE_F32);
++                s = prism_half_dot(DK, k_data, pq);
++            } else {
++                kq_vec_dot(DK, &s, 0, k_data, 0, Q_q, 0, 1);
++            }
+ 
+             s = s*scale; // scale KQ value
+ 
+@@ -9657,102 +9544,15 @@
+     const int ith = params->ith;
+     const int nth = params->nth;
+ 
+-    // When use_ref is set, force the vec-only reference implementation (no tiling, no KV-chunking)
+-    const bool use_ref = params->use_ref;
+-
+-    // with kv_rows the loops run over the mask columns, the split KV path does not support it
+-    const ggml_tensor * kv_rows = dst->src[5];
+-    const int64_t n_kv_cols = kv_rows ? kv_rows->ne[0] : nek1;
+-
+-    const bool kv_is_f32_or_f16 = (k->type == GGML_TYPE_F32 || k->type == GGML_TYPE_F16);
+-    const bool use_split_kv_path = !use_ref && !kv_rows && (neq1 == 1 && neq3 == 1) && kv_is_f32_or_f16 && (k->type == v->type) && q->type == GGML_TYPE_F32 && nek1 >= 512;
+-
+-    if (use_split_kv_path) {
+-        const int64_t chunk_size = (nek1 + nth - 1) / nth;
+-
+-        // Partials buffer layout: [q_head][kv_chunk][M, S, VKQ]
+-        const int64_t partial_size  = 2 + DV;
+-        float *       partials_base = (float *) params->wdata + nth * (DK + 2*DV + CACHE_LINE_SIZE_F32);
+-
+-        const int64_t ic_start = ith * chunk_size;
+-        const int64_t ic_end   = std::min(ic_start + chunk_size, nek1);
+-
+-        const int64_t partial_stride = nth * partial_size;
+-        float *       chunk_partials = partials_base + ith * partial_size;
+-
+-        if (ic_start < nek1) {
+-            for (int64_t q_head = 0; q_head < neq2; q_head++) {
+-                ggml_compute_forward_flash_attn_ext_f16_one_chunk(
+-                    params, dst, q_head, q_head + 1, ic_start, ic_end,
+-                    chunk_partials, partial_stride);
+-            }
+-        } else {
+-            for (int64_t q_head = 0; q_head < neq2; q_head++) {
+-                float * q_partials = chunk_partials + q_head * partial_stride;
+-                q_partials[0] = -INFINITY;  // M
+-                q_partials[1] = 0.0f;       // S
+-            }
+-        }
+-
+-        ggml_barrier(params->threadpool);
+-        ggml_flash_attn_ext_reduce_partials(params, dst, nth, chunk_size);
+-    } else {
+-
+-        // total rows in q
+-        const int64_t nr = neq1*neq2*neq3;
+-
+-        // disable for NUMA
+-        const bool disable_chunking = ggml_is_numa();
+-
+-        // 4x chunks per thread
+-        int nth_scaled = nth * 4;
+-        int64_t chunk_size = (nr + nth_scaled - 1) / nth_scaled;
+-        int64_t nchunk     = (nr + chunk_size - 1) / chunk_size;
+-
+-        if (nth == 1 || nchunk < nth || disable_chunking) {
+-            nchunk = nth;
+-        }
+-
+-        if (ith == 0) {
+-            ggml_threadpool_chunk_set(params->threadpool, nth);
+-        }
+-
+-        ggml_barrier(params->threadpool);
+-
+-        const int64_t dr = (nr + nchunk - 1) / nchunk;
+-
+-        static constexpr int64_t Q_TILE_SZ  = ggml_fa_tile_config::Q;
+-        const bool k_can_to_float = (k->type == GGML_TYPE_F32 || k->type == GGML_TYPE_F16 ||
+-                                     ggml_get_type_traits(k->type)->to_float != nullptr);
+-        const bool v_can_to_float = (v->type == GGML_TYPE_F32 || v->type == GGML_TYPE_F16 ||
+-                                     ggml_get_type_traits(v->type)->to_float != nullptr);
+-        bool use_tiled = !use_ref &&
+-                               (q->type == GGML_TYPE_F32 &&
+-                                k_can_to_float &&
+-                                v_can_to_float &&
+-                                neq1 >= Q_TILE_SZ);
+-#if defined(GGML_SIMD) && !defined(__x86_64__) && !defined(_M_X64)
+-#if defined(__ARM_FEATURE_SVE)
+-        const int64_t f32_epr = svcntw();
+-#else
+-        const int64_t f32_epr = GGML_F32_EPR;
+-#endif
+-        use_tiled &= (DV % f32_epr == 0);
+-#endif
+-        int current_chunk = ith;
+-
+-        while (current_chunk < nchunk) {
+-            const int64_t ir0 = dr * current_chunk;
+-            const int64_t ir1 = MIN(ir0 + dr, nr);
+-
+-            if (use_tiled) {
+-                ggml_compute_forward_flash_attn_ext_tiled(params, dst, ir0, ir1);
+-            } else {
+-                ggml_compute_forward_flash_attn_ext_f16_one_chunk(params, dst, ir0, ir1, 0, n_kv_cols, nullptr, 0);
+-            }
+-
+-            current_chunk = ggml_threadpool_chunk_add(params->threadpool, 1);
+-        }
++    // Each query owns one ordered online mean. Parallelize across queries.
++    // Partial means change binary32 rounding and the resulting token scores.
++    const auto * rows = dst->src[5];
++    const int64_t columns = rows ? rows->ne[0] : nek1;
++    const int64_t queries = neq1*neq2*neq3;
++    const int64_t begin = queries * ith / nth;
++    const int64_t end   = queries * (ith+1) / nth;
++    if (begin < end) {
++        ggml_compute_forward_flash_attn_ext_f16_one_chunk(params, dst, begin, end, 0, columns, nullptr, 0);
+     }
+ }
+ 
+@@ -12063,8 +11863,15 @@
+     const int ith = params->ith;
+     const int nth = params->nth;
+ 
+-    // the picks are listed in pick order, as in the grouped path: the order of top_k is unspecified
+-    std::vector<int32_t> picks(n_top);
++    // The same cell may occur in a pool and a tail. Resolve each address
++    // once, in the same order as a dense masked walk of the KV store.
++    std::vector<int32_t> cells;
++    cells.reserve(n_res);
++    auto add = [&](int32_t c) {
++        if (c >= 0 && c < n_kv) {
++            cells.push_back(c);
++        }
++    };
+ 
+     for (int64_t ir = ith; ir < n_rows; ir += nth) {
+         const int64_t i1 = ir % ne1;
+@@ -12074,32 +11881,34 @@
+         char * dst_row = (char *) dst->data + i1*dst->nb[1] + i2*dst->nb[2] + i3*dst->nb[3];
+ 
+         const char * top_k_row = (const char *) top_k->data + i1*top_k->nb[1] + i2*top_k->nb[2] + i3*top_k->nb[3];
++        cells.clear();
+         for (int64_t k = 0; k < n_top; ++k) {
+-            picks[k] = *(const int32_t *) (top_k_row + k*top_k->nb[0]);
+-        }
+-        std::sort(picks.begin(), picks.end());
+-        const char * extra_row = extra ? (const char *) extra->data + i1*extra->nb[1] + i2*extra->nb[2] + i3*extra->nb[3] : nullptr;
+-
++            const int32_t p = *(const int32_t *) (top_k_row + k*top_k->nb[0]);
++            if (p < 0 || p >= n_pick) {
++                continue;
++            }
++            if (score) {
++                const float value = *(const float *) ((const char *) score->data
++                    + p*score->nb[0] + i1*score->nb[1] + i2*score->nb[2] + i3*score->nb[3]);
++                if (!(value > -INFINITY)) {
++                    continue;
++                }
++            }
++            for (int64_t j = 0; j < n_blk; ++j) {
++                add(blocks ? *(const int32_t *) ((const char *) blocks->data + j*blocks->nb[0] + p*blocks->nb[1]) : p);
++            }
++        }
++        for (int64_t j = 0; j < n_extra; ++j) {
++            add(*(const int32_t *) ((const char *) extra->data
++                + j*extra->nb[0] + i1*extra->nb[1] + i2*extra->nb[2] + i3*extra->nb[3]));
++        }
++        if (!std::is_sorted(cells.begin(), cells.end())) {
++            std::sort(cells.begin(), cells.end());
++        }
++        const int64_t count = std::unique(cells.begin(), cells.end()) - cells.begin();
++        GGML_ASSERT(count <= n_res);
+         for (int64_t e = 0; e < n_res; ++e) {
+-            int32_t c = -1;
+-            if (e < n_top*n_blk) {
+-                const int32_t p = picks[e / n_blk];
+-                bool live = p >= 0 && p < n_pick;
+-                if (live && score) {
+-                    const float s = *(const float *) ((const char *) score->data
+-                        + p*score->nb[0] + i1*score->nb[1] + i2*score->nb[2] + i3*score->nb[3]);
+-                    live = s > -INFINITY;
+-                }
+-                if (live) {
+-                    c = blocks ? *(const int32_t *) ((const char *) blocks->data + (e % n_blk)*blocks->nb[0] + p*blocks->nb[1]) : p;
+-                }
+-            } else if (e < n_top*n_blk + n_extra) {
+-                c = *(const int32_t *) (extra_row + (e - n_top*n_blk)*extra->nb[0]);
+-            }
+-            if (c < 0 || c >= n_kv) {
+-                c = -1;
+-            }
+-
++            const int32_t c = e < count ? cells[e] : -1;
+             switch (dst->type) {
+                 case GGML_TYPE_I32: ((int32_t     *) dst_row)[e] = c; break;
+                 case GGML_TYPE_F16: ((ggml_fp16_t *) dst_row)[e] = GGML_CPU_FP32_TO_FP16(c >= 0 ? 0.0f : -INFINITY); break;
+@@ -12924,6 +12733,8 @@
+     // (temporary) buffer for K converted to float
+     float * k_row_f32 = (float *) params->wdata + ith*(1*n_embd + CACHE_LINE_SIZE_F32);
+ 
++    std::vector<float> scores(n_head);
++
+     // rows per thread
+     const int dr = (nr + nth - 1)/nth;
+ 
+@@ -12943,18 +12754,21 @@
+                 } else {
+                     k_row_f32 = (float *) k_row;
+                 }
+-                float score = 0.0f;
++                const float mask = GGML_CPU_FP16_TO_FP32(m_row[ik]);
++                if (mask == -INFINITY) {
++                    dst_row[ik] = mask;
++                    continue;
++                }
+                 for (int h = 0; h < n_head; ++h) {
+                     // dot product of q and k for head h
+-                    float qk = 0.0f;
+                     const float * q_row = (float *) ((char *) q->data + h*nbq1 + t*nbq2 + s*nbq3);
+-                    ggml_vec_dot_f32(n_embd, &qk, 0, q_row, 0, k_row_f32, 0, 1);
++                    const float qk = prism_contract(n_embd, q_row, k_row_f32);
+                     // ReLU and weights (prescaled)
+-                    score += MAX(qk, 0.0f) * w_row[h];
++                    scores[h] = MAX(qk, 0.0f);
+                 }
+                 // apply mask
+-                dst_row[ik] = score + GGML_CPU_FP16_TO_FP32(m_row[ik]);
+-            }
+-        }
+-    }
+-}
++                dst_row[ik] = prism_contract(n_head, w_row, scores.data()) + mask;
++            }
++        }
++    }
++}
+--- a/llama.cpp/src/models/qwen4exp.cpp
++++ b/llama.cpp/src/models/qwen4exp.cpp
+@@ -832,24 +832,16 @@
+         return res;
+     }
+ 
+-    // length of the cell lists in whole flash attention tiles: n_group times one token's selection, which bounds the
+-    // union of the group's picked blocks plus each token's own tail. a list then takes the same bytes at every group
+-    // size, so the prompt-size reserve graph covers them all
++    // Each query owns its exact selection. The ordered CPU walk has no tile padding.
+     static uint32_t n_sel_rows(uint32_t n_sel, uint32_t n_group) {
+-        return n_group*GGML_PAD(n_sel, 256);
+-    }
+-
+-    // tokens per cell list, 0 for the n_kv-wide mask: flash attention reads only the listed rows, so the other
+-    // sequences of a unified cache cost nothing
+-    // with few tokens per sequence (decode, drafts) each token has its own list, a prompt shares one list per 8 tokens,
+-    // the query tile of the flash attention kernels
+-    // every graph takes the lists, at any cache size: a graph of another shape replaces the reserved allocation, and
+-    // the growing graphs of a prompt then re-plan it at every ubatch
+-    static uint32_t sel_group(const llama_cparams & cparams, const llama_ubatch & ubatch) {
++        return n_group*n_sel;
++    }
++
++    static uint32_t sel_group(const llama_cparams & cparams, const llama_ubatch &) {
+         if (!cparams.flash_attn || !cparams.fused_kv_rows || !cparams.fused_top_k_mask) {
+             return 0;
+         }
+-        return ubatch.n_tokens <= 8*ubatch.n_seqs_unq && ubatch.n_tokens <= 64 ? 1 : 8;
++        return 1;
+     }
+ 
+     ggml_tensor * k_idxs        = nullptr; // I64 [n_tokens]

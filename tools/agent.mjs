@@ -38,6 +38,16 @@ async function write(text) {
   if (!process.stdout.write(text)) await once(process.stdout,'drain');
 }
 
+// Process-local only. A completed greedy answer is addressed by the full
+// admitted request, including source contents. Task IDs are delivery labels.
+const answers = new Map();
+async function deliver(id, record, reused) {
+  const work = {
+    prefill: reused ? 0 : record.usage.prefill,
+    generated: reused ? 0 : record.usage.generated,
+  };
+  await write(JSON.stringify({id, ...record, reused, work})+'\n');
+}
 async function run({ id, task, system, files = [] }) {
   if ((values.pipeline && (typeof id !== 'string' || !id)) ||
       typeof task !== 'string' || !task || !Array.isArray(files) ||
@@ -59,7 +69,10 @@ async function run({ id, task, system, files = [] }) {
   applyPrompt(messages);
   const body = { model:product.id, messages, stream:true, temperature:0,
     stream_options:{include_usage:true}, chat_template_kwargs:{enable_thinking:false} };
-  const grant = reserve(body,product.context);
+  const job = reserve.prepare(body,product.context);
+  const prior = answers.get(job.input);
+  if (prior) return deliver(id, prior, true);
+  const grant = job.admit();
   let res;
   try {
     // A prefill may legitimately outlive fetch's default headers timeout.
@@ -95,8 +108,11 @@ async function run({ id, task, system, files = [] }) {
     if (finish === 'length') throw Error('Agent response reached its output or context boundary');
     if (!done || !generated || !res.complete || finish !== 'stop') throw Error('Incomplete coding agent response');
     const { usage, providerKappa, kappa:receiptKappa } = grant.finish('ok');
-    if (values.pipeline) await write(JSON.stringify({id,modelKappa,providerKappa,receiptKappa,content:content.join(''),usage})+'\n');
-    else {
+    if (values.pipeline) {
+      const record = {modelKappa,providerKappa,inputKappa:job.input,receiptKappa,content:content.join(''),usage};
+      answers.set(job.input,record);
+      await deliver(id,record,false);
+    } else {
       await write('\n');
       console.error('Agent used ' + usage.prompt + ' input and ' + usage.generated + ' output tokens');
     }

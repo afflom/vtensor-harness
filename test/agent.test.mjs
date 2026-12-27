@@ -99,3 +99,17 @@ test('agent refuses a provider change between admission and delivery',async t=>{
   assert.match(result.err,/different provider/);
   assert.equal(result.out,'');
 });
+
+test('pipeline reuses only an identical settled computation across task IDs',async t=>{
+  const {run,calls}=await fixture(t);
+  const source={id:'a',task:'read',files:['package.json']};
+  const {code,out,err}=await run(source,{...source,system:'different'},
+    {...source,files:[]},{...source,id:'b'});
+  assert.equal(code,0,err);
+  const [first,role,scope,replay]=out.trim().split('\n').map(JSON.parse);
+  assert.equal(calls.length,3);
+  assert.deepEqual(first.work,{prefill:1,generated:2});
+  assert.equal(first.reused,false);
+  assert.equal(new Set([first,role,scope].map(r=>r.inputKappa)).size,3);
+  assert.deepEqual(replay,{...first,id:'b',reused:true,work:{prefill:0,generated:0}});
+});

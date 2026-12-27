@@ -24,10 +24,15 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
   if (!isLabel(6, weights)) throw Error('Missing weight identity');
   if (![browserGraph, nativeGraph].includes(provider)) throw Error('Unknown execution provider');
   const running = new Set();
-  return (request, context, measure) => {
+  // Derive the same address for lookup and admission. Preparing a job
+  // doesn't start a sequence or charge a second evaluation for a receipt.
+  function prepare(request, context, measure) {
     const { units, limit, maxTokens } = outputPlan(request, context, budget);
     debit('computeUnits', limit, units);
     const input = address({ modelKappa, weights, provider, ...binding, context, request });
+    return { input, admit: () => admit(input, context, units, maxTokens, measure) };
+  }
+  function admit(input, context, units, maxTokens, measure) {
     if (running.has(input)) throw Error('This computation is already running');
     if (running.size >= contextPolicy.parallelSequences) throw Error('No free Qwen sequence');
     const advance = operation();
@@ -114,5 +119,7 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
         };
       }
     };
-  };
+  }
+  const reserve = (request, context, measure) => prepare(request, context, measure).admit();
+  return Object.assign(reserve, { prepare });
 }

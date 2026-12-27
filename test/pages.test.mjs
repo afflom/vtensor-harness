@@ -45,7 +45,8 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.ok(report.cold.gatheredBytes > 0);
   assert.equal(report.warm.gatheredBytes,0);
   assert.equal(report.warm.gathers,0);
-  for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU','GATE','BROADCAST','CONV']) {
+  for (const op of ['SILU','SIGMOID','SOFTPLUS','SWIGLU','GATE','BROADCAST','CONV',
+    'ADD','REPEAT','CONCAT','SCALE','POST','MIX','ATTENTION']) {
     const {samples,differences} = activations.comparisons[op];
     assert.ok(samples > 0);
     assert.equal(differences,0);
@@ -63,6 +64,23 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
     // The upstream cache manifest explicitly excludes the legacy sw.js.
     if (url !== 'sw.js') assert.ok(existsSync(url), url);
   }
+});
+
+test('the browser agrees with native prefill for a tokenized coding task',()=>{
+  const {coding,vector} = JSON.parse(readFileSync('prism/verification.json'));
+  assert.equal(coding.usage.prefill,coding.prompt.length);
+  const {distinctTokens, heads, orders, lookups, distinctRows, repeatedRows} = coding.embeddings;
+  assert.equal(distinctTokens,new Set(coding.prompt).size);
+  assert.ok(coding.prompt.length>distinctTokens);
+  assert.equal(lookups,coding.prompt.length*heads*(orders-1));
+  assert.equal(coding.costs.row,lookups);
+  assert.equal(repeatedRows,lookups-distinctRows);
+  assert.ok(repeatedRows>0 && coding.costs.workerHits>=repeatedRows);
+  assert.equal(coding.native.length,vector.max_tokens);
+  assert.equal(coding.native[0][1].length,vector.logprobs);
+  assert.deepEqual(coding.native,coding.browser);
+  assert.equal(coding.costs.unconfirmed,0);
+  assert.ok(coding.costs.sourceBytes>0 && coding.costs.workerHits>0);
 });
 
 test('the two hosts agree on reuse, resampling and incremental decoding', () => {

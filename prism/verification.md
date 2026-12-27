@@ -12,14 +12,12 @@ Both hosts returned identical token IDs and top-five log probabilities in all si
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 5.54 s | 2.60 s |
-| Same prompt | 1 | 0 | 49276 | 5.81 ms | 4.67 ms |
-| Exclude first choice | 1 | 0 | 1249 | 5.05 ms | 4.93 ms |
-| Exclude first choice, show one rank | 1 | 0 | 1249 | 4.86 ms | 3.27 ms |
-| Append first choice | 1 | 1 | 320 | 4.14 s | 2.42 s |
-| Repeat extended prompt | 2 | 0 | 320 | 11.50 ms | 2.85 ms |
-
-The [v0.7.6 release](https://github.com/afflom/vtensor-harness/blob/v0.7.6/prism/verification.json) took 7.14 ms in Chromium and 4.49 ms in Linux for the identical repeat. Evaluating the extension took 11.44 s in Chromium and 4.74 s in Linux.
+| First request | 0 | 1 | 49276 | 4.23 s | 2.71 s |
+| Same prompt | 1 | 0 | 49276 | 2.69 ms | 2.82 ms |
+| Exclude first choice | 1 | 0 | 1249 | 2.57 ms | 2.87 ms |
+| Exclude first choice, show one rank | 1 | 0 | 1249 | 2.45 ms | 2.95 ms |
+| Append first choice | 1 | 1 | 320 | 3.09 s | 1.42 s |
+| Repeat extended prompt | 2 | 0 | 320 | 2.40 ms | 2.47 ms |
 
 These are single observations on a shared Intel Core i7-9850H after loading local weights. Build and fixture work overlapped with part of the Linux run. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
@@ -31,13 +29,25 @@ The [v0.7.5 comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.5/pr
 
 With probability reporting enabled, both applications retain the requested alternatives and the sampled score. A heap ranks candidates by logit and breaks ties by token ID. The vocabulary sum still includes every candidate in its original order. An exact repeat reuses one binary64 sum alongside the live row. The request uses its own sampler. A cache miss requires a new sum. Post-sampling probabilities still come from the sampler.
 
-The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.6. The run took 18.91 s on Linux and 30.05 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.7. The run took 13.43 s on Linux and 24.72 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+
+## What the 48 input positions reused
+
+The coding request used the checkpoint chat template and tokenizer. Its 48 positions referenced 34 distinct rows in the 248,320-entry token embedding table. The [embedding check](../tools/check-embeddings.mjs) reads the PLE metadata from GGUF and reconstructs every bigram and trigram lookup, including the EOS boundary rule. The 768 selections resolved to 664 distinct row addresses. That gives 104 repeats. The worker reported 164 hits across all requested views, including experts. The browser read 4,677,291,696 bytes from the local snapshot. Of the 11,671 reads into the ring, 2,274 used addresses already known to the store. Knowing an address can save a lookup while the payload itself still needs to move.
+
+A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 44.78 s on Linux and 87.19 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
+
+The sequence planner no longer splits a fixed suffix off every prompt. Native vTensor shares the post gate across a stream and reads residuals in model order. Chromium uses the same rotary spectrum and indexer products. Sparse attention resolves live cells from the selected pools and incomplete tail once per query, in ascending storage order. The earlier browser path visited the tail backwards, which changed rounding in the online attention sum.
+
+The [interleaved Linux comparison](prefill-comparison.json) used the same rebuilt host, token IDs, weights and workers for both providers. Server prompt time averaged **41.25 s with v0.7.7 and 29.84 s with v0.7.8**. Each provider ran twice. The scores matched in all four runs. The comparison isolates the provider change under variable machine load. All four runs use the revised scheduler.
+
+In an agent pipeline, an exact repeat of a completed greedy job reuses the answer and receipt by full input address. A changed file, role or task requires its own result. This avoids running the entire generation again while retaining the original usage for audit.
 
 ## Activation and weight transfer measurements
 
 The [four Linux runs](map-comparison.json) used the same checkpoint, server, 12 workers and single uncached input position. The v0.7.7 provider ran first and last (1.668 s and 1.597 s). The v0.7.6 provider ran in between (2.708 s and 2.582 s). The top five scores were identical. Mean server prompt time fell from **2.645 s to 1.632 s** (38.3%). This isolates the provider change from prompt formatting, model loading and shard verification. Two samples per build cannot establish sustained performance.
 
-The [activation comparison](activations.json) includes 49,116 words each for independent input and gate values, broadcast multiplication and sliding state-space convolution. Together with the four activation functions, all 180,092 words agreed across the previous Linux provider, the current Linux provider and WebAssembly. To include the previous provider in the comparison, run `node tools/check-activations.mjs PATH_TO_TREE PREVIOUS_PROVIDER_SO` with the same prepared build tree.
+The [activation comparison](activations.json) now covers broadcast addition, repeat, concatenation, scaling, post-gate residuals with and without mixing, and causal attention alongside the existing gates, nonlinearities and convolution. All 422,094 words agreed across the previous Linux provider, the current Linux provider and WebAssembly. To include the previous provider in the comparison, run `node tools/check-activations.mjs PATH_TO_TREE PREVIOUS_PROVIDER_SO` with the same prepared build tree.
 
 On the first browser request, 382,107,936 of 407,372,064 bytes (93.8%) reached the worker in the original source buffers. This avoids a copy after the verified ring placement. Coalesced or split payloads still require independent output buffers. The transfer count measures bytes, not elapsed time.
 

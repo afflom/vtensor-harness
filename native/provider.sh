@@ -19,7 +19,8 @@ node --input-type=module - "$tree" <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs';
 const root = process.argv[2];
 const catalog=readFileSync(root+'/model/ggml-declarations.toml','utf8');
-const ids=['GGML_OP_MUL','GGML_OP_SSM_CONV','GGML_OP_GLU','GGML_GLU_OP_SWIGLU',
+const ids=['GGML_OP_ADD','GGML_OP_SCALE','GGML_OP_CONCAT','GGML_OP_REPEAT','GGML_OP_DSV4_HC_POST',
+  'GGML_OP_MUL','GGML_OP_SSM_CONV','GGML_OP_GLU','GGML_GLU_OP_SWIGLU',
   'GGML_OP_UNARY','GGML_UNARY_OP_SIGMOID','GGML_UNARY_OP_SILU','GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
 const entries=[...catalog.matchAll(/^symbol = "(\w+)"\nvalue = (\d+)$/gm)];
 const definitions=ids.map(id=>{

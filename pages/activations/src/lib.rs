@@ -36,8 +36,8 @@ pub extern "C" fn prism_vector_swiglu(value: f32, gate: f32) -> f32 {
 }
 
 mod ops;
-mod scores;
 mod rows;
+mod scores;
 
 // GGML assigns a disjoint working state and scratch to each active head.
 // A null query/output pair denotes replay of a previously admitted token.
@@ -146,6 +146,118 @@ pub unsafe extern "C" fn prism_ordered(n: usize, a: *const f32, b: *const f32) -
     let left = core::slice::from_raw_parts(a, n);
     let right = core::slice::from_raw_parts(b, n);
     rows::ordered(rows::ORDERED, left, right).unwrap_or_else(|| core::arch::wasm32::unreachable())
+}
+
+// GGML supplies a row of complete pairs and its position in each active
+// axis. Use the pinned vTensor spectrum for every head, including YaRN.
+#[no_mangle]
+pub unsafe extern "C" fn prism_rotary_cache(
+    dst: *mut f32,
+    width: usize,
+    dims: u32,
+    context: i32,
+    base: f32,
+    scale: f32,
+    extension: f32,
+    magnitude: f32,
+    fast: f32,
+    slow: f32,
+    truncate: bool,
+    inverse: bool,
+    positions: *const i32,
+    sections: *const i32,
+    interleave: bool,
+    vision: bool,
+    factors: *const f32,
+) {
+    let spectrum = linear::RotarySpectrum::new(linear::RotaryParameters {
+        dimensions: dims,
+        context,
+        base,
+        frequency_scale: scale,
+        extension,
+        magnitude,
+        rotations: [fast, slow],
+        truncate,
+    })
+    .unwrap_or_else(|_| core::arch::wasm32::unreachable());
+    // The four GGML M-RoPE axes are time, height, width and the extra axis.
+    let input = &*positions.cast::<[i32; 4]>();
+    let initial = input
+        .map(|p| linear::signed_word_f32(p).unwrap_or_else(|_| core::arch::wasm32::unreachable()));
+    let mut phase = initial;
+    let axes = if sections.is_null() {
+        None
+    } else {
+        Some((&*sections.cast::<[i32; 4]>()).map(|n| usize::try_from(n).unwrap()))
+    };
+    let pairs = core::slice::from_raw_parts_mut(dst, width).chunks_exact_mut(2);
+    for (lane, pair) in pairs.enumerate() {
+        let mut axis = 0;
+        if let Some(sizes) = axes {
+            let sector = lane % sizes.iter().sum::<usize>();
+            let mut end = 0;
+            for (i, n) in sizes.iter().enumerate() {
+                if vision && sector == end {
+                    phase[i] = initial[i];
+                }
+                end += n;
+                if sector < end {
+                    axis = i;
+                    break;
+                }
+            }
+            if interleave {
+                let spatial = sizes.len() - 1;
+                let i = sector % spatial;
+                axis = if sector / spatial < sizes[i] {
+                    i
+                } else {
+                    spatial
+                };
+            }
+        }
+        let factor = if factors.is_null() {
+            1.0
+        } else {
+            *factors.add(lane)
+        };
+        let (cos, sin) = spectrum
+            .weights(phase[axis], factor, lane as u32, inverse)
+            .unwrap_or_else(|_| core::arch::wasm32::unreachable());
+        pair[0] = cos;
+        pair[1] = sin;
+        for p in &mut phase {
+            *p = spectrum
+                .advance(*p)
+                .unwrap_or_else(|_| core::arch::wasm32::unreachable());
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn prism_contract(n: usize, a: *const f32, b: *const f32) -> f32 {
+    assert!(a.is_aligned() && b.is_aligned());
+    ops::contract(
+        core::slice::from_raw_parts(a, n),
+        core::slice::from_raw_parts(b, n),
+    )
+    .unwrap_or_else(|| core::arch::wasm32::unreachable())
+}
+
+// The pinned GGML F16 key profile takes binary32 queries. Decode only
+// the key and preserve the ordered binary64 reduction of binary32 terms.
+#[no_mangle]
+pub unsafe extern "C" fn prism_half_dot(n: usize, k: *const u8, q: *const f32) -> f32 {
+    let bytes = core::slice::from_raw_parts(k, n * size_of::<u16>());
+    assert!(q.is_aligned());
+    let query = core::slice::from_raw_parts(q, n);
+    let mut sum = 0.0f64;
+    for (a, &b) in bytes.chunks_exact(size_of::<u16>()).zip(query) {
+        let a = rows::half(a).unwrap_or_else(|| core::arch::wasm32::unreachable());
+        sum += f64::from(a * b);
+    }
+    sum as f32
 }
 
 macro_rules! grouped {

@@ -10,7 +10,12 @@ pub(super) fn supports(t: &Tensor) -> bool {
         && t.source(0).is_some_and(|a| a.ty == t.ty)
         && t.source(1).is_none_or(|b| b.ty == t.ty)
         && match t.op {
-            GGML_OP_MUL | GGML_OP_SSM_CONV => true,
+            GGML_OP_MUL | GGML_OP_ADD | GGML_OP_SSM_CONV | GGML_OP_SCALE | GGML_OP_REPEAT
+            | GGML_OP_CONCAT => true,
+            GGML_OP_DSV4_HC_POST => {
+                t.source(2).is_some_and(|p| p.ty == t.ty)
+                    && t.source(3).is_none_or(|c| c.ty == t.ty)
+            }
             GGML_OP_UNARY => matches!(t.op_params[0], GGML_UNARY_OP_SIGMOID | GGML_UNARY_OP_SILU),
             GGML_OP_GLU => t.op_params[0] == GGML_GLU_OP_SWIGLU,
             _ => false,
@@ -48,7 +53,41 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
     let convolution = t.op == GGML_OP_SSM_CONV;
     let glu = t.op == GGML_OP_GLU;
     let split = glu && right.is_none();
-    if convolution {
+    let post = t.op == GGML_OP_DSV4_HC_POST;
+    let [factor, mixing] = if post {
+        t.map_sources(2, TensorInput::new)?
+    } else {
+        [None, None]
+    };
+    let axis = t.op_params[0] as usize;
+    if post {
+        let [width, streams, tokens, _] = t.ne;
+        require_tensor(
+            t.ne[3] == 1
+                && x.ne == [width, tokens, 1, 1]
+                && right.as_ref().is_some_and(|r| r.ne == t.ne)
+                && factor
+                    .as_ref()
+                    .is_some_and(|f| f.ne == [streams, tokens, 1, 1])
+                && mixing
+                    .as_ref()
+                    .is_none_or(|m| m.ne == [streams, streams, tokens, 1]),
+        )?;
+    } else if t.op == GGML_OP_CONCAT {
+        let y = right.as_ref().ok_or(InvalidTensor)?;
+        require_tensor(
+            axis < dims.len()
+                && (0..dims.len()).all(|i| {
+                    if axis == i {
+                        x.ne[i].checked_add(y.ne[i]) == Some(t.ne[i])
+                    } else {
+                        x.ne[i] == t.ne[i] && y.ne[i] == t.ne[i]
+                    }
+                }),
+        )?;
+    } else if t.op == GGML_OP_REPEAT {
+        require_tensor(t.ne.iter().zip(x.ne).all(|(&a, b)| a % b == 0))?;
+    } else if convolution {
         let w = right.as_ref().ok_or(InvalidTensor)?;
         let taps = w.ne[0];
         require_tensor(
@@ -68,7 +107,7 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
         )?;
     } else {
         require_tensor(x.ne == t.ne)?;
-        if t.op == GGML_OP_MUL || glu {
+        if matches!(t.op, GGML_OP_MUL | GGML_OP_ADD) || glu {
             let y = right.as_ref().ok_or(InvalidTensor)?;
             require_tensor(
                 t.ne.iter().zip(y.ne).all(|(&a, b)| a % b == 0) && (!glu || y.ne == x.ne),
@@ -81,7 +120,46 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
     let op = t.op;
     let variant = t.op_params[0];
     let swapped = t.op_params[1] != 0;
+    let scale = f32::from_bits(t.op_params[0] as u32);
+    let bias = f32::from_bits(t.op_params[1] as u32);
     team.fill(&mut values, |start, chunk| {
+        // A post-gate and the addressed residual row are shared by every
+        // coordinate of the stream. A worker may start or end inside a row.
+        if post {
+            let residual = right.as_ref().ok_or(InvalidTensor)?;
+            let gates = factor.as_ref().ok_or(InvalidTensor)?;
+            let mut done = 0;
+            while done < chunk.len() {
+                let first = start + done;
+                let col = first % width;
+                let stream = (first / width) % rows;
+                let position = first / width / rows;
+                let end = done + (width - col).min(chunk.len() - done);
+                let dst = &mut chunk[done..end];
+                let g = word(gates, stream * gates.nb[0] + position * gates.nb[1])?;
+                let base = position * x.nb[1] + col * x.nb[0];
+                for (j, v) in dst.iter_mut().enumerate() {
+                    *v = word(&x, base + j * x.nb[0])? * g;
+                }
+                let row = position * residual.nb[2] + col * residual.nb[0];
+                if let Some(m) = mixing.as_ref() {
+                    for src in 0..rows {
+                        let coeff = word(m, position * m.nb[2] + src * m.nb[1] + stream * m.nb[0])?;
+                        let at = row + src * residual.nb[1];
+                        for (j, v) in dst.iter_mut().enumerate() {
+                            *v += word(residual, at + j * residual.nb[0])? * coeff;
+                        }
+                    }
+                } else {
+                    let at = row + stream * residual.nb[1];
+                    for (j, v) in dst.iter_mut().enumerate() {
+                        *v += word(residual, at + j * residual.nb[0])?;
+                    }
+                }
+                done = end;
+            }
+            return Ok(());
+        }
         for (j, out) in chunk.iter_mut().enumerate() {
             let i = start + j;
             let lane = i % width;
@@ -100,9 +178,28 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
                 continue;
             }
             let coords = [lane, token, batch % channels, batch / channels];
+            if op == GGML_OP_CONCAT && coords[axis] >= x.ne[axis] as usize {
+                let y = right.as_ref().ok_or(InvalidTensor)?;
+                let mut source = coords;
+                source[axis] -= x.ne[axis] as usize;
+                *out = word(y, offset(y, source))?;
+                continue;
+            }
             let at = offset(&x, coords);
             let a = word(&x, at)?;
             *out = match op {
+                GGML_OP_REPEAT | GGML_OP_CONCAT => a,
+                GGML_OP_SCALE => {
+                    if bias == 0.0 {
+                        a * scale
+                    } else {
+                        a * scale + bias
+                    }
+                }
+                GGML_OP_ADD => {
+                    let b = right.as_ref().ok_or(InvalidTensor)?;
+                    a + word(b, offset(b, coords))?
+                }
                 GGML_OP_MUL => {
                     let b = right.as_ref().ok_or(InvalidTensor)?;
                     a * word(b, offset(b, coords))?
