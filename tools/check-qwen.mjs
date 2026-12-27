@@ -27,7 +27,6 @@ const weights = join(
 );
 const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 const nativePath = resolve('.local', product.id);
-const nextn = process.argv.includes('--nextn');
 const trial = { ...vector, max_tokens: 8, cache_prompt: false };
 let nativeActivation, control;
 async function nativeProbe() {
@@ -40,7 +39,7 @@ async function nativeProbe() {
   const sdk = createTelemetry();
   let answer;
   try {
-    const config = createLaunch({ runtime, model: filenames[0], alias: product.id, nextn });
+    const config = createLaunch({ runtime, model: filenames[0], alias: product.id });
     await runServer(config, {
       sdk,
       signal: new AbortController().signal,
@@ -68,10 +67,6 @@ async function nativeProbe() {
           return { ...result, elapsedMs: performance.now() - start };
         }
         const sample = () => run({ n_predict: trial.max_tokens, cache_prompt: trial.cache_prompt });
-        if (nextn) {
-          answer = await sample();
-          return;
-        }
         const cold = await run();
         const winner = cold.completion_probabilities[0].id;
         const prompt = [...vector.prompt, winner];
@@ -79,6 +74,7 @@ async function nativeProbe() {
           cold,
           repeat: await run(),
           resample: await run({ logit_bias: { [winner]: false } }),
+          narrow: await run({ n_probs: 1, logit_bias: { [winner]: false } }),
           extend: await run({ prompt }),
           extendedRepeat: await run({ prompt }),
         };
@@ -91,16 +87,15 @@ async function nativeProbe() {
   }
   return answer;
 }
-if (!nextn) execFileSync(process.execPath, ['tools/check-activations.mjs', build], { stdio: 'inherit' });
+execFileSync(process.execPath, ['tools/check-activations.mjs', build], { stdio: 'inherit' });
 const overlay = 'examples/main/overlay/src/lib/wllama/';
 const repo = process.cwd() + '/';
 const native = await nativeProbe();
-if (!nextn)
-  execFileSync(process.execPath, ['tools/check-products.mjs', build, weights], { stdio: 'inherit' });
+execFileSync(process.execPath, ['tools/check-products.mjs', build, weights], { stdio: 'inherit' });
 const artifact = readFileSync(join(build, 'esm/wasm/wllama.wasm'));
 const [glue] = WebAssembly.Module.customSections(new WebAssembly.Module(artifact), 'wllama_js');
 assert.match(new TextDecoder().decode(glue), /Number\(ids\)>>>0/);
-if (!nextn) writeFileSync('.local/qwen-native.json', JSON.stringify(native, null, 2) + '\n');
+writeFileSync('.local/qwen-native.json', JSON.stringify(native, null, 2) + '\n');
 const model = JSON.parse(readFileSync(repo + 'prism/qwen.json'));
 const routes = {
   '/runtime.js': 'esm/index.js',
@@ -147,13 +142,13 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/');
   await page.locator('input').setInputFiles(filenames);
   const output = await page.evaluate(
-    async ({ model, config, vector, trial, nextn }) => {
+    async ({ model, config, vector, trial }) => {
       const { Wllama } = await import('./runtime.js');
       const { verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
       const { prepareWeights } = await import('./shards.mjs');
       const { planPages, pageOptions, createWeightReader, browserHost } = await import('./weight-reader.mjs');
       const gguf = await import('./gguf.mjs');
-      const deployment = parseConfig({ ...config, load: { ...config.load, nextn } });
+      const deployment = parseConfig(config);
       const blobs = [...document.querySelector('input').files];
       console.log(
         'qtest verify',
@@ -199,7 +194,6 @@ try {
           console.log('qtest completed', elapsedMs, JSON.stringify(receipt.usage));
           return { result, receipt, elapsedMs };
         }
-        if (nextn) return { trial: await run(trial), activation };
         const cold = await run();
         const winner = cold.result.choices[0].logprobs.content[0].id;
         const prompt = [...vector.prompt, winner];
@@ -207,6 +201,7 @@ try {
           cold,
           repeat: await run(),
           resample: await run({ logit_bias: { [winner]: false } }),
+          narrow: await run({ logprobs: 1, logit_bias: { [winner]: false } }),
           extend: await run({ prompt }),
           extendedRepeat: await run({ prompt }),
           reference: await run({ cache_prompt: false, max_tokens: vector.max_tokens + 1 }),
@@ -218,11 +213,11 @@ try {
         await w.exit();
       }
     },
-    { model, vector, trial, nextn, config: JSON.parse(readFileSync(repo + 'config.json')) },
+    { model, vector, trial, config: JSON.parse(readFileSync(repo + 'config.json')) },
   );
   const distribution = (rows) => rows.map((row) => [row.id, row.top_logprobs.map((t) => [t.id, t.logprob])]);
   const browserRows = ({ result }) => distribution(result.choices[0].logprobs.content);
-  const sampled = nextn ? native : control;
+  const sampled = control;
   const scores = distribution(sampled.completion_probabilities);
   const providers = { native: nativeActivation, browser: output.activation };
   const trace = {
@@ -242,7 +237,7 @@ try {
     executableSha256: createHash('sha256').update(readFileSync(nativePath)).digest('hex'),
   };
   writeFileSync(
-    '.local/' + (nextn ? 'draft' : 'target') + '-probe.json',
+    '.local/target-probe.json',
     JSON.stringify(
       { ...evidence, ...trace, browserScores: browserRows(output.trial), roles, unused },
       null,
@@ -260,83 +255,70 @@ try {
     ),
   );
   assert.deepEqual(providers.native.prediction, providers.browser.prediction);
-  assert.equal(providers.browser.prediction.enabled, nextn);
-  if (nextn) {
-    const direct = JSON.parse(readFileSync('.local/qwen-comparison.json'));
-    for (const key of ['modelKappa', 'weights', 'wasmSha256', 'executableSha256'])
-      assert.equal(evidence[key], direct[key]);
-    assert.deepEqual(trace.vector, direct.control.vector);
-    assert.deepEqual(scores, direct.control.scores);
-    for (const host of Object.keys(providers)) {
-      assert.notEqual(providers[host].providerKappa, direct.providers[host].providerKappa);
-      const { draft_n, draft_n_accepted } = trace[host];
-      assert.ok(draft_n > 0 && draft_n_accepted >= 0 && draft_n_accepted <= draft_n);
-    }
-    assert.deepEqual(trace.usage.draft, {
-      proposed: trace.browser.draft_n,
-      accepted: trace.browser.draft_n_accepted,
-      rejected: trace.browser.draft_n - trace.browser.draft_n_accepted,
-    });
-    writeFileSync('.local/qwen-nextn.json', JSON.stringify({ ...evidence, ...trace }, null, 2) + '\n');
-  } else {
-    const scenarios = {};
-    for (const [name, result] of Object.entries(native)) {
-      const page = output[name];
-      assert.equal(page.receipt.modelKappa, modelKappa);
-      const { cached, prefill, generated } = page.receipt.usage;
-      assert.equal(generated, vector.max_tokens);
-      assert.equal(cached, result.timings.cache_n);
-      assert.equal(prefill, result.timings.prompt_n);
-      assert.equal(cached, name === 'cold' ? 0 : vector.prompt.length + Number(name === 'extendedRepeat'));
-      const scores = browserRows(page);
-      assert.deepEqual(scores, distribution(result.completion_probabilities), name);
-      scenarios[name] = {
-        scores,
-        cached,
-        prefill,
-        nativeMs: result.elapsedMs,
-        browserMs: page.elapsedMs,
-        gatheredBytes: page.receipt.costs.gatheredBytes,
-      };
-      if (name !== 'cold' && name !== 'extend') {
-        assert.equal(prefill, 0);
-        assert.equal(page.receipt.costs.gathers, 0);
-        assert.equal(page.receipt.costs.sourceBytes, 0);
-        assert.equal(page.receipt.costs.acceptedBytes, 0);
-      }
-    }
-    assert.equal(scenarios.cold.prefill, vector.prompt.length);
-    assert.equal(scenarios.extend.cached, vector.prompt.length);
-    assert.equal(scenarios.extend.prefill, 1);
-    assert.equal(scenarios.extendedRepeat.cached, vector.prompt.length + 1);
-    assert.deepEqual(scenarios.extendedRepeat.scores, scenarios.extend.scores);
-    assert.notEqual(scenarios.resample.scores[0][0], scenarios.cold.scores[0][0]);
-    assert.equal(output.reference.receipt.usage.cached, 0);
-    assert.deepEqual(browserRows(output.reference), [...scenarios.cold.scores, ...scenarios.extend.scores]);
-    const report = {
-      ...evidence,
-      control: trace,
-      vector,
-      native: distribution(native.cold.completion_probabilities),
-      browser: browserRows(output.cold),
-      repeated: browserRows(output.repeat),
-      reference: browserRows(output.reference),
-      scenarios,
-      verifiedBytes: output.verifiedBytes,
-      cold: output.cold.receipt.costs,
-      warm: output.repeat.receipt.costs,
+  assert.equal(role, 'deferred');
+  const scenarios = {};
+  for (const [name, result] of Object.entries(native)) {
+    const page = output[name];
+    assert.equal(page.receipt.modelKappa, modelKappa);
+    const { cached, prefill, generated } = page.receipt.usage;
+    assert.equal(generated, vector.max_tokens);
+    assert.equal(cached, result.timings.cache_n);
+    assert.equal(prefill, result.timings.prompt_n);
+    assert.equal(cached, name === 'cold' ? 0 : vector.prompt.length + Number(name === 'extendedRepeat'));
+    const scores = browserRows(page);
+    assert.deepEqual(scores, distribution(result.completion_probabilities), name);
+    scenarios[name] = {
+      scores,
+      cached,
+      prefill,
+      nativeMs: result.elapsedMs,
+      browserMs: page.elapsedMs,
+      gatheredBytes: page.receipt.costs.gatheredBytes,
     };
-    writeFileSync('.local/qwen-comparison.json', JSON.stringify(report, null, 2) + '\n');
-    assert.equal(report.browser.length, vector.max_tokens);
-    assert.equal(report.browser[0][1].length, vector.logprobs);
-    assert.ok(report.verifiedBytes < product.size);
-    assert.ok(report.cold.acceptedBytes && report.cold.sourceBytes);
-    assert.equal(report.warm.gatheredBytes, 0);
-    assert.equal(report.warm.acceptedBytes, 0);
-    assert.equal(report.warm.sourceBytes, 0);
-    assert.deepEqual(report.repeated, report.browser);
-    assert.deepEqual(report.browser, report.native);
+    if (name !== 'cold' && name !== 'extend') {
+      assert.equal(prefill, 0);
+      assert.equal(page.receipt.costs.gathers, 0);
+      assert.equal(page.receipt.costs.sourceBytes, 0);
+      assert.equal(page.receipt.costs.acceptedBytes, 0);
+    }
   }
+  assert.equal(scenarios.cold.prefill, vector.prompt.length);
+  assert.equal(scenarios.extend.cached, vector.prompt.length);
+  assert.equal(scenarios.extend.prefill, 1);
+  assert.equal(scenarios.extendedRepeat.cached, vector.prompt.length + 1);
+  assert.deepEqual(scenarios.extendedRepeat.scores, scenarios.extend.scores);
+  assert.notEqual(scenarios.resample.scores[0][0], scenarios.cold.scores[0][0]);
+  assert.equal(output.reference.receipt.usage.cached, 0);
+  assert.deepEqual(browserRows(output.reference), [...scenarios.cold.scores, ...scenarios.extend.scores]);
+  const [chosen, ranked] = scenarios.resample.scores[0];
+  assert.deepEqual(scenarios.narrow.scores, [[chosen, ranked.slice(0, 1)]]);
+  const selected = ranked.find(([id]) => id === chosen);
+  assert.notEqual(chosen, ranked[0][0]);
+  assert.equal(native.narrow.completion_probabilities[0].logprob, selected[1]);
+  assert.equal(output.narrow.result.choices[0].logprobs.content[0].logprob, selected[1]);
+  const report = {
+    ...evidence,
+    control: trace,
+    vector,
+    native: distribution(native.cold.completion_probabilities),
+    browser: browserRows(output.cold),
+    repeated: browserRows(output.repeat),
+    reference: browserRows(output.reference),
+    scenarios,
+    verifiedBytes: output.verifiedBytes,
+    cold: output.cold.receipt.costs,
+    warm: output.repeat.receipt.costs,
+  };
+  writeFileSync('.local/qwen-comparison.json', JSON.stringify(report, null, 2) + '\n');
+  assert.equal(report.browser.length, vector.max_tokens);
+  assert.equal(report.browser[0][1].length, vector.logprobs);
+  assert.ok(report.verifiedBytes < product.size);
+  assert.ok(report.cold.acceptedBytes && report.cold.sourceBytes);
+  assert.equal(report.warm.gatheredBytes, 0);
+  assert.equal(report.warm.acceptedBytes, 0);
+  assert.equal(report.warm.sourceBytes, 0);
+  assert.deepEqual(report.repeated, report.browser);
+  assert.deepEqual(report.browser, report.native);
 } finally {
   await browser?.close();
   server.close();

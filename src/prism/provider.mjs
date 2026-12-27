@@ -2,7 +2,7 @@ import graph from '../../prism/harness-model.json' with {type:'json'};
 import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
 import { isLabel } from '../../node_modules/prism-code/src/uorc.mjs';
 import { address, modelKappa, policy } from './admission.mjs';
-import { predictionPlan, predictionOptions, prediction } from './nextn.mjs';
+import { partition, prediction } from './nextn.mjs';
 import { product } from './qwen.mjs';
 
 const { api, desiredState: { execution } } = graph.facets;
@@ -51,10 +51,10 @@ export function checkHost(host,provider,weights) {
   return host.providerKappa;
 }
 
-export function nativeHost(available, nextn) {
+export function nativeHost(available) {
   return activate('native',available,workers(available),{
     os:api.native.os, arch:api.native.arch, transport:api.native.transport,
-    provider:execution.nativeGraph, context:product.context, prediction:predictionPlan(nextn)
+    provider:execution.nativeGraph, context:product.context, prediction:partition
   });
 }
 
@@ -63,11 +63,9 @@ export function browserHost(options, pages, ring = {}, available = globalThis.na
   if (pages.root!==product.root || pages.catalog!==product.catalog || pages.context!==product.context ||
       ![pages.routingWidth,pages.workspaceBytes,pages.pageBytes].every(valid))
     throw Error('Unbound provider pages');
-  const spec = Object.keys(options).filter(name=>name.startsWith('spec_'));
-  const plan = predictionPlan(spec.length > 0);
-  if (address(Object.fromEntries(spec.map(key=>[key,options[key]]))) !== address(predictionOptions(plan.enabled)) ||
-      (plan.enabled && !pages.roles) || (pages.roles && address(pages.roles)!==address(prediction.roles))) {
-    throw Error('Unbound NextN execution plan');
+  if (Object.keys(options).some(key => key.startsWith('spec_')) ||
+      !pages.roles || address(pages.roles) !== address(prediction.roles)) {
+    throw Error('Unbound Qwen execution plan');
   }
   const limits=api.browser.limits;
   const geometry=Object.freeze({
@@ -81,5 +79,5 @@ export function browserHost(options, pages, ring = {}, available = globalThis.na
       ringSlots*slotBytes < pages.pageBytes || ringOffset+ringSlots*slotBytes >= 2**limits.addressBits)
     throw Error('Invalid provider storage geometry');
   return activate('browser',available,count,{provider:execution.browserGraph,
-    options:Object.freeze({...options}),ring:geometry,prediction:plan,context:pages.context});
+    options:Object.freeze({...options}),ring:geometry,prediction:partition,context:pages.context});
 }

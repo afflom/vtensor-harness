@@ -45,7 +45,7 @@ async function run({ id, task, system, files = [] }) {
   const health = await (await fetch(base + routes.health, {redirect:'error'})).json();
   if (health.status !== 'ok' || health.model !== product.id || !equalKappa(health.weights,product.root) ||
       !equalKappa(health.modelKappa,modelKappa)) throw Error('Agent and server must share the admitted release');
-  const activation = nativeHost(health.workers, health.prediction?.enabled);
+  const activation = nativeHost(health.workers);
   if (!equalKappa(health.providerKappa,activation.providerKappa) ||
       !isDeepStrictEqual(health.prediction,activation.prediction)) {
     throw Error('Agent and server must share the admitted provider');

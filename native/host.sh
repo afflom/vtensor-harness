@@ -21,7 +21,6 @@ patch --batch --fuzz=0 -d "$root" -p1 < native/ple.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/sequence.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/frontier.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/demand.patch
-patch --batch --fuzz=0 -d "$root" -p1 < native/nextn.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/nextn.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/scores.patch
 rustc --edition 2021 -O -Cpanic=abort -Crelocation-model=pic --crate-type staticlib native/scores.rs -o "$root/libprism_scores.a"

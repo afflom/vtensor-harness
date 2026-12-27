@@ -1,34 +1,40 @@
 --- a/llama.cpp/tools/server/server-common.cpp
 +++ b/llama.cpp/tools/server/server-common.cpp
-@@ -1811,4 +1811,6 @@
+@@ -1811,54 +1811,46 @@
  //
  
+-std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top) {
+-    std::vector<llama_token_data> cur;
+-
 +extern "C" float prism_score_exp(float);
 +
- std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top) {
-     std::vector<llama_token_data> cur;
-@@ -1830,4 +1832,15 @@
-     }
- 
-+    // A reporting request must not change the normalization order.
-+    // Accumulate in vocabulary order before selecting the requested rows.
-+    float maximum = -std::numeric_limits<float>::infinity();
-+    for (const auto & t : cur) maximum = std::max(maximum, t.logit);
-+    double sum = 0.0;
-+    for (auto & t : cur) {
-+        t.p = prism_score_exp(t.logit - maximum);
-+        sum += t.p;
-+    }
-+    for (auto & t : cur) t.p = float(t.p / sum);
-+
-     // sort tokens by logits (partial: only the leading `n_top` need ordering)
-     if (n_top > cur.size()) {
-@@ -1837,25 +1850,6 @@
-         std::partial_sort(cur.begin(), cur.begin() + n_top, cur.end(),
-             [](const llama_token_data & a, const llama_token_data & b) {
++std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top,
++        llama_token selected, float & selected_p, double & sum) {
+     const auto * logits = llama_get_logits_ith(ctx, idx);
+-    const llama_token * sampled_ids = llama_get_sampled_candidates_ith(ctx, idx);
+-
+-    const int n_logits = llama_get_sampled_logits_count_ith(ctx, idx);
+-
+-    cur.resize(n_logits);
+-    if (sampled_ids) {
+-        for (int i = 0; i < n_logits; i++) {
+-            cur[i] = llama_token_data{sampled_ids[i], logits[i], 0.0f};
+-        }
+-    } else {
+-        for (llama_token token_id = 0; token_id < n_logits; token_id++) {
+-            cur[token_id] = llama_token_data{token_id, logits[token_id], 0.0f};
+-        }
+-    }
+-
+-    // sort tokens by logits (partial: only the leading `n_top` need ordering)
+-    if (n_top > cur.size()) {
+-        n_top = cur.size();
+-    }
+-    if (n_top > 0) {
+-        std::partial_sort(cur.begin(), cur.begin() + n_top, cur.end(),
+-            [](const llama_token_data & a, const llama_token_data & b) {
 -                return a.logit > b.logit;
-+                return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
-             });
+-            });
 -    }
 -
 -    // apply softmax
@@ -48,8 +54,58 @@
 -    }
 -    for (auto & t : cur) {
 -        t.p /= cum_sum;
-     }
+-    }
+-
+-    return cur;
++    const auto * ids = llama_get_sampled_candidates_ith(ctx, idx);
++    const int count = llama_get_sampled_logits_count_ith(ctx, idx);
++    GGML_ASSERT(count > 0 && n_top > 0);
++    n_top = std::min(n_top, size_t(count));
++
++    // Retain only requested alternatives. The sampled token may be outside
++    // this set, especially after a bias or a grammar constraint.
++    const auto better = [](const llama_token_data & a, const llama_token_data & b) {
++        return a.logit == b.logit ? a.id < b.id : a.logit > b.logit;
++    };
++    std::vector<llama_token_data> top;
++    top.reserve(n_top);
++    float selected_logit = -std::numeric_limits<float>::infinity();
++    float maximum = selected_logit;
++    for (int i = 0; i < count; ++i) {
++        const llama_token_data t{ids ? ids[i] : i, logits[i], 0.0f};
++        if (t.id == selected) selected_logit = t.logit;
++        maximum = std::max(maximum, t.logit);
++        if (top.size() < n_top) {
++            top.push_back(t);
++            std::push_heap(top.begin(), top.end(), better);
++        } else if (better(t, top.front())) {
++            std::pop_heap(top.begin(), top.end(), better);
++            top.back() = t;
++            std::push_heap(top.begin(), top.end(), better);
++        }
++    }
++    std::sort_heap(top.begin(), top.end(), better);
++
++    // The normalizer belongs to the unmodified model row. It is independent
++    // of the sampler and requested rank. Preserve the vocabulary sum order.
++    if (sum == 0.0) {
++        for (int i = 0; i < count; ++i) sum += prism_score_exp(logits[i] - maximum);
++    }
++    selected_p = float(prism_score_exp(selected_logit - maximum) / sum);
++    for (auto & t : top) t.p = float(prism_score_exp(t.logit - maximum) / sum);
++    return top;
+ }
  
+--- a/llama.cpp/tools/server/server-common.h
++++ b/llama.cpp/tools/server/server-common.h
+@@ -591,5 +591,6 @@
+ //
+ 
+-std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top);
++std::vector<llama_token_data> get_token_probabilities(llama_context * ctx, int idx, size_t n_top,
++        llama_token selected, float & selected_p, double & sum);
+ 
+ std::string safe_json_to_str(const json & data);
 --- a/llama.cpp/tools/server/server-task.cpp
 +++ b/llama.cpp/tools/server/server-task.cpp
 @@ -294,7 +294,8 @@
@@ -63,3 +119,45 @@
 +    return prism_score_log(x);
  }
  
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -385,4 +385,5 @@
+     // prompt. Sampling builds its own candidates. No answers or KV copies.
+     int frontier_row = -1;
++    double frontier_sum = 0.0;
+ 
+     bool prompt_load(server_prompt_cache & prompt_cache, const server_tokens & tokens, const std::vector<common_adapter_lora_info> & lora_new) {
+@@ -2226,5 +2227,5 @@
+     }
+ 
+-    void populate_token_probs(const server_slot & slot, completion_token_output & result, bool post_sampling, bool special, int idx) const {
++    void populate_token_probs(server_slot & slot, completion_token_output & result, bool post_sampling, bool special, int idx) const {
+         const size_t n_probs_request = slot.task->params.sampling.n_probs;
+ 
+@@ -2258,16 +2259,8 @@
+             }
+         } else {
+-            std::vector<llama_token_data> cur = get_token_probabilities(ctx_tgt, idx, n_probs_request);
+-            const size_t max_probs = cur.size();
+-            const size_t n_probs = std::min(max_probs, n_probs_request);
+-
+-            // set probability for sampled token
+-            for (size_t i = 0; i < max_probs; i++) {
+-                // set probability for sampled token
+-                if (cur[i].id == result.tok) {
+-                    result.prob = cur[i].p;
+-                    break;
+-                }
+-            }
++            double scratch = 0.0;
++            double & sum = slot.frontier_row >= 0 && slot.frontier_row == idx ? slot.frontier_sum : scratch;
++            const auto cur = get_token_probabilities(ctx_tgt, idx, n_probs_request, result.tok, result.prob, sum);
++            const size_t n_probs = cur.size();
+ 
+             // set probability for top n_probs tokens
+@@ -4912,4 +4905,5 @@
+             if (admits_frontier(slot)) {
+                 slot.frontier_row = tok_idx;
++                slot.frontier_sum = 0.0;
+             }
+             sample_next(slot, tok_idx);

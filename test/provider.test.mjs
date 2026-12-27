@@ -41,7 +41,7 @@ test('browser memory comes from the linked heap and the admitted tensor geometry
   const bridge=new WebAssembly.Instance(new WebAssembly.Module(readFileSync('dist/harness.wasm')),{env:{memory}});
   const heap=bridge.exports.__heap_base.value;
   assert.equal(execution.host.bridgeHeap,heap);
-  const pages={...product,routingWidth:policy.maxCredits+1,workspaceBytes:32768,pageBytes:1024};
+  const pages={...product,roles:execution.prediction.roles,routingWidth:policy.maxCredits+1,workspaceBytes:32768,pageBytes:1024};
   const options=loadOptions({nThreads:3},5);
   const a=browserHost(options,pages,{},5);
   assert.equal(a.workers,3);

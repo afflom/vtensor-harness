@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -110,17 +110,17 @@
         {
           "from": "Admit",
           "to": "NextN",
-          "label": "binds checkpoint roles and execution profile"
+          "label": "verifies the checkpoint partition"
         },
         {
           "from": "Compute",
           "to": "NextN",
-          "label": "verifies proposals against the target"
+          "label": "executes the target without a second prediction context"
         },
         {
           "from": "Record",
           "to": "NextN",
-          "label": "accounts for proposed, accepted and rejected positions"
+          "label": "reports the bound tensor roles and extent digest"
         }
       ]
     },
@@ -229,7 +229,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.5",
+      "version": "0.7.6",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -428,11 +428,10 @@
             "bytes": 486792192,
             "digest": "blake3:9ad9db29eb47d570ba019b88976b4c4d24d8192e67ea972874f71fbb7b0807d4"
           },
-          "engine": "draft-mtp",
-          "defaultEnabled": false,
+          "role": "deferred",
           "partition": "GGUF block_count minus nextn_predict_layers defines the target. Preserve each named tensor, extent, encoding and address. Resolve the same checkpoint on both paths.",
-          "execution": "Bind target or verified drafting to the provider when it activates. A verification round proposes at most one pass through the declared prediction heads. The target owns recurrent history, verifies proposals and alone determines delivered tokens. Reuse the target hidden residual and the loaded weights. No alternate draft checkpoint.",
-          "reporting": "Compute probabilities in vocabulary order before ranking. Use the locked Verdant exponential and shared binary32 logarithm. Report completed draft work separately from output reservations."
+          "execution": "One target execution. Bind roles during the ordered GGUF extent pass. Authenticate all shards. Only active blocks may consume expert views and worker credits. Keep one recurrent history and one live output row.",
+          "reporting": "For a score request, retain the requested candidate ranks and the selected token. Compute the vocabulary normalizer once per live unsampled row using ordered binary64 accumulation of Verdant exponentials. Invalidate with that row. Preserve the same score bits under resampling and rank changes."
         }
       },
       "observability": {
@@ -455,15 +454,14 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:a4ede885ea4833b5aeb208af043b96c15a49dd7eb7632077ef2e964881802f3c"
+        "patchKappa": "blake3:ffe4edeb1d0f511f030388ff85a0088d6339368dc1d932dd58d71697799fdb51"
       },
       "cost": {
         "scope": "per operation",
         "dimensions": {
           "storageBytes": "physical payload retained",
           "transportBytes": "payload crossing a worker boundary",
-          "computeUnits": "kernel work or admitted inference tokens",
-          "draftTokens": "proposal positions evaluated under the same activated checkpoint"
+          "computeUnits": "kernel work or admitted inference tokens"
         },
         "x": "remaining credit",
         "y": "required units",
@@ -473,8 +471,7 @@
           "storageBytes": "unique payload, source reads, live worker payload and ring capacity recorded separately",
           "transportBytes": "physical frames per operation, accepted views and attempted transfers distinguished",
           "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
-          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown",
-          "draftTokens": "Confirmed proposals minus accepted proposals give rejected work. No draft changes the delivered-token reservation. Missing evidence remains unknown."
+          "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown"
         }
       },
       "kappaProgram": {
@@ -971,5 +968,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:8d8b3546e6bd7e6f934fff374da71c54d8b58963b05d3b6fe0e9373d1b4f40d3"
+  "modelKappa": "blake3:28ec172e1bdd0e989f329c27e5be2ef7876b5acfe85c5ff5e1f3e29d131b8791"
 }

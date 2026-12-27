@@ -10,7 +10,7 @@ import { contextPolicy } from '../prism/context.mjs';
 
 // No public listener in the inference process. Only the Prism API receives
 // user traffic. The host and provider live in a private, verified directory.
-export function createLaunch({ runtime, model, alias, nextn }) {
+export function createLaunch({ runtime, model, alias }) {
   const bin = join(runtime, 'bin');
   const libraries = join(runtime, 'host-lib');
   for (const dir of [bin, libraries]) {
@@ -18,15 +18,13 @@ export function createLaunch({ runtime, model, alias, nextn }) {
       throw Error('Expected an isolated vTensor runtime');
     }
   }
-  const activation = nativeHost(availableParallelism(),nextn);
-  const {prediction} = activation;
+  const activation = nativeHost(availableParallelism());
   const width = String(activation.workers);
   const socketPath = join(runtime, 'inference.sock');
   return {
     server: join(bin, 'llama-server'), cwd: bin, alias, socketPath, activation,
     env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: join(runtime, 'lib/libvtensor_backend.so') },
     args: ['--offline', '--host', socketPath, '--no-ui', '--metrics',
-      ...(prediction.enabled ? ['--spec-type',prediction.engine,'--spec-draft-n-max',String(prediction.depth)] : []),
       '--threads', width, '--threads-batch', width,
       '--model', model, '--alias', alias, '--ctx-size', String(contextPolicy.modelContextArgument),
       '--no-context-shift', '--parallel', String(contextPolicy.parallelSequences),

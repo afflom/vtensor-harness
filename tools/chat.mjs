@@ -11,15 +11,14 @@ import { prepareWeights } from '../src/native/cache.mjs';
 import { admit, serve, target } from '../src/native/api.mjs';
 import { modelKappa, checkpointKappa } from '../src/prism/admission.mjs';
 
-const help = product.title + '\n' + product.id + ' [--port PORT] [--nextn] [--verify | --version | --licenses | --help]\n' +
+const help = product.title + '\n' + product.id + ' [--port PORT] [--verify | --version | --licenses | --help]\n' +
   'Listens on ' + target.host + ':' + target.port + ' by default. The first launch downloads ' +
   (product.size / 1e9).toFixed(2) + ' GB of Qwen weights into the local data directory.\n' +
-  '--nextn activates the checkpoint prediction heads for verified drafting.\n' +
   '--verify checks the sealed runtime and model files without starting the API.';
 
 async function main() {
   const flag = { type: 'boolean' };
-  const { values } = parseArgs({ options: { nextn: flag, help: flag, version: flag, verify: flag, licenses: flag,
+  const { values } = parseArgs({ options: { help: flag, version: flag, verify: flag, licenses: flag,
     port: { type: 'string', default: String(target.port) } } });
   if (values.help) return console.log(help);
   if (values.version) return console.log(product.title, product.version, modelKappa);
@@ -58,7 +57,7 @@ async function main() {
       return console.log(JSON.stringify({ model: product.id, modelKappa, checkpointKappa,
         runtime: PRISM_RUNTIME_KAPPA, weights: product.root, bytes: product.size }));
     }
-    const config = createLaunch({ runtime, model, alias: product.id, nextn:values.nextn });
+    const config = createLaunch({ runtime, model, alias: product.id });
     await runServer(config, { signal, sdk, onReady: backend => serve(backend, facts, sdk, Number(values.port)) });
   } catch (error) {
     if (!signal.aborted) throw error;

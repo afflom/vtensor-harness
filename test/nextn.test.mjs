@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inventory, prediction, predictionPlan, settleDraft } from '../src/prism/nextn.mjs';
+import { inventory, prediction } from '../src/prism/nextn.mjs';
 import { product } from '../src/prism/qwen.mjs';
-import { readConfig, loadOptions } from '../pages/startup.mjs';
+import { readConfig, loadOptions, parseConfig } from '../pages/startup.mjs';
 import { browserHost, nativeHost } from '../src/prism/provider.mjs';
 import { sequenceGrants } from '../src/prism/grant.mjs';
 import { createTelemetry } from '../src/telemetry.mjs';
@@ -47,61 +47,33 @@ test('NextN roles bind encoded tensor records and extents across shards', () => 
   assert.throws(() => inventory([a, { ...b, size: 16 }]));
 });
 
-test('NextN activation binds the observed role partition and rejects substitutions', async () => {
-  const config = (query) =>
-    readConfig('https://example.org/?' + query + '#/chat', async () => Response.json({}));
-  await assert.rejects(config('nextn=on&nextn=off'));
-  await assert.rejects(config('nextn=auto'));
-  assert.throws(() => predictionPlan('on'));
-  const pages = {
-    ...product,
-    routingWidth: 2,
-    workspaceBytes: 1024,
-    pageBytes: 512,
-    roles: prediction.roles,
-  };
-  const options = loadOptions((await config('nextn=on')).load, 2);
-  const browser = browserHost(options, pages, {}, 2);
-  assert.deepEqual(browser.prediction, nativeHost(2, true).prediction);
-  assert.equal(options.spec_draft_n_max, prediction.roles.nextn);
-  const direct = browserHost(loadOptions((await config('nextn=off')).load, 2), pages, {}, 2);
-  assert.notEqual(browser.providerKappa, direct.providerKappa);
-  assert.equal(direct.prediction.depth, 0);
-  assert.throws(() =>
-    browserHost({ ...options, spec_draft_n_max: options.spec_draft_n_max + 1 }, pages, {}, 2),
-  );
-  assert.throws(() => browserHost(options, { ...pages, roles: undefined }, {}, 2));
-  assert.throws(() => browserHost(options, { ...pages, roles: { ...pages.roles, bytes: 1 } }, {}, 2));
+test('only the verified target partition can activate', async () => {
+  const config = query => readConfig('https://example.org/?'+query+'#/chat', async () => Response.json({}));
+  const pages = {...product,routingWidth:2,workspaceBytes:1024,pageBytes:512,roles:prediction.roles};
+  const options = loadOptions((await config('')).load,2);
+  assert.deepEqual(loadOptions((await config('nextn=on')).load,2),options);
+  assert.throws(()=>parseConfig({load:{nextn:true}}));
+  assert.ok(!Object.keys(options).some(key=>key.startsWith('spec_')));
+  const browser = browserHost(options,pages,{},2);
+  assert.deepEqual(browser.prediction,nativeHost(2).prediction);
+  assert.deepEqual(browser.prediction,{...prediction.roles,role:'deferred'});
+  assert.throws(()=>browserHost({...options,spec_type:'draft-mtp'},pages,{},2));
+  assert.throws(()=>browserHost(options,{...pages,roles:undefined},{},2));
+  assert.throws(()=>browserHost(options,{...pages,roles:{...pages.roles,bytes:1}},{},2));
 });
 
-test('draft settlement uses only confirmed counters once and leaves delivered output intact', async (t) => {
-  const host = nativeHost(2, true);
+test('OpenTelemetry records verified tensor roles and delivered output', async t=>{
+  const host = nativeHost(2);
   const sdk = createTelemetry();
-  t.after(() => sdk.shutdown());
-  const lease = sequenceGrants(
-    product.root,
-    undefined,
-    host.provider,
-    host,
-  )({ max_tokens: 5 }, product.context);
+  t.after(()=>sdk.shutdown());
+  const lease = sequenceGrants(product.root,undefined,host.provider,host)({max_tokens:5},product.context);
   const active = lease.observe(sdk.begin('gen_ai.chat'));
-  const timings = { draft_n: 3, draft_n_accepted: 2 };
-  active.chunk({ choices: [{ text: 'ab' }], timings });
-  active.chunk({ choices: [{ text: 'cd', finish_reason: 'stop' }], timings });
-  active.chunk({ choices: [], usage: { prompt_tokens: 1, completion_tokens: 4 } });
-  const { usage } = active.end();
-  assert.deepEqual(usage.draft, { proposed: 3, accepted: 2, rejected: 1 });
-  assert.equal(usage.remaining, 1);
-  const {
-    spans: [{ attributes }],
-  } = await sdk.snapshot();
-  for (const [key, value] of Object.entries(usage.draft))
-    assert.equal(attributes['vtensor.nextn.' + key], value);
-  assert.equal(attributes['vtensor.nextn.digest'], prediction.roles.digest);
-  assert.equal(settleDraft(host.prediction, null, 4), null);
-  assert.equal(settleDraft(host.prediction, { predicted_n: 1 }, 1).proposed, 0);
-  assert.throws(() => settleDraft(predictionPlan(false), timings, 4));
-  assert.throws(() => settleDraft(host.prediction, timings, 1));
-  assert.throws(() => settleDraft(host.prediction, { draft_n: 1 }, 4));
-  assert.throws(() => settleDraft(host.prediction, { ...timings, draft_n: 1 }, 4));
+  active.chunk({choices:[{text:'ab',finish_reason:'stop'}]});
+  active.chunk({choices:[],usage:{prompt_tokens:1,completion_tokens:2}});
+  const {usage} = active.end();
+  assert.equal(usage.remaining,3);
+  assert.ok(!Object.hasOwn(usage,'draft'));
+  const {spans:[{attributes}]} = await sdk.snapshot();
+  assert.equal(attributes['vtensor.nextn.digest'],prediction.roles.digest);
+  assert.equal(attributes['vtensor.nextn.blocks'],prediction.roles.nextn);
 });

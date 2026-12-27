@@ -108,25 +108,21 @@ test('Pages binds the verified Qwen release with no custom model paths', () => {
   assert.ok(sources.some(js => js.includes('Download & start') && js.includes('Download local API')));
 });
 
-test('NextN and direct execution agree for the same release and full trial', () => {
-  const direct = JSON.parse(readFileSync('prism/verification.json'));
-  const draft = JSON.parse(readFileSync('prism/nextn.json'));
-  for (const key of ['modelKappa','weights','wasmSha256','executableSha256'])
-    assert.equal(draft[key],direct[key]);
-  assert.deepEqual(draft.vector,direct.control.vector);
-  assert.deepEqual(draft.scores,direct.control.scores);
-  assert.equal(draft.scores.length,draft.vector.max_tokens);
-  assert.equal(draft.usage.generated,draft.scores.length);
-  assert.deepEqual(draft.providers.native,nativeHost(draft.providers.native.available,true));
-  assert.deepEqual(draft.providers.browser.prediction,draft.providers.native.prediction);
+test('one target preserves the selected score outside a narrower ranking', () => {
+  const {control,providers,scenarios} = JSON.parse(readFileSync('prism/verification.json'));
+  assert.deepEqual(providers.native.prediction,providers.browser.prediction);
+  assert.equal(providers.native.prediction.role,'deferred');
+  assert.equal(control.scores.length,control.vector.max_tokens);
+  assert.equal(control.usage.generated,control.vector.max_tokens);
+  assert.deepEqual(control.scores[0],scenarios.cold.scores[0]);
+  assert.deepEqual(control.scores[1],scenarios.extend.scores[0]);
   for (const host of ['native','browser']) {
-    assert.equal(direct.providers[host].prediction.enabled,false);
-    assert.notEqual(direct.providers[host].providerKappa,draft.providers[host].providerKappa);
-    assert.equal(draft[host].predicted_n,draft.vector.max_tokens);
-    assert.ok(draft[host].draft_n>0);
-    assert.ok(draft[host].draft_n_accepted>=0 && draft[host].draft_n_accepted<=draft[host].draft_n);
+    assert.equal(control[host].predicted_n,control.vector.max_tokens);
+    assert.ok(!Object.hasOwn(control[host],'draft_n'));
   }
-  assert.equal(draft.usage.draft.proposed,draft.browser.draft_n);
-  assert.equal(draft.usage.draft.accepted,draft.browser.draft_n_accepted);
-  assert.equal(draft.usage.draft.rejected,draft.browser.draft_n-draft.browser.draft_n_accepted);
+  const [chosen,ranked] = scenarios.resample.scores[0];
+  assert.notEqual(chosen,ranked[0][0]);
+  assert.deepEqual(scenarios.narrow.scores,[[chosen,ranked.slice(0,1)]]);
+  assert.equal(scenarios.narrow.prefill,0);
+  assert.equal(scenarios.narrow.gatheredBytes,0);
 });

@@ -1,6 +1,6 @@
 import { declaredArchitecture, declaredContext, expertWidth, embeddingWidth } from './context.mjs';
 import model from '../../prism/harness-model.json' with { type: 'json' };
-import { inventory, prediction } from './nextn.mjs';
+import { blockInventory, extents, prediction } from './nextn.mjs';
 import { address, debit } from './admission.mjs';
 
 export const paging = model.facets.desiredState.execution.paging;
@@ -17,28 +17,22 @@ export async function planPages(cached, gguf) {
   let indexedBytes = 0, workspaceBytes = 0, tensors = 0;
   const names = new Set();
   const entries = new Map();
-  const headers = [];
+  let blocks;
   const remaining = new Map(cached.experts);
   const alignment = paging.workspaceAlignment;
   if (!Number.isSafeInteger(alignment) || alignment < 1) throw Error('Missing workspace alignment');
   for (const [shard, blob] of blobs.slice(0, count).entries()) {
     const h = await gguf.readHeader(blob);
-    headers.push({header:h,size:blob.size});
     if (context === undefined) {
       metadata = h;
+      if (cached.root === prediction.weights) blocks = blockInventory(h);
       context = declaredContext(h);
       architecture = declaredArchitecture(h);
     }
     else if (h.kvs.some(k => k.key.endsWith('.context_length')) && declaredContext(h) !== context)
       throw new Error('Inconsistent GGUF context across shards');
-    const sorted = h.tensors.slice().sort((a,b) => a.offset-b.offset);
-    for (const [i,t] of sorted.entries()) {
-      if (names.has(t.name)) throw new Error('Duplicate GGUF tensor');
-      names.add(t.name);
-      const bytes = (sorted[i+1]?.offset ?? blob.size - h.dataStart) - t.offset;
-      if (!Number.isSafeInteger(bytes) || bytes < 1 || t.offset < 0 || t.offset % h.alignment) {
-        throw new Error('Invalid GGUF extent');
-      }
+    for (const {t,start,bytes} of extents(h,blob.size,names)) {
+      const deferred = blocks?.deferred(shard,t,start,bytes);
       const kind = roles.find(([,pattern]) => pattern.test(t.name))?.[0];
       if (!kind) continue;
       const raw = new DataView(t.raw.buffer, t.raw.byteOffset, t.raw.byteLength);
@@ -59,6 +53,11 @@ export async function planPages(cached, gguf) {
         remaining.delete(t.name);
       }
       entries.set(t.name, entry);
+      indexedBytes += bytes;
+      if (deferred) {
+        entry.deferred = true;
+        continue;
+      }
       let width;
       if (kind === 'expert') {
         routingWidth ??= expertWidth(metadata, architecture);
@@ -72,7 +71,6 @@ export async function planPages(cached, gguf) {
       workerBytes += width * stride;
       pageBytes = Math.max(pageBytes, stride);
       workspaceBytes = Math.max(workspaceBytes, Math.ceil(stride * width / alignment) * alignment);
-      indexedBytes += bytes;
       tensors++;
     }
   }
@@ -81,10 +79,9 @@ export async function planPages(cached, gguf) {
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');
   const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, workerBytes, pageBytes, routingWidth, tensors };
   if (cached.experts) plan.catalog = cached.catalog;
-  if (cached.root === prediction.weights) {
-    plan.roles = inventory(headers);
+  if (blocks) {
+    plan.roles = blocks.finish();
     if (address(plan.roles) !== address(prediction.roles)) throw Error('Unbound NextN partition');
-    Object.freeze(plan.roles);
   }
   // wllama rewrites shard headers to fit wasm32. Bind offsets on the
   // immutable runtime Blobs, preserving the original tensor names and units.
@@ -147,7 +144,7 @@ export async function checkPage(role, offset, size, blob, pages) {
     else hi = mid;
   }
   const span = spans[lo];
-  if (!span || span.kind !== role || size !== span.stride || offset < span.start ||
+  if (!span || span.deferred || span.kind !== role || size !== span.stride || offset < span.start ||
       offset + size > span.end || (offset - span.start) % size !== 0) {
     throw Error('Read is outside the admitted tensor page');
   }

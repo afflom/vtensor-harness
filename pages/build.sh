@@ -53,8 +53,7 @@ if [[ -n ${PAGING_FIXTURE:-} ]]; then
   node "$repo/pages/check-inference.mjs" "$PAGING_FIXTURE" --headless
 fi
 if [[ ${1:-} == --verify ]]; then
-  (cd "$repo" && node tools/check-nextn.mjs "$scratch" && node tools/check-qwen.mjs "$scratch" && node tools/check-qwen.mjs "$scratch" --nextn)
-  cp "$repo/.local/qwen-nextn.json" "$repo/prism/nextn.json"
+  (cd "$repo" && node tools/check-nextn.mjs "$scratch" && node tools/check-qwen.mjs "$scratch")
   cp "$repo/.local/qwen-comparison.json" "$repo/prism/verification.json"
   cp "$repo/.local/qwen-activations.json" "$repo/prism/activations.json"
 fi

@@ -61,7 +61,6 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const bytes = meter.createCounter('vtensor.bytes', { unit: 'By' });
   const tokenBudget = meter.createHistogram('vtensor.compute.admitted_tokens', { unit: '{token}' });
   const firstChunk = meter.createHistogram('gen_ai.client.operation.time_to_first_chunk', { unit: 's' });
-  const proposals = meter.createCounter('vtensor.nextn.proposals', {unit:'{token}'});
   const tokens = meter.createHistogram('gen_ai.client.token.usage', { unit: '{token}' });
   const elapsed = start => (performance.now() - start) / 1000;
 
@@ -106,7 +105,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         if (prediction) span.setAttributes({
           'vtensor.nextn.role':prediction.role, 'vtensor.nextn.digest':prediction.digest,
           'vtensor.nextn.tensors':prediction.tensors, 'vtensor.nextn.bytes':prediction.bytes,
-          'vtensor.nextn.depth':prediction.depth, 'vtensor.trunk.blocks':prediction.trunk
+          'vtensor.nextn.blocks':prediction.nextn, 'vtensor.trunk.blocks':prediction.trunk
         });
         span.setAttributes({ 'prism.provider.kappa':providerKappa, 'prism.provider.target':target,
           'vtensor.cpu.available':available, 'vtensor.cpu.workers':workers });
@@ -149,14 +148,6 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         span.setAttributes({ 'prism.execution.outcome': outcome, 'prism.execution.frames': chunks,
           'prism.execution.usage_confirmed': Boolean(usage) });
         if (usage) {
-          if (Object.hasOwn(usage,'draft')) span.setAttribute('vtensor.nextn.confirmed',usage.draft !== null);
-          if (usage.draft) {
-            const {proposed,accepted,rejected} = usage.draft;
-            span.setAttributes({'vtensor.nextn.proposed':proposed,
-              'vtensor.nextn.accepted':accepted,'vtensor.nextn.rejected':rejected});
-            proposals.add(accepted,{...labels,decision:'accepted'},context);
-            proposals.add(rejected,{...labels,decision:'rejected'},context);
-          }
           span.setAttribute('vtensor.compute.remaining_tokens', usage.remaining);
           if (usage.cached !== null) span.setAttributes({
             'vtensor.compute.cached_tokens': usage.cached, 'vtensor.compute.prefill_tokens': usage.prefill
