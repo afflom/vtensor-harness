@@ -53,6 +53,11 @@ test('native changing-route trial binds program, admission, ordered consumers an
   assert.equal(steps.get('basis').payloadKappa, model.facets.desiredState.execution.rowProgram.grid);
   assert.equal(steps.get('catalog').payloadKappa, report.catalog);
   assert.deepEqual(steps.get('coordinates').requires, ['basis', 'catalog']);
+  assert.deepEqual(steps.get('plan').requires, ['activation', 'basis', 'route']);
+  assert.deepEqual(steps.get('quote').requires, ['plan', 'coordinates']);
+  assert.deepEqual(steps.get('admit').requires, ['coordinates', 'route', 'quote']);
+  assert.deepEqual(steps.get('products').requires, ['plan', 'admit']);
+  assert.equal(steps.get('trial').payloadKappa, report.driver);
   assert.deepEqual(steps.get('retire').requires, ['gate', 'up']);
   for (const leg of ['gate', 'up']) assert.deepEqual(steps.get(leg).requires, ['products', 'admit']);
 });
@@ -63,7 +68,7 @@ test('fresh native inference preserves every visible score across changing selec
   assert.deepEqual(request.messages, fixture.request.messages);
   assert.deepEqual(
     trials.map((t) => t.arm),
-    ['control', 'selection', 'leaves', 'leaves', 'selection', 'control'],
+    ['control', 'leaves', 'leaves', 'control'],
   );
   const backends = new Map();
   for (const t of trials) {
@@ -80,22 +85,25 @@ test('fresh native inference preserves every visible score across changing selec
       continue;
     }
     const a = t.leaves;
-    const positions = t.timings.predicted_n - 1;
-    // The last prompt layer projects only the position that feeds logits.
-    // Subsequent decode positions each traverse the complete layer set.
-    const pairs = 1 + (positions * fixture.routed.tensors) / 3;
+    const layers = fixture.routed.tensors / 3;
+    const pairs = t.timings.predicted_n * layers;
+    // All prompt layers except the logits-only final layer process
+    // multiple positions. The single-output plan covers that last layer.
+    assert.equal(a.promptProjections, 2 * (layers - 1));
     assert.equal(a.projections, 2 * pairs);
-    assert.equal(a.columnsReused, pairs);
-    assert.equal(a.prepared + a.hits, a.projections * product.geometry.expert_used_count);
-    assert.ok(a.prepared > a.retired);
+    assert.equal(a.plans, pairs);
+    assert.equal(a.plansReused, pairs);
+    assert.equal(a.prepared + a.hits + a.direct + a.indexed, a.references);
+    assert.ok(a.references > a.projections * product.geometry.expert_used_count);
+    assert.ok(a.prepared >= a.retired && a.prepared < a.references);
     assert.equal(a.grantBytes, report.grantBytes);
-    assert.ok(a.preparationWorkerNs > 0 && a.wallNs > 0 && a.encodedBytes > 0);
+    assert.ok(a.baselines > 0 && a.quotes <= a.baselines && a.quoteNs > 0);
+    assert.equal(a.quotes === 0, a.quoteBytes === 0);
+    assert.ok(a.quotes + a.pruned <= a.references);
+    if (!a.quotes) assert.equal(a.direct, a.references);
+    assert.ok(a.wallNs >= a.promptNs && a.promptNs > 0 && t.promptRoutedNs > 0);
+    assert.ok(a.encodedBytes > 0 && a.published > 0);
     assert.ok(a.peakPayloadBytes > 0 && a.peakPayloadBytes <= a.grantBytes);
   }
   assert.equal(new Set(backends.values()).size, 2);
-  assert.equal(backends.get('selection'), backends.get('leaves'));
-  const totals = (arm, key) =>
-    trials.filter((t) => t.arm === arm).reduce((n, t) => n + t.leaves[key], 0);
-  assert.ok(totals('leaves', 'hits') > totals('selection', 'hits'));
-  assert.ok(totals('leaves', 'encodedBytes') < totals('selection', 'encodedBytes'));
 });

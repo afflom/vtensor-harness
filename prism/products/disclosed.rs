@@ -988,17 +988,22 @@ impl Schedule<'_> {
 /// Provider-side scheduling for projections split across graph nodes. A
 /// column belongs to the exact Q8 word and grid, independent of its scale.
 /// Workers may publish disjoint column ranges in parallel before borrowing.
-pub struct Columns<'a> {
+pub struct Columns<B> {
     grid: Grid,
-    visits: &'a [Visit],
+    storage: B,
+    count: usize,
     distinct: usize,
 }
-impl<'a> Columns<'a> {
-    pub fn plan(grid: Grid, inputs: &[Activation<'_>], events: &'a mut [Visit]) -> Option<Self> {
+impl<B: AsRef<[Visit]> + AsMut<[Visit]>> Columns<B> {
+    pub fn entries(blocks: usize) -> Option<usize> {
+        blocks.checked_mul(CODES)
+    }
+    pub fn plan(grid: Grid, inputs: &[Activation<'_>], mut events: B) -> Option<Self> {
         if inputs.is_empty() {
             return None;
         }
-        let visits = events.get_mut(..inputs.len().checked_mul(CODES)?)?;
+        let count = Self::entries(inputs.len())?;
+        let visits = events.as_mut().get_mut(..count)?;
         for (k, x) in inputs.iter().enumerate() {
             if !x.scale.is_finite() {
                 return None;
@@ -1028,9 +1033,16 @@ impl<'a> Columns<'a> {
         }
         Some(Self {
             grid,
-            visits,
+            storage: events,
+            count,
             distinct,
         })
+    }
+    fn visits(&self) -> &[Visit] {
+        &self.storage.as_ref()[..self.count]
+    }
+    pub fn metadata(&self) -> usize {
+        size_of_val(self.storage.as_ref())
     }
     pub fn width(&self) -> usize {
         match self.grid {
@@ -1054,15 +1066,15 @@ impl<'a> Columns<'a> {
             return None;
         }
         for (i, column) in out.chunks_exact_mut(width).enumerate() {
-            let owner = self.visits[start / width + i].first;
-            let x = self.visits[owner].word.to_le_bytes().map(|v| v as i8);
+            let owner = self.visits()[start / width + i].first;
+            let x = self.visits()[owner].word.to_le_bytes().map(|v| v as i8);
             populate::<false, true>(column, first, &x);
         }
         Some(())
     }
     pub fn matches(&self, grid: Grid, inputs: &[Activation<'_>]) -> bool {
         self.grid.bytes() == grid.bytes()
-            && inputs.len() == self.visits.len() / CODES
+            && inputs.len() == self.count / CODES
             && inputs.iter().enumerate().all(|(k, x)| {
                 x.scale.is_finite()
                     && x.codes
@@ -1071,7 +1083,7 @@ impl<'a> Columns<'a> {
                         .iter()
                         .enumerate()
                         .all(|(i, word)| {
-                            self.visits[k * CODES + i].word
+                            self.visits()[k * CODES + i].word
                                 == u32::from_le_bytes(word.map(|v| v as u8))
                         })
             })
@@ -1086,21 +1098,41 @@ impl<'a> Columns<'a> {
         start: usize,
         out: &mut [f32],
     ) -> Option<()> {
+        self.fold_column(table, projection, scales, start, out, 1, 0)
+    }
+    /// Write one selected input in the provider's row-major interleaved
+    /// destination. Neighbouring columns belong to different activations.
+    pub fn fold_column(
+        &self,
+        table: &[i16],
+        projection: Projection<'_>,
+        scales: &[f32],
+        start: usize,
+        out: &mut [f32],
+        stride: usize,
+        column: usize,
+    ) -> Option<()> {
+        if column >= stride || out.len() % stride != 0 {
+            return None;
+        }
+        let len = out.len() / stride;
         let key = projection.key;
         if key.grid().bytes() != self.grid.bytes()
-            || key.blocks != self.visits.len() / CODES
+            || key.blocks != self.count / CODES
             || key.blocks != scales.len()
-            || start.checked_add(out.len())? > key.rows
+            || start.checked_add(len)? > key.rows
             || table.len() != self.slots()?
         {
             return None;
         }
         let width = self.width();
-        out.fill(0.);
+        for dst in out.chunks_exact_mut(stride) {
+            dst[column] = 0.;
+        }
         for (k, &scale) in scales.iter().enumerate() {
-            let roots = core::array::from_fn(|i| self.visits[k * CODES + i].slot * width);
-            let len = out.len();
+            let roots = core::array::from_fn(|i| self.visits()[k * CODES + i].slot * width);
             let apply = |j: usize, w: f32, n: i32| {
+                let j = j * stride + column;
                 out[j] += (w * scale) * (n as f32);
                 if k + 1 == key.blocks {
                     out[j] = self.grid.normalize(out[j])?;
@@ -1177,5 +1209,65 @@ impl Demand {
         let (known, a, x) = quote(self)?;
         let (certain, b, y) = quote(other)?;
         Some(known.cmp(&certain).then_with(|| (a * y).cmp(&(b * x))))
+    }
+}
+/// One measured set of alternatives for an admitted projection geometry.
+/// All durations use the same clock. Construction is paid only once. A
+/// stream of undisclosed consumers contributes no speculative credit.
+#[derive(Clone, Copy, Debug)]
+pub struct Economics {
+    pub direct: u128,
+    pub indexed: u128,
+    pub prepared: u128,
+    pub construction: u128,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Choice {
+    Direct,
+    Indexed,
+    Borrow,
+    Prepare,
+}
+#[derive(Default, Clone, Copy)]
+pub struct Savings {
+    credit: u128,
+    last: Option<u64>,
+}
+impl Savings {
+    /// Online rent-or-buy. Carry forward only demonstrated savings that
+    /// could have survived intervening demand under the current grant.
+    pub fn resolve(
+        &mut self,
+        prices: Economics,
+        lookup: u128,
+        resident: bool,
+        now: u64,
+        horizon: u64,
+    ) -> Option<Choice> {
+        let recent = match self.last {
+            Some(last) => now.checked_sub(last)? <= horizon,
+            None => false,
+        };
+        self.last = Some(now);
+        if !recent || resident {
+            self.credit = 0;
+        }
+        let indexed = prices.indexed.checked_add(lookup)?;
+        let prepared = prices.prepared.checked_add(lookup)?;
+        let rent = prices.direct.min(indexed);
+        if prepared < rent {
+            if resident {
+                return Some(Choice::Borrow);
+            }
+            self.credit = self.credit.checked_add(rent - prepared)?;
+            if self.credit > prices.construction {
+                return Some(Choice::Prepare);
+            }
+        }
+        Some(if indexed < prices.direct {
+            Choice::Indexed
+        } else {
+            Choice::Direct
+        })
     }
 }

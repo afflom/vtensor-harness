@@ -51,7 +51,6 @@ async function trial(arm) {
         report.grantBytes = Number(free[1]) * 1024;
       }
       config.env.GGML_BACKEND_PATH = candidate;
-      config.env.TRIAL_DEPENDENCY = arm;
       config.env.TRIAL_GRANT_BYTES = String(report.grantBytes);
     }
     const backend = digest(config.env.GGML_BACKEND_PATH);
@@ -105,7 +104,9 @@ async function trial(arm) {
         }
         const leaves = events.at(-1);
         if (arm !== 'control')
-          assert.ok(leaves?.columnsReused && leaves.grantBytes === report.grantBytes);
+          assert.ok(
+            leaves?.plansReused && leaves.promptProjections && leaves.grantBytes === report.grantBytes,
+          );
         const decode = receipts.slice(-(timings.predicted_n - 1));
         const routedNs = decode.reduce((n, x) => n + x.work.routed, 0);
         const row = {
@@ -118,6 +119,9 @@ async function trial(arm) {
           totalMs,
           timings,
           routedNs,
+          promptRoutedNs: receipts
+            .slice(0, receipts.length - decode.length)
+            .reduce((n, x) => n + x.work.routed, 0),
           leaves,
         };
         console.error(JSON.stringify(row));
@@ -130,6 +134,5 @@ async function trial(arm) {
     await rm(runtime, { recursive: true, force: true });
   }
 }
-for (const arm of ['control', 'selection', 'leaves', 'leaves', 'selection', 'control'])
-  await trial(arm);
+for (const arm of ['control', 'leaves', 'leaves', 'control']) await trial(arm);
 console.log(JSON.stringify(report, null, 2));

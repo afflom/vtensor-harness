@@ -50,15 +50,17 @@ edit('runner.rs', [
   [
     'if live != 0 {\n        let lanes=execution.threads.min(live);',
     `
-    // Only the single-input routed gate/up decode shape is under test.
+    // Prompt and decode share the exact same typed grouped operation.
     let mut projected=false;
-    if live!=0 && indices.is_some() && prepared.len()==1 && groups.iter().all(|g|g.3==1){
-        if let Some(x)=(&prepared[0] as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>() {
+    if live!=0 && indices.is_some() {
+        if std::any::TypeId::of::<Block>()==std::any::TypeId::of::<linear::GroupedQ8Block>() {
             let src=tensor.source(0).ok_or(BackendError::InvalidTensor)?;
             let name=src.name.iter().take_while(|&&v|v!=0).map(|&v|v as u8).collect::<Vec<_>>();
             if name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight"){
+                let x=prepared.iter().map(|v|(v as &dyn std::any::Any).downcast_ref::<Vec<linear::GroupedQ8Block>>().ok_or(BackendError::InvalidTensor)).collect::<Result<Vec<_>,_>>()?;
                 execution.owner.leaves.lock().map_err(BackendError::invalid)?.apply(
-                  execution,&name,&weights,schedule,x,height,&mut results[..live])?;
+                  execution,&name,&weights,schedule,&x,height,&mut results[..live],
+                  |run,at,slots,output| dot(&weights,at,&prepared,slots,output,&mut [],&mut Vec::new(),run))?;
                 projected=true;
             }
         }

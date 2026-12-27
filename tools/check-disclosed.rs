@@ -306,6 +306,70 @@ fn evaluate() -> Vec<u32> {
         .unwrap()
         .is_gt());
         assert!(d.touch(5).is_none());
+        let costs = Economics {
+            direct: 100,
+            indexed: 80,
+            prepared: 30,
+            construction: 90,
+        };
+        let mut savings = Savings::default();
+        assert_eq!(
+            savings.resolve(costs, 0, false, 1, 10),
+            Some(Choice::Indexed)
+        );
+        assert_eq!(
+            savings.resolve(costs, 0, false, 12, 10),
+            Some(Choice::Indexed)
+        );
+        assert_eq!(
+            savings.resolve(costs, 0, false, 13, 10),
+            Some(Choice::Prepare)
+        );
+        assert_eq!(
+            savings.resolve(costs, 0, true, 14, 10),
+            Some(Choice::Borrow)
+        );
+        assert_eq!(
+            savings.resolve(costs, 100, false, 15, 10),
+            Some(Choice::Direct)
+        );
+        assert!(savings.resolve(costs, 0, false, 14, 10).is_none());
+        let plan = Columns::plan(
+            gate.grid,
+            &inputs,
+            vec![Visit::default(); visits(n).unwrap()].into_boxed_slice(),
+        )
+        .unwrap();
+        let mut table = vec![0; plan.slots().unwrap()];
+        plan.publish(0, &mut table).unwrap();
+        let mut interleaved = [f32::NAN; 6];
+        for (col, sign) in [1., -1.].into_iter().enumerate() {
+            plan.fold_column(
+                &table,
+                first.view(),
+                &inputs.each_ref().map(|v| sign * v.scale),
+                0,
+                &mut interleaved,
+                2,
+                col,
+            )
+            .unwrap();
+        }
+        for (i, pair) in interleaved.chunks_exact(2).enumerate() {
+            assert_eq!(pair[0].to_bits(), expected[i].to_bits());
+            assert_eq!(pair[0], -pair[1]);
+        }
+        assert!(plan
+            .fold_column(
+                &table,
+                first.view(),
+                &inputs.each_ref().map(|v| v.scale),
+                0,
+                &mut interleaved,
+                2,
+                2
+            )
+            .is_none());
         let same = Schedule::disclose(&inputs, &route[..1], &mut events).unwrap();
         assert_eq!(one, same.execute(&mut scratch, &mut actual).unwrap());
     }
