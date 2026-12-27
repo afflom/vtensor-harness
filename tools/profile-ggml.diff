@@ -1,0 +1,21 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3489,1 +3489,2 @@
++    int64_t profile_time[GGML_OP_COUNT]={0}, profile_count[GGML_OP_COUNT]={0};
+     for (int node_n = 0; node_n < cgraph->n_nodes && atomic_load_explicit(&tp->abort, memory_order_relaxed) != node_n; node_n++) {
+@@ -3502,2 +3503,3 @@
+         // Try fused ops, fall back to normal compute
++        const int64_t started = state->ith ? 0 : ggml_time_us();
+         const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
+@@ -3518,4 +3520,10 @@
+         }
++        if (!state->ith) {
++            profile_time[node->op] += ggml_time_us()-started;
++            profile_count[node->op]++;
++        }
++    }
++    if (!state->ith) for (int k=0;k<GGML_OP_COUNT;k++) if (profile_count[k]) {
++        fprintf(stderr,"QPERF %s %d %d\n",ggml_op_name(k),(int)profile_count[k],(int)profile_time[k]);
+     }
+-
+ #ifdef GGML_USE_OPENMP

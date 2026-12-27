@@ -1,0 +1,137 @@
+--- a/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -226,27 +226,34 @@
+     *s = prism_ordered(n, vx, vy);
+ }
+ 
+-#define PRISM_GROUPED(name, block) \
+-    extern float prism_##name(size_t, size_t, const void *, const void *, size_t); \
++typedef void prism_row(size_t, size_t, const void *, const void * const *, size_t, size_t, float *, size_t);
++
++#define PRISM_GROUPED(name, block, activation) \
++    extern prism_row prism_##name; \
+     static void vtensor_##name(int n, float * restrict s, size_t bs, \
+             const void * restrict vx, size_t bx, const void * restrict vy, size_t by, int nrc) { \
+-        GGML_ASSERT(nrc == 1 && n > 0 && n % QK_K == 0); \
++        GGML_ASSERT(nrc == 1 && n > 0); \
+         GGML_UNUSED(bs); GGML_UNUSED(bx); GGML_UNUSED(by); \
+-        *s = prism_##name(n, sizeof(block), vx, vy, sizeof(block_q8_K)); \
+-    }
+-PRISM_GROUPED(q4_k, block_q4_K)
+-PRISM_GROUPED(q5_k, block_q5_K)
+-PRISM_GROUPED(q6_k, block_q6_K)
+-PRISM_GROUPED(iq3_s, block_iq3_s)
+-PRISM_GROUPED(iq3_xxs, block_iq3_xxs)
+-extern float prism_q8_0(size_t, size_t, const void *, const void *, size_t);
+-static void vtensor_q8_0(int n, float * restrict s, size_t bs, const void * restrict vx,
+-        size_t bx, const void * restrict vy, size_t by, int nrc) {
+-    GGML_ASSERT(nrc == 1 && n > 0 && n % QK8_0 == 0);
+-    GGML_UNUSED(bs); GGML_UNUSED(bx); GGML_UNUSED(by);
+-    *s = prism_q8_0(n, sizeof(block_q8_0), vx, vy, sizeof(block_q8_0));
+-}
++        const void * inputs[] = {vy}; \
++        prism_##name(n, sizeof(block), vx, inputs, sizeof(activation), 1, s, 1); \
++    }
++PRISM_GROUPED(q4_k, block_q4_K, block_q8_K)
++PRISM_GROUPED(q5_k, block_q5_K, block_q8_K)
++PRISM_GROUPED(q6_k, block_q6_K, block_q8_K)
++PRISM_GROUPED(iq3_s, block_iq3_s, block_q8_K)
++PRISM_GROUPED(iq3_xxs, block_iq3_xxs, block_q8_K)
++PRISM_GROUPED(q8_0, block_q8_0, block_q8_0)
+ #undef PRISM_GROUPED
++
++// Only these GGML encodings have a packed vTensor row program.
++static prism_row * const prism_rows[GGML_TYPE_COUNT] = {
++    [GGML_TYPE_Q4_K] = prism_q4_k,
++    [GGML_TYPE_Q5_K] = prism_q5_k,
++    [GGML_TYPE_Q6_K] = prism_q6_k,
++    [GGML_TYPE_IQ3_S] = prism_iq3_s,
++    [GGML_TYPE_IQ3_XXS] = prism_iq3_xxs,
++    [GGML_TYPE_Q8_0] = prism_q8_0,
++};
+ 
+ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
+     [GGML_TYPE_F32] = {
+@@ -1233,6 +1240,29 @@
+     }
+ }
+ 
++// Each tile has one weight base. Gather activation addresses in graph
++// order, prepare each packed block once and scatter with GGML's conversion.
++static void prism_tile(const struct ggml_tensor * weight, const char * base,
++        int64_t start, int64_t end, int64_t tile_rows, int64_t count,
++        const void * const * inputs, char * const * outputs, const struct ggml_tensor * dst) {
++    const enum ggml_type type = weight->type;
++    const size_t xstride = ggml_type_size(type_traits_cpu[type].vec_dot_type);
++    const size_t stride = ggml_type_size(type);
++    const ggml_from_float_t store = type_traits_cpu[dst->type].from_float;
++    GGML_ASSERT(count > 0 && tile_rows > 0 && store);
++    float tile[count][tile_rows];
++    for (int64_t i = start; i < end; i += tile_rows) {
++        const int64_t rows = MIN(tile_rows, end - i);
++        for (int64_t r = 0; r < rows; ++r) {
++            prism_rows[type](weight->ne[0], stride, base + (i + r)*weight->nb[1],
++                    inputs, xstride, count, &tile[0][r], tile_rows);
++        }
++        for (int64_t j = 0; j < count; ++j) {
++            store(tile[j], outputs[j] + i*dst->nb[0], rows);
++        }
++    }
++}
++
+ // ggml_compute_forward_mul_mat
+ 
+ static void ggml_compute_forward_mul_mat_one_chunk(
+@@ -1280,6 +1310,27 @@
+     const int64_t blck_1 = 16;
+ 
+     const size_t src1_col_stride = src1_cont || src1->type != vec_dot_type ? row_size : nb11;
++
++    if (prism_rows[type]) {
++        GGML_ASSERT(num_rows_per_vec_dot == 1);
++        const void * inputs[blck_1];
++        char * outputs[blck_1];
++        for (int64_t col = ir1_start; col < ir1_end; ) {
++            const int64_t i1 = col % ne1, i2 = (col / ne1) % ne2, i3 = col / (ne1 * ne2);
++            // A broadcast boundary may change the weight base inside a tile.
++            const int64_t count = MIN(blck_1, MIN(ir1_end - col, ne1 - i1));
++            const char * base = (const char *) src0->data + i2/r2*nb02 + i3/r3*nb03;
++            const size_t offset = src1_cont || src1->type != vec_dot_type
++                    ? col*row_size : i1*nb11 + i2*nb12 + i3*nb13;
++            for (int64_t j = 0; j < count; ++j) {
++                inputs[j] = (const char *) wdata + offset + j*src1_col_stride;
++                outputs[j] = (char *) dst->data + (i1 + j)*nb1 + i2*nb2 + i3*nb3;
++            }
++            prism_tile(src0, base, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
++            col += count;
++        }
++        return;
++    }
+ 
+     // attempt to reduce false-sharing (does not seem to make a difference)
+     // 16 * 2, accounting for mmla kernels
+@@ -1665,6 +1716,24 @@
+ 
+     const int64_t blck_0 = 16;
+     const int64_t blck_1 = 16;
++
++    if (prism_rows[type]) {
++        const void * inputs[blck_1];
++        char * outputs[blck_1];
++        for (int64_t col = ir1_start; col < ir1_end; col += blck_1) {
++            const int64_t count = MIN(blck_1, ir1_end - col);
++            for (int64_t j = 0; j < count; ++j) {
++                const struct mmid_row_mapping row = MMID_MATRIX_ROW(cur_a, col + j);
++                const int64_t i11 = row.i1 % ne11;
++                const size_t offset = src1_cont || src1->type != vec_dot_type
++                        ? (i11 + row.i2*ne11)*row_size : i11*nb11 + row.i2*nb12;
++                inputs[j] = (const char *) wdata + offset;
++                outputs[j] = (char *) dst->data + row.i1*nb1 + row.i2*nb2;
++            }
++            prism_tile(src0, src0_cur, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
++        }
++        return;
++    }
+ 
+     float tmp[16];
+ 

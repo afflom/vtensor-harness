@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.10/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.10/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.11/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.11/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -92,7 +92,7 @@ The [provider contract](src/prism/provider.mjs) combines the verified graph, wei
 
 ### Shared arithmetic
 
-[The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits, then expands each selected block once per worker segment. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
+[The row program](prism/products/rows.rs) has no OS calls, allocator or model-specific dimensions. Both CPU hosts use it for ordered binary32 dots and Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K contractions. The native planner groups compatible visits and expands each selected block once per worker segment. The [browser dispatcher](pages/products.patch) groups dense inputs by weight address and routed inputs by expert. Its [WebAssembly kernel](pages/activations/src/lib.rs) expands the block once per strip of the GGML tile, keeps independent sums in input order and handles partial strips. A change of broadcast position ends a group before a different weight base can enter. Changed activations receive their own products. Formats, positions and the operation profile must agree before any reuse. This saves repeated unpacking within a batch without retaining a second decoded checkpoint.
 
 The [activation kernels](prism/products/ops.rs) share one numerical implementation across native, browser and bare-metal targets. The gated delta transition decays a working row, contracts with the key, applies the correction and contracts with the query. Exact integer accumulation preserves cancellation and rounds each contraction once. The working state stays in place and scratch holds one factor per supplied gate. RMS preserves the ordered binary64 sum of binary32 squares. Hyper-connection preprocessing preserves connection order and supports both shared weights and per-coordinate gates. The build regenerates the [fixed-point exponential profile](prism/products/exponential.rs) from the locked Verdant source and checks it byte for byte.
 

@@ -12,12 +12,12 @@ Both hosts returned identical token IDs and top-five log probabilities in all si
 
 | Request | Cached | Evaluated | Selected ID | Chromium | Linux |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| First request | 0 | 1 | 49276 | 4.84 s | 2.26 s |
-| Same prompt | 1 | 0 | 49276 | 5.51 ms | 4.36 ms |
-| Exclude first choice | 1 | 0 | 1249 | 5.69 ms | 4.64 ms |
-| Exclude first choice, show one rank | 1 | 0 | 1249 | 5.43 ms | 3.25 ms |
-| Append first choice | 1 | 1 | 320 | 3.78 s | 1.88 s |
-| Repeat extended prompt | 2 | 0 | 320 | 5.00 ms | 3.35 ms |
+| First request | 0 | 1 | 49276 | 4.17 s | 2.10 s |
+| Same prompt | 1 | 0 | 49276 | 7.09 ms | 4.73 ms |
+| Exclude first choice | 1 | 0 | 1249 | 4.31 ms | 4.13 ms |
+| Exclude first choice, show one rank | 1 | 0 | 1249 | 4.69 ms | 3.58 ms |
+| Append first choice | 1 | 1 | 320 | 3.65 s | 1.87 s |
+| Repeat extended prompt | 2 | 0 | 320 | 5.30 ms | 2.86 ms |
 
 These are single observations on a shared Intel Core i7-9850H after loading local weights. Build and fixture work overlapped with part of the Linux run. Both providers reported 12 workers. The browser derived eight slots of 3,604,480 bytes each at the bridge heap offset of 1,050,016 bytes. CPU load and page residency varied across trials. Linux measures the private socket request through response consumption. Chromium measures the worker request through completion. Download, model startup and chat templating are outside these intervals. The extension still has to evaluate a full new position. These timings cannot predict sustained generation speed.
 
@@ -29,17 +29,38 @@ The [v0.7.5 comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.5/pr
 
 With probability reporting enabled, both applications retain the requested alternatives and the sampled score. A heap ranks candidates by logit and breaks ties by token ID. The vocabulary sum still includes every candidate in its original order. An exact repeat reuses one binary64 sum alongside the live row. The request uses its own sampler. A cache miss requires a new sum. Post-sampling probabilities still come from the sampler.
 
-The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.9. The run took 15.46 s on Linux and 30.61 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
+The [release vector](verification.json) includes a separate uncached eight-token run with five alternatives per position. All 40 scores and all eight chosen IDs matched across both hosts and v0.7.10. The run took 14.00 s on Linux and 31.45 s in Chromium, including prefill. The narrow resampling test excludes the winner and requests only one alternative. It checks the selected token’s probability against the wider ranking even though that token falls outside the displayed list.
 
 ## What the 48 input positions reused
 
 The coding request used the checkpoint chat template and tokenizer. Its 48 positions referenced 34 distinct rows in the 248,320-entry token embedding table. The [embedding check](../tools/check-embeddings.mjs) reads the PLE metadata from GGUF and reconstructs every bigram and trigram lookup, including the EOS boundary rule. The 768 selections resolved to 664 distinct row addresses. That gives 104 repeats. The worker reported 164 hits across all requested views, including experts.
 
-A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 27.60 s on Linux and 93.52 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
+A token row is reusable wherever its ID appears. A PLE row depends on its window. The state passed to the next position also depends on the entire preceding sequence. The trial had no live prefix. Both hosts evaluated all 48 positions and agreed on token 71093 and all five reported scores. The request through the first prediction took 25.31 s on Linux and 73.39 s in Chromium. This test checks numerical agreement on the first prediction. It does not assess a complete answer.
 
 The sequence planner no longer splits a fixed suffix off every prompt. Native vTensor shares the post gate across a stream and reads residuals in model order. Chromium uses the same rotary spectrum and indexer products. Sparse attention resolves live cells from the selected pools and incomplete tail once per query, in ascending storage order. The earlier browser path visited the tail backwards, which changed rounding in the online attention sum.
 
 The [interleaved Linux comparison](prefill-comparison.json) used the same rebuilt host, token IDs, weights and workers for both providers. Server prompt time averaged **41.25 s with v0.7.7 and 29.84 s with v0.7.8**. Each provider ran twice. The scores matched in all four runs. The comparison isolates the provider change under variable machine load. All four runs use the revised scheduler.
+
+## Browser weight reuse in v0.7.11
+
+The [two profiles](visit-comparison.json) used the same 48 positions and 12 workers. Each browser started with a new model instance and an empty worker cache. Both evaluated 3,056 graph operations and returned the same five scores as Linux. In the earlier implementation the browser unpacked a weight block for each input. The [dispatcher](../pages/products.patch) now collects the input addresses for a single weight base or routed expert. The [row kernel](../pages/activations/src/lib.rs) prepares the coefficients once per strip, updates separate accumulators in the original order and scatters the results back to their graph positions.
+
+| Diagnostic interval | Earlier program | Shared preparation |
+| --- | ---: | ---: |
+| Dense matrix products (515 calls) | 38.32 s | 34.18 s |
+| Routed products including expert reads (120 calls) | 39.83 s | 38.73 s |
+| Of which, local expert reads and verification | 24.33 s | 30.02 s |
+| Routed time outside that worker step | 15.50 s | 8.71 s |
+| Recurrent gated delta | 2.53 s | 2.85 s |
+| Total through first prediction | 84.59 s | 79.97 s |
+
+The probe times the main compute thread from dispatch through the node barrier, including waits. Fused work belongs to the first operation. Local expert time is part of routed time. Subtracting it still leaves coordination, copying and scheduling alongside arithmetic. Each cold run read 4,702,654,128 bytes. The page transferred 11,952 bytes of embedding payload. These counts differ from a coding request issued after earlier generations because the worker starts empty.
+
+In the separate, uninstrumented [release check](verification.json), the coding prompt followed the shorter tests. Chromium took **73.39 s**, compared with [93.52 s in v0.7.10](https://github.com/afflom/vtensor-harness/blob/v0.7.10/prism/verification.json). It read 4,677,291,696 bytes and transferred 11,952 payload bytes. This measures one prediction on a shared machine. It does not establish sustained generation speed.
+
+The [product fixture](../native/check-products.cpp) now checks both dense and routed graphs against independent single-row results. Alternating between two experts with reversed weight rows detects incorrect routing and scatter. Each sampled result must agree bit for bit. The graph probes only run in the diagnostic builds.
+
+To repeat the profile, prepare disposable wllama trees for v0.7.10 and v0.7.11. After their regular patches, apply [the timing diff](../tools/profile-ggml.diff) with `patch -p1 --fuzz=0` in each tree. Rebuild and pack the two diagnostic WebAssembly files separately using the same Emscripten flags as [the browser build](../pages/build.sh). Keep them outside the Pages assets. From this checkout run `node tools/profile-browser.mjs PREPARED_TREE BEFORE.wasm AFTER.wasm` with the current browser overlay. The tool opens a fresh Chromium process per measurement and checks the input, scores, operation counts and payload volumes before emitting JSON.
 
 ## Browser expert reads in v0.7.10
 
@@ -60,7 +81,7 @@ Run `node tools/check-locality.mjs` against the published report to reproduce th
 
 The worker spent 27.09 s assembling, reading, verifying and retaining the expert selections. That interval excludes the final GGML write and graph execution. Of the bytes read locally for experts, 964,706,304 came from addresses seen earlier in the session. A known address can still need a read after eviction. Read calls count Blob materializations, including those that combine several ranges. They cannot establish physical device reads. These are single runs on a shared host.
 
-The [pilot and release traces](locality-comparison.json) used the same worker path, checkpoint, token IDs and WebAssembly. The release separates ring runs from total runs in telemetry. The pilot took 86.39 s through the first prediction, including 20.39 s inside the worker’s expert read and verification step. Subtracting that step leaves 66.00 s in the pilot and 66.43 s in the release. These intervals also include embedding reads, worker coordination, heap writes and sampling. They do not isolate arithmetic. The reduction in transferred bytes did **not** establish an end-to-end speedup. Further profiling should measure graph execution and time waiting for each selection independently.
+The [pilot and release traces](locality-comparison.json) used the same worker path, checkpoint, token IDs and WebAssembly. The release separates ring runs from total runs in telemetry. The pilot took 86.39 s through the first prediction, including 20.39 s inside the worker’s expert read and verification step. Subtracting that step leaves 66.00 s in the pilot and 66.43 s in the release. These intervals also include embedding reads, worker coordination, heap writes and sampling. They do not isolate arithmetic. The reduction in transferred bytes did **not** establish an end-to-end speedup. The v0.7.11 profile above measures the matrix operations that accounted for most of the remaining interval.
 
 ## Computation and replay in v0.7.9
 

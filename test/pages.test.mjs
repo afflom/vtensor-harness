@@ -88,16 +88,41 @@ test('the browser agrees with native prefill for a tokenized coding task',()=>{
 test('expert locality is reproducible across the pilot and the released worker', () => {
   const {pilot, release} = JSON.parse(readFileSync('prism/locality-comparison.json'));
   const report = JSON.parse(readFileSync('prism/verification.json'));
-  assert.equal(release.modelKappa, report.modelKappa);
-  assert.equal(release.providerKappa, report.providers.browser.providerKappa);
-  assert.deepEqual(release.costs, report.coding.costs);
-  assert.equal(release.browserMs, report.coding.browserMs);
+  assert.equal(release.weights, report.weights);
+  assert.deepEqual(release.prompt, report.coding.prompt);
+  assert.deepEqual(release.browser, report.coding.browser);
+  assert.equal(release.workers, report.providers.browser.workers);
   for (const key of ['weights','wasmSha256','workers','prompt','browser']) {
     assert.deepEqual(pilot[key], release[key]);
   }
   for (const key of ['sourceBytes','sourceRuns','acceptedBytes','localBytes','localRuns','workerHits']) {
     assert.equal(pilot.costs[key], release.costs[key]);
+    assert.equal(report.coding.costs[key], release.costs[key]);
   }
+});
+
+test('the two browser profiles execute identical graph work and the release omits instrumentation', () => {
+  const {weights, tokens, before, after} = JSON.parse(readFileSync('prism/visit-comparison.json'));
+  const report = JSON.parse(readFileSync('prism/verification.json'));
+  assert.equal(weights, report.weights);
+  assert.deepEqual(tokens, report.coding.prompt);
+  assert.notEqual(before.diagnosticSha256, after.diagnosticSha256);
+  const counts = trace => Object.fromEntries(Object.entries(trace.operations).map(([name, op]) => [name, op.count]));
+  assert.deepEqual(counts(before), counts(after));
+  for (const t of [before, after]) {
+    assert.notEqual(t.diagnosticSha256, report.wasmSha256);
+    assert.deepEqual(t.scores, report.coding.native);
+    assert.equal(t.workers, report.providers.browser.workers);
+    assert.ok(t.operations.MUL_MAT.micros > 0);
+    assert.ok(t.operations.MUL_MAT_ID.micros >= t.costs.localMicros);
+    assert.equal(t.costs.unconfirmed, 0);
+    assert.equal(t.costs.gatheredBytes, report.coding.costs.gatheredBytes);
+    assert.equal(t.costs.sourceBytes, before.costs.sourceBytes);
+    assert.equal(t.costs.acceptedBytes, before.costs.acceptedBytes);
+  }
+  const assets = '_app/immutable/assets';
+  const wasm = readdirSync(assets).find(file => file.endsWith('.wasm'));
+  assert.equal(readFileSync(join(assets, wasm)).includes('QPERF'), false);
 });
 
 test('the two hosts agree on reuse, resampling and incremental decoding', () => {

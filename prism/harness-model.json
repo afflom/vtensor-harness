@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.10",
+  "version": "0.7.11",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.10",
+      "version": "0.7.11",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -353,7 +353,7 @@
           "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix.",
           "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
           "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
-          "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block.",
+          "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block. Browser dense visits stop at every broadcast boundary. Routed visits use the selected expert and the original input and output coordinates. Reuse each prepared weight block within compatible SIMD128 strips of the GGML tile. Keep one ordered accumulator per live input and scatter through the declared output conversion. Process every tail. Refuse a mismatched encoding or block stride.",
           "browserProducts": "Both CPU hosts use the same ordered F32, Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K profiles. Preserve ordered sums and compare output words to independent Verdant arithmetic.",
           "frontier": {
             "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
@@ -463,7 +463,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:e04de7fc28ea18db298d649876829310ff8ab693fd440f5eaacb39b41d0a88fe"
+        "patchKappa": "blake3:d59f933c8a97deaf877ba1f375b232ede68e984ea1252edc9adfe8858fa93120"
       },
       "cost": {
         "scope": "per operation",
@@ -992,5 +992,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:218355b5f836287d81a6070bb8e5f96f9a5141d58ecdad1d7ff5b4305ad47e3b"
+  "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e"
 }

@@ -125,8 +125,50 @@ static void recurrent(ggml_backend_t backend) {
 }
 
 #ifdef __EMSCRIPTEN__
+// Exercise the graph dispatcher as well as the isolated row callback.
+// Alternate between the original matrix and a second one in reverse row order.
+static void check_visits(ggml_backend_t backend, ggml_type type, int cols,
+                         const std::vector<uint8_t> & weights, const std::vector<float> & input,
+                         const std::vector<float> & expected, bool routed) {
+    constexpr int experts = 2;
+    auto * ctx = ggml_init({ggml_graph_overhead()+4*ggml_tensor_overhead(),nullptr,true});
+    assert(ctx);
+    auto * w = ggml_new_tensor_3d(ctx, type, cols, rows, routed ? experts : 1);
+    auto * x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, cols, routed ? 1 : samples, routed ? samples : 1);
+    auto * ids = routed ? ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 1, samples) : nullptr;
+    auto * y = routed ? ggml_mul_mat_id(ctx, w, x, ids) : ggml_mul_mat(ctx, w, x);
+    auto * graph = ggml_new_graph(ctx);
+    ggml_build_forward_expand(graph, y);
+    auto buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
+    assert(buffer);
+    ggml_backend_tensor_set(w, weights.data(), 0, weights.size());
+    ggml_backend_tensor_set(x, input.data(), 0, ggml_nbytes(x));
+    int32_t selected[samples] = {};
+    if (routed) {
+        for (int j = 0; j < samples; ++j) selected[j] = j % experts;
+        ggml_backend_tensor_set(ids, selected, 0, sizeof(selected));
+        for (int i = 0; i < rows; ++i) {
+            ggml_backend_tensor_set(w, weights.data() + (rows-1-i)*w->nb[1],
+                                    weights.size() + i*w->nb[1], w->nb[1]);
+        }
+    }
+    assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+    std::vector<float> got(expected.size());
+    ggml_backend_tensor_get(y, got.data(), 0, ggml_nbytes(y));
+    for (int j = 0; j < samples; ++j) {
+        for (int i = 0; i < rows; ++i) {
+            const int row = selected[j] ? rows-1-i : i;
+            assert(!memcmp(&got[j*rows+i], &expected[j*rows+row], sizeof(float)));
+        }
+    }
+    ggml_backend_buffer_free(buffer);
+    ggml_free(ctx);
+}
+
 int main() {
     ggml_cpu_init();
+    auto backend = ggml_backend_cpu_init();
+    assert(backend);
     for (const auto & [type, cols, name] : cases()) {
         std::vector<float> input(samples * cols);
         load((name+".input").c_str(), input.data(), input.size()*sizeof(float));
@@ -135,18 +177,20 @@ int main() {
         load(name.c_str(), weights.data(), weights.size());
         const auto * traits = ggml_get_type_traits_cpu(type);
         auto encode = ggml_get_type_traits_cpu(traits->vec_dot_type)->from_float;
+        std::vector<float> expected;
         std::vector<uint8_t> encoded(ggml_row_size(traits->vec_dot_type,cols));
         for (int j = 0; j < samples; ++j) {
             encode(input.data()+j*cols, encoded.data(), cols);
             for (int i = 0; i < rows; ++i) {
                 float value;
                 traits->vec_dot(cols, &value, 0, weights.data()+i*stride, 0, encoded.data(), 0, 1);
+                expected.push_back(value);
                 emit(value);
             }
         }
+        check_visits(backend, type, cols, weights, input, expected, false);
+        check_visits(backend, type, cols, weights, input, expected, true);
     }
-    auto backend = ggml_backend_cpu_init();
-    assert(backend);
     recurrent(backend);
     preprocessing(backend);
     ggml_backend_free(backend);

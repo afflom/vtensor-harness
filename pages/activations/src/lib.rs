@@ -260,32 +260,85 @@ pub unsafe extern "C" fn prism_half_dot(n: usize, k: *const u8, q: *const f32) -
     sum as f32
 }
 
-macro_rules! grouped {
-    ($name:ident, $kind:ident) => {
+// Each input pointer is a GGML activation row selected by the graph.
+// Strip the visit list in SIMD128 byte lanes. A partial strip processes
+// exactly its live columns. No allocation or cross-column reduction.
+#[inline(always)]
+unsafe fn visit<A: Copy + Default, W>(
+    blocks: &[u8],
+    stride: usize,
+    columns: &[*const u8],
+    output: *mut f32,
+    pitch: usize,
+    prepare: impl Fn(&[u8]) -> Option<W>,
+    apply: impl Fn(&mut A, &W, *const u8, usize),
+    finish: impl Fn(A) -> Option<f32>,
+) {
+    const WIDTH: usize = size_of::<core::arch::wasm32::v128>() / size_of::<i8>();
+    assert!(!columns.is_empty() && pitch > 0);
+    for (strip, inputs) in columns.chunks(WIDTH).enumerate() {
+        let mut scratch = [A::default(); WIDTH];
+        let sums = &mut scratch[..inputs.len()];
+        for (i, block) in blocks.chunks_exact(stride).enumerate() {
+            let weight = prepare(block).unwrap_or_else(|| core::arch::wasm32::unreachable());
+            for (sum, &input) in sums.iter_mut().zip(inputs) {
+                apply(sum, &weight, input, i);
+            }
+        }
+        for (j, &sum) in sums.iter().enumerate() {
+            let value = finish(sum).unwrap_or_else(|| core::arch::wasm32::unreachable());
+            output.add((strip * WIDTH + j) * pitch).write(value);
+        }
+    }
+}
+
+// The C side obtains both storage widths from the GGML type declarations.
+macro_rules! program {
+    ($name:ident, $width:expr, $bytes:expr, $input:ty, $prepare:expr, $apply:expr, $finish:expr) => {
         #[no_mangle]
         pub unsafe extern "C" fn $name(
             n: usize,
             stride: usize,
             weights: *const u8,
-            input: *const linear::GroupedQ8Block,
+            inputs: *const *const u8,
             input_stride: usize,
-        ) -> f32 {
-            let format = rows::Encoding::$kind;
-            assert_eq!(input_stride, size_of::<linear::GroupedQ8Block>());
-            assert_eq!(stride, format.bytes());
-            assert!(n > 0 && n.is_multiple_of(rows::LANES));
-            let count = n / rows::LANES;
-            let bytes = core::slice::from_raw_parts(weights, count.checked_mul(stride).unwrap());
-            let mut sum = rows::Accumulator::default();
-            for (i, data) in bytes.chunks_exact(stride).enumerate() {
-                let weight = rows::Block::prepare(format, data)
-                    .unwrap_or_else(|| core::arch::wasm32::unreachable());
-                let x = input.add(i).read_unaligned();
-                sum.apply(&weight, x.scale, &x.codes, &x.sums);
-            }
-            sum.finish()
-                .unwrap_or_else(|| core::arch::wasm32::unreachable())
+            count: usize,
+            output: *mut f32,
+            pitch: usize,
+        ) {
+            assert_eq!(input_stride, size_of::<$input>());
+            assert_eq!(stride, $bytes);
+            assert!(n > 0 && n.is_multiple_of($width));
+            let bytes = (n / $width).checked_mul(stride).unwrap();
+            visit(
+                core::slice::from_raw_parts(weights, bytes),
+                stride,
+                core::slice::from_raw_parts(inputs, count),
+                output,
+                pitch,
+                $prepare,
+                $apply,
+                $finish,
+            );
         }
+    };
+}
+
+type Activation = linear::GroupedQ8Block;
+macro_rules! grouped {
+    ($name:ident, $kind:ident) => {
+        program!(
+            $name,
+            rows::LANES,
+            rows::Encoding::$kind.bytes(),
+            Activation,
+            |data| rows::Block::prepare(rows::Encoding::$kind, data),
+            |sum: &mut rows::Accumulator, weight, input, i| {
+                let x = input.cast::<Activation>().add(i).read_unaligned();
+                sum.apply(weight, x.scale, &x.codes, &x.sums);
+            },
+            rows::Accumulator::finish
+        );
     };
 }
 grouped!(prism_q4_k, AffineFour);
@@ -294,61 +347,36 @@ grouped!(prism_q6_k, SignedSix);
 
 macro_rules! expert {
     ($name:ident, $kind:ident) => {
-        #[no_mangle]
-        pub unsafe extern "C" fn $name(
-            n: usize,
-            stride: usize,
-            weights: *const u8,
-            input: *const linear::GroupedQ8Block,
-            input_stride: usize,
-        ) -> f32 {
-            let format = rows::Grid::$kind;
-            assert_eq!(input_stride, size_of::<linear::GroupedQ8Block>());
-            assert_eq!(stride, format.bytes());
-            assert!(n > 0 && n.is_multiple_of(rows::LANES));
-            let count = n / rows::LANES;
-            let bytes = core::slice::from_raw_parts(weights, count.checked_mul(stride).unwrap());
-            let mut sum = 0.0;
-            for (i, data) in bytes.chunks_exact(stride).enumerate() {
-                let weight = rows::Expert::prepare(format, data)
-                    .unwrap_or_else(|| core::arch::wasm32::unreachable());
-                let x = input.add(i).read_unaligned();
-                sum += weight.term(x.scale, &x.codes);
-            }
-            format
-                .normalize(sum)
-                .unwrap_or_else(|| core::arch::wasm32::unreachable())
-        }
+        program!(
+            $name,
+            rows::LANES,
+            rows::Grid::$kind.bytes(),
+            Activation,
+            |data| rows::Expert::prepare(rows::Grid::$kind, data),
+            |sum: &mut f32, weight, input, i| {
+                let x = input.cast::<Activation>().add(i).read_unaligned();
+                *sum += weight.term(x.scale, &x.codes);
+            },
+            |sum| rows::Grid::$kind.normalize(sum)
+        );
     };
 }
 expert!(prism_iq3_s, Explicit);
 expert!(prism_iq3_xxs, Indexed);
 
-#[no_mangle]
-pub unsafe extern "C" fn prism_q8_0(
-    n: usize,
-    stride: usize,
-    weights: *const u8,
-    input: *const u8,
-    input_stride: usize,
-) -> f32 {
-    assert_eq!(input_stride, rows::Q8_BYTES);
-    assert_eq!(stride, rows::Q8_BYTES);
-    assert!(n > 0 && n.is_multiple_of(rows::Q8_WIDTH));
-    let bytes = (n / rows::Q8_WIDTH).checked_mul(stride).unwrap();
-    let w = core::slice::from_raw_parts(weights, bytes);
-    let a = core::slice::from_raw_parts(input, bytes);
-    let mut sum = 0.0;
-    for (data, activation) in w.chunks_exact(stride).zip(a.chunks_exact(input_stride)) {
-        let weight = rows::Q8::prepare(data).unwrap_or_else(|| core::arch::wasm32::unreachable());
-        let (scale, codes) = activation
-            .split_first_chunk::<{ size_of::<u16>() }>()
-            .unwrap();
-        let lanes: &[u8; rows::Q8_WIDTH] = codes.try_into().unwrap();
-        sum += weight
-            .term(u16::from_le_bytes(*scale), &lanes.map(|x| x as i8))
+program!(
+    prism_q8_0,
+    rows::Q8_WIDTH,
+    rows::Q8_BYTES,
+    [u8; rows::Q8_BYTES],
+    rows::Q8::prepare,
+    |sum: &mut f32, weight, input, i| {
+        let p = input.add(i * rows::Q8_BYTES);
+        let scale = u16::from_le(p.cast::<u16>().read_unaligned());
+        let codes = &*p.add(size_of::<u16>()).cast::<[i8; rows::Q8_WIDTH]>();
+        *sum += weight
+            .term(scale, codes)
             .unwrap_or_else(|| core::arch::wasm32::unreachable());
-    }
-    assert!(sum.is_finite());
-    sum
-}
+    },
+    |sum| sum.is_finite().then_some(sum)
+);

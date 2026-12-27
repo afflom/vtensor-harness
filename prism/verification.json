@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:218355b5f836287d81a6070bb8e5f96f9a5141d58ecdad1d7ff5b4305ad47e3b",
+  "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:165dfee4cade6ca4939ff70e84f30819ccdf5e09cc07ee1a0ce20422d3d2ec6e",
+      "providerKappa": "blake3:e526a4daaba339382a51a4bdd256699c6d728726423c8b7a5d09528ae644f730",
       "surface": "blake3:62ca74eb7b280ff2e232bf98d04db13317acf42ec644a7601511a7e84d68315c",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:218355b5f836287d81a6070bb8e5f96f9a5141d58ecdad1d7ff5b4305ad47e3b",
+      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -26,11 +26,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:97c6848dc1649307c0d643157063eaba472c03c34835367a7d50806c93ffef49",
+      "providerKappa": "blake3:174879875348d5e9c9236f2b9143d852aa13503b348b6e0959f4c62d01936bdc",
       "surface": "blake3:6251d3c0dbee523a90b695b0d10a123377ecc9514d6ea91471a5d3304f3abc6a",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:218355b5f836287d81a6070bb8e5f96f9a5141d58ecdad1d7ff5b4305ad47e3b",
+      "modelKappa": "blake3:59e60a8641b168f2341211377a11d0751b161e61accbd849ffe463ddbc76785e",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -60,8 +60,8 @@
       "context": 1048576
     }
   },
-  "wasmSha256": "1d9f74927397c3aae837690cea6b902cd8d576b5e22eabd35611cd4aefdf0b6e",
-  "executableSha256": "a3a2346d337319b5026fd6dc2f66dae49686f0927c2cfbb4383e8394bff27e11",
+  "wasmSha256": "b881b596dd103fab4269e9648d797e3e1a402f594777331f6e4f45a1f2abd865",
+  "executableSha256": "914cace78347a01ff870850c74b67be14339b6f96b1e29315ec8314f3b2d774d",
   "coding": {
     "task": {
       "messages": [
@@ -192,8 +192,8 @@
         ]
       ]
     ],
-    "nativeMs": 27599.36007400001,
-    "browserMs": 93515.18500000238,
+    "nativeMs": 25314.038105,
+    "browserMs": 73388.74000000954,
     "usage": {
       "prompt": 48,
       "cached": 0,
@@ -219,14 +219,14 @@
       "gatheredBytes": 4702656000,
       "workerHits": 164,
       "acceptedBytes": 11952,
-      "waitMicros": 1683970,
-      "identifyMicros": 1672820,
-      "queueMicros": 10060,
+      "waitMicros": 2118200,
+      "identifyMicros": 2104430,
+      "queueMicros": 8555,
       "addressHits": 0,
       "forwardedBytes": 11952,
       "localBytes": 4677279744,
       "localRuns": 1443,
-      "localMicros": 27087250,
+      "localMicros": 27002670,
       "localUniqueBytes": 3712573440,
       "localAddressHits": 2274,
       "expertHandles": 0,
@@ -450,27 +450,27 @@
     "native": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 1874.522,
-      "prompt_per_token_ms": 1874.522,
-      "prompt_per_second": 0.5334693324484856,
+      "prompt_ms": 1659.091,
+      "prompt_per_token_ms": 1659.091,
+      "prompt_per_second": 0.6027396930005648,
       "predicted_n": 8,
-      "predicted_ms": 13537.005,
-      "predicted_per_token_ms": 1933.857857142857,
-      "predicted_per_second": 0.5171010869834207
+      "predicted_ms": 12297.783,
+      "predicted_per_token_ms": 1756.8261428571427,
+      "predicted_per_second": 0.5692082873799286
     },
     "browser": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 3916.059,
-      "prompt_per_token_ms": 3916.059,
-      "prompt_per_second": 0.2553587675773016,
+      "prompt_ms": 3700.81,
+      "prompt_per_token_ms": 3700.81,
+      "prompt_per_second": 0.2702111159448877,
       "predicted_n": 8,
-      "predicted_ms": 26635.8,
-      "predicted_per_token_ms": 3805.1142857142854,
-      "predicted_per_second": 0.2628041958567041
+      "predicted_ms": 27663.625,
+      "predicted_per_token_ms": 3951.9464285714284,
+      "predicted_per_second": 0.25303986733481243
     },
-    "nativeMs": 15456.668728999997,
-    "browserMs": 30609.460000038147,
+    "nativeMs": 14000.069217000004,
+    "browserMs": 31446.314999997616,
     "usage": {
       "prompt": 1,
       "cached": 0,
@@ -651,8 +651,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 2264.5605399999986,
-      "browserMs": 4841.835000038147,
+      "nativeMs": 2101.1896909999996,
+      "browserMs": 4169.535000026226,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -685,8 +685,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.364190000000235,
-      "browserMs": 5.509999990463257,
+      "nativeMs": 4.725593000002846,
+      "browserMs": 7.089999973773956,
       "gatheredBytes": 0
     },
     "resample": {
@@ -719,8 +719,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 4.635428000001411,
-      "browserMs": 5.685000002384186,
+      "nativeMs": 4.133793000000878,
+      "browserMs": 4.310000002384186,
       "gatheredBytes": 0
     },
     "narrow": {
@@ -737,8 +737,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 3.248680000004242,
-      "browserMs": 5.425000011920929,
+      "nativeMs": 3.5761809999967227,
+      "browserMs": 4.689999997615814,
       "gatheredBytes": 0
     },
     "extend": {
@@ -771,8 +771,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 1876.2990250000003,
-      "browserMs": 3775.660000026226,
+      "nativeMs": 1866.977135000001,
+      "browserMs": 3651.6050000190735,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -805,8 +805,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 3.350087999999232,
-      "browserMs": 4.995000004768372,
+      "nativeMs": 2.8638260000006994,
+      "browserMs": 5.300000011920929,
       "gatheredBytes": 0
     }
   },
@@ -829,14 +829,14 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 288,
-    "waitMicros": 44820,
-    "identifyMicros": 44500,
-    "queueMicros": 795,
+    "waitMicros": 197580,
+    "identifyMicros": 197285,
+    "queueMicros": 625,
     "addressHits": 0,
     "forwardedBytes": 288,
     "localBytes": 407371776,
     "localRuns": 120,
-    "localMicros": 1942110,
+    "localMicros": 1734270,
     "localUniqueBytes": 407371776,
     "localAddressHits": 0,
     "expertHandles": 120,

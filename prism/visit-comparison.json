@@ -1,0 +1,443 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "tokens": [
+    248045,
+    8678,
+    198,
+    24342,
+    286,
+    4879,
+    369,
+    716,
+    310,
+    974,
+    13,
+    248046,
+    198,
+    248045,
+    8678,
+    198,
+    15666,
+    440,
+    4566,
+    13,
+    248046,
+    198,
+    248045,
+    846,
+    198,
+    12185,
+    25,
+    498,
+    17,
+    11,
+    18,
+    906,
+    2117,
+    2007,
+    2110,
+    87,
+    17930,
+    11504,
+    2816,
+    1132,
+    13,
+    248046,
+    198,
+    248045,
+    74455,
+    198,
+    248068,
+    248069
+  ],
+  "before": {
+    "diagnosticSha256": "88da08756321b7427063da786c89dc59b7f98349bb622404ba1493d942e96420",
+    "workers": 12,
+    "elapsedMs": 84590.60500001907,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "costs": {
+      "expert": 11067,
+      "row": 768,
+      "bytes": 4702656000,
+      "packedTiles": 663,
+      "hits": 0,
+      "reads": 664,
+      "stalls": 0,
+      "reusedAddressBytes": 11952,
+      "uniqueBytes": 4702654128,
+      "sourceBytes": 4702654128,
+      "sourceRuns": 2107,
+      "uniqueTiles": 11731,
+      "duplicateTiles": 0,
+      "gathers": 1444,
+      "gatheredBytes": 4702656000,
+      "workerHits": 104,
+      "acceptedBytes": 11952,
+      "waitMicros": 1987140,
+      "identifyMicros": 1970905,
+      "queueMicros": 7875,
+      "addressHits": 0,
+      "forwardedBytes": 11952,
+      "localBytes": 4702642176,
+      "localRuns": 1443,
+      "localMicros": 24327460,
+      "localUniqueBytes": 4702642176,
+      "localAddressHits": 0,
+      "expertHandles": 120,
+      "ringRuns": 664,
+      "residentBytes": 407372064,
+      "unconfirmed": 0
+    },
+    "operations": {
+      "ADD": {
+        "count": 385,
+        "micros": 120867
+      },
+      "MUL": {
+        "count": 154,
+        "micros": 344439
+      },
+      "DIV": {
+        "count": 40,
+        "micros": 3279
+      },
+      "SQRT": {
+        "count": 1,
+        "micros": 6
+      },
+      "SUM_ROWS": {
+        "count": 41,
+        "micros": 4341
+      },
+      "REPEAT": {
+        "count": 2,
+        "micros": 1709
+      },
+      "CONCAT": {
+        "count": 41,
+        "micros": 10727
+      },
+      "RMS_NORM": {
+        "count": 214,
+        "micros": 85047
+      },
+      "MUL_MAT": {
+        "count": 515,
+        "micros": 38319389
+      },
+      "MUL_MAT_ID": {
+        "count": 120,
+        "micros": 39829028
+      },
+      "SCALE": {
+        "count": 233,
+        "micros": 57516
+      },
+      "CPY": {
+        "count": 183,
+        "micros": 47372
+      },
+      "CONT": {
+        "count": 22,
+        "micros": 10446
+      },
+      "GET_ROWS": {
+        "count": 126,
+        "micros": 335956
+      },
+      "SET_ROWS": {
+        "count": 40,
+        "micros": 3797
+      },
+      "SOFT_MAX": {
+        "count": 40,
+        "micros": 34440
+      },
+      "ROPE": {
+        "count": 40,
+        "micros": 16600
+      },
+      "CLAMP": {
+        "count": 41,
+        "micros": 3365
+      },
+      "CONV_2D_DW": {
+        "count": 1,
+        "micros": 11164
+      },
+      "PAD": {
+        "count": 10,
+        "micros": 1446
+      },
+      "ARGSORT": {
+        "count": 40,
+        "micros": 9527
+      },
+      "TOP_K": {
+        "count": 10,
+        "micros": 2482
+      },
+      "FILL": {
+        "count": 81,
+        "micros": 16263
+      },
+      "FLASH_ATTN_EXT": {
+        "count": 10,
+        "micros": 610835
+      },
+      "SSM_CONV": {
+        "count": 30,
+        "micros": 173402
+      },
+      "GATED_DELTA_NET": {
+        "count": 30,
+        "micros": 2531235
+      },
+      "LIGHTNING_INDEXER": {
+        "count": 10,
+        "micros": 11048
+      },
+      "DSV4_HC_PRE": {
+        "count": 80,
+        "micros": 828652
+      },
+      "DSV4_HC_POST": {
+        "count": 80,
+        "micros": 401177
+      },
+      "UNARY": {
+        "count": 336,
+        "micros": 424577
+      },
+      "CUSTOM": {
+        "count": 20,
+        "micros": 4926
+      },
+      "GLU": {
+        "count": 80,
+        "micros": 37130
+      }
+    }
+  },
+  "after": {
+    "diagnosticSha256": "e0f5294f0d04b6e4381f51248284637ad201e05571d743727a00674f19b15fd3",
+    "workers": 12,
+    "elapsedMs": 79970.91000002623,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "costs": {
+      "expert": 11067,
+      "row": 768,
+      "bytes": 4702656000,
+      "packedTiles": 663,
+      "hits": 0,
+      "reads": 664,
+      "stalls": 0,
+      "reusedAddressBytes": 11952,
+      "uniqueBytes": 4702654128,
+      "sourceBytes": 4702654128,
+      "sourceRuns": 2107,
+      "uniqueTiles": 11731,
+      "duplicateTiles": 0,
+      "gathers": 1444,
+      "gatheredBytes": 4702656000,
+      "workerHits": 104,
+      "acceptedBytes": 11952,
+      "waitMicros": 1437040,
+      "identifyMicros": 1427170,
+      "queueMicros": 9055,
+      "addressHits": 0,
+      "forwardedBytes": 11952,
+      "localBytes": 4702642176,
+      "localRuns": 1443,
+      "localMicros": 30018110,
+      "localUniqueBytes": 4702642176,
+      "localAddressHits": 0,
+      "expertHandles": 120,
+      "ringRuns": 664,
+      "residentBytes": 407372064,
+      "unconfirmed": 0
+    },
+    "operations": {
+      "ADD": {
+        "count": 385,
+        "micros": 135226
+      },
+      "MUL": {
+        "count": 154,
+        "micros": 397088
+      },
+      "DIV": {
+        "count": 40,
+        "micros": 2624
+      },
+      "SQRT": {
+        "count": 1,
+        "micros": 10
+      },
+      "SUM_ROWS": {
+        "count": 41,
+        "micros": 3634
+      },
+      "REPEAT": {
+        "count": 2,
+        "micros": 1489
+      },
+      "CONCAT": {
+        "count": 41,
+        "micros": 11396
+      },
+      "RMS_NORM": {
+        "count": 214,
+        "micros": 95548
+      },
+      "MUL_MAT": {
+        "count": 515,
+        "micros": 34179654
+      },
+      "MUL_MAT_ID": {
+        "count": 120,
+        "micros": 38728608
+      },
+      "SCALE": {
+        "count": 233,
+        "micros": 106392
+      },
+      "CPY": {
+        "count": 183,
+        "micros": 40981
+      },
+      "CONT": {
+        "count": 22,
+        "micros": 12115
+      },
+      "GET_ROWS": {
+        "count": 126,
+        "micros": 244218
+      },
+      "SET_ROWS": {
+        "count": 40,
+        "micros": 5071
+      },
+      "SOFT_MAX": {
+        "count": 40,
+        "micros": 43806
+      },
+      "ROPE": {
+        "count": 40,
+        "micros": 18072
+      },
+      "CLAMP": {
+        "count": 41,
+        "micros": 3255
+      },
+      "CONV_2D_DW": {
+        "count": 1,
+        "micros": 15470
+      },
+      "PAD": {
+        "count": 10,
+        "micros": 1443
+      },
+      "ARGSORT": {
+        "count": 40,
+        "micros": 8931
+      },
+      "TOP_K": {
+        "count": 10,
+        "micros": 2902
+      },
+      "FILL": {
+        "count": 81,
+        "micros": 19559
+      },
+      "FLASH_ATTN_EXT": {
+        "count": 10,
+        "micros": 632239
+      },
+      "SSM_CONV": {
+        "count": 30,
+        "micros": 205711
+      },
+      "GATED_DELTA_NET": {
+        "count": 30,
+        "micros": 2849430
+      },
+      "LIGHTNING_INDEXER": {
+        "count": 10,
+        "micros": 11748
+      },
+      "DSV4_HC_PRE": {
+        "count": 80,
+        "micros": 969736
+      },
+      "DSV4_HC_POST": {
+        "count": 80,
+        "micros": 404713
+      },
+      "UNARY": {
+        "count": 336,
+        "micros": 453114
+      },
+      "CUSTOM": {
+        "count": 20,
+        "micros": 10524
+      },
+      "GLU": {
+        "count": 80,
+        "micros": 39531
+      }
+    }
+  }
+}
