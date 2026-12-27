@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.13",
+  "version": "0.7.14",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.12",
+      "version": "0.7.14",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -428,7 +428,7 @@
           "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
           "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
           "bridgeHeap": 1050016,
-          "portable": "blake3:0926fe4dee055c29818f8edd04bc765cdb64abf849708745b11ec97444a7d3ba"
+          "portable": "blake3:dd4ef15322b0164c1640725b8d75bc127c452134ae2ae7a44c886d40e5e4dce2"
         },
         "prediction": {
           "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
@@ -443,6 +443,22 @@
           "partition": "GGUF block_count minus nextn_predict_layers defines the target. Preserve each named tensor, extent, encoding and address. Resolve the same checkpoint on both paths.",
           "execution": "One target execution. Bind roles during the ordered GGUF extent pass. Authenticate all shards. Only active blocks may consume expert views and worker credits. Keep one recurrent history and one live output row.",
           "reporting": "For a score request, retain the requested candidate ranks and the selected token. Compute the vocabulary normalizer once per live unsampled row using ordered binary64 accumulation of Verdant exponentials. Invalidate with that row. Preserve the same score bits under resampling and rank changes."
+        },
+        "lifecycle": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "schedule": {
+          "benchmark": "blake3:ecc8953ea93497766844b855f1480a893c74d4cb708d6600407bcaa7178c5e6f",
+          "address": "Retain only compatible plans. Certify row extents and compare route dependencies before reuse.",
+          "contraction": "Calibrate the IQ3 basis contraction and shared projection on matching checkpoint rows. Admit the lower measured cost for the active width after bit agreement.",
+          "resources": "Retain provider workers and scratch capacity. Recompute activations against live views. Revoke incomplete work and confirm idle before regrant.",
+          "measurements": [
+            "address",
+            "projection",
+            "contraction",
+            "materialization",
+            "synchronization",
+            "restoration",
+            "reclamation"
+          ]
         }
       },
       "observability": {
@@ -461,11 +477,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "54b63496df9e9d17f7ef03c967374af71576424e4e7295c97cb003bff799b49d",
+          "providerSha256": "4996beba5bab2c8c2e8ffba828bf7bf6a007f2a0a245246f230098bb01832443",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:af6f9ecfaacf04d41203769b5019374b3eb72f137c7127fcacad6134ee04b644"
+        "patchKappa": "blake3:53abced001d25817fd2ea722d788ec389d211f3f4c806a696badd9894c153843"
       },
       "cost": {
         "scope": "per operation",
@@ -994,5 +1010,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:12675c2532b032a3e6ea7863752cb09a48bef49ea58d110f7bc906552353f31c"
+  "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902"
 }

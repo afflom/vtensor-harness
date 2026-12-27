@@ -1,0 +1,33 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -388,7 +388,9 @@
+ 
+     bool prompt_load(server_prompt_cache & prompt_cache, const server_tokens & tokens, const std::vector<common_adapter_lora_info> & lora_new) {
+         frontier_row = -1;
++        const auto restore_start = ggml_time_us();
+         bool res = prompt_cache.load(prompt, tokens, lora_new, ctx_tgt, ctx_dft, id);
++        std::fprintf(stderr, "PRISM_COST {\"restoration\":%" PRId64 "}\n", (ggml_time_us()-restore_start)*1000);
+         if (!res) {
+             SLT_WRN(*this, "%s", "failed to load prompt from cache\n");
+         }
+@@ -399,10 +401,12 @@
+     void prompt_clear() {
+         SLT_TRC(*this, "clearing prompt with %zu tokens\n", prompt.tokens.size());
+ 
++        const auto clear_start = ggml_time_us();
+         frontier_row = -1;
+         mem.seq_rm(id, -1, -1);
+ 
+         prompt.clear();
++        std::fprintf(stderr, "PRISM_COST {\"reclamation\":%" PRId64 "}\n", (ggml_time_us()-clear_start)*1000);
+     }
+ 
+     std::vector<common_adapter_lora_info> lora;
+@@ -701,6 +705,7 @@
+             reset();
+ 
+             callback_on_release(id);
++            std::fputs("PRISM_IDLE\n", stderr);
+         }
+     }
+ 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import graph from '../prism/harness-model.json' with {type:'json'};
 import { sequenceGrants } from '../src/prism/grant.mjs';
 import { product } from '../src/prism/qwen.mjs';
 import { address } from '../src/prism/admission.mjs';
@@ -41,6 +42,19 @@ test('the guest confirms success after provider usage and leaves cancelled seque
     assert.equal(result.usage,null);
     assert.equal(attempt.state,'Ready');
   }
+});
+
+test('a browser grant with outstanding transfers invalidates its provider until reactivation',()=>{
+  const bind = () => sequenceGrants(product.root,undefined,graph.facets.desiredState.execution.browserGraph);
+  const reserve = bind();
+  const settled = reserve(request,product.context,()=>({unconfirmed:0}));
+  [begin,end,cost].forEach(settled.chunk);
+  settled.finish('ok');
+  const outstanding = reserve(request,product.context,()=>({unconfirmed:1}));
+  outstanding.finish('cancelled');
+  assert.throws(()=>reserve(request,product.context),/open in Cold/);
+  const replacement=bind()(request,product.context,()=>({unconfirmed:0}));
+  assert.equal(replacement.finish('cancelled').outcome,'cancelled');
 });
 
 test('incomplete or overdrawn streams fail closed and release their reservation',async t=>{

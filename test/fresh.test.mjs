@@ -47,6 +47,14 @@ test('the basis comparison binds the same uncached task to its original releases
   assert.equal(release.modelKappa,modelKappa);
   assert.equal(release.wasmSha256,previousRelease.wasmSha256);
   const evidence = read('basis-comparison');
+  const current = read('fresh-native');
+  assert.equal(current.modelKappa,release.modelKappa);
+  assert.equal(current.executableSha256,release.executableSha256);
+  assert.deepEqual(current.request,evidence.request);
+  assert.equal(current.weights,product.root);
+  assert.equal(current.text,evidence.text);
+  assert.equal(current.metrics.promptTokens,evidence.native.after.metrics.promptTokens);
+  assert.ok(current.metrics.totalMs>current.metrics.firstMs && current.metrics.decodeTokensPerSecond>0);
   assert.equal(evidence.weights,product.root);
   assert.deepEqual(evidence.request,read('fresh-request'));
   assert.equal(evidence.request.cache_prompt,false);

@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.13/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.13/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.14/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.14/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -62,6 +62,10 @@ curl -fsS http://127.0.0.1:8080/metrics
 One active request owns the full context. `queued` counts waiting requests. For streamed chats, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
 
 Cancelling a waiting request removes it from the queue. Cancelling the active stream revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
+
+Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism-qwen-coder.service` after accounting for any pending requests.
+
+The native service sends phase durations and execution counts to OpenTelemetry as `vtensor.provider.duration` and `vtensor.provider.decisions`. The [provider measurements](prism/verification.md#provider-lifetime-and-cancellation) explain overlaps between phases. The HTTP metrics endpoint exposes the private server’s counters.
 
 ### Updates and logs
 

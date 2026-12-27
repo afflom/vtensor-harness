@@ -1,0 +1,36 @@
+{
+  "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+  "executableSha256": "8dd210bdf166c3320684c7bfffaa319efbcd65ece74e4b3cb47cf9e0a744d162",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only a Python lambda that triples its argument."
+      }
+    ],
+    "cache_prompt": false,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "host": "native",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "text": "```python\nlambda x: x * 3\n```",
+  "metrics": {
+    "promptTokens": 75,
+    "outputTokens": 13,
+    "firstMs": 42526.84624300001,
+    "totalMs": 59272.029987,
+    "decodeTokensPerSecond": 0.7168257522040898,
+    "cpuSecondsToVisible": 239.45000000000005,
+    "diskBytesToVisible": 4489691136,
+    "cpuSecondsPerDecode": 5.9033333333333315,
+    "diskBytesPerDecode": 75412138.66666667
+  }
+}

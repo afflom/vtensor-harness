@@ -1,0 +1,1763 @@
+{
+  "prismModel": {
+    "prism": "prism-qwen-provider",
+    "uri": "uor://afflom/prisms/prism-qwen-provider",
+    "title": "Prism Qwen provider lifecycle",
+    "operator": "uor://afflom/prisms/prism-qwen-provider/operator",
+    "version": "0.7.14",
+    "facets": {
+      "humanStakeholder": {
+        "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
+        "status": {
+          "role": "status",
+          "live": "polite"
+        }
+      },
+      "machineStakeholder": {
+        "goal": "Serve one verified Qwen weight identity to local clients. Bind execution and account for transfers and work with Prism.",
+        "address": "blake3"
+      },
+      "concerns": [
+        {
+          "id": "content-identity",
+          "title": "Equal byte strings share a single address independent of placement"
+        },
+        {
+          "id": "resource-admission",
+          "title": "Respect storage, transfer and work budgets separately"
+        },
+        {
+          "id": "host-capability",
+          "title": "A browser effect requires positive evidence for every applicable API contract before dispatch"
+        }
+      ],
+      "threats": [
+        {
+          "id": "substitution",
+          "control": "Check the object kappa before consumption and reject mismatched extents"
+        },
+        {
+          "id": "exhaustion",
+          "control": "Reject any request whose charge exceeds remaining credit"
+        },
+        {
+          "id": "unavailable-host",
+          "control": "Deny undeclared operations, incomplete facet evidence and incompatible worker or ring plans before dispatch"
+        },
+        {
+          "id": "stale-page",
+          "control": "Verify payload, view, role and range for each selected page before the CPU kernel consumes it"
+        }
+      ],
+      "opl": {
+        "objects": [
+          "Provider",
+          "WeightProjection",
+          "ExecutionPlan",
+          "Sequence",
+          "Activation",
+          "Receipt"
+        ],
+        "processes": [
+          "Bind",
+          "Compile",
+          "Dispatch",
+          "Settle"
+        ],
+        "links": [
+          {
+            "from": "Bind",
+            "to": "Provider",
+            "label": "activates"
+          },
+          {
+            "from": "Compile",
+            "to": "WeightProjection",
+            "label": "validates"
+          },
+          {
+            "from": "Compile",
+            "to": "ExecutionPlan",
+            "label": "compiles"
+          },
+          {
+            "from": "Dispatch",
+            "to": "Sequence",
+            "label": "advances"
+          },
+          {
+            "from": "Dispatch",
+            "to": "Activation",
+            "label": "consumes"
+          },
+          {
+            "from": "Settle",
+            "to": "Receipt",
+            "label": "records"
+          }
+        ]
+      },
+      "uml": {
+        "initialState": "Cold",
+        "states": [
+          "Cold",
+          "Ready",
+          "Active",
+          "Running",
+          "Draining"
+        ],
+        "transitions": [
+          {
+            "from": "Cold",
+            "event": "bind",
+            "to": "Ready"
+          },
+          {
+            "from": "Ready",
+            "event": "open",
+            "to": "Active"
+          },
+          {
+            "from": "Active",
+            "event": "dispatch",
+            "to": "Running"
+          },
+          {
+            "from": "Running",
+            "event": "confirm",
+            "to": "Active"
+          },
+          {
+            "from": "Active",
+            "event": "finish",
+            "to": "Draining"
+          },
+          {
+            "from": "Active",
+            "event": "cancelActive",
+            "to": "Draining"
+          },
+          {
+            "from": "Running",
+            "event": "revoke",
+            "to": "Draining"
+          },
+          {
+            "from": "Running",
+            "event": "reject",
+            "to": "Draining"
+          },
+          {
+            "from": "Draining",
+            "event": "idle",
+            "to": "Ready"
+          },
+          {
+            "from": "Ready",
+            "event": "unbind",
+            "to": "Cold"
+          },
+          {
+            "from": "Draining",
+            "event": "invalidate",
+            "to": "Cold"
+          }
+        ]
+      },
+      "authorization": {
+        "policy": "Only the admitted Qwen checkpoint. Local inference on both hosts. No provider substitution. Export OpenTelemetry only when configured.",
+        "gpuLayers": 0,
+        "browserGrants": [
+          {
+            "subject": "humanStakeholder",
+            "resource": "download"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "load"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "generate"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "benchmark"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "cache"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "activate"
+          }
+        ],
+        "nativeGrants": [
+          {
+            "subject": "machineStakeholder",
+            "resource": "acquire"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "load"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "activate"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "generate"
+          },
+          {
+            "subject": "machineStakeholder",
+            "resource": "replay"
+          }
+        ]
+      },
+      "aesthetics": {
+        "tokenSet": "w3c.dtcg-1.0",
+        "lightCanvas": "oklch(0.972 0.007 84)",
+        "darkCanvas": "oklch(0.135 0.010 258)"
+      },
+      "desiredState": {
+        "version": "0.7.14",
+        "identity": {
+          "name": "prism-qwen-provider"
+        },
+        "lifetimes": {
+          "Provider": "host activation",
+          "WeightProjection": "verified model",
+          "ExecutionPlan": "compatible checked address map and scheduling dependencies",
+          "Sequence": "conversation",
+          "Activation": "live dependencies",
+          "Receipt": "settled computation"
+        },
+        "execution": {
+          "address": "C2(base,row) = base + row * stride. Check row bounds and full encoded extent before publication.",
+          "projection": "Use direct signed IQ3 basis contraction for a single use. For shared blocks compare admitted projected and fused costs per compatible input count. Preserve integer bounds and ordered floating point scales.",
+          "completion": "Revoke only the matching graph. Acknowledge idle only after all output owners have returned and incomplete state is discarded."
+        },
+        "cost": [
+          "address",
+          "projection",
+          "contraction",
+          "materialization",
+          "synchronization",
+          "restoration",
+          "reclamation"
+        ],
+        "kappaProgram": {
+          "expr": {
+            "op": "select",
+            "cond": {
+              "op": "eq",
+              "a": {
+                "op": "x"
+              },
+              "b": {
+                "op": "const",
+                "value": -1
+              }
+            },
+            "a": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "y"
+                },
+                "b": {
+                  "op": "const",
+                  "value": 4095
+                }
+              },
+              "a": {
+                "op": "const",
+                "value": 0
+              },
+              "b": {
+                "op": "const",
+                "value": -1
+              }
+            },
+            "b": {
+              "op": "select",
+              "cond": {
+                "op": "lt_s",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "y"
+                }
+              },
+              "a": {
+                "op": "const",
+                "value": -1
+              },
+              "b": {
+                "op": "sub",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "y"
+                }
+              }
+            }
+          }
+        }
+      },
+      "health": {
+        "invariant": "The provider grants work only after verified activation and confirmation that the previous graph has released its state.",
+        "facetAdmission": {
+          "selector": -1,
+          "requiredMask": 4095,
+          "accepted": 0,
+          "denied": -1
+        }
+      },
+      "api": {
+        "transport": "https://prism.uor.foundation/mcp",
+        "uri": "uor://afflom/prisms/prism-qwen-provider",
+        "browser": {
+          "uri": "uor://afflom/prisms/prism-qwen-coder/api/browser",
+          "profile": "browser-worker-v1",
+          "operations": [
+            "download",
+            "load",
+            "generate",
+            "benchmark",
+            "cache",
+            "activate"
+          ],
+          "limits": {
+            "addressBits": 32,
+            "occupancyBits": 64,
+            "maxRpcWorkers": 16
+          },
+          "contracts": [
+            {
+              "facet": "humanStakeholder",
+              "all": [
+                "statusSurface"
+              ],
+              "on": {
+                "download": [
+                  "explicitRequest"
+                ]
+              }
+            },
+            {
+              "facet": "machineStakeholder",
+              "all": [
+                "wasm"
+              ],
+              "on": {
+                "load": [
+                  "asyncWeightReader",
+                  "bridge",
+                  "pagingPlan"
+                ],
+                "generate": [
+                  "addressedWeights"
+                ],
+                "benchmark": [
+                  "bridge"
+                ],
+                "download": [
+                  "asyncWeightReader"
+                ],
+                "activate": [
+                  "asyncWeightReader",
+                  "bridge",
+                  "pagingPlan",
+                  "addressedWeights"
+                ]
+              }
+            },
+            {
+              "facet": "concerns",
+              "on": {
+                "load": [
+                  "ringFits",
+                  "workerPlan",
+                  "residentBound",
+                  "contextPlan"
+                ],
+                "download": [
+                  "ringFits",
+                  "workerPlan",
+                  "residentBound",
+                  "contextPlan"
+                ],
+                "generate": [
+                  "contextBound",
+                  "contextIdentity"
+                ],
+                "benchmark": [
+                  "ringFits"
+                ],
+                "activate": [
+                  "ringFits",
+                  "workerPlan",
+                  "residentBound",
+                  "contextPlan",
+                  "contextIdentity"
+                ]
+              }
+            },
+            {
+              "facet": "threats",
+              "on": {
+                "download": [
+                  "publicSource"
+                ],
+                "load": [
+                  "cachedSource",
+                  "verifiedWeights"
+                ],
+                "generate": [
+                  "idleRing"
+                ],
+                "benchmark": [
+                  "verifiedIngest"
+                ],
+                "activate": [
+                  "cachedSource",
+                  "verifiedWeights"
+                ]
+              }
+            },
+            {
+              "facet": "opl",
+              "all": [
+                "closedProcessLinks"
+              ]
+            },
+            {
+              "facet": "uml",
+              "all": [
+                "transitionTable"
+              ]
+            },
+            {
+              "facet": "authorization",
+              "all": [
+                "exportOptIn",
+                "operationGrant"
+              ],
+              "on": {
+                "download": [
+                  "cpuOnly"
+                ],
+                "load": [
+                  "cpuOnly"
+                ],
+                "generate": [
+                  "localExecution"
+                ],
+                "activate": [
+                  "cpuOnly"
+                ]
+              }
+            },
+            {
+              "facet": "aesthetics",
+              "all": [
+                "canvasTokens",
+                "liveStatus"
+              ]
+            },
+            {
+              "facet": "desiredState",
+              "all": [
+                "telemetry"
+              ],
+              "on": {
+                "download": [
+                  "threadMode"
+                ],
+                "load": [
+                  "threadMode"
+                ],
+                "benchmark": [
+                  "indexedDB"
+                ],
+                "activate": [
+                  "threadMode"
+                ]
+              }
+            },
+            {
+              "facet": "health",
+              "all": [
+                "verifiedFlow"
+              ],
+              "on": {
+                "load": [
+                  "storageGrant"
+                ],
+                "download": [
+                  "storageGrant"
+                ],
+                "generate": [
+                  "readerReady"
+                ],
+                "activate": [
+                  "storageGrant",
+                  "readerReady"
+                ]
+              }
+            },
+            {
+              "facet": "api",
+              "all": [
+                "secureContext",
+                "worker"
+              ],
+              "on": {
+                "download": [
+                  "opfs",
+                  "fetch",
+                  "simd",
+                  "exceptions",
+                  "pagingRuntime",
+                  "strictRuntime"
+                ],
+                "load": [
+                  "opfs",
+                  "fetch",
+                  "simd",
+                  "exceptions",
+                  "pagingRuntime",
+                  "strictRuntime"
+                ],
+                "benchmark": [
+                  "opfs",
+                  "syncAccess"
+                ],
+                "cache": [
+                  "opfs"
+                ],
+                "activate": [
+                  "opfs",
+                  "fetch",
+                  "simd",
+                  "exceptions",
+                  "pagingRuntime",
+                  "strictRuntime"
+                ]
+              }
+            },
+            {
+              "facet": "standardsProfile",
+              "all": [
+                "catalogClosure",
+                "portableGuest"
+              ]
+            }
+          ],
+          "bridgeExports": [
+            "vtensor_slot_address",
+            "vtensor_project_slot",
+            "uor_advise_read_window",
+            "uor_ring_occupancy_set",
+            "uor_ring_is_empty",
+            "vtensor_work_units",
+            "vtensor_projection_work",
+            "uor_mixed_read_step"
+          ],
+          "residentBound": "When configured, residentBytes accounts for dense weights, routing workspace, worker retention and the ring arena. Context and other graph allocations are additional.",
+          "verificationPolicies": [
+            "ingest_only",
+            "every_load"
+          ],
+          "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context."
+        },
+        "native": {
+          "uri": "uor://afflom/prisms/prism-qwen-coder/api/native",
+          "os": "linux",
+          "arch": "x64",
+          "host": "127.0.0.1",
+          "port": 8080,
+          "provider": "vTensor",
+          "transport": "unix",
+          "routes": {
+            "health": "/health",
+            "models": "/v1/models",
+            "chat": "/v1/chat/completions",
+            "metrics": "/metrics"
+          },
+          "operations": [
+            "acquire",
+            "load",
+            "activate",
+            "generate",
+            "replay"
+          ],
+          "contracts": [
+            {
+              "facet": "humanStakeholder",
+              "all": [
+                "explicitLaunch"
+              ]
+            },
+            {
+              "facet": "machineStakeholder",
+              "all": [
+                "wasm",
+                "nativePlatform"
+              ]
+            },
+            {
+              "facet": "concerns",
+              "all": [
+                "loopback"
+              ],
+              "on": {
+                "generate": [
+                  "modelIdentity",
+                  "sequenceAvailable"
+                ],
+                "replay": [
+                  "modelIdentity",
+                  "sameInput",
+                  "settled"
+                ]
+              }
+            },
+            {
+              "facet": "threats",
+              "all": [
+                "verifiedRuntime"
+              ],
+              "on": {
+                "load": [
+                  "verifiedWeights"
+                ],
+                "activate": [
+                  "verifiedWeights"
+                ],
+                "generate": [
+                  "verifiedWeights"
+                ],
+                "replay": [
+                  "verifiedWeights"
+                ]
+              }
+            },
+            {
+              "facet": "opl",
+              "all": [
+                "closedProcessLinks"
+              ]
+            },
+            {
+              "facet": "uml",
+              "all": [
+                "transitionTable"
+              ]
+            },
+            {
+              "facet": "authorization",
+              "all": [
+                "exportOptIn",
+                "operationGrant"
+              ]
+            },
+            {
+              "facet": "aesthetics",
+              "all": [
+                "diagnosticChannel"
+              ]
+            },
+            {
+              "facet": "desiredState",
+              "all": [
+                "telemetry"
+              ]
+            },
+            {
+              "facet": "health",
+              "all": [
+                "verifiedFlow"
+              ],
+              "on": {
+                "activate": [
+                  "providerEvidence"
+                ],
+                "generate": [
+                  "providerEvidence"
+                ],
+                "replay": [
+                  "providerEvidence"
+                ]
+              }
+            },
+            {
+              "facet": "api",
+              "all": [
+                "privateTransport"
+              ],
+              "on": {
+                "activate": [
+                  "contextIdentity"
+                ],
+                "generate": [
+                  "contextIdentity"
+                ],
+                "replay": [
+                  "contextIdentity"
+                ]
+              }
+            },
+            {
+              "facet": "standardsProfile",
+              "all": [
+                "catalogClosure",
+                "portableGuest"
+              ]
+            }
+          ]
+        },
+        "embedded": {
+          "uri": "uor://afflom/prisms/prism-qwen-coder/api/embedded",
+          "scope": "no_std block execution",
+          "operations": [
+            "capabilities",
+            "kappa",
+            "resolve",
+            "dispatch",
+            "settle"
+          ],
+          "authorization": "Board supplies a previously admitted activation digest and a checkpoint membership resolver. Reject mismatched capabilities or payload identity before dispatch."
+        }
+      },
+      "standardsProfile": {
+        "catalogArtifact": "/artifacts/standards-catalog.json",
+        "standards": [
+          "iso.19450",
+          "omg.uml-2.5",
+          "w3c.wcag-2.2",
+          "w3c.dtcg-1.0",
+          "mcp.2025-11-25",
+          "w3c.wasm-core-1.0"
+        ],
+        "referencedStandards": [
+          "iso.19450",
+          "omg.uml-2.5",
+          "w3c.wcag-2.2",
+          "w3c.dtcg-1.0",
+          "mcp.2025-11-25",
+          "w3c.wasm-core-1.0"
+        ]
+      }
+    },
+    "facetBitmask": 4095,
+    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b"
+  },
+  "validation": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "wasm": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+    "bytes": 620,
+    "compiled": true,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "target": "uor://afflom/prisms/prism-qwen-provider",
+      "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+    },
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+    "portableOpcodesOnly": true,
+    "prism": "prism-qwen-provider",
+    "refused": false,
+    "sha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+    "specVersion": "1.52.8",
+    "standard": "w3c.wasm-core-1.0",
+    "status": 200,
+    "umlEventIndex": {
+      "bind": 0,
+      "open": 1,
+      "dispatch": 2,
+      "confirm": 3,
+      "finish": 4,
+      "cancelActive": 5,
+      "revoke": 6,
+      "reject": 7,
+      "idle": 8,
+      "unbind": 9,
+      "invalidate": 10
+    },
+    "umlStateIndex": {
+      "Cold": 0,
+      "Ready": 1,
+      "Active": 2,
+      "Running": 3,
+      "Draining": 4
+    },
+    "uri": "uor://afflom/prisms/prism-qwen-provider",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQYLBABBBAsEAEEGC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmJmOTYxMDQyZWI4ZGU1MzVlNzBmOTEyNzVjZWI4NjkyZTllYjFiMTQwMTU1OWZlZTAxYTdlN2Y5NjlmOTgyOWIAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLXF3ZW4tcHJvdmlkZXI=",
+    "zeroForbiddenOpcodes": true
+  },
+  "runs": [
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Ready",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 1,
+        "nextState": 2,
+        "nextStateName": "Active",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Running",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 3,
+        "nextState": 2,
+        "nextStateName": "Active",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 4,
+        "nextState": 4,
+        "nextStateName": "Draining",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 5,
+        "nextState": 4,
+        "nextStateName": "Draining",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 6,
+        "nextState": 4,
+        "nextStateName": "Draining",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 7,
+        "nextState": 4,
+        "nextStateName": "Draining",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 8,
+        "nextState": 1,
+        "nextStateName": "Ready",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 9,
+        "nextState": 0,
+        "nextStateName": "Cold",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 10,
+        "nextState": 0,
+        "nextStateName": "Cold",
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 1,
+        "nextState": -1,
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism-qwen-provider",
+      "prism": "prism-qwen-provider",
+      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
+      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+      "wasmBytes": 620,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Cold": 0,
+        "Ready": 1,
+        "Active": 2,
+        "Running": 3,
+        "Draining": 4
+      },
+      "umlEventIndex": {
+        "bind": 0,
+        "open": 1,
+        "dispatch": 2,
+        "confirm": 3,
+        "finish": 4,
+        "cancelActive": 5,
+        "revoke": 6,
+        "reject": 7,
+        "idle": 8,
+        "unbind": 9,
+        "invalidate": 10
+      },
+      "executionResult": {
+        "state": 4,
+        "event": 1,
+        "nextState": -1,
+        "x": 0,
+        "y": 0,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.52.8",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
+        "target": "uor://afflom/prisms/prism-qwen-provider",
+        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.52.8"
+    }
+  ]
+}

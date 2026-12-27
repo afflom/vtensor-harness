@@ -75,7 +75,7 @@ test('loopback API preserves a complete prompt, serializes requests, and account
   const calls = [];
   const gate = Promise.withResolvers();
   const entered = Promise.withResolvers();
-  const api = createAPI({info,activation:nativeHost(3),signal:controller.signal,async send(path,body) {
+  const api = createAPI({async waitIdle(){},info,activation:nativeHost(3),signal:controller.signal,async send(path,body) {
     assert.equal(path,target.routes.chat);
     calls.push(body);
     if (calls.length === 1) { entered.resolve(); await gate.promise; }
@@ -142,7 +142,9 @@ test('a cancelled queued chat and an interrupted stream release the full context
   const lifetime = new AbortController();
   const entered = Promise.withResolvers();
   const calls = [];
-  const server = createAPI({
+  const reclaimed=Promise.withResolvers();
+  const draining=Promise.withResolvers();
+  const server = createAPI({async waitIdle(){draining.resolve(); await reclaimed.promise;},
     info:{id:product.id,meta:{n_ctx:product.context,n_ctx_train:product.context}},
     activation:nativeHost(2), signal:lifetime.signal,
     async send(path,body,signal) {
@@ -178,7 +180,15 @@ test('a cancelled queued chat and an interrupted stream release the full context
   active.abort();
   await a;
   const content = 'π'.repeat(product.context)+' end';
-  const response = await send(undefined,content);
+  await draining.promise;
+  const waiting = send(undefined,content);
+  while (!(await health()).queued) await new Promise(resolve=>setImmediate(resolve));
+  const busy=await health();
+  assert.equal(busy.providerState,'Draining');
+  assert.equal(busy.busy,true);
+  assert.equal(calls.length,1);
+  reclaimed.resolve();
+  const response = await waiting;
   assert.equal((await response.json()).usage.total_tokens,product.context);
   assert.equal(calls.length,2);
   assert.equal(calls.at(-1).messages.at(-1).content,content);
@@ -187,7 +197,37 @@ test('a cancelled queued chat and an interrupted stream release the full context
   assert.equal(final.context,product.context);
   assert.equal(final.trainedContext,product.context);
   assert.equal(final.busy,false);
+  assert.equal(final.providerState,'Ready');
   assert.equal(final.queued,0);
+});
+
+test('missing private idle evidence invalidates the provider and prevents redispatch', async t => {
+  const sdk = createTelemetry({serviceName:product.id});
+  const lifetime = new AbortController();
+  const failed = Promise.withResolvers();
+  let calls = 0;
+  const server = createAPI({
+    info:{id:product.id,meta:{n_ctx:product.context,n_ctx_train:product.context}},
+    activation:nativeHost(1), signal:lifetime.signal,
+    async send() { calls++; throw Error('lost stream'); },
+    async waitIdle() { failed.resolve(); throw Error('no evidence'); }
+  },evidence,sdk);
+  t.after(async()=>{lifetime.abort();server.close();server.closeAllConnections();await sdk.shutdown();});
+  server.listen(0,target.host);
+  await once(server,'listening');
+  const base = 'http://'+target.host+':'+server.address().port;
+  const send = () => fetch(base+target.routes.chat,{method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({model:product.id,messages:[{role:'user',content:'a'}]})});
+  assert.equal((await send()).status,503);
+  await failed.promise;
+  const health=await fetch(base+target.routes.health);
+  assert.equal(health.status,503);
+  const result=await health.json();
+  assert.equal(result.providerState,'Cold');
+  assert.equal(result.queued,0);
+  assert.ok(!(await send()).ok);
+  assert.equal(calls,1);
 });
 
 test('streamed prefill reports counts only and releases them with the active job', async t => {
@@ -204,7 +244,7 @@ test('streamed prefill reports counts only and releases them with the active job
       usage:{prompt_tokens:progress.total,completion_tokens:1,total_tokens:product.context}});
     yield Buffer.from('data: [DONE]\n\n');
   }
-  const api = createAPI({info:{meta:{n_ctx:product.context}},activation:nativeHost(2),signal:controller.signal,
+  const api = createAPI({async waitIdle(){},info:{meta:{n_ctx:product.context}},activation:nativeHost(2),signal:controller.signal,
     async send(_,body) {
       calls.push(body);
       return Object.assign(Readable.from(frames()),{statusCode:200,headers:{'content-type':'text/event-stream'}});

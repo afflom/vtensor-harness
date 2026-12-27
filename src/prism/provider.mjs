@@ -1,3 +1,4 @@
+import { lifecycle } from './execution.mjs';
 import graph from '../../prism/harness-model.json' with {type:'json'};
 import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
 import { isLabel } from '../../node_modules/prism-code/src/uorc.mjs';
@@ -6,6 +7,7 @@ import { partition, prediction } from './nextn.mjs';
 import { product } from './qwen.mjs';
 
 const { api, desiredState: { execution } } = graph.facets;
+if (execution.lifecycle !== lifecycle.modelKappa) throw Error('Stale Prism provider lifecycle');
 const { BYTES_PER_ELEMENT: word } = Uint32Array;
 const valid = value => Number.isSafeInteger(value) && value > 0 && value <= 2 ** (word*8-1)-1;
 const admitted = new WeakSet();

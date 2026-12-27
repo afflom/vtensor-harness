@@ -1,3 +1,4 @@
+import { providerScope } from './execution.mjs';
 import { checkHost } from './provider.mjs';
 import { address, debit, modelKappa, operation, checkpointKappa } from './admission.mjs';
 import { contextPolicy, outputPlan } from './context.mjs';
@@ -31,6 +32,8 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
   if (!isLabel(6, weights)) throw Error('Missing weight identity');
   if (![browserGraph, nativeGraph].includes(provider)) throw Error('Unknown execution provider');
   const running = new Set();
+  const browser = provider === browserGraph ? providerScope() : null;
+  browser?.step('bind');
   // Derive the same address for lookup and admission. Preparing a job
   // doesn't start a sequence or charge a second evaluation for a receipt.
   function prepare(request, context, measure) {
@@ -52,6 +55,8 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
       observer?.transition(event);
     }
     step('admit');
+    browser?.step('open');
+    browser?.step('dispatch');
     running.add(input);
     let result = null, reason = null, usage = null, receipt;
     let chunks = 0;
@@ -89,6 +94,14 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
         step('compute');
       }
       step(sequence.terminals[outcome][state]);
+      if (browser) {
+        if (outcome === 'ok') {
+          browser.step('confirm');
+          browser.step('finish');
+        } else browser.step(outcome==='cancelled' ? 'revoke' : 'reject');
+        // A drained stream cannot admit new work with a live transfer.
+        browser.step(costs?.unconfirmed ? 'invalidate' : 'idle');
+      }
       running.delete(input);
       const body = { type: sequence.receipt, modelKappa, checkpointKappa, weights, provider, ...binding, input,
         result, reason, outcome, events, units, usage, chunks, costs };

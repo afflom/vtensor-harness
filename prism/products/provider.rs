@@ -1,6 +1,9 @@
 //! Single host boundary for a board or firmware integration. The host owns
 //! the admitted storage map, I/O, scheduler, BLAKE3 implementation and spans.
+#[path = "lifecycle.rs"]
+mod lifecycle;
 use crate::{Accumulator, Block, Encoding, Expert, Grid, LANES, Q8, Q8_WIDTH};
+use lifecycle::{Event, State};
 
 pub type Kappa = [u8; 32]; // Prism BLAKE3 digest
 pub type Wire = [u8; 3 * size_of::<Kappa>() + 2 * size_of::<u32>()];
@@ -193,51 +196,103 @@ pub trait Host {
     fn dispatch(&mut self, view: View, block: &Prepared, workers: u32) -> Option<()>;
     fn settle(&mut self, provider: Kappa, view: View, confirmed_bytes: usize, ok: bool);
 }
+// Immutable, board-owned storage. Only the activated provider can issue a
+// projection. Reuse incurs no additional transport or verification charge.
+pub struct Projection {
+    provider: Kappa,
+    view: View,
+    block: Prepared,
+}
 pub struct Provider<H: Host> {
     host: H,
     activation: Activation,
     id: Kappa,
+    state: State,
 }
 impl<H: Host> Provider<H> {
     pub fn activate(host: H, admitted: Kappa) -> Option<Self> {
         let activation = host.capabilities();
         let id = H::kappa(&activation.encode()?);
+        let mut state = State::default();
+        state.step(Event::Bind)?;
         (id == admitted).then_some(Self {
+            state,
             host,
             activation,
             id,
         })
     }
-    pub fn execute(&mut self, view: View) -> Option<()> {
-        let mut confirmed = 0;
-        let result = (|| {
-            if self.host.capabilities() != self.activation {
-                return None;
-            }
-            let block = {
-                let data = self.host.resolve(self.activation.weights, view)?;
-                if H::kappa(data) != view.payload {
-                    return None;
-                }
-                confirmed = data.len();
-                match view.profile {
-                    Profile::Expert(f) => Prepared::Expert(Expert::prepare(f, data)?),
-                    Profile::Grouped(f) => Prepared::Grouped(Block::prepare(f, data)?),
-                    Profile::Symmetric => Prepared::Symmetric(Q8::prepare(data)?),
-                }
-            };
-            self.host.dispatch(view, &block, self.activation.workers)
-        })();
-        self.host.settle(self.id, view, confirmed, result.is_some());
+    fn start(&mut self) -> Option<()> {
+        self.state.step(Event::Open)?;
+        self.state.step(Event::Dispatch)
+    }
+    fn release(&mut self, result: Option<()>) -> Option<()> {
+        if result.is_some() {
+            self.state.step(Event::Confirm)?;
+            self.state.step(Event::Finish)?;
+        } else {
+            self.state.step(Event::Reject)?;
+        }
+        self.state.step(Event::Idle)?;
         result
     }
+    fn resolve(&mut self, view: View, bytes: &mut usize) -> Option<Projection> {
+        if self.host.capabilities() != self.activation {
+            return None;
+        }
+        let data = self.host.resolve(self.activation.weights, view)?;
+        if H::kappa(data) != view.payload {
+            return None;
+        }
+        *bytes = data.len();
+        let block = match view.profile {
+            Profile::Expert(f) => Prepared::Expert(Expert::prepare(f, data)?),
+            Profile::Grouped(f) => Prepared::Grouped(Block::prepare(f, data)?),
+            Profile::Symmetric => Prepared::Symmetric(Q8::prepare(data)?),
+        };
+        Some(Projection {
+            provider: self.id,
+            view,
+            block,
+        })
+    }
+    pub fn project(&mut self, view: View) -> Option<Projection> {
+        self.start()?;
+        let mut bytes = 0;
+        let projection = self.resolve(view, &mut bytes);
+        self.host.settle(self.id, view, bytes, projection.is_some());
+        self.release(projection.as_ref().map(|_| ()))?;
+        projection
+    }
+    pub fn apply(&mut self, p: &Projection) -> Option<()> {
+        self.start()?;
+        let result = (self.activation == self.host.capabilities() && self.id == p.provider)
+            .then(|| {
+                self.host
+                    .dispatch(p.view, &p.block, self.activation.workers)
+            })
+            .flatten();
+        self.host.settle(self.id, p.view, 0, result.is_some());
+        self.release(result)
+    }
+    pub fn execute(&mut self, view: View) -> Option<()> {
+        self.start()?;
+        let mut bytes = 0;
+        let result = self.resolve(view, &mut bytes).and_then(|p| {
+            self.host
+                .dispatch(p.view, &p.block, self.activation.workers)
+        });
+        self.host.settle(self.id, view, bytes, result.is_some());
+        self.release(result)
+    }
     pub fn compute(&mut self, operation: Operation<'_>) -> Option<()> {
+        self.start()?;
         let work = operation.work();
         let result = (self.activation == self.host.capabilities())
             .then(|| operation.run())
             .flatten();
         self.host.settle_operation(self.id, work, result.is_some());
-        result
+        self.release(result)
     }
     pub fn into_host(self) -> H {
         self.host

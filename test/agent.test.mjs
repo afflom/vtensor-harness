@@ -61,7 +61,7 @@ async function provider(t) {
   const calls = [];
   const facts = Object.fromEntries(target.contracts.flatMap(c =>
     [...(c.all ?? []), ...Object.values(c.on ?? {}).flat()].map(k => [k, true])));
-  const server = createAPI({
+  const server = createAPI({async waitIdle(){},
     info:{id:product.id,meta:{n_ctx:product.context}}, activation:nativeHost(2),
     signal:stop.signal,
     async send(path, body) {

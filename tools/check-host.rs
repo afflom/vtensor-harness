@@ -101,7 +101,9 @@ fn main() {
         settled: vec![],
     };
     let mut provider = Provider::activate(board, expected).unwrap();
-    provider.execute(view).unwrap();
+    let projection = provider.project(view).unwrap();
+    provider.apply(&projection).unwrap();
+    provider.apply(&projection).unwrap();
     let mut corrupted = view;
     corrupted.payload[0] ^= 1;
     assert!(provider.execute(corrupted).is_none());
@@ -184,9 +186,24 @@ fn main() {
         board.operations.iter().map(|op| op.1).collect::<Vec<_>>(),
         [true, true, true, false, false, false, false, false]
     );
-    assert_eq!(board.calls, 1);
-    assert_eq!(board.settled, [(Q8_BYTES, true), (0, false), (0, false)]);
+    assert_eq!(board.calls, 2);
+    assert_eq!(
+        board.settled,
+        [
+            (Q8_BYTES, true),
+            (0, true),
+            (0, true),
+            (0, false),
+            (0, false)
+        ]
+    );
+    board.active.weights[0] ^= 1;
+    let other = Board::kappa(&board.active.encode().unwrap());
+    let mut rebound = Provider::activate(board, other).unwrap();
+    assert!(rebound.apply(&projection).is_none());
+    let mut board = rebound.into_host();
+    assert_eq!(board.calls, 2);
     board.active.workers = 0;
     assert!(Provider::activate(board, expected).is_none());
-    println!("Matched the Prism activation, verified one block, ran five inputs and all three operations, rejected invalid views and operands");
+    println!("Matched the Prism activation, verified one block, ran two sets of five inputs and all three operations, rejected invalid views and operands");
 }

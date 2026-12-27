@@ -1,0 +1,329 @@
+//! One schedule owner per loaded GGML backend. No tensor data or host pointers
+//! survive a graph call. Only addresses relative to certified views are retained.
+use super::lifecycle::{Event, State};
+use super::*;
+use std::sync::{
+    atomic::{AtomicU64, Ordering::Relaxed},
+    Mutex,
+};
+use std::time::Instant;
+use vtensor_matrix_q8::{run, Adt0 as Request, Adt5 as Response};
+
+type Result<T> = std::result::Result<T, BackendError>;
+#[derive(Default)]
+pub(super) struct Owner {
+    state: Mutex<State>,
+    pub workspace: Mutex<Workspace>,
+    pub costs: Costs,
+}
+#[derive(Default)]
+pub(super) struct Costs {
+    explicit: OnceLock<Option<Rates>>,
+    indexed: OnceLock<Option<Rates>>,
+    pub address: AtomicU64,
+    pub projection: AtomicU64,
+    pub contraction: AtomicU64,
+    pub materialization: AtomicU64,
+    pub synchronization: AtomicU64,
+    pub reclamation: AtomicU64,
+    pub compiled: AtomicU64,
+    pub reused: AtomicU64,
+    pub fused: AtomicU64,
+    pub shared: AtomicU64,
+}
+pub(super) fn charge(counter: &AtomicU64, start: Instant) {
+    counter.fetch_add(start.elapsed().as_nanos() as u64, Relaxed);
+}
+impl Costs {
+    fn publish(&self) {
+        let read = |x: &AtomicU64| x.swap(0, Relaxed);
+        eprintln!("PRISM_COST {{\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
+            read(&self.address),read(&self.projection),read(&self.contraction),
+            read(&self.materialization),read(&self.synchronization),read(&self.reclamation),
+            read(&self.compiled),read(&self.reused),read(&self.fused),read(&self.shared));
+    }
+}
+impl Owner {
+    pub fn enter(&self) -> Result<Graph<'_>> {
+        let mut state = self.state.lock().map_err(BackendError::invalid)?;
+        if *state == State::Cold {
+            state.step(Event::Bind).ok_or(BackendError::InvalidTensor)?;
+        }
+        state.step(Event::Open).ok_or(BackendError::InvalidTensor)?;
+        state
+            .step(Event::Dispatch)
+            .ok_or(BackendError::InvalidTensor)?;
+        Ok(Graph {
+            owner: self,
+            state,
+            terminal: Event::Reject,
+        })
+    }
+}
+pub(super) struct Graph<'a> {
+    owner: &'a Owner,
+    state: std::sync::MutexGuard<'a, State>,
+    terminal: Event,
+}
+impl Graph<'_> {
+    pub fn revoke(&mut self) {
+        self.terminal = Event::Revoke;
+    }
+    pub fn confirm(&mut self) {
+        self.terminal = Event::Confirm;
+    }
+}
+impl Drop for Graph<'_> {
+    fn drop(&mut self) {
+        let start = Instant::now();
+        self.state
+            .step(self.terminal)
+            .expect("admitted graph terminal");
+        if *self.state == State::Active {
+            self.state
+                .step(Event::Finish)
+                .expect("close confirmed graph");
+        }
+        // Worker batches are joined before this guard drops, even on error.
+        self.state.step(Event::Idle).expect("graph released");
+        charge(&self.owner.costs.reclamation, start);
+        self.owner.costs.publish();
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Workspace {
+    scratch: std::collections::HashMap<std::any::TypeId, Box<dyn std::any::Any + Send>>,
+    plans: std::collections::HashMap<RowProductPlan, Schedule>,
+    pub results: Vec<f32>,
+    pub column: Vec<f32>,
+    routes: Vec<u32>,
+}
+#[derive(Default)]
+pub(super) struct Schedule {
+    selectors: Vec<Option<u64>>,
+    routes: Vec<u32>,
+    present: bool,
+    ready: bool,
+    pub addresses: Vec<u64>,
+    pub offsets: Vec<u64>,
+    pub layout: Vec<Option<(usize, usize)>>,
+    pub groups: Vec<(usize, u64, usize, usize)>,
+    pub distinct: Vec<usize>,
+    pub stride: u64,
+    products: Vec<(u64, usize, usize)>,
+    inputs: std::collections::HashMap<u64, usize>,
+}
+impl Workspace {
+    // Remove shapes absent from the new graph. Runtime addresses are never keys.
+    pub fn retain(&mut self, plans: &[(TensorPtr, ExecutionPlan)]) {
+        for (_, plan) in plans {
+            if let ExecutionPlan::RowProduct(shape) = plan {
+                if let Some(s) = self.plans.get_mut(shape) {
+                    s.present = true;
+                }
+            }
+        }
+        self.plans.retain(|_, s| std::mem::take(&mut s.present));
+    }
+    pub fn bind<B: Send + 'static>(
+        &mut self,
+        plan: &RowProductPlan,
+        indices: Option<&TensorInput>,
+        weights: &TensorInput,
+        costs: &Costs,
+    ) -> Result<(&Schedule, &mut Vec<f32>, &mut Vec<f32>, &mut [Vec<B>])> {
+        let RowProductPlan::C0(_, bytes, rows, _, _, visits, outputs, _, _, stride, ..) = *plan;
+        let height = usize::try_from(rows).map_err(BackendError::overflow)?;
+        let count = usize::try_from(visits).map_err(BackendError::overflow)?;
+        let size = usize::try_from(outputs).map_err(BackendError::overflow)?;
+        require_tensor(height > 0 && count.checked_mul(height) == Some(size))?;
+        let schedule = self.plans.entry(plan.clone()).or_default();
+        let ask = |query| run(query).map_err(BackendError::overflow);
+        let mut routes = std::mem::take(&mut self.routes);
+        routes.clear();
+        if !schedule.ready {
+            schedule.selectors.clear();
+            schedule.selectors.try_reserve(count)?;
+            for i in 0..visits {
+                schedule
+                    .selectors
+                    .push(match ask(Request::C1(plan.clone(), i))? {
+                        Response::C4(at) => Some(at),
+                        Response::C2(..) | Response::C5(_) => None,
+                        _ => return Err(BackendError::InvalidTensor),
+                    });
+            }
+        }
+        if let Some(tensor) = indices {
+            for &at in schedule.selectors.iter().flatten() {
+                routes.push(u32::from_ne_bytes(tensor.word(at)?));
+            }
+        } else {
+            require_tensor(schedule.selectors.iter().all(Option::is_none))?;
+        }
+        if schedule.ready && routes == schedule.routes {
+            costs.reused.fetch_add(1, Relaxed);
+        } else {
+            schedule.ready = false;
+            schedule.stride = stride;
+            schedule.offsets.clear();
+            schedule.addresses.clear();
+            schedule.inputs.clear();
+            schedule.groups.clear();
+            schedule.distinct.clear();
+            schedule.products.clear();
+            schedule.layout.clear();
+            schedule.layout.try_reserve(count)?;
+            schedule.layout.resize(count, None);
+            let mut selected = routes.iter();
+            for (column, selector) in schedule.selectors.iter().enumerate() {
+                let q = match selector {
+                    None => Request::C1(plan.clone(), column as u64),
+                    Some(_) => Request::C4(
+                        plan.clone(),
+                        column as u64,
+                        u64::from(*selected.next().ok_or(BackendError::InvalidTensor)?),
+                    ),
+                };
+                let (weight, activation, dest) = match ask(q)? {
+                    Response::C2(w, a, d) => (w, a, d),
+                    Response::C5(dest) => {
+                        schedule.offsets.push(dest);
+                        continue;
+                    }
+                    _ => return Err(BackendError::InvalidTensor),
+                };
+                schedule.offsets.push(dest);
+                let slot = *schedule.inputs.entry(activation).or_insert_with(|| {
+                    let next = schedule.addresses.len();
+                    schedule.addresses.push(activation);
+                    next
+                });
+                schedule.products.push((weight, slot, column));
+            }
+            schedule.products.sort_unstable();
+            for group in schedule.products.chunk_by(|a, b| a.0 == b.0) {
+                let first = schedule.distinct.len();
+                let base = group[0].0;
+                let end = base
+                    .checked_add(
+                        (rows - 1)
+                            .checked_mul(stride)
+                            .ok_or(BackendError::Overflow)?,
+                    )
+                    .ok_or(BackendError::Overflow)?;
+                require_tensor(
+                    matches!(ask(Request::C2(plan.clone(),base,0))?,Response::C3(x) if x==base),
+                )?;
+                require_tensor(
+                    matches!(ask(Request::C2(plan.clone(),base,rows-1))?,Response::C3(x) if x==end),
+                )?;
+                for product in group.chunk_by(|a, b| a.1 == b.1) {
+                    schedule.distinct.push(product[0].1);
+                }
+                let width = schedule.distinct.len() - first;
+                for (lane, product) in group.chunk_by(|a, b| a.1 == b.1).enumerate() {
+                    for &(_, _, column) in product {
+                        schedule.layout[column] = Some((first * height + lane, width));
+                    }
+                }
+                schedule.groups.push((first * height, base, first, width));
+            }
+            std::mem::swap(&mut schedule.routes, &mut routes);
+            schedule.ready = true;
+            costs.compiled.fetch_add(1, Relaxed);
+        }
+        self.routes = routes;
+        // A compatible plan may still be attached to a different allocation.
+        for &(_, base, _, _) in &schedule.groups {
+            let end = base
+                .checked_add(
+                    (rows - 1)
+                        .checked_mul(stride)
+                        .ok_or(BackendError::Overflow)?,
+                )
+                .ok_or(BackendError::Overflow)?;
+            weights.region(end, usize::try_from(bytes).map_err(BackendError::overflow)?)?;
+        }
+        if self.results.len() < size {
+            self.results.try_reserve(size - self.results.len())?;
+        }
+        self.results.resize(size, 0.);
+        // Reuse capacity only. Each input is encoded again from the active view.
+        let pool = self
+            .scratch
+            .entry(std::any::TypeId::of::<B>())
+            .or_insert_with(|| Box::new(Vec::<Vec<B>>::new()))
+            .downcast_mut::<Vec<Vec<B>>>()
+            .ok_or(BackendError::InvalidTensor)?;
+        let active = schedule.addresses.len();
+        if pool.len() < active {
+            pool.try_reserve(active - pool.len())?;
+            pool.resize_with(active, Vec::new);
+        }
+        Ok((
+            schedule,
+            &mut self.results,
+            &mut self.column,
+            &mut pool[..active],
+        ))
+    }
+}
+
+// Calibrate once per encoded alphabet, on real admitted checkpoint data.
+// Compare equal work. Shared preparation is paid once across all live lanes.
+struct Rates {
+    prepare: u128,
+    dot: u128,
+    direct: u128,
+}
+impl Costs {
+    pub fn choose(
+        &self,
+        format: rows::Grid,
+        width: usize,
+        row: &[u8],
+        d: f32,
+        x: &[i8; rows::LANES],
+    ) -> Result<bool> {
+        use std::hint::black_box;
+        let cell = match format {
+            rows::Grid::Explicit => &self.explicit,
+            rows::Grid::Indexed => &self.indexed,
+        };
+        let rate = cell
+            .get_or_init(|| {
+                let mut prepared = Vec::new();
+                prepared.try_reserve(row.len() / format.bytes()).ok()?;
+                let start = Instant::now();
+                for b in row.chunks_exact(format.bytes()) {
+                    prepared.push(rows::Expert::prepare(format, b)?);
+                }
+                let prepare = start.elapsed().as_nanos();
+                self.projection.fetch_add(prepare as u64, Relaxed);
+                let start = Instant::now();
+                let result = prepared
+                    .iter()
+                    .fold(0f32, |y, b| y + b.term(d, black_box(x)));
+                let dot = start.elapsed().as_nanos();
+                let start = Instant::now();
+                let mut comparison = 0f32;
+                for b in row.chunks_exact(format.bytes()) {
+                    comparison += rows::Expert::contract(format, b, d, black_box(x))?;
+                }
+                let direct = start.elapsed().as_nanos();
+                if comparison.to_bits() != result.to_bits() {
+                    return None;
+                }
+                Some(Rates {
+                    prepare,
+                    dot,
+                    direct,
+                })
+            })
+            .as_ref()
+            .ok_or(BackendError::InvalidTensor)?;
+        Ok(rate.direct * width as u128 <= rate.prepare + rate.dot * width as u128)
+    }
+}

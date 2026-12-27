@@ -7,6 +7,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
   const admission = health.facetAdmission;
 
   const fail = reason => { throw new Error('Prism facet contract mismatch: ' + reason); };
+  if (desiredState.version !== model.version) fail('version');
   if (![desiredState.execution.projectionQuote, desiredState.execution.benchmark].every(
       name => api.browser.bridgeExports.includes(name))) fail('bridge');
   for (const target of ['browser', 'native']) {

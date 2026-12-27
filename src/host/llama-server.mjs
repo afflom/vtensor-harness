@@ -67,7 +67,38 @@ export async function runServer(config, { signal, sdk, onReady }) {
   const listening = new EventTarget();
   const log = createInterface({ input: child.stderr });
   let started = false;
+  const idle = new EventTarget();
+  // Subscribe before sampling. A release between the query and the reply
+  // must wake this waiter too. A closed client cannot cancel reclamation.
+  async function waitIdle() {
+    for (;;) {
+      lifetime.throwIfAborted();
+      const notice = Promise.withResolvers();
+      idle.addEventListener('idle', notice.resolve);
+      const stop = () => notice.resolve();
+      lifetime.addEventListener('abort',stop);
+      try {
+        const response = await exchange(config.socketPath,'/metrics',null,lifetime);
+        let body = '';
+        for await (const chunk of response) body += chunk;
+        const counts = [...body.matchAll(/^llamacpp:requests_(processing|deferred) (\d+)$/gm)];
+        if (response.statusCode !== 200 || new Set(counts.map(m=>m[1])).size !== 2)
+          throw Error('Missing vTensor idle evidence');
+        if (counts.every(m=>Number(m[2]) === 0)) return;
+        await notice.promise;
+      } finally {
+        idle.removeEventListener('idle',notice.resolve);
+        lifetime.removeEventListener('abort',stop);
+      }
+    }
+  }
   log.on('line', line => {
+    if (line==='PRISM_IDLE') { idle.dispatchEvent(new Event('idle')); return; }
+    if (line.startsWith('PRISM_COST ')) {
+      try { sdk.providerCosts(JSON.parse(line.slice('PRISM_COST '.length)),config.activation); }
+      catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
+      return;
+    }
     const match = line.match(/\bvTensor\s+(model|compute|KV) buffer size\s*=/);
     if (match) evidence.add(match[1]);
     if (!started && /error|failed|unsupported|buffer size|not supported|vTensor context/i.test(line)) {
@@ -91,7 +122,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
       return data[0];
     });
-    await onReady({ info, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal])) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;

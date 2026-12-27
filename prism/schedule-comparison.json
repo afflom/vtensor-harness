@@ -1,0 +1,225 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "previousModel": "blake3:12675c2532b032a3e6ea7863752cb09a48bef49ea58d110f7bc906552353f31c",
+  "previous": "54b63496df9e9d17f7ef03c967374af71576424e4e7295c97cb003bff799b49d",
+  "current": "4996beba5bab2c8c2e8ffba828bf7bf6a007f2a0a245246f230098bb01832443",
+  "lifecycle": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+  "seconds": {
+    "0-2048": {
+      "previous": [
+        0.000435,
+        0.000468
+      ],
+      "current": [
+        0.000424,
+        0.000426
+      ]
+    },
+    "8-8192": {
+      "previous": [
+        0.002697,
+        0.002858
+      ],
+      "current": [
+        0.002773,
+        0.002773
+      ]
+    },
+    "8-2048": {
+      "previous": [
+        0.000689,
+        0.000708
+      ],
+      "current": [
+        0.000672,
+        0.000729
+      ]
+    },
+    "30-2048": {
+      "previous": [
+        0.00194,
+        0.002188
+      ],
+      "current": [
+        0.002054,
+        0.00184
+      ]
+    },
+    "8-256": {
+      "previous": [
+        0.000101,
+        0.000106
+      ],
+      "current": [
+        0.00011,
+        0.00011
+      ]
+    },
+    "21-2048": {
+      "previous": [
+        0.001201,
+        0.00123
+      ],
+      "current": [
+        0.001193,
+        0.001198
+      ]
+    },
+    "18-2048": {
+      "previous": [
+        0.001071,
+        0.001711
+      ],
+      "current": [
+        0.001209,
+        0.001028
+      ]
+    },
+    "21-512": {
+      "previous": [
+        0.000273,
+        0.000464
+      ],
+      "current": [
+        0.000306,
+        0.000294
+      ]
+    },
+    "13-512": {
+      "previous": [
+        0.000283,
+        0.00046
+      ],
+      "current": [
+        0.000324,
+        0.000288
+      ]
+    },
+    "13-2048": {
+      "previous": [
+        0.00108,
+        0.001763
+      ],
+      "current": [
+        0.001116,
+        0.001302
+      ]
+    },
+    "12-2048": {
+      "previous": [
+        0.001025,
+        0.001727
+      ],
+      "current": [
+        0.001029,
+        0.001098
+      ]
+    },
+    "14-4096": {
+      "previous": [
+        0.002034,
+        0.003421
+      ],
+      "current": [
+        0.002103,
+        0.002158
+      ]
+    },
+    "8-4096": {
+      "previous": [
+        0.001375,
+        0.002697
+      ],
+      "current": [
+        0.001451,
+        0.001431
+      ]
+    },
+    "14-256": {
+      "previous": [
+        0.000159,
+        0.000223
+      ],
+      "current": [
+        0.00016,
+        0.000157
+      ]
+    },
+    "12-4096": {
+      "previous": [
+        0.002068,
+        0.003433
+      ],
+      "current": [
+        0.002124,
+        0.00228
+      ]
+    },
+    "12-512": {
+      "previous": [
+        0.000265,
+        0.000451
+      ],
+      "current": [
+        0.000287,
+        0.000312
+      ]
+    },
+    "12-8192": {
+      "previous": [
+        0.004123,
+        0.006762
+      ],
+      "current": [
+        0.004194,
+        0.004289
+      ]
+    },
+    "12-256": {
+      "previous": [
+        0.000138,
+        0.000231
+      ],
+      "current": [
+        0.000155,
+        0.000159
+      ]
+    },
+    "20-2048": {
+      "previous": [
+        0.003013,
+        0.006101
+      ],
+      "current": [
+        0.00351,
+        0.003422
+      ]
+    }
+  },
+  "workload": "One cold position, two cancellations of a 4124-position request, one recovery position. Durations overlap. Projection reports calibration time.",
+  "cancellations": [
+    {
+      "batch": 2048,
+      "releasedMs": 1669.1667200000002
+    },
+    {
+      "batch": 2048,
+      "releasedMs": 1857.5707320000001
+    }
+  ],
+  "vtensor.provider.duration": {
+    "restoration": 0.016862000000000002,
+    "address": 0.019825376,
+    "projection": 0.000052173,
+    "contraction": 3.304072053,
+    "materialization": 0.635573052,
+    "synchronization": 1.617326249,
+    "reclamation": 0.00000771
+  },
+  "vtensor.provider.decisions": {
+    "compiled": 194,
+    "reused": 1040,
+    "fused": 1966080,
+    "shared": 0
+  }
+}

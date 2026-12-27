@@ -8,6 +8,7 @@ import { StringDecoder } from 'node:string_decoder';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import { nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { product, applyPrompt } from '../prism/qwen.mjs';
+import { providerScope, lifecycle } from '../prism/execution.mjs';
 import { checkHost } from '../prism/provider.mjs';
 import { agentRequest, sequenceGrants } from '../prism/grant.mjs';
 
@@ -117,7 +118,8 @@ export function answerHistory(context) {
   };
 }
 
-export function createAPI({ info, signal, send, activation }, facts, sdk) {
+export function createAPI({ info, signal, send, activation, waitIdle }, facts, sdk) {
+  if (typeof waitIdle !== 'function') throw Error('Missing native idle barrier');
   const provider = graph.facets.desiredState.execution.nativeGraph;
   const providerKappa = checkHost(activation,provider,product.root);
   const reserve = sequenceGrants(product.root,undefined,provider,activation);
@@ -127,6 +129,9 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
   signal.addEventListener('abort', () => answers.clear(), {once:true});
   // Reserve one full model window at a time. Waiters share no KV state.
   const pending = new Set();
+  const scope = providerScope();
+  scope.step('bind');
+  const fault = new AbortController();
   let active = false, progress = null;
   function acquire(signal) {
     signal.throwIfAborted();
@@ -149,7 +154,7 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
   }
   const server = createServer({requestTimeout: 0}, async (req, res) => {
     const stop = new AbortController();
-    const abort = AbortSignal.any([stop.signal, signal]);
+    const abort = AbortSignal.any([stop.signal, signal, fault.signal]);
     res.on('close', () => { if (!res.writableFinished) stop.abort(); });
     const method = req.method, path = req.url;
     const fail = (status, message) => respond(res, status, { error: { message, code: status } });
@@ -157,7 +162,8 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
     const hostname = req.headers.host?.split(':')[0];
     if (![host, 'localhost'].includes(hostname)) return fail(403, 'Unexpected API host');
     if (method === 'GET' && path === routes.health) {
-      return respond(res, 200, { status: 'ok', model: product.id, modelKappa,
+      return respond(res, fault.signal.aborted ? 503 : 200, { status: fault.signal.aborted ? 'unavailable' : 'ok', model: product.id, modelKappa,
+        providerState:scope.state, lifecycleKappa:lifecycle.modelKappa,
         weights: product.root, backend: target.provider, providerKappa, workers:activation.workers,
         context:info.meta.n_ctx, trainedContext:info.meta.n_ctx_train, prediction:activation.prediction,
         busy: active, queued: pending.size, progress });
@@ -174,6 +180,23 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
     if (method !== 'POST' || path !== routes.chat) return fail(404, 'Unknown endpoint');
     if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') return fail(415, 'Expected JSON');
     let op = sdk.begin('gen_ai.chat');
+    let executing = false;
+    async function drain(outcome) {
+      if (!executing) return;
+      executing = false;
+      if (outcome === 'ok') {
+        scope.step('confirm');
+        scope.step('finish');
+      } else scope.step(outcome === 'cancelled' ? 'revoke' : 'reject');
+      try {
+        await waitIdle();
+        scope.step('idle');
+      } catch (error) {
+        scope.step('invalidate');
+        fault.abort(error);
+        throw error;
+      }
+    }
     let granted = false, status = 400, message = 'Invalid chat request';
     try {
       const parts = [];
@@ -230,11 +253,15 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       if (body.stream) body.stream_options = { ...body.stream_options, include_usage: true };
       status = 502;
       message = 'Qwen inference failed';
+      scope.step('open');
+      scope.step('dispatch');
+      executing = true;
       const upstream = await send(path, body, abort);
       const type = upstream.headers['content-type'];
       if (upstream.statusCode !== 200) {
         res.writeHead(upstream.statusCode, { 'content-type': type });
         await pipeline(upstream, res, { signal: abort });
+        await drain('error');
         op.end('error');
         return;
       }
@@ -247,13 +274,16 @@ export function createAPI({ info, signal, send, activation }, facts, sdk) {
       await pipeline(upstream, observeReply(body.stream, op, capture, counts => {
         progress = counts;
       }), res, { signal: abort });
+      await drain('ok');
       const receipt = op.end();
       if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
         const bytes = await compress(Buffer.concat(capture));
         if (!abort.aborted) answers.set(job.input, {receipt, type, bytes});
       }
     } catch {
-      op.end(abort.aborted ? 'cancelled' : 'error');
+      const outcome = abort.aborted ? 'cancelled' : 'error';
+      try { await drain(outcome); } catch { status=503; message='Provider idle state unconfirmed'; }
+      op.end(outcome);
       if (!res.headersSent && !res.destroyed) fail(status, message);
       else res.destroy();
     } finally {

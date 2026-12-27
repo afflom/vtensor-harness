@@ -56,6 +56,19 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const meters = new MeterProvider({ resource, readers });
   const tracer = traces.getTracer(service);
   const meter = meters.getMeter(service);
+  const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
+  const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
+  const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
+  const decisions = new Set(['compiled','reused','fused','shared']);
+  function providerCosts(sample, activation) {
+    const labels={'prism.provider.kappa':activation.providerKappa};
+    for(const [phase,value] of Object.entries(sample)){
+      if(!Number.isSafeInteger(value)||value<0||(!phases.has(phase)&&!decisions.has(phase)))
+        throw Error('Invalid vTensor cost sample');
+      if(phases.has(phase)) costTime.add(value/1e9,{...labels,'prism.phase':phase});
+      else choices.add(value,{...labels,'prism.plan':phase});
+    }
+  }
   const operations = meter.createCounter('vtensor.operations');
   const duration = meter.createHistogram('vtensor.operation.duration', { unit: 's' });
   const bytes = meter.createCounter('vtensor.bytes', { unit: 'By' });
@@ -234,7 +247,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+    begin, run, providerCosts, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

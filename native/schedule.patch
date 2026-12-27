@@ -1,0 +1,487 @@
+--- a/generated/matrix/packages/rust-core/vtensor_matrix_q8/src/lib.rs
++++ b/generated/matrix/packages/rust-core/vtensor_matrix_q8/src/lib.rs
+@@ -641,17 +641,17 @@
+     C0(u64, u64, u64, u64, u64, u64, u64, u64, u64),
+ }
+ 
+-#[derive(Clone)]
++#[derive(Clone,PartialEq,Eq,Hash)]
+ pub enum Adt2 {
+     C0(u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64, Option<Adt3>, Option<u64>, u64, Option<Adt4>),
+ }
+ 
+-#[derive(Clone)]
++#[derive(Clone,PartialEq,Eq,Hash)]
+ pub enum Adt3 {
+     C0(u64, u64, u64, u64),
+ }
+ 
+-#[derive(Clone)]
++#[derive(Clone,PartialEq,Eq,Hash)]
+ pub enum Adt4 {
+     C0(u64, u64, u64, u64),
+ }
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1,5 +1,10 @@
+ //! Native effects realizing the Prism plans at the imported GGML boundary.
+ 
++#[path = "lifecycle.rs"]
++mod lifecycle;
++#[path = "schedule.rs"]
++mod schedule;
++use std::time::Instant;
+ #[path = "rows.rs"]
+ mod rows;
+ #[path = "ops.rs"]
+@@ -1237,6 +1242,7 @@
+ ) -> Result<(), BackendError> {
+     use vtensor_matrix_q8::Adt4::C0 as Stages;
+     use linear::GroupedWeightEncoding::{AffineFour, AffineFive, SignedSix};
++    let metrics=&execution.owner.costs;
+     let RowProductPlan::C0(inner, weight_bytes, .., precision, kind, ref arithmetic) = plan;
+     macro_rules! packed {
+         ($encode:expr, $read:expr, $dot:expr) => {
+@@ -1313,6 +1319,20 @@
+                     require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
+                         slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
+                     output.fill(0.0);
++                    let direct=metrics.choose(format,slots.len(),w,inputs[slots[0]][0].scale,
++                        &inputs[slots[0]][0].codes)?;
++                    if direct {
++                        metrics.fused.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
++                        for (index,block) in w.chunks_exact(width).enumerate(){
++                            for (&slot,y) in slots.iter().zip(output.iter_mut()){
++                                let x=&inputs[slot][index];
++                                *y+=rows::Expert::contract(format,block,x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
++                            }
++                        }
++                        for y in output.iter_mut(){*y=format.normalize(*y).ok_or(BackendError::InvalidTensor)?;}
++                        return Ok(());
++                    }
++                    metrics.shared.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+                     for (index,block) in w.chunks_exact(width).enumerate() {
+                         let expert=rows::Expert::prepare(format,block).ok_or(BackendError::InvalidTensor)?;
+                         for (&slot,y) in slots.iter().zip(output.iter_mut()){
+@@ -1395,7 +1415,7 @@
+     }
+ }
+ 
+-fn execute_block_rows<Block: Sync + Send>(
++fn execute_block_rows<Block: Sync + Send + 'static>(
+     execution: &threadpool::Execution,
+     scratch_width: u64,
+     tensor: &Tensor,
+@@ -1412,52 +1432,21 @@
+         ) -> Result<(), BackendError>
+         + Sync,
+ ) -> Result<(), BackendError> {
+-    use vtensor_matrix_q8::{run, Adt0 as Request, Adt2 as Plan, Adt5 as Response};
+-    use BackendError::InvalidTensor;
+-    let Plan::C0(blocks, _, rows, _, _, visits, outputs, ..) = plan;
++    let costs=&execution.owner.costs;
++    let start=Instant::now();
++    let RowProductPlan::C0(blocks, _, rows, ..) = plan;
+     tensor_fields!([Some(weights), Some(activations), indices] = tensor.inputs()?);
+-    let request = |query| run(query).map_err(BackendError::overflow);
+     let destination = graph_tensor_data(tensor)?;
+-    let mut results = workspace(outputs, 0.0f32)?;
+-    // The plan fixes both operand tensors, storage and arithmetic for this invocation.
+-    // C1/C4 addresses therefore identify reusable activations and weight views.
+-    let count = usize::try_from(visits).map_err(BackendError::overflow)?;
+-    let height = usize::try_from(rows).map_err(BackendError::overflow)?;
+-    let mut prepared = reserved(count)?;
+-    let mut addresses = reserved(count)?;
+-    let mut inputs = std::collections::HashMap::new();
+-    inputs.try_reserve(count)?;
+-    let mut products = reserved(count)?;
+-    let mut offsets = reserved(count)?;
+-    let mut layout = workspace(visits, None)?;
+-    for column in 0..visits {
+-        let mut address = request(Request::C1(plan.clone(), column))?;
+-        if let Response::C4(at) = address {
+-            let source = indices.as_ref().ok_or(InvalidTensor)?;
+-            let expert = u32::from_ne_bytes(source.word(at)?);
+-            address = request(Request::C4(plan.clone(), column, expert.into()))?;
+-        }
+-        let (weight_base, activation, dest) = match address {
+-            Response::C2(w, a, o) => (w, a, o),
+-            Response::C5(dest) => {
+-                offsets.push(dest);
+-                continue;
+-            }
+-            _ => return Err(InvalidTensor),
+-        };
+-        offsets.push(dest);
+-        let slot = match inputs.entry(activation) {
+-            std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+-            std::collections::hash_map::Entry::Vacant(e) => {
+-                addresses.push(activation);
+-                let blocks = reserved(usize::try_from(blocks).map_err(BackendError::overflow)?)?;
+-                let slot = *e.insert(prepared.len());
+-                prepared.push(blocks);
+-                slot
+-            }
+-        };
+-        products.push((weight_base, slot, column as usize));
+-    }
++    let mut storage=execution.owner.workspace.lock().map_err(BackendError::invalid)?;
++    let (schedule,results,column,mut prepared)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs)?;
++    let height=usize::try_from(rows).map_err(BackendError::overflow)?;
++    let addresses=&schedule.addresses;
++    let groups=&schedule.groups;
++    let distinct=&schedule.distinct;
++    let capacity=usize::try_from(blocks).map_err(BackendError::overflow)?;
++    for row in prepared.iter_mut(){row.clear();row.try_reserve(capacity)?;}
++    schedule::charge(&costs.address,start);
++    let start=Instant::now();
+     // C1/C4 establish the immutable input addresses before the team
+     // encodes them. Routed visits to the same input share a single slot.
+     execution.fill(&mut prepared, |start, batch| {
+@@ -1466,22 +1455,8 @@
+         }
+         Ok(())
+     })?;
+-    products.sort_unstable();
+-    let mut distinct = reserved(products.len())?;
+-    let mut groups = reserved(products.len())?;
+-    for group in products.chunk_by(|a, b| a.0 == b.0) {
+-        let first = distinct.len();
+-        for product in group.chunk_by(|a, b| a.1 == b.1) {
+-            distinct.push(product[0].1);
+-        }
+-        let width = distinct.len() - first;
+-        for (lane, product) in group.chunk_by(|a, b| a.1 == b.1).enumerate() {
+-            for &(_, _, column) in product {
+-                layout[column] = Some((first * height + lane, width));
+-            }
+-        }
+-        groups.push((first * height, group[0].0, first, width));
+-    }
++    schedule::charge(&costs.materialization,start);
++    let start=Instant::now();
+     let live = height
+         .checked_mul(distinct.len())
+         .ok_or(BackendError::Overflow)?;
+@@ -1500,8 +1475,9 @@
+                 let row = at / width;
+                 let lane = at % width;
+                 let stop = (chunk.len() - consumed).min(width - lane);
+-                let reply = request(Request::C2(plan.clone(), weight, row as u64))?;
+-                tensor_fields!(Response::C3(start) = reply);
++                // C2 is affine. Both endpoints and the current extent have
++                // been certified before dispatch, and row < height.
++                let start = weight + (row as u64) * schedule.stride;
+                 dot(
+                     &weights,
+                     start,
+@@ -1519,12 +1495,12 @@
+             Ok(())
+         })?;
+     }
+-    let mut column = if layout.iter().any(|item| !matches!(item, Some((_, 1)))) {
+-        workspace(rows, 0.0_f32)?
+-    } else {
+-        Vec::new()
+-    };
+-    for (position, offset) in layout.into_iter().zip(offsets) {
++    schedule::charge(&costs.contraction,start);
++    let start=Instant::now();
++    if schedule.layout.iter().any(|item| !matches!(item, Some((_,1)))) {
++        column.resize(height,0.0);
++    }
++    for (&position, &offset) in schedule.layout.iter().zip(&schedule.offsets) {
+         let values = match position {
+             Some((start, 1)) => &results[start..start + height],
+             Some((start, stride)) => {
+@@ -1542,6 +1518,7 @@
+         // and all writes retain the original visit order even for aliased views.
+         unsafe { write_row(destination.add(offset as usize), values) }
+     }
++    schedule::charge(&costs.materialization,start);
+     Ok(())
+ }
+ 
+@@ -2428,6 +2405,8 @@
+             }
+         }
+         let execution = threadpool::execution(backend, has_callbacks)?;
++        let mut lease = execution.owner.enter()?;
++        execution.owner.workspace.lock().map_err(BackendError::invalid)?.retain(&plans);
+         let mut callback_width = 1;
+         if has_callbacks {
+             // The pinned CPU plans one team for the whole graph, including nodes that
+@@ -2448,6 +2427,7 @@
+                 if check(data as *mut c_void) {
+                     // ABI value of GGML_STATUS_ABORTED in the pinned ggml.h.
+                     const GGML_STATUS_ABORTED: c_int = 1;
++                    lease.revoke();
+                     return Ok(GGML_STATUS_ABORTED);
+                 }
+             }
+@@ -2483,6 +2463,7 @@
+                 _ => Err(BackendError::InvalidTensor),
+             }?;
+         }
++        lease.confirm();
+     }
+     Ok(GGML_STATUS_SUCCESS)
+ }
+@@ -3228,11 +3209,30 @@
+     use std::sync::{mpsc, Arc, Mutex};
+     use std::thread::{self, JoinHandle};
+ 
+-    type Job = Box<dyn FnOnce() + Send>;
++    // One persistent message slot and acknowledgement per worker.
++    // Batch owns every borrowed region until the corresponding join.
++    struct Job {
++        run: unsafe fn(usize, usize, usize, usize) -> Status,
++        function: usize, first: usize, values: usize, count: usize,
++    }
++    impl Job {
++        fn execute(self) -> Status {
++            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++                // SAFETY: only fill constructs jobs, with a monomorphized trampoline.
++                unsafe { (self.run)(self.function, self.first, self.values, self.count) }
++            })).unwrap_or(Err(BackendError::InvalidTensor))
++        }
++    }
++    unsafe fn invoke<T: Send,F: Fn(usize,&mut [T])->Status + Sync>(f:usize,i:usize,p:usize,n:usize)->Status{
++        // SAFETY: each job has its own disjoint chunk. A batch guard drains
++        // on both success and unwind before the borrowed function is dropped.
++        unsafe { (&*(f as *const F))(i,std::slice::from_raw_parts_mut(p as *mut T,n)) }
++    }
+     type Status = Result<(), BackendError>;
+ 
+     struct Worker {
+-        send: Option<mpsc::Sender<Job>>,
++        send: Option<mpsc::SyncSender<Job>>,
++        done: Mutex<mpsc::Receiver<Status>>,
+         thread: Option<JoinHandle<()>>,
+     }
+ 
+@@ -3246,6 +3246,7 @@
+     }
+ 
+     struct Pool {
++        submit: Mutex<()>,
+         workers: Vec<Worker>,
+         paused: Arc<AtomicBool>,
+         params: ThreadpoolParams,
+@@ -3296,7 +3297,8 @@
+             let mut workers = Vec::new();
+             let paused = Arc::new(AtomicBool::new(params.paused));
+             for index in 0..params.n_threads as usize - 1 {
+-                let (send, receive) = mpsc::channel::<Job>();
++                let (send, receive) = mpsc::sync_channel::<Job>(1);
++                let (complete,done) = mpsc::sync_channel(1);
+                 let idle = Arc::clone(&paused);
+                 let settings = params.clone();
+                 let thread = thread::Builder::new()
+@@ -3304,13 +3306,13 @@
+                     .spawn(move || {
+                         configure(&settings, index);
+                         while let Ok(job) = receive.recv() {
+-                            job();
++                            if complete.send(job.execute()).is_err(){break;}
+                             for _ in 0..settings.poll {
+                                 if idle.load(Ordering::Relaxed) {
+                                     break;
+                                 }
+                                 if let Ok(next) = receive.try_recv() {
+-                                    next();
++                                    if complete.send(next.execute()).is_err(){return;}
+                                 } else {
+                                     std::hint::spin_loop();
+                                 }
+@@ -3320,6 +3322,7 @@
+                     .map_err(|_| BackendError::Allocation)?;
+                 workers.push(Worker {
+                     send: Some(send),
++                    done: Mutex::new(done),
+                     thread: Some(thread),
+                 });
+             }
+@@ -3328,6 +3331,7 @@
+             }
+             Ok(Arc::new(Self {
+                 workers,
++                submit:Mutex::new(()),
+                 paused,
+                 params,
+             }))
+@@ -3336,14 +3340,24 @@
+ 
+     // A returning graph must have exclusive ownership of its outputs again, even
+     // when a worker refuses a job or the submitting thread unwinds.
+-    struct Batch(mpsc::Receiver<Status>);
+-    impl Drop for Batch {
+-        fn drop(&mut self) {
+-            for _ in &self.0 {}
+-        }
++    struct Batch<'a>(&'a [Worker],usize);
++    impl Batch<'_> {
++        fn join(&mut self)->Status{
++            let mut result=Ok(());
++            while self.1!=0 {
++                self.1-=1;
++                let receiver=self.0[self.1].done.lock().unwrap_or_else(|e|e.into_inner());
++                result=result.and(receiver.recv().unwrap_or(Err(BackendError::Allocation)));
++            }
++            result
++        }
++    }
++    impl Drop for Batch<'_> {
++        fn drop(&mut self){let _=self.join();}
+     }
+ 
+     pub(super) struct Execution {
++        pub(super) owner: Arc<super::schedule::Owner>,
+         pool: Option<Arc<Pool>>,
+         pub(super) threads: usize,
+     }
+@@ -3367,44 +3381,29 @@
+             .map_err(BackendError::overflow)? as usize;
+             let mut chunks = values.chunks_mut(width);
+             let first = chunks.next().ok_or(BackendError::InvalidTensor)?;
+-            let (send, receive) = mpsc::channel();
+-            let batch = Batch(receive);
+-            let function = &fill;
+-            let submit = move || {
+-                for (i, (worker, chunk)) in pool.workers.iter().zip(chunks).enumerate() {
+-                    let done = send.clone();
+-                    let task: Box<dyn FnOnce() + Send + '_> = Box::new(move || {
+-                        let status = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+-                            function((i + 1) * width, chunk)
+-                        }))
+-                        .unwrap_or(Err(BackendError::InvalidTensor));
+-                        let _ = done.send(status);
+-                    });
+-                    // SAFETY: each chunk is exclusive. Batch drains until all job senders
+-                    // are destroyed, including on early return or unwind. Both the slice
+-                    // and the borrowed function outlive Batch and every invocation.
+-                    let job =
+-                        unsafe { std::mem::transmute::<Box<dyn FnOnce() + Send + '_>, Job>(task) };
+-                    worker
+-                        .send
+-                        .as_ref()
+-                        .ok_or(BackendError::Allocation)?
+-                        .send(job)
+-                        .map_err(|_| BackendError::Allocation)?;
+-                }
+-                drop(send);
+-                function(0, first)
+-            };
+-            let mut result = submit();
+-            for status in &batch.0 {
+-                result = result.and(status);
+-            }
++            let submitted=std::time::Instant::now();
++            let _exclusive=pool.submit.lock().map_err(BackendError::invalid)?;
++            let mut batch=Batch(&pool.workers,0);
++            for (i,chunk) in chunks.enumerate(){
++                let worker=pool.workers.get(i).ok_or(BackendError::Allocation)?;
++                let job=Job{run:invoke::<T,F>,function:(&fill as *const F) as usize,
++                    first:(i+1)*width,values:chunk.as_mut_ptr() as usize,count:chunk.len()};
++                worker.send.as_ref().ok_or(BackendError::Allocation)?.send(job)
++                    .map_err(|_|BackendError::Allocation)?;
++                batch.1+=1;
++            }
++            super::schedule::charge(&self.owner.costs.synchronization,submitted);
++            let own=fill(0,first);
++            let wait=std::time::Instant::now();
++            let result=own.and(batch.join());
++            super::schedule::charge(&self.owner.costs.synchronization,wait);
+             result
+         }
+     }
+ 
+     #[derive(Default)]
+     pub(super) struct Settings {
++        owner: Arc<super::schedule::Owner>,
+         abort: Option<(Abort, usize)>,
+         attached: Option<Arc<Pool>>,
+         private: Option<Arc<Pool>>,
+@@ -3469,7 +3468,7 @@
+                 configure(&active.params, active.workers.len());
+             }
+         }
+-        Ok(Execution { pool, threads })
++        Ok(Execution { pool, threads, owner:settings.owner.clone() })
+     }
+ 
+     unsafe extern "C" fn create(params: *const ThreadpoolParams) -> *mut c_void {
+--- a/crates/conformance/src/rows.rs
++++ b/crates/conformance/src/rows.rs
+@@ -383,19 +383,10 @@
+     coefficients: [i16; LANES],
+ }
+ impl Expert {
+-    pub fn prepare(format: Grid, block: &[u8]) -> Option<Self> {
+-        if block.len() != format.bytes() {
+-            return None;
+-        }
+-        let scale = half(block)?;
++    #[inline(always)]
++    fn visit(format:Grid,block:&[u8],mut apply:impl FnMut(usize,&[i16;GRID])){
+         let (codes, aux) = block[HALF..].split_at(CODES);
+-        let mut coefficients = [0; LANES];
+-        for (g, dst) in coefficients
+-            .as_chunks_mut::<GROUP>()
+-            .0
+-            .iter_mut()
+-            .enumerate()
+-        {
++        for g in 0..SUMS {
+             let (base, upper, mask, factor) = match format {
+                 Grid::Indexed => {
+                     let word = u32::from_le_bytes(aux.as_chunks::<GRID>().0[g]);
+@@ -416,13 +407,44 @@
+                     )
+                 }
+             };
+-            for (i, lanes) in dst.as_chunks_mut::<GRID>().0.iter_mut().enumerate() {
++            for i in 0..GROUP_CODES {
+                 let code = usize::from(codes[g * GROUP_CODES + i])
+                     + ENTRIES * usize::from((upper >> i) & 1);
+                 let bits = mask[i / 2] >> ((i % 2) * GRID);
+-                *lanes = BASIS[factor][base / GRID + code][usize::from(bits) & (PATTERNS - 1)];
+-            }
+-        }
++                apply(g*GROUP_CODES+i, &BASIS[factor][base / GRID + code][usize::from(bits) & (PATTERNS - 1)]);
++            }
++        }
++    }
++    // Consume each addressed four-lane signed basis vector in registers.
++    // No expanded coefficient array exists on this execution path.
++    #[inline]
++    pub fn contract(format:Grid,block:&[u8],d:f32,x:&[i8;LANES])->Option<f32>{
++        use core::arch::x86_64::*;
++        if block.len()!=format.bytes(){return None}
++        let scale=half(block)?;
++        const {assert!(GRID*size_of::<i16>()==size_of::<u64>());
++               assert!(LANES as i64 * i16::MIN as i64 * i8::MIN as i64 <= i32::MAX as i64);}
++        // SAFETY: every basis vector contains one complete 64-bit coefficient
++        // group and every activation slice has exactly GRID signed bytes.
++        let result=unsafe{
++            let mut sum=_mm_setzero_si128();
++            Self::visit(format,block,|index,v|{
++                let w=_mm_loadl_epi64(v.as_ptr().cast());
++                let codes=_mm_cvtsi32_si128(i32::from_ne_bytes(x.as_chunks::<GRID>().0[index].map(|v| v as u8)));
++                let signs=_mm_cmpgt_epi8(_mm_setzero_si128(),codes);
++                sum=_mm_add_epi32(sum,_mm_madd_epi16(w,_mm_unpacklo_epi8(codes,signs)));
++            });
++            _mm_cvtsi128_si32(sum)+_mm_cvtsi128_si32(_mm_srli_si128::<4>(sum))
++        };
++        Some((scale*d)*(result as f32))
++    }
++    pub fn prepare(format: Grid, block: &[u8]) -> Option<Self> {
++        if block.len() != format.bytes() {
++            return None;
++        }
++        let scale = half(block)?;
++        let mut coefficients=[0;LANES];
++        Self::visit(format,block,|index,v|coefficients.as_chunks_mut::<GRID>().0[index]=*v);
+         Some(Self {
+             scale,
+             coefficients,
