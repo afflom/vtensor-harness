@@ -1,11 +1,28 @@
 --- a/src/linear.rs
 +++ b/src/linear.rs
-@@ -38,10 +38,10 @@
+@@ -38,10 +38,27 @@
  pub use delta_rule::{
      gated_delta_step_f32, selective_state_step_f32, GatedDeltaInput, SelectiveStateInput,
  };
 -pub use grouped::{encode_grouped_q8_block, GroupedQ8Block};
 +pub use grouped::{encode_grouped_q8_block, GroupedQ8Block, BLOCK_LANES as Q8_LANES};
++
++/// Compile every nonlinear nibble pair through the imported Verdant plan.
++pub fn prism_iq4_pairs() -> Option<[[i16;2];1<<u8::BITS]> {
++    use verdant_bitpacked_product::{Adt0 as Request,Adt1 as Response,run};
++    let mut pairs=[[0;2];1<<u8::BITS];
++    for (byte,pair) in pairs.iter_mut().enumerate() {
++        let Response::C4(a,b)=run(Request::C3(true,0,byte as u64,0)).ok()? else {return None};
++        let value=|i:u64|GGML_QUANTIZED_TABLES.get(i as usize).map(|&v|i16::from(v as i8));
++        *pair=[value(a)?,value(b)?];
++        for column in 1..(u32::BITS/2) {
++            let Response::C4(c,d)=run(Request::C3(true,column.into(),byte as u64,0)).ok()? else {return None};
++            if (a,b)!=(c,d) {return None;}
++        }
++    }
++    Some(pairs)
++}
++
  pub use grouped_affine::{
      dot_grouped_q4_row, dot_grouped_q5_row, dot_grouped_weight_row as dot_codebook_row,
 -    dot_grouped_weight_row, CodebookEncoding, GroupedWeightEncoding,

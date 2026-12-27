@@ -1,0 +1,622 @@
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1324,9 +1324,17 @@
+                     if direct {
+                         metrics.fused.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+                         for (index,block) in w.chunks_exact(width).enumerate(){
+-                            for (&slot,y) in slots.iter().zip(output.iter_mut()){
++                            let (pairs,tail)=slots.as_chunks::<2>();
++                            let (sums,last)=output.as_chunks_mut::<2>();
++                            for (&[i,j],y) in pairs.iter().zip(sums) {
++                                let a=&inputs[i][index]; let b=&inputs[j][index];
++                                let [u,v]=rows::Expert::pair(format,block,[a.scale,b.scale],&a.codes,&b.codes)
++                                    .ok_or(BackendError::InvalidTensor)?;
++                                y[0]+=u; y[1]+=v;
++                            }
++                            if let Some(&slot)=tail.first() {
+                                 let x=&inputs[slot][index];
+-                                *y+=rows::Expert::contract(format,block,x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
++                                last[0]+=rows::Expert::contract(format,block,x.scale,&x.codes).ok_or(BackendError::InvalidTensor)?;
+                             }
+                         }
+                         for y in output.iter_mut(){*y=format.normalize(*y).ok_or(BackendError::InvalidTensor)?;}
+@@ -1344,16 +1352,19 @@
+                     Ok(())
+                 }
+             ),
+-            PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 => packed!(
++            PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 ||
++                kind == declarations::GGML_TYPE_IQ4_NL as u64 => packed!(
+                 @lanes |lanes| prepared_q8(linear::encode_symmetric_q8_block(lanes)?),
+                 |bytes| prepared_q8(symmetric_activation(bytes)?),
+                 |w, inputs, slots, output, _scratch| {
+-                    let width=rows::Q8_BYTES;
++                    let nonlinear=kind==declarations::GGML_TYPE_IQ4_NL as u64;
++                    let width=if nonlinear {rows::IQ4_BYTES} else {rows::Q8_BYTES};
+                     require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
+                         slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
+                     output.fill(0.0);
+                     for (index,block) in w.chunks_exact(width).enumerate() {
+-                        let weight=rows::Q8::prepare(block).ok_or(BackendError::InvalidTensor)?;
++                        let weight=if nonlinear {rows::Q8::nonlinear(block)} else {rows::Q8::prepare(block)}
++                            .ok_or(BackendError::InvalidTensor)?;
+                         for (&slot,y) in slots.iter().zip(output.iter_mut()){
+                             let x=&inputs[slot][index];
+                             *y += weight.product(x.0, &x.1);
+@@ -1438,11 +1449,13 @@
+     tensor_fields!([Some(weights), Some(activations), indices] = tensor.inputs()?);
+     let destination = graph_tensor_data(tensor)?;
+     let mut storage=execution.owner.workspace.lock().map_err(BackendError::invalid)?;
+-    let (schedule,results,column,mut prepared)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs)?;
++    let source=tensor.source(1).ok_or(BackendError::InvalidTensor)?;
++    let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs,source)?;
+     let height=usize::try_from(rows).map_err(BackendError::overflow)?;
+     let addresses=&schedule.addresses;
+     let groups=&schedule.groups;
+     let distinct=&schedule.distinct;
++    if !reuse {
+     let capacity=usize::try_from(blocks).map_err(BackendError::overflow)?;
+     for row in prepared.iter_mut(){row.clear();row.try_reserve(capacity)?;}
+     schedule::charge(&costs.address,start);
+@@ -1456,6 +1469,7 @@
+         Ok(())
+     })?;
+     schedule::charge(&costs.materialization,start);
++    } else {schedule::charge(&costs.address,start);}
+     let start=Instant::now();
+     let live = height
+         .checked_mul(distinct.len())
+@@ -2307,8 +2321,11 @@
+     let parameter = f32::from_bits(t.op_params[0] as u32);
+     if t.op == declarations::GGML_OP_RMS_NORM {
+         require_tensor(x.ne == t.ne && weights.is_none())?;
+-        for (index, row) in result.chunks_exact_mut(n).enumerate() {
+-            let at = row_offset(index, ne, x.nb).ok_or(Overflow)?;
++        // Each worker owns whole rows. Never reorder a square or partial sum.
++        let mut rows: Vec<_> = result.chunks_exact_mut(n).collect();
++        execution.fill(&mut rows,|first,part| {
++        for (index, row) in part.iter_mut().enumerate() {
++            let at = row_offset(first+index, ne, x.nb).ok_or(Overflow)?;
+             ops::rms(
+                 n,
+                 parameter,
+@@ -2320,6 +2337,8 @@
+             )
+             .ok_or(InvalidTensor)?;
+         }
++        Ok(())
++        })?;
+     } else {
+         let w = weights.ok_or(InvalidTensor)?;
+         let gated = t.op_params[1] != 0;
+@@ -2431,6 +2450,7 @@
+                     return Ok(GGML_STATUS_ABORTED);
+                 }
+             }
++            let opaque=matches!(plan,Callback(_) | Attention(_));
+             match plan {
+                 _ if maps::supports(&*tensor) => maps::execute(&execution, &*tensor),
+                 _ if matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE) =>
+@@ -2462,6 +2482,7 @@
+                 RowProduct(plan) => execute_row_products(&execution, &*tensor, plan),
+                 _ => Err(BackendError::InvalidTensor),
+             }?;
++            execution.owner.workspace.lock().map_err(BackendError::invalid)?.wrote(&*tensor,opaque)?;
+         }
+         lease.confirm();
+     }
+@@ -2743,12 +2764,14 @@
+                 let [_, at, ..] = offsets(0, 0, stream, column as u64)?;
+                 key.decode(at, row)?;
+             }
+-            execution.fill(&mut results, |first, chunk| {
++            let mut team=workspace(tokens.min(execution.threads as u64),())?;
++            let claim=super::tickets(&mut results);
++            execution.fill(&mut team, |_, _| {
+                 let mut queries = matrix(heads, width)?;
+                 let mut weights_row = workspace(heads, 0.0_f32)?;
+                 let mut dots = workspace(heads, 0.0_f32)?;
+-                for (i, (dest, scores)) in chunk.iter_mut().enumerate() {
+-                    let token = (first + i) as u64;
++                while let Some((i,(dest,scores)))=claim() {
++                    let token=i as u64;
+                     let [_, _, w, m, out] = offsets(token, 0, stream, 0)?;
+                     *dest = out;
+                     scores.try_reserve((keys as usize).saturating_sub(scores.len()))?;
+@@ -2772,6 +2795,7 @@
+                 }
+                 Ok(())
+             })?;
++            drop(claim);
+             for (out, scores) in &results {
+                 // SAFETY: C11 bounds the result row and excludes all source aliases.
+                 unsafe { super::write_row(destination.add(*out as usize), scores) };
+@@ -3096,7 +3120,9 @@
+         let count = shape[1..].iter().try_fold(1u64, |n, &v| n.checked_mul(v as u64).ok_or(Overflow))?;
+         let value_width = tensor.ne[0] as u64;
+         let mut results = workspace(count, (0_u64, Vec::new()))?;
+-        execution.fill(&mut results, |first, chunk| {
++        let mut team=workspace(count.min(execution.threads as u64),())?;
++        let claim=super::tickets(&mut results);
++        execution.fill(&mut team, |_, _| {
+             let mut query = workspace(shape[0] as u64, 0.0)?;
+             use super::PackedWeight::{Affine, Grouped, Symmetric};
+             let blocks = query.len() / 32;
+@@ -3112,8 +3138,8 @@
+                 }
+             };
+             let mut value = workspace(value_width, 0.0)?;
+-            for (i, result) in chunk.iter_mut().enumerate() {
+-                let index = (first + i) as u64;
++            while let Some((i,result))=claim() {
++                let index=i as u64;
+                 let token = index % shape[1] as u64;
+                 let group = index / shape[1] as u64;
+                 let head = group % shape[2] as u64;
+@@ -3193,11 +3219,25 @@
+             }
+             Ok(())
+         })?;
++        drop(claim);
+         for (dst, row) in results {
+             // SAFETY: C2 bounds the row. All worker inputs have been released.
+             unsafe { super::write_row(output.add(dst as usize), &row) };
+         }
+         Ok(())
++    }
++}
++
++// Issue the longest causal rows first. Each ticket grants one unique
++// element, and the iterator cannot outlive the caller's exclusive borrow.
++fn tickets<'a,T:Send>(rows: &'a mut [T]) -> impl Fn()->Option<(usize,&'a mut T)> + Sync + 'a {
++    use std::sync::atomic::{AtomicUsize,Ordering};
++    let next=AtomicUsize::new(rows.len());
++    let base=rows.as_mut_ptr() as usize;
++    move || {
++        let i=next.fetch_update(Ordering::Relaxed,Ordering::Relaxed,|i|i.checked_sub(1)).ok()?-1;
++        // SAFETY: non-wrapping atomic countdown issues each in-bounds row once.
++        Some((i,unsafe{&mut *(base as *mut T).add(i)}))
+     }
+ }
+ 
+@@ -3206,7 +3246,7 @@
+     use std::ffi::{c_char, c_int, c_void, CStr};
+     use std::ptr::null_mut;
+     use std::sync::atomic::{AtomicBool, Ordering};
+-    use std::sync::{mpsc, Arc, Mutex};
++    use std::sync::{Arc, Mutex, atomic::AtomicU32};
+     use std::thread::{self, JoinHandle};
+ 
+     // One persistent message slot and acknowledgement per worker.
+@@ -3230,18 +3270,93 @@
+     }
+     type Status = Result<(), BackendError>;
+ 
+-    struct Worker {
+-        send: Option<mpsc::SyncSender<Job>>,
+-        done: Mutex<mpsc::Receiver<Status>>,
+-        thread: Option<JoinHandle<()>>,
+-    }
+-
++    // One submitted job and one completion per lane. State transitions,
++    // rather than wakeups, publish data. Spurious or late wakeups are harmless.
++    const IDLE:u32=0;
++    const JOINING:u32=1;
++    const DONE:u32=2;
++    // One bit per lane in a Linux futex bitset. Use as many groups as the
++    // provider needs. Only the assigned lane can consume its ready bit.
++    const LANES:usize=u32::BITS as usize;
++    #[repr(align(64))]
++    #[derive(Default)]
++    struct Ready(AtomicU32);
++    impl Ready {
++        fn publish(&self,bits:u32) {
++            self.0.fetch_or(bits,Ordering::Release);
++            // SAFETY: Linux filters by the supplied nonempty bitset.
++            unsafe {libc::syscall(libc::SYS_futex,self.0.as_ptr(),
++                libc::FUTEX_WAKE_BITSET|libc::FUTEX_PRIVATE_FLAG,bits.count_ones(),0,0,bits);}
++        }
++        fn take(&self,bit:u32,poll:usize,paused:&AtomicBool) {
++            for _ in 0..poll {
++                if paused.load(Ordering::Relaxed) || self.0.load(Ordering::Relaxed)&bit!=0 { break; }
++                std::hint::spin_loop();
++            }
++            loop {
++                let observed=self.0.load(Ordering::Relaxed);
++                if observed&bit!=0 {
++                    self.0.fetch_and(!bit,Ordering::Acquire);
++                    return;
++                }
++                // SAFETY: a publication between load and sleep changes the
++                // expected word until this lane consumes its own grant.
++                unsafe {libc::syscall(libc::SYS_futex,self.0.as_ptr(),
++                    libc::FUTEX_WAIT_BITSET|libc::FUTEX_PRIVATE_FLAG,observed,
++                    std::ptr::null::<libc::timespec>(),0,bit);}
++            }
++        }
++    }
++    #[repr(align(64))]
++    struct Slot {
++        ready:Arc<Ready>,
++        bit:u32,
++        state:AtomicU32,
++        job:std::cell::UnsafeCell<Option<Job>>,
++        result:std::cell::UnsafeCell<Status>,
++    }
++    // SAFETY: only the serialized submitter owns an idle slot. Publication
++    // hands it to a single consumer until the release of DONE.
++    unsafe impl Sync for Slot {}
++    impl Slot {
++        fn work(&self,poll:usize,paused:&AtomicBool) {
++            loop {
++                self.ready.take(self.bit,poll,paused);
++                // SAFETY: the grant transfers the job. An empty job means stop.
++                unsafe {
++                    let Some(job)=(*self.job.get()).take() else {return};
++                    *self.result.get()=job.execute();
++                }
++                if self.state.swap(DONE,Ordering::Release)==JOINING {
++                    // SAFETY: only the submitting owner can join this slot.
++                    unsafe {libc::syscall(libc::SYS_futex,self.state.as_ptr(),
++                        libc::FUTEX_WAKE|libc::FUTEX_PRIVATE_FLAG,1);}
++                }
++            }
++        }
++        fn submit(&self,job:Job) {
++            self.state.store(IDLE,Ordering::Relaxed);
++            // SAFETY: the caller holds the pool lock and has not published yet.
++            unsafe{*self.job.get()=Some(job);}
++        }
++        fn join(&self)->Status {
++            if self.state.compare_exchange(IDLE,JOINING,Ordering::Acquire,Ordering::Acquire).is_ok() {
++                while self.state.load(Ordering::Acquire)!=DONE {
++                    // SAFETY: the expected value guards against a lost wakeup.
++                    unsafe {libc::syscall(libc::SYS_futex,self.state.as_ptr(),
++                        libc::FUTEX_WAIT|libc::FUTEX_PRIVATE_FLAG,JOINING,std::ptr::null::<libc::timespec>());}
++                }
++            }
++            // SAFETY: acquired DONE on the single joining thread.
++            unsafe{*self.result.get()}
++        }
++    }
++
++    struct Worker {slot:Arc<Slot>,thread:Option<JoinHandle<()>>}
+     impl Drop for Worker {
+         fn drop(&mut self) {
+-            self.send.take();
+-            if let Some(thread) = self.thread.take() {
+-                let _ = thread.join();
+-            }
++            self.slot.ready.publish(self.slot.bit);
++            if let Some(thread)=self.thread.take(){let _=thread.join();}
+         }
+     }
+ 
+@@ -3294,37 +3409,21 @@
+                 u64::from(params.poll),
+             );
+             super::require_tensor(vtensor_native_predicates::run(valid))?;
+-            let mut workers = Vec::new();
++            let mut workers:Vec<Worker> = Vec::new();
+             let paused = Arc::new(AtomicBool::new(params.paused));
+             for index in 0..params.n_threads as usize - 1 {
+-                let (send, receive) = mpsc::sync_channel::<Job>(1);
+-                let (complete,done) = mpsc::sync_channel(1);
+-                let idle = Arc::clone(&paused);
+-                let settings = params.clone();
+-                let thread = thread::Builder::new()
+-                    .name(format!("vTensor-{index}"))
+-                    .spawn(move || {
+-                        configure(&settings, index);
+-                        while let Ok(job) = receive.recv() {
+-                            if complete.send(job.execute()).is_err(){break;}
+-                            for _ in 0..settings.poll {
+-                                if idle.load(Ordering::Relaxed) {
+-                                    break;
+-                                }
+-                                if let Ok(next) = receive.try_recv() {
+-                                    if complete.send(next.execute()).is_err(){return;}
+-                                } else {
+-                                    std::hint::spin_loop();
+-                                }
+-                            }
+-                        }
+-                    })
+-                    .map_err(|_| BackendError::Allocation)?;
+-                workers.push(Worker {
+-                    send: Some(send),
+-                    done: Mutex::new(done),
+-                    thread: Some(thread),
+-                });
++                let bit=1u32<<(index%LANES);
++                let ready=if bit==1 {Arc::new(Ready::default())}
++                    else {Arc::clone(&workers[index-1].slot.ready)};
++                let slot=Arc::new(Slot{ready,bit,state:AtomicU32::new(IDLE),
++                    job:std::cell::UnsafeCell::new(None),result:std::cell::UnsafeCell::new(Ok(()))});
++                let lane=slot.clone();
++                let idle=paused.clone();
++                let settings=params.clone();
++                let thread=thread::Builder::new().name(format!("vTensor-{index}"))
++                    .spawn(move||{configure(&settings,index);lane.work(settings.poll as usize,&idle);})
++                    .map_err(|_|BackendError::Allocation)?;
++                workers.push(Worker{slot,thread:Some(thread)});
+             }
+             if !params.paused {
+                 configure(&params, workers.len());
+@@ -3340,14 +3439,22 @@
+ 
+     // A returning graph must have exclusive ownership of its outputs again, even
+     // when a worker refuses a job or the submitting thread unwinds.
+-    struct Batch<'a>(&'a [Worker],usize);
++    struct Batch<'a>(&'a [Worker],usize,bool);
+     impl Batch<'_> {
++        fn publish(&mut self) {
++            if self.2 {return;}
++            for group in self.0[..self.1].chunks(LANES) {
++                let bits=u32::MAX>>(LANES-group.len());
++                group[0].slot.ready.publish(bits);
++            }
++            self.2=true;
++        }
+         fn join(&mut self)->Status{
++            self.publish();
+             let mut result=Ok(());
+             while self.1!=0 {
+                 self.1-=1;
+-                let receiver=self.0[self.1].done.lock().unwrap_or_else(|e|e.into_inner());
+-                result=result.and(receiver.recv().unwrap_or(Err(BackendError::Allocation)));
++                result=result.and(self.0[self.1].slot.join());
+             }
+             result
+         }
+@@ -3368,30 +3475,38 @@
+             values: &mut [T],
+             fill: F,
+         ) -> Status {
++            self.fill_rows(values,1,fill)
++        }
++        pub(super) fn fill_rows<T: Send, F: Fn(usize, &mut [T]) -> Status + Sync>(
++            &self, values: &mut [T], grain:usize, fill:F
++        ) -> Status {
++            super::require_tensor(grain>0 && values.len().is_multiple_of(grain))?;
++            let rows=values.len()/grain;
+             let Some(pool) = &self.pool else {
+                 return fill(0, values);
+             };
+-            if self.threads == 1 || values.len() < 2 {
++            if self.threads == 1 || rows < 2 {
+                 return fill(0, values);
+             }
+             let width = vtensor_native_memory::run(vtensor_native_memory::Adt0::C2(
+                 self.threads as u64,
+-                values.len() as u64,
++                rows as u64,
+             ))
+             .map_err(BackendError::overflow)? as usize;
++            let width=width.checked_mul(grain).ok_or(BackendError::Overflow)?;
+             let mut chunks = values.chunks_mut(width);
+             let first = chunks.next().ok_or(BackendError::InvalidTensor)?;
+             let submitted=std::time::Instant::now();
+             let _exclusive=pool.submit.lock().map_err(BackendError::invalid)?;
+-            let mut batch=Batch(&pool.workers,0);
++            let mut batch=Batch(&pool.workers,0,false);
+             for (i,chunk) in chunks.enumerate(){
+                 let worker=pool.workers.get(i).ok_or(BackendError::Allocation)?;
+                 let job=Job{run:invoke::<T,F>,function:(&fill as *const F) as usize,
+                     first:(i+1)*width,values:chunk.as_mut_ptr() as usize,count:chunk.len()};
+-                worker.send.as_ref().ok_or(BackendError::Allocation)?.send(job)
+-                    .map_err(|_|BackendError::Allocation)?;
++                worker.slot.submit(job);
+                 batch.1+=1;
+             }
++            batch.publish();
+             super::schedule::charge(&self.owner.costs.synchronization,submitted);
+             let own=fill(0,first);
+             let wait=std::time::Instant::now();
+--- a/crates/conformance/src/rows.rs
++++ b/crates/conformance/src/rows.rs
+@@ -148,7 +148,6 @@
+         };
+         // Pair positions separated by SUMS. Each signed dot lane then
+         // contributes to just one Verdant sum, in both halves of a vector.
+-        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+         for group in coefficients.as_chunks_mut::<HALF_GROUP>().0 {
+             let source = *group;
+             *group = core::array::from_fn(|i| source[i / 2 + (i % 2) * SUMS]);
+@@ -170,52 +169,27 @@
+ impl Accumulator {
+     #[inline]
+     pub fn apply(&mut self, w: &Block, d: f32, codes: &[i8; LANES], sums: &[i16; PARTS]) {
+-        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+-        let partial = {
+-            use core::arch::wasm32::*;
+-            let mut lo = i32x4_splat(0);
+-            let mut hi = lo;
+-            for (a, b) in w
+-                .coefficients
+-                .as_chunks::<HALF_GROUP>()
+-                .0
+-                .iter()
+-                .zip(codes.as_chunks::<HALF_GROUP>().0)
+-            {
+-                let x = i8x16(
+-                    b[0], b[8], b[1], b[9], b[2], b[10], b[3], b[11], b[4], b[12], b[5], b[13],
+-                    b[6], b[14], b[7], b[15],
+-                );
+-                let wl = i16x8(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+-                let wh = i16x8(a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
+-                lo = i32x4_add(lo, i32x4_dot_i16x8(wl, i16x8_extend_low_i8x16(x)));
+-                hi = i32x4_add(hi, i32x4_dot_i16x8(wh, i16x8_extend_high_i8x16(x)));
+-            }
+-            [
+-                i32x4_extract_lane::<0>(lo),
+-                i32x4_extract_lane::<1>(lo),
+-                i32x4_extract_lane::<2>(lo),
+-                i32x4_extract_lane::<3>(lo),
+-                i32x4_extract_lane::<0>(hi),
+-                i32x4_extract_lane::<1>(hi),
+-                i32x4_extract_lane::<2>(hi),
+-                i32x4_extract_lane::<3>(hi),
+-            ]
+-        };
+-        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+-        let partial = {
+-            let mut partial = [0_i32; SUMS];
+-            for (a, b) in w
+-                .coefficients
+-                .chunks_exact(SUMS)
+-                .zip(codes.chunks_exact(SUMS))
+-            {
+-                for j in 0..SUMS {
+-                    partial[j] += i32::from(a[j]) * i32::from(b[j]);
+-                }
+-            }
+-            partial
+-        };
++        use core::arch::x86_64::*;
++        // Match the SIMD128 grouping exactly: pair j and j+SUMS before
++        // accumulating. Keep the eight independent float folds unchanged.
++        let mut partial=[0i32;SUMS];
++        const {assert!(SUMS*size_of::<i16>()==size_of::<__m128i>());}
++        // SAFETY: both slices have LANES elements, a multiple of HALF_GROUP.
++        unsafe {
++            let mut lo=_mm_setzero_si128(); let mut hi=lo;
++            for (a,b) in w.coefficients.as_chunks::<HALF_GROUP>().0.iter()
++                .zip(codes.as_chunks::<HALF_GROUP>().0) {
++                let x=_mm_loadu_si128(b.as_ptr().cast());
++                let v=_mm_unpacklo_epi8(x,_mm_srli_si128::<8>(x));
++                let sign=_mm_cmpgt_epi8(_mm_setzero_si128(),v);
++                let l=_mm_loadu_si128(a.as_ptr().cast());
++                let h=_mm_loadu_si128(a.as_ptr().add(SUMS).cast());
++                lo=_mm_add_epi32(lo,_mm_madd_epi16(l,_mm_unpacklo_epi8(v,sign)));
++                hi=_mm_add_epi32(hi,_mm_madd_epi16(h,_mm_unpackhi_epi8(v,sign)));
++            }
++            _mm_storeu_si128(partial.as_mut_ptr().cast(),lo);
++            _mm_storeu_si128(partial.as_mut_ptr().add(SUMS/2).cast(),hi);
++        }
+         let scale = w.scale * d;
+         for (s, t) in self.sums.iter_mut().zip(partial) {
+             *s += scale * (t as f32);
+@@ -267,7 +241,18 @@
+     scale: f32,
+     codes: [i16; Q8_WIDTH],
+ }
++pub const IQ4_BYTES:usize=HALF+Q8_WIDTH/2;
+ impl Q8 {
++    pub fn nonlinear(bytes:&[u8])->Option<Self>{
++        static PAIRS: std::sync::OnceLock<Option<[[i16;2];ENTRIES]>>=std::sync::OnceLock::new();
++        let pairs=PAIRS.get_or_init(super::linear::prism_iq4_pairs).as_ref()?;
++        let block:&[u8;IQ4_BYTES]=bytes.try_into().ok()?;
++        let mut codes=[0;Q8_WIDTH];
++        for (i,&x) in block[HALF..].iter().enumerate(){
++            let [lo,hi]=pairs[x as usize]; codes[i]=lo; codes[i+Q8_WIDTH/2]=hi;
++        }
++        Some(Self{scale:half(block)?,codes})
++    }
+     pub fn prepare(bytes: &[u8]) -> Option<Self> {
+         let bytes: &[u8; Q8_BYTES] = bytes.try_into().ok()?;
+         let codes: &[u8; Q8_WIDTH] = bytes[HALF..].try_into().ok()?;
+@@ -415,6 +400,26 @@
+             }
+         }
+     }
++    // One decoded address feeds two activation rows in one SSE2 register.
++    pub fn pair(format:Grid,block:&[u8],d:[f32;2],a:&[i8;LANES],b:&[i8;LANES])->Option<[f32;2]>{
++        use core::arch::x86_64::*;
++        if block.len()!=format.bytes(){return None}
++        let scale=half(block)?;
++        // SAFETY: each basis has four i16 values and each input four codes.
++        let mut terms=[0i32;4];
++        unsafe {
++            let mut sum=_mm_setzero_si128();
++            Self::visit(format,block,|i,v|{
++                let w=_mm_loadl_epi64(v.as_ptr().cast());
++                let codes=|x:&[i8;LANES]| _mm_cvtsi32_si128(i32::from_ne_bytes(x.as_chunks::<GRID>().0[i].map(|v|v as u8)));
++                let x=_mm_unpacklo_epi32(codes(a),codes(b));
++                let signed=_mm_unpacklo_epi8(x,_mm_cmpgt_epi8(_mm_setzero_si128(),x));
++                sum=_mm_add_epi32(sum,_mm_madd_epi16(_mm_unpacklo_epi64(w,w),signed));
++            });
++            _mm_storeu_si128(terms.as_mut_ptr().cast(),sum);
++        }
++        Some(core::array::from_fn(|i|(scale*d[i])*((terms[2*i]+terms[2*i+1]) as f32)))
++    }
+     // Consume each addressed four-lane signed basis vector in registers.
+     // No expanded coefficient array exists on this execution path.
+     #[inline]
+--- a/crates/conformance/src/ops.rs
++++ b/crates/conformance/src/ops.rs
+@@ -58,37 +58,54 @@
+     }
+     let mut pos = [0; WORDS];
+     let mut neg = [0; WORDS];
+-    for (&a, &b) in x.iter().zip(y) {
+-        if !a.is_finite() || !b.is_finite() {
+-            return None;
+-        }
+-        let (a, b) = (a.to_bits(), b.to_bits());
+-        let (ea, ma) = parts(a);
+-        let (eb, mb) = parts(b);
+-        add(
+-            if (a ^ b) & SIGN == 0 {
+-                &mut pos
+-            } else {
+-                &mut neg
+-            },
+-            ea + eb,
+-            ma * mb,
+-        );
+-    }
+-    let sign = if pos.iter().rev().lt(neg.iter().rev()) {
++    let mut low=WORDS;
++    let mut high=0;
++    // Bound all carries by the number of terms, independent of signs.
++    let growth=(usize::BITS-(x.len()-1).leading_zeros()) as usize;
++    let mut deposit=|a:u32,b:u32,product:u64| {
++        if product!=0 {
++            let bit=parts(a).0+parts(b).0;
++            low=low.min(bit/WORD);
++            high=high.max((bit+2*f32::MANTISSA_DIGITS as usize+growth).div_ceil(WORD));
++            add(if (a^b)&SIGN==0{&mut pos}else{&mut neg},bit,product);
++        }
++    };
++    use core::arch::x86_64::*;
++    const PAIRS:usize=size_of::<__m128i>()/size_of::<u64>();
++    let (xs,xt)=x.as_chunks::<PAIRS>();
++    let (ys,yt)=y.as_chunks::<PAIRS>();
++    for (a,b) in xs.iter().zip(ys) {
++        if !(a[0].is_finite()&&a[1].is_finite()&&b[0].is_finite()&&b[1].is_finite()){return None}
++        let (a,b)=(a.map(f32::to_bits),b.map(f32::to_bits));
++        let mut product=[0u64;PAIRS];
++        // SAFETY: each mantissa fits 24 bits and each product fits one
++        // 64-bit lane. No float reduction occurs before final rounding.
++        unsafe {
++            let pair=|x:[u32;PAIRS]|_mm_set_epi64x(parts(x[1]).1 as i64,parts(x[0]).1 as i64);
++            _mm_storeu_si128(product.as_mut_ptr().cast(),_mm_mul_epu32(pair(a),pair(b)));
++        }
++        for i in 0..PAIRS {deposit(a[i],b[i],product[i]);}
++    }
++    for (&a,&b) in xt.iter().zip(yt) {
++        if !a.is_finite() || !b.is_finite() {return None;}
++        let (a,b)=(a.to_bits(),b.to_bits());
++        deposit(a,b,parts(a).1*parts(b).1);
++    }
++    if high==0 {return Some(0.0)}
++    let sign = if pos[low..high].iter().rev().lt(neg[low..high].iter().rev()) {
+         core::mem::swap(&mut pos, &mut neg);
+         SIGN
+     } else {
+         0
+     };
+     let mut borrow = false;
+-    for (p, n) in pos.iter_mut().zip(neg) {
++    for (p, &n) in pos[low..high].iter_mut().zip(&neg[low..high]) {
+         let (d, b) = p.overflowing_sub(n);
+         let (d, c) = d.overflowing_sub(borrow as u64);
+         *p = d;
+         borrow = b || c;
+     }
+-    let Some(i) = pos.iter().rposition(|&v| v != 0) else {
++    let Some(i) = pos[low..high].iter().rposition(|&v| v != 0).map(|i|low+i) else {
+         return Some(0.0);
+     };
+     let top = (i + 1) * WORD - 1 - pos[i].leading_zeros() as usize;

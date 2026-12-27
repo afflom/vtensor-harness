@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { SLOT_BYTES } from '../protocol/constants.mjs';
 import { basename, join } from 'node:path';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
@@ -17,15 +18,28 @@ async function size(path) {
   }
 }
 
-async function verify(path, shard, signal) {
+async function verify(path, shard, signal, runtime) {
   if (await size(path) !== shard.bytes) throw Error('Unexpected length for ' + basename(path));
-  return verifyShard(createReadStream(path, { signal, highWaterMark: Math.min(shard.bytes, SLOT_BYTES) }), shard, signal);
+  const file = await open(path,'r');
+  try {
+    signal?.throwIfAborted();
+    if (runtime) {
+      // Advise the exact open description read by the verifier. Never evict
+      // another instance's hot pages or mark its inference mapping single-use.
+      const hint = spawnSync(join(runtime,'bin','verify-stream'),[],{stdio:[file.fd,'ignore','ignore']});
+      if (hint.status !== 0) throw hint.error ?? Error('Unable to advise the shard verification stream');
+    }
+    return await verifyShard(file.createReadStream({signal,autoClose:false,
+      highWaterMark:Math.min(shard.bytes,SLOT_BYTES)}),shard,signal);
+  } finally {
+    await file.close();
+  }
 }
 
 // Resume only an exact suffix. A partial response can never become a shard
 // until the entire file, including any pre-existing prefix, has the pinned κ.
-export async function acquire(path, shard, { signal, fetcher = fetch, progress }) {
-  if (await size(path) !== null) return verify(path, shard, signal);
+export async function acquire(path, shard, { signal, fetcher = fetch, progress, runtime }) {
+  if (await size(path) !== null) return verify(path, shard, signal, runtime);
   const temp = path + '.part';
   const start = (await size(temp)) ?? 0;
   if (start > shard.bytes) throw Error('Invalid partial weight length');

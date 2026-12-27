@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.14",
+  "version": "0.7.15",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.14",
+      "version": "0.7.15",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -389,7 +389,8 @@
           ],
           "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider.",
           "cancellation": "One live task owns the native graph. Cancel only the matching active task at a joined vTensor operation boundary. Clear incomplete recurrent state, KV entries and borrowed logits before granting the next request. A waiting cancellation cannot revoke the active lease.",
-          "progress": "Stream the native provider’s prompt position counts separately from generated text. Observe total, cached and processed positions through health and OpenTelemetry and clear them on release. Never retain live progress in agent history."
+          "progress": "Stream the native provider’s prompt position counts separately from generated text. Observe total, cached and processed positions through health and OpenTelemetry and clear them on release. Never retain live progress in agent history.",
+          "checkpoint": "Restore only a validated matching prefix with prompt-cache consent. Preserve message checkpoints with recurrent state. Use the physical capacity of the admitted native logical batch."
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
@@ -449,7 +450,7 @@
           "benchmark": "blake3:ecc8953ea93497766844b855f1480a893c74d4cb708d6600407bcaa7178c5e6f",
           "address": "Retain only compatible plans. Certify row extents and compare route dependencies before reuse.",
           "contraction": "Calibrate the IQ3 basis contraction and shared projection on matching checkpoint rows. Admit the lower measured cost for the active width after bit agreement.",
-          "resources": "Retain provider workers and scratch capacity. Recompute activations against live views. Revoke incomplete work and confirm idle before regrant.",
+          "resources": "A provider owns worker slots, admitted plans and buffer capacity. One graph owns encoded activation values by SSA identity, source span, ordered addresses and representation. Any overlapping destination or opaque mutation invalidates them. Purge on release, error or revocation.",
           "measurements": [
             "address",
             "projection",
@@ -458,7 +459,11 @@
             "synchronization",
             "restoration",
             "reclamation"
-          ]
+          ],
+          "projectionBenchmark": "blake3:af2e900b7c5726f8810eba3df953dcd15484aaa57214dd5bb56b04c7bbbc9157",
+          "locality": "Keep full native shard verification. Advise its open description for a one-time scan, sparse host mappings for random reads and selected routed spans for demand prefetch. Never authorize a weight by page residency.",
+          "order": "Distribute independent causal rows by exclusive tickets and RMS and pointwise maps by whole rows. Publish only the assigned lanes by futex bitset and signal a completion only to a waiting submitter. Keep the ordered binary64 square fold, exact integer contraction through all carries and one final ties-even rounding. Native K sums retain their eight partial lanes.",
+          "encoding": "Lower Q8_K ties to nearest even and Q8_0 ties away from zero. Derive IQ4_NL pairs from pinned Verdant wires, combine paired IQ3 slots, retain input order. Compare the lowered programs with original encoders."
         }
       },
       "observability": {
@@ -477,11 +482,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "4996beba5bab2c8c2e8ffba828bf7bf6a007f2a0a245246f230098bb01832443",
+          "providerSha256": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:53abced001d25817fd2ea722d788ec389d211f3f4c806a696badd9894c153843"
+        "patchKappa": "blake3:04aba0fe591514519ee0fc62581a27bc9b8de8c5fd74edf9b1f1c7380f4e64e4"
       },
       "cost": {
         "scope": "per operation",
@@ -1010,5 +1015,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902"
+  "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab"
 }

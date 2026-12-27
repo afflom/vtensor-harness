@@ -33,11 +33,11 @@ test('provider phase costs and plan counts use separate OpenTelemetry instrument
   const sdk=createTelemetry({serviceName:'test'});
   t.after(()=>sdk.shutdown());
   const costs=Object.fromEntries(artifact.prismModel.facets.desiredState.cost.map(key=>[key,1000]));
-  sdk.providerCosts({...costs,compiled:2,reused:3,fused:4,shared:5},{providerKappa:'fixture'});
+  sdk.providerCosts({...costs,compiled:2,reused:3,fused:4,shared:5,encoded:6,retained:7},{providerKappa:'fixture'});
   assert.throws(()=>sdk.providerCosts({address:-1},{}));
   const {metrics}=await sdk.snapshot();
   const metric=key=>metrics.find(m=>m.descriptor.name==='vtensor.provider.'+key).dataPoints;
   assert.equal(metric('duration').length,Object.keys(costs).length);
   assert.ok(metric('duration').every(p=>p.value===1e-6));
-  assert.deepEqual(metric('decisions').map(p=>p.value).sort(),[2,3,4,5]);
+  assert.deepEqual(metric('decisions').map(p=>p.value).sort(),[2,3,4,5,6,7]);
 });

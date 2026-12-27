@@ -25,6 +25,7 @@ patch --batch --fuzz=0 -d "$root" -p1 < prism/nextn.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/scores.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/cancel.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/idle.patch
+patch --batch --fuzz=0 -d "$root" -p1 < native/locality.patch
 rustc --edition 2021 -O -Cpanic=abort -Crelocation-model=pic --crate-type staticlib native/scores.rs -o "$root/libprism_scores.a"
 printf '\ntarget_link_libraries(llama-server-impl PRIVATE "%s/libprism_scores.a")\n' "$root" >> "$root/llama.cpp/tools/server/CMakeLists.txt"
 cmake -S "$root/llama.cpp" -B "$root/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
@@ -35,3 +36,4 @@ cmake -S "$root/llama.cpp" -B "$root/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_S
   -DLLAMA_BUILD_UI=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
   -DLLAMA_BUILD_SERVER=ON -DCMAKE_SKIP_RPATH=ON
 cmake --build "$root/build" --target llama-server --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}"
+cc -O2 -Wall -Werror native/verify-stream.c -o "$root/build/bin/verify-stream"

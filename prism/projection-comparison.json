@@ -1,0 +1,254 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "previousModel": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+  "previousExecutable": "8dd210bdf166c3320684c7bfffaa319efbcd65ece74e4b3cb47cf9e0a744d162",
+  "previous": "4996beba5bab2c8c2e8ffba828bf7bf6a007f2a0a245246f230098bb01832443",
+  "current": "0ff75afd769c876690e2e5b97fcbb2cf2aa426458af97b61f3bf52dae7228ba5",
+  "lifecycle": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+  "seconds": {
+    "0-2048": {
+      "previous": [
+        0.000795,
+        0.000504
+      ],
+      "current": [
+        0.000523,
+        0.000462
+      ]
+    },
+    "8-8192": {
+      "previous": [
+        0.005502,
+        0.004151
+      ],
+      "current": [
+        0.000777,
+        0.000638
+      ]
+    },
+    "8-2048": {
+      "previous": [
+        0.00101,
+        0.00085
+      ],
+      "current": [
+        0.000213,
+        0.000174
+      ]
+    },
+    "30-2048": {
+      "previous": [
+        0.003292,
+        0.002187
+      ],
+      "current": [
+        0.00232,
+        0.002038
+      ]
+    },
+    "8-256": {
+      "previous": [
+        0.000253,
+        0.000158
+      ],
+      "current": [
+        0.000056,
+        0.000051
+      ]
+    },
+    "21-2048": {
+      "previous": [
+        0.003144,
+        0.001424
+      ],
+      "current": [
+        0.000397,
+        0.000396
+      ]
+    },
+    "18-2048": {
+      "previous": [
+        0.001865,
+        0.001202
+      ],
+      "current": [
+        0.000205,
+        0.000402
+      ]
+    },
+    "21-512": {
+      "previous": [
+        0.00045,
+        0.000354
+      ],
+      "current": [
+        0.000103,
+        0.000108
+      ]
+    },
+    "13-512": {
+      "previous": [
+        0.000568,
+        0.00033
+      ],
+      "current": [
+        0.000104,
+        0.00009
+      ]
+    },
+    "13-2048": {
+      "previous": [
+        0.002175,
+        0.001262
+      ],
+      "current": [
+        0.00025,
+        0.000226
+      ]
+    },
+    "12-2048": {
+      "previous": [
+        0.00219,
+        0.001224
+      ],
+      "current": [
+        0.000339,
+        0.000214
+      ]
+    },
+    "14-4096": {
+      "previous": [
+        0.003668,
+        0.002783
+      ],
+      "current": [
+        0.00054,
+        0.000373
+      ]
+    },
+    "8-4096": {
+      "previous": [
+        0.002173,
+        0.002241
+      ],
+      "current": [
+        0.000373,
+        0.000329
+      ]
+    },
+    "14-256": {
+      "previous": [
+        0.000286,
+        0.000198
+      ],
+      "current": [
+        0.000055,
+        0.00005
+      ]
+    },
+    "12-4096": {
+      "previous": [
+        0.002439,
+        0.002459
+      ],
+      "current": [
+        0.000415,
+        0.000382
+      ]
+    },
+    "12-512": {
+      "previous": [
+        0.00034,
+        0.000327
+      ],
+      "current": [
+        0.00008,
+        0.000072
+      ]
+    },
+    "12-8192": {
+      "previous": [
+        0.00496,
+        0.004893
+      ],
+      "current": [
+        0.000846,
+        0.00079
+      ]
+    },
+    "12-256": {
+      "previous": [
+        0.000188,
+        0.000181
+      ],
+      "current": [
+        0.000056,
+        0.000056
+      ]
+    },
+    "20-2048": {
+      "previous": [
+        0.003888,
+        0.004015
+      ],
+      "current": [
+        0.000272,
+        0.000233
+      ]
+    }
+  },
+  "workload": "One cold position, two cancellations of a 4124-position request, one recovery position. Durations overlap. Projection reports calibration time.",
+  "cancellations": [
+    {
+      "batch": 2048,
+      "releasedMs": 1266.311944
+    },
+    {
+      "batch": 2048,
+      "releasedMs": 1477.102062
+    }
+  ],
+  "duration": {
+    "restoration": 0.01596,
+    "address": 0.064833415,
+    "projection": 0.000541934,
+    "contraction": 3.6999599130000003,
+    "materialization": 0.493395438,
+    "synchronization": 1.759306741,
+    "reclamation": 0.000005815999999999999
+  },
+  "decisions": {
+    "encoded": 9618,
+    "retained": 200,
+    "compiled": 192,
+    "reused": 1038,
+    "fused": 1966080,
+    "shared": 0
+  },
+  "prefix": [
+    {
+      "completion_tokens": 2,
+      "prompt_tokens": 33,
+      "total_tokens": 35,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    {
+      "completion_tokens": 2,
+      "prompt_tokens": 34,
+      "total_tokens": 36,
+      "prompt_tokens_details": {
+        "cached_tokens": 21
+      }
+    },
+    {
+      "completion_tokens": 2,
+      "prompt_tokens": 34,
+      "total_tokens": 36,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  ]
+}

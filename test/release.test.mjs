@@ -89,7 +89,24 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.ok(schedule['vtensor.provider.decisions'].reused>0);
   assert.ok(schedule.cancellations.every(r=>r.releasedMs>0));
   assert.equal(lease.weights,product.root);
-  assert.equal(schedule.current,runtime.native.providerSha256);
+  const projection = JSON.parse(readFileSync('prism/projection-comparison.json'));
+  assert.equal(kappa(readFileSync('prism/projection-comparison.json')),execution.schedule.projectionBenchmark);
+  assert.equal(projection.previous,schedule.current);
+  assert.equal(projection.current,runtime.native.providerSha256);
+  assert.equal(projection.weights,product.root);
+  assert.equal(projection.lifecycle,execution.lifecycle);
+  assert.ok(projection.decisions.retained>0 && projection.decisions.encoded>0);
+  assert.ok(projection.cancellations.length>1 && projection.cancellations.every(c=>c.releasedMs>0));
+  const [initial,diverged,uncached]=projection.prefix;
+  assert.equal(initial.prompt_tokens_details.cached_tokens,0);
+  assert.ok(diverged.prompt_tokens_details.cached_tokens>0);
+  assert.equal(uncached.prompt_tokens_details.cached_tokens,0);
+  assert.equal(diverged.prompt_tokens,uncached.prompt_tokens);
+  assert.deepEqual(Object.keys(projection.seconds),Object.keys(schedule.seconds));
+  for (const {current,previous} of Object.values(projection.seconds)) {
+    assert.ok(current.length>0 && current.length===previous.length);
+    assert.ok([...current,...previous].every(x=>Number.isFinite(x)&&x>=0));
+  }
   assert.ok(lease.cancellations.length > 1 && lease.cancellations.every(r=>r.batch>0 && r.batch<lease.promptPositions && r.releasedMs>0));
   for (const key of ['weights','vector','scores','workers']) assert.deepEqual(queries[key],prefill[key]);
   assert.deepEqual(queries.runs.map(r=>r.provider),prefill.runs.map(r=>r.provider));

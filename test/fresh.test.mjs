@@ -48,8 +48,9 @@ test('the basis comparison binds the same uncached task to its original releases
   assert.equal(release.wasmSha256,previousRelease.wasmSha256);
   const evidence = read('basis-comparison');
   const current = read('fresh-native');
-  assert.equal(current.modelKappa,release.modelKappa);
-  assert.equal(current.executableSha256,release.executableSha256);
+  const projection=read('projection-comparison');
+  assert.equal(current.modelKappa,projection.previousModel);
+  assert.equal(current.executableSha256,projection.previousExecutable);
   assert.deepEqual(current.request,evidence.request);
   assert.equal(current.weights,product.root);
   assert.equal(current.text,evidence.text);
@@ -82,4 +83,31 @@ test('the basis comparison binds the same uncached task to its original releases
   assert.equal(after.costs.unconfirmed,0);
   assert.equal(after.routed.expertBytesPerDecode,release.cold.localBytes);
   assert.equal(after.metrics.gatheredBytesPerDecode,release.cold.gatheredBytes);
+});
+
+test('the streamed projection trials compare the same uncached request and answer through worker revisions', () => {
+  const read = name => JSON.parse(readFileSync('prism/' + name + '.json'));
+  const trace = read('fresh-projection');
+  const release = read('verification');
+  const baseline = read('fresh-native');
+  const { unicast, ...published } = trace.releases;
+  assert.match(unicast.sha256, /^[0-9a-f]{64}$/);
+  assert.notEqual(unicast.sha256, release.executableSha256);
+  assert.deepEqual(published, {
+    previous: { modelKappa: baseline.modelKappa, sha256: baseline.executableSha256 },
+    current: { modelKappa, sha256: release.executableSha256 },
+  });
+  assert.equal(trace.weights, product.root);
+  assert.deepEqual(trace.request, read('fresh-request'));
+  assert.equal(trace.request.cache_prompt, false);
+  assert.equal(trace.text, baseline.text);
+  assert.deepEqual(trace.samples.map(sample => sample.release), ['unicast', 'previous', 'unicast', 'current', 'previous']);
+  for (const sample of trace.samples) {
+    assert.equal(sample.promptTokens, baseline.metrics.promptTokens);
+    assert.equal(sample.outputTokens, baseline.metrics.outputTokens);
+    assert.ok(sample.firstMs > 0 && sample.totalMs > sample.firstMs);
+    assert.ok(sample.decodeTokensPerSecond > 0);
+    assert.ok(sample.diskBytesToVisible >= 0 && sample.diskBytesPerDecode >= 0);
+    assert.ok(sample.cpuSecondsToVisible > 0 && sample.cpuSecondsPerDecode > 0);
+  }
 });

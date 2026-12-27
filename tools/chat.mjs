@@ -46,7 +46,7 @@ async function main() {
     const root = join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), product.id);
     console.error('Checking ' + product.title + ' in ' + root);
     let last;
-    const model = await prepareWeights(root, product, { signal, progress(pos, size) {
+    const model = await prepareWeights(root, product, { signal, runtime, progress(pos, size) {
       const percent = Math.floor(pos * 100 / size);
       if (percent !== last) console.error('Downloading Qwen shard ' + percent + '%');
       last = percent;

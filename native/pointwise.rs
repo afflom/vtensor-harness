@@ -45,7 +45,6 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
         .into_iter()
         .try_fold(1usize, |len, n| len.checked_mul(n))
         .ok_or(Overflow)?;
-    let mut values = workspace(count as u64, 0f32)?;
     tensor_fields!([Some(x), right] = t.inputs()?);
     for input in [Some(&x), right.as_ref()].into_iter().flatten() {
         require_tensor(input.ne.iter().all(|&n| n > 0))?;
@@ -122,7 +121,119 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
     let swapped = t.op_params[1] != 0;
     let scale = f32::from_bits(t.op_params[0] as u32);
     let bias = f32::from_bits(t.op_params[1] as u32);
-    team.fill(&mut values, |start, chunk| {
+    let dest = graph_tensor_region(t, bytes)?;
+    let dense_out = dense(t, size_of::<f32>()) == Some(bytes);
+    let independent = |a: &TensorInput| {
+        let p = a.bytes.as_ptr() as usize;
+        let q = dest as usize;
+        p + a.bytes.len() <= q || q + bytes <= p
+    };
+    // A dense, independent span can be written directly. Strided aliases
+    // stage every output until all readers have joined, as before.
+    let direct = dense_out
+        && dest.cast::<f32>().is_aligned()
+        && [Some(&x), right.as_ref(), factor.as_ref(), mixing.as_ref()]
+            .into_iter()
+            .flatten()
+            .all(independent);
+    let mut staged;
+    let values = if direct {
+        // SAFETY: checked aligned n-word region, disjoint from every input.
+        unsafe { std::slice::from_raw_parts_mut(dest.cast::<f32>(), count) }
+    } else {
+        staged = workspace(count as u64, 0f32)?;
+        &mut staged[..]
+    };
+    let contiguous = |a: &TensorInput| a.nb[0] == size_of::<f32>();
+    let flat = contiguous(&x)
+        && right.as_ref().is_none_or(contiguous)
+        && matches!(
+            op,
+            GGML_OP_ADD | GGML_OP_MUL | GGML_OP_SCALE | GGML_OP_UNARY | GGML_OP_GLU
+        );
+    // Partition by output row. A single-row map runs in place on the
+    // submitter and vector groups never straddle a worker boundary.
+    team.fill_rows(values, width, |start, chunk| {
+        if flat {
+            let mut done = 0;
+            while done < chunk.len() {
+                let i = start + done;
+                let lane = i % width;
+                let row = i / width;
+                let batch = row / rows;
+                let coord = [lane, row % rows, batch % channels, batch / channels];
+                let at = offset(&x, coord);
+                let mut len = (chunk.len() - done).min(width - lane);
+                let (other, bt) = if let Some(y) = right.as_ref() {
+                    let w = y.ne[0] as usize;
+                    len = len.min(w - lane % w);
+                    (y, offset(y, coord))
+                } else {
+                    (&x, if split { at + width * x.nb[0] } else { at })
+                };
+                let bytes = len * size_of::<f32>();
+                let a = x
+                    .region(at as u64, bytes)?
+                    .as_chunks::<{ size_of::<f32>() }>()
+                    .0;
+                let b = other
+                    .region(bt as u64, bytes)?
+                    .as_chunks::<{ size_of::<f32>() }>()
+                    .0;
+                let dst = &mut chunk[done..done + len];
+                let read = f32::from_ne_bytes;
+                match op {
+                    GGML_OP_ADD => {
+                        for ((out, &a), &b) in dst.iter_mut().zip(a).zip(b) {
+                            *out = read(a) + read(b);
+                        }
+                    }
+                    GGML_OP_MUL => {
+                        for ((out, &a), &b) in dst.iter_mut().zip(a).zip(b) {
+                            *out = read(a) * read(b);
+                        }
+                    }
+                    GGML_OP_SCALE => {
+                        for (out, &a) in dst.iter_mut().zip(a) {
+                            let v = read(a) * scale;
+                            *out = if bias == 0.0 { v } else { v + bias };
+                        }
+                    }
+                    GGML_OP_UNARY if variant == GGML_UNARY_OP_SIGMOID => {
+                        for (out, &a) in dst.iter_mut().zip(a) {
+                            *out = ops::sigmoid(read(a)).ok_or(InvalidTensor)?;
+                        }
+                    }
+                    _ => {
+                        let (a, b) = if glu && swapped { (b, a) } else { (a, b) };
+                        let live = vector_end.saturating_sub(lane).min(len);
+                        let mut j = 0;
+                        while j + VECTOR <= live {
+                            let inputs = core::array::from_fn(|k| read(a[j + k]));
+                            let ys = if glu {
+                                map_vector::<0>(inputs, core::array::from_fn(|k| read(b[j + k])))?
+                            } else {
+                                map_vector::<1>(inputs, [1.0; VECTOR])?
+                            };
+                            dst[j..j + VECTOR].copy_from_slice(&ys);
+                            j += VECTOR;
+                        }
+                        for k in j..len {
+                            let (x, y) = (read(a[k]), if glu { read(b[k]) } else { 1.0 });
+                            dst[k] = if k < live {
+                                vector_activation(u64::from(!glu), x, y)?
+                            } else if glu {
+                                linear::swiglu_f32(x, y)?
+                            } else {
+                                linear::silu_f32(x)?
+                            };
+                        }
+                    }
+                }
+                done += len;
+            }
+            return Ok(());
+        }
         // A post-gate and the addressed residual row are shared by every
         // coordinate of the stream. A worker may start or end inside a row.
         if post {
@@ -226,8 +337,10 @@ pub(super) fn execute(team: &threadpool::Execution, t: &Tensor) -> Result<(), Ba
         }
         Ok(())
     })?;
-    let dest = graph_tensor_region(t, bytes)?;
-    if dense(t, size_of::<f32>()) == Some(bytes) {
+    if direct {
+        return Ok(());
+    }
+    if dense_out {
         // SAFETY: the validated dense output holds exactly count staged words.
         unsafe { write_row(dest, &values) };
     } else {

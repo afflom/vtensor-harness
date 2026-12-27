@@ -1,7 +1,7 @@
 import { nativeHost } from '../src/prism/provider.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -66,6 +66,24 @@ test('download resumptions authenticate both the prefix and suffix before public
   const fresh = path+'.new';
   await acquire(fresh,expected,{fetcher:async()=>new Response(data)});
   assert.deepEqual(await readFile(fresh),data);
+});
+
+test('native scan advice cannot authorize stale bytes or silently fail', async t=>{
+  const runtime=await mkdtemp(join(tmpdir(),'qwen-advice-'));
+  t.after(()=>rm(runtime,{recursive:true,force:true}));
+  await mkdir(join(runtime,'bin'));
+  const file=join(runtime,'sample');
+  const hint=join(runtime,'bin','verify-stream');
+  const bytes=Buffer.from('verified');
+  const expected={bytes:bytes.length,kappa:kappa(bytes)};
+  await writeFile(file,bytes);
+  await assert.rejects(acquire(file,expected,{runtime}),{code:'ENOENT'});
+  await writeFile(hint,'#!/bin/sh\nexit 1\n',{mode:0o700});
+  await assert.rejects(acquire(file,expected,{runtime}),/advise/);
+  await writeFile(hint,'#!/bin/sh\ntest -f /proc/self/fd/0\n');
+  assert.equal((await acquire(file,expected,{runtime})).kappa,expected.kappa);
+  await writeFile(file,Buffer.alloc(bytes.length));
+  await assert.rejects(acquire(file,expected,{runtime}),/identity/);
 });
 
 test('loopback API preserves a complete prompt, serializes requests, and accounts for JSON and SSE', async t => {

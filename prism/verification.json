@@ -1,14 +1,14 @@
 {
-  "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+  "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "providers": {
     "native": {
       "target": "native",
-      "providerKappa": "blake3:87e63cba01493f7dd18bdac41bb7f29e81970bb8227c1e0961fab8d26bf6cf06",
+      "providerKappa": "blake3:1b99af914b6dc8bbdc9b2424c509a52493377b148f32b0e381d073be9e77ec82",
       "surface": "blake3:62ca74eb7b280ff2e232bf98d04db13317acf42ec644a7601511a7e84d68315c",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+      "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "os": "linux",
       "arch": "x64",
@@ -26,11 +26,11 @@
     },
     "browser": {
       "target": "browser",
-      "providerKappa": "blake3:2405de5a0077fde3f008ef784f86af5e0604bdab08edc2bff7a8c01cd5f4d7f6",
+      "providerKappa": "blake3:a40fe76c3c51c6e5f279385d1135a57ca564d3e74837c4c66de3868ee6987a1b",
       "surface": "blake3:6251d3c0dbee523a90b695b0d10a123377ecc9514d6ea91471a5d3304f3abc6a",
       "available": 12,
       "workers": 12,
-      "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+      "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
       "provider": "wllama-cpu",
       "options": {
@@ -61,7 +61,7 @@
     }
   },
   "wasmSha256": "479aa393769cb8eca054bab0db418ecbf2b099c912b42557311eb595987f124b",
-  "executableSha256": "8dd210bdf166c3320684c7bfffaa319efbcd65ece74e4b3cb47cf9e0a744d162",
+  "executableSha256": "3c67b401e04321486dbad133a0db16a75d1b4edb5d576240a3f5ba3dffba1637",
   "coding": {
     "task": {
       "messages": [
@@ -192,8 +192,8 @@
         ]
       ]
     ],
-    "nativeMs": 30598.271681,
-    "browserMs": 59610.35000002384,
+    "nativeMs": 25808.86753599999,
+    "browserMs": 33654.810000002384,
     "usage": {
       "prompt": 48,
       "cached": 0,
@@ -219,16 +219,16 @@
       "gatheredBytes": 4702656000,
       "workerHits": 791,
       "acceptedBytes": 11952,
-      "waitMicros": 1809780,
-      "identifyMicros": 1797295,
-      "queueMicros": 11305,
+      "waitMicros": 1452260,
+      "identifyMicros": 1442740,
+      "queueMicros": 7975,
       "addressHits": 0,
       "forwardedBytes": 11952,
       "localBytes": 4411490304,
       "localRuns": 1443,
       "leafReads": 10380,
-      "hashMicros": 13574170,
-      "localMicros": 24062420,
+      "hashMicros": 9161250,
+      "localMicros": 15876240,
       "localUniqueBytes": 3712573440,
       "localAddressHits": 1647,
       "expertHandles": 0,
@@ -452,27 +452,27 @@
     "native": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 1514.642,
-      "prompt_per_token_ms": 1514.642,
-      "prompt_per_second": 0.6602220194607042,
+      "prompt_ms": 1214.284,
+      "prompt_per_token_ms": 1214.284,
+      "prompt_per_second": 0.823530574396105,
       "predicted_n": 8,
-      "predicted_ms": 12230.683,
-      "predicted_per_token_ms": 1747.2404285714288,
-      "predicted_per_second": 0.5723310791392434
+      "predicted_ms": 11512.756,
+      "predicted_per_token_ms": 1644.6794285714284,
+      "predicted_per_second": 0.6080212244574628
     },
     "browser": {
       "cache_n": 0,
       "prompt_n": 1,
-      "prompt_ms": 2246.811,
-      "prompt_per_token_ms": 2246.811,
-      "prompt_per_second": 0.4450752644525952,
+      "prompt_ms": 1902.509,
+      "prompt_per_token_ms": 1902.509,
+      "prompt_per_second": 0.5256216921969883,
       "predicted_n": 8,
-      "predicted_ms": 14866.535,
-      "predicted_per_token_ms": 2123.7907142857143,
-      "predicted_per_second": 0.47085618807610513
+      "predicted_ms": 12858.215,
+      "predicted_per_token_ms": 1836.8878571428572,
+      "predicted_per_second": 0.5443990476127519
     },
-    "nativeMs": 13788.562126999997,
-    "browserMs": 17177.474999964237,
+    "nativeMs": 12773.529167,
+    "browserMs": 14832.144999980927,
     "usage": {
       "prompt": 1,
       "cached": 0,
@@ -653,8 +653,8 @@
       ],
       "cached": 0,
       "prefill": 1,
-      "nativeMs": 2401.981918000005,
-      "browserMs": 3741.400000035763,
+      "nativeMs": 2362.966769999999,
+      "browserMs": 3157.8849999904633,
       "gatheredBytes": 407372064
     },
     "repeat": {
@@ -687,8 +687,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 3.679954999999609,
-      "browserMs": 5.0299999713897705,
+      "nativeMs": 2.9024940000090282,
+      "browserMs": 11.72000002861023,
       "gatheredBytes": 0
     },
     "resample": {
@@ -721,8 +721,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 3.2596380000031786,
-      "browserMs": 7.285000026226044,
+      "nativeMs": 3.0325939999893308,
+      "browserMs": 5.449999988079071,
       "gatheredBytes": 0
     },
     "narrow": {
@@ -739,8 +739,8 @@
       ],
       "cached": 1,
       "prefill": 0,
-      "nativeMs": 3.020808000001125,
-      "browserMs": 7.690000057220459,
+      "nativeMs": 2.8960770000121556,
+      "browserMs": 13.519999980926514,
       "gatheredBytes": 0
     },
     "extend": {
@@ -773,8 +773,8 @@
       ],
       "cached": 1,
       "prefill": 1,
-      "nativeMs": 1668.6446239999932,
-      "browserMs": 2882.8300000429153,
+      "nativeMs": 1940.7944830000051,
+      "browserMs": 2311.185000002384,
       "gatheredBytes": 407372064
     },
     "extendedRepeat": {
@@ -807,8 +807,8 @@
       ],
       "cached": 2,
       "prefill": 0,
-      "nativeMs": 3.197270999997272,
-      "browserMs": 6.7700000405311584,
+      "nativeMs": 2.9951339999970514,
+      "browserMs": 3.9050000309944153,
       "gatheredBytes": 0
     }
   },
@@ -831,16 +831,16 @@
     "gatheredBytes": 407372064,
     "workerHits": 0,
     "acceptedBytes": 288,
-    "waitMicros": 61885,
-    "identifyMicros": 61505,
-    "queueMicros": 820,
+    "waitMicros": 68855,
+    "identifyMicros": 68525,
+    "queueMicros": 670,
     "addressHits": 0,
     "forwardedBytes": 288,
     "localBytes": 407371776,
     "localRuns": 120,
     "leafReads": 960,
-    "hashMicros": 1078080,
-    "localMicros": 1806060,
+    "hashMicros": 911265,
+    "localMicros": 1542665,
     "localUniqueBytes": 407371776,
     "localAddressHits": 0,
     "expertHandles": 120,

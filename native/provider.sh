@@ -21,7 +21,7 @@ const root = process.argv[2];
 const catalog=readFileSync(root+'/model/ggml-declarations.toml','utf8');
 const ids=['GGML_OP_ADD','GGML_OP_SCALE','GGML_OP_CONCAT','GGML_OP_REPEAT','GGML_OP_DSV4_HC_POST',
   'GGML_OP_MUL','GGML_OP_SSM_CONV','GGML_OP_GLU','GGML_GLU_OP_SWIGLU',
-  'GGML_OP_UNARY','GGML_UNARY_OP_SIGMOID','GGML_UNARY_OP_SILU','GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_TYPE_F16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0'];
+  'GGML_OP_UNARY','GGML_UNARY_OP_SIGMOID','GGML_UNARY_OP_SILU','GGML_OP_RMS_NORM','GGML_OP_DSV4_HC_PRE','GGML_TYPE_BF16','GGML_TYPE_F16','GGML_OP_CPY','GGML_OP_CONT','GGML_OP_GET_ROWS','GGML_TYPE_I32','GGML_TYPE_F32','GGML_TYPE_Q8_0','GGML_TYPE_IQ4_NL'];
 const entries=[...catalog.matchAll(/^symbol = "(\w+)"\nvalue = (\d+)$/gm)];
 const definitions=ids.map(id=>{
   const match=entries.filter(m=>m[1]===id);
@@ -35,7 +35,8 @@ cp native/pointwise.rs "$src/"
 cp native/schedule.rs prism/products/lifecycle.rs "$src/"
 node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
 node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
-for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule; do
+node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
+for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider
@@ -85,6 +86,7 @@ if (names.size) throw Error('Unresolved Verdant dependencies');
 fs.writeFileSync(file, result);
 NODE
 patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/verdant.patch"
+patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/encoding.patch"
 printf 'paths = ["grouped", "../verdant/crates/verdant-tensor"]\n' > .cargo/specialize.toml
 cargo --config .cargo/specialize.toml build --locked --release -p vtensor-backend --message-format=json-render-diagnostics > artifacts.jsonl
 # Identify the reference implementation used by this exact build, even when
@@ -107,4 +109,26 @@ rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
 rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
   --extern "verdant_tensor=$reference" "$repo/prism/products/reference.rs" -o "$root/check-rows"
 "$root/check-rows"
+# Keep the reference programs independent of the production lowering.
+cp "$repo/native/check-projection.rs" "$root/"
+cp "$tensor/src/linear/grouped.rs" "$root/original-grouped.rs"
+sed -n '/^fn encode_q8_with_scale</,/^}/p' "$tensor/src/linear.rs" > "$root/original-symmetric.rs"
+mkdir "$root/original" "$root/lowered"
+cp "$repo/prism/products/"{ops,exponential}.rs "$root/original/"
+cp "$src/"{ops,exponential}.rs "$root/lowered/"
+rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
+  --extern "verdant_tensor=$reference" \
+  --extern "verdant_grouped_q8=$(artifact verdant_grouped_q8)" \
+  --extern "verdant_symmetric_q8=$(artifact verdant_symmetric_q8)" \
+  --extern "verdant_scalar_f32=$(artifact verdant_scalar_f32)" \
+  "$root/check-projection.rs" -o "$root/check-projection"
+"$root/check-projection"
+# Exercise full and partial futex words, as well as joining on scope exit.
+cp "$repo/native/check-slots.rs" "$root/"
+sed -n '/^    struct Job {/,/^    struct Pool {/ { /    struct Pool {/!p; }
+        /^    struct Batch</,/^    pub(super) struct Execution {/ { /    pub(super) struct Execution {/!p; }' \
+    "$src/runner.rs" > "$root/slots.rs"
+rustc --edition 2021 -O -Cpanic=abort --extern "libc=$(artifact libc)" \
+  "$root/check-slots.rs" -o "$root/check-slots"
+"$root/check-slots"
 sha256sum "$CARGO_TARGET_DIR/release/libvtensor_backend.so"

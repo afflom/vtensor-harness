@@ -6,6 +6,32 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Native locality and projection in v0.7.15
+
+The [uncached 48-position coding test](verification.json) took 25.81 seconds on Linux and 33.65 seconds in Chromium through the first prediction. Both hosts agreed on all top-five scores for that prediction and each position of a separate eight-token test. The eight-token runs took 12.77 and 14.83 seconds respectively. Chromium still read 4.41 GB locally for the coding request. Its timing is sensitive to system load and page residency.
+
+The [streamed Python trial](fresh-projection.json) uses the same 75 input positions and 13 output tokens with prompt caching disabled. Each run starts a new process. The timer starts after startup verification. Disk reads come from Linux process I/O counters, so page residency and readahead affect the results. The OS cache was left intact. Every run returned the same Python code.
+
+| Package in trial order | First text (s) | Total (s) | Decode tokens/s | CPU to first text (s) | GB read to first text | MB read per decode step |
+|---|---:|---:|---:|---:|---:|---:|
+| Per-worker wakeup prototype | 42.32 | 64.05 | 0.552 | 211.04 | 4.50 | 122.91 |
+| v0.7.14 | 37.61 | 53.55 | 0.753 | 236.19 | 7.61 | 71.45 |
+| Per-worker wakeup prototype | 45.21 | 68.11 | 0.524 | 219.24 | 5.39 | 69.85 |
+| v0.7.15 | 45.44 | 65.97 | 0.585 | 225.55 | 4.71 | 66.89 |
+| v0.7.14 | 45.94 | 65.22 | 0.623 | 248.95 | 7.06 | 124.89 |
+
+In the last pair v0.7.15 used 9% less CPU time to first text and 33% fewer physical bytes during prefill. It took 0.75 seconds longer to finish. The older package also produced the fastest run. These trials do not demonstrate a consistent end-to-end speedup. The prototype is recorded as `unicast` and was never released.
+
+The [paired fixture](projection-comparison.json) ran two passes for each of 19 type and width combinations on the same host. The v0.7.14 provider used 69.929 ms of CPU time in total and the new provider used 15.008 ms. For IQ4_NL at width 2,048 the totals were 7.903 ms and 0.505 ms. These are small samples that include activation preparation. They cannot establish a throughput ratio for a conversation.
+
+The recovery workload retained 200 encoded activation rows and encoded 9,618. It reused 1,038 compatible schedules and compiled 192. The provider released two cancelled batches in 1.27 and 1.48 seconds. After release the original cold scores matched. The native build compares the optimized Q8 encoders to the unmodified Verdant functions and the native exact contraction to the shared program. Its [test inputs](../native/check-projection.rs) cover both sides of rounding ties, nonfinite inputs, subnormals, extreme magnitudes, odd lengths and cancellation.
+
+The [worker test](../native/check-slots.rs) ran 4,096 batches across 65 worker threads. This covers requests smaller than one futex word, full words, a partial third word, and scope exit before the explicit join. The Linux provider groups wakeups by the kernel bitset width and publishes only assigned work. A completed worker wakes the caller only if it has registered a wait. Single-row pointwise maps execute on the caller.
+
+For the [prefix trial](projection-comparison.json), two chats shared the system message “Answer briefly.” The user messages were “Hi.” and “Bye.” With prompt caching enabled, the second prompt reused 21 positions and processed 13. A fresh evaluation of “Bye.” with caching disabled processed all 34. Both evaluations matched on all returned scores at two output positions. This confirms that the existing recurrent checkpoint path can restore a shared message boundary after generation.
+
+The Linux host now uses the logical batch size for its physical batch. On this machine the reserved compute buffer grew from 2,018 MiB to 7,566 MiB. Virtual reservations are demand-paged, but long batches can increase peak physical memory use. Full-window evaluation remains unverified. The operating system controls page residency and may read beyond the selected GGUF intervals. The local advice and scheduling changes do not change the browser numerical WASM.
+
 ## Provider lifetime and cancellation
 
 In v0.7.14 the [provider guest](provider.json) controls execution separately from request accounting. Prism validated twelve facets and exercised all eleven transitions. The release test also checks every rejected state and event pair against the emitted guest. The browser uses the same lifecycle as the native API. The [Rust table](products/lifecycle.rs) is generated from the guest for the vTensor and firmware providers.

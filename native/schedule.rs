@@ -26,6 +26,8 @@ pub(super) struct Costs {
     pub materialization: AtomicU64,
     pub synchronization: AtomicU64,
     pub reclamation: AtomicU64,
+    pub encoded: AtomicU64,
+    pub retained: AtomicU64,
     pub compiled: AtomicU64,
     pub reused: AtomicU64,
     pub fused: AtomicU64,
@@ -37,10 +39,10 @@ pub(super) fn charge(counter: &AtomicU64, start: Instant) {
 impl Costs {
     fn publish(&self) {
         let read = |x: &AtomicU64| x.swap(0, Relaxed);
-        eprintln!("PRISM_COST {{\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
+        eprintln!("PRISM_COST {{\"address\":{},\"projection\":{},\"contraction\":{},\"materialization\":{},\"synchronization\":{},\"reclamation\":{},\"encoded\":{},\"retained\":{},\"compiled\":{},\"reused\":{},\"fused\":{},\"shared\":{}}}",
             read(&self.address),read(&self.projection),read(&self.contraction),
             read(&self.materialization),read(&self.synchronization),read(&self.reclamation),
-            read(&self.compiled),read(&self.reused),read(&self.fused),read(&self.shared));
+            read(&self.encoded),read(&self.retained),read(&self.compiled),read(&self.reused),read(&self.fused),read(&self.shared));
     }
 }
 impl Owner {
@@ -87,12 +89,19 @@ impl Drop for Graph<'_> {
         // Worker batches are joined before this guard drops, even on error.
         self.state.step(Event::Idle).expect("graph released");
         charge(&self.owner.costs.reclamation, start);
+        self.owner
+            .workspace
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .active
+            .clear();
         self.owner.costs.publish();
     }
 }
 
 #[derive(Default)]
 pub(super) struct Workspace {
+    active: std::collections::HashMap<std::any::TypeId, Encoding>,
     scratch: std::collections::HashMap<std::any::TypeId, Box<dyn std::any::Any + Send>>,
     plans: std::collections::HashMap<RowProductPlan, Schedule>,
     pub results: Vec<f32>,
@@ -114,7 +123,28 @@ pub(super) struct Schedule {
     products: Vec<(u64, usize, usize)>,
     inputs: std::collections::HashMap<u64, usize>,
 }
+// An SSA descriptor is stable only during a synchronous graph call. Check
+// the whole backing span on writes, even for a view with holes or aliases.
+struct Encoding {
+    descriptor: usize,
+    bytes: std::ops::Range<usize>,
+    inputs: Vec<u64>,
+}
+
 impl Workspace {
+    pub fn wrote(&mut self, tensor: &Tensor, opaque: bool) -> Result<()> {
+        if opaque {
+            self.active.clear();
+        }
+        if !self.active.is_empty() {
+            let size = tensor_span(tensor)?;
+            let start = graph_tensor_region(tensor, size)? as usize;
+            let end = start.checked_add(size).ok_or(BackendError::Overflow)?;
+            self.active
+                .retain(|_, e| end <= e.bytes.start || e.bytes.end <= start);
+        }
+        Ok(())
+    }
     // Remove shapes absent from the new graph. Runtime addresses are never keys.
     pub fn retain(&mut self, plans: &[(TensorPtr, ExecutionPlan)]) {
         for (_, plan) in plans {
@@ -132,7 +162,8 @@ impl Workspace {
         indices: Option<&TensorInput>,
         weights: &TensorInput,
         costs: &Costs,
-    ) -> Result<(&Schedule, &mut Vec<f32>, &mut Vec<f32>, &mut [Vec<B>])> {
+        source: &Tensor,
+    ) -> Result<(&Schedule, &mut Vec<f32>, &mut Vec<f32>, &mut [Vec<B>], bool)> {
         let RowProductPlan::C0(_, bytes, rows, _, _, visits, outputs, _, _, stride, ..) = *plan;
         let height = usize::try_from(rows).map_err(BackendError::overflow)?;
         let count = usize::try_from(visits).map_err(BackendError::overflow)?;
@@ -244,13 +275,62 @@ impl Workspace {
                         .ok_or(BackendError::Overflow)?,
                 )
                 .ok_or(BackendError::Overflow)?;
-            weights.region(end, usize::try_from(bytes).map_err(BackendError::overflow)?)?;
+            let len = usize::try_from(bytes).map_err(BackendError::overflow)?;
+            weights.region(end, len)?;
+            if indices.is_some() {
+                // Exactly one advice per routed group. Address only the checked
+                // encoded rows, inclusive of page sharing at either boundary.
+                let n = usize::try_from(end - base)
+                    .map_err(BackendError::overflow)?
+                    .checked_add(len)
+                    .ok_or(BackendError::Overflow)?;
+                let view = weights.region(base, n)?;
+                static PAGE: OnceLock<usize> = OnceLock::new();
+                let page =
+                    *PAGE.get_or_init(|| unsafe { libc::sysconf(libc::_SC_PAGESIZE) } as usize);
+                require_tensor(page.is_power_of_two())?;
+                let at = view.as_ptr() as usize;
+                let head = at % page;
+                // SAFETY: MADV_WILLNEED only hints, and cannot modify data.
+                let rc = unsafe {
+                    libc::madvise((at - head) as *mut c_void, n + head, libc::MADV_WILLNEED)
+                };
+                require_tensor(rc == 0)?;
+            }
         }
         if self.results.len() < size {
             self.results.try_reserve(size - self.results.len())?;
         }
         self.results.resize(size, 0.);
-        // Reuse capacity only. Each input is encoded again from the active view.
+        let key = std::any::TypeId::of::<B>();
+        // Scalar staging depends on the caller's activation precision. Only
+        // canonical packed encodings are functions of the source alone.
+        let mut reuse = false;
+        if key != std::any::TypeId::of::<f32>() {
+            let descriptor = source as *const Tensor as usize;
+            let span = tensor_span(source)?;
+            let start = graph_tensor_region(source, span)? as usize;
+            let bytes = start..start.checked_add(span).ok_or(BackendError::Overflow)?;
+            reuse = self.active.get(&key).is_some_and(|e| {
+                e.descriptor == descriptor && e.bytes == bytes && e.inputs == schedule.addresses
+            });
+            if !reuse {
+                self.active.insert(
+                    key,
+                    Encoding {
+                        descriptor,
+                        bytes,
+                        inputs: schedule.addresses.clone(),
+                    },
+                );
+            }
+            (if reuse {
+                &costs.retained
+            } else {
+                &costs.encoded
+            })
+            .fetch_add(schedule.addresses.len() as u64, Relaxed);
+        }
         let pool = self
             .scratch
             .entry(std::any::TypeId::of::<B>())
@@ -267,6 +347,7 @@ impl Workspace {
             &mut self.results,
             &mut self.column,
             &mut pool[..active],
+            reuse,
         ))
     }
 }

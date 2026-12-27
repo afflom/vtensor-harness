@@ -1,0 +1,98 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only a Python lambda that triples its argument."
+      }
+    ],
+    "cache_prompt": false,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "text": "```python\nlambda x: x * 3\n```",
+  "releases": {
+    "previous": {
+      "modelKappa": "blake3:b2e4f4cdf2fb100961133709a462eb19b6b19307e55274492b5978a81835f902",
+      "sha256": "8dd210bdf166c3320684c7bfffaa319efbcd65ece74e4b3cb47cf9e0a744d162"
+    },
+    "current": {
+      "modelKappa": "blake3:d1068af1a956535b5f8569575e76a8064801e41bc652103f7286726b43bb96ab",
+      "sha256": "3c67b401e04321486dbad133a0db16a75d1b4edb5d576240a3f5ba3dffba1637"
+    },
+    "unicast": {
+      "modelKappa": "blake3:f1094216f1a88bd06939c680a6f65e7d780b946fbf3f9c3a6e70726179b3251f",
+      "sha256": "207ce620bfe2f206554b0764b2ad909d8067d72f6d313e31273f9eb99b8742b4"
+    }
+  },
+  "samples": [
+    {
+      "release": "unicast",
+      "promptTokens": 75,
+      "outputTokens": 13,
+      "firstMs": 42324.578997000004,
+      "totalMs": 64048.612351,
+      "decodeTokensPerSecond": 0.5524321146097763,
+      "cpuSecondsToVisible": 211.04000000000002,
+      "diskBytesToVisible": 4500893696,
+      "cpuSecondsPerDecode": 6.371666666666665,
+      "diskBytesPerDecode": 122913450.66666667
+    },
+    {
+      "release": "previous",
+      "promptTokens": 75,
+      "outputTokens": 13,
+      "firstMs": 37613.96159299999,
+      "totalMs": 53547.47836999999,
+      "decodeTokensPerSecond": 0.7532860219492481,
+      "cpuSecondsToVisible": 236.19,
+      "diskBytesToVisible": 7610273792,
+      "cpuSecondsPerDecode": 5.791666666666667,
+      "diskBytesPerDecode": 71445504
+    },
+    {
+      "release": "unicast",
+      "promptTokens": 75,
+      "outputTokens": 13,
+      "firstMs": 45209.745472999995,
+      "totalMs": 68108.078202,
+      "decodeTokensPerSecond": 0.5241230471448245,
+      "cpuSecondsToVisible": 219.24,
+      "diskBytesToVisible": 5393321984,
+      "cpuSecondsPerDecode": 6.552499999999999,
+      "diskBytesPerDecode": 69847040
+    },
+    {
+      "release": "current",
+      "promptTokens": 75,
+      "outputTokens": 13,
+      "firstMs": 45442.830686,
+      "totalMs": 65966.531238,
+      "decodeTokensPerSecond": 0.5847307220006445,
+      "cpuSecondsToVisible": 225.55,
+      "diskBytesToVisible": 4707098624,
+      "cpuSecondsPerDecode": 6.174166666666665,
+      "diskBytesPerDecode": 66890069.333333336
+    },
+    {
+      "release": "previous",
+      "promptTokens": 75,
+      "outputTokens": 13,
+      "firstMs": 45935.600739,
+      "totalMs": 65219.053663,
+      "decodeTokensPerSecond": 0.6234998982136416,
+      "cpuSecondsToVisible": 248.95000000000002,
+      "diskBytesToVisible": 7061647360,
+      "cpuSecondsPerDecode": 6.156666666666666,
+      "diskBytesPerDecode": 124887040
+    }
+  ]
+}

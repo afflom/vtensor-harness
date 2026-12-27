@@ -1,0 +1,65 @@
+--- a/llama.cpp/src/llama-model-loader.cpp
++++ b/llama.cpp/src/llama-model-loader.cpp
+@@ -1530,8 +1530,24 @@
+ 
+             const size_t prefetch_size = prefetch && use_mmap ? -1 : 0;
+ 
++            // Select sparse VMAs by the checkpoint's tensor roles. This only
++            // supplies page advice. All tensors retain their original mappings.
++            auto sparse = lazy.for_file(idx);
++            const auto names = LLM_TN(get_arch());
++            const auto table = names(LLM_TENSOR_TOKEN_EMBD, "weight").str();
++            const auto ple = names(LLM_TENSOR_PER_LAYER_TOKEN_EMBD, "weight").str();
++            for (const auto & entry : weights_map) {
++                const auto & w = entry.second;
++                if (w.idx != idx) continue;
++                const bool routed = ggml_n_dims(w.tensor) == 3 &&
++                    entry.first.find("_exps.weight") != std::string::npos;
++                if (routed || entry.first == table || entry.first == ple) {
++                    sparse.emplace_back(w.offs, w.offs + ggml_nbytes(w.tensor));
++                }
++            }
++            std::sort(sparse.begin(), sparse.end());
+             std::unique_ptr<llama_mmap> mapping = std::make_unique<llama_mmap>(file.get(), prefetch_size, is_numa,
+-                    lazy.for_file(idx));
++                    sparse);
+             mmaps_used.emplace_back(mapping->size(), 0);
+             if (mlock_mmaps) {
+                 std::unique_ptr<llama_mlock> mlock_mmap(new llama_mlock());
+--- a/llama.cpp/src/llama-mmap.cpp
++++ b/llama.cpp/src/llama-mmap.cpp
+@@ -711,7 +711,7 @@
+         int flags = MAP_SHARED;
+         if (numa) { prefetch = 0; }
+ #ifdef __linux__
+-        if (posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL)) {
++        if (prefetch && posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL)) {
+             LLAMA_LOG_WARN("warning: posix_fadvise(.., POSIX_FADV_SEQUENTIAL) failed: %s\n",
+                     strerror(errno));
+         }
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -4380,7 +4380,9 @@
+                         alora_disabled_id = enabled_loras[0];
+                     }
+ 
+-                    bool do_checkpoint = params_base.n_ctx_checkpoints > 0;
++                    // Recurrent checkpoints and message splits require prompt-cache consent.
++                    bool do_checkpoint = slot.task->params.cache_prompt && !slot.task->is_stateless() &&
++                                         params_base.n_ctx_checkpoints > 0;
+ 
+                     // make checkpoints only for completion tasks
+                     do_checkpoint = do_checkpoint && slot.task->type == SERVER_TASK_TYPE_COMPLETION;
+--- a/llama.cpp/common/common.cpp
++++ b/llama.cpp/common/common.cpp
+@@ -1755,7 +1755,9 @@
+     cparams.n_outputs_max     = std::max(params.n_outputs_max, 0);
+     cparams.n_outputs_max_per_seq = std::max(params.n_outputs_max_per_seq, 0);
+     cparams.n_batch           = params.n_batch;
+-    cparams.n_ubatch          = params.n_ubatch;
++    // The vTensor arena commits pages on demand. Process the admitted
++    // logical batch together, including long prompts, without a second cap.
++    cparams.n_ubatch          = params.n_batch;
+     cparams.n_threads         = params.cpuparams.n_threads;
+     cparams.n_threads_batch   = params.cpuparams_batch.n_threads == -1 ?
+                                 params.cpuparams.n_threads : params.cpuparams_batch.n_threads;

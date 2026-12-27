@@ -59,7 +59,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const costTime=meter.createCounter('vtensor.provider.duration',{unit:'s'});
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
-  const decisions = new Set(['compiled','reused','fused','shared']);
+  const decisions = new Set(['compiled','reused','fused','shared','encoded','retained']);
   function providerCosts(sample, activation) {
     const labels={'prism.provider.kappa':activation.providerKappa};
     for(const [phase,value] of Object.entries(sample)){

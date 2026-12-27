@@ -21,6 +21,7 @@ const sha256 = data => createHash('sha256').update(data).digest('hex');
 const provider = readFileSync(plugin);
 if (sha256(provider) !== runtime.native.providerSha256) throw Error('Unexpected vTensor provider');
 const objects = new Map([['bin/llama-server', readFileSync(join(bin,'llama-server'))],
+  ['bin/verify-stream',readFileSync(join(bin,'verify-stream'))],
   ['lib/libvtensor_backend.so', provider]]);
 // Package only SONAMEs referenced by the pinned host, never the oracle plugin.
 for (const name of ['libllama-server-impl.so','libllama-common.so.1','libllama.so.1',
