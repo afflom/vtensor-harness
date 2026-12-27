@@ -1,3 +1,9 @@
+# Live acceptance for v0.7.20
+
+Public Pages HTML, the service worker, the application chunk and Wasm matched the staged build. This was a deployment check. The [local browser comparison](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/representation-comparison.json) used a supplied checkpoint.
+
+The user service installed the GitHub binary and reported the released graph ready. A fresh OpenCode CLI conversation through the default agent evaluated 268 positions with zero cached. It returned `3` in about 97 seconds for `In Python, what does len({3,3,4,8,13}) return? Reply with only the digit.` The correct answer is `4`. This demonstrates visible output and an incorrect answer. The desktop GUI was not tested.
+
 # Live acceptance for v0.7.19
 
 The [Pages application](https://afflom.github.io/vtensor-harness/) and [Linux prerelease](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.19) were checked against [398a6d2](https://github.com/afflom/vtensor-harness/commit/398a6d2359fcdb64c73cc6d41510a48d88b65ebe). The live HTML, service worker, Prism graph bundle and Wasm matched the published source tree. The installed systemd service picked up the GitHub release. Its binary matched the release SHA-256 and its health endpoint reported the same Prism model identity as the browser build.

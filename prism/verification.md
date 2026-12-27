@@ -6,9 +6,40 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## First encounters and repeated reads in v0.7.21
+
+The [fresh coding comparison](representation-comparison.json) ran the same deterministic request in two new Chromium workers with prompt caching and thinking disabled. Both processed 87 input positions and returned the same 21 tokens through the natural stop. The test used local GGUF files and excluded model discovery and startup. Each column is one run. System load and file cache state can affect the timings.
+
+| Browser measurement | v0.7.20 | v0.7.21 |
+| --- | ---: | ---: |
+| First visible text | 61.04 s | 52.50 s |
+| Full answer | 101.49 s | 82.70 s |
+| Decoder rate | 0.465 tokens/s | 0.619 tokens/s |
+| First expert reads | 6,790,053,888 B | 6,790,053,888 B |
+| Repeat expert reads | 2,365,652,992 B | 2,370,338,816 B |
+| Expert reads per complete position after visible text | 145.71 MB | 146.11 MB |
+| Hash time within acquisition | 15.22 s | 7.24 s |
+| Placement time | 5.58 s | 0.55 s |
+| CPU time through first visible text | 302.65 s | 295.08 s |
+| CPU seconds per decoder step after visible text, amortized over all 20 steps | 7.72 | 7.73 |
+
+The [SIMD128 verifier](../pages/verifier/payload.c) checked all 15,984 first encounters. Verification is included in local acquisition time. Of 17,466 later visits, 11,798 used executable weight addresses directly, saving 5,041,340,416 bytes of reads. The remaining 5,668 required installation from verified backing. No repeat visit incurred another hash or allocator refusal. The [replacement test](replacement.json) isolates direct use and retirement. Both runs had 19 complete positions left at the first visible event. The byte counts describe worker reads, which can hit operating system caches.
+
+The [separate 48-position check](verification.json) ran after earlier requests. Restorations across requests fell from 656 to 538, or 275,120,128 to 227,262,464 bytes, with no repeat verification. Another 1,796 earlier payloads were still executable. First reads totaled 3,712,573,440 bytes. Linux took 16.89 seconds and Chromium 30.42 seconds. Both selected token 71093 with identical top-five log probabilities. They also agreed at all positions of the eight-token control. The [allocation audit](lifetime.json) distinguishes measured memory from unobserved physical lifetimes.
+
+The [257-position check](context-comparison.json) returned token 729 with the same ordered top-five probabilities as the [resident reference](context-reference.json). Both physical batch sizes processed all positions with no prompt-cache hit, KV spill or allocator refusal. The smaller batch crossed the first extent boundary. This test does not exercise the full logical context. Portable kernel checks include an ARM build and simulated host execution on Linux. Physical embedded inference is unverified.
+
+### How much traffic can placement change?
+
+The [route sample](route-sample.json) captures 4,239 ordered expert selections from a separate instrumented v0.7.20 run of the same coding request. Each operand is its index in the first-occurrence order of unique [catalog](experts.json) leaf identities. A fresh instrumented v0.7.21 run reproduced every ordered operand. First and repeated bytes agree with the timed candidate. The [offline analysis](../tools/transport-bound.mjs) assumes this exact route, foreknowledge of every later use, arbitrarily divisible payloads and simultaneous availability of the active selection. It gives the entire recorded final pool allowance of 1,377,096,064 bytes to experts for the whole trace. Evicting individual bytes with the latest next use still requires **493,031,040 bytes** of restoration. Even granting the entire 1,556,322,656-byte graph allowance requires 313,804,448 bytes.
+
+These are conditional lower bounds. The actual provider shares capacity with other tenants, cannot split an executable weight arbitrarily and learns routes causally. The gap between 493 MB and 2.37 GB measures the opportunity under those idealizations. The 6.79 GB of first encounters cannot be removed by a replacement policy alone. The [tests](../test/transport-bound.test.mjs) check simultaneous demand, partial eviction and accounting. No future trace enters the deployed worker.
+
+Run `node tools/transport-bound.mjs` to recompute both bounds from the recorded sample. To capture another route for this request, run `node tools/transport-bound.mjs BUILD > routes.json` with the built browser tree and local checkpoint. Recording retains the identities of all operands until settlement. Keep that run separate from timing measurements.
+
 ## Executable representations in v0.7.20
 
-The [fresh coding comparison](representation-comparison.json) used separate Chromium workers, the same local checkpoint and one deterministic request with prompt caching disabled. Both processed all 87 input positions and produced the same 21-token answer, `[x**3 for x in range(17) if x % 2 != 0]`. The test let the model end the answer. It excluded startup, download and deployed chat discovery.
+The [fresh coding comparison](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/representation-comparison.json) used separate Chromium workers, the same local checkpoint and one deterministic request with prompt caching disabled. Both processed all 87 input positions and produced the same 21-token answer, `[x**3 for x in range(17) if x % 2 != 0]`. The test let the model end the answer. It excluded startup, download and deployed chat discovery.
 
 | Browser measurement | v0.7.19 | v0.7.20 |
 | --- | ---: | ---: |
@@ -24,15 +55,15 @@ The [fresh coding comparison](representation-comparison.json) used separate Chro
 
 Each row compares one observation per build. Host load and file cache state varied. The transport counts are API bytes. The benchmark separately records OS-attributed reads, including read-ahead. Each position logically uses 1,006,632,960 routed multiply-accumulate terms, excluding dense and other work. This change preserves the arithmetic. The first visible event reached the observer with 20 whole positions left in the baseline and 19 in the candidate. The `postVisible` records divide by those actual counts, using the independently measured single-position volume. The original raw timing metrics amortize over all decoder steps.
 
-The candidate encountered 15,984 expert payloads for the first time, verifying all 6,790,053,888 bytes. Later in that request 11,884 resident visits consumed 5,046,026,240 bytes directly. Another 5,582 visits reloaded 2,365,652,992 bytes from verified backing. None of those repeat visits rehashed the source. Placement took 5.58 seconds. The [replacement test](replacement.json) separately forces eviction and checks all returned pointers against the local checkpoint.
+The candidate encountered 15,984 expert payloads for the first time, verifying all 6,790,053,888 bytes. Later in that request 11,884 resident visits consumed 5,046,026,240 bytes directly. Another 5,582 visits reloaded 2,365,652,992 bytes from verified backing. None of those repeat visits rehashed the source. Placement took 5.58 seconds. The [replacement test](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/replacement.json) separately forces eviction and checks all returned pointers against the local checkpoint.
 
 A preliminary version failed during a 66,159,348-byte recurrent snapshot with 4,034,560 bytes of contiguous headroom. The provider already retained the causal head. Both launches now avoid duplicating it in rollback checkpoints. A second problem was partitioning retirements by matching byte size. Early quantization formats could keep most of the available heap. The provider now resolves adjacent intervals across sizes, protects known consumers and releases completed chunks of the current contraction before breaking ties in consumer order. [Lifetime accounting](lifetime.md) covers the remaining costs and unobservable quantities.
 
-The [separate 48-position check](verification.json) began without a prompt-cache hit after other requests had already run. First encounters read 3,712,573,440 bytes. Of the 2,334 earlier-request payloads, 1,678 remained executable and 656 required 275,120,128 bytes of restoration. There were no second visits within this particular prompt and no repeat hashes. Total expert reads were 3,987,693,568 bytes, down from 4,591,099,904 in v0.7.19. Pool reservations ended at 1,369,950,464 bytes against a 1,377,118,288-byte allowance. The [audit](lifetime.json) records an extra 49,127,952 bytes of runtime demand beyond the initial graph quote.
+The [separate 48-position check](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/verification.json) began without a prompt-cache hit after other requests had already run. First encounters read 3,712,573,440 bytes. Of the 2,334 earlier-request payloads, 1,678 remained executable and 656 required 275,120,128 bytes of restoration. There were no second visits within this particular prompt and no repeat hashes. Total expert reads were 3,987,693,568 bytes, down from 4,591,099,904 in v0.7.19. Pool reservations ended at 1,369,950,464 bytes against a 1,377,118,288-byte allowance. The [audit](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/lifetime.json) records an extra 49,127,952 bytes of runtime demand beyond the initial graph quote.
 
 Linux and Chromium agreed on token 71093 and all five returned probabilities. Linux took 19.27 seconds and Chromium took 36.56 seconds. The separate eight-token control agreed at every position and measured 1.012 and 0.497 tokens/s respectively. The [portable checks](../tools/check-portable.mjs) compile the shared kernels for Linux, Wasm and ARM and run a simulated host on Linux. They cannot establish full-model equivalence or capacity on physical embedded hardware.
 
-The [257-position boundary check](context-comparison.json) returned token 729 and identical top-five probabilities for both physical batch sizes and the [resident reference](context-reference.json). The smaller batch extended the address domain without moving the previous KV extents. Neither run required a KV spill or reported an allocation refusal. The two runs took 130.66 and 105.40 seconds respectively, with different simultaneous host workloads.
+The [257-position boundary check](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/context-comparison.json) returned token 729 and identical top-five probabilities for both physical batch sizes and the [resident reference](context-reference.json). The smaller batch extended the address domain without moving the previous KV extents. Neither run required a KV spill or reported an allocation refusal. The two runs took 130.66 and 105.40 seconds respectively, with different simultaneous host workloads.
 
 ## Demand and placement in v0.7.19
 

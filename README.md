@@ -1,6 +1,6 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.20/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.20/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder.sha256)
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -154,6 +154,8 @@ The process reads each task in turn. After a successful stream it emits `id`, `m
 ## Admission, cost and telemetry
 
 The [Prism MCP](https://prism.uor.foundation/mcp) validates the twelve facets, compiles the portable guest and verifies the flow [checkpoint](prism/flow.json). Each client checks the [emission and replays](prism/emission.json) against the graph and sealed SIMD128 package locally. Requests and weights do not go to the modeling service. A missing required observation refuses the operation.
+
+The browser runs the upstream BLAKE3 implementation compiled to SIMD128. The [isolated verifier](prism/verifier.json) ships with its own measured memory geometry. To reproduce it with Emscripten 4.0.20, run `bash pages/verifier/build.sh /absolute/path/to/blake3-1.8.9.crate` against the Cargo archive. The build checks the archive digest and compares the resulting program with Prism before writing it. Run `node tools/check-verifier.mjs | cmp - prism/verifier.json` to check the committed artifact.
 
 Shard lengths and BLAKE3 identities determine the ordered weight root. The browser authenticates the header and fixed regions of immutable snapshots before resharding. The [expert catalog](prism/experts.json) binds each deferred matrix to a tensor, shard position, stride and payload address. A selected expert must match its published address before the worker writes it into GGML memory. Each indexed read must match the tensor role, stride and extent. Frames carry the payload address and a view address for the graph, file, position and role. Native vTensor uses mapped local files. The verified root binds every compute grant. Native page faults are handled by the OS and are not reported as browser ring transfers.
 

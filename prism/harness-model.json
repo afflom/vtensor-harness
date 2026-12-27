@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.20",
+  "version": "0.7.21",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.20",
+      "version": "0.7.21",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -329,7 +329,7 @@
             "browser": "Extend cell identifiers independently of placement. Charge only materialized extents. Maintain one shared capacity for executable weight leaves and KV and index state after reserving live graph and scratch. Share verified payloads until a writer diverges. Preserve recurrence, pin both operands through each attention barrier, consume selected runs in causal order and carry the online reduction across boundaries. Verify displaced bytes on restoration.",
             "native": "Reserve stable virtual addresses. Commit touched pages on demand and discard cleared regions. Consume the ordered selection on the activated provider. Borrow the contiguous pooled-key view and partition the admitted graph score output by disjoint query rows. Keep neither a second key matrix nor a second score matrix.",
             "embedded": "Publish K, V, index and recurrent extents under one parent and contiguous cell interval. Verify borrowed bytes before ordered consumption. Restore recurrence only from the latest head.",
-            "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. Include logits once in the live allocation baseline. Reserve vocabulary-dependent candidate, ordering and index storage concurrently with graph intermediates and CPU work. Charge the bridge, concurrent transfer buffers and independent verification workspaces to the host envelope. Sample the runtime including allocator metadata at settlement. Keep the current causal head without serializing a second recurrent checkpoint. Before materialization, plan the full selection against contiguous headroom and existing disjoint regions. Split and coalesce unoccupied extents without relocating borrowers. Refuse allocator mismatch without probing for a smaller request. Charge only runtime excess over overlapping obligations before readmission. For zero-cost ties use completed chunks of this contraction, then the last consumer barrier across all physical representations regardless of encoding width."
+            "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. Include logits once in the live allocation baseline. Reserve vocabulary-dependent candidate, ordering and index storage concurrently with graph intermediates and CPU work. Charge the bridge, concurrent transfer buffers and independent verification workspaces to the host envelope. Sample the runtime including allocator metadata at settlement. Keep the current causal head without serializing a second recurrent checkpoint. Before materialization, plan the full selection against contiguous headroom and existing disjoint regions. Split and coalesce unoccupied extents without relocating borrowers. Refuse allocator mismatch without probing for a smaller request. Charge only runtime excess over overlapping obligations before readmission. For zero-cost ties use completed chunks of this contraction, then the last consumer barrier across all physical representations regardless of encoding width. Among equally priced discharges, allow an exact interval that prevents fragmentation only when its last consumer preceded the newest displaced neighbor or a full provider residency volume has since been consumed."
           },
           "runtime": "JSPI",
           "substitution": false,
@@ -493,6 +493,12 @@
           },
           "denseBenchmark": "blake3:05cf7ddaf6c71d086d7540501173033a7a17fecd0edc2df6bd5d1479704f217a",
           "dense": "Bind grouped K input preparation to the graph source, provider and encoding type. Reuse signed lane pairs and group sums over addressed rows. Project each Q4_K, Q5_K or Q6_K block into its eight exact integer sums with the original affine correction and ordered binary32 fold. Reject malformed scales. Keep the portable reference independent."
+        },
+        "verifier": {
+          "pattern": "uor://uor/patterns/validated/data-driven-simd-admission",
+          "patternKappa": "blake3:e54f0df35ac63c0fdbae0d484ce8beb89376a9a7c9340d14c5d65ab16a55baf0",
+          "source": "blake3:c2a83aceb7dcf0427a1c2a6a32c6e328066a4c31a1557416a3ba934889d99a68",
+          "policy": "Bind the upstream BLAKE3 SIMD128 program to the release. Verify its measured memory, stripe geometry and identity against the portable Prism implementation. Stream complete extents in the available linear storage. Keep distinct verifier state for concurrent streams. Never substitute or skip first-use verification."
         }
       },
       "observability": {
@@ -515,7 +521,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:68998fb7bedfed1752b88bd4c65fa945cd9ade98c01a23ce4157c2c0c0fd4a85"
+        "patchKappa": "blake3:215c46ea52e88d930298147dc0ce6d322f66eb007c17226b87a86c9aa47dcfff"
       },
       "cost": {
         "scope": "per operation",
@@ -1045,5 +1051,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:b394fcedf84c459d7b5ae439f542ab320e28d5b9f4434dd635fb2c9ca492f23e"
+  "modelKappa": "blake3:f5e6dab3b53de90ee551562b4a3ec32859079d2658634fc6b400a73fc9f63b57"
 }

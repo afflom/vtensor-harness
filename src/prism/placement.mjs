@@ -2,6 +2,21 @@
 // unoccupied intervals coalesce. Borrowers never move, including at growth.
 export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   const regions=new Set(),leases=new Map(),holes=new Set(),order=new Set();
+  const widths=new Map();
+  let consumedBytes=0n;
+  function detach(block) {
+    order.delete(block);
+    const set=widths.get(block.size);
+    set?.delete(block);
+    if (!set?.size) widths.delete(block.size);
+  }
+  function remember(block) {
+    if (!block.offer.immutable) return;
+    order.add(block);
+    if (!widths.has(block.size)) widths.set(block.size,new Set());
+    widths.get(block.size).add(block);
+    block.barrier=consumedBytes;
+  }
   let reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
   function discard(block) {
     const region=block.region;
@@ -14,7 +29,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
     const block=leases.get(ptr);
     if (!block) throw Error('Unknown placement');
     leases.delete(ptr);
-    order.delete(block);
+    detach(block);
     block.offer=undefined;
     let current=block;
     if (current.left && holes.has(current.left)) {
@@ -91,7 +106,22 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
           victims.push(b.offer);
         }
         width+=b.size;
-        if (width>=size) return victims;
+        if (width>=size) {
+          // A single exact interval can avoid fragmenting a region or
+          // evicting a newer neighbor. It must have stood through a full
+          // pool's worth of demand or precede the latest displaced input.
+          // This is a tie between known zero-cost releases only.
+          if (candidates===order && (width!==size || victims.length>1)) {
+            let frontier=consumedBytes-BigInt(reserved);
+            for(const p of victims) if (p.immutable && p.block.barrier>frontier)
+              frontier=p.block.barrier;
+            for(const peer of widths.get(size)??[]) {
+              if (peer.barrier>frontier) break;
+              if (!peer.offer.pinned && !compare(quote(peer.offer),empty)) return [peer.offer];
+            }
+          }
+          return victims;
+        }
       }
     }
     // If every feasible interval has a cost, compare the contiguous runs.
@@ -150,14 +180,16 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   return {
     prepare,release,
     consumed(block) {
-      order.delete(block);
-      order.add(block);
+      if (!block.offer.immutable) return;
+      consumedBytes+=BigInt(block.size);
+      detach(block);
+      remember(block);
     },
     publish(ptr,offer) {
       const b=leases.get(ptr);
       if(!b || b.offer || b.size!==offer.bytes) throw Error('Invalid placement publication');
       b.offer=offer;
-      order.add(b);
+      remember(b);
       return b;
     },
     trim(limit) {

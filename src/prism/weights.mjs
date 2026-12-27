@@ -1,15 +1,11 @@
-import { createBLAKE3 } from '../../node_modules/hash-wasm/dist/index.esm.js';
-import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
+import { createVerifier } from './payload.mjs';
 import { debit } from './admission.mjs';
 import { equalKappa } from './simd.mjs';
 
 // Browser Blobs and native files are byte streams. Bind the same object even
 // when the two hosts choose different read sizes or physical placements.
 export async function measure(stream, expectedBytes, signal) {
-  const hash = await createBLAKE3();
-  const empty = new Uint8Array();
-  if ('blake3:' + hash.init().update(empty).digest() !== kappa(empty)) throw Error('Invalid BLAKE3 provider');
-  hash.init();
+  const hash = await createVerifier();
   let bytes = 0;
   for await (const block of stream) {
     signal?.throwIfAborted();
@@ -19,7 +15,7 @@ export async function measure(stream, expectedBytes, signal) {
     hash.update(block);
   }
   if (bytes !== expectedBytes) throw Error('Incomplete Qwen extent');
-  return { bytes, kappa: 'blake3:' + hash.digest() };
+  return { bytes, kappa: hash.finish() };
 }
 
 export async function verifyShard(stream, expected, signal) {

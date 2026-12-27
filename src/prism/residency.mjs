@@ -131,10 +131,10 @@ export function residency(capacity=0) {
     p.next=Math.min(p.next??Infinity,distance);
     planned.add(p);
   }
-  function claim(bytes,measure,retire,ptr) {
+  function claim(bytes,measure,retire,ptr,immutable=false) {
     if (!natural(bytes)||!bytes||typeof measure!=='function') throw Error('Invalid representation');
     makeRoom(bytes);
-    const p={bytes,measure,retire};
+    const p={bytes,measure,retire,immutable};
     if (ptr!==undefined) p.block=layout.publish(ptr,p);
     entries.add(p);
     used+=bytes;
@@ -165,7 +165,7 @@ export function residency(capacity=0) {
         const offer=claim(src.length,()=>({restore:micros,write:0}),()=>{
           onRelease();
           layout.release(ptr);
-        },ptr);
+        },ptr,true);
         return {ptr,offer};
       } catch(e){layout.release(ptr);throw e;}
     },

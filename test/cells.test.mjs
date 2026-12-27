@@ -325,3 +325,17 @@ test('an exact-size incumbent cannot trap a different encoding in a single repla
   assert.ok(combined>0);
   assert.equal(pool.stats().poolPressure,0);
 });
+
+test('a contiguous match may protect a more recent neighbor without partitioning capacity',()=>{
+  const pool=residency(24),heap=new Uint8Array(25),retired=[];
+  let end=1;
+  pool.bind(n=>{const p=end;end+=n;return p;},()=>{},()=>heap);
+  const pair=pool.prepare(2,6).map((p,i)=>pool.install(new Uint8Array(6),1,()=>retired.push(i),p));
+  pool.unlock();
+  const exact=pool.install(new Uint8Array(12),1,()=>retired.push(2));
+  pool.unlock();
+  pool.touch(pair[1].offer);
+  pool.unlock();
+  assert.equal(pool.acquire(12),exact.ptr);
+  assert.deepEqual(retired,[2]);
+});

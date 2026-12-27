@@ -16,7 +16,7 @@ export const weights = join(
 );
 export const filenames = product.shards.map((s) => join(weights, basename(new URL(s.url).pathname)));
 
-export async function probeBrowser({ build, artifact, vector, trial, tokens, trace, sample, microBatch }) {
+export async function probeBrowser({ build, artifact, vector, trial, tokens, trace, sample, microBatch, recordRoutes=false }) {
   const { chromium } = await import(
     pathToFileURL(join(build, 'examples/main/.build/ui/apps/chat/node_modules/playwright/index.mjs'))
   );
@@ -73,7 +73,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
     await page.locator('input').setInputFiles(filenames);
     const output = await page.evaluate(
-      async ({ model, config, vector, trial, tokens, profile, fresh, microBatch }) => {
+      async ({ model, config, vector, trial, tokens, profile, fresh, microBatch, recordRoutes }) => {
         const { Wllama } = await import('./runtime.js');
         const { prepareChat, verifiedSnapshot, loadOptions, parseConfig } = await import('./startup.mjs');
         const { prepareWeights } = await import('./shards.mjs');
@@ -110,6 +110,17 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
           snapshot.root,
           activation,
         );
+        // Record identities in a separate diagnostic run. Timed samples
+        // and the shipped runtime never retain the receipt history.
+        let requests;
+        if (recordRoutes) {
+          requests=[];
+          const confirm=reader.send.confirm.bind(reader.send);
+          reader.send.confirm=receipt=>{
+            requests.push([receipt.stride,receipt.operands]);
+            return confirm(receipt);
+          };
+        }
         const w = new Wllama({ default: new URL('cpu.wasm', location.href).href });
         const options = activation.options;
         console.log('qtest load', JSON.stringify(options));
@@ -142,7 +153,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
             const receipt = lease.finish('ok');
             const totalMs = performance.now() - start;
             await window.sample();
-            return { firstMs, first, totalMs, text, timings, receipt, activation };
+            return { firstMs, first, totalMs, text, timings, receipt, activation, requests };
           }
           async function run(options = {}) {
             const opts = { ...vector, ...options };
@@ -186,6 +197,7 @@ export async function probeBrowser({ build, artifact, vector, trial, tokens, tra
         microBatch,
         profile: Boolean(trace),
         fresh: Boolean(sample),
+        recordRoutes,
         config: JSON.parse(readFileSync(repo + 'config.json')),
       },
     );
