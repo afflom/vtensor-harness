@@ -112,20 +112,23 @@ test('the streamed projection trials compare the same uncached request and answe
   }
 });
 
-test('scored uncached request binds both packages and all returned top-five positions', () => {
+for (const [name, prompt, basisName, next] of [
+  ['fresh-contraction','fresh-lambda','contraction-comparison','dense-comparison'],
+  ['fresh-dense','fresh-double','dense-comparison',null]
+]) test(name + ' binds both packages and all returned top-five positions', () => {
   const read = name => JSON.parse(readFileSync('prism/' + name + '.json'));
-  const trace = read('fresh-contraction');
+  const trace = read(name);
   const release = read('verification');
-  const basis = read('contraction-comparison');
+  const basis = read(basisName);
   const {previous, current, request} = trace;
   assert.equal(trace.weights, product.root);
-  assert.deepEqual(request, read('fresh-lambda'));
+  assert.deepEqual(request, read(prompt));
   assert.equal(request.cache_prompt, false);
   assert.ok(request.logprobs && request.stream && trace.text.trim());
   assert.equal(previous.modelKappa, basis.previousModel);
   assert.equal(previous.executableSha256, basis.previousExecutable);
-  assert.equal(current.modelKappa, modelKappa);
-  assert.equal(current.executableSha256, release.executableSha256);
+  assert.equal(current.modelKappa, next ? read(next).previousModel : modelKappa);
+  assert.equal(current.executableSha256, next ? read(next).previousExecutable : release.executableSha256);
   assert.match(current.streamedScoresSha256, /^[0-9a-f]{64}$/);
   assert.equal(previous.streamedScoresSha256, current.streamedScoresSha256);
   assert.equal(previous.metrics.promptTokens, current.metrics.promptTokens);
@@ -136,7 +139,20 @@ test('scored uncached request binds both packages and all returned top-five posi
     assert.equal(candidates.length, request.top_logprobs);
     assert.ok(candidates.some(([token, value]) => id === token && score === value));
   }
-  for (const {metrics:m} of [previous, current]) {
+  const samples = [previous, current];
+  if (name === 'fresh-dense') {
+    assert.deepEqual(trace.order, ['current', 'previous']);
+    assert.deepEqual(trace.reverse.order, ['previous', 'current']);
+    for (const side of trace.reverse.order) {
+      const repeat = trace.reverse[side];
+      assert.equal(repeat.executableSha256, trace[side].executableSha256);
+      assert.equal(repeat.streamedScoresSha256, trace[side].streamedScoresSha256);
+      assert.equal(repeat.metrics.promptTokens, current.metrics.promptTokens);
+      assert.equal(repeat.metrics.outputTokens, current.metrics.outputTokens);
+      samples.push(repeat);
+    }
+  }
+  for (const {metrics:m} of samples) {
     assert.ok(m.totalMs > m.firstMs && m.firstMs > 0 && m.decodeTokensPerSecond > 0);
     assert.ok(m.diskBytesToVisible >= 0 && m.diskBytesPerDecode >= 0);
     assert.ok(m.cpuSecondsToVisible > 0 && m.cpuSecondsPerDecode > 0);

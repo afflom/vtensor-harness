@@ -1,0 +1,20 @@
+{
+  "model": "prism-qwen-coder",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Return only a Python lambda that doubles its argument."
+    }
+  ],
+  "cache_prompt": false,
+  "temperature": 0,
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "logprobs": true,
+  "top_logprobs": 5
+}

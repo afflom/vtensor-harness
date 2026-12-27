@@ -1,0 +1,203 @@
+--- a/crates/conformance/src/rows.rs
++++ b/crates/conformance/src/rows.rs
+@@ -78,137 +78,9 @@
+     minimum: Option<f32>,
+ }
+ 
+-impl Block {
+-    pub fn prepare(kind: Encoding, bytes: &[u8]) -> Option<Self> {
+-        if bytes.len() != kind.bytes() {
+-            return None;
+-        }
+-        let mut coefficients = [0; LANES];
+-        let mut minima = [0; PARTS];
+-        let (scale, minimum) = match kind {
+-            Encoding::AffineFour | Encoding::AffineFive => {
+-                let (header, low) = bytes.split_at(bytes.len() - LOW_BYTES);
+-                let (factors, high) = header[HALF * 2..].split_at(FACTORS);
+-                let high = match kind {
+-                    Encoding::AffineFive => Some(high),
+-                    _ => None,
+-                };
+-                // Verdant C1/C2 project the low six bits of the first
+-                // factor pairs and splice the remaining bit planes.
+-                let pairs = SUMS / 2;
+-                for (g, row) in coefficients.chunks_exact_mut(GROUP).enumerate() {
+-                    let i = g % pairs;
+-                    let a = factors[i];
+-                    let b = factors[pairs + i];
+-                    let c = factors[SUMS + i];
+-                    let (s, m) = if g < pairs {
+-                        (a & SCALE_MASK, b & SCALE_MASK)
+-                    } else {
+-                        (
+-                            (c & LOW) | ((a >> SCALE_BITS) << NIBBLE),
+-                            (c >> NIBBLE) | ((b >> SCALE_BITS) << NIBBLE),
+-                        )
+-                    };
+-                    let n = GROUP / HALF_GROUP;
+-                    minima[g * n..(g + 1) * n].fill(i16::from(m));
+-                    let start = (g / 2) * GROUP;
+-                    let shift = (g % 2) * NIBBLE;
+-                    for (l, c) in row.iter_mut().enumerate() {
+-                        let mut code = (low[start + l] >> shift) & LOW;
+-                        if let Some(plane) = high {
+-                            code |= ((plane[l] >> g) & 1) << NIBBLE;
+-                        }
+-                        *c = i16::from(s) * i16::from(code);
+-                    }
+-                }
+-                (half(bytes)?, Some(half(&bytes[HALF..])?))
+-            }
+-            Encoding::SignedSix => {
+-                let (low, tail) = bytes.split_at(LOW_BYTES);
+-                let (high, tail) = tail.split_at(HIGH_BYTES * 2);
+-                let (scales, d) = tail.split_at(PARTS);
+-                // C10/C11 select two high bits and one nibble per code.
+-                const PLANES: usize = SUMS / 2;
+-                const HIGH_BITS: usize = SCALE_BITS - NIBBLE;
+-                for (g, row) in coefficients.chunks_exact_mut(GROUP).enumerate() {
+-                    let bank = g / PLANES;
+-                    let plane = g % PLANES;
+-                    let start = (bank * (PLANES / 2) + plane % 2) * GROUP;
+-                    let shift = (plane / 2) * NIBBLE;
+-                    for (l, c) in row.iter_mut().enumerate() {
+-                        let lo = (low[start + l] >> shift) & LOW;
+-                        let hi = (high[bank * GROUP + l] >> (plane * HIGH_BITS))
+-                            & ((1 << HIGH_BITS) - 1);
+-                        let code = i16::from(lo | (hi << NIBBLE)) - (1 << (SCALE_BITS - 1));
+-                        *c = code * i16::from(scales[(g * GROUP + l) / HALF_GROUP] as i8);
+-                    }
+-                }
+-                (half(d)?, None)
+-            }
+-        };
+-        // Pair positions separated by SUMS. Each signed dot lane then
+-        // contributes to just one Verdant sum, in both halves of a vector.
+-        for group in coefficients.as_chunks_mut::<HALF_GROUP>().0 {
+-            let source = *group;
+-            *group = core::array::from_fn(|i| source[i / 2 + (i % 2) * SUMS]);
+-        }
+-        Some(Self {
+-            coefficients,
+-            minima,
+-            scale,
+-            minimum,
+-        })
+-    }
+-}
+-
+-#[derive(Default, Clone, Copy)]
+-pub struct Accumulator {
+-    sums: [f32; SUMS],
+-    total: f32,
+-}
+-impl Accumulator {
+-    #[inline]
+-    pub fn apply(&mut self, w: &Block, d: f32, codes: &[i8; LANES], sums: &[i16; PARTS]) {
+-        use core::arch::x86_64::*;
+-        // Match the SIMD128 grouping exactly: pair j and j+SUMS before
+-        // accumulating. Keep the eight independent float folds unchanged.
+-        let mut partial=[0i32;SUMS];
+-        const {assert!(SUMS*size_of::<i16>()==size_of::<__m128i>());}
+-        // SAFETY: both slices have LANES elements, a multiple of HALF_GROUP.
+-        unsafe {
+-            let mut lo=_mm_setzero_si128(); let mut hi=lo;
+-            for (a,b) in w.coefficients.as_chunks::<HALF_GROUP>().0.iter()
+-                .zip(codes.as_chunks::<HALF_GROUP>().0) {
+-                let x=_mm_loadu_si128(b.as_ptr().cast());
+-                let v=_mm_unpacklo_epi8(x,_mm_srli_si128::<8>(x));
+-                let sign=_mm_cmpgt_epi8(_mm_setzero_si128(),v);
+-                let l=_mm_loadu_si128(a.as_ptr().cast());
+-                let h=_mm_loadu_si128(a.as_ptr().add(SUMS).cast());
+-                lo=_mm_add_epi32(lo,_mm_madd_epi16(l,_mm_unpacklo_epi8(v,sign)));
+-                hi=_mm_add_epi32(hi,_mm_madd_epi16(h,_mm_unpackhi_epi8(v,sign)));
+-            }
+-            _mm_storeu_si128(partial.as_mut_ptr().cast(),lo);
+-            _mm_storeu_si128(partial.as_mut_ptr().add(SUMS/2).cast(),hi);
+-        }
+-        let scale = w.scale * d;
+-        for (s, t) in self.sums.iter_mut().zip(partial) {
+-            *s += scale * (t as f32);
+-        }
+-        if let Some(m) = w.minimum {
+-            let correction: i32 = w
+-                .minima
+-                .iter()
+-                .zip(sums)
+-                .map(|(&a, &b)| i32::from(a) * i32::from(b))
+-                .sum();
+-            self.total -= (m * d) * (correction as f32);
+-        }
+-    }
+-    pub fn finish(self) -> Option<f32> {
+-        let r = self.sums.into_iter().fold(self.total, |a, b| a + b);
+-        r.is_finite().then_some(r)
+-    }
+-}
++#[path = "dense.rs"]
++mod dense;
++pub use dense::{Accumulator, Input};
+ 
+ // The typed vTensor matrix program requests ScalarF32.mul, Wide.widen,
+ // Wide.add and Wide.narrow. Other instruction sequences are not admitted.
+--- a/crates/conformance/src/runner.rs
++++ b/crates/conformance/src/runner.rs
+@@ -1246,6 +1246,10 @@
+     Ok((scale, block.codes))
+ }
+ 
++fn dense_activation(x: linear::GroupedQ8Block) -> rows::Input {
++    rows::Input::new(x.scale, &x.codes, x.sums)
++}
++
+ fn execute_row_products(
+     execution: &threadpool::Execution,
+     tensor: &Tensor,
+@@ -1362,8 +1366,8 @@
+                 }
+             ),
+             PackedWeight::Grouped(format @ (AffineFour | AffineFive | SignedSix)) => packed!(
+-                @lanes linear::encode_grouped_q8_block,
+-                grouped_activation,
++                @lanes |lanes| linear::encode_grouped_q8_block(lanes).map(dense_activation),
++                |bytes| grouped_activation(bytes).map(dense_activation),
+                 |w, inputs, slots, output, scratch| {
+                     let encoding = match format {
+                         AffineFour => rows::Encoding::AffineFour,
+@@ -1382,7 +1386,7 @@
+                         let weight = rows::Block::prepare(encoding, block).ok_or(BackendError::InvalidTensor)?;
+                         for (sum, &slot) in scratch.iter_mut().zip(slots) {
+                             let x = &inputs[slot][index];
+-                            sum.apply(&weight, x.scale, &x.codes, &x.sums);
++                            sum.apply(&weight, x);
+                         }
+                     }
+                     for (dest, sum) in output.iter_mut().zip(scratch.iter()) {
+@@ -2460,21 +2464,23 @@
+                 }
+             }
+             let costs=&execution.owner.costs;
++            let mapped = maps::supports(&*tensor);
++            let activation = matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE);
+             let category=match &plan {
++                _ if mapped || activation => &costs.activation,
+                 RowProduct(_) if (*tensor).source(2).is_some()=>&costs.routed,
+                 RowProduct(_)=>&costs.dense,
+                 Standard(GraphPlan::C3(..))=>&costs.matrix,
+                 Standard(GraphPlan::C4(..))=>&costs.transfer,
+                 Attention(reply) if matches!(**reply,vtensor_attention::Adt7::C12(_))=>&costs.recurrent,
+                 Attention(_)=>&costs.attention,
+-                _ if maps::supports(&*tensor) || matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE)=>&costs.activation,
+                 _=>&costs.other,
+             };
+             let started=std::time::Instant::now();
+             let opaque=matches!(plan,Callback(_) | Attention(_));
+             match plan {
+-                _ if maps::supports(&*tensor) => maps::execute(&execution, &*tensor),
+-                _ if matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE) =>
++                _ if mapped => maps::execute(&execution, &*tensor),
++                _ if activation =>
+                     execute_activation(&execution,&*tensor),
+                 Callback(callback) => callback.invoke(tensor, callback_width, &execution),
+                 Standard(plan @ GraphPlan::C3(..)) => execute_matrix(&execution, &*tensor, plan),

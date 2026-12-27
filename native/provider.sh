@@ -32,11 +32,11 @@ writeFileSync(root+'/crates/conformance/src/declarations.rs',definitions.join('\
 NODE
 src="$tree/crates/conformance/src"
 cp native/pointwise.rs "$src/"
-cp native/schedule.rs native/expert.rs prism/products/lifecycle.rs "$src/"
+cp native/schedule.rs native/expert.rs native/dense.rs prism/products/lifecycle.rs "$src/"
 node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
 node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
 node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
-for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate; do
+for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate dense; do
   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
 done
 export CARGO_TARGET_DIR=$base/provider
@@ -116,6 +116,12 @@ sed -n '/^fn encode_q8_with_scale</,/^}/p' "$tensor/src/linear.rs" > "$root/orig
 mkdir "$root/original" "$root/lowered"
 cp "$repo/prism/products/"{ops,exponential}.rs "$root/original/"
 cp "$src/"{ops,exponential}.rs "$root/lowered/"
+cp "$repo/native/check-dense.rs" "$root/"
+cp "$repo/prism/products/"{rows.rs,grid.bin} "$root/original/"
+cp "$src/dense.rs" "$root/lowered/"
+sed '/^\/\/ The typed vTensor matrix/,$d' "$src/rows.rs" > "$root/lowered/rows.rs"
+rustc --edition 2021 -O -Cpanic=abort "$root/check-dense.rs" -o "$root/check-dense"
+"$root/check-dense"
 rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
   --extern "verdant_tensor=$reference" \
   --extern "verdant_grouped_q8=$(artifact verdant_grouped_q8)" \

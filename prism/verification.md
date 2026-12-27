@@ -6,6 +6,42 @@ Both hosts selected token 49276. The five candidate IDs, their order and every r
 
 Before v0.7.3, the browser computation used a platform dot product for the recurrent key and query projections. The first differing output after sharing activations was the layer-zero gated delta projection. Its first word was `b74ccc6e` in the browser and `b74ccc6d` on Linux, even though the state update agreed. Routing both projections through Verdant’s exact UOR matrix product brought the largest difference in the five returned log probabilities from 0.18720388412475586 to zero. The current shared program implements this contraction with integer limbs. The [two-token regression test](../native/check-products.cpp) reads the state width from GGUF and compares all 16,640 score and state words. They match bit for bit.
 
+## Dense execution in v0.7.17
+
+The Linux provider prepares the Q8 inputs for Q4_K, Q5_K and Q6_K once per distinct live activation. SSE2 reads the paired words directly and projects the packed weight planes in registers. The provider keeps the original eight integer sums, affine correction and final binary32 fold order. The larger input takes an extra byte per code. The workspace can retain that capacity between graphs. Address reuse still ends on invalidation or graph release. There is no new persistent weight copy.
+
+The [independent build check](../native/check-dense.rs) tested 256 successive updates per encoding against the portable program. The [checkpoint comparison](dense-comparison.json) covers both execution orders. Summing CPU times for the nine K-format shapes gave 4.315 ms on v0.7.16 and 2.935 ms on v0.7.17. This microbenchmark includes only the sampled rows.
+
+The [48-position diagnostic](dense-execution.json) used the same checkpoint, host binary and uncached input in four separate processes. Each trial checked the loaded provider file against its SHA-256 before launch. All five selected tokens and their top-five distributions matched at every position. The first prediction comes from prefill. Times in seconds exclude startup.
+
+| Trial | Version | Prefill | Dense within prefill | Four decode steps | Dense within decode |
+|---|---|---:|---:|---:|---:|
+| 1 | v0.7.16 | 21.837 | 4.719 | 5.566 | 1.960 |
+| 2 | v0.7.17 | 19.877 | 2.855 | 3.785 | 1.021 |
+| 3 | v0.7.17 | 13.432 | 2.535 | 2.961 | 0.765 |
+| 4 | v0.7.16 | 13.934 | 4.508 | 3.617 | 1.429 |
+
+Across the two runs per version, mean dense time fell 41.6% in prefill and 47.3% in decode. Total prefill fell 6.9% and total decode time fell 26.5%. The later pair ran faster on both versions. Routed prefill on v0.7.17 took 8.624 s and 3.502 s, the largest single category in both runs. Recurrence averaged 2.894 s and synchronization averaged 2.235 s during prefill. Synchronization overlaps node time.
+
+The profiler now classifies mapped operations, RMS normalization and hyper-connection preprocessing in execution order. Earlier releases counted some of this work as transfers. Compare the sum of activation and transfer times across this boundary. A lower transfer counter alone cannot establish that fewer bytes moved.
+
+### Fresh Python request
+
+The [streamed trials](fresh-dense.json) ran the [same question](fresh-double.json) against both Linux packages in both orders. Each process verified the checkpoint before timing began. No prompt positions were cached. Each request evaluated 75 prompt positions and generated 13 tokens. The text and all 12 streamed top-five score sets matched exactly. The table reports arithmetic means of two trials per version.
+
+| Trial | Version | First text (s) | Total (s) | Decode (tokens/s) | CPU to first text (s) | CPU per decode (s) | Reads to first text (GB) | Reads per decode (MB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | v0.7.17 | 24.50 | 36.94 | 0.965 | 150.14 | 4.88 | 4.86 | 121.07 |
+| 2 | v0.7.16 | 26.79 | 38.77 | 1.002 | 173.23 | 6.22 | 4.47 | 54.88 |
+| 3 | v0.7.16 | 27.45 | 39.87 | 0.967 | 173.60 | 6.07 | 4.45 | 59.42 |
+| 4 | v0.7.17 | 26.29 | 38.38 | 0.993 | 149.03 | 4.74 | 4.45 | 106.04 |
+| Mean | v0.7.16 | 27.12 | 39.32 | 0.985 | 173.42 | 6.15 | 4.46 | 57.15 |
+| Mean | v0.7.17 | 25.40 | 37.66 | 0.979 | 149.58 | 4.81 | 4.65 | 113.56 |
+
+The new package reached first text sooner in both pairs. CPU time per decode step fell 21.7%. Generation speed was effectively flat. Physical reads per decode step nearly doubled on this host. The process counters include read-ahead and exclude page cache hits. These trials do not control kernel page residency or establish the cause of the increase. The larger measured I/O warrants investigation before claiming an improvement in sustained throughput.
+
+In the [release comparison](verification.json), the 48-position prompt reached the first prediction after 15.94 s on Linux and 31.29 s in Chromium. Both hosts agreed on the coding and eight-token score tests. The browser numerical WASM is unchanged. The Linux provider released two cancelled 2,048-position batches in 1.14 s and 1.02 s and reproduced the cold scores after cancellation. Neither a full-window run nor a long-duration stability trial was performed.
+
 ## Matrix execution in v0.7.16
 
 The [scored fresh chat](fresh-contraction.json) asked for a Python lambda that halves its argument. Each package started in a new process with prompt caching disabled. The timer began after full checkpoint verification. The candidate ran first. Both returned `lambda x: x / 2` in a Python code block. The complete streamed score objects agreed on all 12 returned positions, including the five highest-ranked candidates at each position. Both packages counted 13 output tokens including termination.

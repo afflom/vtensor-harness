@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.16",
+  "version": "0.7.17",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -233,7 +233,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.16",
+      "version": "0.7.17",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -482,8 +482,10 @@
               "tail",
               "settle"
             ],
-            "accounting": "Each completed numerical node contributes to one operator. Synchronization is a nested interval. Partition it into dispatch, unfinished worker tail and completion settlement. Count completed fused and shared rows by selected execution strategy, activation lanes separately. Quote CPU is thread time. Projection covers encoding, materialization covers scatter. Do not add nested times to node durations or equate logical transfers with physical disk reads."
-          }
+            "accounting": "Each completed numerical node contributes to one operator. Synchronization is a nested interval. Partition it into dispatch, unfinished worker tail and completion settlement. Count completed fused and shared rows by selected execution strategy, activation lanes separately. Quote CPU is thread time. Projection covers encoding, materialization covers scatter. Do not add nested times to node durations or equate logical transfers with physical disk reads. Classify mapped operations and normalization or hyper-connection plans as activations before testing storage plans, in dispatch order."
+          },
+          "denseBenchmark": "blake3:05cf7ddaf6c71d086d7540501173033a7a17fecd0edc2df6bd5d1479704f217a",
+          "dense": "Bind grouped K input preparation to the graph source, provider and encoding type. Reuse signed lane pairs and group sums over addressed rows. Project each Q4_K, Q5_K or Q6_K block into its eight exact integer sums with the original affine correction and ordered binary32 fold. Reject malformed scales. Keep the portable reference independent."
         }
       },
       "observability": {
@@ -502,11 +504,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "1509897bac5569da47195bc85ff832188d63a99c05705fdfe6db2bfad88fa3ce",
+          "providerSha256": "69b8f63418d2400adbe6e474c0dab42cb8dfa2ac96734a19f07f085c3c929399",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:811949da7e6ef8995582a075457a6496de87ab9a474a90721846ea325235071c"
+        "patchKappa": "blake3:c4243f39eb980cba06abeab9515daaa488e3a58ced6122873392498d88ebb9cd"
       },
       "cost": {
         "scope": "per operation",
@@ -1035,5 +1037,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:442530d24382811035423c1baedb170c0d44e8155fb4a90c76db8e723c7346ed"
+  "modelKappa": "blake3:16327026fc201e74016fbdc3c61c2b5810d7b24136ef802ff8f4ad1a98677826"
 }

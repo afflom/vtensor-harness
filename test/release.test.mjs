@@ -95,7 +95,18 @@ test('the admitted Atlas and row program are identical to the published sources'
   const contraction = JSON.parse(readFileSync('prism/contraction-comparison.json'));
   assert.equal(kappa(readFileSync('prism/contraction-comparison.json')),execution.schedule.contractionBenchmark);
   assert.equal(contraction.previous,projection.current);
-  assert.equal(contraction.current,runtime.native.providerSha256);
+  const dense = JSON.parse(readFileSync('prism/dense-comparison.json'));
+  assert.equal(kappa(readFileSync('prism/dense-comparison.json')), execution.schedule.denseBenchmark);
+  assert.equal(dense.previous, contraction.current);
+  assert.equal(dense.current, runtime.native.providerSha256);
+  assert.equal(dense.weights, product.root);
+  assert.deepEqual(Object.keys(dense.seconds), Object.keys(contraction.seconds));
+  for (const row of Object.values(dense.seconds)) {
+    for (const side of ['previous','current']) {
+      assert.equal(row[side].length, 2);
+      assert.ok(row[side].every(t=>Number.isFinite(t) && t>0));
+    }
+  }
   assert.equal(contraction.weights,product.root);
   assert.deepEqual(Object.keys(contraction.seconds),Object.keys(projection.seconds));
   assert.ok(contraction.quoted.length>0);
@@ -147,11 +158,14 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.ok(runs.every(r=>Number.isFinite(r.promptMs) && r.promptMs>0));
 });
 
-test('matrix trials use the same uncached prompt and preserve scores in both orders', () => {
+for (const [name, basis] of [
+  ['row-execution','contraction-comparison'],
+  ['dense-execution','dense-comparison']
+]) test(name + ' preserves uncached scores in both orders', () => {
   const read = name => JSON.parse(readFileSync('prism/'+name+'.json'));
   const report = read('verification');
-  const trial = read('row-execution');
-  const comparison = read('contraction-comparison');
+  const trial = read(name);
+  const comparison = read(basis);
   assert.deepEqual(trial.prompt, report.coding.prompt);
   assert.equal(trial.weights, report.weights);
   assert.equal(trial.cache_prompt, false);
@@ -161,6 +175,16 @@ test('matrix trials use the same uncached prompt and preserve scores in both ord
   assert.deepEqual(trial.scores[0], report.coding.native[0]);
   assert.deepEqual(trial.samples.map(s=>s.release), ['previous','current','current','previous']);
   assert.equal(new Set(trial.samples.map(s=>s.scoreSha256)).size,1);
+  if (name === 'dense-execution') {
+    const reference = read('row-execution');
+    assert.deepEqual(trial.scores, reference.scores);
+    const shared = reference.samples.find(s => s.provider === trial.previous);
+    assert.equal(trial.samples[0].scoreSha256, shared.scoreSha256);
+    for (const sample of trial.samples) {
+      assert.equal(sample.prefill.lanes, shared.prefill.lanes);
+      assert.equal(sample.decode.lanes, shared.decode.lanes);
+    }
+  }
   const {operators,waits} = graph.facets.desiredState.execution.schedule.partition;
   function check(sample) {
     const {work,synchronization,lanes,fused,shared,quoted,quoteCpu}=sample;
@@ -172,7 +196,7 @@ test('matrix trials use the same uncached prompt and preserve scores in both ord
   for(const sample of trial.samples){
     assert.equal(sample.provider,trial[sample.release]);
     assert.ok(sample.prompt_ms>0 && sample.predicted_ms>0);
-    if(sample.release==='current'){
+    if(sample.release==='current' || name==='dense-execution'){
       check(sample.prefill);
       check(sample.decode);
       assert.ok(sample.prefill.quoted>0);
