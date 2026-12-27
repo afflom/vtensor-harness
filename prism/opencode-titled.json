@@ -1,0 +1,37 @@
+{
+  "modelKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "title": "JavaScript map",
+  "turns": [
+    {
+      "prompt": "What does [3,5,8].map(x => x + 2) return in JavaScript? JSON array only.",
+      "text": "```json\n[5, 7, 10]\n```",
+      "firstMs": 127537.039226,
+      "totalMs": 127657.552753
+    },
+    {
+      "prompt": "Double each value in your previous answer. JSON array only.",
+      "text": "[10, 14, 20]",
+      "firstMs": 26137.73610400001,
+      "totalMs": 26241.471331000008
+    }
+  ],
+  "usage": [
+    {
+      "outcome": "ok",
+      "prompt": 344,
+      "output": 16,
+      "cached": 0,
+      "prefill": 344,
+      "firstVisibleSeconds": 109.70277938199999
+    },
+    {
+      "outcome": "ok",
+      "prompt": 384,
+      "output": 13,
+      "cached": 359,
+      "prefill": 25,
+      "firstVisibleSeconds": 12.339759197999985
+    }
+  ]
+}

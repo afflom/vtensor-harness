@@ -1,0 +1,193 @@
+{
+  "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+  "wasmSha256": "3c29bdde6e4b66fa42da1f51aa93c5201db84216f3b167a6910ffdc3f0e4f6a6",
+  "runtime": "blake3:dd8118abfff86e7336dfcafcedfd8c99a041703895bb74eab2891ea0f4755e52",
+  "paged": {
+    "microBatch": 256,
+    "elapsedMs": 88232.33499997854,
+    "usage": {
+      "prompt": 257,
+      "cached": 0,
+      "prefill": 257,
+      "generated": 1,
+      "remaining": 0
+    },
+    "kv": {
+      "poolPlanMicros": 274079,
+      "poolAllocations": 424,
+      "poolReuses": 13687,
+      "poolPressure": 0,
+      "poolDecisions": 6736,
+      "poolRetiredBytes": 2828484608,
+      "kvHits": 5200,
+      "kvClaimBytes": 13107200,
+      "kvReleaseBytes": 0,
+      "kvRestoreMicros": 298670,
+      "kvReadBytes": 0,
+      "kvWriteBytes": 0,
+      "kvReusedBytes": 1357905920,
+      "kvTransitions": 5260,
+      "poolReservedBytes": 1425014784,
+      "poolReservedPeakBytes": 1425014784,
+      "poolLiveBytes": 1422311712,
+      "poolPeakBytes": 1425014784,
+      "poolCapacityBytes": 1425620912,
+      "kvFileBytes": 0,
+      "kvResidentBytes": 13107200,
+      "kvStoredBytes": 0,
+      "kvReservedBytes": 13107200
+    },
+    "prediction": [
+      {
+        "id": 729,
+        "token": " !",
+        "bytes": [
+          32,
+          33
+        ],
+        "logprob": -1.5690950155258179,
+        "top_logprobs": [
+          {
+            "id": 729,
+            "token": " !",
+            "bytes": [
+              32,
+              33
+            ],
+            "logprob": -1.5690950155258179
+          },
+          {
+            "id": 220,
+            "token": " ",
+            "bytes": [
+              32
+            ],
+            "logprob": -2.6011850833892822
+          },
+          {
+            "id": 328,
+            "token": " \"",
+            "bytes": [
+              32,
+              34
+            ],
+            "logprob": -2.854074001312256
+          },
+          {
+            "id": 35087,
+            "token": " °",
+            "bytes": [
+              32,
+              194,
+              176
+            ],
+            "logprob": -3.0345871448516846
+          },
+          {
+            "id": 984,
+            "token": " %",
+            "bytes": [
+              32,
+              37
+            ],
+            "logprob": -3.4383432865142822
+          }
+        ]
+      }
+    ]
+  },
+  "resident": {
+    "microBatch": 512,
+    "elapsedMs": 89356.91499996185,
+    "usage": {
+      "prompt": 257,
+      "cached": 0,
+      "prefill": 257,
+      "generated": 1,
+      "remaining": 0
+    },
+    "kv": {
+      "poolPlanMicros": 189915,
+      "poolAllocations": 413,
+      "poolReuses": 13101,
+      "poolPressure": 0,
+      "poolDecisions": 6278,
+      "poolRetiredBytes": 2634956800,
+      "kvHits": 5180,
+      "kvClaimBytes": 13107200,
+      "kvReleaseBytes": 0,
+      "kvRestoreMicros": 277059,
+      "kvReadBytes": 0,
+      "kvWriteBytes": 0,
+      "kvReusedBytes": 1355284480,
+      "kvTransitions": 5240,
+      "poolReservedBytes": 1368989984,
+      "poolReservedPeakBytes": 1368989984,
+      "poolLiveBytes": 1365877024,
+      "poolPeakBytes": 1368989984,
+      "poolCapacityBytes": 1373276112,
+      "kvFileBytes": 0,
+      "kvResidentBytes": 13107200,
+      "kvStoredBytes": 0,
+      "kvReservedBytes": 13107200
+    },
+    "prediction": [
+      {
+        "id": 729,
+        "token": " !",
+        "bytes": [
+          32,
+          33
+        ],
+        "logprob": -1.5690950155258179,
+        "top_logprobs": [
+          {
+            "id": 729,
+            "token": " !",
+            "bytes": [
+              32,
+              33
+            ],
+            "logprob": -1.5690950155258179
+          },
+          {
+            "id": 220,
+            "token": " ",
+            "bytes": [
+              32
+            ],
+            "logprob": -2.6011850833892822
+          },
+          {
+            "id": 328,
+            "token": " \"",
+            "bytes": [
+              32,
+              34
+            ],
+            "logprob": -2.854074001312256
+          },
+          {
+            "id": 35087,
+            "token": " °",
+            "bytes": [
+              32,
+              194,
+              176
+            ],
+            "logprob": -3.0345871448516846
+          },
+          {
+            "id": 984,
+            "token": " %",
+            "bytes": [
+              32,
+              37
+            ],
+            "logprob": -3.4383432865142822
+          }
+        ]
+      }
+    ]
+  }
+}

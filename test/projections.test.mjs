@@ -4,11 +4,17 @@ import {projectionStream} from '../src/host/projections.mjs';
 import {createTelemetry} from '../src/telemetry.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
 import current from '../prism/verification.json' with {type:'json'};
+import paired from '../prism/paired-verification.json' with {type:'json'};
 import comparison from '../prism/package-comparison.json' with {type:'json'};
 import control from '../prism/leaf-browser-control.json' with {type:'json'};
 
 test('packaged projection choices preserve the reference distributions across input widths',()=>{
   assert.equal(current.modelKappa,graph.modelKappa);
+  assert.equal(paired.modelKappa,graph.facets.desiredState.execution.schedule.routed.paired.modelKappa);
+  assert.notEqual(current.executableSha256,paired.executableSha256);
+  assert.deepEqual(current.coding.native,paired.coding.native);
+  assert.deepEqual(current.control.scores,paired.control.scores);
+  assert.deepEqual(current.scenarios.cold.scores,paired.scenarios.cold.scores);
   assert.equal(control.modelKappa,graph.facets.desiredState.execution.schedule.routed.control);
   assert.notEqual(current.executableSha256,control.executableSha256);
   assert.equal(current.weights,control.weights);
@@ -65,7 +71,7 @@ test('uncached package trials agree on every visible token and its top alternati
   assert.ok(reference.text.trim() && reference.scoredTokens>0);
   assert.match(reference.scoreKappa,/^blake3:[0-9a-f]{64}$/);
   for(const row of comparison.trials){
-    const pkg=row.arm==='control'?control:current;
+    const pkg=row.arm==='control'?control:paired;
     assert.equal(row.modelKappa,pkg.modelKappa);
     assert.equal(row.executableSha256,pkg.executableSha256);
     for(const key of ['text','scoreKappa','scoredTokens']) assert.equal(row[key],reference[key]);
@@ -78,7 +84,7 @@ test('uncached package trials agree on every visible token and its top alternati
 
 test('join observations separate Linux file residency, anonymous storage and charged reads',async()=>{
   const {default:trace}=await import('../prism/projection-io.json',{with:{type:'json'}});
-  assert.equal(trace.modelKappa,current.modelKappa);
+  assert.equal(trace.modelKappa,paired.modelKappa);
   assert.equal(trace.weights,current.weights);
   assert.deepEqual(trace.request,comparison.request);
   assert.deepEqual(trace.trials.map(t=>t.arm),['control','candidate','pressure']);

@@ -193,11 +193,30 @@ for (const [name, basis] of [
     }
   }
   const {operators,waits} = graph.facets.desiredState.execution.schedule.partition;
-  function check(sample) {
+  function check(sample,projection) {
     const {work,synchronization,lanes,fused,shared,quoted,quoteCpu}=sample;
     assert.equal(waits.reduce((n,key)=>n+work[key],0),synchronization);
     assert.ok(operators.every(k=>Number.isSafeInteger(work[k]) && work[k]>=0));
-    assert.ok(lanes>=fused+shared+(sample.substituted??0) && fused+shared+(sample.substituted??0)>0);
+    const legacy=fused+shared+(sample.substituted??0);
+    assert.ok(lanes>=legacy);
+    if (!projection) assert.ok(legacy>0);
+    else {
+      // A fully ranked graph has no calls to expert::Run. Count actual
+      // leaf decisions separately, without relabeling them as row kernels.
+      const {counts:c,spans:s}=projection;
+      const {consumers}=graph.facets.desiredState.execution.schedule.routed;
+      assert.deepEqual(consumers,['gate','up','down']);
+      assert.equal(c.projections,consumers.length*sample.selections);
+      assert.equal(c.plansReused,sample.selections);
+      assert.equal(c.plans+c.plansReused,c.projections);
+      assert.equal(c.hits+c.indexed+c.prepared+c.direct,c.references);
+      assert.ok(c.references>0 && c.operandsReused>0);
+      assert.ok(s.wallNs>0 && s.wallNs<=work.routed);
+      if (!legacy) {
+        assert.equal(lanes,0);
+        assert.equal(c.direct,0);
+      }
+    }
     assert.ok(quoted>=0 && quoteCpu>=0);
   }
   for(const sample of trial.samples){
@@ -210,10 +229,14 @@ for (const [name, basis] of [
     }
   }
   assert.ok(report.executionCosts.coding.length && report.executionCosts.control.length);
-  for(const graphs of Object.values(report.executionCosts))for(const graph of graphs){
-    check(graph);
-    assert.ok(graph.selections>0);
-    assert.equal(graph.borrowed,2*graph.selections);
-    assert.ok(Number.isSafeInteger(graph.substituted) && graph.substituted>=0);
+  // check-qwen runs these two requests last, control before coding.
+  const joined=[...report.executionCosts.control,...report.executionCosts.coding];
+  const projections=report.projections.slice(-joined.length);
+  assert.equal(projections.length,joined.length);
+  for(const [i,sample] of joined.entries()){
+    check(sample,projections[i]);
+    assert.ok(sample.selections>0);
+    assert.equal(sample.borrowed,2*sample.selections);
+    assert.ok(Number.isSafeInteger(sample.substituted) && sample.substituted>=0);
   }
 });

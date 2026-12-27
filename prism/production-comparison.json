@@ -1,0 +1,127 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "requests": [
+    {
+      "model": "prism-qwen-coder",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only a Python list comprehension for the squares of multiples of 3 in range(29). No markdown."
+        }
+      ],
+      "temperature": 0,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "cache_prompt": false,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "logprobs": true,
+      "top_logprobs": 5
+    },
+    {
+      "model": "prism-qwen-coder",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return only a Python expression that sorts records by descending score then ascending name. Each record is a dict. No markdown."
+        }
+      ],
+      "temperature": 0,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "cache_prompt": false,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "logprobs": true,
+      "top_logprobs": 5
+    }
+  ],
+  "trials": [
+    {
+      "index": 0,
+      "arm": "control",
+      "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+      "executableSha256": "cbd78495f42ceb95d52ce80088c84691d8b0c77731bfc721000728294e4a5850",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 33014.207288000005,
+        "totalMs": 53777.54374899999,
+        "decodeTokensPerSecond": 0.9633176351091517,
+        "cpuSecondsToVisible": 175.51000000000002,
+        "diskBytesToVisible": 5242941440,
+        "cpuSecondsPerDecode": 4.169499999999999,
+        "diskBytesPerDecode": 60102860.8
+      }
+    },
+    {
+      "index": 0,
+      "arm": "candidate",
+      "modelKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+      "executableSha256": "1477fa00760e36ebf92071e485fc956b2c82040934e7c2e0317b9e279ffad4bf",
+      "text": "[x**2 for x in range(29) if x % 3 == 0]",
+      "scoreKappa": "blake3:36ca285bd6d7cfbea52af296f160b3a0974e4866722b5f848f6d88f34582aa89",
+      "scoredTokens": 20,
+      "metrics": {
+        "promptTokens": 88,
+        "outputTokens": 21,
+        "firstMs": 26553.416757000003,
+        "totalMs": 47852.051488,
+        "decodeTokensPerSecond": 0.9392593207633511,
+        "cpuSecondsToVisible": 137.94,
+        "diskBytesToVisible": 5222014976,
+        "cpuSecondsPerDecode": 3.5700000000000003,
+        "diskBytesPerDecode": 84841062.4
+      }
+    },
+    {
+      "index": 1,
+      "arm": "candidate",
+      "modelKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+      "executableSha256": "1477fa00760e36ebf92071e485fc956b2c82040934e7c2e0317b9e279ffad4bf",
+      "text": "sorted(records, key=lambda r: (-r[\"score\"], r[\"name\"]))",
+      "scoreKappa": "blake3:aff4f58e7f413afa88b038e66ceb2e95655b7688d57b8ec35fe0010a6e68787f",
+      "scoredTokens": 16,
+      "metrics": {
+        "promptTokens": 89,
+        "outputTokens": 17,
+        "firstMs": 28113.899146999996,
+        "totalMs": 42692.243556,
+        "decodeTokensPerSecond": 1.0978071371049276,
+        "cpuSecondsToVisible": 143.01,
+        "diskBytesToVisible": 5431517184,
+        "cpuSecondsPerDecode": 3.376875,
+        "diskBytesPerDecode": 56059392
+      }
+    },
+    {
+      "index": 1,
+      "arm": "control",
+      "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+      "executableSha256": "cbd78495f42ceb95d52ce80088c84691d8b0c77731bfc721000728294e4a5850",
+      "text": "sorted(records, key=lambda r: (-r[\"score\"], r[\"name\"]))",
+      "scoreKappa": "blake3:aff4f58e7f413afa88b038e66ceb2e95655b7688d57b8ec35fe0010a6e68787f",
+      "scoredTokens": 16,
+      "metrics": {
+        "promptTokens": 89,
+        "outputTokens": 17,
+        "firstMs": 31152.932533,
+        "totalMs": 50203.09518,
+        "decodeTokensPerSecond": 0.8399287866378249,
+        "cpuSecondsToVisible": 173.11,
+        "diskBytesToVisible": 5214613504,
+        "cpuSecondsPerDecode": 4.415624999999999,
+        "diskBytesPerDecode": 148647680
+      }
+    }
+  ]
+}

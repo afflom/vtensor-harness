@@ -21,6 +21,16 @@ export function patchSet() {
     const path = join('prism', 'products', file);
     entries[path] = kappa(readFileSync(path));
   }
+  // The packaged worker uses the same lowering as the measured native
+  // comparison. Bind every stage, including tool-side patches and builders.
+  for (const path of [
+    'native/build.sh','native/assemble.sh','native/resolve-vector.mjs','native/check-vector.rs',
+    'native/packed.rs','native/recall.rs','prism/products/eligibility.rs','prism/products/packed.rs',
+    'prism/products/exposure.rs','prism/products/radix.rs','prism/products/service.rs',
+    'tools/down.patch','tools/priced-probes.patch','tools/positions.patch','tools/packed.patch',
+    'tools/exposure.patch','tools/radix.patch','tools/service.patch','tools/check-packed.rs',
+    'tools/stage-packed.sh','tools/stage-exposure.sh','tools/stage-radix.sh','tools/stage-service.sh',
+  ]) entries[path]=kappa(readFileSync(path));
   for (const path of ['native/capacity.rs','tools/stage-leaves.mjs','tools/leaf-x86.rs','tools/leaf-provider.rs',
     'prism/products/admission.rs','prism/products/disclosed.rs','prism/products/symbols.rs','prism/experts.json',
     'src/host/projections.mjs']) entries[path]=kappa(readFileSync(path));

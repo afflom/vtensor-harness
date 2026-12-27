@@ -1,5 +1,29 @@
 # Candidate v0.7.22
 
+## OpenCode with the sealed Linux API
+
+The [standalone CLI test](../tools/check-opencode.mjs) used the installed OpenCode CLI, a fresh workspace and configuration from [the provider generator](../tools/opencode.mjs). Only the port changed. Each conversation started a new candidate API, with no shared session or KV state between conversations. A temporary loopback OpenTelemetry collector recorded request sizes and cache use. Timings start after the API is ready. The CLI timer ends when OpenCode emits its first nonempty text event. The API can start sending text earlier.
+
+| OpenCode conversation | First text | Follow-up text | First-turn prompt work | Follow-up reuse |
+| --- | ---: | ---: | --- | ---: |
+| [Untitled](opencode.json) | 325.59 s | 22.25 s | 576 and 342 positions | 350 of 375 |
+| [Titled](opencode-titled.json) | 127.54 s | 26.14 s | 344 positions | 359 of 384 |
+
+Both conversations returned the values `[5,7,10]`, then `[10,14,20]` in the same session. The titled first answer used a Markdown code fence and **failed the JSON-only instruction**. The raw outputs are preserved. The [assessment](../tools/opencode-report.mjs) reports formatting separately. The untitled trial also exposed an incorrect assumption in the first test driver that two turns imply two API calls. Three spans were recorded. Both cold requests had zero cached tokens. Supplying a title removed the extra call in this comparison. Each follow-up evaluated only 25 new input positions.
+
+These are two actual CLI sessions on a shared host. They do not measure the desktop GUI or establish a typical speedup. The provider still took 109.70 seconds to send first text on the titled request. Reuse accelerates a continuation but cannot explain away this cold cost.
+
+Run the following with the local checkpoint, built executable and installed CLI. The test leaves existing OpenCode settings and the systemd service alone.
+
+```sh
+node tools/check-opencode.mjs .local/prism-qwen-coder
+node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
+```
+
+## Browser fixture
+
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 103.71 and 108.16 seconds respectively. This tests the first extent transition only. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+
 The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
 
 # Live acceptance for v0.7.21

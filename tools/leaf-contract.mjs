@@ -54,17 +54,20 @@ const conversation = run([
 ]);
 // The live grant and the isolated pressure fixture are distinct policies.
 const source = path => file('../'+path);
+// Preserve the actual model and build identities under which the earlier
+// package and its private-worker comparisons ran.
+const {paired} = execution.schedule.routed;
 const packaged = run([
-  ['application', model.modelKappa, []],
+  ['application', paired.modelKappa, []],
   ['checkpoint', report.weights, []],
   ['coordinates', report.catalog, ['checkpoint']],
-  ['provider', model.facets.desiredState.runtime.patchKappa, ['application','coordinates']],
+  ['provider', paired.patchKappa, ['application','coordinates']],
   ['capacity', source('native/capacity.rs'), ['provider']],
   ['projection', source('native/leaves.patch'), ['provider','capacity']],
   ['telemetry', source('src/host/projections.mjs'), ['projection']],
   ['reference', file('leaf-browser-control.json'), ['checkpoint']],
-  ['agreement', file('verification.json'), ['reference','telemetry']],
-  ['boundary', file('context-comparison.json'), ['agreement']],
+  ['agreement', file('paired-verification.json'), ['reference','telemetry']],
+  ['boundary', file('paired-context.json'), ['agreement']],
   ['stream', source('tools/compare-packages.mjs'), ['agreement']],
   ['trials', file('package-comparison.json'), ['stream']],
   ['measure', source('tools/observe-projections.mjs'), ['trials','telemetry']],
@@ -74,12 +77,12 @@ const packaged = run([
 // A shape can be priced on encoded views before a repeated coordinate
 // makes the publication experiment eligible. Only joined results survive.
 const resolved = run([
-  ['application', model.modelKappa, []],
+  ['application', paired.modelKappa, []],
   ['checkpoint', report.weights, []],
   ['catalog', report.catalog, ['checkpoint']],
   ['basis', execution.rowProgram.grid, []],
   ['ordered', source('prism/products/disclosed.rs'), ['basis','catalog']],
-  ['host', model.facets.desiredState.runtime.patchKappa, ['application']],
+  ['host', paired.patchKappa, ['application']],
   ['wires', source('native/resolve-vector.mjs'), ['host']],
   ['activation-agreement', source('native/check-vector.rs'), ['wires']],
   ['build', source('tools/build-resolved.sh'), ['host','activation-agreement']],
@@ -107,7 +110,7 @@ const resolved = run([
 // The accepted reference and the comparison backend are separate
 // identities. A successful flow cannot stand in for a numerical check.
 const packed = run([
-  ['application', model.modelKappa, []],
+  ['application', paired.modelKappa, []],
   ['weights', report.weights, []],
   ['reference', file('resolved-comparison.json'), ['application','weights']],
   ['coordinates', report.catalog, ['weights']],
@@ -171,5 +174,34 @@ const radix = run([
   ['reduce', source('tools/summarize-radix.mjs'), ['measure','hosts']],
   ['observations', file('radix-comparison.json'), ['reduce']],
 ]);
-export const requests = { leaves, conversation, packaged, resolved, packed, radix };
+// A worker trial alone cannot establish the behavior of a sealed API.
+// Bind the actual release inputs, guest, deployed-format artifacts and answers.
+const production = run([
+  ['application',model.modelKappa,[]],
+  ['checkpoint',report.weights,[]],
+  ['guest',file('emission.json'),['application']],
+  ['contract',file('flow.json'),['guest']],
+  ['worker-trials',file('radix-flow.json'),['checkpoint']],
+  ['adaptations',model.facets.desiredState.runtime.patchKappa,['application','worker-trials']],
+  ['recipe',source('native/production.patch'),['adaptations']],
+  ['assembly',source('native/assemble.sh'),['recipe']],
+  ['backend',execution.schedule.routed.backend,['assembly','checkpoint']],
+  ['package',source('native/pack.mjs'),['backend','contract']],
+  ['pages',source('pages/overlay.sh'),['contract']],
+  ['activations',file('activations.json'),['pages','backend']],
+  ['agreement',file('verification.json'),['package','pages','activations']],
+  ['memory',file('lifetime.json'),['agreement']],
+  ['boundary',file('context-comparison.json'),['agreement']],
+  ['overlap',file('replacement.json'),['agreement']],
+  ['control',file('paired-verification.json'),['checkpoint']],
+  ['stream',source('tools/measure-fresh.mjs'),['control','package']],
+  ['compare',source('tools/compare-routed.mjs'),['stream']],
+  ['answers',file('production-comparison.json'),['compare','agreement']],
+  ['assessment',source('tools/opencode-report.mjs'),[]],
+  ['client',source('tools/check-opencode.mjs'),['package','assessment']],
+  ['untitled',file('opencode.json'),['client']],
+  ['turns',file('opencode-titled.json'),['client','untitled']],
+  ['acceptance',source('test/production.test.mjs'),['turns','answers','boundary','overlap','memory']],
+]);
+export const requests = { leaves, conversation, packaged, resolved, packed, radix, production };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

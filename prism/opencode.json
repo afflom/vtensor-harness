@@ -1,0 +1,44 @@
+{
+  "modelKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "turns": [
+    {
+      "prompt": "What does [3,5,8].map(x => x + 2) return in JavaScript? JSON array only.",
+      "text": "[5,7,10]",
+      "firstMs": 325590.355519,
+      "totalMs": 325774.41594900005
+    },
+    {
+      "prompt": "Double each value in your previous answer. JSON array only.",
+      "text": "[10,14,20]",
+      "firstMs": 22249.324164999998,
+      "totalMs": 22364.683312999958
+    }
+  ],
+  "usage": [
+    {
+      "outcome": "ok",
+      "prompt": 576,
+      "output": 6,
+      "cached": 0,
+      "prefill": 576,
+      "firstVisibleSeconds": 201.05014222100002
+    },
+    {
+      "outcome": "ok",
+      "prompt": 342,
+      "output": 9,
+      "cached": 0,
+      "prefill": 342,
+      "firstVisibleSeconds": 314.402390643
+    },
+    {
+      "outcome": "ok",
+      "prompt": 375,
+      "output": 11,
+      "cached": 350,
+      "prefill": 25,
+      "firstVisibleSeconds": 12.631399921000003
+    }
+  ]
+}

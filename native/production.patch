@@ -1,0 +1,53 @@
+--- a/provider.sh
++++ b/provider.sh
+@@ -2,5 +2,5 @@
+ # The provider is built outside the user's source tree, from tracked files only.
+ set -euo pipefail
+-cd "$(dirname "$0")/.."
++cd "$(dirname "$0")/../.."
+ binding=$(node -p "require('./prism/harness-model.json').facets.desiredState.runtime.native.vTensor")
+ base=$PWD/.local/build
+@@ -36,13 +36,24 @@
+ node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
+ node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
+-node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
++node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$base/prior.rs"
++node native/resolve-vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" | tee "$base/fast.rs" >> "$src/vector.rs"
+ for stage in reuse visits lanes virtual products host ops pointwise queries lease striped schedule projection coordinate dense index; do
+   patch --batch --fuzz=0 -d "$tree" -p1 < "native/$stage.patch"
+ done
+-node tools/stage-leaves.mjs "$src"
++patch --batch --fuzz=0 -o "$base/stage.mjs" tools/stage-leaves.mjs < tools/down.patch
++node "$base/stage.mjs" "$src"
+ cp native/capacity.rs "$src/"
+ patch --batch --fuzz=0 -d "$src" -p1 < native/leaves.patch
+ rustc --edition 2021 --test native/capacity.rs -o "$root/check-capacity"
+ "$root/check-capacity"
++# Admit the full ordered operation before compiling the backend.
++patch --batch --fuzz=0 -d "$src" -p1 < tools/priced-probes.patch
++cp prism/products/eligibility.rs "$src/products/"
++printf '\n#[path="eligibility.rs"]\nmod eligibility;\n' >> "$src/products/admission.rs"
++patch --batch --fuzz=0 -d "$src" -p1 < tools/positions.patch
++source tools/stage-packed.sh
++source tools/stage-exposure.sh
++source tools/stage-radix.sh
++source tools/stage-service.sh
+ export CARGO_TARGET_DIR=$base/provider
+ export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup"
+@@ -107,4 +118,9 @@
+   console.log(libraries[0]);' "$1"
+ }
++library=$(artifact vtensor_vector_swiglu)
++cp "$repo/native/check-vector.rs" "$base/"
++rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$library")" \
++  --extern "vtensor_vector_swiglu=$library" "$base/check-vector.rs" -o "$base/compare"
++"$base/compare"
+ reference=$(artifact verdant_tensor)
+ rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
+@@ -121,5 +137,5 @@
+ mkdir "$root/original" "$root/lowered"
+ cp "$repo/prism/products/"{ops,exponential}.rs "$root/original/"
+-cp "$src/"{ops,exponential}.rs "$root/lowered/"
++cp "$src/"{ops,exponential,radix}.rs "$root/lowered/"
+ cp "$repo/native/check-dense.rs" "$root/"
+ cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin} "$root/original/"

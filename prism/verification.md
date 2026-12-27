@@ -43,9 +43,30 @@ Each oriented method agreed with direct arithmetic on 65,536 integer blocks befo
 
 Run `node tools/check-portable.mjs` to exercise mixed IQ3 grids, reordered legs, signed scales, nonadjacent activation reuse and capacity decisions. Native and SIMD128 WebAssembly matched on 13,056 output words, including a changed route with a new encoded projection, borrowed leaves, reordered consumers and independent row partitions. The separate Cortex-M4 emulation below exercises selected operations on synthetic operands.
 
-### Native gate and up in the package
+### Full routed package
 
-The [provider build](../native/provider.sh) stages the measured projection code and applies the [Linux lifetime binding](../native/leaves.patch). The [application graph](harness-model.json) binds the patches, compiled provider and control evidence. Prism Console checked structural completeness, semantic validity and the [execution flow](flow.json). The [native and Chromium comparison](verification.json) separately checks numerical results.
+The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.
+
+The [cross-host comparison](verification.json) includes the complete coding distribution requested by the test and the eight-token control. All returned top-five scores agreed. The 48-position prompt took 23.48 seconds through the first prediction on Linux and 44.78 seconds in local Chromium. This worker had already seen other requests. The browser used a supplied checkpoint and unchanged numerical WASM. The new Linux scheduling results apply to the Linux package alone.
+
+The [fresh API comparison](production-comparison.json) starts a new process for every row and times from the ready state. The earlier package is the gate and up worker from `d7ffc88`. Both packages verify the same weights. Each pair runs a different Python task with no prompt cache, no reasoning and greedy sampling. Each prompt appeared once per package, in opposite orders. The machine and its filesystem cache were shared.
+
+| Prompt and package in run order | First text (s) | Complete (s) | Decode (tokens/s) | CPU to text (s) | Reads to text (GB) | CPU per decode (s) | Reads per decode (MB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Squares, control | 33.01 | 53.78 | 0.963 | 175.51 | 5.24 | 4.17 | 60.10 |
+| Squares, candidate | 26.55 | 47.85 | 0.939 | 137.94 | 5.22 | 3.57 | 84.84 |
+| Sort, candidate | 28.11 | 42.69 | 1.098 | 143.01 | 5.43 | 3.38 | 56.06 |
+| Sort, control | 31.15 | 50.20 | 0.840 | 173.11 | 5.21 | 4.42 | 148.65 |
+
+All 20 visible scores on the squares task and all 16 on the sorting task matched their paired results, including the five returned alternatives and their log probabilities. Both answers were correct. First text arrived 19.6% and 9.8% sooner respectively. Completion was 11.0% and 15.0% faster by elapsed time. The first task used less CPU during generation but read 41% more per decode step and generated 2.5% fewer tokens per second. The second task improved on all three measures. Two pairs cannot establish a typical speedup or a general reduction in traffic.
+
+Linux read counters include read-ahead and omit page-cache hits. CPU time includes all threads in the sampled process tree. Neither figure measures elapsed time spent in one kernel. The [OpenCode conversations](acceptance.md) include client and extra request overhead separately.
+
+To reproduce, build the earlier executable at `d7ffc88` and keep a copy outside the build tree. Build the candidate with `VTENSOR_SRC=/path/to/vTensor bash native/build.sh`, then run `node tools/compare-routed.mjs CONTROL .local/prism-qwen-coder OUTPUT` with the earlier executable and an output path.
+
+### Earlier gate and up package
+
+The [provider build](../native/provider.sh) stages the measured projection code and applies the [Linux lifetime binding](../native/leaves.patch). The [application graph](harness-model.json) binds the patches, compiled provider and control evidence. Prism Console checked structural completeness, semantic validity and the [execution flow](flow.json). The [native and Chromium comparison](paired-verification.json) separately checks numerical results.
 
 On the 48-position coding input, 40 ordered plans served 80 projections. The provider built 1,873 activation operands and reused all 1,873 in the paired projections. Of 7,378 expert references, 1,126 borrowed prepared views, 6,080 used indexed execution and 172 published ranks. Borrowed views covered 462,651,392 source bytes. Those logical bytes cannot establish physical disk savings. Calibration of 61 new geometries consumed 0.90 seconds within 5.23 seconds of projection time. Total native time to the first prediction was 20.83 seconds. Chromium took 26.73 seconds. The test exercised the local checkpoint after earlier requests, with prompt caching disabled for this input. It did not exercise Pages download or OpenCode.
 
@@ -155,7 +176,7 @@ node tools/summarize-resolved.mjs "$d/first.json" "$d/demand.json" "$d/corrected
 
 ### Fresh package comparison
 
-Run `node tools/compare-packages.mjs CONTROL CANDIDATE REQUEST` with both locally built packages and the request object from the [four recorded trials](package-comparison.json). The diagnostic launches separate loopback APIs in control, candidate, candidate, control order. It times each request from the ready state. Each request supplied 88 prompt positions, disabled prompt caching and produced the same Python comprehension. All four score digests matched across 20 visible tokens and five alternatives per position.
+At commit `d7ffc88`, run `node tools/compare-packages.mjs CONTROL CANDIDATE REQUEST` with both locally built packages and the request object from the [four recorded trials](package-comparison.json). The diagnostic launches separate loopback APIs in control, candidate, candidate, control order. It times each request from the ready state. Each request supplied 88 prompt positions, disabled prompt caching and produced the same Python comprehension. All four score digests matched across 20 visible tokens and five alternatives per position.
 
 | Mean of two trials | Control | Candidate |
 | --- | ---: | ---: |
