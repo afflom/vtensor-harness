@@ -1,5 +1,7 @@
 // Admission for the measured browser refinements. Application identity stays
 // attached to the reference. The three worker artifacts have distinct digests.
+import {original} from './browser-control.mjs';
+const prior=original();
 import {readFileSync} from 'node:fs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
@@ -9,7 +11,7 @@ const steps=[];
 function bind(id,path,...requires) {
   steps.push({id,payloadKappa:source(path),requires});
 }
-bind('reference','prism/verification.json');
+bind('reference','prism/routed-verification.json');
 bind('worker','pages/activations/src/lib.rs','reference');
 bind('route','pages/route.patch','worker');
 bind('grid','prism/products/grid.bin','reference');
@@ -27,7 +29,7 @@ bind('reduction','prism/products/ops.rs','worker');
 bind('factors','prism/products/radix.rs','reduction');
 bind('scratch','tools/browser-factors.patch','factors','compact');
 bind('recurrent','tools/build-browser-factors.sh','scratch');
-bind('provider','src/prism/gather.mjs','route');
+steps.push({id:'provider',payloadKappa:prior.gather,requires:['route']});
 bind('probe','tools/probe-browser.mjs','provider','recurrent');
 bind('stream','tools/measure-fresh.mjs','probe');
 bind('timing','tools/summarize-browser-fold.mjs','stream','reference');

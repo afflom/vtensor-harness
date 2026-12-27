@@ -1,7 +1,8 @@
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {cpSync,mkdtempSync,readFileSync,rmSync,symlinkSync} from 'node:fs';
+import {control} from '../tools/browser-control.mjs';
+import {mkdtempSync,readFileSync,rmSync,symlinkSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
@@ -9,7 +10,7 @@ import {viewAddress} from '../src/prism/transport.mjs';
 
 const dir=mkdtempSync(resolve('.test-resident-'));
 after(()=>rmSync(dir,{recursive:true,force:true}));
-cpSync('src/prism',join(dir,'src/prism'),{recursive:true});
+control(dir);
 symlinkSync(resolve('prism'),join(dir,'prism'));
 symlinkSync(resolve('node_modules'),join(dir,'node_modules'));
 execFileSync('patch',['--batch','--fuzz=0','-d',dir,'-p1','-i',resolve('tools/browser-resident.patch')]);

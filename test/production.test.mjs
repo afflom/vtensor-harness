@@ -6,8 +6,12 @@ import {requests} from '../tools/leaf-contract.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
 import proof from '../prism/production-flow.json' with {type:'json'};
 import paired from '../prism/paired-verification.json' with {type:'json'};
+import routedBuild from '../prism/routed-verification.json' with {type:'json'};
 import current from '../prism/verification.json' with {type:'json'};
 import evidence from '../prism/production-comparison.json' with {type:'json'};
+import answer from '../prism/answer-trial.json' with {type:'json'};
+import {identity} from '../src/prism/intent.mjs';
+import runtimeTrial from '../prism/opencode-runtime.json' with {type:'json'};
 import untitled from '../prism/opencode.json' with {type:'json'};
 import agent from '../prism/opencode-titled.json' with {type:'json'};
 import baseline from '../prism/package-comparison.json' with {type:'json'};
@@ -23,6 +27,11 @@ test('Prism binds the complete packaged worker and public API observations',()=>
   assert.notEqual(runtime.patchKappa,routed.paired.patchKappa);
   assert.equal(paired.modelKappa,routed.paired.modelKappa);
   assert.equal(current.modelKappa,graph.modelKappa);
+  assert.equal(routedBuild.modelKappa,routed.delivery.control);
+  assert.notEqual(current.executableSha256,routedBuild.executableSha256);
+  assert.deepEqual(current.coding.native,routedBuild.coding.native);
+  assert.deepEqual(current.coding.browser,routedBuild.coding.browser);
+  assert.deepEqual(current.control.scores,routedBuild.control.scores);
   assert.match(readFileSync('native/build.sh','utf8'),/^bash native\/assemble.sh$/m);
   assert.equal(current.projections[0].counts.prepared,0);
   assert.equal(current.projections[0].counts.hits,0);
@@ -43,7 +52,7 @@ test('Prism binds the complete packaged worker and public API observations',()=>
   assert.ok(current.projections.some(p=>p.counts.hits && !p.counts.promptProjections));
 });
 
-test('new and previous executables agree through their public APIs with cold prompts in both orders',()=>{
+test('original routed and paired executables agree through their public APIs with cold prompts in both orders',()=>{
   const {requests:inputs,trials}=evidence;
   assert.equal(evidence.weights,current.weights);
   assert.deepEqual(inputs[0],baseline.request);
@@ -55,7 +64,7 @@ test('new and previous executables agree through their public APIs with cold pro
     assert.equal(input.cache_prompt,false);
     const pair=trials.filter(t=>t.index===index);
     for(const t of pair){
-      const pkg=t.arm==='control'?paired:current;
+      const pkg=t.arm==='control'?paired:routedBuild;
       assert.equal(t.modelKappa,pkg.modelKappa);
       assert.equal(t.executableSha256,pkg.executableSha256);
       assert.ok(t.text.trim() && t.scoredTokens>0);
@@ -68,7 +77,7 @@ test('new and previous executables agree through their public APIs with cold pro
   }
 });
 
-test('standalone OpenCode receives a fresh answer and a causally dependent second answer',()=>{
+test('standalone OpenCode on the original routed build received a fresh answer and a causally dependent second answer',()=>{
   assert.equal(untitled.title,undefined);
   assert.ok(agent.title.trim());
   assert.deepEqual(untitled.turns.map(t=>t.prompt),agent.turns.map(t=>t.prompt));
@@ -78,7 +87,7 @@ test('standalone OpenCode receives a fresh answer and a causally dependent secon
   assert.equal(agent.usage.length,agent.turns.length);
   assert.equal(untitled.usage.length,untitled.turns.length+1);
   for(const run of [untitled,agent]) {
-    assert.equal(run.modelKappa,current.modelKappa);
+    assert.equal(run.modelKappa,routedBuild.modelKappa);
     assert.equal(run.weights,current.weights);
     assert.ok(run.turns.every(t=>t.totalMs>=t.firstMs && t.firstMs>0));
     assert.ok(run.usage.slice(0,-1).every(u=>u.cached===0));
@@ -89,4 +98,32 @@ test('standalone OpenCode receives a fresh answer and a causally dependent secon
       assert.ok(u.output>0 && u.firstVisibleSeconds>0);
     }
   }
+});
+
+test('the separate admission trial accounts for every OpenCode input and visible output',()=>{
+  assert.notEqual(runtimeTrial.modelKappa,current.modelKappa);
+  assert.notEqual(runtimeTrial.modelKappa,routedBuild.modelKappa);
+  assert.equal(runtimeTrial.weights,current.weights);
+  assert.deepEqual(assess(runtimeTrial),{format:['json','json'],jsonOnly:true,extraCalls:0});
+  assert.equal(runtimeTrial.usage[0].cached,0);
+  assert.ok(runtimeTrial.usage[1].cached>0);
+  for(const u of runtimeTrial.usage)assert.equal(u.prefill+u.cached,u.prompt);
+});
+
+test('the packaged agent verifies the full JSON result and replays only the matching receipt',()=>{
+  const [fresh,replay]=answer.runs;
+  assert.equal(answer.modelKappa,current.modelKappa);
+  assert.equal(answer.weights,current.weights);
+  assert.equal(answer.executableSha256,current.executableSha256);
+  assert.equal(fresh.reused,false);
+  assert.equal(fresh.usage.cached,0);
+  assert.ok(fresh.work.generated>0 && fresh.work.prefill===fresh.usage.prompt);
+  assert.deepEqual(JSON.parse(fresh.content),{n:5});
+  const {scope,modelKappa,state,witness}=fresh.fulfillment;
+  assert.equal(scope,answer.task.response_format.type);
+  assert.equal(modelKappa,graph.facets.desiredState.execution.computation.fulfillment.guest);
+  assert.equal(state,'Settled');
+  assert.equal(witness,identity({scope,text:fresh.content,reason:'stop'}));
+  assert.ok(fresh.elapsedMs>0 && replay.elapsedMs>=fresh.elapsedMs);
+  assert.deepEqual(replay,{...fresh,id:'again',elapsedMs:replay.elapsedMs,reused:true,work:{prefill:0,generated:0}});
 });

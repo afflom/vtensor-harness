@@ -1,4 +1,6 @@
 // Join transport evidence to the measured signed/recurrent worker.
+import {original} from './browser-control.mjs';
+const prior=original();
 import {readFileSync} from 'node:fs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
@@ -9,7 +11,7 @@ const {early,serial}=evidence.workers;
 const steps=[
   ['arithmetic',source('prism/browser-fold-flow.json'),[]],
   ['worker',evidence.worker,['arithmetic']],
-  ['source',source('src/prism/gather.mjs'),[]],
+  ['source',prior.gather,[]],
   ['grant',source('src/prism/browser.mjs'),[]],
   ['provider',source('src/prism/residency.mjs'),['source','grant']],
   ['settlement',source('src/host/weight-reader.mjs'),['provider']],

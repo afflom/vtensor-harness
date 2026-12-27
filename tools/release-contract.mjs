@@ -21,6 +21,13 @@ export function patchSet() {
     const path = join('prism', 'products', file);
     entries[path] = kappa(readFileSync(path));
   }
+  for (const path of [
+    'pages/overlay.sh','tools/browser-fold.patch','tools/browser-factors.patch','tools/packed-simd.rs',
+    'src/prism/schedule.mjs','src/prism/fulfillment.mjs','prism/fulfillment.json',
+    'src/prism/intent.mjs','src/prism/application.mjs','src/prism/numerical.mjs',
+    'prism/capabilities.json','prism/tensor-layout.json',
+    'src/prism/computation.mjs','src/prism/realization.mjs','prism/computation.json'
+  ]) entries[path]=kappa(readFileSync(path));
   // The packaged worker uses the same lowering as the measured native
   // comparison. Bind every stage, including tool-side patches and builders.
   for (const path of [

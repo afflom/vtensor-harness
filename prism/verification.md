@@ -163,11 +163,25 @@ The increase in planning time was 32.08 seconds over equal numbers of frame inte
 
 Run `node tools/trace-placement.mjs BUILD INPUT > result.json 2> frames.log` with the request from the diagnostic. Run the same command with `frames.log result.json` as additional arguments to summarize the trace. An empty result produces observations with no settlement. The driver never changes the model's output budget.
 
+#### Indexed placement over the same request
+
+The [indexed worker](extent-frames.json) finished the JavaScript request. The control ended early, so only the common prefix is comparable. All 95 observations had identical cumulative content lengths and logical read totals. The control retained no text, so these counters alone cannot prove its text was identical.
+
+| Cumulative measure through observation 95 | Earlier scan | Indexed placement |
+| --- | ---: | ---: |
+| Time from first frame | 204.403 s | 141.806 s |
+| Placement planning | 59.430 s | 1.004 s |
+| Expert bytes read | 20,668,579,840 | 20,668,579,840 |
+
+The first line of the final text is the requested function. Its 57 code units had arrived by the sample at 25,028 ms after the first frame, approximately 74.98 s from submission. At that point the reader had served 8,628,772,864 bytes. A further 13,698,695,168 bytes and 129.84 seconds elapsed before settlement. This retrospective boundary uses the final text. The live provider had no evidence that the first syntactically valid prefix would fulfill the request.
+
+The indexed diagnostic took 49.95 seconds to first text and 204.83 seconds to settlement. It generated 103 tokens from 91 uncached positions. It produced the correct function but violated the instruction to return only the function. This run used a supplied local checkpoint and predates the separate answer-verification guest. The [flow](extent-flow.json) distinguishes the earlier workers from the application built with the index. [Route replay](../test/extent-index.test.mjs) compares placements and retirements, including pressure from other tensors.
+
 ### Full routed package
 
 The [standard Linux build](../native/build.sh) now stages gate, up and down together. The [provider](lifetime.md#full-routed-operation-in-the-linux-package) shares ordered gate and up plans, admits prepared expert coordinates independently and binds down to its actual intermediate activation. The [Prism workflow](production-flow.json) connects the sealed application, host adaptations, arithmetic checks and public API observations. Workflow verification checks dependencies. Numerical agreement comes from executing the packages.
 
-The [cross-host comparison](verification.json) includes the complete coding distribution requested by the test and the eight-token control. All returned top-five scores agreed. The 48-position prompt took 23.48 seconds through the first prediction on Linux and 44.78 seconds in local Chromium. This worker had already seen other requests. The browser used a supplied checkpoint and unchanged numerical WASM. The new Linux scheduling results apply to the Linux package alone.
+The [earlier cross-host comparison](routed-verification.json) includes the complete coding distribution requested by the test and the eight-token control. All returned top-five scores agreed. The 48-position prompt took 23.48 seconds through the first prediction on Linux and 44.78 seconds in local Chromium. This worker had already seen other requests. The browser used a supplied checkpoint and unchanged numerical WASM. The new Linux scheduling results apply to the Linux package alone.
 
 The [fresh API comparison](production-comparison.json) starts a new process for every row and times from the ready state. The earlier package is the gate and up worker from `d7ffc88`. Both packages verify the same weights. Each pair runs a different Python task with no prompt cache, no reasoning and greedy sampling. Each prompt appeared once per package, in opposite orders. The machine and its filesystem cache were shared.
 

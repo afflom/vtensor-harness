@@ -208,6 +208,11 @@ test('Pages binds the verified Qwen release with no custom model paths', () => {
   const { wasm } = JSON.parse(readFileSync('prism/emission.json'));
   const { checkpoint } = JSON.parse(readFileSync('prism/flow.json'));
   assert.ok(sources.some(js => js.includes(wasm.wasmBase64) && js.includes(checkpoint.checkpointKappa)));
+  for(const file of ['capabilities','fulfillment','computation']){
+    const evidence=JSON.parse(readFileSync('prism/'+file+'.json'));
+    assert.ok(sources.some(js=>js.includes(evidence.wasm.wasmBase64)&&js.includes(evidence.prismModel.modelKappa)),file);
+  }
+  assert.ok(sources.some(js=>js.includes('prism.answer.state')&&js.includes('prism.admission.kappa')));
   assert.ok(sources.some(js => js.includes('PrismFrame.receive') && js.includes('Weight frame address mismatch')));
   const { facets } = JSON.parse(readFileSync('prism/harness-model.json'));
   assert.ok(sources.some(js => js.includes('prism.browser.') && js.includes('prism.facet.mask') &&

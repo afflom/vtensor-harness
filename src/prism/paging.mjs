@@ -5,7 +5,7 @@ import { address, debit } from './admission.mjs';
 
 export const paging = model.facets.desiredState.execution.paging;
 const indices = new WeakMap();
-const roles = Object.entries(paging.tensors).map(([role, pattern]) => [role, new RegExp(pattern)]);
+import {tensorRole} from './qwen.mjs';
 
 // GGUF offsets describe physical extents, including trailing alignment.
 // Only the header is read. GGML supplies the exact stride at execution.
@@ -13,7 +13,7 @@ export async function planPages(cached, gguf) {
   const blobs = await cached.open();
   const count = cached.files.filter(f => f.metadata.originalURL !== cached.mmprojUrl).length;
   let context, architecture, metadata, routingWidth;
-  let workerBytes = 0, pageBytes = 0;
+  let concurrency = 0, workerBytes = 0, pageBytes = 0;
   let indexedBytes = 0, workspaceBytes = 0, tensors = 0;
   const names = new Set();
   const entries = new Map();
@@ -33,25 +33,22 @@ export async function planPages(cached, gguf) {
       throw new Error('Inconsistent GGUF context across shards');
     for (const {t,start,bytes} of extents(h,blob.size,names)) {
       const deferred = blocks?.deferred(shard,t,start,bytes);
-      const kind = roles.find(([,pattern]) => pattern.test(t.name))?.[0];
-      if (!kind) continue;
+      const binding=tensorRole(t.name);
+      if (!binding) continue;
+      const {kind,projection}=binding;
       const raw = new DataView(t.raw.buffer, t.raw.byteOffset, t.raw.byteLength);
       const word = BigUint64Array.BYTES_PER_ELEMENT;
       const dim = word + Number(raw.getBigUint64(0, true));
       const rank = raw.getUint32(dim, true);
-      if (rank !== (kind === 'expert' ? 3 : 2)) throw new Error('Invalid indexed tensor rank');
+      if (rank !== binding.rank) throw new Error('Invalid indexed tensor rank');
       const units = Number(raw.getBigUint64(dim + Uint32Array.BYTES_PER_ELEMENT + word * (rank - 1), true));
       if (!Number.isSafeInteger(units) || units < 1 || units > bytes) throw new Error('Invalid page count');
       const stride = bytes / units;
       if (!Number.isSafeInteger(stride)) throw Error('Ambiguous indexed tensor stride');
       const entry = { kind, stride, bytes };
       if (kind==='expert' && cached.experts && !deferred) {
-        const match=roles.find(([role])=>role===kind)[1].exec(t.name);
-        const family=t.name.slice(0,match.index);
-        const order=paging.projections;
-        const index=order.indexOf(match[1]);
-        if(index<0 || !family) throw Error('Unbound expert projection');
-        entry.projection={family,index,consumers:order.length};
+        if (!projection) throw Error('Unbound expert projection');
+        entry.projection=projection;
       }
       if (cached.experts && kind === 'expert') {
         const proof = remaining.get(t.name);
@@ -75,6 +72,7 @@ export async function planPages(cached, gguf) {
         width = embeddingWidth(metadata, architecture);
         if (width > units) throw Error('Embedding width exceeds tensor');
       }
+      concurrency=Math.max(concurrency,width);
       entry.retention = width;
       // Only the executing selection must be addressable. Distinct tensors
       // share capacity and their disclosed routing widths are not quotas.
@@ -87,7 +85,7 @@ export async function planPages(cached, gguf) {
   if (remaining.size) throw Error('Missing expert extent');
   const residentBytes = cached.size - indexedBytes + workspaceBytes + workerBytes;
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');
-  const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, workerBytes, pageBytes, routingWidth, tensors };
+  const plan = { context, architecture, root: cached.root, indexedBytes, residentBytes, workspaceBytes, workerBytes, pageBytes, routingWidth, concurrency, tensors };
   if (cached.experts) plan.catalog = cached.catalog;
   if (blocks) {
     plan.roles = blocks.finish();

@@ -1,17 +1,22 @@
-import { providerScope } from './execution.mjs';
-import { checkHost } from './provider.mjs';
+import {answer,outcomeContract} from './fulfillment.mjs';
+import {providerScope,executionScope,bindLifecycle} from './execution.mjs';
+import contract from '../../prism/computation.json' with {type:'json'};
+const settlement=bindLifecycle(contract);
+import { checkHost,sequenceCapability } from './provider.mjs';
 import { address, debit, modelKappa, operation, checkpointKappa } from './admission.mjs';
 import { contextPolicy, outputPlan } from './context.mjs';
 import { isLabel } from '../../node_modules/prism-code/src/uorc.mjs';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 
-const { sequence, browserGraph, nativeGraph } = graph.facets.desiredState.execution;
+const { sequence } = graph.facets.desiredState.execution;
 const count = n => Number.isSafeInteger(n) && n >= 0;
 
 // The agent and its loopback provider must derive exactly the same request.
 // A different sampler or template is a different computation.
-export function agentRequest(model, messages) {
-  return {model, messages, stream:true, temperature:0,
+export function agentRequest(model, messages, format) {
+  if(format!==undefined && (format?.type!=='json_object'||Object.keys(format).length!==1))
+    throw Error('Unsupported agent output contract');
+  return {model, messages, ...(format?{response_format:format}:{}), stream:true, temperature:0,
     stream_options:{include_usage:true}, chat_template_kwargs:{enable_thinking:false}};
 }
 
@@ -27,22 +32,23 @@ function charges(value, context, units) {
 
 // One active lease per admitted sequence. The provider confirms delivery with
 // its first valid output frame. Only its terminal reply can confirm compute.
-export function sequenceGrants(weights, budget, provider = nativeGraph, activation) {
+export function sequenceGrants(weights, budget, provider = sequence.defaultProvider, activation) {
   const binding = activation === undefined ? {} : {providerKappa:checkHost(activation,provider,weights)};
   if (!isLabel(6, weights)) throw Error('Missing weight identity');
-  if (![browserGraph, nativeGraph].includes(provider)) throw Error('Unknown execution provider');
+  const capability=sequenceCapability(provider);
   const running = new Set();
-  const browser = provider === browserGraph ? providerScope() : null;
-  browser?.step('bind');
+  const scope=providerScope();
+  scope.step('bind');
   // Derive the same address for lookup and admission. Preparing a job
   // doesn't start a sequence or charge a second evaluation for a receipt.
   function prepare(request, context, measure) {
     const { units, limit, maxTokens } = outputPlan(request, context, budget);
     debit('computeUnits', limit, units);
     const input = address({ modelKappa, weights, provider, ...binding, context, request });
-    return { input, admit: () => admit(input, context, units, maxTokens, measure) };
+    const contract=outcomeContract(request);
+    return { input, admit: () => admit(input, context, units, maxTokens, measure,contract) };
   }
-  function admit(input, context, units, maxTokens, measure) {
+  function admit(input, context, units, maxTokens, measure,contract) {
     if (running.has(input)) throw Error('This computation is already running');
     if (running.size >= contextPolicy.parallelSequences) throw Error('No free Qwen sequence');
     const advance = operation();
@@ -55,10 +61,14 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
       observer?.transition(event);
     }
     step('admit');
-    browser?.step('open');
-    browser?.step('dispatch');
+    scope.step('open');
+    scope.step('dispatch');
+    const settlementEvents=[];
+    const verification=executionScope(settlement,event=>settlementEvents.push(event));
+    for(const event of ['bind','plan','admit']) verification.step(event);
     running.add(input);
     let result = null, reason = null, usage = null, receipt;
+    const output=answer(contract);
     let chunks = 0;
     function chunk(value) {
       if (receipt || usage || value?.error || !Array.isArray(value?.choices) || value.choices.length > 1) {
@@ -72,6 +82,7 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
             (!data || typeof data !== 'object' || Array.isArray(data)))) throw Error('Unexpected Qwen choice');
         const terminal = choice.finish_reason;
         if (terminal != null && !sequence.finishReasons.includes(terminal)) throw Error('Unknown Qwen finish reason');
+        output.append(text?choice.text:data.content);
         result = address({ previous: result, choice });
         if (!chunks++) step('transfer');
         if (terminal != null) reason = terminal;
@@ -84,27 +95,38 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
     function confirm(costs = measure?.()) {
       if (costs?.unconfirmed) throw Error('Unconfirmed Qwen views');
       if (!reason || !usage || !chunks) throw Error('Incomplete Qwen result');
+      output.complete(reason);
     }
     function finish(outcome) {
       if (receipt) throw Error('Sequence already released');
       if (!Object.hasOwn(sequence.terminals, outcome)) throw Error('Invalid sequence outcome');
       const costs = measure?.() ?? null;
       if (outcome === 'ok') {
+        // This verifies the stream contract only. No claim of numerical
+        // equivalence or cross-provider replay follows from a stream.
+        if (reason && usage && chunks && verification.state==='Running') verification.step('witness');
         confirm(costs);
+        if (!isLabel(6,result)) throw Error('Invalid stream witness');
+        verification.step('verify');
         step('compute');
       }
       step(sequence.terminals[outcome][state]);
-      if (browser) {
-        if (outcome === 'ok') {
-          browser.step('confirm');
-          browser.step('finish');
-        } else browser.step(outcome==='cancelled' ? 'revoke' : 'reject');
-        // A drained stream cannot admit new work with a live transfer.
-        browser.step(costs?.unconfirmed ? 'invalidate' : 'idle');
+      if (outcome==='ok') {
+        scope.step('confirm');
+        scope.step('finish');
+      } else {
+        scope.step(outcome==='cancelled'?'revoke':'reject');
+        verification.step(verification.state==='Witnessed'?'mismatch':'cancel');
       }
+      scope.step(costs?.unconfirmed?'invalidate':'idle');
+      verification.step(outcome==='ok'?'settle':'discard');
       running.delete(input);
       const body = { type: sequence.receipt, modelKappa, checkpointKappa, weights, provider, ...binding, input,
-        result, reason, outcome, events, units, usage, chunks, costs };
+        result, reason, outcome, events, units, usage, chunks, costs,
+        fulfillment:output.finish(outcome==='ok'),
+        verification:Object.freeze({operation:capability.operation,modelKappa:settlement.modelKappa,
+          program:capability.program,admission:capability.admission,guest:capability.guest,
+          scope:sequence.confirmation,events:Object.freeze(settlementEvents)}) };
       Object.freeze(events);
       if (usage) Object.freeze(usage);
       if (costs) Object.freeze(costs);
@@ -129,10 +151,10 @@ export function sequenceGrants(weights, budget, provider = nativeGraph, activati
             if (receipt) return receipt;
             try {
               const record = finish(outcome);
-              span.settlement(record);
+              span.settlement(record,output.verificationMicros);
               return record;
             } finally {
-              if (!receipt) span.settlement(finish('error'));
+              if (!receipt) span.settlement(finish('error'),output.verificationMicros);
               span.end(receipt.outcome);
             }
           }

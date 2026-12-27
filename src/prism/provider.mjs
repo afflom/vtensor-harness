@@ -1,3 +1,7 @@
+import {transferRing} from './application.mjs';
+import {sequenceCapability} from './realization.mjs';
+export {sequenceCapability};
+export {tensorProvider,tensorContract} from './computation.mjs';
 import { lifecycle } from './execution.mjs';
 import graph from '../../prism/harness-model.json' with {type:'json'};
 import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
@@ -39,6 +43,7 @@ export function encodeHost(roots, available, count) {
 
 function activate(target,available,count,resources) {
   const contract = api[target];
+  if(sequenceCapability(resources.provider).target!==target)throw Error('Mismatched provider activation');
   const surface = address({ api:contract.uri, resources });
   const providerKappa = kappa(encodeHost([modelKappa,product.root,surface],available,count));
   const host = Object.freeze({target,providerKappa,surface,available,workers:count,
@@ -48,7 +53,7 @@ function activate(target,available,count,resources) {
 }
 
 export function checkHost(host,provider,weights) {
-  if (!admitted.has(host) || host.weights!==weights || execution[host.target+'Graph']!==provider)
+  if (!admitted.has(host) || host.weights!==weights || sequenceCapability(provider).target!==host.target)
     throw Error('Mismatched provider activation');
   return host.providerKappa;
 }
@@ -63,23 +68,15 @@ export function nativeHost(available) {
 export function browserHost(options, pages, ring = {}, available = globalThis.navigator?.hardwareConcurrency) {
   const count = workers(available,options.n_threads);
   if (pages.root!==product.root || pages.catalog!==product.catalog || pages.context!==product.context ||
-      ![pages.routingWidth,pages.workspaceBytes,pages.pageBytes].every(valid))
+      ![pages.concurrency,pages.workspaceBytes,pages.pageBytes].every(valid))
     throw Error('Unbound provider pages');
   if (Object.keys(options).some(key => key.startsWith('spec_')) ||
       !pages.roles || address(pages.roles) !== address(prediction.roles)) {
     throw Error('Unbound Qwen execution plan');
   }
-  const limits=api.browser.limits;
-  const geometry=Object.freeze({
-    ringOffset:ring.ringOffset ?? execution.host.bridgeHeap,
-    ringSlots:ring.ringSlots ?? Math.min(pages.routingWidth,policy.maxCredits,limits.occupancyBits),
-    slotBytes:ring.slotBytes ?? pages.workspaceBytes
-  });
-  const {ringOffset,ringSlots,slotBytes}=geometry;
-  if (![ringOffset,ringSlots,slotBytes].every(n=>Number.isSafeInteger(n)&&n>0) ||
-      ringOffset < execution.host.bridgeHeap || ringSlots > limits.occupancyBits ||
-      ringSlots*slotBytes < pages.pageBytes || ringOffset+ringSlots*slotBytes >= 2**limits.addressBits)
-    throw Error('Invalid provider storage geometry');
+  const geometry=transferRing({concurrency:pages.concurrency,
+    workspaceBytes:pages.workspaceBytes,pageBytes:pages.pageBytes},
+    ring,execution.host.bridgeHeap,policy.maxCredits,api.browser.limits);
   return activate('browser',available,count,{provider:execution.browserGraph,
     options:Object.freeze({...options}),ring:geometry,prediction:partition,context:pages.context});
 }

@@ -6,11 +6,15 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 revision=$(node -p "require('$repo/prism/harness-model.json').facets.desiredState.runtime.native.vTensor")
 source_tree=$(realpath "${VTENSOR_SRC:?Set VTENSOR_SRC to a vTensor checkout}")
 cp -R "$repo/pages/activations" ./activations
+cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs,scores.rs,disclosed.rs,symbols.rs,packed.rs,radix.rs} activations/src/
+patch --batch --fuzz=0 -p1 < "$repo/tools/browser-fold.patch"
+patch --batch --fuzz=0 -p1 < "$repo/tools/browser-factors.patch"
 cd activations
-cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs,scores.rs} src/
+cp "$repo/tools/packed-simd.rs" src/simd.rs
+printf '\n#[path="packed.rs"] pub mod packed;\n#[path="simd.rs"] pub mod simd;\n' >> src/disclosed.rs
 git -C "$source_tree" archive "$revision" generated/typed/packages/rust-core/vtensor_vector_swiglu | tar --strip-components=4 -x
 git -C "$source_tree" show "$revision:crates/conformance/src/runner.rs" > runner.rs
-node "$repo/prism/products/vector.mjs" runner.rs vtensor_vector_swiglu/src/lib.rs > src/vector.rs
+node "$repo/native/resolve-vector.mjs" runner.rs vtensor_vector_swiglu/src/lib.rs > src/vector.rs
 git -C "$source_tree" show "$revision:rust-toolchain.toml" > rust-toolchain.toml
 git -C "$source_tree" show "$revision:Cargo.lock" > native.lock
 # Both providers must resolve exactly the same Verdant source, not just its version.

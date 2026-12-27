@@ -219,7 +219,7 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       if (body.stream && !agent) body.return_progress ??= true;
       const job = reserve.prepare(body, info.meta.n_ctx);
       if (agent && (claim !== job.input ||
-          !isDeepStrictEqual(body, agentRequest(product.id, body.messages)) ||
+          !isDeepStrictEqual(body, agentRequest(product.id, body.messages,body.response_format)) ||
           !body.messages.every(m => typeof m.content === 'string' &&
             (m.role === 'system' || m.role === 'user')))) throw Error(message);
       // Check again when a waiting job gets the sequence. An earlier

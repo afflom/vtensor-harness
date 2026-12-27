@@ -8,7 +8,7 @@ wasm=$(realpath "${2:?worker WASM}")
 out=$(realpath -m "${3:?new browser comparison directory}")
 mkdir "$out"
 mkdir -p "$out"/{esm/wasm,pages,src}
-cp -R src/prism "$out/src/"
+node tools/browser-control.mjs "$out"
 cp pages/bind-worker.mjs "$out/pages/"
 cp "$base/esm/index.js" "$out/esm/"
 cp "$wasm" "$out/esm/wasm/wllama.wasm"

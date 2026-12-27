@@ -46,9 +46,10 @@ test('the admitted Atlas and row program are identical to the published sources'
   const program = 'prism/products/rows.rs';
   assert.equal(kappa(readFileSync(program)),rowProgram.program);
   assert.equal(kappa(readFileSync('prism/atlas.json')),rowProgram.atlas);
-  for (const path of ['native/provider.sh','pages/activations/build.sh']) {
-    assert.match(readFileSync(path,'utf8'),/cp .*prism\/products\/"?\{rows\.rs,consequence\.rs,grid\.bin,ops\.rs,exponential\.rs(?:,scores\.rs)?\} /);
-  }
+  const browser = readFileSync('pages/activations/build.sh','utf8');
+  assert.ok(readFileSync('native/provider.sh','utf8').includes('cp prism/products/{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs} '));
+  assert.ok(browser.includes('cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs,scores.rs,disclosed.rs,symbols.rs,packed.rs,radix.rs} activations/src/'));
+  assert.ok(browser.includes('node "$repo/native/resolve-vector.mjs"'));
   assert.equal(kappa(readFileSync('prism/products/grid.bin')),rowProgram.grid);
   assert.equal(kappa(readFileSync('prism/products/provider.rs')),graph.facets.desiredState.execution.host.portable);
   assert.match(readFileSync('prism/products/lib.rs','utf8'),/^#!\[no_std\]/);

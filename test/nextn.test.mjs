@@ -49,7 +49,7 @@ test('NextN roles bind encoded tensor records and extents across shards', () => 
 
 test('only the verified target partition can activate', async () => {
   const config = query => readConfig('https://example.org/?'+query+'#/chat', async () => Response.json({}));
-  const pages = {...product,routingWidth:2,workspaceBytes:1024,pageBytes:512,roles:prediction.roles};
+  const pages = {...product,concurrency:2,workspaceBytes:1024,pageBytes:512,roles:prediction.roles};
   const options = loadOptions((await config('')).load,2);
   assert.deepEqual(loadOptions((await config('nextn=on')).load,2),options);
   assert.throws(()=>parseConfig({load:{nextn:true}}));

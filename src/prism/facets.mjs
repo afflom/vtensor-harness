@@ -3,15 +3,18 @@ import { facetBits } from './simd.mjs';
 // Bit identities belong to the Prism manifest, independent of list order.
 export function validateFacets(model, { validation, wasm, runs }, guest) {
   const { api, opl, uml, desiredState, standardsProfile, health } = model.facets;
-  const { profile } = api.browser;
+  const targets=Object.entries(api).filter(([name])=>Object.hasOwn(desiredState.execution,name+'Graph'));
+  const bridges=targets.filter(([,binding])=>binding.profile===desiredState.runtime.profile);
+  const endpoints=desiredState.execution.endpoints;
   const admission = health.facetAdmission;
 
   const fail = reason => { throw new Error('Prism facet contract mismatch: ' + reason); };
   if (desiredState.version !== model.version) fail('version');
-  if (![desiredState.execution.projectionQuote, desiredState.execution.benchmark].every(
-      name => api.browser.bridgeExports.includes(name))) fail('bridge');
-  for (const target of ['browser', 'native']) {
-    const { contracts, operations } = api[target];
+  if (!bridges.length || !bridges.every(([,binding])=>
+      [desiredState.execution.projectionQuote,desiredState.execution.benchmark].every(
+        name=>binding.bridgeExports?.includes(name)))) fail('bridge');
+  for (const [target,{contracts,operations}] of targets) {
+    if (!endpoints[target] || !opl.links.some(l=>l.to===endpoints[target])) fail('endpoint');
     const names = new Set(contracts.map(c => c.facet));
     const grants = model.facets.authorization[target + 'Grants'];
     if (operations.some(op => !grants.some(g => g.resource === op))) fail(target);
@@ -20,7 +23,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
         admission.requiredMask !== 2 ** contracts.length - 1 ||
         admission.requiredMask !== model.facetBitmask || admission.requiredMask !== guest.facet_bitmask() ||
         admission.selector >= 0 || admission.denied !== desiredState.cost.denied ||
-        admission.accepted === admission.denied || profile !== desiredState.runtime.profile ||
+        admission.accepted === admission.denied ||
         api.uri !== model.uri || !operations.length || new Set(operations).size !== operations.length ||
         contracts.some(c => Object.keys(c.on ?? {}).some(key => !operations.includes(key)))) fail('api');
     for (const { facet, all = [], on = {} } of contracts) {
@@ -40,8 +43,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
       standardsProfile.referencedStandards.some(s => !standardsProfile.standards.includes(s))) fail('standardsProfile');
   if (guest.opl_link_count() !== opl.links.length || guest.opl_process_count() !== opl.processes.length ||
       guest.opl_object_count() !== opl.objects.length ||
-      opl.links.some(l => !opl.processes.includes(l.from) || !opl.objects.includes(l.to)) ||
-      !opl.links.some(l => l.to === 'Browser')) fail('opl');
+      opl.links.some(l => !opl.processes.includes(l.from) || !opl.objects.includes(l.to))) fail('opl');
   const { umlStateIndex: states, umlEventIndex: events } = wasm;
   if (guest.uml_state_count() !== uml.states.length || guest.uml_initial_state() !== states[uml.initialState] ||
       uml.states.some((s,i) => states[s] !== i) || uml.transitions.some((t,i) => events[t.event] !== i) ||
@@ -52,7 +54,7 @@ export function validateFacets(model, { validation, wasm, runs }, guest) {
       if (guest.uml_step(states[from], index) !== (edge ? states[edge.to] : -1)) fail('uml');
     }
   }
-  for (const mask of [admission.requiredMask, ...api.browser.contracts.map(({ facet }) => admission.requiredMask ^ facetBits[facet])]) {
+  for (const mask of [admission.requiredMask, ...Object.keys(model.facets).map(facet => admission.requiredMask ^ facetBits[facet])]) {
     const expected = mask === admission.requiredMask ? admission.accepted : admission.denied;
     if (!runs.some(({ executionResult: r }) => r.x === admission.selector && r.y === mask && r.kappaEval === expected)) {
       fail('missing MCP evidence vector');

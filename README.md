@@ -6,6 +6,10 @@
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
+## Prism and Prism Coder
+
+[Prism](prism/runtime.md) resolves a declared computation against available operations, authorization, resource lifetimes and verification obligations. Prism Coder is the first application here. Its browser and Linux builds consume the same signed arithmetic definitions and checkpoint. The application still ships one model.
+
 ## Browser
 
 Open the page and choose **Download & start** once. Plan for 18.54 GB of local storage plus working memory. Verified cached weights load automatically on subsequent visits. The first visit may reload to establish cross-origin isolation through the Pages service worker. Use a secure browser with JSPI, SIMD128, relaxed SIMD, OPFS, workers and shared memory. The browser can run independently of the Linux API.
@@ -151,11 +155,14 @@ Run `node tools/agent.mjs --pipeline` with one JSON object per line on standard 
 ```sh
 node tools/agent.mjs --pipeline <<'TASKS'
 {"id":"reuse","system":"Review numerical correctness.","task":"Which inputs must match before reusing prepared weights?","files":["prism/products/rows.rs"]}
+{"id":"shape","task":"Return a JSON object with one key named language and the language used for a .rs file.","response_format":{"type":"json_object"}}
 {"id":"cost","task":"Check how cached input is charged.","files":["src/prism/grant.mjs"]}
 TASKS
 ```
 
-The process reads each task in turn. After a successful stream it emits `id`, `modelKappa`, `providerKappa`, `inputKappa`, `receiptKappa`, `content`, `usage`, `reused` and `work`. A second task with the same verified input can reuse the completed greedy answer even if its ID changes. The runner checks the active provider and reads the requested files again before lookup. A change in file contents, instructions, weights or provider changes the input address. `usage` describes the original receipt. `work` counts newly evaluated prompt and generated positions, both zero on replay. The local API retains compressed, verified streams across agent processes. It charges the original prompt and generated tokens against one model window of history, evicting least recently used records whole. Restarting the API clears this history. Ordinary chat requests stay outside this history. The agent checks the original receipt against the replayed stream before releasing text. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
+The explicit `json_object` request asks the model backend for constrained generation. The agent checks the entire object after the normal stop and refuses malformed or incomplete results. Only that format is verified. A valid object can contain an incorrect answer. Open-ended tasks leave semantic correctness unverified and their stream receipts report `Completed`.
+
+The process reads each task in turn. After a successful stream it emits `id`, `modelKappa`, `providerKappa`, `inputKappa`, `receiptKappa`, `content`, `usage`, `fulfillment`, `reused` and `work`. A second task with the same verified input can reuse the completed greedy answer even if its ID changes. The runner checks the active provider and reads the requested files again before lookup. A change in file contents, instructions, weights or provider changes the input address. `usage` describes the original receipt. `work` counts newly evaluated prompt and generated positions, both zero on replay. The local API retains compressed, verified streams across agent processes. It charges the original prompt and generated tokens against one model window of history, evicting least recently used records whole. Restarting the API clears this history. Ordinary chat requests stay outside this history. The agent checks the original receipt against the replayed stream before releasing text. A failed task stops the run. Keep pipeline definitions trusted because they select local files. Task responses are data. The runner never executes them. The local model has no hosted token fee. Each job uses local compute and memory, and long prompts can take considerable time.
 
 ## Admission, cost and telemetry
 

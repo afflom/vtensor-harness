@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {decodeWindow} from '../tools/measure-fresh.mjs';
 import {request} from '../tools/browser-fold-contract.mjs';
-import ref from '../prism/verification.json' with {type:'json'};
+import ref from '../prism/routed-verification.json' with {type:'json'};
 import earlier from '../prism/representation-comparison.json' with {type:'json'};
 import proof from '../prism/browser-fold-flow.json' with {type:'json'};
 import comparison from '../prism/browser-fold.json' with {type:'json'};

@@ -1,23 +1,23 @@
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import manifest from '../../prism/qwen.json' with { type: 'json' };
-import { address } from './admission.mjs';
-import { equalKappa } from './simd.mjs';
+import layout from '../../prism/tensor-layout.json' with {type:'json'};
+import {identity as address} from './intent.mjs';
+import {bindCheckpoint,tensorBindings} from './application.mjs';
 import { verifyExtents } from './extents.mjs';
 import catalog from '../../prism/experts.json' with { type: 'json' };
 
 const { identity, execution, runtime } = graph.facets.desiredState;
-const { root, shards } = manifest;
-if (!equalKappa(address(manifest), identity.manifestKappa) ||
-    !equalKappa(address(shards.map(({bytes,kappa}) => ({bytes,kappa}))), root) ||
-    !shards.length || !shards.every(s => Number.isSafeInteger(s.bytes) && s.bytes > 0 &&
-      new URL(s.url).protocol === 'https:')) throw Error('Unbound Qwen release');
+const {root,shards,size}=bindCheckpoint(manifest,identity.manifestKappa);
+if (!shards.every(s=>new URL(s.url).protocol==='https:'))throw Error('Unbound Qwen release');
+if (layout.root!==root||address(layout)!==execution.paging.layout)throw Error('Unbound tensor layout');
+export const tensorRole=tensorBindings(layout.layout);
 
 export const product = Object.freeze({
   download: new URL('v' + graph.version + '/' + runtime.native.artifact, identity.distribution).href,
   platform: graph.facets.api.native.os.replace(/^./, c => c.toUpperCase()) + ' ' + graph.facets.api.native.arch,
   title: graph.title, id: identity.name, version: graph.version,
   root, shards, catalog: execution.paging.catalog, source: manifest.source, context: manifest.context, architecture: manifest.architecture,
-  size: shards.reduce((n,s) => n + s.bytes, 0), url: shards[0].url,
+  size, url: shards[0].url,
   systemPrompt: manifest.systemPrompt, paging: execution.paging.profile,
   modalities: [], tools: manifest.tools, thinking: manifest.thinking
 });

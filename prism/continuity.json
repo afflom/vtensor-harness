@@ -1,0 +1,175 @@
+{
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "basis": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2",
+  "program": "blake3:a90043f57be859c4d51c0adecb299a977ceff886fb30b347ce24aa363295db47",
+  "sources": {
+    "prism/products/continuity.rs": "blake3:01fba8ae7ec5aa7f34ba009fbc19a89d1356fe46a410c8f0a7075d4d9e41014b",
+    "prism/products/ordered.rs": "blake3:ea41f2efea32825a93e604f5c105cd09e3883fc09c23a9af6946c4ecac730a06",
+    "prism/products/symbols.rs": "blake3:a8883138f49e7f49a0e2e2c9744dc8d3677076a6d4c1fc20fedaa3ec5caea292",
+    "prism/products/disclosed.rs": "blake3:74772dcfd4a13531a00c89527185482d5e49579c52ff036bdb567f9da12cbb04",
+    "prism/products/rows.rs": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+    "prism/products/packed.rs": "blake3:e044252b53506ecdeef76fe05a4f0e3b39ef07c01e70916066f37d2830cd18a4",
+    "prism/products/grid.bin": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2",
+    "native/packed.rs": "blake3:51e2ac39a11ce6d20e4cfda3ba592c4fdbd6cbae95786e8a901f1f9f39772efa",
+    "tools/packed.patch": "blake3:fdec384cd8c3fd09b08fcef465b1583bce6bf15b005ee31ceccc28787f8dfa55",
+    "tools/leaf-x86.rs": "blake3:a1bd8c8c51408e675fba588a12288cb46f51b8641495e895a2a422f8b13293c9",
+    "tools/packed-simd.rs": "blake3:3f37b35d31b6cd54ec756532e58801a7c15282ca4555e9c0814cefbb52503666",
+    "tools/build-continuity.sh": "blake3:a11baf1312fcad4b484ae3be104fe24421ece23faf8758f4335a858616665282",
+    "tools/measure-continuity.rs": "blake3:49c1ea15a9c7ed4719163dfea6078009d3e31b2fa22e381a47552ff40ad7d2b9",
+    "tools/measure-simd.rs": "blake3:c7e67d419f16d2d866d9a843e8f00b690db2f862d19fb26a3770b2c325e2ed8a",
+    "tools/measure-continuity.mjs": "blake3:436195e65f7d740d17ae6f12916a1229b7f82e16b1e81dc01714749bbf6e7b97",
+    "prism/tensor-layout.json": "blake3:ddeba69272413268107defe11f7507808dfe9190ea98a5d42f230da9929a40ba",
+    "prism/route-sample.json": "blake3:a006f8fb44e09437b0abfc2025a858f5ca45a0b17c8bd5671e48d8130f7d4b0b"
+  },
+  "source": "Verified gate and up leaves with matching adjacent ordinal selections. Synthetic Q8 operands per route.",
+  "width": 2048,
+  "rows": 512,
+  "stride": 450560,
+  "routes": 20,
+  "views": 156,
+  "readAndVerifiedBytes": 70287360,
+  "loadMs": 1114.8962219999999,
+  "verifiedWords": 163840,
+  "output": "blake3:0f130112d37214c4bcebc851bd6c3136b51b8d05de5193ec50327dacfff2594f",
+  "native": {
+    "module": "blake3:0fe9a6e5c26263f743548b2672325313e34aa85e884f83835a228fa338763533",
+    "encodedNs": 100915862,
+    "retainedNs": 46607610,
+    "preparationNs": 142055985,
+    "firstAndPublishNs": 163107415,
+    "firstRetainedNs": 22170245,
+    "requests": 320,
+    "selectedPreparedSourceBytesAvoided": 72990720,
+    "fusedNs": 187544780,
+    "preparedBytesPerLeaf": 573440,
+    "byUse": {
+      "1": {
+        "count": 74,
+        "setupNs": 67906174,
+        "encodedNs": 23169790,
+        "residentNs": 10892575,
+        "fusedNs": 79801829,
+        "beneficial": 0
+      },
+      "2": {
+        "count": 38,
+        "setupNs": 34932820,
+        "encodedNs": 24015025,
+        "residentNs": 10383902,
+        "fusedNs": 44225925,
+        "beneficial": 0
+      },
+      "3": {
+        "count": 28,
+        "setupNs": 24814234,
+        "encodedNs": 26454844,
+        "residentNs": 11060415,
+        "fusedNs": 35940449,
+        "beneficial": 0
+      },
+      "4": {
+        "count": 8,
+        "setupNs": 7179135,
+        "encodedNs": 9953433,
+        "residentNs": 7081483,
+        "fusedNs": 13696621,
+        "beneficial": 0
+      },
+      "6": {
+        "count": 4,
+        "setupNs": 3500910,
+        "encodedNs": 7525340,
+        "residentNs": 3191403,
+        "fusedNs": 6487713,
+        "beneficial": 4
+      },
+      "7": {
+        "count": 2,
+        "setupNs": 1939038,
+        "encodedNs": 4602023,
+        "residentNs": 1895638,
+        "fusedNs": 3643830,
+        "beneficial": 2
+      },
+      "8": {
+        "count": 2,
+        "setupNs": 1783674,
+        "encodedNs": 5195407,
+        "residentNs": 2102194,
+        "fusedNs": 3748413,
+        "beneficial": 2
+      }
+    }
+  },
+  "chromium": {
+    "version": "141.0.7390.37",
+    "module": "blake3:17739fd91869833033121c4aa51da310fa9fd5e2b61d4689d6414329c953c84b",
+    "encodedNs": 489795000,
+    "retainedNs": 141710000,
+    "preparationNs": 228660000,
+    "firstAndPublishNs": 310540000,
+    "firstRetainedNs": 68540000,
+    "requests": 320,
+    "selectedPreparedSourceBytesAvoided": 73891840,
+    "fusedNs": 383710000,
+    "preparedBytesPerLeaf": 573440,
+    "byUse": {
+      "1": {
+        "count": 74,
+        "setupNs": 113660000,
+        "encodedNs": 108510000,
+        "residentNs": 32880000,
+        "fusedNs": 143765000,
+        "beneficial": 1
+      },
+      "2": {
+        "count": 38,
+        "setupNs": 56215000,
+        "encodedNs": 109910000,
+        "residentNs": 33080000,
+        "fusedNs": 99160000,
+        "beneficial": 37
+      },
+      "3": {
+        "count": 28,
+        "setupNs": 37275000,
+        "encodedNs": 128635000,
+        "residentNs": 36565000,
+        "fusedNs": 78585000,
+        "beneficial": 27
+      },
+      "4": {
+        "count": 8,
+        "setupNs": 10420000,
+        "encodedNs": 56985000,
+        "residentNs": 15265000,
+        "fusedNs": 26790000,
+        "beneficial": 8
+      },
+      "6": {
+        "count": 4,
+        "setupNs": 5105000,
+        "encodedNs": 33600000,
+        "residentNs": 10920000,
+        "fusedNs": 16435000,
+        "beneficial": 4
+      },
+      "7": {
+        "count": 2,
+        "setupNs": 2660000,
+        "encodedNs": 29065000,
+        "residentNs": 5985000,
+        "fusedNs": 9085000,
+        "beneficial": 2
+      },
+      "8": {
+        "count": 2,
+        "setupNs": 3325000,
+        "encodedNs": 23090000,
+        "residentNs": 7015000,
+        "fusedNs": 9890000,
+        "beneficial": 2
+      }
+    }
+  }
+}

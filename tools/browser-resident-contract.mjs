@@ -1,5 +1,7 @@
 // Reproduce the Prism Console dependency checkpoint for the paired trial.
 // Clock readings and numerical agreement are checked independently.
+import {original} from './browser-control.mjs';
+const prior=original();
 import {readFileSync} from 'node:fs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import model from '../prism/harness-model.json' with {type:'json'};
@@ -12,8 +14,8 @@ const steps=[
   ['catalog',control.weights,[]],
   ['prior',file('prism/browser-transit-flow.json'),['worker','catalog']],
   ['control',evidence.applications.control,['prior']],
-  ['source',file('src/prism/gather.mjs'),['catalog']],
-  ['geometry',file('src/prism/placement.mjs'),[]],
+  ['source',prior.gather,['catalog']],
+  ['geometry',prior.placement,[]],
   ['cost',file('src/prism/residency.mjs'),['geometry']],
   ['grant',file('src/prism/cells.mjs'),['cost']],
   ['return',file('tools/browser-resident.patch'),['source','grant']],

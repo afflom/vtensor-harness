@@ -189,7 +189,20 @@
         },
         {
           "subject": "machineStakeholder",
-          "resource": "generate"
+          "resource": "generate",
+          "capabilities": [
+            "GET_ROWS",
+            "RMS_NORM",
+            "MUL_MAT",
+            "ATTENTION",
+            "GATED_DELTA_NET",
+            "HYPER_CONNECTION",
+            "TOP_K",
+            "MUL_MAT_ID",
+            "SWIGLU",
+            "WEIGHTED_REDUCTION",
+            "generate"
+          ]
         },
         {
           "subject": "machineStakeholder",
@@ -219,7 +232,20 @@
         },
         {
           "subject": "machineStakeholder",
-          "resource": "generate"
+          "resource": "generate",
+          "capabilities": [
+            "GET_ROWS",
+            "RMS_NORM",
+            "MUL_MAT",
+            "ATTENTION",
+            "GATED_DELTA_NET",
+            "HYPER_CONNECTION",
+            "TOP_K",
+            "MUL_MAT_ID",
+            "SWIGLU",
+            "WEIGHTED_REDUCTION",
+            "generate"
+          ]
         },
         {
           "subject": "machineStakeholder",
@@ -321,7 +347,8 @@
             "gate",
             "up",
             "down"
-          ]
+          ],
+          "layout": "blake3:c80ef246eda953130a8b7320b8058f3931143530e91ac4b9953faa829336dc49"
         },
         "context": {
           "source": "GGUF",
@@ -402,7 +429,8 @@
           "chat": {
             "defaultThinking": false,
             "policy": "Resolve template defaults before computing the request identity on both chat hosts. A request that omits reasoning controls asks for a direct answer. Preserve explicit reasoning and complete input. Count visible text only when a content delta contains a non-whitespace character. Reasoning and prompt progress are separate. OpenCode uses the dedicated text agent with the admitted model."
-          }
+          },
+          "defaultProvider": "vtensor-backend"
         },
         "activations": {
           "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
@@ -534,7 +562,15 @@
               "down"
             ],
             "recurrence": "Resolve immutable key and query factors once per transition. Decay precedes correction and update precedes score. Round the exact signed reduction once. Release factors after every row has consumed them.",
-            "backend": "blake3:e36e1e873b6b5a2856622a3ba5f6ddae1b48a6127d91a79f8a3eb7e37aeeb675"
+            "backend": "blake3:e36e1e873b6b5a2856622a3ba5f6ddae1b48a6127d91a79f8a3eb7e37aeeb675",
+            "delivery": {
+              "control": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+              "baseline": "blake3:389ed34a157c63aadfbe911088eefdcd1947dafca3da83b3a643b4918972b22d",
+              "spans": "A live predecessor or retained neighbor bounds the interval. Reuse a subtree bound until the physical extent or blocking dependency changes. Unknown demand cannot override a disclosed obligation.",
+              "representation": "Share signed IQ3 words across both grids and gate and up. Retain immutable proof of a returning expert through physical retirement. Restore only missing payloads.",
+              "settlement": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+              "scope": "Require declared operation and authority. Stream verification binds terminal usage and settled transport. Integer witnesses require separate numerical verification and causal predecessor."
+            }
           }
         },
         "verifier": {
@@ -542,6 +578,149 @@
           "patternKappa": "blake3:e54f0df35ac63c0fdbae0d484ce8beb89376a9a7c9340d14c5d65ab16a55baf0",
           "source": "blake3:c2a83aceb7dcf0427a1c2a6a32c6e328066a4c31a1557416a3ba934889d99a68",
           "policy": "Bind the upstream BLAKE3 SIMD128 program to the release. Verify its measured memory, stripe geometry and identity against the portable Prism implementation. Stream complete extents in the available linear storage. Keep distinct verifier state for concurrent streams. Never substitute or skip first-use verification."
+        },
+        "endpoints": {
+          "browser": "Browser",
+          "native": "NativeAPI"
+        },
+        "computation": {
+          "operation": "generate",
+          "guest": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+          "prior": "blake3:c17498b4858603a59ebe1d861e249f80a34d525132ada3b388b774713be731f7",
+          "inputs": {
+            "checkpoint": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+            "gateWeights": "blake3:ef7ceee1e70220241f6d280434b913768cada19338706b0e37c2bd621f26691f",
+            "upWeights": "blake3:860fbaa0743dd1e4ef914c0c2655847cfeb4a316c885a21e2472f4d824713ee2",
+            "downWeights": "blake3:5b51d8ce5efefeb1c1074376052bdc2eb75ed7c362352d79caad931d589b3ea7"
+          },
+          "program": {
+            "nodes": [
+              {
+                "id": "tokens",
+                "operation": "GET_ROWS",
+                "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                "inputs": [
+                  "checkpoint"
+                ]
+              },
+              {
+                "id": "normalized",
+                "operation": "RMS_NORM",
+                "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                "inputs": [
+                  "tokens"
+                ]
+              },
+              {
+                "id": "dense",
+                "operation": "MUL_MAT",
+                "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                "inputs": [
+                  "normalized",
+                  "checkpoint"
+                ]
+              },
+              {
+                "id": "attention",
+                "operation": "ATTENTION",
+                "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                "inputs": [
+                  "dense"
+                ]
+              },
+              {
+                "id": "delta",
+                "operation": "GATED_DELTA_NET",
+                "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                "inputs": [
+                  "dense"
+                ]
+              },
+              {
+                "id": "residual",
+                "operation": "HYPER_CONNECTION",
+                "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                "inputs": [
+                  "attention",
+                  "delta"
+                ]
+              },
+              {
+                "id": "route",
+                "operation": "TOP_K",
+                "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                "inputs": [
+                  "residual"
+                ]
+              },
+              {
+                "id": "gate",
+                "operation": "MUL_MAT_ID",
+                "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                "inputs": [
+                  "residual",
+                  "route",
+                  "gateWeights"
+                ]
+              },
+              {
+                "id": "up",
+                "operation": "MUL_MAT_ID",
+                "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                "inputs": [
+                  "residual",
+                  "route",
+                  "upWeights"
+                ]
+              },
+              {
+                "id": "activation",
+                "operation": "SWIGLU",
+                "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                "inputs": [
+                  "gate",
+                  "up"
+                ]
+              },
+              {
+                "id": "down",
+                "operation": "MUL_MAT_ID",
+                "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                "inputs": [
+                  "activation",
+                  "route",
+                  "downWeights"
+                ]
+              },
+              {
+                "id": "combine",
+                "operation": "WEIGHTED_REDUCTION",
+                "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                "inputs": [
+                  "route",
+                  "down"
+                ]
+              },
+              {
+                "id": "result",
+                "operation": "generate",
+                "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                "inputs": [
+                  "combine",
+                  "residual"
+                ]
+              }
+            ],
+            "outputs": [
+              "result"
+            ]
+          },
+          "scope": "Capability closure for generation. Nodes summarize required dependency families. Actual layer order, shapes, weights, activations and recurrent state remain bound by the loaded graph. No cross-provider replay of chat results.",
+          "fulfillment": {
+            "guest": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e",
+            "obligations": "Constrained JSON objects require a complete object and stop. Delivery alone does not establish open-ended answer correctness. New content reopens a candidate. Only verified outcomes can commit.",
+            "pricing": "Order task and resource dependencies before pricing a complete placement. Include verification and reclamation. Distinguish critical completion time, work, peak live storage and transported bytes."
+          }
         }
       },
       "observability": {
@@ -564,7 +743,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:389ed34a157c63aadfbe911088eefdcd1947dafca3da83b3a643b4918972b22d"
+        "patchKappa": "blake3:cceb469e6c534dd1fa6921c632c18cc9f7f5d263c375795e0c5691dff80e8d4c"
       },
       "cost": {
         "scope": "per operation",
@@ -912,7 +1091,20 @@
           "ingest_only",
           "every_load"
         ],
-        "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context."
+        "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context.",
+        "capabilities": [
+          "GET_ROWS",
+          "RMS_NORM",
+          "MUL_MAT",
+          "ATTENTION",
+          "GATED_DELTA_NET",
+          "HYPER_CONNECTION",
+          "TOP_K",
+          "MUL_MAT_ID",
+          "SWIGLU",
+          "WEIGHTED_REDUCTION",
+          "generate"
+        ]
       },
       "native": {
         "uri": "uor://afflom/prisms/prism-qwen-coder/api/native",
@@ -1058,6 +1250,19 @@
               "portableGuest"
             ]
           }
+        ],
+        "capabilities": [
+          "GET_ROWS",
+          "RMS_NORM",
+          "MUL_MAT",
+          "ATTENTION",
+          "GATED_DELTA_NET",
+          "HYPER_CONNECTION",
+          "TOP_K",
+          "MUL_MAT_ID",
+          "SWIGLU",
+          "WEIGHTED_REDUCTION",
+          "generate"
         ]
       },
       "embedded": {
@@ -1094,5 +1299,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e"
+  "modelKappa": "blake3:25d7c594129c1df717291e5af73766a96f79e04fca9457a12a1588778b162e60"
 }

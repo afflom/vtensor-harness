@@ -16,7 +16,7 @@ export function bindLifecycle({prismModel,validation,wasm,runs}) {
     throw Error('Unverified provider lifecycle');
   const guest = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
   if (guest.uml_initial_state() !== states[uml.initialState] ||
-      guest.uml_state_count() !== uml.states.length || Object.keys(events).length !== uml.transitions.length)
+      guest.uml_state_count() !== uml.states.length || Object.keys(events).length !== new Set(uml.transitions.map(t=>t.event)).size)
     throw Error('Provider lifecycle shape mismatch');
   for (const [state,s] of Object.entries(states)) for (const [event,e] of Object.entries(events)) {
     const edge = uml.transitions.find(t=>t.from===state && t.event===event);
@@ -31,7 +31,10 @@ export function bindLifecycle({prismModel,validation,wasm,runs}) {
 export const lifecycle = bindLifecycle(evidence);
 
 export function providerScope(transition = ()=>{}) {
-  const {guest,events,uml} = lifecycle;
+  return executionScope(lifecycle,transition);
+}
+
+export function executionScope({guest,events,uml},transition=()=>{}) {
   let current=guest.uml_initial_state();
   return {
     get state() { return uml.states[current]; },

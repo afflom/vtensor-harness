@@ -67,7 +67,9 @@ async function provider(t) {
     async send(path, body) {
       calls.push(body);
       const text = body.messages.at(-1).content;
-      const choice = {delta:{content:'Reviewed π'},finish_reason:text==='limit'?'length':'stop'};
+      const content=body.response_format?.type==='json_object'&&text!=='invalid object'
+        ? JSON.stringify({review:'π'}) : 'Reviewed π';
+      const choice = {delta:{content},finish_reason:text==='limit'?'length':'stop'};
       const event = {choices:[choice],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5,
         prompt_tokens_details:{cached_tokens:2}}};
       const buf = Buffer.from('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n');
@@ -187,4 +189,26 @@ test('completed agent streams belong to the provider and replay is charged separ
     assert.equal(failure.out,'');
   }
   assert.equal(calls.length,3);
+});
+
+test('agent pipeline binds structured output, refuses malformed fulfillment and checks replay',async t=>{
+  const {run,calls}=await provider(t);
+  const task={id:'first',task:'return an object',response_format:{type:'json_object'}};
+  const result=await run(task,{...task,id:'again'},{id:'free',task:task.task});
+  assert.equal(result.code,0,result.err);
+  const [first,again,free]=result.out.trim().split('\n').map(JSON.parse);
+  assert.deepEqual(calls[0].response_format,task.response_format);
+  assert.equal(calls.length,2);
+  assert.equal(first.fulfillment.state,'Settled');
+  assert.equal(free.fulfillment.state,'Completed');
+  assert.deepEqual(JSON.parse(first.content),{review:'π'});
+  assert.notEqual(first.inputKappa,free.inputKappa);
+  assert.equal(again.receiptKappa,first.receiptKappa);
+  assert.equal(again.reused,true);
+  for (const id of ['bad','repeat']) {
+    const bad=await run({...task,id,task:'invalid object'});
+    assert.notEqual(bad.code,0);
+    assert.equal(bad.out,'');
+  }
+  assert.equal(calls.length,4);
 });

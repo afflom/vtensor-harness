@@ -42,7 +42,7 @@ test('index derives bounded expert and row memory without opening payloads', asy
   const cached = { files, open: async () => files, size: 4160 };
   const gguf = pageFixture();
   const pages = await planPages(cached, gguf);
-  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3136, workspaceBytes: 1024, workerBytes: 1024, pageBytes: 512, routingWidth: 2, tensors: 2 });
+  assert.deepEqual(pages, { context: 1048576, architecture:'a', root: undefined, indexedBytes: 3072, residentBytes: 3136, workspaceBytes: 1024, workerBytes: 1024, pageBytes: 512, routingWidth: 2, concurrency: 4, tensors: 2 });
   const options = pageOptions({ n_ctx: 0, n_threads: 2, n_batch: 16, rpc_workers: 5 }, pages);
   const plan = { pages, options, size:cached.size, jspi:true, asyncWeightReader:true, simd:true,
     ring:{ringOffset:65536, ringSlots:4, slotBytes:256}, budgets:{residentBytes:131072+2*verifier.bytes+pages.workerBytes+3136} };

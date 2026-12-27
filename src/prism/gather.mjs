@@ -211,6 +211,9 @@ export function tensorGather(read, confirm, pool) {
             payloads.delete(payload);
             residentBytes-=stride;
           },placements.pop());
+          // An immutable proof survives retirement. It witnesses a prior
+          // use of this address even when its executable interval is new.
+          offer.restored=!!materialized && !materialized.verified.includes(payload);
           p={ptr,offer,aliases};
           payloads.set(payload,p);
           residentBytes+=stride;

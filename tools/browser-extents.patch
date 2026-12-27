@@ -1,0 +1,201 @@
+--- base.mjs
++++ next.mjs
+@@ -1,41 +1,121 @@
+ // Each backing region belongs to a disclosed graph selection. Adjacent
+ // unoccupied intervals coalesce. Borrowers never move, including at growth.
+ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
+-  // Iterate the same global consumer order, excluding regions that cannot
+-  // fit even if completely vacant. No format gets its own physical grant.
+-  function candidatesByRegion() {
+-    const groups=new Map();
+-    let ticket=0n;
++  // Leaves in barrier order. Each internal node holds the largest contiguous
++  // span that might be released from any descendant. Cost and pin decisions
++  // are always live. Only geometric impossibility can skip a subtree.
++  function candidatesBySpan() {
++    const leaves=new Map(),blocked=new Map();
++    let root;
++    function measure(n) {
++      n.height=1+Math.max(n.left.height,n.right.height);
++      n.span=Math.max(n.left.span,n.right.span);
++    }
++    function replace(a,b) {
++      const p=a.parent;
++      b.parent=p;
++      if (!p) root=b;
++      else if (p.left===a) p.left=b;
++      else p.right=b;
++    }
++    function rotate(n,tall,other) {
++      const x=n[tall];
++      replace(n,x);
++      n[tall]=x[other];
++      n[tall].parent=n;
++      x[other]=n;
++      n.parent=x;
++      measure(n);
++      measure(x);
++      return x;
++    }
++    function balance(n) {
++      while(n) {
++        measure(n);
++        if (Math.abs(n.left.height-n.right.height)>1) {
++          const [tall,other]=n.left.height>n.right.height?['left','right']:['right','left'];
++          const x=n[tall];
++          if (x[other].height>x[tall].height) rotate(x,other,tall);
++          n=rotate(n,tall,other);
++        }
++        n=n.parent;
++      }
++    }
++    function forget(n) {
++      if (!n.stop) return;
++      const refs=blocked.get(n.stop);
++      refs.delete(n);
++      if (!refs.size) blocked.delete(n.stop);
++      n.stop=undefined;
++    }
++    function refresh(n) {
++      if (!n) return;
++      const b=n.block;
++      const end=n.stop?n.stop.ptr:b.region.ptr+b.region.size;
++      n.span=end-(holes.has(b.left)?b.left.ptr:b.ptr);
++      for (let p=n.parent;p;p=p.parent) {
++        const span=Math.max(p.left.span,p.right.span);
++        if (p.span===span) break;
++        p.span=span;
++      }
++    }
++    function* ordered(n,size) {
++      if (!n || n.span<size) return;
++      if (n.block) yield n.block;
++      else {
++        yield* ordered(n.left,size);
++        yield* ordered(n.right,size);
++      }
++    }
+     return {
+-      add(b) {
+-        const n=b.region.size;
+-        if (!groups.has(n)) groups.set(n,new Map());
+-        groups.get(n).set(b,++ticket);
++      add(block) {
++        const n={block,height:0};
++        leaves.set(block,n);
++        refresh(n);
++        if (!root) {root=n;return;}
++        let last=root;
++        while(last.right) last=last.right;
++        const p={left:last,right:n};
++        replace(last,p);
++        last.parent=n.parent=p;
++        balance(p);
+       },
+       delete(b) {
+-        const n=b.region.size,group=groups.get(n);
+-        if (group?.delete(b) && !group.size) groups.delete(n);
++        const n=leaves.get(b);
++        if (!n) return;
++        leaves.delete(b);
++        forget(n);
++        const p=n.parent;
++        if (!p) {root=undefined;return;}
++        replace(p,p.left===n?p.right:p.left);
++        balance(p.parent);
+       },
+-      *eligible(size) {
+-        const runs=[];
+-        for(const [n,group] of groups) if(n>=size) {
+-          const it=group.entries();
+-          runs.push({it,head:it.next().value});
+-        }
+-        while (runs.length) {
+-          let first=0;
+-          for(let i=1;i<runs.length;i++)
+-            if (runs[i].head[1]<runs[first].head[1]) first=i;
+-          const run=runs[first];
+-          yield run.head[0];
+-          run.head=run.it.next().value;
+-          if (!run.head) runs.splice(first,1);
++      leftChanged(b) { refresh(leaves.get(b)); },
++      // A warm neighbor ends the cold interval for every preceding
++      // candidate in this run. No guessed reuse distance is involved.
++      stopAt(offers,stop) {
++        if (!offers.length) return;
++        for(const offer of offers) {
++          const n=leaves.get(offer.block);
++          if (!n || n.stop===stop) continue;
++          forget(n);
++          n.stop=stop;
++          if (!blocked.has(stop)) blocked.set(stop,new Set());
++          blocked.get(stop).add(n);
++          refresh(n);
+         }
+-      }
++      },
++      unblock(stop) {
++        const refs=blocked.get(stop);
++        if (!refs) return;
++        blocked.delete(stop);
++        for (const n of refs) {n.stop=undefined;refresh(n);}
++      },
++      eligible:size=>ordered(root,size)
+     };
+   }
+-  const regions=new Set(),leases=new Map(),holes=new Set(),order=candidatesByRegion();
+-  const widths=new Map(),firstWidths=new Map(),cold=candidatesByRegion(),warm=new Set();
++  const regions=new Set(),leases=new Map(),holes=new Set(),order=candidatesBySpan();
++  const widths=new Map(),firstWidths=new Map(),cold=candidatesBySpan(),warm=new Set();
+   let installedBytes=0n,consumedBytes=0n;
+   function detach(block) {
+     order.delete(block);
+@@ -55,6 +135,7 @@
+     // A formerly recurrent view joins the unprotected order at expiry.
+     // Keep that index monotone independently of the actual last consumer.
+     block.availableSince=consumedBytes;
++    cold.unblock(block);
+     cold.add(block);
+     indexWidth(firstWidths,block);
+   }
+@@ -93,6 +174,7 @@
+     if (!block) throw Error('Unknown placement');
+     leases.delete(ptr);
+     detach(block);
++    cold.unblock(block);
+     block.offer=undefined;
+     let current=block;
+     if (current.left && holes.has(current.left)) {
+@@ -111,6 +193,9 @@
+       if (current.right) current.right.left=current;
+     }
+     insert(current);
++    // Only the right neighbor can gain bytes from a growing hole.
++    order.leftChanged(current.right);
++    cold.leftChanged(current.right);
+   }
+   function bestHole(size) {
+     const exact=available.get(size);
+@@ -129,6 +214,9 @@
+       block.size=size;
+       insert(rest);
+     }
++    const neighbor=holes.has(block.right)?block.right.right:block.right;
++    order.leftChanged(neighbor);
++    cold.leftChanged(neighbor);
+     leases.set(block.ptr,block);
+     return block.ptr;
+   }
+@@ -170,7 +258,11 @@
+         const victims=[];
+         for(let b=block;b;b=b.right) {
+           if (!holes.has(b)) {
+-            if (!b.offer || b.offer.pinned || (candidates===cold && b.hot) || compare(quote(b.offer),empty)) break;
++            if (candidates===cold && b.offer && b.hot) {
++              cold.stopAt(victims,b);
++              break;
++            }
++            if (!b.offer || b.offer.pinned || compare(quote(b.offer),empty)) break;
+             failed.add(b);
+             victims.push(b.offer);
+           }

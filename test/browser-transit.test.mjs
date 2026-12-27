@@ -15,8 +15,10 @@ import {viewAddress} from '../src/prism/transport.mjs';
 
 const dir=mkdtempSync(resolve('.test-transit-'));
 after(()=>rmSync(dir,{recursive:true,force:true}));
+import {control} from '../tools/browser-control.mjs';
+control(dir);
 const file=join(dir,'gather.mjs');
-execFileSync('patch',['--batch','--fuzz=0','-o',file,'-i','tools/browser-transit.patch','src/prism/gather.mjs']);
+execFileSync('patch',['--batch','--fuzz=0','-o',file,'-i','tools/browser-transit.patch',join(dir,'src/prism/gather.mjs')]);
 for(const dependency of ['transport','cells','payload','simd','admission'])
   symlinkSync(resolve('src/prism/'+dependency+'.mjs'),join(dir,dependency+'.mjs'));
 const {tensorGather}=await import(pathToFileURL(file));

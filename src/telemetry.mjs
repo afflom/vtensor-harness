@@ -236,11 +236,16 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         span.setAttributes({'prism.execution.reused':true, 'prism.execution.receipt':receipt.kappa,
           'vtensor.compute.prefill_tokens':0, 'gen_ai.usage.output_tokens':0});
       },
-      settlement({ outcome, chunks, usage, costs }) {
+      settlement({ outcome, chunks, usage, costs, verification, providerKappa, fulfillment },verificationMicros) {
         if (ended || !reserved) throw Error('Unexpected settlement');
         reserved = false;
         span.setAttributes({ 'prism.execution.outcome': outcome, 'prism.execution.frames': chunks,
           'prism.execution.usage_confirmed': Boolean(usage) });
+        if (fulfillment)span.setAttributes({'prism.answer.scope':fulfillment.scope,
+          'prism.answer.state':fulfillment.state,'prism.answer.reopened':fulfillment.reopened,
+          'prism.answer.verification.us':verificationMicros});
+        if (providerKappa && verification?.admission) span.setAttributes({'prism.program.kappa':verification.program,
+          'prism.admission.kappa':verification.admission,'prism.capability.guest':verification.guest});
         if (usage) {
           span.setAttribute('vtensor.compute.remaining_tokens', usage.remaining);
           if (usage.cached !== null) span.setAttributes({

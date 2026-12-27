@@ -134,7 +134,8 @@ test('Qwen keeps its ordered attention distribution across the first extent boun
 
 test('fresh streamed answers distinguish first-use work, restored weights and direct consumption',()=>{
   const run=read('representation-comparison');
-  const release=read('verification');
+  const release=read('leaf-browser-control');
+  assert.equal(run.candidate.modelKappa,release.modelKappa);
   assert.equal(run.weights,release.weights);
   assert.equal(run.candidate.modelKappa,read('harness-model').facets.desiredState.execution.schedule.routed.control);
   assert.equal(run.candidate.wasmSha256,release.wasmSha256);

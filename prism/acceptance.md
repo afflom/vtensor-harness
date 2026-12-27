@@ -1,6 +1,18 @@
 # Candidate v0.7.22
 
-## OpenCode with the sealed Linux API
+## Structured output through the candidate binary
+
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 62.51 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 45 ms later with zero additional prefill or generation. A concurrent model request and a Chromium comparison were active on the same machine.
+
+Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
+
+## Graph-derived capability trial
+
+The [isolated OpenCode run](opencode-runtime.json) used the admission build with model identity `d29ee4cd…`, before the separate answer-settlement guest. The installed CLI returned `[5,7,10]`, then `[10,14,20]` in the same conversation. It evaluated all 347 positions on the first turn. The second reused 355 of 380 positions. No auxiliary request was observed.
+
+Visible output took 369.95 s and 77.64 s respectively. During this run a separate large request occupied the installed service and the WASM build was running. These are wall-clock observations under contention. They demonstrate correct answers and reuse, while interactive latency remains unresolved.
+
+## OpenCode with the earlier sealed Linux API
 
 The [standalone CLI test](../tools/check-opencode.mjs) used the installed OpenCode CLI, a fresh workspace and configuration from [the provider generator](../tools/opencode.mjs). Only the port changed. Each conversation started a new candidate API, with no shared session or KV state between conversations. A temporary loopback OpenTelemetry collector recorded request sizes and cache use. Timings start after the API is ready. The CLI timer ends when OpenCode emits its first nonempty text event. The API can start sending text earlier.
 
@@ -20,9 +32,44 @@ node tools/check-opencode.mjs .local/prism-qwen-coder
 node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
 ```
 
+## Fresh coding prompt on the settlement build
+
+The [comparison](verification.json) used application `25d7c594…` and Chromium worker `7079da5a…`. Both runs evaluated all 48 input positions and selected one token with identical top scores. This tests fresh activations after shorter requests. It does not measure time to a complete coding answer.
+
+| Observation | Linux | Chromium |
+| --- | ---: | ---: |
+| Request duration | 38.95 s | 57.09 s |
+| Recorded representation payload peak | 1,132,770,512 bytes | 1,366,153,136 bytes |
+| Corresponding grant | 3,262,271,488 bytes | 1,373,321,288 bytes |
+
+The Linux figures refer to the projection provider and the Chromium figures to the residency pool. Neither measures process RSS. The final Linux projection record accounts for 11,067 references, including 1,354 hits, 150 preparations and 9,563 indexed evaluations. Of 120 projections, 40 consumed a shared plan. The measured graph reported 20.09 s in contraction and 8.90 s in synchronization.
+
+Chromium read 3,896,492,032 bytes locally, including 183,918,592 bytes read again across visits. Local reads recorded 18.32 s, hashing 5.56 s and pool planning 0.139 s. These timers can overlap. Their sum cannot establish the critical path. The machine was concurrently serving a separate large inference request. A speed comparison needs paired measurements under comparable load.
+
+## Executable weight lifetimes
+
+The [trial](continuity.json) extracted 20 matching adjacent gate/up selections for one layer from the recorded route trace. The driver checked 156 distinct leaf digests against the pinned checkpoint (70,287,360 bytes). It grouped their 320 uses by coordinate and supplied a distinct synthetic Q8 activation per selection. The independent row decoder, native AVX2 and Chromium SIMD128 agreed on **163,840 output words**. Withdrawing authorization or changing the quantization basis refused a borrow.
+
+| Measured operation across the trace | Linux | Chromium |
+| --- | ---: | ---: |
+| Encoded source on each use | 100.92 ms | 489.80 ms |
+| Already prepared, execution alone | 46.61 ms | 141.71 ms |
+| Separate preparation plus execution | 188.66 ms | 370.37 ms |
+| Publication in the first contraction plus remaining executions | 187.54 ms | 383.71 ms |
+| Leaves where publishing during first use beat encoded execution over the observed lifetime | 8 of 156 | 81 of 156 |
+
+A prepared leaf uses 573,440 bytes versus 450,560 encoded. The two coexist during publication. Keeping the executable was valuable on repeat visits. Paying for every leaf upfront regressed total native time. The first-use publication path also cost more than separate preparation in the Chromium trial. The per-leaf comparisons use the complete trace retrospectively. At each repeat the driver separately executed a choice based only on earlier timings and checked its output. Avoided source accesses on this path are logical counts. The controls still consume the original bytes.
+
+These are single-threaded kernel measurements on a shared machine. The driver read, verified and assembled the input once in 1.115 s outside the kernel timings. The trial excludes model discovery, contention between layers, request scheduling and decoding an answer. Each grant lasts through its grouped consumers. This does not prove that every grant would remain resident during chronological inference. The Thumb library cross-compiled. No board execution was measured. The [Prism flow](continuity-flow.json) verifies the declared dependencies. The sealed release does not install the experimental policy.
+
+```sh
+bash tools/build-continuity.sh .local/continuity
+node tools/measure-continuity.mjs "$WLLAMA" .local/continuity
+```
+
 ## Browser fixture
 
-The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 103.71 and 108.16 seconds respectively. This tests the first extent transition only. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 310.44 and 256.56 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
 
 The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
 
