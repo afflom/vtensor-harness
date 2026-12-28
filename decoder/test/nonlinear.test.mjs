@@ -9,6 +9,7 @@ import {qwenAttentionDecoder,qwenRecurrentDecoder,museDecoder} from '../src/pris
 import {encodedArithmetic} from '../src/prism/transition.mjs';
 import layers from '../prism/nonlinear-layers.json' with {type:'json'};
 import baseline from '../prism/decoder-comparison.json' with {type:'json'};
+import measured from '../prism/trunk-reference.json' with {type:'json'};
 import native from '../prism/trunk-native.json' with {type:'json'};
 import report from '../prism/semantic-trunk.json' with {type:'json'};
 import profile from '../prism/trunk.json' with {type:'json'};
@@ -97,7 +98,11 @@ test('two independently replayed decoder layers bind the same nonlinear guest an
 });
 
 test('complete text trajectory covers every declared layer and every vocabulary score',()=>{
-  assert.equal(report.native,identity(native));
+  // The measured projection belongs to its original release. Check every
+  // numerical field against the current service, including log probabilities.
+  assert.equal(report.native,identity(measured));
+  assert.deepEqual(native,{...measured,modelKappa:model.modelKappa,
+    executableSha256:JSON.parse(readFileSync('prism/verification.json')).executableSha256});
   assert.equal(report.contraction,encodedArithmetic);
   assert.equal(report.wasm,digest('dist/direct-graph.wasm'));
   assert.equal(report.activation,kappa(activation));
