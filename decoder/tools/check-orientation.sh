@@ -2,6 +2,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
+variant=${PRISM_COMPARISON:-oriented}
+case "$variant" in oriented|grouped) ;; *) echo 'Unknown projection candidate' >&2;exit 1;; esac
 root=$PWD
 build=$(realpath "${1:?prepared wllama build}")
 weights=$(realpath "${2:?decoder operands}")
@@ -13,7 +15,7 @@ export PRISM_ACTIVATION_LIBRARY=$(realpath .local/build/provider/release/libvten
 mkdir "$work"/{dist,layers,graph}
 ln -s "$root/tools" "$work/tools"
 ln -s "$plugin" "$work/plugin"
-cp dist/oriented-graph.wasm "$work/dist/direct-graph.wasm"
+cp "dist/$variant-graph.wasm" "$work/dist/direct-graph.wasm"
 cp dist/decoder.wasm "$work/dist/"
 cp dist/planes.wasm "$work/dist/nonlinear.wasm"
 node --input-type=module - "$work" "$weights" <<'NODE'
@@ -30,12 +32,12 @@ NODE
 (cd "$work";node "$root/tools/nonlinear-trial.mjs" "$work") >"$work/layers.json"
 (cd "$work";node "$root/tools/trace-prism.mjs" "$build" "$work/graph")
 node tools/compare-semantic.mjs "$work/graph" "$trace" >"$work/trunk.json"
-node --input-type=module - "$work" <<'NODE'
+node --input-type=module - "$work" "$variant" <<'NODE'
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {kappa} from './node_modules/prism-code/src/blake3.mjs';
-const module=kappa(readFileSync('dist/oriented-graph.wasm'));
+const module=kappa(readFileSync('dist/'+process.argv[3]+'-graph.wasm'));
 for(const [part,key] of [['layers','guest'],['trunk','wasm']]){
   const expected=JSON.parse(readFileSync('prism/planes-'+part+'.json'));
   assert.equal(expected[key],kappa(readFileSync('dist/compiled-graph.wasm')));
@@ -43,5 +45,9 @@ for(const [part,key] of [['layers','guest'],['trunk','wasm']]){
   assert.deepEqual(result,{...expected,[key]:module});
 }
 NODE
-node tools/measure-orientation.mjs "$work/layers/qwen" >"$work/costs.json"
-node tools/orientation-prompt.mjs "$build" "${6:?native prompt reference directory}" >"$work/prompt.json"
+if [[ $variant == oriented ]];then
+  node tools/measure-orientation.mjs "$work/layers/qwen" >"$work/costs.json"
+else
+  node tools/measure-contractions.mjs "$weights" "$work/layers" compiled grouped >"$work/costs.json"
+fi
+PRISM_GROUPED_PROOF="$work/trunk.json" node tools/orientation-prompt.mjs "$build" "${6:?native prompt reference directory}" >"$work/prompt.json"

@@ -14,9 +14,9 @@ git -C "$source_tree" show "$revision:rust-toolchain.toml" > "$work/rust-toolcha
 profile="--check-cfg=cfg(prism_direct)"
 case "${2:-reference}" in
   reference) name=encoded-graph ;;
-  direct|factored|compiled|oriented)
+  direct|factored|compiled|oriented|grouped)
     variant=$2
-    if [[ $2 == compiled || $2 == oriented ]]; then
+    if [[ $2 == compiled || $2 == oriented || $2 == grouped ]]; then
       node tools/derive-packing.mjs "$work/src"
       if [[ $2 == compiled ]];then variant=direct;fi
     fi

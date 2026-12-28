@@ -11,9 +11,10 @@ import {nonlinearLaws} from '../src/prism/activation-graph.mjs';
 import {reductionIdentity} from '../src/prism/contractions.mjs';
 import operands from '../prism/decoder-operands.json' with {type:'json'};
 import layers from '../prism/nonlinear-layers.json' with {type:'json'};
-const [weights,references]=process.argv.slice(2);
+const [weights,references,...additional]=process.argv.slice(2);
 const align=n=>Math.ceil(n/4)*4;
-const guests=['encoded','direct','factored'].map(name=>{
+assert.ok(additional.every(name=>['compiled','grouped','oriented'].includes(name)));
+const guests=['encoded','direct','factored',...new Set(additional)].map(name=>{
   const code=readFileSync('dist/'+name+'-graph.wasm');
   const api=new WebAssembly.Instance(new WebAssembly.Module(code)).exports;
   return {api,name,address:kappa(code)};
@@ -100,9 +101,11 @@ for(const [name,build] of Object.entries({qwen:qwenRecurrentDecoder,muse:museDec
         const values=Object.fromEntries(run.map(apply=>apply(id,vector)));
         const description=[name,role,position,id].join('/');
         assert.ok(values.encoded.packed.equals(values.direct.packed),description+' packed');
-        assert.ok(values.factored.packed.equals(values.direct.packed),description+' factored packets');
         const actual=values.direct.coefficient;
-        assert.ok(values.factored.coefficient.equals(actual),description+' factored coefficients');
+        for(const name of ['factored',...additional]){
+          assert.ok(values[name].packed.equals(values.direct.packed),description+' '+name+' packets');
+          assert.ok(values[name].coefficient.equals(actual),description+' '+name+' coefficients');
+        }
         assert.ok(actual.equals(values.coefficient.coefficient),description+' coefficients');
         assert.ok(actual.equals(target.subarray(slot*rows*4,(slot+1)*rows*4)),description+' reference');
         digest.update(values.direct.packed);

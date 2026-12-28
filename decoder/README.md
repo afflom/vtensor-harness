@@ -17,6 +17,10 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Compare the two projection programs
+
+With the checkpoint installed, run `npm run --silent compare > comparison.json`. The command performs fresh computations in separate Node processes and checks them against recorded native score digests. It then selects a measured program, saves a causal successor, restores it under the other program and evaluates the next position. Progress goes to stderr. The [measurement guide](prism/grouped.md) explains the fields and the scope of the comparison.
+
 ## Build from the main checkout
 
 Install the root dependencies and run `node tools/assemble-decoder.mjs .local/decoder` from the repository root, supplying a fresh destination. This materializes the named shared files and decoder sources and rebuilds the portable module. Run the download instructions from that directory.
@@ -26,6 +30,7 @@ Install the root dependencies and run `node tools/assemble-decoder.mjs .local/de
 The portable browser module exports `openTextProvider` from `dist/portable-text.mjs`. Its host supplies the authorized file lease, capacity, telemetry, `dist/compiled-graph.wasm` and `dist/planes.wasm`. See the [provider](src/prism/text-provider.mjs) and [comparison client](tools/raw-comparison.mjs). Browser-target tests used Node. This module is a programming interface and does not install a chat UI.
 
 * [Raw text, native score comparisons and process recovery](prism/raw.md)
+* [Generated Q4, Q5 and Q6 projections and a cross-process comparison](prism/grouped.md)
 * [Changing the IQ3 projection program between processes](prism/orientation.md)
 * [Computational identity and causal state](prism/numerical-continuity.md)
 

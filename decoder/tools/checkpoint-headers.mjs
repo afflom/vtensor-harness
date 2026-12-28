@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {product} from '../src/prism/qwen.mjs';
 
 export async function checkpointHeaders(build,lease) {
-  const {readHeader} = await import(pathToFileURL(resolve(build,'check-gguf.mjs')));
+  const readHeader=typeof build==='function'?build:
+    (await import(pathToFileURL(resolve(build,'check-gguf.mjs')))).readHeader;
   const dir = join(process.env.XDG_DATA_HOME || join(homedir(),'.local/share'), product.id,product.root.replace(':','-'));
   const headers = [];
   for (const [i,shard] of product.shards.entries()) {

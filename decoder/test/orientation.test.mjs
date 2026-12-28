@@ -102,9 +102,22 @@ test('the new representation changes neither the decoder contract nor the ordere
   }
 });
 
-test('cold measured schedules select a provider and a different guest can resume its causal result',()=>{
-  const {prices,selected,resumed,demand,prompt}=json('orientation-prompt');
-  const controls=new Map([['compiled',json('planes-trunk')],['oriented',json('orientation-trunk')]]);
+for(const [guest,record,trial] of [
+  ['oriented','orientation','prompt'],['grouped','grouped','prompt'],['grouped','grouped','reverse']
+]){
+test(guest+' '+trial+' costs select a provider and a different guest can resume its causal result',()=>{
+  const {prices,selected,resumed,demand,prompt}=json(record+'-'+trial);
+  const controls=new Map([['compiled',json('planes-trunk')],[guest,json(record+'-trunk')]]);
+  const order=[...controls.keys()];
+  if(trial==='reverse'){
+    order.reverse();
+    const original=json(record+'-prompt');
+    assert.equal(original.demand,demand);
+    for(const [i,event] of selected.events.entries()){
+      for(const k of ['scores','token','successor'])assert.equal(event[k],original.selected.events[i][k]);
+    }
+  }
+  assert.deepEqual(prices.map(p=>p.name),order);
   const candidates=prices.map(p=>{
     assert.equal(p.events[0].kind,'prompt');
     const estimate=timeline({steps:[]},p.schedule);
@@ -131,7 +144,7 @@ test('cold measured schedules select a provider and a different guest can resume
         for(const k of ['scores','words','products'])assert.equal(e[k],selected.events[i][k]);
       }
       assert.equal(p.attributes[i]['prism.provider'],p.descriptor.provider);
-      for(const [key,value] of Object.entries(e))assert.equal(p.attributes[i]['prism.orientation.'+key],value);
+      for(const [key,value] of Object.entries(e))assert.equal(p.attributes[i]['prism.'+record+'.'+key],value);
     }
   }
   const [restore,next]=resumed.events;
@@ -142,3 +155,4 @@ test('cold measured schedules select a provider and a different guest can resume
   assert.ok(restore.stateBytes>0&&next.products>0);
   assert.equal(next.kind,'continuation');
 });
+}

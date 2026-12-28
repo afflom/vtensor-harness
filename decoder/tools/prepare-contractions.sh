@@ -13,6 +13,7 @@ NODE
 cp prism/products/{rows.rs,grid.bin,consequence.rs,contractions.rs,direct.rs} "$dest/"
 case "${2:-direct}" in
   direct) ;;
+  grouped) node tools/derive-grouped.mjs "$dest/direct.rs" ;;
   oriented)
     cp prism/products/orientation.rs "$dest/"
     node --input-type=module - "$dest/direct.rs" <<'NODE'

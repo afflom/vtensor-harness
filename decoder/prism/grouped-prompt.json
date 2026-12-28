@@ -1,0 +1,534 @@
+{
+  "prompt": [
+    989,
+    369,
+    65114,
+    283,
+    307,
+    574
+  ],
+  "demand": "blake3:c339ab7e186b84784f1275b2ec792250d8bffde0d369bcb3ac782244b1de6083",
+  "runtime": "blake3:192315a1d4283304d803661a3b8cfe13b0f81a26c96bbf330243b606c2e165ea",
+  "scope": "blake3:93d48cc1f2efa17dd4c4e2f5d11ee531920d02858678f22b3532ce5a7afe4b1e",
+  "reference": "blake3:9dfb24c60b29fb95be231cbf9ac418b30f51e9095ecc14e7e5736c7902a1bc93",
+  "prices": [
+    {
+      "name": "compiled",
+      "receipt": "blake3:9564e5a13b161559f25f035503d4a95e19690833aceac1ff31acd722c1b6a35d",
+      "descriptor": {
+        "scope": "comparison",
+        "definition": "blake3:3157731467d25ae724edfba35764667449d9d23fab39a5166646e74a61b15ad8",
+        "subject": "blake3:2244dabbea91841864cfcc406a7851e938b777b8319c472192ba9fc44ae4b8fa",
+        "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+        "authority": "blake3:8fe656d334aac1a70b974389106a6848affc6ead68b2cc369095f228b4e51e5e",
+        "capacity": 9858850816
+      },
+      "demand": "blake3:c339ab7e186b84784f1275b2ec792250d8bffde0d369bcb3ac782244b1de6083",
+      "preparation": {
+        "micros": 823694,
+        "transportBytes": 11006784
+      },
+      "admission": 46736,
+      "events": [
+        {
+          "kind": "prompt",
+          "micros": 26083978,
+          "position": 5,
+          "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+          "token": 307,
+          "transportBytes": 3176982144,
+          "reads": 3985,
+          "bytes": 3170784192,
+          "products": 8695,
+          "avoidedBytes": 8502254080,
+          "hits": 0,
+          "scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+          "words": 248320
+        },
+        {
+          "kind": "continuation",
+          "micros": 2999083,
+          "position": 6,
+          "successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+          "token": 984,
+          "transportBytes": 130007040,
+          "reads": 322,
+          "bytes": 129024288,
+          "products": 1475,
+          "avoidedBytes": 2121750144,
+          "hits": 0,
+          "scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+          "words": 248320
+        }
+      ],
+      "release": 19563,
+      "attributes": [
+        {
+          "prism.provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+          "prism.grouped.kind": "prompt",
+          "prism.grouped.micros": 26083978,
+          "prism.grouped.position": 5,
+          "prism.grouped.successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+          "prism.grouped.token": 307,
+          "prism.grouped.transportBytes": 3176982144,
+          "prism.grouped.reads": 3985,
+          "prism.grouped.bytes": 3170784192,
+          "prism.grouped.products": 8695,
+          "prism.grouped.avoidedBytes": 8502254080,
+          "prism.grouped.hits": 0,
+          "prism.grouped.scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+          "prism.grouped.words": 248320,
+          "vtensor.outcome": "ok"
+        },
+        {
+          "prism.provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+          "prism.grouped.kind": "continuation",
+          "prism.grouped.micros": 2999083,
+          "prism.grouped.position": 6,
+          "prism.grouped.successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+          "prism.grouped.token": 984,
+          "prism.grouped.transportBytes": 130007040,
+          "prism.grouped.reads": 322,
+          "prism.grouped.bytes": 129024288,
+          "prism.grouped.products": 1475,
+          "prism.grouped.avoidedBytes": 2121750144,
+          "prism.grouped.hits": 0,
+          "prism.grouped.scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+          "prism.grouped.words": 248320,
+          "vtensor.outcome": "ok"
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "open",
+            "kind": "open",
+            "micros": 46736,
+            "transportBytes": 0,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "prompt",
+            "kind": "prompt",
+            "micros": 26083978,
+            "transportBytes": 3176982144,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "open"
+            ]
+          },
+          {
+            "id": "continuation",
+            "kind": "continuation",
+            "micros": 2999083,
+            "transportBytes": 130007040,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "prompt"
+            ]
+          },
+          {
+            "id": "close",
+            "kind": "close",
+            "micros": 19563,
+            "transportBytes": 0,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "continuation"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "open",
+            "through": "close",
+            "bytes": 3432629415
+          }
+        ]
+      }
+    },
+    {
+      "name": "grouped",
+      "receipt": "blake3:b7ab96c031e5598c131ab83d9c720bf66e610654e5bc911bfd54a8783f52d71b",
+      "descriptor": {
+        "scope": "comparison",
+        "definition": "blake3:3157731467d25ae724edfba35764667449d9d23fab39a5166646e74a61b15ad8",
+        "subject": "blake3:2244dabbea91841864cfcc406a7851e938b777b8319c472192ba9fc44ae4b8fa",
+        "provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+        "authority": "blake3:33b8ebc74310e9df70f1215ca41b0ed9e02a786d515a2ca3c4bf66eacb3e3401",
+        "capacity": 11127681024
+      },
+      "demand": "blake3:c339ab7e186b84784f1275b2ec792250d8bffde0d369bcb3ac782244b1de6083",
+      "preparation": {
+        "micros": 489168,
+        "transportBytes": 11006784
+      },
+      "admission": 26361,
+      "events": [
+        {
+          "kind": "prompt",
+          "micros": 15109433,
+          "position": 5,
+          "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+          "token": 307,
+          "transportBytes": 3176982144,
+          "reads": 3985,
+          "bytes": 3170784192,
+          "products": 8695,
+          "avoidedBytes": 8502254080,
+          "hits": 0,
+          "scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+          "words": 248320
+        },
+        {
+          "kind": "continuation",
+          "micros": 2263816,
+          "position": 6,
+          "successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+          "token": 984,
+          "transportBytes": 130007040,
+          "reads": 322,
+          "bytes": 129024288,
+          "products": 1475,
+          "avoidedBytes": 2121750144,
+          "hits": 0,
+          "scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+          "words": 248320
+        }
+      ],
+      "release": 20438,
+      "attributes": [
+        {
+          "prism.provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+          "prism.grouped.kind": "prompt",
+          "prism.grouped.micros": 15109433,
+          "prism.grouped.position": 5,
+          "prism.grouped.successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+          "prism.grouped.token": 307,
+          "prism.grouped.transportBytes": 3176982144,
+          "prism.grouped.reads": 3985,
+          "prism.grouped.bytes": 3170784192,
+          "prism.grouped.products": 8695,
+          "prism.grouped.avoidedBytes": 8502254080,
+          "prism.grouped.hits": 0,
+          "prism.grouped.scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+          "prism.grouped.words": 248320,
+          "vtensor.outcome": "ok"
+        },
+        {
+          "prism.provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+          "prism.grouped.kind": "continuation",
+          "prism.grouped.micros": 2263816,
+          "prism.grouped.position": 6,
+          "prism.grouped.successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+          "prism.grouped.token": 984,
+          "prism.grouped.transportBytes": 130007040,
+          "prism.grouped.reads": 322,
+          "prism.grouped.bytes": 129024288,
+          "prism.grouped.products": 1475,
+          "prism.grouped.avoidedBytes": 2121750144,
+          "prism.grouped.hits": 0,
+          "prism.grouped.scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+          "prism.grouped.words": 248320,
+          "vtensor.outcome": "ok"
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "open",
+            "kind": "open",
+            "micros": 26361,
+            "transportBytes": 0,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "prompt",
+            "kind": "prompt",
+            "micros": 15109433,
+            "transportBytes": 3176982144,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "open"
+            ]
+          },
+          {
+            "id": "continuation",
+            "kind": "continuation",
+            "micros": 2263816,
+            "transportBytes": 130007040,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "prompt"
+            ]
+          },
+          {
+            "id": "close",
+            "kind": "close",
+            "micros": 20438,
+            "transportBytes": 0,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "continuation"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "open",
+            "through": "close",
+            "bytes": 3432629415
+          }
+        ]
+      }
+    }
+  ],
+  "selected": {
+    "name": "grouped",
+    "receipt": "blake3:b7ab96c031e5598c131ab83d9c720bf66e610654e5bc911bfd54a8783f52d71b",
+    "descriptor": {
+      "scope": "comparison",
+      "definition": "blake3:3157731467d25ae724edfba35764667449d9d23fab39a5166646e74a61b15ad8",
+      "subject": "blake3:2244dabbea91841864cfcc406a7851e938b777b8319c472192ba9fc44ae4b8fa",
+      "provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+      "authority": "blake3:33b8ebc74310e9df70f1215ca41b0ed9e02a786d515a2ca3c4bf66eacb3e3401",
+      "capacity": 11100020736
+    },
+    "demand": "blake3:c339ab7e186b84784f1275b2ec792250d8bffde0d369bcb3ac782244b1de6083",
+    "preparation": {
+      "micros": 528730,
+      "transportBytes": 11006784
+    },
+    "admission": 40621,
+    "events": [
+      {
+        "kind": "prompt",
+        "micros": 17229432,
+        "position": 5,
+        "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+        "token": 307,
+        "transportBytes": 3176982144,
+        "reads": 3985,
+        "bytes": 3170784192,
+        "products": 8695,
+        "avoidedBytes": 8502254080,
+        "hits": 0,
+        "scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+        "words": 248320
+      },
+      {
+        "kind": "continuation",
+        "micros": 2789969,
+        "position": 6,
+        "successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+        "token": 984,
+        "transportBytes": 130007040,
+        "reads": 322,
+        "bytes": 129024288,
+        "products": 1475,
+        "avoidedBytes": 2121750144,
+        "hits": 0,
+        "scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+        "words": 248320
+      }
+    ],
+    "release": 24978,
+    "attributes": [
+      {
+        "prism.provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+        "prism.grouped.kind": "prompt",
+        "prism.grouped.micros": 17229432,
+        "prism.grouped.position": 5,
+        "prism.grouped.successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+        "prism.grouped.token": 307,
+        "prism.grouped.transportBytes": 3176982144,
+        "prism.grouped.reads": 3985,
+        "prism.grouped.bytes": 3170784192,
+        "prism.grouped.products": 8695,
+        "prism.grouped.avoidedBytes": 8502254080,
+        "prism.grouped.hits": 0,
+        "prism.grouped.scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+        "prism.grouped.words": 248320,
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.provider": "blake3:5df87320290ffe2c1c66e6a274b14e4721a0b4fc45e6feecae09f6ebbb0b6b6c",
+        "prism.grouped.kind": "continuation",
+        "prism.grouped.micros": 2789969,
+        "prism.grouped.position": 6,
+        "prism.grouped.successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+        "prism.grouped.token": 984,
+        "prism.grouped.transportBytes": 130007040,
+        "prism.grouped.reads": 322,
+        "prism.grouped.bytes": 129024288,
+        "prism.grouped.products": 1475,
+        "prism.grouped.avoidedBytes": 2121750144,
+        "prism.grouped.hits": 0,
+        "prism.grouped.scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+        "prism.grouped.words": 248320,
+        "vtensor.outcome": "ok"
+      }
+    ],
+    "estimate": {
+      "micros": 17420048,
+      "workMicros": 17420048,
+      "work": {
+        "open": 26361,
+        "prompt": 15109433,
+        "continuation": 2263816,
+        "close": 20438
+      },
+      "transportBytes": 3306989184,
+      "peakBytes": 3432629415,
+      "spans": [
+        {
+          "id": "open",
+          "start": 0,
+          "finish": 26361
+        },
+        {
+          "id": "prompt",
+          "start": 26361,
+          "finish": 15135794
+        },
+        {
+          "id": "continuation",
+          "start": 15135794,
+          "finish": 17399610
+        },
+        {
+          "id": "close",
+          "start": 17399610,
+          "finish": 17420048
+        }
+      ]
+    },
+    "retained": {
+      "address": "blake3:79bc86fba3da17ea4095070afdb5c47b11c57f1b256b3d370a5bfe6eebcb8c46",
+      "equivalent": "blake3:7d40fb21f6f246cfb715c798516595aa44dc8cad21071ee2cbf9c2e0e38480a1",
+      "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+      "token": 307,
+      "costs": {
+        "readBytes": 0,
+        "writtenBytes": 66341945,
+        "reusedBytes": 0,
+        "reads": 0,
+        "writes": 354,
+        "linked": 0,
+        "verifyMicros": 546724,
+        "readMicros": 0,
+        "writeMicros": 864341,
+        "elapsedMicros": 1462365
+      }
+    }
+  },
+  "resumed": {
+    "name": "compiled",
+    "receipt": "blake3:9564e5a13b161559f25f035503d4a95e19690833aceac1ff31acd722c1b6a35d",
+    "descriptor": {
+      "scope": "comparison",
+      "definition": "blake3:3157731467d25ae724edfba35764667449d9d23fab39a5166646e74a61b15ad8",
+      "subject": "blake3:2244dabbea91841864cfcc406a7851e938b777b8319c472192ba9fc44ae4b8fa",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "authority": "blake3:8fe656d334aac1a70b974389106a6848affc6ead68b2cc369095f228b4e51e5e",
+      "capacity": 8492892160
+    },
+    "demand": "blake3:c339ab7e186b84784f1275b2ec792250d8bffde0d369bcb3ac782244b1de6083",
+    "preparation": {
+      "micros": 505140,
+      "transportBytes": 11006784
+    },
+    "admission": 32118,
+    "events": [
+      {
+        "kind": "restore",
+        "micros": 787054,
+        "position": 5,
+        "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+        "token": 307,
+        "transportBytes": 0,
+        "reads": 0,
+        "bytes": 0,
+        "products": 0,
+        "avoidedBytes": 0,
+        "hits": 0,
+        "stateBytes": 66341945
+      },
+      {
+        "kind": "continuation",
+        "micros": 5546814,
+        "position": 6,
+        "successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+        "token": 984,
+        "transportBytes": 2251817472,
+        "reads": 1737,
+        "bytes": 2250774432,
+        "products": 1475,
+        "avoidedBytes": 0,
+        "hits": 0,
+        "scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+        "words": 248320
+      }
+    ],
+    "release": 14886,
+    "attributes": [
+      {
+        "prism.provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+        "prism.grouped.kind": "restore",
+        "prism.grouped.micros": 787054,
+        "prism.grouped.position": 5,
+        "prism.grouped.successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+        "prism.grouped.token": 307,
+        "prism.grouped.transportBytes": 0,
+        "prism.grouped.reads": 0,
+        "prism.grouped.bytes": 0,
+        "prism.grouped.products": 0,
+        "prism.grouped.avoidedBytes": 0,
+        "prism.grouped.hits": 0,
+        "prism.grouped.stateBytes": 66341945,
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+        "prism.grouped.kind": "continuation",
+        "prism.grouped.micros": 5546814,
+        "prism.grouped.position": 6,
+        "prism.grouped.successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+        "prism.grouped.token": 984,
+        "prism.grouped.transportBytes": 2251817472,
+        "prism.grouped.reads": 1737,
+        "prism.grouped.bytes": 2250774432,
+        "prism.grouped.products": 1475,
+        "prism.grouped.avoidedBytes": 0,
+        "prism.grouped.hits": 0,
+        "prism.grouped.scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+        "prism.grouped.words": 248320,
+        "vtensor.outcome": "ok"
+      }
+    ]
+  }
+}

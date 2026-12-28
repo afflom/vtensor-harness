@@ -14,6 +14,8 @@ import {returnedObservations,encodedArithmetic} from '../src/prism/transition.mj
 import {nonlinearLaws} from '../src/prism/activation-graph.mjs';
 import {bindQwenText} from '../src/prism/trunk.mjs';
 import {decoderRuntime} from './decoder-runtime.mjs';
+import {readHeader} from '../src/prism/gguf.mjs';
+import dictionary from '../prism/lexicon.json' with {type:'json'};
 import {openTrunk} from './import-trunk.mjs';
 import {directory} from './checkpoint-directory.mjs';
 import {runtime} from '../src/prism/decoder-admission.mjs';
@@ -23,10 +25,24 @@ import compiled from '../prism/planes-trunk.json' with {type:'json'};
 import oriented from '../prism/orientation-trunk.json' with {type:'json'};
 
 const [,script,build,fixture,root,job]=process.argv;
-const records={compiled,oriented};
+const benchmark=build==='--benchmark';
+const variant=benchmark?fixture:process.env.PRISM_COMPARISON??'oriented';
+assert.ok(['oriented','grouped'].includes(variant));
+const prefix='prism.'+(variant==='oriented'?'orientation':variant)+'.';
+const load=name=>JSON.parse(readFileSync(name));
+const records={compiled,[variant]:variant==='oriented'?oriented:
+  load(benchmark?'prism/grouped-trunk.json':process.env.PRISM_GROUPED_PROOF)};
+const witness=benchmark?load('prism/'+(variant==='oriented'?'orientation':variant)+'-prompt.json'):null;
+if(benchmark){
+  assert.equal(witness.runtime,runtime);
+  assert.equal(witness.reference,reference.reference);
+  assert.equal(kappa(readFileSync('src/prism/gguf.mjs')),dictionary.reader);
+}
+// Reverse calibration order on the distribution run to expose cache effects.
 const names=Object.keys(records);
+if(benchmark)names.reverse();
 const read=name=>readFileSync(join(fixture,name));
-const prompt=read('inputs.txt').toString().trim().split(/\s+/).map(Number);
+const prompt=benchmark?witness.prompt:read('inputs.txt').toString().trim().split(/\s+/).map(Number);
 assert.ok(prompt.length&&prompt.every(n=>Number.isSafeInteger(n)&&n===Uint32Array.of(n)[0]));
 const demand=identity({runtime,binding:profile.binding,prompt,continuation:'greedy',
   host:[process.platform,process.arch,process.versions.v8],initial:'empty'});
@@ -37,7 +53,7 @@ async function measure({candidates,prices,pin,save}){
   assert.equal(identity(await decoderRuntime('.')),runtime);
   assert.equal(kappa(readFileSync('tools/prompt-reference.cpp')),reference.reference);
   const sdk=createTelemetry(),begin=performance.now();
-  const files=await openTrunk(build,process.availableMemory());
+  const files=await openTrunk(benchmark?readHeader:build,process.availableMemory());
   let host;
   try{
     const graph=bindQwenText(files.spec,files.read,encodedArithmetic,nonlinearLaws).greedy;
@@ -87,7 +103,7 @@ async function measure({candidates,prices,pin,save}){
     }
     const events=[];
     function step(kind,execute){
-      const op=sdk.begin('prism.orientation.'+kind);
+      const op=sdk.begin(prefix+kind);
       try{
         scores=undefined;
         const a=cursor.stats(),before=files.stats(),start=performance.now();
@@ -105,13 +121,18 @@ async function measure({candidates,prices,pin,save}){
           e.stateBytes=result.costs.readBytes;
         }else{
           const bytes=Buffer.from(scores.buffer,scores.byteOffset,scores.byteLength);
-          assert.ok(bytes.equals(read(kind+'.logits')),kind+' disagrees with native');
           e.scores=kappa(bytes);e.words=scores.length;
+          if(benchmark){
+            const native=witness.selected.events.find(event=>event.kind===kind);
+            assert.equal(e.words,native.words);
+            assert.equal(e.scores,native.scores);
+            assert.equal(e.successor,native.successor);
+          }else assert.ok(bytes.equals(read(kind+'.logits')),kind+' disagrees with native');
           assert.equal(e.token,scores.reduce((best,x,i)=>x>scores[best]?i:best,0));
         }
         events.push(e);
         trace.getSpan(op.context).setAttributes({'prism.provider':host.provider,
-          ...Object.fromEntries(Object.entries(e).map(([k,v])=>['prism.orientation.'+k,v]))});
+          ...Object.fromEntries(Object.entries(e).map(([k,v])=>[prefix+k,v]))});
         op.end();
         console.error(claims.get(host.provider).name,kind,micros,e.products,e.transportBytes);
         return result;
@@ -131,7 +152,7 @@ async function measure({candidates,prices,pin,save}){
     const end=host.stats();
     assert.equal(end.clients+end.ops.stateBytes+end.rows.poolLiveBytes,0);
     const {spans}=await sdk.snapshot();
-    const attributes=spans.filter(s=>s.name.startsWith('prism.orientation.')).map(s=>s.attributes);
+    const attributes=spans.filter(s=>s.name.startsWith(prefix)).map(s=>s.attributes);
     assert.equal(attributes.length,events.length);
     // Calibration excludes the independent native oracle and the common
     // source setup. Only uninterrupted cold runs supply prices.

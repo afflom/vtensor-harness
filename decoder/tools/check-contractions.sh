@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-for realization in direct factored oriented;do
+for realization in direct factored oriented grouped;do
   bash tools/prepare-contractions.sh "$work" "$realization"
   cp tools/contraction-check.rs "$work/lib.rs"
   for target in thumbv7em-none-eabihf wasm32-unknown-unknown;do
