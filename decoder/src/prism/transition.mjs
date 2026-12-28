@@ -118,7 +118,9 @@ export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
             wasm.rank_into(format,width,raw,at,n,start,scratch);
             const data=new Float32Array(memory.buffer,scratch,n);
             if(verify){
+              const start=performance.now();
               for(let j=0;j<n;j++)check(Object.is(data[j],y[index+j]),'Invalid signed-rank projection');
+              return (performance.now()-start)*1000;
             }else y.set(data,index);
           }}:undefined;
         return {rank,codec:packed?wasm.codec(format):arithmetic,stride:row_bytes(format,width)>>>0,
@@ -440,19 +442,23 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
           },span);
           try{
             const issue=(raw,prepared,verify)=>{
+              let checks=0;
               // Each immutable interval survives changes in output grant.
               for(let i=0;i<length;i+=batch){
                 const n=Math.min(length-i,batch),index=s*rows+first+i;
-                if(prepared)rank.project(raw?raw+i*stride:0,prepared+i*rank.rankStride,
-                  n,start,y,index,temporary.start,verify);
+                if(prepared)checks+=rank.project(raw?raw+i*stride:0,prepared+i*rank.rankStride,
+                  n,start,y,index,temporary.start,verify)??0;
                 else contract(raw+i*stride,n,start,y,index,temporary?.start);
               }
+              return checks;
             };
             if(rank)signed.execute({basis:rank.basis,rankStride:rank.rankStride,stride,
               length,batch,item,forecast:forecast(ordinal),issue,
               replace(offer,at,physical){
                 const old=item.offer;
                 mapping.adjust(resource,-size,item.at+size);
+                // The observed return belongs to the logical operand.
+                if(old.revisit)pool.observe(offer,tick-old.revisit(),clock);
                 pool.unpin(old);pool.release(old);pool.vacate(item.handle);
                 item.at=item.handle=at;
                 item.offer=offer;item.ranked=true;item.physical=physical;
@@ -555,6 +561,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
   // Only the owner of this verified row guest can change its session
   // grant. Mutable scratch and outstanding causal edges cannot migrate.
   rowGrants.set(dot,{
+    bind(program){signed?.bind(program);},
     lend(bytes){
       check(!closed&&positive(bytes)&&bytes<=limit,'Invalid projection grant');
       pool.schedule();
@@ -1553,7 +1560,8 @@ function projectionResidence(contract,{scope,capacity,signal,authorize}){
     // with any different executable.
     // The address space can outlive the set of consumable codecs. A view
     // is resolved per tensor using its precise format key at each grant.
-    const layout=proof?{addressing:'wasm32 little endian',prefix:proof.prefix}:{program:digest};
+    const layout=proof?{addressing:'wasm32 little endian',prefix:proof.prefix,
+      ...(proof.prepared?{prepared:proof.prepared}:{})}:{program:digest};
     const id=identity({scope,verified,subject:contract.subject,profile:contract.profile,...layout});
     return {proof,id};
   }
@@ -1570,18 +1578,25 @@ function projectionResidence(contract,{scope,capacity,signal,authorize}){
     try{
       const permit=Object.freeze({scope,verified,subject:contract.subject,projection:id,
         provider:grant.provider,authority:grant.authority,capacity:grant.capacity,
-        ...(proof?{program:digest,representation:proof.format,evidence:proof.evidence,image:proof.image}:{})});
+        ...(proof?{program:digest,representation:proof.format,...(proof.prepared?{prepared:proof.prepared}:{}),evidence:proof.evidence,image:proof.image}:{})});
       check(authorize(permit)===true&&!signal.aborted&&!lifetime.aborted,'Unauthorized projection residence');
       if(proof){
         const begin=performance.now();
-        arena??=operandArena(prefix);
+        const layout=proof.prepared&&operandProofs.layouts[proof.prepared];
+        check(!proof.prepared||layout&&identity(layout)===proof.prepared,'Invalid signed view proof');
+        arena??=operandArena(prefix,proof.prepared);
         arena.activate(grant.module,proof);
         views=operandProofs.views[proof.format];
         check(views&&identity(views)===proof.format,'Unknown representation proof');
+        if(layout)for(const [tag,view] of Object.entries(layout)){
+          check(views[tag]?.key===view.source&&arena.api.rank_stride(+tag,view.lanes)===view.stride,
+            'Incompatible signed coefficient layout');
+        }
         if(!dot)dot=contractRows(arena.api,capacity-prefix,contract.profile,()=>views);
         linkedMicros+=Math.ceil((performance.now()-begin)*1000);
       }else if(!dot)dot=projectionGuest(contract,grant.module,capacity);
       const result=instantiate(contract,{...grant,capacity:grant.capacity-prefix},dot);
+      rowGrants.get(dot).bind(digest);
       coordinate=id;
       program=digest;
       privateBytes=prefix;

@@ -51,6 +51,9 @@ function owner(){
     assert.equal(permit.evidence,claim.evidence);
     assert.equal(permit.representation,identity(operands.views[permit.representation]));
     assert.equal(permit.scope,scope);
+    const proof=operands.images[permit.program];
+    assert.equal(permit.prepared,proof.prepared);
+    if(proof.prepared)assert.equal(identity(operands.layouts[permit.prepared]),permit.prepared);
     assert.ok(!permit.verified);
     leases.push(permit);
     return true;
@@ -101,6 +104,13 @@ function session({family,approved},name,trial){
       e[key]=end[key]-prior[key];
     for(const key of ['transportBytes','authenticationBytes','ioMicros','verificationMicros'])
       e[key]=after[key]-input[key];
+    if(end.rank){
+      for(const key of ['direct','published','reads','inheritedReads','inheritedBytes','probes',
+        'reprobes','delayed','verificationMicros','opportunityMicros','startupMicros','observedMicros',
+        'growthMicros','growthDeclined','marginDeclined','expansions','placementMicros','readMicros','publishMicros','directMicros','calibrationMicros'])
+        e['rank_'+key]=end.rank[key]-prior.rank[key];
+      e.rank_live=end.rank.liveBytes;
+    }
     assert.ok(e.live<=e.limit&&e.limit+admitted.privateBytes<=capacity);
     assert.equal(e.bytes+e.authenticationBytes,e.transportBytes);
     assert.equal(e.hits+e.stagedBytes,0);
@@ -157,7 +167,7 @@ function session({family,approved},name,trial){
 const order=process.argv.slice(2);
 if(!order.length)order.push('compiled','grouped');
 assert.equal(order.length,2);
-assert.ok(order.every(n=>['compiled','grouped','oriented'].includes(n))&&order[0]!==order[1]);
+assert.ok(order.every(n=>['compiled','grouped','oriented','ranked','ranked-grouped'].includes(n))&&order[0]!==order[1]);
 const resident=owner();
 try{
   session(resident,order[0],'writer');
@@ -166,6 +176,11 @@ try{
   const empty=owner();
   try{session(empty,order[1],'cold');}finally{empty.close();}
   const [writer,replacement,cold]=events;
+  if(leases[0].prepared){
+    assert.equal(leases[0].prepared,leases[1].prepared);
+    assert.equal(replacement.calls[0].rank_live,writer.calls[1].rank_live);
+    assert.equal(cold.calls[1].rank_inheritedReads,0);
+  }
   assert.notEqual(writer.program,replacement.program);
   assert.notEqual(writer.authority,replacement.authority);
   assert.equal(replacement.before.resident,writer.held.resident);

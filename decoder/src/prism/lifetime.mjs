@@ -33,9 +33,12 @@ export function displacement(victims,growth,pressure,exposure){
   let bytes=0,micros=0;
   for(const victim of victims){
     const {forecast,measure,next}=victim;
-    const {restore,write}=measure.call(victim);
-    const disclosed=next!=null&&next!==Infinity;
-    const probability=disclosed?1:forecast?.current?forecast.p:null;
+    const {restore,write,next:required}=measure.call(victim);
+    const disclosed=[next,required].some(d=>d!=null&&d!==Infinity);
+    const delayed=forecast?.returnRate?.()??null;
+    const immediate=forecast?.current?forecast.p:null;
+    const probability=disclosed?1:delayed===null?immediate:
+      (immediate??0)+(1-(immediate??0))*delayed;
     if(write===null)return;
     if(write!==undefined){check(price(write));micros+=write;}
     if(probability!=null){

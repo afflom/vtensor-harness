@@ -49,10 +49,15 @@ export async function openTextProvider({files,module,activation,capacity,telemet
     function measure(){
       const s=files.stats(),{rows}=host.stats();
       const {rank}=rows;
-      return {rank_direct:rank.direct,rank_probes:rank.probes,rank_published:rank.published,
+      return {rank_startup_micros:rank.startupMicros,rank_sustained_micros:rank.observedMicros,
+        rank_reprobes:rank.reprobes,rank_calibration_micros:rank.calibrationMicros,
+        rank_verification_micros:rank.verificationMicros,rank_delayed:rank.delayed,
+        rank_opportunity_micros:rank.opportunityMicros,rank_inherited_reads:rank.inheritedReads,
+        rank_inherited_bytes:rank.inheritedBytes,rank_direct:rank.direct,rank_probes:rank.probes,rank_published:rank.published,
         rank_reads:rank.reads,rank_declined:rank.declined,rank_direct_micros:rank.directMicros,
         rank_publication_micros:rank.publishMicros,rank_read_micros:rank.readMicros,
-        rank_growth_declined:rank.growthDeclined,rank_growth_micros:rank.growthMicros,
+        rank_growth_declined:rank.growthDeclined,rank_margin_declined:rank.marginDeclined,
+        rank_expansions:rank.expansions,rank_growth_micros:rank.growthMicros,
         rank_placement_micros:rank.placementMicros,rank_claimed_bytes:rank.claimedBytes,
         rank_released_bytes:rank.releasedBytes,rank_source_released_bytes:rank.sourceBytesReleased,
         transport_bytes:s.transportBytes,fixed_bytes:s.fixedBytes,

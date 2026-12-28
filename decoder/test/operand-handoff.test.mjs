@@ -36,7 +36,19 @@ test('the authorized link changes only the memory binding and isolates private g
   }
 });
 
-for(const name of ['operand-handoff','operand-reverse'])test(name+' preserves all score bits across program replacement',()=>{
+test('an execution lease cannot consume a foreign signed layout',()=>{
+  const raw=readFileSync('dist/compiled-graph.wasm');
+  const bytes=readFileSync('dist/ranked-graph.wasm');
+  const proof=operands.images[kappa(bytes)];
+  const arena=operandArena(proof.prefix,proof.prepared);
+  assert.throws(()=>arena.activate(raw,operands.images[kappa(raw)]),/Incompatible/);
+  assert.throws(()=>arena.activate(bytes,{...proof,prepared:proof.format}),/Incompatible/);
+  arena.activate(bytes,proof);
+  arena.park();
+  assert.throws(()=>arena.api.rank_stride(0,1));
+});
+
+for(const name of ['operand-handoff','operand-reverse','rank-handoff','rank-reverse'])test(name+' preserves all score bits across program replacement',()=>{
   const run=JSON.parse(readFileSync('prism/'+name+'.json'));
   assert.equal(run.runtime,runtime);
   assert.deepEqual(run.prompt,oracle.prompt);
@@ -46,6 +58,21 @@ for(const name of ['operand-handoff','operand-reverse'])test(name+' preserves al
   for(const key of ['program','provider','authority','image','evidence'])assert.notEqual(initial[key],renewed[key]);
   for(const key of ['projection','scope','representation','subject'])assert.equal(initial[key],renewed[key]);
   assert.deepEqual(run.leases[2],renewed);
+  if(name.startsWith('rank-')){
+    assert.equal(initial.prepared,renewed.prepared);
+    assert.equal(initial.prepared,identity(operands.layouts[initial.prepared]));
+    const initialCall=writer.calls[0],reused=warm.calls[1];
+    assert.ok(initialCall.rank_published>0&&initialCall.rank_live>0);
+    assert.equal(warm.calls[0].rank_live,initialCall.rank_live);
+    assert.ok(reused.rank_inheritedReads>0&&reused.rank_inheritedReads<=reused.rank_reads);
+    assert.ok(reused.rank_inheritedBytes>0&&reused.rank_inheritedBytes<=initialCall.rank_live);
+    assert.equal(cold.calls[1].rank_inheritedReads,0);
+    assert.equal(cold.calls[1].rank_inheritedBytes,0);
+    for(const call of [initialCall,reused,cold.calls[1]]){
+      assert.ok(call.rank_startupMicros>0&&call.rank_observedMicros>0);
+      assert.ok(call.rank_live<=call.resident);
+    }
+  }
   assert.equal(warm.before.resident,writer.held.resident);
   assert.ok(writer.held.resident>0);
   assert.equal(warm.before.opens,1);

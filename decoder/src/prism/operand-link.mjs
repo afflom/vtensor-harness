@@ -59,14 +59,14 @@ export function link(bytes){
   return {image:result,prefix:pages*page};
 }
 
-export function operandArena(prefix){
+export function operandArena(prefix,prepared){
   const memory=new WebAssembly.Memory({initial:prefix/page});
   let guest;
   const api={memory,__heap_base:{value:prefix}};
   // Only these forwarding functions survive an execution lease. No
   // exported function or mutable instance of the previous owner survives.
   for(const key of ['codec','encode','encode_into','input_bytes','project','project_into',
-    'project_ordered','project_ordered_into','row_bytes']){
+    'project_ordered','project_ordered_into','row_bytes',...(prepared?['rank_into','rank_stride']:[])]){
     api[key]=(...args)=>guest[key](...args);
   }
   function park(){
@@ -74,7 +74,7 @@ export function operandArena(prefix){
     new Uint8Array(memory.buffer,0,prefix).fill(0);
   }
   function activate(bytes,proof){
-    check(!guest&&kappa(bytes)===proof.program);
+    check(!guest&&kappa(bytes)===proof.program&&prepared===proof.prepared);
     const {image,prefix:need}=link(bytes);
     check(need===proof.prefix&&need<=prefix&&kappa(image)===proof.image);
     const projection=new WebAssembly.Module(image);

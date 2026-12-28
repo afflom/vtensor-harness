@@ -178,8 +178,9 @@ test('independent raw completion and restart reproduce the entire native vocabul
     for(const {telemetry:t} of run.requests[0].steps){
       const get=name=>t['prism.completion.rank_'+name];
       for(const key of ['direct','probes','published','reads','declined','direct_micros','publication_micros',
-        'read_micros','placement_micros','growth_micros','growth_declined','claimed_bytes','released_bytes',
-        'source_released_bytes'])assert.ok(Number.isFinite(get(key))&&get(key)>=0,key);
+        'read_micros','placement_micros','growth_micros','growth_declined','margin_declined','expansions','claimed_bytes','released_bytes',
+        'source_released_bytes','startup_micros','sustained_micros','verification_micros','reprobes',
+        'calibration_micros','delayed','opportunity_micros','inherited_reads','inherited_bytes'])assert.ok(Number.isFinite(get(key))&&get(key)>=0,key);
       assert.ok(get('growth_declined')<=get('declined'));
       live+=get('claimed_bytes')-get('released_bytes');
       assert.ok(live>=0&&live<=t['prism.completion.pool_live_bytes']);

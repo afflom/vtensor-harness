@@ -113,6 +113,12 @@ test('every eligible expert is verified in both activation trials',()=>{
   assert.equal(report.driver,kappa(readFileSync('tools/verify-ranked.mjs')));
   assert.equal(report.reference,kappa(load('compiled')));
   assert.equal(report.program,binding.wasm);
+  assert.equal(report.peer,kappa(load('ranked-grouped')));
+  assert.notEqual(report.peer,report.program);
+  const reader=operands.images[report.peer],writer=operands.images[report.program];
+  assert.equal(reader.prepared,writer.prepared);
+  assert.equal(reader.prepared,identity(operands.layouts[reader.prepared]));
+  assert.notEqual(reader.evidence,writer.evidence);
   const {h,ff,expert}=trunk.parameters;
   const eligible=new Map();
   for(const [i,shard] of catalog.shards.entries()){
@@ -162,4 +168,159 @@ test('interrupted publication cannot retire its source or leave an active rank l
   assert.equal(dot.stats().reads,1);
   dot.close();
   assert.equal(dot.stats().poolLiveBytes,0);
+});
+
+import {executionPrice} from '../src/prism/execution-prices.mjs';
+import {demandHistory} from '../src/prism/demand.mjs';
+import {displacement} from '../src/prism/lifetime.mjs';
+
+test('initialization, sustained evidence and the recent prediction are distinct',()=>{
+  const p=executionPrice();
+  p.add(0);
+  assert.equal(p.estimate,undefined);
+  p.add(900);
+  assert.equal(p.estimate,900);
+  p.add(4);p.add(4);
+  assert.equal(p.estimate,4);
+  assert.equal(p.sustained,2);
+  p.add(10);p.add(10);
+  assert.ok(p.estimate>7&&p.estimate<=10);
+  assert.throws(()=>p.add(NaN));
+});
+
+test('intervening selections retain evidence, age opportunity and respect a causal cut',()=>{
+  const demand=demandHistory();
+  for(const id of [1,3,1])demand.advance('a',[id]);
+  const forecast=demand.summary('a',1);
+  assert.equal(forecast.p,0);
+  assert.equal(forecast.visits,1/2);
+  const victim={forecast,bytes:100,measure:()=>({restore:60,write:5})};
+  const cost=()=>displacement([victim],120,1,1).micros;
+  assert.equal(cost(),55);
+  demand.advance('b',[1]);
+  assert.equal(cost(),55);
+  demand.advance('a',[2]);
+  assert.equal(cost(),45);
+  victim.measure=()=>({restore:60,write:5,next:3});
+  assert.equal(cost(),85);
+  demand.reset();
+  assert.equal(forecast.returnRate(),null);
+  demand.advance('a',[1]);
+  assert.equal(demand.summary('a',1).gap,0);
+});
+
+test('an expensive first observation does not freeze an alternating route on direct execution',t=>{
+  const [[tag,view]]=candidates;
+  const w=example(tag,view,7,2),x=new Float32Array(w.shape[0]);
+  let time=0,cold=true;
+  t.mock.method(performance,'now',()=>time);
+  const api=module('ranked');
+  const dot=contractRows({...api,project_into(...args){time+=10;api.project_into(...args);},
+    rank_into(...args){time+=args[2]?(cold?60:11):1;cold=false;api.rank_into(...args);}
+  },api.memory.buffer.byteLength,encodedArithmetic);
+  const reference=module('compiled');
+  const direct=contractRows(reference,reference.memory.buffer.byteLength,encodedArithmetic);
+  for(let i=0;i<24;i++){
+    const ids=Uint32Array.of(i%2);
+    x.fill(i+1);
+    assert.deepEqual(dot(w,x,ids),direct(w,x,ids));
+    if(i===3)assert.equal(dot.stats().rank.published,0);
+  }
+  const s=dot.stats().rank;
+  assert.equal(s.delayed,22);
+  assert.ok(s.reprobes>0&&s.reads>0&&s.startupMicros>0&&s.observedMicros>0);
+  assert.equal(s.published,2);
+  dot.close();direct.close();
+});
+
+import {rankProvider} from '../src/prism/rank-provider.mjs';
+
+test('a competing computation or transfer changes admission with the same arithmetic evidence',t=>{
+  let now=0,claims=0,victims=[],released=0,grow=0;
+  t.mock.method(performance,'now',()=>now);
+  const pool={
+    stats:()=>({poolLiveBytes:200,poolCapacityBytes:400,poolRetiredBytes:0}),
+    purchase(bytes,bid){if(bid(victims,400))return 260;},
+    claim(bytes,measure,retire){claims++;return {bytes,measure,retire};},
+    unpin(){},release(){},vacate(){released++;}
+  };
+  const provider=rankProvider(pool,{extend(){},growthPrice:()=>grow});
+  provider.bind('program');
+  const item={bytes:100,micros:10,offer:{},at:12,remove(){}};
+  function execute(){
+    provider.execute({basis:'geometry',rankStride:140,stride:100,length:1,batch:1,
+      forecast:{visits:1},item,issue(raw,signed){now+=signed?(raw?12:1):10;},
+      replace(offer,at,physical){Object.assign(item,{offer,at,physical,ranked:true});}});
+  }
+  execute();execute();
+  assert.equal(provider.stats().probes,1);
+  assert.equal(released,1);
+  victims=[{bytes:140,measure:()=>({write:0,restore:null,next:1})}];
+  execute();
+  victims=[{bytes:140,measure:()=>({write:0,restore:9000,next:1})}];
+  execute();
+  victims=[{bytes:140,measure:()=>({write:2000,restore:1000,next:1})}];
+  grow=5000;
+  execute();
+  assert.equal(claims,1);
+  grow=0;
+  execute();
+  assert.equal(claims,2);
+  assert.equal(item.offer.measure().restore,9010);
+  assert.equal(provider.stats().opportunityMicros,15000);
+  provider.bind('different');
+  execute();
+  assert.equal(provider.stats().inheritedReads,1);
+  assert.equal(provider.stats().inheritedBytes,140);
+  item.offer.retire();
+  assert.equal(provider.stats().liveBytes,0);
+});
+
+import {executionPrices} from '../src/prism/execution-prices.mjs';
+test('optional memory growth is priced by current costs and realized reuse',t=>{
+  const price=executionPrices();
+  price.direct.add(10);price.publish.add(12);price.read.add(1);
+  price.converted(0);
+  assert.equal(price.margin,-2);
+  price.reused();
+  assert.equal(price.margin,7);
+  price.probe(2);
+  assert.equal(price.margin,5);
+  price.converted(20);
+  assert.ok(price.margin<0);
+  price.direct.add(30);
+  assert.ok(price.margin>0);
+
+  let time=0,cost=1;
+  t.mock.method(performance,'now',()=>time);
+  const memory={buffer:{byteLength:0}};
+  const mapping=projectionMapping({memory,unit:1,grow:n=>{time+=cost;memory.buffer.byteLength+=n;}});
+  mapping.extend(1);
+  cost=20;
+  mapping.extend(2,true);
+  cost=1;
+  mapping.extend(3);
+  assert.equal(mapping.growthPrice(4),20000);
+  mapping.extend(4,true);
+  assert.equal(mapping.growthPrice(5),1000);
+});
+
+test('growth comparison preserves demand, all native score digests and state identities',()=>{
+  const read=name=>JSON.parse(readFileSync('prism/'+name+'.json'));
+  const before=read('growth-control'),after=read('linked-text');
+  for(const host of ['node','portable','resume']){
+    const [a,b]=[before[host],after[host]];
+    assert.notEqual(a.runtime,b.runtime);
+    for(const key of ['binding','lexicon','reference'])assert.equal(a[key],b[key]);
+    const [first,last]=[a.requests[0],b.requests[0]];
+    assert.equal(first.counters.products,last.counters.products);
+    const result=x=>x.steps.map(({micros,telemetry,...payload})=>payload);
+    assert.deepEqual(result(first),result(last));
+    for(const {telemetry:t} of last.steps){
+      const get=k=>t['prism.completion.rank_'+k];
+      assert.ok(get('margin_declined')<=get('growth_declined'));
+      assert.ok(get('expansions')<=get('published'));
+      if(!get('expansions'))assert.equal(get('growth_micros'),0);
+    }
+  }
 });

@@ -19,7 +19,7 @@ The CLI returns literal code. The line contract stops after a whole token contai
 
 ## Check executable weight reuse
 
-The CLI and browser module use the [same projection guest](prism/rank-projection.md). It compares direct contraction with signed-rank publication and subsequent reads under the current provider grant. Its OpenTelemetry counters distinguish calibration, publication, reads, placement and memory growth. Run `node test/rank-projection.test.mjs` to exercise the guest, geometry, capacity and retirement checks.
+The CLI and browser module use the [same projection guest](prism/rank-projection.md). It compares direct contraction with signed-rank publication and subsequent reads under the current provider grant. [Adaptive pricing and transfer](prism/rank-projection.md#transfer-between-programs) keep execution prices local to the program while retaining verified views under a separate storage grant. OpenTelemetry distinguishes initialization, verification, repeated calibration, delayed demand and inherited reads. Run `node test/rank-projection.test.mjs` to exercise the guest, geometry, capacity and retirement checks.
 
 ## Check when a selection can affect inference
 
@@ -35,11 +35,13 @@ The [attention measurements](prism/normalized-attention.md) compare complete sco
 
 ## Resume under another projection program
 
-With the checkpoint installed, run either direction from this directory.
+With the checkpoint installed, compare either coefficient layout from this directory.
 
 ```sh
 npm run --silent handoff > forward.json
 npm run --silent handoff -- grouped compiled > reverse.json
+npm run --silent handoff -- ranked ranked-grouped > prepared.json
+npm run --silent handoff -- ranked-grouped ranked > prepared-reverse.json
 ```
 
 The writer saves the causal state and gives up its execution lease. The replacement resumes once with retained operands and once with empty operand storage. See [handoff measurements](prism/operand-handoff.md) for the cost breakdown and limits. [Text evidence](prism/linked-text.json) covers the current Node and browser-target programs and a prior conversation grant.

@@ -1,5 +1,7 @@
 // A mapping covers addresses. Only a successful reader and a live claim
 // establish an executable representation. Never transport a guessed row.
+import {executionPrice} from './execution-prices.mjs';
+
 export function projectionMapping({heap,addressable,memory,grow,unit,coordinate,available,frontier}){
   const valid=n=>Number.isSafeInteger(n)&&n>0;
   if(!valid(unit))throw Error('Invalid mapping unit');
@@ -7,18 +9,19 @@ export function projectionMapping({heap,addressable,memory,grow,unit,coordinate,
   let resident=0,extensions=0,planned=0,expanded=0,edge=heap;
   // Growing linear memory invalidates every host view. Price that
   // provider-wide event independently of an individual row conversion.
-  let growthMicros=0,samples=0;
+  const growth=executionPrice(),optional=executionPrice();
   function growthPrice(end){
     if(end<=memory.buffer.byteLength)return 0;
-    return samples?growthMicros/samples:null;
+    return optional.estimate??growth.estimate??null;
   }
-  function extend(end){
+  function extend(end,conversion=false){
     const before=memory.buffer.byteLength;
     if(end<=before)return;
     const start=performance.now();
     grow(end-before);
     const elapsed=(performance.now()-start)*1000;
-    if(elapsed>0){growthMicros+=elapsed;samples++;}
+    growth.add(elapsed);
+    if(conversion)optional.add(elapsed);
     if(memory.buffer.byteLength<end)throw Error('Incomplete projection mapping');
     extensions++;
     expanded+=memory.buffer.byteLength-before;

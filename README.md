@@ -21,15 +21,15 @@ Both applications use the same [Qwen release manifest](prism/qwen.json), coding 
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.33/prism-qwen-decoder-0.7.33.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.33/prism-qwen-decoder-0.7.33.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.34/prism-qwen-decoder-0.7.34.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.34/prism-qwen-decoder-0.7.34.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
-The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) selects between direct execution and prepared weight views. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
+The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-qwen-decoder-0.7.33.tar.gz.sha256
-tar -xzf prism-qwen-decoder-0.7.33.tar.gz
+sha256sum -c prism-qwen-decoder-0.7.34.tar.gz.sha256
+tar -xzf prism-qwen-decoder-0.7.34.tar.gz
 cd prism-qwen-decoder
 npm ci
 npm run verify

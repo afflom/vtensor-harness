@@ -15,7 +15,8 @@ function program(name){
   const bytes=readFileSync('dist/'+name+'-graph.wasm');
   return {address:kappa(bytes),api:new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports};
 }
-const reference=program('compiled'),candidate=program('ranked');
+const reference=program('compiled'),candidate=program('ranked'),peer=program('ranked-grouped');
+assert.notEqual(candidate.address,peer.address);
 const catalog=operands.views[operands.images[reference.address].format];
 const admitted=Object.entries(catalog).filter(([tag,v])=>candidate.api.rank_stride(+tag,v.lanes));
 const tags=new Set(admitted.map(([tag])=>+tag));
@@ -38,23 +39,31 @@ try{
       const data=new Uint8Array(memory.buffer,raw,size);
       const x=new Float32Array(memory.buffer,activation,width);
       const out=Buffer.from(memory.buffer,output,rows*word);
-      return {data,out,step(id,changed){
+      return {data,out,view:Buffer.from(memory.buffer,rank,end-rank),step(id,changed){
         for(let j=0;j<x.length;j++)x[j]=((j+id+(changed?1:0))%width-width/2)/width;
         api.encode_into(format,width,activation,packet);
         if(ranked)api.rank_into(format,width,changed?0:raw,rank,rows,packet,output);
         else api.project_into(format,width,raw,rows,packet,output);
       }};
     }
-    const a=bind(reference,false),b=bind(candidate,true);
+    const a=bind(reference,false),b=bind(candidate,true),c=bind(peer,true);
     const digest=createHash('sha256');
     for(let id=0;id<units;id++){
       const data=files.read(w,id*size,size,a.data);
       assert.equal(data.byteLength,size);
       if(data.buffer!==a.data.buffer||data.byteOffset!==a.data.byteOffset)a.data.set(data);
       b.data.set(a.data);
+      c.data.set(a.data);
       for(const changed of [false,true]){
-        if(changed)b.data.fill(0);
-        a.step(id,changed);b.step(id,changed);
+        if(changed){
+          b.data.fill(0);c.data.fill(0);
+          // Exercise both cross-program reads, independently of the
+          // placement and private data section of either guest.
+          const tmp=Buffer.from(b.view);
+          b.view.set(c.view);c.view.set(tmp);
+        }
+        a.step(id,changed);b.step(id,changed);c.step(id,changed);
+        assert.ok(b.view.equals(c.view)&&c.out.equals(a.out),'Incompatible views '+w.name+' '+id);
         assert.ok(a.out.equals(b.out),'Projection mismatch '+w.name+' '+id);
         digest.update(a.out);
       }
@@ -68,6 +77,6 @@ try{
   assert.equal(records.reduce((n,r)=>n+r.units,0),final.verifiedLeaves-opening.verifiedLeaves);
   assert.equal(records.reduce((n,r)=>n+r.bytes,0),transportBytes-authenticationBytes);
   console.log(JSON.stringify({root:files.report.root,operands:files.report.operands,
-    reference:reference.address,program:candidate.address,definitions:identity(admitted),
+    reference:reference.address,program:candidate.address,peer:peer.address,definitions:identity(admitted),
     driver:kappa(readFileSync(new URL(import.meta.url))),records,transportBytes,authenticationBytes},null,2));
 }finally{files.close();}

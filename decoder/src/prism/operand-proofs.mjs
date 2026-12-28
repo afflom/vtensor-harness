@@ -75,6 +75,44 @@ export const operands=freeze({
       "heap": 1365136,
       "evidence": "blake3:b7ab96c031e5598c131ab83d9c720bf66e610654e5bc911bfd54a8783f52d71b",
       "format": "blake3:8f6d0820e1c1eebbcebe9f7a1a873d206428055cfe877c68cf14d9f2fa6fc81a"
+    },
+    "blake3:eb70e1cc6c17d9d91f8ff1915e1c147e5c6f47f937c5dfb31c56b7426224cfb0": {
+      "program": "blake3:eb70e1cc6c17d9d91f8ff1915e1c147e5c6f47f937c5dfb31c56b7426224cfb0",
+      "image": "blake3:67ae2c3b0e0b23621cf42746ceffbfe5abb42def1de241a177c77038bc66944d",
+      "prefix": 1441792,
+      "heap": 1390320,
+      "format": "blake3:8f6d0820e1c1eebbcebe9f7a1a873d206428055cfe877c68cf14d9f2fa6fc81a",
+      "prepared": "blake3:797a8db7abf827b6e90d419a5bfbc06dd306fbbc2501931b8158c9e7ae28fe49",
+      "evidence": "blake3:ed792223a02368f39ebcd63e6149449a53ec3468078891739c4081aad87c2a32"
+    },
+    "blake3:fe0460b08ffdac1b447c7edfdc87a4eb5375d2a2fb051812f3f3ac3895b80b92": {
+      "program": "blake3:fe0460b08ffdac1b447c7edfdc87a4eb5375d2a2fb051812f3f3ac3895b80b92",
+      "image": "blake3:9e4345332f10b75119f4d559c38b2d14f9d8343dd601bc2970d4c50937d21b25",
+      "prefix": 1441792,
+      "heap": 1390448,
+      "format": "blake3:8f6d0820e1c1eebbcebe9f7a1a873d206428055cfe877c68cf14d9f2fa6fc81a",
+      "prepared": "blake3:797a8db7abf827b6e90d419a5bfbc06dd306fbbc2501931b8158c9e7ae28fe49",
+      "evidence": "blake3:5fbb084d024a30781f5e45de516a2a6477ef8359ecc4b567551f4b2e9e3b8425"
+    }
+  },
+  "layouts": {
+    "blake3:797a8db7abf827b6e90d419a5bfbc06dd306fbbc2501931b8158c9e7ae28fe49": {
+      "18": {
+        "source": "blake3:2d112924125a3423ed818f07548d032120112ee57b5baec8c819b80031ed0aea",
+        "lanes": 256,
+        "stride": 140,
+        "alignment": 4,
+        "definition": "blake3:a8883138f49e7f49a0e2e2c9744dc8d3677076a6d4c1fc20fedaa3ec5caea292",
+        "alphabet": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2"
+      },
+      "21": {
+        "source": "blake3:b918694d463571dba0b29ae09533e3b410d17905dd21ac1f1c728978e414d4fc",
+        "lanes": 256,
+        "stride": 140,
+        "alignment": 4,
+        "definition": "blake3:a8883138f49e7f49a0e2e2c9744dc8d3677076a6d4c1fc20fedaa3ec5caea292",
+        "alphabet": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2"
+      }
     }
   }
 });

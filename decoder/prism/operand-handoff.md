@@ -4,10 +4,10 @@ Run either command in the [download](../README.md) with the local Qwen checkpoin
 
 | Writer → reader | Rows | Admission (ms) | Link within admission (ms) | Restore (s) | Next position (s) | Release (ms) | Total (s) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Compiled → grouped](operand-handoff.json) | Retained | 82.9 | 15.8 | 1.386 | 5.129 | 2.1 | 6.618 |
-| Compiled → grouped | Empty | 64.7 | 13.3 | 1.746 | 8.279 | 3.5 | 10.109 |
-| [Grouped → compiled](operand-reverse.json) | Retained | 45.9 | 7.0 | 0.837 | 3.307 | 1.9 | 4.203 |
-| Grouped → compiled | Empty | 45.8 | 9.3 | 1.000 | 5.205 | 3.1 | 6.265 |
+| [Compiled → grouped](operand-handoff.json) | Retained | 42.2 | 6.9 | 0.833 | 2.684 | 1.9 | 3.572 |
+| Compiled → grouped | Empty | 37.8 | 7.9 | 1.044 | 3.165 | 2.0 | 4.260 |
+| [Grouped → compiled](operand-reverse.json) | Retained | 40.3 | 6.7 | 0.802 | 2.992 | 1.8 | 3.847 |
+| Grouped → compiled | Empty | 42.0 | 9.5 | 1.201 | 3.711 | 2.5 | 4.967 |
 
 Each restore consumed 66,341,945 bytes of state with zero checkpoint reads and zero projection products. The writer left 3,143,000,064 resident operand bytes. Retention reduced next-position checkpoint traffic from 2,229,797,792 to 130,007,040 bytes in both directions. Every reader performed 1,465 products, selected token 984 and matched the reference digest over all 248,320 scores and the successor address.
 
@@ -15,7 +15,7 @@ Each restore consumed 66,341,945 bytes of state with zero checkpoint reads and z
 
 The [visibility relation](attention.md) removes ten unused query products per position while preserving all pooled keys. Both writers performed 8,635 products for six positions, down from 8,695. The [comparison driver](../tools/operand-handoff.mjs) checks that the performed and omitted products add up to the original demand and compares the full score digest and successor independently. The [release test](../test/operand-handoff.test.mjs) derives the expected difference separately from checkpoint geometry. OpenTelemetry records both counts.
 
-Against the [v0.7.30 text trial](https://github.com/afflom/vtensor-harness/blob/decoder-v0.7.30/decoder/prism/linked-text.json), the [current CLI and browser module under Node](linked-text.json) each used 14,464 instead of 14,564 products and read 3,575,049,728 instead of 3,596,026,368 bytes on the same fresh completion. All four score digests, token IDs and successor addresses matched. The separate restored conversation also matched all three outputs and saved 100 products. These short runs do not measure full-context latency.
+The [current CLI and browser-target module under Node](linked-text.json) check four score digests, token IDs and successor addresses on a fresh prompt and three on a restored conversation. See the [measured transportation and prepared view counts](rank-projection.md#text-comparison).
 
 ## What is shared
 
@@ -23,6 +23,6 @@ The [proof generator](../tools/operand-proofs.mjs) derives the codec views from 
 
 ## Reading the costs
 
-These are single observations in each direction on a shared host during other numerical trials. They cannot establish a speed change between releases. The operand owner remains alive in one process. Its memory is released before the empty control. Checkpoint traffic includes authentication reads and does not measure physical disk I/O. The writer, initial source preparation and persistence are recorded separately. Reader total includes authorization, linking, restore, continuation, instrumentation and release. The OpenTelemetry attributes expose overlapping component costs such as verification within installation. Adding them to total would double count them.
+These are single observations in each direction on a shared host. The trials ran sequentially with varying memory availability. They cannot establish a speed change between releases. The operand owner remains alive in one process. Its memory is released before the empty control. Checkpoint traffic includes authentication reads and does not measure physical disk I/O. The writer, initial source preparation and persistence are recorded separately. Reader total includes authorization, linking, restore, continuation, instrumentation and release. The OpenTelemetry attributes expose overlapping component costs such as verification within installation. Adding them to total would double count them.
 
 The decision compares observed elapsed times and capacity reservations after both trials. It does not predict unknown future demand or charge for other possible uses of idle memory between requests. Neither a server restart nor a live browser chat was timed here. The [separate text comparison](linked-text.json) also checks reopening a prior saved conversation in the new browser-target module under Node.
