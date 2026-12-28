@@ -144,3 +144,46 @@ test('the packaged agent verifies the full JSON result and replays only the matc
   assert.ok(fresh.elapsedMs>0 && replay.elapsedMs>=fresh.elapsedMs);
   assert.deepEqual(replay,{...fresh,id:'again',elapsedMs:replay.elapsedMs,reused:true,work:{prefill:0,generated:0}});
 });
+
+test('direct matrix fills and packaged predictions refer to the same checkpoint trajectory',()=>{
+  const get=file=>JSON.parse(readFileSync('prism/'+file+'.json'));
+  const trial=get('trunk-comparison'),observed=get('trunk-residency'),native=get('trunk-native');
+  const key=identity(trial);
+  const dot=get('dot-profile');
+  assert.equal(dot.comparison,key);
+  assert.equal(dot.serving,identity(native));
+  assert.deepEqual(dot.roundtrip.map(x=>x.input),trial.steps.map(x=>x.input));
+  assert.deepEqual(dot.encoded.map(x=>x.input),trial.steps.map(x=>x.input));
+  for(const name of ['ggml-base','ggml-cpu'])assert.match(dot.libraries[name],/^blake3:[0-9a-f]{64}$/);
+  assert.equal(native.comparison,key);
+  assert.equal(observed.comparison,key);
+  assert.equal(native.executableSha256,current.executableSha256);
+  assert.equal(native.modelKappa,current.modelKappa);
+  assert.equal(native.weights,current.weights);
+  assert.equal(observed.steps.length,trial.steps.length);
+  assert.equal(native.rows.length,trial.steps.length);
+  const first=observed.steps[0];
+  assert.equal(first.avoidedBytes,0);
+  assert.equal(first.reused,0);
+  for(const [i,{input,token}] of trial.steps.entries()){
+    const row=native.rows[i],s=observed.steps[i];
+    assert.equal(row.input,input);
+    assert.equal(row.coefficient,token);
+    assert.ok(Number.isSafeInteger(row.native)&&Number.isFinite(row.logprob));
+    assert.equal(row.agree,row.native===token);
+    // These are observed top choices for this trajectory, never evidence
+    // for substituting a different numerical profile in serving.
+    assert.equal(dot.encoded[i].token,row.native);
+    assert.equal(dot.roundtrip[i].token,token);
+    for(const sample of [dot.roundtrip[i],dot.encoded[i]]){
+      assert.match(sample.scores,/^blake3:[0-9a-f]{64}$/);
+      assert.ok(Number.isFinite(sample.logprob)&&sample.logprob<=0);
+    }
+    assert.equal(s.token,token);
+    assert.equal(s.stagedBytes,0);
+    assert.ok(s.directBytes>0&&s.directBytes<=s.bytes);
+    assert.equal(s.bytes+s.avoidedBytes,(i+1)*first.bytes);
+    assert.equal(s.reused+s.reads,(i+1)*first.reads);
+    assert.equal(s.products,(i+1)*first.products);
+  }
+});

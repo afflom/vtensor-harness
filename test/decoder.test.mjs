@@ -21,7 +21,7 @@ const read=path=>kappa(readFileSync(path));
 
 test('the two independent checkpoints use a shared numerical definition and explicit state outputs',()=>{
   assert.equal(report.wasm,kappa(module));
-  assert.equal(report.reference,identity([read('tools/decoder-reference.cpp')]));
+  assert.equal(report.reference,identity([read('tools/decoder-reference.cpp'),read('tools/trunk-reference.hpp')]));
   assert.equal(report.layer,operands.layer);
   assert.equal(report.arithmetic,arithmetic);
   const operations=new Set();

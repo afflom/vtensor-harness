@@ -4,7 +4,7 @@
 import {residency} from './residency.mjs';
 import {isLabel} from '../../node_modules/prism-code/src/uorc.mjs';
 import {identity} from './intent.mjs';
-import {arithmetic} from './decoders.mjs';
+import {arithmetic,canContract} from './decoders.mjs';
 import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
 
 function check(ok,message){if(!ok)throw Error(message);}
@@ -34,7 +34,7 @@ export function contractRows(wasm,capacity) {
   const {memory,row_bytes,install,release,input,project}=wasm;
   const pool=residency(capacity),entries=new Map(),keys=new WeakMap();
   const descriptor=w=>identity({address:w.address,shape:w.shape,format:w.format,bytes:w.bytes});
-  const stats={reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0};
+  const stats={reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0,directBytes:0,stagedBytes:0};
   const history=new Map();
   let tick=0,closed=false;
   dot.disclose=(dependencies,start=true)=>{
@@ -113,10 +113,14 @@ export function contractRows(wasm,capacity) {
     for(let s=0;s<count;s++){
       const ordinal=ids?.[s]??0;
       const item=use(w,ordinal,bytes,bytes,entry=>{
-        const block=w.read(ordinal*bytes,bytes);
-        check(block instanceof Uint8Array&&block.length===bytes,'Short weight read');
         entry.handle=install(bytes)>>>0;
-        new Uint8Array(memory.buffer,entry.handle,bytes).set(block);
+        const dst=new Uint8Array(memory.buffer,entry.handle,bytes);
+        // A positioned reader can fill the admitted extent directly. A
+        // memory-backed operand can instead lend its own immutable view.
+        const block=w.read(ordinal*bytes,bytes,dst);
+        check(block instanceof Uint8Array&&block.byteLength===bytes,'Short weight read');
+        if(block.buffer===dst.buffer&&block.byteOffset===dst.byteOffset)stats.directBytes+=bytes;
+        else{dst.set(block);stats.stagedBytes+=bytes;}
       });
       try{
         if(!s||x.length!==width){
@@ -186,11 +190,52 @@ export function contractRows(wasm,capacity) {
   return Object.freeze(dot);
 }
 
+// GGML IQ4_NL's signed alphabet and Q1_0 block layout are codec data.
+const iq4=Int8Array.of(-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113);
+const tableCodecs=new Map([[20,{width:32,bits:4}],[41,{width:128,bits:1}]]);
+function half(view,offset){
+  const bits=view.getUint16(offset,true),exponent=bits>>10&31,mantissa=bits&1023;
+  check(exponent!==31,'Nonfinite coefficient');
+  return (bits>>15?-1:1)*(exponent?1024+mantissa:mantissa)*2**((exponent||1)-25);
+}
+function parameterBytes(format,n){
+  if(format===0)return Float32Array.BYTES_PER_ELEMENT*n;
+  if(format===1||format==='BF16'||format===30)return Uint16Array.BYTES_PER_ELEMENT*n;
+  const codec=tableCodecs.get(format);
+  check(codec&&n%codec.width===0,'Unsupported parameter encoding');
+  return n/codec.width*(Uint16Array.BYTES_PER_ELEMENT+codec.width*codec.bits/8);
+}
+function rotate(x,position,width,d,theta,target){
+  if(!theta)return map(x,v=>v,target);
+  check(d%2===0&&d<=width&&x.length%width===0,'Incomplete rotary pair');
+  const y=target??new Float32Array(x.length);
+  if(d<width)y.set(x);
+  for(let j=0;j<d/2;j++){
+    const angle=f(position*f(theta**(-2*j/d)));
+    const c=f(Math.cos(angle)),s=f(Math.sin(angle));
+    for(let i=j;i<x.length;i+=width){
+      y[i]=f(x[i]*c)-f(x[i+d/2]*s);
+      y[i+d/2]=f(x[i]*s)+f(x[i+d/2]*c);
+    }
+  }
+  return y;
+}
 function parameter(w){
   const n=product(w.shape),raw=w.read(0,w.bytes);
+  check(raw.byteLength===parameterBytes(w.format,n),'Short parameter');
   const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+  if(w.format===1)return vector(n,i=>half(view,i*2));
+  const codec=tableCodecs.get(w.format);
+  if(codec){
+    const {width,bits}=codec,stride=parameterBytes(w.format,width);
+    return vector(n,i=>{
+      const start=Math.floor(i/width)*stride,scale=half(view,start),j=i%width;
+      const byte=raw[start+2+(bits===1?j>>3:j%(width/2))];
+      return scale*(bits===1?((byte>>(j%8))&1?1:-1):iq4[j<width/2?byte&15:byte>>4]);
+    });
+  }
   if(w.format===0 && raw.length===4*n)return vector(n,i=>view.getFloat32(i*4,true));
-  check(w.format==='BF16'&&raw.length===2*n,'Invalid scale representation');
+  check((w.format==='BF16'||w.format===30)&&raw.length===2*n,'Invalid scale representation');
   const bits=Uint32Array.from({length:n},(_,i)=>view.getUint16(i*2,true)<<16);
   return new Float32Array(bits.buffer);
 }
@@ -214,14 +259,80 @@ function strides(from,to,size){
 }
 
 const primitives={
-  lookup:({inputs:[w],selection,dot})=>{
-    const [width,rows]=w.shape;
-    check(selection?.length===1&&selection[0]<rows,'Invalid token');
-    const index=selection[0],bytes=w.bytes/rows;
-    check(positive(bytes),'Invalid table');
-    const start=index*bytes;
-    return dot.constant({address:identity({table:w.address,index}),shape:[width],format:w.format,bytes,
-      read:(offset,n)=>w.read(start+offset,n)});
+  repeat:({inputs:[x],length})=>{
+    check(length%x.length===0,'Inconsistent repetition');
+    return vector(length,i=>x[i%x.length]);
+  },
+  deinterleave:({inputs:[x],shape:[width],attrs:{part,parts},length})=>{
+    check(x.length===parts*length&&part>=0&&part<parts,'Inconsistent paired heads');
+    return vector(length,i=>x[(Math.floor(i/width)*parts+part)*width+i%width]);
+  },
+  tokenHistory:({inputs:[token],config:{ngram,eos},prior})=>{
+    const history=new Uint32Array(ngram);
+    history.fill(eos);
+    history[0]=token[0];
+    if(prior&&prior[0]!==eos)history.set(prior.subarray(0,ngram-1),1);
+    return history;
+  },
+  ngrams:({inputs:[history],config:{multipliers,offsets,buckets,perOrder},length})=>{
+    const ids=new Uint32Array(length);
+    let mixed=0n,i=0;
+    for(const [j,t] of history.entries()){
+      mixed^=BigInt.asUintN(64,BigInt(t)*BigInt(multipliers[j]));
+      if(j)for(let k=0;k<perOrder;k++){
+        const ordinal=Number(mixed%BigInt(buckets[i]))+offsets[i];
+        check(Number.isSafeInteger(ordinal)&&ordinal<=maxWord,'Invalid table ordinal');
+        ids[i++]=ordinal;
+      }
+    }
+    check(i===ids.length,'Invalid n-gram structure');
+    return ids;
+  },
+  signedRootGate:({inputs:[scores],config,attrs})=>{
+    const scale=f(1/Math.sqrt(config[attrs.width]));
+    return map(scores,v=>{
+      const s=f(v*scale);
+      return sigmoid(Math.sign(s)*f(Math.sqrt(Math.max(Math.abs(s),f(attrs.minimum)))));
+    });
+  },
+  poolKeys:({inputs:[x,w],prior,position,config})=>{
+    const {pool,idx}=config;
+    const count=(prior?.count??0)+1;
+    const partial=vector(idx,i=>x[i]+(prior?.partial?.[i]??0));
+    const previous=prior?.done??null;
+    if(count<pool)return {count,partial,done:previous};
+    const scale=f(1/pool);
+    const normalized=normalize({inputs:[map(partial,v=>v*scale),w],attrs:{epsilon:'epsilon'},
+      config,shape:[idx]},false);
+    const row=rotate(normalized,position+1-pool,idx,config.rotary,config.theta);
+    return {count:0,done:{row,previous,ordinal:(previous?.ordinal??-1)+1}};
+  },
+  selectPools:({inputs:[q,pools],config:{pool,top,idx,idxHeads},length,position})=>{
+    // Completed groups and the exact unfinished tail are visible. Until
+    // the logical domain exceeds top, ranking cannot change the mask.
+    if(length===position+1)return Uint32Array.from({length},(_,i)=>i);
+    const scores=[],scale=f(1/Math.sqrt(idx));
+    for(let node=pools.done;node;node=node.previous){
+      const score=sum(idxHeads,h=>scale*Math.max(0,sum(idx,j=>q[h*idx+j]*node.row[j])));
+      scores.push({score,ordinal:node.ordinal});
+    }
+    const winners=scores.sort((a,b)=>b.score-a.score||a.ordinal-b.ordinal)
+      .slice(0,top/pool).map(x=>x.ordinal).sort((a,b)=>a-b);
+    return Uint32Array.from({length},(_,i)=>i<top?
+      winners[Math.floor(i/pool)]*pool+i%pool:position+1-length+i);
+  },
+  lookup:({inputs:[w],selection,dot,length})=>{
+    const [width,rows]=w.shape,bytes=w.bytes/rows;
+    check(positive(bytes)&&selection?.length*width===length,'Invalid table');
+    const y=new Float32Array(length);
+    for(const [j,index] of selection.entries()){
+      check(index<rows,'Invalid token');
+      const start=index*bytes;
+      const view={address:identity({table:w.address,index}),shape:[width],format:w.format,bytes,
+        read:(offset,n)=>w.read(start+offset,n)};
+      y.set(dot.constant(view),j*width);
+    }
+    return y;
   },
   argmax:({inputs:[x]})=>{
     let best=0;
@@ -265,20 +376,8 @@ const primitives={
     const total=sum(ids.length,i=>x[ids[i]]);
     return vector(ids.length,i=>x[ids[i]]/total);
   },
-  rotary:({inputs:[x],position,config:{theta,d},target})=>{
-    if(!theta)return map(x,v=>v,target);
-    check(d%2===0,'Incomplete rotary pair');
-    const y=target??new Float32Array(x.length);
-    for(let j=0;j<d/2;j++){
-      const angle=f(position*f(theta**(-2*j/d)));
-      const c=f(Math.cos(angle)),s=f(Math.sin(angle));
-      for(let i=j;i<x.length;i+=d){
-        y[i]=f(x[i]*c)-f(x[i+d/2]*s);
-        y[i+d/2]=f(x[i]*s)+f(x[i+d/2]*c);
-      }
-    }
-    return y;
-  },
+  rotary:({inputs:[x],position,config,attrs,target})=>rotate(x,position,
+    config[attrs.width??'d'],config[attrs.dimensions??'d'],config.theta,target),
   // Store each KV row only once. Grouped heads borrow views of that row.
   append:({inputs:[key,value],prior,position,config:{window,visible}})=>{
     // Path-copy only the changed slot. A previous branch still sees its
@@ -303,9 +402,10 @@ const primitives={
       return sum(d,j=>q[head*d+j]*key[j])*scale;
     });
   },
-  conv:({inputs:[x,w],prior,config:{kernel,channels}})=>{
-    check(prior.length===(kernel-1)*channels,'Invalid convolution history');
-    return vector(channels,i=>sum(kernel,j=>(j===kernel-1?x[i]:prior[channels*j+i])*w[i*kernel+j]));
+  conv:({inputs:[x,w],prior,config,attrs})=>{
+    const {kernel,channels}=config,stride=attrs.stride?config[attrs.stride]:1;
+    check(prior.length===(kernel-1)*channels*stride,'Invalid convolution history');
+    return vector(channels,i=>sum(kernel,j=>(j===kernel-1?x[i]:prior[j*stride*channels+i])*w[i*kernel+j]));
   },
   shift:({inputs:[x],prior})=>{
     const y=new Float32Array(prior.length);
@@ -348,9 +448,9 @@ function normalize({inputs:[x,w],attrs,config,shape:[n],target},l2){
   }
   return y;
 }
-function visible({inputs:[state],config:{groups,heads,d,visible,window}},which){
+function visible({inputs:[state,ids],config:{groups,heads,d,visible,window}},which){
   return {count:visible,at(i,head){
-    const pos=state.position+1-visible+i;
+    const pos=ids?ids[i]:state.position+1-visible+i;
     let j=window?pos%window:pos,row=state.tree;
     for(let n=state.span/2;n>=1;n/=2){
       if(j<n)row=row.left;
@@ -383,7 +483,8 @@ function reduce({length,inputs,indices,op,size,target},weighted){
 export function bindTransition(description,parameters,operands){
   const {program,axes,labels}=description;
   const names=program.axisOrder.map(i=>axes[i]);
-  const config=Object.freeze({...parameters,initial:Object.freeze([...parameters.initial])});
+  const config=Object.freeze(Object.fromEntries(Object.entries(parameters).map(([k,v])=>
+    [k,Array.isArray(v)?Object.freeze([...v]):v])));
   check(config.initial.length===program.inputs.length&&
     config.initial.every(n=>n===null||Number.isSafeInteger(n)&&n>=0),'Invalid state dimensions');
   check(config.window==null||positive(config.window),'Invalid visibility window');
@@ -406,16 +507,20 @@ export function bindTransition(description,parameters,operands){
     const {primitive,attrs,arithmetic:profile}=JSON.parse(op.meaning);
     check(profile===arithmetic&&Object.hasOwn(primitives,primitive),'Unavailable arithmetic');
     const sources=op.sources.map(key=>dims.get(key));
+    if(primitive==='dot'){
+      const w=resources.get(dependencies[0].port);
+      check(w&&canContract(w.format),'Unsupported contraction encoding');
+    }
     for(const ref of dependencies)if(ref.port!==undefined&&primitive!=='dot'){
       const w=resources.get(ref.port);
-      const width=w.format===0?Float32Array.BYTES_PER_ELEMENT:
-        w.format==='BF16'?Uint16Array.BYTES_PER_ELEMENT:undefined;
-      check(width&&w.bytes===width*product(w.shape),'Unsupported parameter encoding');
+      check(w.bytes===parameterBytes(w.format,product(w.shape)),'Unsupported parameter encoding');
     }
     dims.set(op.key,op.axes);
     return {op,primitive,attrs,sources,dependencies,selection,state,label:labels[i]};
   });
-  check(program.inputs.length===program.successors.length+1,'Incomplete transition');
+  const side=program.inputs.slice(1).filter(p=>p.kind==='index');
+  check(program.inputs.length===program.successors.length+side.length+1,'Incomplete transition');
+  const external=side.map(p=>({type:p.type,shape:p.axes.map(i=>config[names[i]])}));
   if(config.heads!==undefined)check(positive(config.groups)&&positive(config.heads)&&
     config.heads%config.groups===0,'Inconsistent head grouping');
   const requirements=family.requirements();
@@ -465,12 +570,15 @@ export function bindTransition(description,parameters,operands){
     if(!routed.has(e.selection.step))routed.set(e.selection.step,[]);
     routed.get(e.selection.step).push(resources.get(e.dependencies[0].port));
   }
-  function evaluate(dot,x,last,position,activation,observe){
-    const visible=config.window?Math.min(position+1,config.window):position+1;
+  function evaluate(dot,x,last,position,activation,observe,origin){
+    const count=position+1;
+    const visible=config.pool?Math.min(count-count%config.pool,config.top)+count%config.pool:
+      config.window?Math.min(count,config.window):count;
     const env={...config,visible};
     const size=i=>{const n=env[names[i]];check(positive(n),'Unbound axis');return n;};
     const args=program.inputs.map((a,i)=>{
       if(!i)return x;
+      if(a.kind==='index')return origin;
       if(last)return last.next.get(i);
       const init=config.initial[i];
       return init===null?null:new Float32Array(init);
@@ -531,7 +639,7 @@ export function bindTransition(description,parameters,operands){
   const stage=Object.freeze({binding,requirements,eligible,
     probe:(dot,observe)=>compose([stage]).probe(dot,observe),
     session:(candidate,verify,observe,signal)=>compose([stage]).session(candidate,verify,observe,signal)});
-  stages.set(stage,{demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
+  stages.set(stage,{external,demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
   return stage;
 }
 
@@ -550,6 +658,9 @@ export function compose(sequence){
     check(a.root.type===b.input.type&&a.outputShape.length===b.inputShape.length&&
       a.outputShape.every((n,j)=>n===b.inputShape[j]),'Incompatible transition edge');
   }
+  for(const p of plans)for(const ref of p.external)check(
+    ref.type===plans[0].input.type&&ref.shape.length===plans[0].inputShape.length&&
+    ref.shape.every((n,i)=>n===plans[0].inputShape[i]),'Incompatible root dependency');
   const binding=chain.length===1?chain[0].binding:identity({composition:chain.map(s=>s.binding)});
   const requirements=Object.freeze([...new Map(chain.flatMap(s=>s.requirements.map(r=>[r.key,r]))).values()]);
   const demand=plans.flatMap(p=>p.demand);
@@ -581,7 +692,7 @@ export function compose(sequence){
       check(Number.isSafeInteger(position),'Invalid position');
       const index=prior?.children??roots;
       let value=x.slice(),activation=hash(value);
-      const input=activation,hit=index.get(input)?.deref();
+      const origin=value,input=activation,hit=index.get(input)?.deref();
       if(hit){
         ++hits;
         return {successor:hit,output:states.get(hit).output.slice()};
@@ -591,7 +702,9 @@ export function compose(sequence){
         dot.disclose(demand);
         const layers=[];
         for(const [i,p] of plans.entries()){
-          const step=p.evaluate(dot,value,prior?.layers[i],position,activation,observe);
+          const incoming=p.external.length?identity({activation,input}):activation;
+          const step=p.evaluate(dot,value,prior?.layers[i],position,incoming,
+            observe&&((label,row)=>observe(label,row,i)),origin);
           check(!closed,'Revoked authorization');
           layers.push({key:step.key,next:step.next});
           value=step.output;

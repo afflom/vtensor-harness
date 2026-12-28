@@ -109,7 +109,7 @@ if(import.meta.main){
   assert.equal(decoder.program.definition,importMuse(archive).report.templates.find(x=>x.name==='decoder').definition);
   const count=spec.qwen.config.kernel+1;
   const report={arithmetic,layer:spec.layer,wasm:kappa(artifact),reference:ref?identity(
-    ['tools/decoder-reference.cpp'].map(p=>kappa(readFileSync(p)))):null};
+    ['tools/decoder-reference.cpp','tools/trunk-reference.hpp'].map(p=>kappa(readFileSync(p)))):null};
   for(const [name,graph] of [['qwen',recurrent],['muse',decoder]]){
     report[name]=await trial(resolve(base),spec,name,graph,wasm,ref&&resolve(ref),count);
   }

@@ -1,0 +1,470 @@
+{
+  "root": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "parameters": {
+    "h": 2048,
+    "streams": 4,
+    "lo": 256,
+    "epsilon": 9.999999974752427e-7,
+    "expert": 256,
+    "slot": 8,
+    "ff": 512,
+    "shared": 512,
+    "kernel": 4,
+    "d": 128,
+    "heads": 32,
+    "groups": 16,
+    "inner": 4096,
+    "layers": 41,
+    "predictions": 1,
+    "recurrent": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "compression": [
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      4,
+      4
+    ],
+    "attention": {
+      "heads": 16,
+      "groups": 2,
+      "d": 256,
+      "idxHeads": 4,
+      "idx": 128,
+      "top": 2048,
+      "rotary": 64,
+      "theta": 10000000
+    },
+    "embedding": {
+      "layers": [
+        1
+      ],
+      "ngram": 3,
+      "perOrder": 8,
+      "kernel": 4,
+      "feature": 128,
+      "eos": 248044,
+      "multipliers": [
+        23703573157769,
+        20109073645365,
+        8052911324071
+      ],
+      "offsets": [
+        0,
+        10000019,
+        20000098,
+        30000201,
+        40000322,
+        50000461,
+        60000602,
+        70000771,
+        80000960,
+        90001183,
+        100001412,
+        110001659,
+        120001912,
+        130002173,
+        140002444,
+        150002747
+      ],
+      "buckets": [
+        10000019,
+        10000079,
+        10000103,
+        10000121,
+        10000139,
+        10000141,
+        10000169,
+        10000189,
+        10000223,
+        10000229,
+        10000247,
+        10000253,
+        10000261,
+        10000271,
+        10000303,
+        10000339
+      ]
+    }
+  },
+  "operands": "blake3:dcd6fddfb0eb95421c3a5a8edede9128d2957f9d3c91b5e45f19472a51b8e93e",
+  "count": 912,
+  "layout": [
+    {
+      "prefix": "",
+      "definition": "blake3:b414c435f4e41b33c1a24ac6a62a38b26de2ddc2d383540cae977ac263ec2b6a",
+      "binding": "blake3:559505e773cae0272490f62efb230210a82445460f99045fe7ad0e0a236f8b80",
+      "ports": 1
+    },
+    {
+      "prefix": "blk.0.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:e07c2b2e198835403b61ebe8b57ee56389d6df9924cfb36cdb95c1a94a3cc4e7",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.1.",
+      "definition": "blake3:ca25341c03826112e7d81bbd4041230a0775da3497a38060bab193633c7b24d3",
+      "binding": "blake3:71fcabdf1f9ccaef9ebe1d0cf214393272749a49c87dbf07ca74e4805226ce4e",
+      "ports": 7
+    },
+    {
+      "prefix": "blk.1.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:408c44badd2ac037e94caee800a6770ca86818fae84991a9759b487946de6ced",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.2.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:bcb3812b475cd554076c47fdd4b37ad928bcedb9da75f628ef15ff54e8278015",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.3.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:9b1409de762c8ba00c95c1515bdb7694d14ad68c31f92823f89ec881059a4d2a",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.4.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:c81846f0d583a502593dbd0a5336580ba6f0750c1a11bf2ddccae5eb465c5556",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.5.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:7f6f26fdc5801d200a0ba2947b69b0931c86f55f0a48b53fd76ce34fdf1dca58",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.6.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:7d97fc56bbbe50779d4f04e35fcdb5fe517536fefa664b2c524305a02cee5826",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.7.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:f70f89a5eec820f36628ae66c2e6f37c883cf71ca97f70811651757425b1fc09",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.8.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:8b406f84c3a0aa80cf21290c9b3c12d82d482dfbbaf1192e824003f5a906d607",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.9.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:451420d2e68dba68f8e96a3ff7b4f7dd86753b29881bfa899ef8d13f10b90261",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.10.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:88e5ec49794491cf1614c60f6ce86f77933e1769ba697acea96cb5ff6b3d533a",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.11.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:fe57abc4c8cb1958369085ea6b6480fb84e267741ffb769c98719233dbfc81f1",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.12.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:4936d5482247707dfbae93683f46c1c116d7a20965460eb3222434bdfa4d2b76",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.13.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:2eec458490681e4ab276aedbb855f3a37b0f65a4d38fa8aa96e7b02e321b0633",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.14.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:8bb9e4ca814113cd7d52ff324d7325b45f8e63f20d2cba9b0da8c94b3d06b10b",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.15.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:c9bec7aa5320522dbf9d638e365558c14870a7df494ccfa05cd9b0e7f37ac1be",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.16.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:dd6bfeb1eaf0112d7f4d77a2a7051eeebad53708cb01eda2914516d703985bc6",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.17.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:6aa651be22b69c66ee7a0a4b04679abe6f3134cecdf65321108cd7001da354e8",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.18.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:0e3ca5efaaead1eda62879a02e9a76f3b75182200bbf1e7a8618769b40065db2",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.19.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:001bc6c91e04776abd05049a71f3613ec9d2d18d80e8eb93c2f577c96459f2ea",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.20.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:ec3886164c4fb197fbac12b5959c75f0c99838eb88b07ed2e7e2c8cdcb2e556b",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.21.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:4debb68b9c396222f675c02ba90635a3838f70ff52c88c6ee07eb641e6ecfb25",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.22.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:1c90dc1f77e217d326cbeda74aa5f917a6c2680763a4dd953a831a82ed36a8ca",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.23.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:d9ffbd2c4b4d886ff7e51df4dd4179574ae6f1c4448c8ac1cc3daf8ab4896c88",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.24.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:b39b1006e1f283b0dd330442d54ed83d78a1a5abdb639ffe840509e2c3476527",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.25.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:70249f8ba6ad8d8a7632626b84ee7c6a5537656a99bc205138e538e2b22bcc84",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.26.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:a0cc8d720e9e8e8976722f51050ca6bfb56c4c49711c60711265834548e3e1b7",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.27.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:35d8e6067995b355af95d25ef1c6a92ce6068260afa7c81d6d5908ebd87a31cf",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.28.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:047d02a18620b63d73f49a2ce1adbc3a5fb04de8017d86429de12d863c2ad8fa",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.29.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:ebc3e5ed2e764f2784a8a81ab3f4c63bae8db2a2d9a8e77ffb45330bd9e36a5a",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.30.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:6a468b69c5bf93cd4e73b57878d1c22784243a3d1d8575bd62cff343953761e6",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.31.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:25e227567095fc1f416c676d341f19efdbec6d5009c115f15a6653e41002363a",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.32.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:f195f63ae1ff4faa704d92252f73bf6d2a02e8c908a429186998257b6952ae5d",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.33.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:ce34d83799c3c9f7018b8709db30b47a6b83307183506980618105c70f57ebd4",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.34.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:406213f23da065dfcac1d55340bdd0119737aad7ac706620f8ed4c8077919091",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.35.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:4e148726084613658d88c676bc786bcc1673b554c4d2fe7456a280f1a6151002",
+      "ports": 24
+    },
+    {
+      "prefix": "blk.36.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:659d463be491bfd904369b8f00568bb4ba1b9d1f75ba31f396375e087e3f4c27",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.37.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:ee829798de8b2d2fbc667db94a412c67d1a8249beebb00e1aabb9402030a16e3",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.38.",
+      "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+      "binding": "blake3:d6ece1e01ca3a8e3ecdc952b15a7eb0054c3a621820f978ebb26970f2850c6cd",
+      "ports": 21
+    },
+    {
+      "prefix": "blk.39.",
+      "definition": "blake3:8d2bb31a21fedaf20482467a3a40d27495ec244fa646753c7fd38580316d6577",
+      "binding": "blake3:0d671aee3fe3c0b25729954a589d4eeac69c59b017e5c1137656929ea81da223",
+      "ports": 24
+    },
+    {
+      "prefix": "",
+      "definition": "blake3:5e884752d7a09aae1d8909c73b2d1d52d45857d8b7287e09f1046d00b8e38ca0",
+      "binding": "blake3:0f67c15cd7ffdeaef7b586ec485d29e1fee7fab260c0505c1beef19180614f84",
+      "ports": 4
+    },
+    {
+      "prefix": "",
+      "definition": "blake3:34a7ebee5e9fc3e069da89cea459cfc4fb81f63201a4e7121b886f9b88a43499",
+      "binding": "blake3:1720dc412b141151862a7822e37592802ca8aeaa66377a6bd93aff8626f47404",
+      "ports": 0
+    }
+  ],
+  "deferred": [
+    "blk.40.attn_k.weight",
+    "blk.40.attn_k_norm.weight",
+    "blk.40.attn_output.weight",
+    "blk.40.attn_q.weight",
+    "blk.40.attn_q_norm.weight",
+    "blk.40.attn_v.weight",
+    "blk.40.ffn_down_exps.weight",
+    "blk.40.ffn_down_shexp.weight",
+    "blk.40.ffn_gate_exps.weight",
+    "blk.40.ffn_gate_inp.weight",
+    "blk.40.ffn_gate_inp_shexp.weight",
+    "blk.40.ffn_gate_shexp.weight",
+    "blk.40.ffn_up_exps.weight",
+    "blk.40.ffn_up_shexp.weight",
+    "blk.40.hc_attn_down_inject.weight",
+    "blk.40.hc_attn_norm.weight",
+    "blk.40.hc_attn_up.weight",
+    "blk.40.hc_ffn_down_inject.weight",
+    "blk.40.hc_ffn_norm.weight",
+    "blk.40.hc_ffn_up.weight",
+    "blk.40.indexer.k_norm.weight",
+    "blk.40.indexer.k_proj.weight",
+    "blk.40.indexer.q_norm.weight",
+    "blk.40.indexer.q_proj.weight",
+    "blk.40.nextn.eh_proj.weight",
+    "blk.40.nextn.enorm.weight",
+    "blk.40.nextn.hc_head_down.weight",
+    "blk.40.nextn.hc_head_norm.weight",
+    "blk.40.nextn.hc_head_up.weight",
+    "blk.40.nextn.hnorm.weight"
+  ],
+  "logits": "blake3:3bd5a67234502e1e49c4008ccb70caf126cbad130e899267a34ec44cadbf1283",
+  "greedy": "blake3:813d328fd328941e450296b91cd5d872338dd48b78a4c84babfe9e6b5ebc40f7",
+  "requirements": "blake3:7402074f9f7cd0a05a5401062cddbf691cdcb14bf948c5fcf310ab83d5ba02c2"
+}

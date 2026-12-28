@@ -22,6 +22,9 @@ export function patchSet() {
     entries[path] = kappa(readFileSync(path));
   }
   for (const path of [
+    'src/prism/trunk.mjs','tools/import-trunk.mjs','tools/trunk-reader.mjs','tools/trunk-fixture.mjs',
+    'tools/trunk-reference.hpp','tools/trunk-trial.mjs','tools/check-trunk.sh','tools/trunk-native.mjs',
+    'prism/trunk.json','prism/trunk-comparison.json',
     'src/prism/decoders.mjs','src/prism/transition.mjs','src/prism/text.mjs','prism/products/decoder.rs',
     'tools/decoder-operands.mjs','tools/decoder-reference.cpp','tools/decoder-trial.mjs',
     'tools/build-decoder.sh','tools/check-decoder.sh','tools/import-muse.mjs','dist/decoder.wasm',

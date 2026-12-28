@@ -2,7 +2,7 @@
 
 ## Structured output through the candidate binary
 
-The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 39.28 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 27 ms later with zero additional prefill or generation. The site build and decoder comparison ran concurrently on this host.
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 22.56 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 13 ms later with zero additional prefill or generation. The site build and decoder comparison ran concurrently on this host.
 
 Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
 
@@ -32,6 +32,14 @@ node tools/check-opencode.mjs .local/prism-qwen-coder
 node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
 ```
 
+## Complete Qwen text path
+
+The [five-position trial](trunk.md) used the original checkpoint. It started with tokens `248045, 8678, 198` from the coding prompt and fed two greedy predictions back into the graph. Across all 40 main layers, 875 observations covering 85,344,555 words matched the independent coefficient reference. These include every vocabulary logit. The comparison exercises a completed index pool and the subsequent unfinished tail. A reduced fixture separately checks ranking after the permitted number of complete pools is exceeded.
+
+The [cumulative operand counters](trunk-residency.json) recorded 11,253,872,160 requested bytes. Resident views supplied 8,225,826,816 bytes (73.1%). Of the 3,028,045,344 newly read bytes, 3,021,234,176 went directly into admitted WASM matrix storage. No matrix bytes were staged through a second heap buffer. Constants and decoded row lookups still incur their own reads. These figures exclude source authentication, activation movement and state storage.
+
+The observed five evaluations took 80.39 seconds in total, including per-position verification against files produced by the separate oracle. A site build and other tests overlapped. This does not measure user-visible response time. The [packaged runtime](trunk-native.json) agreed on the first four greedy choices for identical prefixes. At the fifth position it selected token 25 while the ordered WASM and C++ evaluations selected 198. A [controlled change](trunk.md#isolating-the-numerical-difference) to encoded CPU dot products recovered all five native choices. Rounding the inputs alone preserved the original choices. Differences in reported log probabilities remain.
+
 ## Continuous graph trial
 
 The [independent decoder check](decoder.md) compared 5,177,570 words from five consecutive hidden activations per checkpoint. All 585 observations matched. The [operand counters](decoder-residency.json) record bytes requested from authenticated, in-memory weights. They exclude loading the original checkpoint, working memory and output traffic.
@@ -51,16 +59,16 @@ The [diagnostic comparison](lease-trial.json) used a local checkpoint with two e
 
 ## Routed transformation in the candidate
 
-The [cross-host trial](verification.json) used application `c83007ec…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
+The [cross-host trial](verification.json) used application `635fca80…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
 
 | Operation | Linux | Chromium | Browser publications | Browser prepared hits |
 | --- | ---: | ---: | ---: | ---: |
-| One-position prompt, eight generated tokens | 8.99 s | 10.78 s | 1,730 | 4,536 |
-| 48-position coding prompt, one generated token | 16.24 s | 27.43 s | 14 | 1,241 |
+| One-position prompt, eight generated tokens | 5.15 s | 10.57 s | 1,264 | 3,856 |
+| 48-position coding prompt, one generated token | 12.61 s | 27.95 s | 14 | 1,049 |
 
-The continuation consumed 2,601,123,840 signed-view bytes in place of 1,892,696,064 encoded operand bytes. It also read 817,045,504 bytes from local storage. These counters measure distinct events. The provider declined 17 of 1,747 priced offers. No incomplete publication was observed.
+The continuation consumed 2,211,184,640 signed-view bytes in place of 1,584,889,856 encoded operand bytes. It also read 805,404,672 bytes from local storage. These counters measure distinct events. The provider published all 1,264 priced offers with no incomplete publication.
 
-For the coding prompt the pool reported a peak of 1,330,661,060 bytes and a grant of 1,373,257,596 bytes. The native provider reported 1,725 hits from 11,067 references, including 315 prompt publications. Chromium read 4,124,147,712 bytes locally. Of those, 411,574,272 were repeat reads across requests. That is 2,154,496 more repeat bytes than in commit `5514312`, despite identical first-encounter volume. These runs used the production Qwen runtime on a shared host at different times. The independent layer executor does not explain their wall-time variation.
+For the coding prompt the pool reported a peak of 1,340,490,504 bytes and a grant of 1,373,257,892 bytes. The native provider reported 1,707 hits from 11,067 references and 117 prompt publications. Chromium read 4,107,575,296 bytes locally, including 395,001,856 repeat bytes across requests. First encounters accounted for 3,712,573,440 bytes. These trials used the production Qwen runtime on a shared host. The separate graph executor did not serve these requests.
 
 ## Previous settlement build
 
@@ -99,7 +107,7 @@ node tools/measure-continuity.mjs "$WLLAMA" .local/continuity
 
 ## Browser fixture
 
-The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 107.04 and 91.31 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 80.31 and 75.31 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
 
 The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
 

@@ -9,9 +9,16 @@ const domains=[
   {kind:'index',semantics:'ordered distinct row ordinals'},
   {kind:'state',semantics:'causal KV history'},
   {kind:'state',semantics:'causal convolution history'},
-  {kind:'state',semantics:'causal recurrent matrix'}
+  {kind:'state',semantics:'causal recurrent matrix'},
+  {kind:'state',semantics:'ordered pooled key history'},
+  {kind:'state',semantics:'ordered preceding token ids'}
 ];
-const codecs=[['BF16','safetensors BF16'],[0,'F32'],[8,'Q8_0'],[12,'Q4_K'],[13,'Q5_K'],[14,'Q6_K'],[21,'IQ3_S']]
+// Numerical tags come from ggml_type and the safetensors header.
+// Row access and matrix contraction are independent codec capabilities.
+const contractions=new Map([['BF16','safetensors BF16'],[0,'F32'],[8,'Q8_0'],[12,'Q4_K'],
+  [13,'Q5_K'],[14,'Q6_K'],[21,'IQ3_S'],[18,'IQ3_XXS'],[30,'BF16']]);
+export const canContract=format=>contractions.has(format);
+const codecs=[...contractions,[1,'F16'],[20,'IQ4_NL'],[41,'Q1_0']]
   .map(([format,encoding])=>({format,domain:0,encoding:encoding+' little endian'}));
 export const arithmetic='coefficient-f32 / ordered f32 multiply then add / binary64 transcendentals rounded to f32';
 function expression(){
@@ -33,7 +40,7 @@ function expression(){
     if(out)step.output=out.map(axis);
     if(sum)step.reduce=sum.map(axis);
     if(select)step.select=select.input!==undefined?
-      {indices:select.input,axis:axis(select.axis)}:{step:select.step,axis:axis('expert')};
+      {indices:select.input,axis:axis(select.axis)}:{step:select.step,axis:axis(select.axis??'expert')};
     if(write||prior)step.state=[(write??prior).input];
     if(write)successors.push({step:steps.length,input:write.input});
     labels.push(name);
@@ -91,9 +98,12 @@ export function museDecoder(){
   return finish();
 }
 
-export function qwenRecurrentDecoder(){
+export function qwenRecurrentDecoder(){return block(true,false);}
+export function qwenAttentionDecoder(indexed){return block(false,indexed);}
+function block(isRecurrent,indexed){
   const {input,weight,op,unary,linear,mul,add,mlp,finish}=expression();
-  const x=input('hidden',['h','streams']),history=input('history',[],4),memory=input('memory',[],5);
+  const x=input('hidden',['h','streams']),history=input('history',[],isRecurrent?4:3);
+  const memory=isRecurrent||indexed?input('memory',[],isRecurrent?5:6):null;
   const slice=(name,a,out,after)=>op(name,'slice',[a],{out,attrs:{after}});
   const mean=(name,v)=>unary(name,'scale',v,{by:'mean'});
   function mix(name,x){
@@ -115,25 +125,55 @@ export function qwenRecurrentDecoder(){
     return {mixed,scatter};
   }
   const att=mix('attn',x);
-  const joined=linear('attn_qkv_gate',att.mixed,'h','qkvz');
-  const qkv=slice('qkv',joined,['channels'],[]);
-  const z=slice('z',joined,['d','heads'],['channels']);
-  const ba=linear('ssm_beta_alpha',att.mixed,'h','ba');
-  const beta=unary('beta','sigmoid',slice('beta.raw',ba,['heads'],[]));
-  const alpha=add('alpha',slice('alpha.raw',ba,['heads'],['heads']),weight('ssm_dt.bias','heads'));
-  const decay=mul('decay',unary('dt','softplus',alpha),weight('ssm_a','heads'));
-  const conv=op('conv','conv',[qkv,weight('ssm_conv1d.weight','kernel','channels')],
-    {prior:history,out:['channels']});
-  op('history','shift',[qkv],{write:history,out:[]});
-  const c=mul('conv.silu',conv,unary('conv.sigmoid','sigmoid',conv));
-  const unit=(name,after)=>unary(name+'.unit','l2',slice(name,c,['d','groups'],after),{epsilon:'epsilon'});
-  const q=unit('q',[]),k=unit('k',['key']),v=slice('v',c,['d','heads'],['key','key']);
-  const next=op('memory','delta',[k,v,decay,beta],{write:memory,out:[]});
-  const readout=op('readout','readout',[next,q],{out:['d','heads']});
-  const norm=op('normalized','rms',[readout,weight('ssm_norm.weight','d')],{attrs:{epsilon:'epsilon'}});
-  const gated=mul('gated',norm,unary('z.sigmoid','sigmoid',z));
-  const a=op('merged','view',[gated],{out:['inner']});
-  const residual=att.scatter(linear('ssm_out',a,'inner','h'));
+  function recurrent(){
+    const joined=linear('attn_qkv_gate',att.mixed,'h','qkvz');
+    const qkv=slice('qkv',joined,['channels'],[]);
+    const z=slice('z',joined,['d','heads'],['channels']);
+    const ba=linear('ssm_beta_alpha',att.mixed,'h','ba');
+    const beta=unary('beta','sigmoid',slice('beta.raw',ba,['heads'],[]));
+    const alpha=add('alpha',slice('alpha.raw',ba,['heads'],['heads']),weight('ssm_dt.bias','heads'));
+    const decay=mul('decay',unary('dt','softplus',alpha),weight('ssm_a','heads'));
+    const conv=op('conv','conv',[qkv,weight('ssm_conv1d.weight','kernel','channels')],
+      {prior:history,out:['channels']});
+    op('history','shift',[qkv],{write:history,out:[]});
+    const c=mul('conv.silu',conv,unary('conv.sigmoid','sigmoid',conv));
+    const unit=(name,after)=>unary(name+'.unit','l2',slice(name,c,['d','groups'],after),{epsilon:'epsilon'});
+    const q=unit('q',[]),k=unit('k',['key']),v=slice('v',c,['d','heads'],['key','key']);
+    const next=op('memory','delta',[k,v,decay,beta],{write:memory,out:[]});
+    const readout=op('readout','readout',[next,q],{out:['d','heads']});
+    const norm=op('normalized','rms',[readout,weight('ssm_norm.weight','d')],{attrs:{epsilon:'epsilon'}});
+    const gated=mul('gated',norm,unary('z.sigmoid','sigmoid',z));
+    const a=op('merged','view',[gated],{out:['inner']});
+    return linear('ssm_out',a,'inner','h');
+  }
+  function attention(){
+    const project=(name,to)=>linear(name,att.mixed,'h',to);
+    const norm=(name,a,dim)=>op(name,'rms',[a,weight(name+'.weight',dim)],{attrs:{epsilon:'epsilon'}});
+    const rotate=(name,a,width)=>unary(name,'rotary',a,{width,dimensions:'rotary'});
+    const split=(name,x,dims)=>op(name,'view',[x],{out:dims});
+    const raw=project('attn_q','qgate');
+    const half=part=>op('query.'+part,'deinterleave',[raw],{out:['d','heads'],attrs:{part,parts:2}});
+    const q=rotate('query.rotary',norm('attn_q_norm',half(0),'d'),'d');
+    const k=rotate('key.rotary',norm('attn_k_norm',split('key',project('attn_k','key'),['d','groups']),'d'),'d');
+    const v=split('value',project('attn_v','key'),['d','groups']);
+    const kv=op('kv','append',[k,v],{write:history,out:[]});
+    const rows=[kv];
+    if(indexed){
+      const pool=op('index.pool','poolKeys',[project('indexer.k_proj','idx'),
+        weight('indexer.k_norm.weight','idx')],{write:memory,out:[]});
+      const qi=split('index.query',project('indexer.q_proj','idxQ'),['idx','idxHeads']);
+      const query=rotate('index.rotary',norm('indexer.q_norm',qi,'idx'),'idx');
+      rows.push(op('visible','selectPools',[query,pool],{out:['visible'],result:2}));
+    }
+    const keys=op('keys','keys',rows,{out:['d','heads','visible']});
+    const values=op('values','values',rows,{out:['d','heads','visible']});
+    const scores=op('scores','scaledDot',[q,keys],{sum:['d'],out:['visible','heads']});
+    const probs=unary('attention.softmax','softmax',scores);
+    const out=op('attention','reduceWeighted',[values,probs],{sum:['visible'],out:['d','heads']});
+    const gated=mul('attention.gated',out,unary('gate','sigmoid',half(1)));
+    return linear('attn_output',split('merged',gated,['inner']),'inner','h');
+  }
+  const residual=att.scatter(isRecurrent?recurrent():attention());
   const f=mix('ffn',residual);
   const scores=unary('probabilities','softmax',linear('ffn_gate_inp',f.mixed,'h','expert'));
   const ids=op('selection','top',[scores],{out:['slot'],result:2});
@@ -171,5 +211,57 @@ export function museReadout(){
 export function greedySelection(){
   const {input,op,finish}=expression();
   op('token','argmax',[input('logits',['vocab'])],{out:['item'],result:2});
+  return finish();
+}
+
+export function qwenTextInput(){
+  const {input,weight,op,finish}=expression();
+  const id=input('token',['item'],2);
+  const x=op('embedding','lookup',[weight('token_embd.weight','h','vocab')],
+    {select:{...id,axis:'vocab'},out:['h']});
+  op('streams','repeat',[x],{out:['h','streams']});
+  return finish();
+}
+
+export function qwenReadout(){
+  const {input,weight,op,unary,linear,mul,finish}=expression();
+  const x=input('hidden',['h','streams']);
+  const norm=unary('norm','rms',x,{epsilon:'epsilon'});
+  const flat=op('flat','view',[norm],{out:['wide']});
+  const xn=mul('scaled',flat,weight('output_hc_norm.weight','wide'));
+  const low=unary('low','scale',linear('output_hc_down',xn,'wide','lo'),{by:'mean'});
+  const act=mul('silu',low,unary('sigmoid','sigmoid',low));
+  const gate=unary('gate','sigmoid',linear('output_hc_up',act,'lo','wide'));
+  const gated=op('gated','view',[mul('product',xn,gate)],{out:['h','streams']});
+  const mixed=unary('mixed','scale',op('sum','sum',[gated],{sum:['streams']}),{by:'mean'});
+  linear('output',mixed,'h','vocab');
+  return finish();
+}
+
+export function tokenConditioning(){
+  const {input,weight,op,unary,linear,add,mul,finish}=expression();
+  const hidden=input('hidden',['h','streams']),token=input('token',['item'],2);
+  const previous=input('previous',[],7),history=input('convolution',[],4);
+  const context=op('context','tokenHistory',[token],{write:previous,out:[]});
+  const ids=op('indices','ngrams',[context],{out:['lookups'],result:2});
+  const emb=op('emb','lookup',[weight('per_layer_token_embd.weight','feature','table')],
+    {select:{...ids,axis:'table'},out:['h']});
+  const flat=(x,label)=>op(label+'.flat','view',[x],{out:['wide']});
+  const streams=(x,label)=>op(label+'.streams','view',[x],{out:['h','streams']});
+  function norm(x,label){
+    const n=unary(label+'.normalized','rms',x,{epsilon:'epsilon'});
+    return mul(label,flat(n,label),weight('ple_norm_'+label+'.weight','wide'));
+  }
+  const key=norm(streams(linear('ple_key',emb,'h','wide'),'projected'),'key');
+  const pairs=streams(mul('pair',key,norm(hidden,'query')),'pair');
+  const scores=op('score','sum',[pairs],{sum:['h']});
+  const gate=unary('gate','signedRootGate',scores,{width:'h',minimum:1e-6});
+  const gated=mul('gated',op('value','view',[linear('ple_value',emb,'h','projected')],{out:['h']}),gate);
+  const a=norm(gated,'conv');
+  const c=op('convolved','conv',[a,weight('ple_conv1d.weight','kernel','channels')],
+    {prior:history,out:['channels'],attrs:{stride:'ngram'}});
+  op('state','shift',[a],{write:history,out:[]});
+  const branch=streams(mul('activated',c,unary('sigmoid','sigmoid',c)),'conv');
+  add('residual',hidden,add('update',gated,branch));
   return finish();
 }

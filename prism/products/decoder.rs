@@ -7,7 +7,7 @@ mod weights {
     pub fn dot(format: i32, bytes: &[u8], x: &[f32]) -> Option<f32> {
         let mut sum = 0.0_f32;
         match format {
-            BF16 => {
+            GGML_BF16 | BF16 => {
                 for (b, &a) in bytes.as_chunks::<2>().0.iter().zip(x) {
                     let w = f32::from_bits(u32::from(u16::from_le_bytes(*b)) << 16);
                     sum += w * a;
@@ -26,12 +26,13 @@ mod weights {
                     }
                 }
             }
-            IQ3_S => {
-                let grid = Grid::Explicit;
+            IQ3_S | IQ3_XXS => {
+                let grid = if format == IQ3_S { Grid::Explicit } else { Grid::Indexed };
                 for (b, inputs) in bytes.chunks_exact(grid.bytes()).zip(x.chunks_exact(LANES)) {
                     let w = Expert::prepare(grid, b)?;
+                    let scale = grid.normalize(w.scale)?;
                     for (q, a) in w.coefficients.iter().zip(inputs) {
-                        sum += (w.scale * f32::from(*q)) * a;
+                        sum += (scale * f32::from(*q)) * a;
                     }
                 }
             }
@@ -66,7 +67,9 @@ mod weights {
     const Q4_K: i32 = 12;
     const Q5_K: i32 = 13;
     const Q6_K: i32 = 14;
+    const IQ3_XXS: i32 = 18;
     const IQ3_S: i32 = 21;
+    const GGML_BF16: i32 = 30;
     fn encoding(tag: i32) -> Option<Encoding> {
         Some(match tag {
             Q4_K => Encoding::AffineFour,
@@ -77,9 +80,10 @@ mod weights {
     }
     pub fn bytes(format: i32, width: usize) -> Option<usize> {
         let (n, b) = match format {
-            BF16 => (1, size_of::<u16>()),
+            GGML_BF16 | BF16 => (1, size_of::<u16>()),
             F32 => (1, size_of::<f32>()),
             Q8_0 => (Q8_WIDTH, Q8_BYTES),
+            IQ3_XXS => (LANES, Grid::Indexed.bytes()),
             IQ3_S => (LANES, Grid::Explicit.bytes()),
             _ => (LANES, encoding(format)?.bytes()),
         };

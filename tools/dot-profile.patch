@@ -1,0 +1,46 @@
+--- a/decoder-reference.cpp
++++ b/decoder-reference.cpp
+@@ -73,2 +73,3 @@
+ }
++#include "dot-profile.hpp"
+ V matrix(const string& name,const V& x,const I& ids={}) {
+@@ -81,8 +82,4 @@
+     for(size_t e=0;e<count;e++) {
+-        auto w=coeff(path,ids.empty()?0:ids[e]);
+-        auto base=x.begin()+(x.size()==n?0:e*n);
+-        for(size_t i=0;i<rows;i++){
+-            const auto a=w.begin()+i*n;
+-            result[e*rows+i]=inner_product(a,a+n,base,0.f);
+-        }
++        const auto out=product(weights.at(path),x.data()+(x.size()==n?0:e*n),ids.empty()?0:ids[e]);
++        copy(out.begin(),out.end(),result.begin()+e*rows);
+     }
+@@ -301,3 +298,7 @@
+     assert(ctx);
+-    if(string(argv[1])=="trunk"){
++    ggml_cpu_init();
++    const string mode=argv[1];
++    assert(mode=="roundtrip"||mode=="encoded");
++    arithmetic=mode=="encoded"?Arithmetic::encoded:Arithmetic::roundtrip;
++    {
+         run_trunk(stoul(argv[2]));
+--- a/trunk-reference.hpp
++++ b/trunk-reference.hpp
+@@ -134,16 +134,3 @@
+     mixed=scale(mixed,1.f/hc);
+-    const auto &w=weights.at("output.weight");
+-    const auto codec=static_cast<ggml_type>(w.type);
+-    const auto trait=ggml_get_type_traits(codec);
+-    vector<unsigned char> raw(ggml_row_size(codec,h));
+-    V row(h),out(w.shape.at(1));
+-    ifstream file(w.file,ios::binary);
+-    file.seekg(w.start);
+-    for(float& value:out){
+-        file.read(reinterpret_cast<char*>(raw.data()),raw.size());
+-        assert(file&&trait->to_float);
+-        trait->to_float(raw.data(),row.data(),h);
+-        value=inner_product(mixed.begin(),mixed.end(),row.begin(),0.f);
+-    }
+-    return save("output",out);
++    return save("output",product(weights.at("output.weight"),mixed.data()));
+ }

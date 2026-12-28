@@ -11,19 +11,28 @@
 #include <map>
 #include <numeric>
 #include <sstream>
+#include <iomanip>
+#include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
 using namespace std;
 using V = vector<float>;
 using I = vector<uint32_t>;
-struct Weight { int type; size_t bytes; vector<size_t> shape; };
+struct Weight { int type; size_t bytes; vector<size_t> shape; string file; size_t start=0; };
 map<string,Weight> weights;
 map<string,double> cfg;
 int pos;
+int stage=-1;
+const set<string> saved={"streams","indices","residual","history","memory","visible","selection",
+    "hc_ffn.residual","state.key","state.value","output","token"};
 
 template<class T> const vector<T>& save(const string& name,const vector<T>& x) {
-    ofstream out("reference/"+to_string(pos)+"."+name,ios::binary);
+    if(stage>=0&&!saved.count(name))return x;
+    auto label=stage>=0?to_string(stage)+".":"";
+    ofstream out("reference/"+to_string(pos)+"."+label+name,ios::binary);
+    assert(out);
     out.write(reinterpret_cast<const char*>(x.data()),x.size()*sizeof(T));
     assert(out);
     return x;
@@ -35,19 +44,21 @@ V load(const string& name,size_t n) {
     assert(in);
     return x;
 }
-V coeff(const string& name,size_t index=0) {
+V coeff(const string& name,size_t index=0,bool table=false) {
     auto &w=weights.at(name);
-    size_t slices=w.shape.size()==3?w.shape.back():1;
+    size_t slices=table||w.shape.size()==3?w.shape.back():1;
     assert(index<slices&&w.bytes%slices==0);
     size_t len=w.bytes/slices,n=accumulate(w.shape.begin(),w.shape.end(),size_t{1},multiplies<size_t>())/slices;
-    if(w.type==GGML_TYPE_F32) {assert(n*sizeof(float)==len);return load(name,n);}
-    ifstream in(name,ios::binary);
+    ifstream in(w.file.empty()?name:w.file,ios::binary);
     vector<unsigned char> raw(len);
-    in.seekg(index*len);
+    in.seekg(w.start+index*len);
     in.read(reinterpret_cast<char*>(raw.data()),len);
     assert(in);
     V result(n);
-    if(w.type==-1) {
+    if(w.type==GGML_TYPE_F32) {
+        assert(n*sizeof(float)==len);
+        memcpy(result.data(),raw.data(),len);
+    } else if(w.type==-1) {
         assert(len==n*2);
         for(size_t i=0;i<n;i++)
             result[i]=bit_cast<float>((uint32_t(raw[i*2])<<16)|(uint32_t(raw[i*2+1])<<24));
@@ -253,9 +264,12 @@ struct Recurrent {
         out=save("gated",mul(gate,out));
         return matrix("ssm_out",save("merged",out));
     }
-    void run(const V& input){
+    V run(const V& input){
         Hyper a("attn",input);
-        Hyper f("ffn",a.scatter(recurrent(a.mixed)));
+        return feed(a.scatter(recurrent(a.mixed)));
+    }
+    static V feed(const V& residual){
+        Hyper f("ffn",residual);
         auto x=f.mixed;
         auto scores=save("probabilities",softmax(matrix("ffn_gate_inp",x)));
         I ids(scores.size());iota(ids.begin(),ids.end(),0);
@@ -275,14 +289,20 @@ struct Recurrent {
         V s={inner_product(x.begin(),x.end(),gate.begin(),0.f)};
         auto gain=save("shared.sigmoid",sig(save("shared.gate",s)));
         auto extra=save("shared",mul(shared,gain));
-        f.scatter(save("combined",add(mix,extra)));
+        return f.scatter(save("combined",add(mix,extra)));
     }
 };
+
+#include "trunk-reference.hpp"
 
 int main(int argc,char**argv){
     assert(argc==3);
     auto *ctx=ggml_init({ggml_tensor_overhead(),nullptr,true});
     assert(ctx);
+    if(string(argv[1])=="trunk"){
+        run_trunk(stoul(argv[2]));
+        ggml_free(ctx);return 0;
+    }
     ifstream fields("settings.txt"),tensors("weights.txt");
     string name,line;
     double value;

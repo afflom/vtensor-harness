@@ -34,7 +34,7 @@ The [reader counters](decoder-residency.json) describe a five-position checkpoin
 
 The [text adapter](../src/prism/text.mjs) binds the complete Muse text schedule, with one decoder definition reused for all 52 layer bindings. Lookup and embedding normalization feed the ordered layers, then the learned final norm, vocabulary projection, multiplier and tanh softcap. A separate greedy graph includes token selection. Generation takes its stop condition from the caller. The application seal records distinct bindings and obligations for logits and greedy selection.
 
-The [tests](../test/decoder.test.mjs) bind the complete public text metadata without loading weights. A synthetic two-layer BF16 model executes the whole path through continuation, branching and generation. This does not exercise the 52-layer checkpoint end to end. Qwen's recurrent layer and Muse's text layers share the same executor. Qwen's other layer types, vocabulary entry and readout still use the production runtime. The conformance executor does not replace the running service or site.
+The [tests](../test/decoder.test.mjs) bind the complete public text metadata without loading weights. A synthetic two-layer BF16 model executes the whole path through continuation, branching and generation. This does not exercise the 52-layer checkpoint end to end. The [Qwen text comparison](trunk.md) now runs the entire main path through this executor, including both layer kinds and vocabulary boundaries. The conformance executor is separate from the production service and site.
 
 ## Numerical scope
 
