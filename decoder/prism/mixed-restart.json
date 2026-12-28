@@ -1,0 +1,178 @@
+{
+  "comparison": "blake3:74e8927eb1c6f73a1a79bb46f8c84ebbb42b4206aabb282f1e731c7d916fa341",
+  "scope": "blake3:cf1e3d7938bde32ad59bb63b408ae8665514828e328a3de8df1ff29e5e4f9e3b",
+  "authenticationMs": 50869.414952,
+  "before": {
+    "steps": [
+      {
+        "input": 248045,
+        "token": 25,
+        "predecessor": null,
+        "successor": "blake3:efaf2a9cda35e3adb72d2c6d78387f622b171b8e523865b5aa8ed1268908b1ee",
+        "scores": "blake3:a7aed3cba1be58598f6681a8c024f6a51e4b3aab1114275cef3921d0747d47fe"
+      },
+      {
+        "input": 8678,
+        "token": 271,
+        "predecessor": "blake3:efaf2a9cda35e3adb72d2c6d78387f622b171b8e523865b5aa8ed1268908b1ee",
+        "successor": "blake3:b49596a99fddca6e8e0e68095567fae1c8a70bca84eaaf2d0e7fc764a0cc5c41",
+        "scores": "blake3:b7c0237623d4b8a97feace9fb46c63b2f6b46410d6f0bc27a84c531b2db9cdf6"
+      },
+      {
+        "input": 198,
+        "token": 6065,
+        "predecessor": "blake3:b49596a99fddca6e8e0e68095567fae1c8a70bca84eaaf2d0e7fc764a0cc5c41",
+        "successor": "blake3:2f2c06ee512e4fe30ccd5b20192905a53fec53958afc9a149a874ad8ac6c9358",
+        "scores": "blake3:cc22877672b37d4a6d31421a8629f7de50e2bbd0499f59448dcebe0e2fc90ecc"
+      }
+    ],
+    "retained": {
+      "address": "blake3:0d316bd314e62a4d17107efced7a6b2fbe44d90981520a394b9b3c13d0d1ca9a",
+      "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+      "costs": {
+        "readBytes": 0,
+        "writtenBytes": 66260950,
+        "reusedBytes": 0,
+        "reads": 0,
+        "writes": 214,
+        "linked": 0,
+        "verifyMicros": 514182,
+        "readMicros": 0,
+        "writeMicros": 285415,
+        "elapsedMicros": 1003255
+      }
+    },
+    "reads": 2860,
+    "products": 4425,
+    "startupMs": 268.248877,
+    "elapsedMs": 37854.327938999995,
+    "artifact": "blake3:d42873d0b5dee6d3c133bcfa187d50e33e72dccabbed3b14ce26be3e2437fbb0",
+    "projection": "blake3:68011d85c211ad41786923fa92d0cb986a5a090a2b6ed4f4958c9e488f8c0ebf",
+    "rowImplementation": "blake3:303346c13e75403fadb58aefbdfb7df53cfdb40c69a630083f0b1f369adc69d2",
+    "runtime": "blake3:2de4f28b08dc8f06daf0fd8d6926dde18c8589c5d888f7ecd667f0176d4c517f"
+  },
+  "resumes": [
+    {
+      "steps": [
+        {
+          "input": 6065,
+          "token": 3296,
+          "predecessor": "blake3:2f2c06ee512e4fe30ccd5b20192905a53fec53958afc9a149a874ad8ac6c9358",
+          "successor": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+          "scores": "blake3:eff35a85d2f7fbd357b6d98e2f60ad0cf7e74831780065e55bbb8012ef1ce3d0"
+        }
+      ],
+      "retained": {
+        "address": "blake3:3fef8b34625fa27403fb1430a0246070350bc354d93cbb313d01e1954656e33d",
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 66215672,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 154,
+          "linked": 20,
+          "verifyMicros": 536495,
+          "readMicros": 0,
+          "writeMicros": 199287,
+          "elapsedMicros": 757881
+        }
+      },
+      "restored": {
+        "reads": 0,
+        "products": 0,
+        "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+        "bytes": 66225168,
+        "costs": {
+          "readBytes": 66260950,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 214,
+          "writes": 0,
+          "linked": 0,
+          "verifyMicros": 505473,
+          "readMicros": 43485,
+          "writeMicros": 0,
+          "elapsedMicros": 769918
+        }
+      },
+      "confirmed": {
+        "address": "blake3:0d316bd314e62a4d17107efced7a6b2fbe44d90981520a394b9b3c13d0d1ca9a",
+        "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 0,
+          "linked": 1,
+          "verifyMicros": 0,
+          "readMicros": 0,
+          "writeMicros": 0,
+          "elapsedMicros": 129
+        }
+      },
+      "reads": 1737,
+      "products": 1475,
+      "startupMs": 288.855964,
+      "elapsedMs": 3660.48896,
+      "artifact": "blake3:ed3a0fe5c02b5db52f17fb717c43ba81e983f1afb731e5065a61b4572eb7d56b",
+      "projection": "blake3:4bc2501d32da905b5993e86858289f3b17fff58d79c22dd34c60c80020204fd3",
+      "rowImplementation": "blake3:e519433a19c23c1f0516deb19ea70539c4d00eb4bce3d5c159e9d3c024f0311b",
+      "runtime": "blake3:079448e94a07c4f60f5cd499a040cabf734a99c4d7a6daa7d9a33bf1a5a2e52e"
+    },
+    {
+      "steps": [
+        {
+          "input": 3296,
+          "token": 25,
+          "predecessor": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+          "successor": "blake3:ebe132d00cb519bf995cbeaa86c5a67400396804f495708d9b6a48d29db9513f",
+          "scores": "blake3:55e5d5564ddac054b6c3ba023673bb4a23fa6eb5f4abb2323bfb4684cbc3e8fe"
+        }
+      ],
+      "restored": {
+        "reads": 0,
+        "products": 0,
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "bytes": 66245648,
+        "costs": {
+          "readBytes": 66285582,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 254,
+          "writes": 0,
+          "linked": 0,
+          "verifyMicros": 490106,
+          "readMicros": 41437,
+          "writeMicros": 0,
+          "elapsedMicros": 758980
+        }
+      },
+      "confirmed": {
+        "address": "blake3:3fef8b34625fa27403fb1430a0246070350bc354d93cbb313d01e1954656e33d",
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 0,
+          "linked": 1,
+          "verifyMicros": 0,
+          "readMicros": 0,
+          "writeMicros": 0,
+          "elapsedMicros": 140
+        }
+      },
+      "reads": 1737,
+      "products": 1475,
+      "startupMs": 282.674081,
+      "elapsedMs": 9140.046311,
+      "artifact": "blake3:d42873d0b5dee6d3c133bcfa187d50e33e72dccabbed3b14ce26be3e2437fbb0",
+      "projection": "blake3:68011d85c211ad41786923fa92d0cb986a5a090a2b6ed4f4958c9e488f8c0ebf",
+      "rowImplementation": "blake3:303346c13e75403fadb58aefbdfb7df53cfdb40c69a630083f0b1f369adc69d2",
+      "runtime": "blake3:2de4f28b08dc8f06daf0fd8d6926dde18c8589c5d888f7ecd667f0176d4c517f"
+    }
+  ]
+}

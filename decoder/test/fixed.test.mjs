@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
+import {address} from '../src/prism/admission.mjs';
+import {openCheckpoint} from '../src/prism/checkpoint.mjs';
+import {extentPlan} from '../src/prism/extents.mjs';
+import {fixedGeometry} from '../src/prism/fixed.mjs';
+import {compileFixed} from '../tools/compile-fixed.mjs';
+import artifact from '../prism/verifier.json' with {type:'json'};
+
+async function example(){
+  const {width}=artifact,header=5,count=2,stride=7;
+  const tensor=width*2+3,start=header+tensor,end=start+count*stride;
+  const bytes=Buffer.from(Array.from({length:end+17},(_,i)=>i%251));
+  const shards=[{bytes:bytes.length,kappa:kappa(bytes),sha256:'fixture'}];
+  const root=address(shards.map(({bytes,kappa})=>({bytes,kappa})));
+  const fixed=kappa(Buffer.concat([bytes.subarray(0,start),bytes.subarray(end)]));
+  const leaves=Buffer.concat(Array.from({length:count},(_,i)=>Buffer.from(
+    kappa(bytes.subarray(start+i*stride,start+(i+1)*stride)).split(':')[1],'hex'))).toString('base64');
+  const catalog={root,shards:[{fixed,entries:[{name:'indexed',start,stride,leaves}]}]};
+  const expected={root,count,catalog:address(catalog)};
+  const plan=extentPlan([bytes.length],catalog,expected);
+  const sizes=[{header,groups:[[header,tensor],[bytes.length-end]]}];
+  const read=(_,at,out)=>bytes.copy(out,0,at,at+out.length);
+  const compile=()=>compileFixed(plan,expected,sizes,read);
+  const {record,values}=await compile();
+  expected.fixed=address(record);
+  const evidence={record,load:()=>values};
+  const capacity=artifact.bytes+width+values.length*2;
+  const open=(settings={})=>openCheckpoint(shards,catalog,expected,{
+    capacity,check(){},close(){},read,fixed:evidence,...settings
+  });
+  const operand=(offset,bytes)=>({offset,bytes,source:'fixture',address:address({sha256:'fixture',offset,bytes})});
+  const table=operand(header,tensor),expert={...operand(start,count*stride),name:'indexed',shape:[stride,count]};
+  const all=[table,expert,operand(end,bytes.length-end)];
+  return {bytes,open,compile,record,values,table,expert,all,header,capacity,evidence,expected};
+}
+test('a partial demand verifies both edges and shares receipts across independent bindings',async()=>{
+  const {open,table,expert,all,header,bytes,values}=await example();
+  const files=await open();
+  assert.equal(files.stats().transportBytes,0);
+  assert.deepEqual(files.headers,[header]);
+  values.fill(0);
+  assert.deepEqual(Buffer.from(files.header(0,0,header)),bytes.subarray(0,header));
+  assert.throws(()=>files.header(0,0,header+1),/header/);
+  const at=artifact.width-2,dest=new Uint8Array(5);
+  const read=files.bind(all);
+  const before=files.stats();
+  assert.equal(read(table,at,5,dest),dest);
+  assert.deepEqual(Buffer.from(dest),bytes.subarray(header+at,header+at+5));
+  const first=files.stats();
+  assert.equal(first.transportBytes-before.transportBytes,2*artifact.width);
+  assert.equal(first.authenticationBytes,2*artifact.width-5);
+  assert.equal(first.verifiedFixedLeaves,3);
+  files.bind(all)(table,at+1,2);
+  assert.equal(files.stats().transportBytes-first.transportBytes,2);
+  assert.equal(files.stats().fixedHitBytes,2);
+  read(expert,0,expert.bytes);
+  const s=files.stats();
+  assert.equal(s.verifiedLeaves,2);
+  assert.equal(s.transportBytes,s.headerBytes+s.requestedBytes+s.authenticationBytes);
+  files.close();
+  assert.throws(()=>read(table,0,1));
+});
+test('unrequested corruption is isolated until demand, invalidating all borrowers and clearing the destination',async()=>{
+  const {open,compile,all,table,header,bytes}=await example();
+  bytes[header+table.bytes-1]^=1;
+  await assert.rejects(compile(),/Unverified fixed/);
+  const files=await open();
+  const read=files.bind(all),other=files.bind(all);
+  assert.equal(read(table,0,1)[0],bytes[header]);
+  const dest=new Uint8Array(3).fill(17);
+  assert.throws(()=>read(table,table.bytes-4,3,dest),/identity mismatch/);
+  assert.ok(dest.every(v=>!v));
+  assert.ok(files.signal.aborted);
+  assert.throws(()=>other(table,0,1));
+  bytes[0]^=1;
+  const bad=await open();
+  assert.throws(()=>bad.header(0,1,header),/identity mismatch/);
+  assert.ok(bad.signal.aborted);
+});
+test('fixed index admission binds its exact partition, digest and physical grant',async()=>{
+  const {open,record,values,capacity,expected,all,table}=await example();
+  await assert.rejects(open({fixed:undefined}),/fixed evidence/);
+  await assert.rejects(open({capacity:capacity-1}),/capacity/);
+  await assert.rejects(open({fixed:{record,load:()=>values.subarray(1)}}),/index/);
+  const files=await open();
+  const bad={...table,bytes:2,address:address({sha256:table.source,offset:table.offset,bytes:2})};
+  assert.throws(()=>files.bind([bad,...all.slice(1)]),/fixed operand/);
+  files.close();
+  values[0]^=1;
+  await assert.rejects(open(),/index/);
+  values[0]^=1;
+  record.shards[0].groups[0][1]--;
+  await assert.rejects(open(),/index/);
+  expected.fixed=address(record);
+  await assert.rejects(open(),/index/);
+});
+test('the published partition accounts for the exact complement of all indexed experts',async()=>{
+  const json=file=>JSON.parse(readFileSync(new URL('../prism/'+file+'.json',import.meta.url)));
+  const manifest=json('qwen'),catalog=json('experts'),record=json('fixed');
+  const expected={root:manifest.root,count:manifest.geometry.expert_count,catalog:address(catalog)};
+  const plan=extentPlan(manifest.shards.map(s=>s.bytes),catalog,expected);
+  const {bytes,stride,count}=fixedGeometry(plan,record,expected);
+  const values=readFileSync(new URL('../prism/fixed.bin',import.meta.url));
+  assert.equal(stride*count,values.length);
+  assert.equal(kappa(values),record.digest);
+  assert.equal(address(record),json('fixed-root').fixed);
+  const experts=plan.shards.flatMap(s=>s.ranges).reduce((n,r)=>n+r.end-r.start,0);
+  assert.equal(bytes+experts,manifest.shards.reduce((n,s)=>n+s.bytes,0));
+});

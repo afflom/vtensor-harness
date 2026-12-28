@@ -1,0 +1,116 @@
+{
+  "profile": "blake3:684c3713d38f38633354e3ae8a5d35a48be14738eccebb7119e96ad4f0dfab2f",
+  "binding": "blake3:d9b13362add7094c0cc0b86911e79c0612e8bfa2611fc00e4076ef15f4ea6f79",
+  "reference": "blake3:a7f4fe3542a0062e719361d3535672f0297ffff83fc735a3aa8b27865ba8ed37",
+  "contraction": "blake3:685a4e74752c7aeadb3eb9d154f0aa41bd27c71b67c51ac5ad8c0a5d924e3273",
+  "plugin": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
+  "activation": "blake3:d04fb5f4427d9ecc2871f3ddf7d52f0e79eb35791e503c68dc61012e0f090761",
+  "laws": {
+    "rms": "blake3:c4766ecd33b52227c585738cb3da7c642d68a9ba5b65d0f7486a560d9ad30dc4",
+    "sigmoid": "blake3:fc799d585f790d27e4f73e3231cf39baa4cbc3724a85bc08111ef0ce18c44474",
+    "delta": "blake3:97a31fdfcc807f43907abb6fd23f1c07e968c4befaf720613128ca4993903f13",
+    "readout": "blake3:951e99dec7e3ffc94b59aef977912499910b6b8cbfcae16a7dcda060fa49e9e4",
+    "poolKeys": "blake3:7507f67e44e51286d9ef36151b41a576b7b1e5ae579080e7d0742af2b1ae4c32",
+    "signedRootGate": "blake3:f1535170a13f985d40fed913549294bb03c00a311473a0d3059a9826df1b10da"
+  },
+  "stats": {
+    "rms": 730,
+    "hyper": 0,
+    "sigmoid": 2320,
+    "delta": 4800,
+    "readBytes": 360034160,
+    "writtenBytes": 364949360,
+    "resident": 1179648
+  },
+  "control": "blake3:67a08d8b5a2365657ee56d894afc5dd6762b5441909276fc64bbee4abce663c5",
+  "native": "blake3:fee00e46182191afda45a93e70cdbab11acca6b9a09a572ebc4a7ee1788e9729",
+  "tokens": [
+    248045,
+    8678,
+    198
+  ],
+  "steps": [
+    {
+      "input": 248045,
+      "token": 25,
+      "predecessor": null,
+      "successor": "blake3:fe1270cd79132c8c1cd02aff4a458a5dd236d372e7cac77a3b1b1fbc44697d35",
+      "observations": 175,
+      "words": 17068891,
+      "trace": "blake3:a67c64006c902402872a4ab3ca74b6427e68d4435bd4016a09b3e26d2992b826",
+      "scores": "blake3:67fb6757230176b754f9a39611bbe1a64b6cfbb82c0b615158ce9705728a4ee5"
+    },
+    {
+      "input": 8678,
+      "token": 271,
+      "predecessor": "blake3:fe1270cd79132c8c1cd02aff4a458a5dd236d372e7cac77a3b1b1fbc44697d35",
+      "successor": "blake3:67e09df939d83bb50fc520073ca098fc878bdf7ed10c3312de3249ec2115495a",
+      "observations": 175,
+      "words": 17068901,
+      "trace": "blake3:5326aa9bc00a292905b49b27c71388f72f949b7720bfeaba5fd3337e8906c6b4",
+      "scores": "blake3:12466455c4067e6392ff47be1945c5f77b1ff85d77abb0a80918d3c5426d567d"
+    },
+    {
+      "input": 198,
+      "token": 6065,
+      "predecessor": "blake3:67e09df939d83bb50fc520073ca098fc878bdf7ed10c3312de3249ec2115495a",
+      "successor": "blake3:6dee6cdf4168bfd442fe3ae2e7f49680d23f16ad319b663a0e75a625dc321356",
+      "observations": 175,
+      "words": 17068911,
+      "trace": "blake3:28ab68293700dd37afb5a8e0cd28db87c9356951afd65e1df1c11ef230aa8185",
+      "scores": "blake3:3694a8677075d3f6ddf969e2268b3b59c47242bf1b5330821ed7bf932f13b99d"
+    },
+    {
+      "input": 6065,
+      "token": 3296,
+      "predecessor": "blake3:6dee6cdf4168bfd442fe3ae2e7f49680d23f16ad319b663a0e75a625dc321356",
+      "successor": "blake3:c19ee61e2094d6e57b8c0a4f9f604e74fffabfaad086140e8b77144af4195500",
+      "observations": 175,
+      "words": 17068921,
+      "trace": "blake3:eb6c46238ebedf03cccf0e7dbb07804ba32b7218b0b080cfeac6357e194a2687",
+      "scores": "blake3:5b2727adbb9a40cbcc67993b02fb5c6bb9acfd632fd473c5759451b2b5abe759"
+    },
+    {
+      "input": 3296,
+      "token": 198,
+      "predecessor": "blake3:c19ee61e2094d6e57b8c0a4f9f604e74fffabfaad086140e8b77144af4195500",
+      "successor": "blake3:dd93ee6357f8966cd4102fd330c1da11bc3b79d7b9284976f68620366d20641d",
+      "observations": 175,
+      "words": 17068931,
+      "trace": "blake3:f8b24c593997e96f6a300dd002f44a6757c34866fe1152354dc22322c3d990cd",
+      "scores": "blake3:72d3bc2d5480431f6db49ee1688ad226c6f2c821c44ea0569eeaf5cf34b72150"
+    }
+  ],
+  "samples": [
+    {
+      "token": 25,
+      "value": -2.6965874294237193,
+      "logprob": -2.6105852127075195,
+      "samePrefix": true
+    },
+    {
+      "token": 271,
+      "value": -3.8337029589715073,
+      "logprob": -3.815606117248535,
+      "samePrefix": true
+    },
+    {
+      "token": 6065,
+      "value": -0.9585230407652332,
+      "logprob": -0.8770313262939453,
+      "samePrefix": true
+    },
+    {
+      "token": 3296,
+      "value": -1.830713678216968,
+      "logprob": -1.5399572849273682,
+      "samePrefix": true
+    },
+    {
+      "token": 25,
+      "value": -1.5772965417445954,
+      "logprob": -0.9952634572982788,
+      "samePrefix": true
+    }
+  ]
+}

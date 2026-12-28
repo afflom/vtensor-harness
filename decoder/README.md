@@ -1,0 +1,32 @@
+# Prism Qwen Decoder
+
+This evaluation package includes a raw code completion CLI, a browser-target ES module and the numerical evidence for the portable graph. The [installed service](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.25) and the GitHub Pages chat have independent release evidence. Installing this package leaves the service unchanged.
+
+## Run the download
+
+Use Node 22.23.2 or a later release with `import.meta.main`. Extract the archive and run these commands inside it.
+
+```sh
+npm ci
+npm run verify
+npm test
+printf 'def cube(x):\n    return' | npm run --silent complete -- --line
+```
+
+The first three commands can run without model shards. Completion requires the checkpoint already installed by the [Linux service](https://github.com/afflom/vtensor-harness#run-prism-qwen-coder-as-a-linux-service). The reader uses the same content-addressed directory under `$XDG_DATA_HOME` or `~/.local/share`. The archive contains no model shards, credentials or saved conversations.
+
+The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
+
+## Build from the main checkout
+
+Install the root dependencies and run `node tools/assemble-decoder.mjs .local/decoder` from the repository root, supplying a fresh destination. This materializes the named shared files and decoder sources and rebuilds the portable module. Run the download instructions from that directory.
+
+## Evidence
+
+The portable browser module exports `openTextProvider` from `dist/portable-text.mjs`. Its host supplies the authorized file lease, capacity, telemetry, `dist/compiled-graph.wasm` and `dist/planes.wasm`. See the [provider](src/prism/text-provider.mjs) and [comparison client](tools/raw-comparison.mjs). Browser-target tests used Node. This module is a programming interface and does not install a chat UI.
+
+* [Raw text, native score comparisons and process recovery](prism/raw.md)
+* [Changing the IQ3 projection program between processes](prism/orientation.md)
+* [Computational identity and causal state](prism/numerical-continuity.md)
+
+The decoder can resume verified calculation state. The new process still needs its own weight pool. The [measured projection alternatives](prism/orientation-prompt.json) did not demonstrate a cold prompt speedup. The Muse comparison covers layers, not a full Muse chat. The Console receipts cover declared dependencies. Each continuation binds its cross-checkpoint edges and the prior verified checkpoint. The numerical tests are separate. Only the decoder comparisons run in this package. The service tests and binary publication run from the repository root.

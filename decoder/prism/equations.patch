@@ -1,0 +1,42 @@
+--- a/lib.rs
++++ b/lib.rs
+@@ -3,6 +3,10 @@
+ //! plugin, the browser worker and the allocation-free firmware provider.
+ mod ops;
+ 
++#[cfg(prism_equations)]
++pub use ops::equations::{normalize, gate, mix};
++
++#[cfg(not(prism_equations))]
+ pub fn normalize(x: &mut [f32], width: usize, epsilon: f32) -> Option<()> {
+     use core::cell::Cell;
+     if width == 0 || x.is_empty() || x.len() % width != 0 {
+@@ -23,6 +27,7 @@
+     Some(())
+ }
+ 
++#[cfg(not(prism_equations))]
+ pub fn gate(x: &mut [f32]) -> Option<()> {
+     for value in x {
+         *value = ops::sigmoid(*value)?;
+@@ -30,6 +35,7 @@
+     Some(())
+ }
+ 
++#[cfg(not(prism_equations))]
+ pub fn mix(x: &[f32], gate: &[f32], scale: f32, y: &mut [f32]) -> Option<()> {
+     let n = y.len();
+     if n == 0 || x.len() != gate.len() || x.len() % n != 0 {
+@@ -157,7 +163,11 @@
+     #[cfg(prism_nonlinear)]
+     #[no_mangle]
+     pub extern "C" fn softmax(n: usize, width: usize) -> bool {
+-        dispatch(n, |x| super::nonlinear::normalize(x, width))
++        #[cfg(prism_equations)]
++        use super::ops::equations::probabilities;
++        #[cfg(not(prism_equations))]
++        use super::nonlinear::normalize as probabilities;
++        dispatch(n, |x| probabilities(x, width))
+     }
+     #[cfg(prism_nonlinear)]
+     #[no_mangle]

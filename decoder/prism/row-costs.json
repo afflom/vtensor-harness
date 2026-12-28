@@ -1,0 +1,746 @@
+{
+  "contracts": {
+    "rms": "blake3:c4766ecd33b52227c585738cb3da7c642d68a9ba5b65d0f7486a560d9ad30dc4",
+    "sigmoid": "blake3:fc799d585f790d27e4f73e3231cf39baa4cbc3724a85bc08111ef0ce18c44474",
+    "softmax": "blake3:b82f1dca7d416ccc19930935877a5e01e6242f6a7fee0bed404fa83bc51e2231",
+    "hyper": "blake3:a5d3f1ac67aee6d8b36b81f13d8d5c7a89bcc4bd9e56b04bcc4edc6c7c5f4d6e"
+  },
+  "source": "blake3:8d0b2085ebb24701dd5994733cfe181327eb7b19d490a6b9b16f4d16a4e39f5d",
+  "reference": "blake3:0b694f34af2c2ad97f4729d6d3396ba215720d24bd30720f7d08e4d59d268829",
+  "records": [
+    {
+      "name": "muse",
+      "position": 0,
+      "op": "normalize",
+      "operands": [
+        "q.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "q.rms",
+      "words": 4096,
+      "expected": "blake3:d657cb987690ed436f6d4568ac878f3458edee10727bb86ffd02b00072577772"
+    },
+    {
+      "name": "muse",
+      "position": 0,
+      "op": "normalize",
+      "operands": [
+        "k.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "k.rms",
+      "words": 256,
+      "expected": "blake3:60dff6ca6335e62c38c3fcde8f90ff52fa591d045d444527ad44c39d9ba99162"
+    },
+    {
+      "name": "muse",
+      "position": 0,
+      "op": "sigmoid",
+      "operands": [
+        "self_attn.gate_proj"
+      ],
+      "parameters": [],
+      "result": "attn.sigmoid",
+      "words": 4096,
+      "expected": "blake3:71577e1437ce31831ad12dc721aec8ce29ec4aa10eedcda90cec4058400df85d"
+    },
+    {
+      "name": "muse",
+      "position": 0,
+      "op": "softmax",
+      "operands": [
+        "logits"
+      ],
+      "parameters": [
+        1
+      ],
+      "result": "probabilities",
+      "words": 32,
+      "expected": "blake3:289b311602543d8904a8fb714c29a295fb4f284bf6083a12452cc7742c1e35f3"
+    },
+    {
+      "name": "muse",
+      "position": 1,
+      "op": "normalize",
+      "operands": [
+        "q.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "q.rms",
+      "words": 4096,
+      "expected": "blake3:d06afc4966ddb79e609fad41ea4aea132c246dfa04194732b7b13ac4d2f7cadf"
+    },
+    {
+      "name": "muse",
+      "position": 1,
+      "op": "normalize",
+      "operands": [
+        "k.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "k.rms",
+      "words": 256,
+      "expected": "blake3:1c4beeb24496357233f109cbcba2c946eb7c4880338cf587f8ce4b82d805b5e0"
+    },
+    {
+      "name": "muse",
+      "position": 1,
+      "op": "sigmoid",
+      "operands": [
+        "self_attn.gate_proj"
+      ],
+      "parameters": [],
+      "result": "attn.sigmoid",
+      "words": 4096,
+      "expected": "blake3:edafe4041bafff1d9fe98ea5a295edc0845f1097868a1b6cabc545d09509b05b"
+    },
+    {
+      "name": "muse",
+      "position": 1,
+      "op": "softmax",
+      "operands": [
+        "logits"
+      ],
+      "parameters": [
+        2
+      ],
+      "result": "probabilities",
+      "words": 64,
+      "expected": "blake3:da6fcbe9bd33fc6c0bc692e50d3fad42ebc6c2aa6a0c363e595e26b6ea397608"
+    },
+    {
+      "name": "muse",
+      "position": 2,
+      "op": "normalize",
+      "operands": [
+        "q.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "q.rms",
+      "words": 4096,
+      "expected": "blake3:64e0a1b88254102d28a43b0588651d05b4b5f538f2181e3c1311edfed76c2725"
+    },
+    {
+      "name": "muse",
+      "position": 2,
+      "op": "normalize",
+      "operands": [
+        "k.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "k.rms",
+      "words": 256,
+      "expected": "blake3:866888931acd027ce6fb8e4fd8fe359966502a981f86bc6c5dfa41c38708149e"
+    },
+    {
+      "name": "muse",
+      "position": 2,
+      "op": "sigmoid",
+      "operands": [
+        "self_attn.gate_proj"
+      ],
+      "parameters": [],
+      "result": "attn.sigmoid",
+      "words": 4096,
+      "expected": "blake3:c36d8afae2924a9aa5350b6e2b804f4d90439149d5b723d5414f1e1a9f38d3ff"
+    },
+    {
+      "name": "muse",
+      "position": 2,
+      "op": "softmax",
+      "operands": [
+        "logits"
+      ],
+      "parameters": [
+        3
+      ],
+      "result": "probabilities",
+      "words": 96,
+      "expected": "blake3:7d51f859a8a3990b71f92b611e23d1cbe6ad9aa237ff0659ca0dffa6eda439b0"
+    },
+    {
+      "name": "muse",
+      "position": 3,
+      "op": "normalize",
+      "operands": [
+        "q.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "q.rms",
+      "words": 4096,
+      "expected": "blake3:7a05fe0ba46ba04a679ba3071e2ac7f22d36fb218115e0fd7a3330dedb6bd588"
+    },
+    {
+      "name": "muse",
+      "position": 3,
+      "op": "normalize",
+      "operands": [
+        "k.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "k.rms",
+      "words": 256,
+      "expected": "blake3:92d5ef32b6c2a5a231cddfa3cd0cc7ab76470fd352fac986bf6248b6870eaad1"
+    },
+    {
+      "name": "muse",
+      "position": 3,
+      "op": "sigmoid",
+      "operands": [
+        "self_attn.gate_proj"
+      ],
+      "parameters": [],
+      "result": "attn.sigmoid",
+      "words": 4096,
+      "expected": "blake3:8a6cd7f7996bef13d9caaf547f252a517889f243fb1452122121dc41264f8c34"
+    },
+    {
+      "name": "muse",
+      "position": 3,
+      "op": "softmax",
+      "operands": [
+        "logits"
+      ],
+      "parameters": [
+        4
+      ],
+      "result": "probabilities",
+      "words": 128,
+      "expected": "blake3:6b8dc6c13ededbf56d10822cccd94315228c2edd640acb68480d6836a94b4e2f"
+    },
+    {
+      "name": "muse",
+      "position": 4,
+      "op": "normalize",
+      "operands": [
+        "q.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "q.rms",
+      "words": 4096,
+      "expected": "blake3:da73e440e2dd87c25751234227d7975078e721c9f8fd19f223f083e7c4fc90cf"
+    },
+    {
+      "name": "muse",
+      "position": 4,
+      "op": "normalize",
+      "operands": [
+        "k.heads"
+      ],
+      "parameters": [
+        128,
+        0.00001
+      ],
+      "result": "k.rms",
+      "words": 256,
+      "expected": "blake3:79d1cd6512cfd5c04702e60ceab5d1021d6f6823477ebe632f03b7721be579e2"
+    },
+    {
+      "name": "muse",
+      "position": 4,
+      "op": "sigmoid",
+      "operands": [
+        "self_attn.gate_proj"
+      ],
+      "parameters": [],
+      "result": "attn.sigmoid",
+      "words": 4096,
+      "expected": "blake3:44b50b3fdd0e2bda929c1d06427effc1989a44c0792a0955cd47578b36f3ea5b"
+    },
+    {
+      "name": "muse",
+      "position": 4,
+      "op": "softmax",
+      "operands": [
+        "logits"
+      ],
+      "parameters": [
+        5
+      ],
+      "result": "probabilities",
+      "words": 160,
+      "expected": "blake3:2d48ac0def1d81a3d9a4134a498b026bc17c94e3461a5a035328c70e0b672652"
+    },
+    {
+      "name": "qwen",
+      "position": 0,
+      "op": "sigmoid",
+      "operands": [
+        "beta.raw"
+      ],
+      "parameters": [],
+      "result": "beta",
+      "words": 32,
+      "expected": "blake3:69204fd87180e850f85d63694cabd7705266009bca638693555943b00b873c60"
+    },
+    {
+      "name": "qwen",
+      "position": 0,
+      "op": "sigmoid",
+      "operands": [
+        "z"
+      ],
+      "parameters": [],
+      "result": "z.sigmoid",
+      "words": 4096,
+      "expected": "blake3:be53f44406003a4340450994ac7bffb6bb2a404a4beb6e656dd309bbf395bafe"
+    },
+    {
+      "name": "qwen",
+      "position": 0,
+      "op": "softmax",
+      "operands": [
+        "ffn_gate_inp"
+      ],
+      "parameters": [
+        256
+      ],
+      "result": "probabilities",
+      "words": 256,
+      "expected": "blake3:96734e02f385d82c5d0056f30c7f31095bf6b47e787d978d44eabfbe27963f40"
+    },
+    {
+      "name": "qwen",
+      "position": 0,
+      "op": "hyper",
+      "operands": [
+        "hc_attn.scaled",
+        "hc_attn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_attn.mixed",
+      "words": 2048,
+      "expected": "blake3:28a0a63ea217acc2ebfba362fcfe28ea90c9dd64cc2436cd770d419c09a4a889"
+    },
+    {
+      "name": "qwen",
+      "position": 0,
+      "op": "hyper",
+      "operands": [
+        "hc_ffn.scaled",
+        "hc_ffn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_ffn.mixed",
+      "words": 2048,
+      "expected": "blake3:d8fc2c53d6180118556cb192347b9e8e8c77456b2b62edea2e116b1e0d2fe7e1"
+    },
+    {
+      "name": "qwen",
+      "position": 1,
+      "op": "sigmoid",
+      "operands": [
+        "beta.raw"
+      ],
+      "parameters": [],
+      "result": "beta",
+      "words": 32,
+      "expected": "blake3:f968546f94d233b8c739382da6d0ddd7864405e0de3403f3bb784695c0c82221"
+    },
+    {
+      "name": "qwen",
+      "position": 1,
+      "op": "sigmoid",
+      "operands": [
+        "z"
+      ],
+      "parameters": [],
+      "result": "z.sigmoid",
+      "words": 4096,
+      "expected": "blake3:ae15d460e58e672e689fa9cebcd42016026ad7a13934eeb96fa6c925e747263a"
+    },
+    {
+      "name": "qwen",
+      "position": 1,
+      "op": "softmax",
+      "operands": [
+        "ffn_gate_inp"
+      ],
+      "parameters": [
+        256
+      ],
+      "result": "probabilities",
+      "words": 256,
+      "expected": "blake3:5ac2a76e19e5ee6288b26aa36d64143878bb95f7c3f0cb1f6a794526587488a6"
+    },
+    {
+      "name": "qwen",
+      "position": 1,
+      "op": "hyper",
+      "operands": [
+        "hc_attn.scaled",
+        "hc_attn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_attn.mixed",
+      "words": 2048,
+      "expected": "blake3:b71ad94c286a2a892b8f3768e3962738979e835adf43ae845ac717de2c78fef1"
+    },
+    {
+      "name": "qwen",
+      "position": 1,
+      "op": "hyper",
+      "operands": [
+        "hc_ffn.scaled",
+        "hc_ffn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_ffn.mixed",
+      "words": 2048,
+      "expected": "blake3:4c2252984d8df3fc7748830fc085fbcab6b239f2d505a0311181a03ff4c61673"
+    },
+    {
+      "name": "qwen",
+      "position": 2,
+      "op": "sigmoid",
+      "operands": [
+        "beta.raw"
+      ],
+      "parameters": [],
+      "result": "beta",
+      "words": 32,
+      "expected": "blake3:257ff9c49332bbcbe5f4c6b6df3e51c7daeafa86f17fd1be0ed6dcbbf7d535a4"
+    },
+    {
+      "name": "qwen",
+      "position": 2,
+      "op": "sigmoid",
+      "operands": [
+        "z"
+      ],
+      "parameters": [],
+      "result": "z.sigmoid",
+      "words": 4096,
+      "expected": "blake3:8301f1fbfbaac2bd72ee7434e8b0b506e6a1e3a84937dd5c37cca93a96848d75"
+    },
+    {
+      "name": "qwen",
+      "position": 2,
+      "op": "softmax",
+      "operands": [
+        "ffn_gate_inp"
+      ],
+      "parameters": [
+        256
+      ],
+      "result": "probabilities",
+      "words": 256,
+      "expected": "blake3:734daf056c713e8fb067624dfddfcfe48b13072a6826094054f26ac7c20c7f23"
+    },
+    {
+      "name": "qwen",
+      "position": 2,
+      "op": "hyper",
+      "operands": [
+        "hc_attn.scaled",
+        "hc_attn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_attn.mixed",
+      "words": 2048,
+      "expected": "blake3:ed471129461f8984b847c63f7455be7b12db5b797e5088eccabf6c960625c505"
+    },
+    {
+      "name": "qwen",
+      "position": 2,
+      "op": "hyper",
+      "operands": [
+        "hc_ffn.scaled",
+        "hc_ffn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_ffn.mixed",
+      "words": 2048,
+      "expected": "blake3:6119e5332e3404407eae8b06171f1c33a021f1c2790f90a279d170cc9c249eae"
+    },
+    {
+      "name": "qwen",
+      "position": 3,
+      "op": "sigmoid",
+      "operands": [
+        "beta.raw"
+      ],
+      "parameters": [],
+      "result": "beta",
+      "words": 32,
+      "expected": "blake3:6fffd12d398df29361066344415faad4eac609d550bfec5b2e917a964a19b698"
+    },
+    {
+      "name": "qwen",
+      "position": 3,
+      "op": "sigmoid",
+      "operands": [
+        "z"
+      ],
+      "parameters": [],
+      "result": "z.sigmoid",
+      "words": 4096,
+      "expected": "blake3:cde12d866578fcef300b7b26118b6e12d23d5eeb0c023ad7fa34b6f889170f99"
+    },
+    {
+      "name": "qwen",
+      "position": 3,
+      "op": "softmax",
+      "operands": [
+        "ffn_gate_inp"
+      ],
+      "parameters": [
+        256
+      ],
+      "result": "probabilities",
+      "words": 256,
+      "expected": "blake3:b4e84cbe40fb57e3bc7f8e9fb510f1c9c97225591a6951b2f72d69e642b37ac1"
+    },
+    {
+      "name": "qwen",
+      "position": 3,
+      "op": "hyper",
+      "operands": [
+        "hc_attn.scaled",
+        "hc_attn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_attn.mixed",
+      "words": 2048,
+      "expected": "blake3:69614db85b66c5d21a9b08cc8ac83ff15a6c7e4e8ba5e4ec4f5828b27adf4dc5"
+    },
+    {
+      "name": "qwen",
+      "position": 3,
+      "op": "hyper",
+      "operands": [
+        "hc_ffn.scaled",
+        "hc_ffn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_ffn.mixed",
+      "words": 2048,
+      "expected": "blake3:d58091d3cc82d076d2c3e60889e96be59acc1b096cc3f37652945f64cccc2578"
+    },
+    {
+      "name": "qwen",
+      "position": 4,
+      "op": "sigmoid",
+      "operands": [
+        "beta.raw"
+      ],
+      "parameters": [],
+      "result": "beta",
+      "words": 32,
+      "expected": "blake3:5927e2f34911e340fcac5b8037ac0e813cda8d0f8865e8b93764668f69aa595b"
+    },
+    {
+      "name": "qwen",
+      "position": 4,
+      "op": "sigmoid",
+      "operands": [
+        "z"
+      ],
+      "parameters": [],
+      "result": "z.sigmoid",
+      "words": 4096,
+      "expected": "blake3:73e125b21051704e1fea5e0051c406f8dc4ca5e90a01d1300a69275905e7a553"
+    },
+    {
+      "name": "qwen",
+      "position": 4,
+      "op": "softmax",
+      "operands": [
+        "ffn_gate_inp"
+      ],
+      "parameters": [
+        256
+      ],
+      "result": "probabilities",
+      "words": 256,
+      "expected": "blake3:39ce2f2919a191c567f5fef89234a7272b74700e8bc33111ccd62dd245fde152"
+    },
+    {
+      "name": "qwen",
+      "position": 4,
+      "op": "hyper",
+      "operands": [
+        "hc_attn.scaled",
+        "hc_attn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_attn.mixed",
+      "words": 2048,
+      "expected": "blake3:d97e6e6fec4b8db8aa2272dbfc194825ff51e856df3eecff3ce7648918db0a9d"
+    },
+    {
+      "name": "qwen",
+      "position": 4,
+      "op": "hyper",
+      "operands": [
+        "hc_ffn.scaled",
+        "hc_ffn_up"
+      ],
+      "parameters": [
+        0.25
+      ],
+      "result": "hc_ffn.mixed",
+      "words": 2048,
+      "expected": "blake3:46304b840073b450736f0b8efd9112320f00fad0085d092b4f3baeeb31575dfd"
+    }
+  ],
+  "measurements": [
+    {
+      "activation": "blake3:ed3a0fe5c02b5db52f17fb717c43ba81e983f1afb731e5065a61b4572eb7d56b",
+      "micros": {
+        "normalize": 532,
+        "sigmoid": 7526,
+        "softmax": 3496,
+        "hyper": 13592
+      },
+      "stats": {
+        "spectrum": 0,
+        "silu": 0,
+        "swiglu": 0,
+        "softmax": 165,
+        "softplus": 0,
+        "rms": 10,
+        "hyper": 10,
+        "sigmoid": 15,
+        "delta": 0,
+        "readBytes": 340480,
+        "writtenBytes": 913920,
+        "stateBytes": 0,
+        "peakStateBytes": 0,
+        "residentInputBytes": 0,
+        "importedStateBytes": 0,
+        "zeroStateBytes": 0,
+        "resident": 1179648
+      }
+    },
+    {
+      "activation": "blake3:36ce0fd4e7624552463170cb2193802d62288e9c3990af3e4a338f648d8ab477",
+      "micros": {
+        "normalize": 250,
+        "sigmoid": 7008,
+        "softmax": 592,
+        "hyper": 13111
+      },
+      "stats": {
+        "spectrum": 0,
+        "silu": 0,
+        "swiglu": 0,
+        "softmax": 165,
+        "softplus": 0,
+        "rms": 10,
+        "hyper": 10,
+        "sigmoid": 15,
+        "delta": 0,
+        "readBytes": 340480,
+        "writtenBytes": 913920,
+        "stateBytes": 0,
+        "peakStateBytes": 0,
+        "residentInputBytes": 0,
+        "importedStateBytes": 0,
+        "zeroStateBytes": 0,
+        "resident": 1179648
+      }
+    },
+    {
+      "activation": "blake3:36ce0fd4e7624552463170cb2193802d62288e9c3990af3e4a338f648d8ab477",
+      "micros": {
+        "normalize": 114,
+        "sigmoid": 6778,
+        "softmax": 503,
+        "hyper": 13248
+      },
+      "stats": {
+        "spectrum": 0,
+        "silu": 0,
+        "swiglu": 0,
+        "softmax": 165,
+        "softplus": 0,
+        "rms": 10,
+        "hyper": 10,
+        "sigmoid": 15,
+        "delta": 0,
+        "readBytes": 340480,
+        "writtenBytes": 913920,
+        "stateBytes": 0,
+        "peakStateBytes": 0,
+        "residentInputBytes": 0,
+        "importedStateBytes": 0,
+        "zeroStateBytes": 0,
+        "resident": 1179648
+      }
+    },
+    {
+      "activation": "blake3:ed3a0fe5c02b5db52f17fb717c43ba81e983f1afb731e5065a61b4572eb7d56b",
+      "micros": {
+        "normalize": 117,
+        "sigmoid": 6587,
+        "softmax": 1387,
+        "hyper": 12676
+      },
+      "stats": {
+        "spectrum": 0,
+        "silu": 0,
+        "swiglu": 0,
+        "softmax": 165,
+        "softplus": 0,
+        "rms": 10,
+        "hyper": 10,
+        "sigmoid": 15,
+        "delta": 0,
+        "readBytes": 340480,
+        "writtenBytes": 913920,
+        "stateBytes": 0,
+        "peakStateBytes": 0,
+        "residentInputBytes": 0,
+        "importedStateBytes": 0,
+        "zeroStateBytes": 0,
+        "resident": 1179648
+      }
+    }
+  ]
+}

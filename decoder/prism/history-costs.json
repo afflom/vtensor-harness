@@ -1,0 +1,75 @@
+{
+  "layers": "blake3:0b694f34af2c2ad97f4729d6d3396ba215720d24bd30720f7d08e4d59d268829",
+  "rowImplementation": "blake3:e519433a19c23c1f0516deb19ea70539c4d00eb4bce3d5c159e9d3c024f0311b",
+  "relation": {
+    "channels": 8192,
+    "kernel": 4,
+    "stride": 1,
+    "depth": 3,
+    "words": 24576
+  },
+  "trials": [
+    {
+      "path": "flat",
+      "micros": [
+        4856,
+        574,
+        530,
+        528,
+        547
+      ],
+      "written": 491520
+    },
+    {
+      "path": "rows",
+      "micros": [
+        7243,
+        4039,
+        1666,
+        762,
+        451
+      ],
+      "written": 163840,
+      "stats": {
+        "live": 0,
+        "peak": 131072,
+        "created": 163840,
+        "reused": 229376,
+        "implicit": 98304,
+        "restored": 0,
+        "snapshots": 491520
+      }
+    },
+    {
+      "path": "rows",
+      "micros": [
+        316,
+        382,
+        392,
+        533,
+        459
+      ],
+      "written": 163840,
+      "stats": {
+        "live": 0,
+        "peak": 131072,
+        "created": 163840,
+        "reused": 229376,
+        "implicit": 98304,
+        "restored": 0,
+        "snapshots": 491520
+      }
+    },
+    {
+      "path": "flat",
+      "micros": [
+        689,
+        587,
+        637,
+        621,
+        638
+      ],
+      "written": 491520
+    }
+  ]
+}

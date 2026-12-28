@@ -1,0 +1,209 @@
+# Local candidate based on the v0.7.25 prerelease build
+
+The independent [numerical trials](numerical-continuity.md) measure the graph executor. The application trials below describe the staged native binary and the browser builds identified in each receipt. The graph executor has separate admission and persistence contracts.
+
+## Answer quality and continuation correctness
+
+An additional staged API test asked for the length of `[3,7,3,7,7]` in Python. The initial answer of `5` was correct. The follow-up asked for the length after conversion to a set. The answer should be `2`. The [three executions](handoff-quality.json) each returned `3` with the same reported token-score digest. The restarted and uninterrupted executions each reused 89 positions and processed 25 fresh positions. Running all 114 positions from scratch produced the same error. This example fails the task even though continuation was faithful. It does not isolate a cause in the model, template or shared implementation.
+
+## Continuation after restart
+
+The [standalone package trial](handoff.json) received `4` for the length of `[4,4,6,9]`. The response took 31.04 seconds after the first API became ready. A graceful reload saved 87 positions in 68,391,500 bytes. The replacement took 22.97 seconds to start. It restored the prefix and answered `3` for the length after conversion to a set in 15.53 seconds, including 25 newly evaluated positions. The top-score digest matched the [uninterrupted worker](worker-restart.json). Each process used the same release and a temporary user runtime directory.
+
+The [separate Qwen graph](restart.json) restored 214 extents containing 66,322,388 bytes with zero weight reads and zero projections during restoration. It reproduced two subsequent causal keys and full vocabulary score digests. Read, verification and reconstruction took 1.11 seconds. Startup and source authentication for that process took 83.17 seconds. The [restart report](restart.md) explains the distinct representations, authorization and limitations.
+
+## Structured output through the packaged binary
+
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 65.70 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 20 ms later with zero additional prefill or generation. The site build ran concurrently on this host.
+
+Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
+
+## Graph-derived capability trial
+
+The [isolated OpenCode run](opencode-runtime.json) used the admission build with model identity `d29ee4cd…`, before the separate answer-settlement guest. The installed CLI returned `[5,7,10]`, then `[10,14,20]` in the same conversation. It evaluated all 347 positions on the first turn. The second reused 355 of 380 positions. No auxiliary request was observed.
+
+Visible output took 369.95 s and 77.64 s respectively. During this run a separate large request occupied the installed service and the WASM build was running. These are wall-clock observations under contention. They demonstrate correct answers and reuse, while interactive latency remains unresolved.
+
+## OpenCode with the earlier sealed Linux API
+
+The [standalone CLI test](../tools/check-opencode.mjs) used the installed OpenCode CLI, a fresh workspace and configuration from [the provider generator](../tools/opencode.mjs). Only the port changed. Each conversation started a new candidate API, with no shared session or KV state between conversations. A temporary loopback OpenTelemetry collector recorded request sizes and cache use. Timings start after the API is ready. The CLI timer ends when OpenCode emits its first nonempty text event. The API can start sending text earlier.
+
+| OpenCode conversation | First text | Follow-up text | First-turn prompt work | Follow-up reuse |
+| --- | ---: | ---: | --- | ---: |
+| [Untitled](opencode.json) | 325.59 s | 22.25 s | 576 and 342 positions | 350 of 375 |
+| [Titled](opencode-titled.json) | 127.54 s | 26.14 s | 344 positions | 359 of 384 |
+
+Both conversations returned the values `[5,7,10]`, then `[10,14,20]` in the same session. The titled first answer used a Markdown code fence and **failed the JSON-only instruction**. The raw outputs are preserved. The [assessment](../tools/opencode-report.mjs) reports formatting separately. The untitled trial also exposed an incorrect assumption in the first test driver that two turns imply two API calls. Three spans were recorded. Both cold requests had zero cached tokens. Supplying a title removed the extra call in this comparison. Each follow-up evaluated only 25 new input positions.
+
+These are two actual CLI sessions on a shared host. They do not measure the desktop GUI or establish a typical speedup. The provider still took 109.70 seconds to send first text on the titled request. Reuse accelerates a continuation but cannot explain away this cold cost.
+
+Run the following with the local checkpoint, built executable and installed CLI. The test leaves existing OpenCode settings and the systemd service alone.
+
+```sh
+node tools/check-opencode.mjs .local/prism-qwen-coder
+node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
+```
+
+## Complete Muse text path from v0.7.24
+
+The numerical comparison below is retained from the prior release. This revision reran the single-layer Muse comparison and reduced restart tests.
+
+[The full comparison](muse/README.md#recorded-run) used all twelve pinned shards. The 52-layer graph matched all 33,661,635 recorded words across three positions, including the causal successors and vocabulary scores. Across all three positions, placement took 70.42 seconds compared with 710.13 in v0.7.23. Total evaluation time was 556.42 seconds compared with 1410.57 previously. The numerical receipts are identical. These are single observations on a shared host. Loading, source authentication and reference generation are excluded. This path remains experimental.
+
+## Complete Qwen text path
+
+The [demand-driven prefill comparison](prompt-demand.md) checks a different prompt on the current graph executor. Each requested score vector matched the independent native result, including after feeding back the executor's own selection. The [mapping comparison](prompt-runtime.json) measures the previous and current executors with the same prompt and no activation callbacks. The prompt used 121 projection memory extensions in place of 3,153 while retaining the same score, successor, total growth and transported bytes. The older measurements below use different numerical profiles or observation requirements.
+
+The [five-position trial](trunk.md) used the original checkpoint. It started with tokens `248045, 8678, 198` from the coding prompt and fed two greedy predictions back into the graph. Across all 40 main layers, 875 observations covering 85,344,555 words matched the independent coefficient reference. These include every vocabulary logit. The comparison exercises a completed index pool and the subsequent unfinished tail. A reduced fixture separately checks ranking after the permitted number of complete pools is exceeded.
+
+The [cumulative operand counters](trunk-residency.json) recorded 11,253,872,160 requested bytes. Resident views supplied 8,225,826,816 bytes (73.1%). Of the 3,028,045,344 newly read bytes, 3,021,234,176 went directly into admitted WASM matrix storage. No matrix bytes were staged through a second heap buffer. Constants and decoded row lookups still incur their own reads. These figures exclude source authentication, activation movement and state storage.
+
+The observed five evaluations took 174.65 seconds in total, including per-position verification against files produced by the separate oracle. Other work ran concurrently. This does not measure user-visible response time. The [packaged runtime](trunk-native.json) agreed on the first four greedy choices for identical prefixes. At the fifth position it selected token 25 while the ordered WASM and C++ evaluations selected 198. A [controlled change](trunk.md#isolating-the-numerical-difference) to encoded CPU dot products recovered all five native choices. Rounding the inputs alone preserved the original choices. Differences in reported log probabilities remain.
+
+The [encoded execution](encoded-residency.json) matched its reference at all 875 observations, including continuation and readout. Reusing 955 of 4,575 activation encodings avoided 3,482,880 bytes of preparation writes. It took 23.14 seconds for the five positions. The encoded provider had 11,894,886,400 bytes of capacity versus 4,292,078,415 for ordered WASM. These trials differ in arithmetic, host load and grant. Both encoded evaluations use the same GGML row kernels. Neither timing establishes a speedup in the deployed chat or API.
+
+## Continuous graph trial
+
+The [independent decoder check](decoder.md) compared 5,177,570 words from five consecutive hidden activations per checkpoint. All 585 observations matched. The [operand counters](decoder-residency.json) record bytes requested from authenticated, in-memory weights. They exclude loading the original checkpoint, working memory and output traffic.
+
+| Layer | Requests | Reads | Resident hits | Encoded bytes read | Encoded bytes reused |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen recurrent, routed | 210 | 123 | 87 | 80,917,248 | 141,192,192 |
+| Muse dense | 60 | 12 | 48 | 967,888,896 | 3,871,555,584 |
+
+These decisions depend on the host grant. A separate development experiment restricted Muse to the encoded layer size. It initially read all 60 operands. With upcoming demand disclosed it read 21 and served 39 from residency. The smaller grant left no headroom for decoded scales or intermediate buffers. The table reports the final clean build with available memory bounded by the WASM address space.
+
+## Browser placement diagnostic
+
+An uncached 87-position request on commit `5c4d202` stopped at `Unaligned executable extent`. The updated planner accounts for alignment and pinned gaps before granting a representation. Its preparation decision uses observed costs, including competition with transported weights. The placement tests enumerate all 6,561 combinations of free, pinned and reclaimable bytes across two words.
+
+The [diagnostic comparison](lease-trial.json) used a local checkpoint with two experimental workers before sealing the application. Both produced the same 21-token Python expression. Direct execution took 226.95 s to first text and 359.77 s to finish. The aligned, priced worker took 203.49 s and 342.57 s. It declined 13,733 of 13,836 offers, recorded 103 publications and 734 hits, and left no incomplete publication. Repeat reads increased by 31,293,440 bytes. Generation changed from 0.140 to 0.138 tokens/s. A single observation per worker on a shared host cannot establish an improvement.
+
+## Routed transformation in the packaged runtime
+
+The [cross-host trial](verification.json) used application `cca17fb5…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
+
+| Operation | Linux | Chromium | Browser publications | Browser prepared hits |
+| --- | ---: | ---: | ---: | ---: |
+| One-position prompt, eight generated tokens | 7.70 s | 13.64 s | 1,919 | 5,012 |
+| 48-position coding prompt, one generated token | 17.24 s | 35.46 s | 14 | 1,334 |
+
+The continuation consumed 2,874,081,280 signed-view bytes in place of 2,109,472,768 encoded operand bytes. It also read 851,230,720 bytes from local storage. These counters measure distinct events. The provider published 1,919 of 2,281 priced offers with no incomplete publication.
+
+For the coding prompt the pool reported a peak of 1,324,886,304 bytes and a grant of 1,373,257,680 bytes. The native provider reported 1,693 hits from 11,067 references and 449 prompt publications. Chromium read 4,131,274,752 bytes locally, including 418,701,312 repeat bytes across requests. First encounters accounted for 3,712,573,440 bytes. These trials used the production Qwen runtime on a shared host. The separate graph executor did not serve these requests.
+
+## Previous settlement build
+
+The comparison in commit `100e410` used application `25d7c594…` and Chromium worker `7079da5a…`. Both runs evaluated all 48 input positions and selected one token with identical top scores. This tests fresh activations after shorter requests. It does not measure time to a complete coding answer.
+
+| Observation | Linux | Chromium |
+| --- | ---: | ---: |
+| Request duration | 38.95 s | 57.09 s |
+| Recorded representation payload peak | 1,132,770,512 bytes | 1,366,153,136 bytes |
+| Corresponding grant | 3,262,271,488 bytes | 1,373,321,288 bytes |
+
+The Linux figures refer to the projection provider and the Chromium figures to the residency pool. Neither measures process RSS. The final Linux projection record accounts for 11,067 references, including 1,354 hits, 150 preparations and 9,563 indexed evaluations. Of 120 projections, 40 consumed a shared plan. The measured graph reported 20.09 s in contraction and 8.90 s in synchronization.
+
+Chromium read 3,896,492,032 bytes locally, including 183,918,592 bytes read again across visits. Local reads recorded 18.32 s, hashing 5.56 s and pool planning 0.139 s. These timers can overlap. Their sum cannot establish the critical path. The machine was concurrently serving a separate large inference request. A speed comparison needs paired measurements under comparable load.
+
+## Executable weight lifetimes
+
+The [trial](continuity.json) extracted 20 matching adjacent gate/up selections for one layer from the recorded route trace. The driver checked 156 distinct leaf digests against the pinned checkpoint (70,287,360 bytes). It grouped their 320 uses by coordinate and supplied a distinct synthetic Q8 activation per selection. The independent row decoder, native AVX2 and Chromium SIMD128 agreed on **163,840 output words**. Withdrawing authorization or changing the quantization basis refused a borrow.
+
+| Measured operation across the trace | Linux | Chromium |
+| --- | ---: | ---: |
+| Encoded source on each use | 100.92 ms | 489.80 ms |
+| Already prepared, execution alone | 46.61 ms | 141.71 ms |
+| Separate preparation plus execution | 188.66 ms | 370.37 ms |
+| Publication in the first contraction plus remaining executions | 187.54 ms | 383.71 ms |
+| Leaves where publishing during first use beat encoded execution over the observed lifetime | 8 of 156 | 81 of 156 |
+
+A prepared leaf uses 573,440 bytes versus 450,560 encoded. The two coexist during publication. Keeping the executable was valuable on repeat visits. Paying for every leaf upfront regressed total native time. The first-use publication path also cost more than separate preparation in the Chromium trial. The per-leaf comparisons use the complete trace retrospectively. At each repeat the driver separately executed a choice based only on earlier timings and checked its output. Avoided source accesses on this path are logical counts. The controls still consume the original bytes.
+
+These are single-threaded kernel measurements on a shared machine. The driver read, verified and assembled the input once in 1.115 s outside the kernel timings. The trial excludes model discovery, contention between layers, request scheduling and decoding an answer. Each grant lasts through its grouped consumers. This does not prove that every grant would remain resident during chronological inference. The Thumb library cross-compiled. No board execution was measured. The [Prism flow](continuity-flow.json) verifies the declared dependencies. The candidate uses the [online worker](transform.md) and records its own admission outcomes independently.
+
+```sh
+bash tools/build-continuity.sh .local/continuity
+node tools/measure-continuity.mjs "$WLLAMA" .local/continuity
+```
+
+## Browser fixture
+
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 120.00 and 109.37 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+
+The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
+
+# Live acceptance for v0.7.21
+
+The deployed assets matched the staged application. The installed GitHub binary reported ready. Readiness does not establish interactive latency or an answer in OpenCode.
+
+# Live acceptance for v0.7.20
+
+Public Pages HTML, the service worker, the application chunk and Wasm matched the staged build. This was a deployment check. The [local browser comparison](https://github.com/afflom/vtensor-harness/blob/08559ab/prism/representation-comparison.json) used a supplied checkpoint.
+
+The user service installed the GitHub binary and reported the released graph ready. A fresh OpenCode CLI conversation through the default agent evaluated 268 positions with zero cached. It returned `3` in about 97 seconds for `In Python, what does len({3,3,4,8,13}) return? Reply with only the digit.` The correct answer is `4`. This demonstrates visible output and an incorrect answer. The desktop GUI was not tested.
+
+# Live acceptance for v0.7.19
+
+The [Pages application](https://afflom.github.io/vtensor-harness/) and [Linux prerelease](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.19) were checked against [398a6d2](https://github.com/afflom/vtensor-harness/commit/398a6d2359fcdb64c73cc6d41510a48d88b65ebe). The live HTML, service worker, Prism graph bundle and Wasm matched the published source tree. The installed systemd service picked up the GitHub release. Its binary matched the release SHA-256 and its health endpoint reported the same Prism model identity as the browser build.
+
+## Public chat
+
+The browser profile initially displayed v0.7.18. Using **Update available → Reload** activated v0.7.19. The public application discovered its previously downloaded checkpoint, verified it and reported local execution with a 1,048,576-position context. No substituted files, custom routes or local inference server supplied the chat answers. This test excludes cold download.
+
+| User input | Visible result | Fresh prompt positions | Output positions | Approximate time to completion |
+| --- | --- | ---: | ---: | ---: |
+| `Python: what does len({2,2,7,9}) return? Digit only.` | `3` | 84 | 2 | 126 s |
+| `Now add 11 to the set. Length? Digit only.` | `4` | 26 | 2 | 39 s |
+
+Both turns returned to Send. On the second turn the UI showed 113 used positions, 26 newly processed positions and two generated positions. This implies reuse of 85 positions. The first answer was slow even with the model present locally.
+
+## Installed API
+
+In a fresh conversation with the default OpenCode CLI agent, the v0.7.19 service processed 268 prompt positions with zero cached positions. A visible answer took about 146 seconds. For the question asking the length of the Python set `{3,3,4,8,13}`, the model returned `3`. The correct answer is `4`. A working stream alone does not establish answer quality.
+
+# Live acceptance for v0.7.18
+
+**Incomplete.** A visible answer, a completed stream and cache reuse can be demonstrated. Physical memory remains unbounded by the provider contract. The observed latency still prevents interactive use on this host.
+
+These checks used [the published build](https://github.com/afflom/vtensor-harness/commit/6e91a0dcf42682cb412b16deb3b49a07b6491f01). HTML, service worker, graph bundle and Wasm matched the local artifacts. The installed service matched the [release checksum](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.18). The regression suite checks stored evidence. It does not run live inference by itself.
+
+| Criterion | Evidence | Verdict |
+| --- | --- | --- |
+| Fresh OpenCode conversation | A new OpenCode 2.0.18 session in the active project used the default agent and model. The saved assistant message identified agent `prism`, provider and model `prism-qwen-coder`, finish `stop`. It returned `x**2` after 151.24 s, with 296 input positions, zero cached and six output. | Passed via OpenCode CLI. Desktop GUI rendering unverified. |
+| Deployed Pages chat | The existing in-app browser profile initially served v0.6.1. After activating the update the download link showed v0.7.18. Normal discovery found the cached model and verified it. The chat rendered `x**2` and returned to Send. | Passed for a cached installation. Cold download untested. |
+| Sustained reasoning | Both hosts returned `35` with reasoning enabled, without an output limit set by the test. See below. | Passed for these requests. Extended stability unproven. |
+| Multi-turn reuse | The browser returned `x**3` on the follow-up. Its context gauge showed 109 positions including 21 fresh and six generated, leaving 82 cached. | Passed for the unchanged template. Changing reasoning mode on the third turn yielded zero cached positions. |
+| Physical memory bounded by actual provider capacity | The [memory audit](lifetime.md) establishes a gap between logical addresses and live allocations. No finite Linux cgroup memory maximum was present for the service or its non-root ancestors. The browser cannot address the full KV layout in its linear memory. | Failed. No end-to-end bound or bare-metal evidence. |
+
+## Browser run
+
+The chat used the public origin, ordinary model discovery and the UI for every turn. No file substitution or route interception was used. The observed times below are rounded UI counters. Other host processes were active and the second turn overlapped native work. These are user-path observations, unsuitable for ranking the two runtimes.
+
+| Turn | Prefill | Generation | Answer |
+| --- | ---: | ---: | --- |
+| Python expression for the square of x | 77 positions in 106 s | 6 in 25 s | `x**2` |
+| Now the cube of x, same format | 21 in 38 s | 6 in 38 s | `x**3` |
+| Reasoning Max, Unlimited | 146 in 158 s | 44 in 123 s | `35` |
+
+The context gauge uses the last response’s `prompt_n + cache_n + predicted_n`. The third turn showed 190 total, so all 146 input positions were evaluated. The reasoning counter appeared stationary at 12 while the host was active. Opening the context gauge showed 40 generated positions. The accessible reasoning header still reported progress after the answer appeared and Send returned. Reasoning was restored to Default.
+
+During the third turn the monitored browser host process reached a high-water RSS of 3,447,020 KiB. This process-wide observation may include unrelated activity and exclude other browser processes. It cannot establish per-tab peaks or identify the cause of any earlier crash. An empty test profile correctly reported a cache miss and stopped. The [staged chat test](chat-execution.json) and numerical comparison use supplied files and are independent of this live observation.
+
+## Repeating the checks
+
+Use a new session with the installed service ready. Run the following without agent or model flags from the configured OpenCode project.
+
+```sh
+opencode run --format json --title 'Prism local check' 'Reply with just the Python expression for the square of x.'
+```
+
+For the browser, follow the [cache check](lifetime.md#reproduce) with chat statistics enabled. For the third turn select **Reasoning → Max** and use the same prompt as the service probe below. Wait for the answer, the return of Send and the final counters. Restore the prior reasoning setting.
+
+```sh
+node tools/check-reasoning.mjs 'In Python what does sum(i*i for i in range(7) if i%2) return? Reply with the integer alone.'
+```
+
+The [native sample](reasoning.json) observed 47 nonempty reasoning deltas over 55.1 seconds. Visible text started after 90.25 s and the stream ended at 92.13 s. The service cgroup peak rose to 9,883,910,144 bytes with no OOM events. This includes charged file cache. `minHeadroom` is the smallest observed host MemAvailable or remaining ancestor memory allowance at stream frames. It is a sample, not a reservation. The probe records no reasoning text.
+
+A release should only claim sustained stability after repeated reasoning, growth across multiple KV boundaries, cancellation, restart and unload with measured backing lifetimes, no exhaustion and no unexplained growth in retained state. The browser session reached 190 positions and never crossed the initial 512-cell allocation.

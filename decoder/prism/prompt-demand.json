@@ -1,0 +1,341 @@
+{
+  "runtime": "blake3:192315a1d4283304d803661a3b8cfe13b0f81a26c96bbf330243b606c2e165ea",
+  "reference": "blake3:9dfb24c60b29fb95be231cbf9ac418b30f51e9095ecc14e7e5736c7902a1bc93",
+  "prompt": [
+    24,
+    478,
+    220,
+    19,
+    283
+  ],
+  "question": "9 + 4 =",
+  "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+  "wasm": "blake3:4bc2501d32da905b5993e86858289f3b17fff58d79c22dd34c60c80020204fd3",
+  "activation": "blake3:ed3a0fe5c02b5db52f17fb717c43ba81e983f1afb731e5065a61b4572eb7d56b",
+  "admissionMs": 48677.613651,
+  "capacity": 13489979392,
+  "samples": [
+    {
+      "prefix": false,
+      "observed": 6,
+      "boundaries": [
+        {
+          "name": "prompt",
+          "position": 4,
+          "successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+          "token": 907,
+          "scores": "blake3:da9a233f59cd3841d3ae9655670c8234a57f6ceda7a3538b61816006895e6c10",
+          "words": 248320,
+          "micros": 15594993,
+          "reads": 3572,
+          "bytes": 3001306656,
+          "avoidedBytes": 8252565504,
+          "products": 7375,
+          "activations": 3620,
+          "inputBytes": 27284480,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 165,
+            "expanded": 2995650560,
+            "planned": 160
+          },
+          "peak": 3006984355
+        },
+        {
+          "name": "continuation",
+          "position": 5,
+          "successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+          "token": 271,
+          "scores": "blake3:9b00c6ae1f2c61fedb50c39e023cb833dd09c900cc723deebcf1710ade0931fe",
+          "words": 248320,
+          "micros": 2796495,
+          "reads": 365,
+          "bytes": 147850656,
+          "avoidedBytes": 2102923776,
+          "products": 1475,
+          "activations": 724,
+          "inputBytes": 5456896,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 40,
+            "expanded": 147849216,
+            "planned": 39
+          },
+          "peak": 3154908327
+        }
+      ]
+    },
+    {
+      "prefix": true,
+      "observed": 2,
+      "boundaries": [
+        {
+          "name": "prompt",
+          "position": 4,
+          "successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+          "token": 907,
+          "scores": "blake3:da9a233f59cd3841d3ae9655670c8234a57f6ceda7a3538b61816006895e6c10",
+          "words": 248320,
+          "micros": 11459551,
+          "reads": 3509,
+          "bytes": 2974985760,
+          "avoidedBytes": 6813599744,
+          "products": 7251,
+          "activations": 3568,
+          "inputBytes": 27010048,
+          "prefixPositions": 4,
+          "undemanded": 132,
+          "hits": 0,
+          "mapping": {
+            "extensions": 121,
+            "expanded": 2969239552,
+            "planned": 119
+          },
+          "peak": 2980663459
+        },
+        {
+          "name": "continuation",
+          "position": 5,
+          "successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+          "token": 271,
+          "scores": "blake3:9b00c6ae1f2c61fedb50c39e023cb833dd09c900cc723deebcf1710ade0931fe",
+          "words": 248320,
+          "micros": 2572255,
+          "reads": 368,
+          "bytes": 149104032,
+          "avoidedBytes": 2101670400,
+          "products": 1475,
+          "activations": 724,
+          "inputBytes": 5456896,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 40,
+            "expanded": 149225472,
+            "planned": 39
+          },
+          "peak": 3129840807
+        }
+      ]
+    },
+    {
+      "prefix": true,
+      "observed": 2,
+      "boundaries": [
+        {
+          "name": "prompt",
+          "position": 4,
+          "successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+          "token": 907,
+          "scores": "blake3:da9a233f59cd3841d3ae9655670c8234a57f6ceda7a3538b61816006895e6c10",
+          "words": 248320,
+          "micros": 10938422,
+          "reads": 3509,
+          "bytes": 2974985760,
+          "avoidedBytes": 6813599744,
+          "products": 7251,
+          "activations": 3568,
+          "inputBytes": 27010048,
+          "prefixPositions": 4,
+          "undemanded": 132,
+          "hits": 0,
+          "mapping": {
+            "extensions": 121,
+            "expanded": 2969239552,
+            "planned": 119
+          },
+          "peak": 2980663459
+        },
+        {
+          "name": "continuation",
+          "position": 5,
+          "successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+          "token": 271,
+          "scores": "blake3:9b00c6ae1f2c61fedb50c39e023cb833dd09c900cc723deebcf1710ade0931fe",
+          "words": 248320,
+          "micros": 2397891,
+          "reads": 368,
+          "bytes": 149104032,
+          "avoidedBytes": 2101670400,
+          "products": 1475,
+          "activations": 724,
+          "inputBytes": 5456896,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 40,
+            "expanded": 149225472,
+            "planned": 39
+          },
+          "peak": 3129840807
+        }
+      ]
+    },
+    {
+      "prefix": false,
+      "observed": 6,
+      "boundaries": [
+        {
+          "name": "prompt",
+          "position": 4,
+          "successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+          "token": 907,
+          "scores": "blake3:da9a233f59cd3841d3ae9655670c8234a57f6ceda7a3538b61816006895e6c10",
+          "words": 248320,
+          "micros": 12358091,
+          "reads": 3572,
+          "bytes": 3001306656,
+          "avoidedBytes": 8252565504,
+          "products": 7375,
+          "activations": 3620,
+          "inputBytes": 27284480,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 165,
+            "expanded": 2995650560,
+            "planned": 160
+          },
+          "peak": 3006984355
+        },
+        {
+          "name": "continuation",
+          "position": 5,
+          "successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+          "token": 271,
+          "scores": "blake3:9b00c6ae1f2c61fedb50c39e023cb833dd09c900cc723deebcf1710ade0931fe",
+          "words": 248320,
+          "micros": 2278689,
+          "reads": 365,
+          "bytes": 147850656,
+          "avoidedBytes": 2102923776,
+          "products": 1475,
+          "activations": 724,
+          "inputBytes": 5456896,
+          "prefixPositions": 0,
+          "undemanded": 0,
+          "hits": 0,
+          "mapping": {
+            "extensions": 40,
+            "expanded": 147849216,
+            "planned": 39
+          },
+          "peak": 3154908327
+        }
+      ]
+    }
+  ],
+  "attributes": [
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 7375,
+      "prism.decoder.transport_bytes": 3001306656,
+      "prism.decoder.micros": 15594993,
+      "prism.mapping.extensions": 165,
+      "prism.mapping.expanded": 2995650560,
+      "prism.mapping.planned": 160,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 1475,
+      "prism.decoder.transport_bytes": 147850656,
+      "prism.decoder.micros": 2796495,
+      "prism.mapping.extensions": 40,
+      "prism.mapping.expanded": 147849216,
+      "prism.mapping.planned": 39,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+      "prism.decoder.positions": 4,
+      "prism.decoder.undemanded": 132,
+      "prism.decoder.products": 7251,
+      "prism.decoder.transport_bytes": 2974985760,
+      "prism.decoder.micros": 11459551,
+      "prism.mapping.extensions": 121,
+      "prism.mapping.expanded": 2969239552,
+      "prism.mapping.planned": 119,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 1475,
+      "prism.decoder.transport_bytes": 149104032,
+      "prism.decoder.micros": 2572255,
+      "prism.mapping.extensions": 40,
+      "prism.mapping.expanded": 149225472,
+      "prism.mapping.planned": 39,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+      "prism.decoder.positions": 4,
+      "prism.decoder.undemanded": 132,
+      "prism.decoder.products": 7251,
+      "prism.decoder.transport_bytes": 2974985760,
+      "prism.decoder.micros": 10938422,
+      "prism.mapping.extensions": 121,
+      "prism.mapping.expanded": 2969239552,
+      "prism.mapping.planned": 119,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 1475,
+      "prism.decoder.transport_bytes": 149104032,
+      "prism.decoder.micros": 2397891,
+      "prism.mapping.extensions": 40,
+      "prism.mapping.expanded": 149225472,
+      "prism.mapping.planned": 39,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:e4bd99d0b09a51dca5fb76e1b5d82d7c1ef786e42e3c9498d5be967d3ded5a25",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 7375,
+      "prism.decoder.transport_bytes": 3001306656,
+      "prism.decoder.micros": 12358091,
+      "prism.mapping.extensions": 165,
+      "prism.mapping.expanded": 2995650560,
+      "prism.mapping.planned": 160,
+      "vtensor.outcome": "ok"
+    },
+    {
+      "prism.binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "prism.decoder.successor": "blake3:90c23567839e959de53f1416f2109c016840fd7b87c461869c2be1824f84826e",
+      "prism.decoder.positions": 0,
+      "prism.decoder.undemanded": 0,
+      "prism.decoder.products": 1475,
+      "prism.decoder.transport_bytes": 147850656,
+      "prism.decoder.micros": 2278689,
+      "prism.mapping.extensions": 40,
+      "prism.mapping.expanded": 147849216,
+      "prism.mapping.planned": 39,
+      "vtensor.outcome": "ok"
+    }
+  ]
+}

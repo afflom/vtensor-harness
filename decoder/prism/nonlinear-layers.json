@@ -1,0 +1,2415 @@
+{
+  "control": "blake3:7b8205e64fd5715c85840796f7cef2802ffe042e930ac19aba91c2b798672160",
+  "provider": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
+  "guest": "blake3:4bc2501d32da905b5993e86858289f3b17fff58d79c22dd34c60c80020204fd3",
+  "activation": "blake3:ed3a0fe5c02b5db52f17fb717c43ba81e983f1afb731e5065a61b4572eb7d56b",
+  "laws": {
+    "rms": "blake3:c4766ecd33b52227c585738cb3da7c642d68a9ba5b65d0f7486a560d9ad30dc4",
+    "sigmoid": "blake3:fc799d585f790d27e4f73e3231cf39baa4cbc3724a85bc08111ef0ce18c44474",
+    "delta": "blake3:97a31fdfcc807f43907abb6fd23f1c07e968c4befaf720613128ca4993903f13",
+    "readout": "blake3:951e99dec7e3ffc94b59aef977912499910b6b8cbfcae16a7dcda060fa49e9e4",
+    "poolKeys": "blake3:7507f67e44e51286d9ef36151b41a576b7b1e5ae579080e7d0742af2b1ae4c32",
+    "signedRootGate": "blake3:f1535170a13f985d40fed913549294bb03c00a311473a0d3059a9826df1b10da",
+    "silu": "blake3:dc673e7be8c7355a286f6eda1e0fb98ace3db3e75eb5e755cb924c9fb31f706f",
+    "swiglu": "blake3:44b0be64b60b321c17c9e0924b815bc1c857feace385ca41450d44445c537b88",
+    "softplus": "blake3:0372a1c85c50fa84a01a1e70eda37ea74af9a9d196a79ddae52931cebe46d1a7",
+    "spectrum": "blake3:e006706c1b6c68019e435a54986b7e80c40c04a3f0401e8f693e0bfa02af19f4",
+    "appendHalf": "blake3:c60f7e3f7b835829e04632bdccf6d98e15a3c52debb1cd664b1c9d13fce06ef0",
+    "onlineMean": "blake3:4238532a5b446c046501d81d79898a700589a7a885a734d963d7c3da72d97853",
+    "wideSum": "blake3:a8618b1073337effe7f7ee58f96abe2bce80e4a4b8e3de21a607a6b897aef404",
+    "renormalize": "blake3:791c35bad858eade1fe1ebc3b5214f8c7af9462df4b2ce7adad45ffdd8300b1c",
+    "softmax": "blake3:6f4cac15b603e5ee2e40b230ef03aebb2b3fd3d1e32d32612e9efaf725b4de4e",
+    "l2": "blake3:d8ddbce14c5825e23b70e605ed44cbbef68bc8c1ee13f91f3edb6ca82ca37f2c"
+  },
+  "reference": "blake3:cc72eb871493d4e2c8d9daf04eca5901db413bf7408b347833df6c34cf760bc5",
+  "qwen": {
+    "definition": "blake3:14a7b9a4ebfcbbbcc353b4f30cb75d610c2f5d54b0574c1f409a923a429d2965",
+    "binding": "blake3:d1d10baf53816682b6aa60c168eb9540a0c9db5cb3169b008bdc7db7e5b81d0c",
+    "requirements": "blake3:863286dd540ab7450bc833058d7ad7a8faad9bea8914595e5727d4d60dce25d2",
+    "successors": [
+      {
+        "input": 1,
+        "step": 25
+      },
+      {
+        "input": 2,
+        "step": 32
+      }
+    ],
+    "operands": 21,
+    "steps": [
+      {
+        "routes": [
+          [
+            "blake3:2f8ad4405183713ad29a0034fbb7eee1c7f1cc8d54882f69691224b3297fb53f",
+            [
+              182,
+              59,
+              151,
+              135,
+              196,
+              33,
+              103,
+              132
+            ]
+          ]
+        ],
+        "input": "blake3:048de716cd3a72d3a65fa8b8e9bf1f5e312f6206cb9b86a2373144ec9720e0ae",
+        "predecessor": null,
+        "activations": {
+          "hc_attn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:a8aa9cfee27650db29208b79bc8abfd3bf2579fc1adc9fd85bdd3a86a480c513"
+          },
+          "hc_attn.flat": {
+            "words": 8192,
+            "kappa": "blake3:a8aa9cfee27650db29208b79bc8abfd3bf2579fc1adc9fd85bdd3a86a480c513"
+          },
+          "hc_attn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:376e044ceb725eab2f337668edba931b3cbe8a536a893aafcdd249d7364885a6"
+          },
+          "hc_attn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:a5ab37cc466532a26023858715a836becafc2811581ee31f5507c67615e427c3"
+          },
+          "hc_attn.mean": {
+            "words": 260,
+            "kappa": "blake3:d4a1a4b6789524b84c9b3ba1b3c5f3b4b3c8272f941c87add8899d89f54b0108"
+          },
+          "hc_attn.low": {
+            "words": 256,
+            "kappa": "blake3:24a577c3b19992a538685cc5edf180ed179be599299df70014775016853db311"
+          },
+          "hc_attn.inject": {
+            "words": 4,
+            "kappa": "blake3:fcabfbb3da908b8e9a1239094e895093d3282056b169aa8530683dc3f48e90ad"
+          },
+          "hc_attn.silu": {
+            "words": 256,
+            "kappa": "blake3:cfbb0129af97e9d7aba45fe6775d79a51392351259b642bb6b478f08d0b39cb5"
+          },
+          "hc_attn_up": {
+            "words": 8192,
+            "kappa": "blake3:5f57c38126f95f0a2c3e3fc89a998fda0ea68c5ca9b70734311f4e08f40c44b2"
+          },
+          "hc_attn.gate": {
+            "words": 8192,
+            "kappa": "blake3:3dc23c39ad0a2b9172471dcca20da6053df9bd3aa78ea9d1d933ad9e693031e3"
+          },
+          "hc_attn.product": {
+            "words": 8192,
+            "kappa": "blake3:80c008c4f634e156a7b634dd08c83c802e6a29af28bf14e41ded46889302b75f"
+          },
+          "hc_attn.gated": {
+            "words": 8192,
+            "kappa": "blake3:80c008c4f634e156a7b634dd08c83c802e6a29af28bf14e41ded46889302b75f"
+          },
+          "hc_attn.sum": {
+            "words": 2048,
+            "kappa": "blake3:c7ca7b42b62ff2100593c56884bb1545661ca143e6ec20b088996cdd39d71a06"
+          },
+          "hc_attn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:28a0a63ea217acc2ebfba362fcfe28ea90c9dd64cc2436cd770d419c09a4a889"
+          },
+          "attn_qkv_gate": {
+            "words": 12288,
+            "kappa": "blake3:607a9ec13db86e92742d2c4a1023a6d3f96cba440e018f8906b3789168c2b76c"
+          },
+          "qkv": {
+            "words": 8192,
+            "kappa": "blake3:dd9ae84e4d99090fabbfdcb3cfd5a88cd4857585b40d704b551e3817e7c9d085"
+          },
+          "z": {
+            "words": 4096,
+            "kappa": "blake3:a42dcef54bd491f7cafc938a6ba9385545cdca9b4fed768be2b3e67a55d6cdbf"
+          },
+          "ssm_beta_alpha": {
+            "words": 64,
+            "kappa": "blake3:12c3d9e739e1e7049a72ca2aff6836cfedfbf3c9ee527876b0b17779f7c79815"
+          },
+          "beta.raw": {
+            "words": 32,
+            "kappa": "blake3:c9e4cd61aa8f62deb4c1993f89d669889d40bdf9f9e00b97a1ce381357b03f1b"
+          },
+          "beta": {
+            "words": 32,
+            "kappa": "blake3:69204fd87180e850f85d63694cabd7705266009bca638693555943b00b873c60"
+          },
+          "alpha.raw": {
+            "words": 32,
+            "kappa": "blake3:8ce998de88a2f198f9431467eb80d8daf5d89024de15086f29671ca78c4e31e4"
+          },
+          "alpha": {
+            "words": 32,
+            "kappa": "blake3:30c91697da7a5075c022ea1baf8748b5386ca1402b7d905e5c2a61ded8fb9ce1"
+          },
+          "dt": {
+            "words": 32,
+            "kappa": "blake3:beaa33fc9c48dde7cdba5ad00aa06ade153aab6f90f3acdca623d6f6ed725725"
+          },
+          "decay": {
+            "words": 32,
+            "kappa": "blake3:70be65eb2543fbee6dba076d2a3e2834a00a117619b0698a4ef77d8fb83e1371"
+          },
+          "conv": {
+            "words": 8192,
+            "kappa": "blake3:5ee77f7c07de04bb6031c1d18fdc2816dcba9181d9f54e5e1fc06d8d5cba48c5"
+          },
+          "history": {
+            "words": 24576,
+            "kappa": "blake3:c0205e53519353b26d63ac1d6b13a1c9bb737c75b2d19e8cc35d991a37f12342"
+          },
+          "conv.silu": {
+            "words": 8192,
+            "kappa": "blake3:f09e6ae4f15ca76c8b7544556fca5b70cde00668ef12c5247ad062ef1cb81e3f"
+          },
+          "q": {
+            "words": 2048,
+            "kappa": "blake3:6464abc9438fd3c8748f59b7ee0d8bfeb3fb882413da745fe9dd8ebcdeee168d"
+          },
+          "q.unit": {
+            "words": 2048,
+            "kappa": "blake3:198149c8ade90a52000abc4fe758acabdf1c30ad6a1722dbdb1496933875579d"
+          },
+          "k": {
+            "words": 2048,
+            "kappa": "blake3:7c4fe041fdf79a0a974025bd2915e9b12cd3b6c9a49d51d8d4e4b3af891eb236"
+          },
+          "k.unit": {
+            "words": 2048,
+            "kappa": "blake3:ba1a805bee4a21e4153f07ee7caaae8f24bf8fc54150fa6fe53bf87620df8a27"
+          },
+          "v": {
+            "words": 4096,
+            "kappa": "blake3:5803557861920f188352f97b2da5df8d2fa759b0c2a202f99a2797c4640d765b"
+          },
+          "memory": {
+            "words": 524288,
+            "kappa": "blake3:72c1ba3bf47adfbd97b4d4579ef0da28c6f6bb5d1cccf8d36dbf14017caaa4b2"
+          },
+          "readout": {
+            "words": 4096,
+            "kappa": "blake3:8d32239c551a56f5b33cf34f19bd5e2761097369b460e99fb976e2e3cd316f8c"
+          },
+          "normalized": {
+            "words": 4096,
+            "kappa": "blake3:409652d469b110f9c463c6fc2fe60801aee68a27b98cc7ac7571d4eba72689a9"
+          },
+          "z.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:be53f44406003a4340450994ac7bffb6bb2a404a4beb6e656dd309bbf395bafe"
+          },
+          "gated": {
+            "words": 4096,
+            "kappa": "blake3:9ba687c39fa32b2440cfeca5057672ce7eb805fa110a7b5d5404d7438ebc4230"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:9ba687c39fa32b2440cfeca5057672ce7eb805fa110a7b5d5404d7438ebc4230"
+          },
+          "ssm_out": {
+            "words": 2048,
+            "kappa": "blake3:d049509e53d6b0273c21937b789a126188f54398ca729bddf6dc73e47adbc8d3"
+          },
+          "hc_attn.scatter": {
+            "words": 4,
+            "kappa": "blake3:42b965d0bd0d31eaee48c82f57899a4777833e6f298f95d6d77e7f3c39224b6d"
+          },
+          "hc_attn.gain": {
+            "words": 4,
+            "kappa": "blake3:401e91cf1deafa698772bee230b5dbb45d17bc6b99d863142059207e25c6a458"
+          },
+          "hc_attn.out": {
+            "words": 8192,
+            "kappa": "blake3:63ddff7cf79ac7375a4ec86869617a685871a5a0bf82414d90ffb8207a7531d3"
+          },
+          "hc_attn.residual": {
+            "words": 8192,
+            "kappa": "blake3:9663525b84d3edccc7e9fbb52a05bdf823773ca3705ca0453af6f4fb517c4ce0"
+          },
+          "hc_ffn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:63f603c4c3d0e5f2c3ae4512d207381f4c4d7886c6a45bc9b1354e4a41494b55"
+          },
+          "hc_ffn.flat": {
+            "words": 8192,
+            "kappa": "blake3:63f603c4c3d0e5f2c3ae4512d207381f4c4d7886c6a45bc9b1354e4a41494b55"
+          },
+          "hc_ffn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:49464328c2999459a2c64077d9a80405c1acceda387c7e01e7b8a70806eae477"
+          },
+          "hc_ffn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:f9f7f21e9d86b8234b3b73f85bea52984c75c2b18347f9c6b3a9d3776073d1e9"
+          },
+          "hc_ffn.mean": {
+            "words": 260,
+            "kappa": "blake3:6e1c599db5cf613c9941abf013c61108b40794445f067350d3c61a500acce31f"
+          },
+          "hc_ffn.low": {
+            "words": 256,
+            "kappa": "blake3:8abdd20d56c027f6f9c1aa285a08117efae3fab206f1abb951c372591cf700ff"
+          },
+          "hc_ffn.inject": {
+            "words": 4,
+            "kappa": "blake3:f68d37b02f3c874b69473e0a65a00432be2f8572da4fb94e000d717e9b7dae07"
+          },
+          "hc_ffn.silu": {
+            "words": 256,
+            "kappa": "blake3:6a3bbdd630558772379c709d9b56d0ccbfda4ea9d5e48fd3c15c1569ad02e658"
+          },
+          "hc_ffn_up": {
+            "words": 8192,
+            "kappa": "blake3:c26f6ca255152c886d71701ef1148b7054db8fce09fab55bce6ae1e29b0a9e19"
+          },
+          "hc_ffn.gate": {
+            "words": 8192,
+            "kappa": "blake3:d7070734123f9f643fac37d94b32f3c5e8bc84b72c229b64350de8eb99bfba41"
+          },
+          "hc_ffn.product": {
+            "words": 8192,
+            "kappa": "blake3:d7ba92a99e2b46ff58accb8c2e18a646819bbda6270e79ab76553312bef22e08"
+          },
+          "hc_ffn.gated": {
+            "words": 8192,
+            "kappa": "blake3:d7ba92a99e2b46ff58accb8c2e18a646819bbda6270e79ab76553312bef22e08"
+          },
+          "hc_ffn.sum": {
+            "words": 2048,
+            "kappa": "blake3:d86af70c4e2baffc7281e960c9c2fd44b5b28ff3589d7d25c8d392e4be91b3b5"
+          },
+          "hc_ffn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:d8fc2c53d6180118556cb192347b9e8e8c77456b2b62edea2e116b1e0d2fe7e1"
+          },
+          "ffn_gate_inp": {
+            "words": 256,
+            "kappa": "blake3:c91eb3ca2acd883759ae87edc601b476160cd835b8dc9d822efd4357c351d811"
+          },
+          "probabilities": {
+            "words": 256,
+            "kappa": "blake3:96734e02f385d82c5d0056f30c7f31095bf6b47e787d978d44eabfbe27963f40"
+          },
+          "selection": {
+            "words": 8,
+            "kappa": "blake3:6ff6f1b26bb5576a88901cd8f63f0af52c5fd416d836597cb637d4a553c18e21"
+          },
+          "routing": {
+            "words": 8,
+            "kappa": "blake3:1066bbd6c164f7fa833c45a9bf12dcb4806df8721e96ce123d849d449f5edb7f"
+          },
+          "ffn_gate_exps": {
+            "words": 4096,
+            "kappa": "blake3:c937fc5a0727f6efea1d99b36d5b9323de3c6184d60486669f5dc42ea80e3444"
+          },
+          "ffn_up_exps": {
+            "words": 4096,
+            "kappa": "blake3:085f79d48a3fe7ea523f73208b479add8d88004b71768c161d52875b0f611cd1"
+          },
+          "ffn_up_exps.gated": {
+            "words": 4096,
+            "kappa": "blake3:1465e0b5c4f01e02541c5edcc189ee42a416407bdcb06702c4851a514b644ae9"
+          },
+          "ffn_down_exps": {
+            "words": 16384,
+            "kappa": "blake3:3a480db4959d91d420635dc8c2f903946786b799eeeee1740c1e4c656266f856"
+          },
+          "mixture": {
+            "words": 2048,
+            "kappa": "blake3:6d6aeb09315ae1e412fa58aa7e295ce211a77b2153620a71bb057c6f9513690d"
+          },
+          "ffn_gate_shexp": {
+            "words": 512,
+            "kappa": "blake3:e42ac0b5bb797f8f20fe78d8362a732d3f3c42051fa04987ba87567889c19fbc"
+          },
+          "ffn_up_shexp": {
+            "words": 512,
+            "kappa": "blake3:c4cc83d25234f2d4722de9020c326054b86fea3860c81a76c074efa6a4486d9b"
+          },
+          "ffn_up_shexp.gated": {
+            "words": 512,
+            "kappa": "blake3:f15182f24c90471e9ac370978533ecf261fe1ce6c5beca257b9b06259c3cec5c"
+          },
+          "ffn_down_shexp": {
+            "words": 2048,
+            "kappa": "blake3:c3205ddfe73ab7a494ecddcb69dc7e6de512a56d51e724cb890b9e1012f320af"
+          },
+          "shared.gate": {
+            "words": 1,
+            "kappa": "blake3:a926c0e5ec2af605bbe8a101c7ea985a7008578fcb16eb4399e6e19c9623a867"
+          },
+          "shared.sigmoid": {
+            "words": 1,
+            "kappa": "blake3:75628c9536ac242c9f20922727d67e27c04fb461611e82eb65aced2ad5d31314"
+          },
+          "shared": {
+            "words": 2048,
+            "kappa": "blake3:18b82fb7f9eec6682b885722b07592838ff6848de1db0160c55f83e61df60b13"
+          },
+          "combined": {
+            "words": 2048,
+            "kappa": "blake3:589053f29254a5cb98b52a6a8ac29a3b03f408aed9586ba1371c9c8f4598bf79"
+          },
+          "hc_ffn.scatter": {
+            "words": 4,
+            "kappa": "blake3:9557299c78b1898e6d6a35d8f2b71bdd966116deeb4c9b88e0a1dc3745ee9bc9"
+          },
+          "hc_ffn.gain": {
+            "words": 4,
+            "kappa": "blake3:9654b93f7259b7beee4ecbb7f468a66c8079ff8be06380120d949d9a77e1daf0"
+          },
+          "hc_ffn.out": {
+            "words": 8192,
+            "kappa": "blake3:9a446755fe39c7e4c8bc75435633ca19385e03ef795c1167019055e6e54c6fde"
+          },
+          "hc_ffn.residual": {
+            "words": 8192,
+            "kappa": "blake3:70c139b1e4b54a83a3321023dd0dc2c92f6d9b975e3ad782734d2ea05498c778"
+          }
+        },
+        "output": "blake3:70c139b1e4b54a83a3321023dd0dc2c92f6d9b975e3ad782734d2ea05498c778",
+        "successor": "blake3:5b9be46028445db347c0253438767a5051695c281c23ff688a4f93952fd6348e"
+      },
+      {
+        "routes": [
+          [
+            "blake3:2f8ad4405183713ad29a0034fbb7eee1c7f1cc8d54882f69691224b3297fb53f",
+            [
+              9,
+              140,
+              242,
+              182,
+              52,
+              39,
+              204,
+              233
+            ]
+          ]
+        ],
+        "input": "blake3:c3031e6af441575d398d62cee468fe7e1746df9b4abcc91352ee59a3e3ea7b63",
+        "predecessor": "blake3:5b9be46028445db347c0253438767a5051695c281c23ff688a4f93952fd6348e",
+        "activations": {
+          "hc_attn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:85a035372970106c870f7caaa61323bf340675c7964f433ef645a6ccac75a867"
+          },
+          "hc_attn.flat": {
+            "words": 8192,
+            "kappa": "blake3:85a035372970106c870f7caaa61323bf340675c7964f433ef645a6ccac75a867"
+          },
+          "hc_attn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:a320a4d15f29828b28698a3c25302034bb13f2d4c952e4587057476c16ac5374"
+          },
+          "hc_attn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:ce8a17494c07e6abbde67279bb73229afacc78ec68a5042efc638068c795298c"
+          },
+          "hc_attn.mean": {
+            "words": 260,
+            "kappa": "blake3:95747a03150af1460093ddae6af9e5877393f0a86883bd46e793dd03653f52a6"
+          },
+          "hc_attn.low": {
+            "words": 256,
+            "kappa": "blake3:83e0e1109e071ebb1de1afd0ce6c576bd60a9d31ac437d8e7d1d9b77583c6dd0"
+          },
+          "hc_attn.inject": {
+            "words": 4,
+            "kappa": "blake3:cefe159f41758aadba68bec47e8b9d8382f5041b6d52861298b0b054cfdce078"
+          },
+          "hc_attn.silu": {
+            "words": 256,
+            "kappa": "blake3:11e5a719c1eb135f329f4dbe585f2dbd3180ae989c3b163d6e7ff4120b35b795"
+          },
+          "hc_attn_up": {
+            "words": 8192,
+            "kappa": "blake3:71d0bdcfea055219a7c4831a85d43154a7a11fd3e31260f0ed815d6c7808529b"
+          },
+          "hc_attn.gate": {
+            "words": 8192,
+            "kappa": "blake3:c28ac3c4fc8f628e9ad33120a4f1e981a0b2fd8a4a346c00cc918db948004d11"
+          },
+          "hc_attn.product": {
+            "words": 8192,
+            "kappa": "blake3:865e7966248526d547e36f3a02d8f96b3990d768a675f5df98539ca8fe124aca"
+          },
+          "hc_attn.gated": {
+            "words": 8192,
+            "kappa": "blake3:865e7966248526d547e36f3a02d8f96b3990d768a675f5df98539ca8fe124aca"
+          },
+          "hc_attn.sum": {
+            "words": 2048,
+            "kappa": "blake3:d8dcbfe2d9947654ba461eb52dbec05fea265e8b2d2ccfa79ffb0ab1cbc26bd8"
+          },
+          "hc_attn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:b71ad94c286a2a892b8f3768e3962738979e835adf43ae845ac717de2c78fef1"
+          },
+          "attn_qkv_gate": {
+            "words": 12288,
+            "kappa": "blake3:8f427a32406fd664d61ff47a1badcd4ff4dbf0dc457961875b15bf7b936e1213"
+          },
+          "qkv": {
+            "words": 8192,
+            "kappa": "blake3:88a3dd7141f90f4726d3634f220ee8d62af1154f3977056f3f8abb0591d716e0"
+          },
+          "z": {
+            "words": 4096,
+            "kappa": "blake3:5cfe9e77422c8e7cfd11b794e61eacc4ab4c4af4199ccefb500d2e622ab10cc1"
+          },
+          "ssm_beta_alpha": {
+            "words": 64,
+            "kappa": "blake3:a7f4aa6641ad02f7e7571f569be0198686f70dd36c0a049fcc2a58377c059a00"
+          },
+          "beta.raw": {
+            "words": 32,
+            "kappa": "blake3:46b579ef6c0b4a2a409796c77545c3168ac0f189bd5325c25a243e57b6e49045"
+          },
+          "beta": {
+            "words": 32,
+            "kappa": "blake3:f968546f94d233b8c739382da6d0ddd7864405e0de3403f3bb784695c0c82221"
+          },
+          "alpha.raw": {
+            "words": 32,
+            "kappa": "blake3:2ab023343ee65075193a72954904bfe9501a9540beddc72e4ac399c44a97b00a"
+          },
+          "alpha": {
+            "words": 32,
+            "kappa": "blake3:b48967843b0b23cab3e6bea928477e9774fedf73b11e079ee63d83448356644d"
+          },
+          "dt": {
+            "words": 32,
+            "kappa": "blake3:4d75101f294cb9e55b1dd956f73828af95f72282c8c89685dd83828d192cb406"
+          },
+          "decay": {
+            "words": 32,
+            "kappa": "blake3:245309ebebe6d2809484e379baa103d396d6634241f752cea0d932f6017e485b"
+          },
+          "conv": {
+            "words": 8192,
+            "kappa": "blake3:d17dfa8349f830672729f94d8e1e1620424dfd63c62127e0386e3b926ae554f3"
+          },
+          "history": {
+            "words": 24576,
+            "kappa": "blake3:2d5feb33a04856413b9f3ce3d5ec563e9a7659907a8f34015629dc73485f6c7b"
+          },
+          "conv.silu": {
+            "words": 8192,
+            "kappa": "blake3:f470fb0f4419796a9247ad007a09c99de9ba67e3a177168130ace4e1e32bb287"
+          },
+          "q": {
+            "words": 2048,
+            "kappa": "blake3:8964ddc8b367b5d8bfa7e983561c9c693aeb65d05b23008f20557d63d6435417"
+          },
+          "q.unit": {
+            "words": 2048,
+            "kappa": "blake3:5c56d43af171daab4a756998d8d51f4f7e4c44263e72faf3106f8eb59ca1ac81"
+          },
+          "k": {
+            "words": 2048,
+            "kappa": "blake3:e5bc72c303dd0602224939c75ee1699e4d6e4140f5dc01e22f0aa4c9343751f0"
+          },
+          "k.unit": {
+            "words": 2048,
+            "kappa": "blake3:e79a5305173419320e7724f7b4bab88d7901055e16aa20a695f778d3b4443121"
+          },
+          "v": {
+            "words": 4096,
+            "kappa": "blake3:f6956440712f80bb052416df15ff5c6d93842a0f7f58b076f9151ba64379b737"
+          },
+          "memory": {
+            "words": 524288,
+            "kappa": "blake3:292e5100da0e9d4c21f9d0c19fdb6e53042796279dd785760c0ae082c3d01154"
+          },
+          "readout": {
+            "words": 4096,
+            "kappa": "blake3:c6f4da67d5a21691d648d2b55b532fa9a308deb925ef13fe58aa448825645df4"
+          },
+          "normalized": {
+            "words": 4096,
+            "kappa": "blake3:bf6628a784af4a381aa52a73ae3459375503f71f0468017d5f3284e81c2ff97b"
+          },
+          "z.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:ae15d460e58e672e689fa9cebcd42016026ad7a13934eeb96fa6c925e747263a"
+          },
+          "gated": {
+            "words": 4096,
+            "kappa": "blake3:7178a25a5825265efd20a3b882c548a2afa7a8f16402a497afc46a307c0135c3"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:7178a25a5825265efd20a3b882c548a2afa7a8f16402a497afc46a307c0135c3"
+          },
+          "ssm_out": {
+            "words": 2048,
+            "kappa": "blake3:b03c03ff4a4360f9003303dbe9cc064a07c3a8f8d94b0f7cbf983b48dd8b5886"
+          },
+          "hc_attn.scatter": {
+            "words": 4,
+            "kappa": "blake3:9c205dbf5ffa8b35e9c7c36f92ea9c8bbb6b30d4ed9dce006751ca2d1dfb87e0"
+          },
+          "hc_attn.gain": {
+            "words": 4,
+            "kappa": "blake3:b6e5c4d61d0252434c19846e0aa3af9401e2b75adc740e399ba38dc4c7f3154f"
+          },
+          "hc_attn.out": {
+            "words": 8192,
+            "kappa": "blake3:b7b4ff92484cd8b1dcd21caade33097e68b72cd9e30fce99d997d8aa2d262d37"
+          },
+          "hc_attn.residual": {
+            "words": 8192,
+            "kappa": "blake3:60b1c5032fe935156faba59e2cfef6e4b8c0c5d893cab3aff7f80decdaa23d29"
+          },
+          "hc_ffn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:211344f6d7e4f8fb1f40fcae778494115622d89d87970aed2ba52400c6823712"
+          },
+          "hc_ffn.flat": {
+            "words": 8192,
+            "kappa": "blake3:211344f6d7e4f8fb1f40fcae778494115622d89d87970aed2ba52400c6823712"
+          },
+          "hc_ffn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:9eb45d303e497279724d6e1ab10d89544fcac79252b0812b795cea4783f39f54"
+          },
+          "hc_ffn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:038717e42df91352beda3a137bbcfddb8751791f4a69d3d03b7f5eae43a4d62c"
+          },
+          "hc_ffn.mean": {
+            "words": 260,
+            "kappa": "blake3:9ec1de43d033567d8a5431765d42f04b9d7f18dc5dbdaaf7012f10d99457a89c"
+          },
+          "hc_ffn.low": {
+            "words": 256,
+            "kappa": "blake3:fc73bd61fa22318fe11edc1148065f5329b5222cdf5f40c7007867d331897e05"
+          },
+          "hc_ffn.inject": {
+            "words": 4,
+            "kappa": "blake3:ddb53a73aca86d081517e5825ed6d2ed02779b22aa1c7490af42e185c6205310"
+          },
+          "hc_ffn.silu": {
+            "words": 256,
+            "kappa": "blake3:bb9c9a23f1e553386a813fa02485da4a839eccb7c857743412dd5190c9fe90b2"
+          },
+          "hc_ffn_up": {
+            "words": 8192,
+            "kappa": "blake3:794551f7dccfa9d864a5db21d6aab80bedd2dfcbf303c9a5f1654d7fb619a20e"
+          },
+          "hc_ffn.gate": {
+            "words": 8192,
+            "kappa": "blake3:682230969ad02f788452150f532ec2e95bc03db4647ba1efdaac9fe5d43cb2c8"
+          },
+          "hc_ffn.product": {
+            "words": 8192,
+            "kappa": "blake3:07de92c453d663620e305090d676902a5d431e894757a6d6d2317f2459371c20"
+          },
+          "hc_ffn.gated": {
+            "words": 8192,
+            "kappa": "blake3:07de92c453d663620e305090d676902a5d431e894757a6d6d2317f2459371c20"
+          },
+          "hc_ffn.sum": {
+            "words": 2048,
+            "kappa": "blake3:cee02aea614250754459b1bb52446a219fef510cd2d1d99cb3790aeb241e717d"
+          },
+          "hc_ffn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:4c2252984d8df3fc7748830fc085fbcab6b239f2d505a0311181a03ff4c61673"
+          },
+          "ffn_gate_inp": {
+            "words": 256,
+            "kappa": "blake3:cd319020e9ff022246fc3e871ad8b32b3bbdc49e5a9c050557ddcab59a6e85c8"
+          },
+          "probabilities": {
+            "words": 256,
+            "kappa": "blake3:5ac2a76e19e5ee6288b26aa36d64143878bb95f7c3f0cb1f6a794526587488a6"
+          },
+          "selection": {
+            "words": 8,
+            "kappa": "blake3:27ee81b7c1b4b97a8681a01a072d8dfc3d6b905d728c4e2b7d513fe49dd8564e"
+          },
+          "routing": {
+            "words": 8,
+            "kappa": "blake3:cc427134cc532006658490042feca843fe44e0068098cf546440e2bb7d3ae726"
+          },
+          "ffn_gate_exps": {
+            "words": 4096,
+            "kappa": "blake3:e6b5a6493dcd7e0171ffaa734984622ca0b930b89bcf18e3dfa7d9c17b359e79"
+          },
+          "ffn_up_exps": {
+            "words": 4096,
+            "kappa": "blake3:42c41d04ff0d6e98bd6fa37d94d352cdf48739726aace87f049f9b243bcdbaa4"
+          },
+          "ffn_up_exps.gated": {
+            "words": 4096,
+            "kappa": "blake3:7550d9f763404c1055214aae1487094db6382ef9e08087dd50dfd5256404b34e"
+          },
+          "ffn_down_exps": {
+            "words": 16384,
+            "kappa": "blake3:84f7fa85dca1c18c87f710b1355df8d6355f2d95cbec909c8e0a69fb0f6e1d05"
+          },
+          "mixture": {
+            "words": 2048,
+            "kappa": "blake3:69066c69ee8881caf19acbdf808fd1a335df836d9319523af19ee0bc96b93d8c"
+          },
+          "ffn_gate_shexp": {
+            "words": 512,
+            "kappa": "blake3:b14fc64280e28406027b8597a53979e7649eda3113248a88d313443b8a24e0cc"
+          },
+          "ffn_up_shexp": {
+            "words": 512,
+            "kappa": "blake3:850ee0a407efbf55aa5fa58a9aff8dcbeb4824a80e3e8a37a2fb676c53d80a2f"
+          },
+          "ffn_up_shexp.gated": {
+            "words": 512,
+            "kappa": "blake3:2c9f9bb577830683492a08fdcf0b80de44581820a1c75592d13c6c8a70349875"
+          },
+          "ffn_down_shexp": {
+            "words": 2048,
+            "kappa": "blake3:65437400604d2e5b3d0692e42920b84fe997fae768464e319f8547cacea1fe47"
+          },
+          "shared.gate": {
+            "words": 1,
+            "kappa": "blake3:6608fc0f6fb285f62d6cd6f1c5c1e8b417aa15d6199f829f90a2c815cd65e33e"
+          },
+          "shared.sigmoid": {
+            "words": 1,
+            "kappa": "blake3:c0745d3e92e4e2aca60d052d8b910dfff66ab1044b4f1a8109972cc8afacfdec"
+          },
+          "shared": {
+            "words": 2048,
+            "kappa": "blake3:7b447f4fcbe46df3d1ea645636de22781ef551a3b1baabd2cec6d0c8e77ab30f"
+          },
+          "combined": {
+            "words": 2048,
+            "kappa": "blake3:bbf9d2f075a27649ef0e4f9ba5c4120d7626cde8fc0a30fb81fb09d9d67e839a"
+          },
+          "hc_ffn.scatter": {
+            "words": 4,
+            "kappa": "blake3:6a207f627621134864dd861cdfed8e8dce744fdd71d9dec4744781ca5aea81c2"
+          },
+          "hc_ffn.gain": {
+            "words": 4,
+            "kappa": "blake3:b33e8925e498ad6ce866c535f0f3ac12611489508c4ef1846f8a97a35ee538e6"
+          },
+          "hc_ffn.out": {
+            "words": 8192,
+            "kappa": "blake3:bad4e3f13efdc39c6dbbd7c86f41a5c907af3d502b1783f44d0bc9519237cd0e"
+          },
+          "hc_ffn.residual": {
+            "words": 8192,
+            "kappa": "blake3:c56b75856f8c23c08919d0d66f88c44f22867e9f916960e7f28b83a03ad16673"
+          }
+        },
+        "output": "blake3:c56b75856f8c23c08919d0d66f88c44f22867e9f916960e7f28b83a03ad16673",
+        "successor": "blake3:392bab8d7407a802e00d353900f57bf94649ca8433e7835636c3759f02316ee3"
+      },
+      {
+        "routes": [
+          [
+            "blake3:2f8ad4405183713ad29a0034fbb7eee1c7f1cc8d54882f69691224b3297fb53f",
+            [
+              115,
+              153,
+              82,
+              213,
+              106,
+              58,
+              179,
+              156
+            ]
+          ]
+        ],
+        "input": "blake3:2face758444cf4d85e808253cee0b852b514357a5ab18439268955ff5d5710a8",
+        "predecessor": "blake3:392bab8d7407a802e00d353900f57bf94649ca8433e7835636c3759f02316ee3",
+        "activations": {
+          "hc_attn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:dd32c8876f8ff4dc2ecfc370859b26a6efce3bb1f309944866385d4166a5c022"
+          },
+          "hc_attn.flat": {
+            "words": 8192,
+            "kappa": "blake3:dd32c8876f8ff4dc2ecfc370859b26a6efce3bb1f309944866385d4166a5c022"
+          },
+          "hc_attn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:3e368aaeb34867c7978bc8a87db3b83a763fd31d9e443723b8181cc21f9b3b8a"
+          },
+          "hc_attn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:5b42efb2e6d4f19de9d12109de4edc9bc4281b58a709b4c5ba08e826e9ae57e1"
+          },
+          "hc_attn.mean": {
+            "words": 260,
+            "kappa": "blake3:550dcb59973a4ed5a93dc3e6bdd1c969fafa8e22ef6d86bc8d14e9c4395b42a9"
+          },
+          "hc_attn.low": {
+            "words": 256,
+            "kappa": "blake3:343a1ffba9a57864a8e5bb2262d87e02761ba1f3fb735057324fe07bbdc1227b"
+          },
+          "hc_attn.inject": {
+            "words": 4,
+            "kappa": "blake3:f9e09882ddd5ffc16ec06dd709714f23550ccdd9ba75ad6afd41c5a1c7eeb6a9"
+          },
+          "hc_attn.silu": {
+            "words": 256,
+            "kappa": "blake3:c4cef92f13851633696a993b8b7d78166fcc4d16b73a2722bbd2b89dfdffc174"
+          },
+          "hc_attn_up": {
+            "words": 8192,
+            "kappa": "blake3:de19980b6a70c526db62583f22bec7a0c25243ca39b079c03904c2ef4403d4d8"
+          },
+          "hc_attn.gate": {
+            "words": 8192,
+            "kappa": "blake3:ecff13f473e6264876ae7f6a2907c84536800445e140769793bc444afc62398e"
+          },
+          "hc_attn.product": {
+            "words": 8192,
+            "kappa": "blake3:32686d55bb6e4f8f6728fa4d31abc25eb4486660580772e8a61101fcfaba5c2e"
+          },
+          "hc_attn.gated": {
+            "words": 8192,
+            "kappa": "blake3:32686d55bb6e4f8f6728fa4d31abc25eb4486660580772e8a61101fcfaba5c2e"
+          },
+          "hc_attn.sum": {
+            "words": 2048,
+            "kappa": "blake3:c281b79301dd7012805c861dd8dae37798d590161ef6ba5675d3477dce23e942"
+          },
+          "hc_attn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:ed471129461f8984b847c63f7455be7b12db5b797e5088eccabf6c960625c505"
+          },
+          "attn_qkv_gate": {
+            "words": 12288,
+            "kappa": "blake3:1facefb0c5fb5ffb4c10619d09cddd0539620ef2725c61479717122c8df8507b"
+          },
+          "qkv": {
+            "words": 8192,
+            "kappa": "blake3:f5f17f973216dfade64b5b3a86edf80e8d8ee208c8f9523b401539f348329532"
+          },
+          "z": {
+            "words": 4096,
+            "kappa": "blake3:3250caf27fc8d43002d5daf3624e88938fcb6cf180f902d1358425e683958c79"
+          },
+          "ssm_beta_alpha": {
+            "words": 64,
+            "kappa": "blake3:5863c7253a74700260b3fc8428c12f78c6ea7b5241f73cd34339510b691102d4"
+          },
+          "beta.raw": {
+            "words": 32,
+            "kappa": "blake3:4285018433ee10b95a835feaeb86aeec2df3c68632794fefe752587694f8b979"
+          },
+          "beta": {
+            "words": 32,
+            "kappa": "blake3:257ff9c49332bbcbe5f4c6b6df3e51c7daeafa86f17fd1be0ed6dcbbf7d535a4"
+          },
+          "alpha.raw": {
+            "words": 32,
+            "kappa": "blake3:1fd151b2337a0cde001eb7473e82529d5d417e2c2f30580b93969537c25a4dbb"
+          },
+          "alpha": {
+            "words": 32,
+            "kappa": "blake3:12b081a0aac1d27ac2e89112a3b1fa1a48fbafebfc4f3136af4c0a40a124d850"
+          },
+          "dt": {
+            "words": 32,
+            "kappa": "blake3:17ff462ad2cc74237c147f34c81d452bbf1cff25020021de1606d42ca9b65f57"
+          },
+          "decay": {
+            "words": 32,
+            "kappa": "blake3:1822512f9451f1f93f9064ff2480de293bca37f09a7df3337653ef917e6dbc9e"
+          },
+          "conv": {
+            "words": 8192,
+            "kappa": "blake3:a8ea5fa740afb5b2c54f21098a95378dd24eb16c77906ec829fea67dac5e565e"
+          },
+          "history": {
+            "words": 24576,
+            "kappa": "blake3:acfc39f13b9211ae993d390b46b8c4f997909a9f9a927be0b5eb513586d81fb8"
+          },
+          "conv.silu": {
+            "words": 8192,
+            "kappa": "blake3:0b180247e51ca36bb9a3e8d3ad56a106935ecbcfbfc9bea8efb44b531e6e2c60"
+          },
+          "q": {
+            "words": 2048,
+            "kappa": "blake3:ff12537c91c3c119226b04f5284807203fee5b247407e224cf6148079fa8087a"
+          },
+          "q.unit": {
+            "words": 2048,
+            "kappa": "blake3:eeff118f2ef4777c1cfe829ade9b990fe733a84138f7fe3b96ed958c6e6f8feb"
+          },
+          "k": {
+            "words": 2048,
+            "kappa": "blake3:1518b20992d741db241abdce4dea70ae7cae2557d3beaa0829f1716fcc2da127"
+          },
+          "k.unit": {
+            "words": 2048,
+            "kappa": "blake3:af208eab016113e1346eb621b9530680624fc9f3e59c3b48d0f1b7b3c8f23984"
+          },
+          "v": {
+            "words": 4096,
+            "kappa": "blake3:400c590983216b477e74f5a90bd24842cedf9eccc879b9079d9cced0f42e87d8"
+          },
+          "memory": {
+            "words": 524288,
+            "kappa": "blake3:c5d54cf3384d8cbfa275e3e5eade5131207316d05ed274458ea50d0c72c425fe"
+          },
+          "readout": {
+            "words": 4096,
+            "kappa": "blake3:74b8099614661ab1d70403b5a6d48473a2967fff9e86cd74080a7c6899600fe5"
+          },
+          "normalized": {
+            "words": 4096,
+            "kappa": "blake3:0dc6a5519c7d5f3f981d4369cee70c0c36311c826bdcd4518513dbc994e7f089"
+          },
+          "z.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:8301f1fbfbaac2bd72ee7434e8b0b506e6a1e3a84937dd5c37cca93a96848d75"
+          },
+          "gated": {
+            "words": 4096,
+            "kappa": "blake3:c92739b9c7a7af6783b09cd6e465f923c7c9037fa3c770a7a1b08e01a793a156"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:c92739b9c7a7af6783b09cd6e465f923c7c9037fa3c770a7a1b08e01a793a156"
+          },
+          "ssm_out": {
+            "words": 2048,
+            "kappa": "blake3:74c5c968ec54054ec7c32d08fb618d0d9ac26411df2718c1e276d292a0a4683b"
+          },
+          "hc_attn.scatter": {
+            "words": 4,
+            "kappa": "blake3:93e6c7d409b0f8a5eabce01c38c9d7d42cbab820446e0a067c8b3068569051fc"
+          },
+          "hc_attn.gain": {
+            "words": 4,
+            "kappa": "blake3:d0f4e0f1f3702ffc095e60d4451ebe0cd6f589b7533276c10c7d1ac995fea3b5"
+          },
+          "hc_attn.out": {
+            "words": 8192,
+            "kappa": "blake3:c437181d598f906cf980927383dcdbef47c21e1bd7c867b4e28d279f333d2504"
+          },
+          "hc_attn.residual": {
+            "words": 8192,
+            "kappa": "blake3:503c4e50a2eebd5579019861b6ff68798ced474e663d29a51ab6008fb7e58852"
+          },
+          "hc_ffn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:fb65aaf7f12c64208c2cab490930d5fbcd78c5559dc41a96c36a5ae9bd8da8ed"
+          },
+          "hc_ffn.flat": {
+            "words": 8192,
+            "kappa": "blake3:fb65aaf7f12c64208c2cab490930d5fbcd78c5559dc41a96c36a5ae9bd8da8ed"
+          },
+          "hc_ffn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:ac8d1a65f81875a26c06c57e4fdc8c9921a0192adb9a40667826405eb851ab2a"
+          },
+          "hc_ffn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:0411bc107cba12af4c283a9f761a0d8465a021f174aa420745ede2f678f33118"
+          },
+          "hc_ffn.mean": {
+            "words": 260,
+            "kappa": "blake3:2a4fe9f42b5c166d777561a67f1d6ce54ff6a1cfdcd31cb271a2d1b28ff18c7e"
+          },
+          "hc_ffn.low": {
+            "words": 256,
+            "kappa": "blake3:3619611aac43c70e547149bd787219818fc7fea03a937329a5a1b15ecb7db5fb"
+          },
+          "hc_ffn.inject": {
+            "words": 4,
+            "kappa": "blake3:9ecab498f40a141a6cd5e3bd968288e58d3ebde1e820ec1635fe129f9fee1be2"
+          },
+          "hc_ffn.silu": {
+            "words": 256,
+            "kappa": "blake3:e322098d5ba3c290cf5c41b1f0dfef8d8adb6c0fe83911e523d0d6327c6a8db6"
+          },
+          "hc_ffn_up": {
+            "words": 8192,
+            "kappa": "blake3:ef4d46cfbbf4b036e791d06178b2d8917c59e19cd45763e70ba5f56141dabcba"
+          },
+          "hc_ffn.gate": {
+            "words": 8192,
+            "kappa": "blake3:00fec167774259cd489a993f32a8fb0e4d95b4f62f2225f757f8498f28b03eaf"
+          },
+          "hc_ffn.product": {
+            "words": 8192,
+            "kappa": "blake3:5c59dee29c44695bd17cfad809a9cdffdebe1253c3fbb7c87f0e6c44d2e33e45"
+          },
+          "hc_ffn.gated": {
+            "words": 8192,
+            "kappa": "blake3:5c59dee29c44695bd17cfad809a9cdffdebe1253c3fbb7c87f0e6c44d2e33e45"
+          },
+          "hc_ffn.sum": {
+            "words": 2048,
+            "kappa": "blake3:dc9d909f82bc108f3e98f0fd33a43785368403f0492525e96aaa6903a61c052f"
+          },
+          "hc_ffn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:6119e5332e3404407eae8b06171f1c33a021f1c2790f90a279d170cc9c249eae"
+          },
+          "ffn_gate_inp": {
+            "words": 256,
+            "kappa": "blake3:544c081d2749c94ef79448bddbe63e2c1e58a48c03c7093a04baca6770cb1074"
+          },
+          "probabilities": {
+            "words": 256,
+            "kappa": "blake3:734daf056c713e8fb067624dfddfcfe48b13072a6826094054f26ac7c20c7f23"
+          },
+          "selection": {
+            "words": 8,
+            "kappa": "blake3:f0a269b3732862c15536948e91b41bd45ee3de699d5bc59ac45724d70fff1d33"
+          },
+          "routing": {
+            "words": 8,
+            "kappa": "blake3:6fca51c1c5ef385449cb75568d2e7bf234edbe31f0fae2724259192de5675f26"
+          },
+          "ffn_gate_exps": {
+            "words": 4096,
+            "kappa": "blake3:709c29c8e8677acae3521575f9ce6b6c708c9a28deaf7127eb8a123602238550"
+          },
+          "ffn_up_exps": {
+            "words": 4096,
+            "kappa": "blake3:b398c379a543ae5a49f3ade4a936365a4a501fa03eda4305e5b0b2dcdc6d64f1"
+          },
+          "ffn_up_exps.gated": {
+            "words": 4096,
+            "kappa": "blake3:6a927757301a5b661174f46365cfba893659cdfe90c67acce659a1f55123f09d"
+          },
+          "ffn_down_exps": {
+            "words": 16384,
+            "kappa": "blake3:c995c4c5b9ca3fb4b2bef27252650c4d1232004868578fb5046fc7f9d656e55a"
+          },
+          "mixture": {
+            "words": 2048,
+            "kappa": "blake3:13946042739fc64ad1469f018793797c6b76a9aabb43d01ef0eaa833a2037703"
+          },
+          "ffn_gate_shexp": {
+            "words": 512,
+            "kappa": "blake3:a50a588d6ef19e2ff0e1ec0a57836266d5cad985eff14a5f83fa026773e916ad"
+          },
+          "ffn_up_shexp": {
+            "words": 512,
+            "kappa": "blake3:ff12ce601b8d574255e5a3eeea05a1be664c2a6441e7060470d86930436aacb5"
+          },
+          "ffn_up_shexp.gated": {
+            "words": 512,
+            "kappa": "blake3:7bf3e462a3b0dc63c33af1c368ba134fa1a53630571501a6081d937e87ce63f4"
+          },
+          "ffn_down_shexp": {
+            "words": 2048,
+            "kappa": "blake3:3b56cbcab91580ca4b7406a0ed779f34d211688b9c5fab3119d2e3e5d0e02ef8"
+          },
+          "shared.gate": {
+            "words": 1,
+            "kappa": "blake3:617bd12bf4c9a26cba1cd5981fb4c848dbb601690496d0e3df7a6cfb4f496020"
+          },
+          "shared.sigmoid": {
+            "words": 1,
+            "kappa": "blake3:ee1196a0c7a10b02a4151bb3110314e65bcf265e588702b1c683401513782b52"
+          },
+          "shared": {
+            "words": 2048,
+            "kappa": "blake3:2f23167e3225dbfa0821a59045b182f163948b4ea8111478ddd3f6c7e60c10fc"
+          },
+          "combined": {
+            "words": 2048,
+            "kappa": "blake3:42a9daa77a0da268823a9d765209c0c8af727a97d450fdd271c029045e844f02"
+          },
+          "hc_ffn.scatter": {
+            "words": 4,
+            "kappa": "blake3:027aa4a28a791c92ee731b897505c9bceb76cfb6b73ede1c872fdfbe8b6c4cf7"
+          },
+          "hc_ffn.gain": {
+            "words": 4,
+            "kappa": "blake3:a148bef21740e6da1e551a28a5a197478ddd4d1c26b393b7241b387f34ba1bd6"
+          },
+          "hc_ffn.out": {
+            "words": 8192,
+            "kappa": "blake3:ee52b10eeac897fc25ca0b5c34db4ae7d6ec7bb456111156b2ad06a06b1d069d"
+          },
+          "hc_ffn.residual": {
+            "words": 8192,
+            "kappa": "blake3:96a39cb6433a380bd7556ff53859b4be8897296a7462fb5fe98329e23c9c97d6"
+          }
+        },
+        "output": "blake3:96a39cb6433a380bd7556ff53859b4be8897296a7462fb5fe98329e23c9c97d6",
+        "successor": "blake3:ad79a80d3e3b279af750442ce4d473d55001dae90c3b27043c144f3a3a48f5ad"
+      },
+      {
+        "routes": [
+          [
+            "blake3:2f8ad4405183713ad29a0034fbb7eee1c7f1cc8d54882f69691224b3297fb53f",
+            [
+              205,
+              148,
+              4,
+              161,
+              17,
+              223,
+              135,
+              241
+            ]
+          ]
+        ],
+        "input": "blake3:9fd880b5dafe3554b5e13b458a273188b8d2dde63bdbb3c4a36f83d947a9a830",
+        "predecessor": "blake3:ad79a80d3e3b279af750442ce4d473d55001dae90c3b27043c144f3a3a48f5ad",
+        "activations": {
+          "hc_attn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:7f62f58092c9c3f802e1115346663d6bbaf8b19722cddf1cf300e26dd0600373"
+          },
+          "hc_attn.flat": {
+            "words": 8192,
+            "kappa": "blake3:7f62f58092c9c3f802e1115346663d6bbaf8b19722cddf1cf300e26dd0600373"
+          },
+          "hc_attn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:a63846ad185d74d6fd9352f981a4e6caec5e81f8dd3cc77347b46ad9b3259199"
+          },
+          "hc_attn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:4f34f92bfc82292d16bc7f4316f009448488bac10a6e37971748d8d5fb2c34ff"
+          },
+          "hc_attn.mean": {
+            "words": 260,
+            "kappa": "blake3:1d03368f9aba423a4b44caa0b922147699e6873429f3ae40719f413ee011986b"
+          },
+          "hc_attn.low": {
+            "words": 256,
+            "kappa": "blake3:ba5e345645d89f04a93738547566973c0e5ad1f385a579fb6ea8da22ae2389bc"
+          },
+          "hc_attn.inject": {
+            "words": 4,
+            "kappa": "blake3:f62de69ac3dddedce5ac128506c9a1a79d5300f6c9c49eab4480f02212a4b3b1"
+          },
+          "hc_attn.silu": {
+            "words": 256,
+            "kappa": "blake3:4a784a66b3b68bddd623fa1211217c194c1689b4c273e7711fb05f87ebb1f7bf"
+          },
+          "hc_attn_up": {
+            "words": 8192,
+            "kappa": "blake3:6ae89c12edb3550dcf771c63b9a4d09e5ded2738fadd0f53b60e2094fecdfae7"
+          },
+          "hc_attn.gate": {
+            "words": 8192,
+            "kappa": "blake3:b0497a678c05c07cdbe60c9461be6a4fc2670ed34e77e9725340ee669182ff5c"
+          },
+          "hc_attn.product": {
+            "words": 8192,
+            "kappa": "blake3:85b1125248760f5fff18fa4137eba952b280cbbd6919d0db3dbb28293341bbae"
+          },
+          "hc_attn.gated": {
+            "words": 8192,
+            "kappa": "blake3:85b1125248760f5fff18fa4137eba952b280cbbd6919d0db3dbb28293341bbae"
+          },
+          "hc_attn.sum": {
+            "words": 2048,
+            "kappa": "blake3:b57f5c77e903fd0a9d966dfb922bd0a5baaba0ad4f3db48cd1905c36abfc4839"
+          },
+          "hc_attn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:69614db85b66c5d21a9b08cc8ac83ff15a6c7e4e8ba5e4ec4f5828b27adf4dc5"
+          },
+          "attn_qkv_gate": {
+            "words": 12288,
+            "kappa": "blake3:548df72262097eb21921e643500d87af83128450231d4a6c009523c081ec885e"
+          },
+          "qkv": {
+            "words": 8192,
+            "kappa": "blake3:400af6881922afbe04b8f3e88eace9ed47436a671b99d761dea6aca725753247"
+          },
+          "z": {
+            "words": 4096,
+            "kappa": "blake3:77f312d49a1b065f9bcc2f8c02928bd47b8aa31f773a487ec2da6aa5f2ad5add"
+          },
+          "ssm_beta_alpha": {
+            "words": 64,
+            "kappa": "blake3:607d208f0336a7fed904b8540674b4a20a7c72002500b10d7aff62d36fd4403c"
+          },
+          "beta.raw": {
+            "words": 32,
+            "kappa": "blake3:8a241b7662bafe81cfd1c69a040bb4cf2b162518679b0b756811eecc66cfaec6"
+          },
+          "beta": {
+            "words": 32,
+            "kappa": "blake3:6fffd12d398df29361066344415faad4eac609d550bfec5b2e917a964a19b698"
+          },
+          "alpha.raw": {
+            "words": 32,
+            "kappa": "blake3:b66be50506420ac361105b729b18d619d5dc74f270a6236eddc660fe736d081e"
+          },
+          "alpha": {
+            "words": 32,
+            "kappa": "blake3:bcf7b169315e134af26ba4e39169a94d54928acc4c0ecf1257b2167b5ca7ecec"
+          },
+          "dt": {
+            "words": 32,
+            "kappa": "blake3:53ea9efb2012d7a8d04aa2d843d8cc54ecb1018e0f95d9714590e9a6f26aa719"
+          },
+          "decay": {
+            "words": 32,
+            "kappa": "blake3:f7a2ed127251bdfd5d9af5919a07531613f4b0e492dfb4a69d36e12d2e74c3c3"
+          },
+          "conv": {
+            "words": 8192,
+            "kappa": "blake3:b865a4f5fe30694decfc0591ca1ac9fd6f359e065f97c3d52ffb46f2822ae231"
+          },
+          "history": {
+            "words": 24576,
+            "kappa": "blake3:a514342286662c31b7bcbebd33ad2d4ab555e1f39fbb9e9c9af1f1873ca962f6"
+          },
+          "conv.silu": {
+            "words": 8192,
+            "kappa": "blake3:bc63d5a270c5df6b1ec06e03ff63c8758eed0d50a10159303a8876751c38b42f"
+          },
+          "q": {
+            "words": 2048,
+            "kappa": "blake3:073eef2b15de3c7ef54ea5b276cda530e066f1fece0e1d959cf3129fc2e3f685"
+          },
+          "q.unit": {
+            "words": 2048,
+            "kappa": "blake3:9787933f0a4decee380c6e2a7382a2c498dc96bcc69f8573cc78cc019deb24b7"
+          },
+          "k": {
+            "words": 2048,
+            "kappa": "blake3:d9630c49eaf504b24a592d4e93e81703395810c5be8cf27e38d9b816240b0eed"
+          },
+          "k.unit": {
+            "words": 2048,
+            "kappa": "blake3:6431628a04c3282b376b222351b6dbfc24c74bc2ff6da727335424332175da98"
+          },
+          "v": {
+            "words": 4096,
+            "kappa": "blake3:ed09d42f98a4e24364febee392fc03689b365dee084d86ddca061cb62f04ab61"
+          },
+          "memory": {
+            "words": 524288,
+            "kappa": "blake3:b36e9e127d1d41166ff2a0ce86ed5d913c8caaab63480eb65f0ca72121a3668b"
+          },
+          "readout": {
+            "words": 4096,
+            "kappa": "blake3:dcf47834969e95f60e54da1c76f9ef6131112facc12bcceb6eb97e13a0ecd4e7"
+          },
+          "normalized": {
+            "words": 4096,
+            "kappa": "blake3:7bcef6b4c72dba531c0a5697aeee29c19e06095ac4c3679ff6473638a259bd2c"
+          },
+          "z.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:cde12d866578fcef300b7b26118b6e12d23d5eeb0c023ad7fa34b6f889170f99"
+          },
+          "gated": {
+            "words": 4096,
+            "kappa": "blake3:297a11995260bd27905c461d847feead7877c68de48caa1f676512bbb8ae4d4a"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:297a11995260bd27905c461d847feead7877c68de48caa1f676512bbb8ae4d4a"
+          },
+          "ssm_out": {
+            "words": 2048,
+            "kappa": "blake3:d9203e7e4ba0e1801404dd7e47d0591899e138e017f1d423fbbf157df41dc90e"
+          },
+          "hc_attn.scatter": {
+            "words": 4,
+            "kappa": "blake3:663605334ce7f6a47c5d0bb1625af35f47e10b28ce7abaf7eb43e1d51d762f89"
+          },
+          "hc_attn.gain": {
+            "words": 4,
+            "kappa": "blake3:1727cfeecc4d48ffc37aa58bc9940277a21e08817102539d7d6b0e7edb4bd929"
+          },
+          "hc_attn.out": {
+            "words": 8192,
+            "kappa": "blake3:849fff0c760fe7127bef1f4f5f7619d57600439db55caa614538a6fc5f4cf76d"
+          },
+          "hc_attn.residual": {
+            "words": 8192,
+            "kappa": "blake3:15cfafd4291a95f2e845cf1023652a88784b383b31c9dd56f94e22a8f1963951"
+          },
+          "hc_ffn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:bcce4ace27e4840bd86b66584b84ca182f0c6b423fed5b4fd4436c48d78bb359"
+          },
+          "hc_ffn.flat": {
+            "words": 8192,
+            "kappa": "blake3:bcce4ace27e4840bd86b66584b84ca182f0c6b423fed5b4fd4436c48d78bb359"
+          },
+          "hc_ffn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:6596081fbb8b8151a38fdca50ac880ba60375a4f45b46226a965c949f06911f7"
+          },
+          "hc_ffn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:93d4cd864cdf2fddd7802922870c175224f9985a700ee4f56b63c4b9aff9833b"
+          },
+          "hc_ffn.mean": {
+            "words": 260,
+            "kappa": "blake3:24f386320ea4d3835bc73458370fa4a0af7aa6058d1517af4dc2e8242d4fd1d4"
+          },
+          "hc_ffn.low": {
+            "words": 256,
+            "kappa": "blake3:69eeb0971c49e750980d79cc195456acd3badc2e77bee5380b9b70ba76f9bb61"
+          },
+          "hc_ffn.inject": {
+            "words": 4,
+            "kappa": "blake3:5e69f2ea7773fe0767246fbed7d324ae631770d7454c4b05241fe83e718fc0a6"
+          },
+          "hc_ffn.silu": {
+            "words": 256,
+            "kappa": "blake3:6c595cee9c425cdbd9d4187d87387fd8809bf36140cafa19a46d261a42aaedb9"
+          },
+          "hc_ffn_up": {
+            "words": 8192,
+            "kappa": "blake3:6a12ce563d63670fa3015217fc7b9ad4cbe4bd1736e52a6a236db0428c39901c"
+          },
+          "hc_ffn.gate": {
+            "words": 8192,
+            "kappa": "blake3:77c91bca5b67f2c69c12c9215c81c6cf93bc2b04bb82144cc010e8631e7566dc"
+          },
+          "hc_ffn.product": {
+            "words": 8192,
+            "kappa": "blake3:2ac9c49ae0c7d7fac42c401e3a4abbcda2dc86f7e0edd50e7bdbd8f0d3223c02"
+          },
+          "hc_ffn.gated": {
+            "words": 8192,
+            "kappa": "blake3:2ac9c49ae0c7d7fac42c401e3a4abbcda2dc86f7e0edd50e7bdbd8f0d3223c02"
+          },
+          "hc_ffn.sum": {
+            "words": 2048,
+            "kappa": "blake3:7fb28fc9b0d534095ccdb31d29ca539300ae066c9e080d70dc6926887d8bcd31"
+          },
+          "hc_ffn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:d58091d3cc82d076d2c3e60889e96be59acc1b096cc3f37652945f64cccc2578"
+          },
+          "ffn_gate_inp": {
+            "words": 256,
+            "kappa": "blake3:b5c7f6bf0b3f0b4f05ec4a5ea2df0f974f611c2938ada2afc4b82d5aef656dd3"
+          },
+          "probabilities": {
+            "words": 256,
+            "kappa": "blake3:b4e84cbe40fb57e3bc7f8e9fb510f1c9c97225591a6951b2f72d69e642b37ac1"
+          },
+          "selection": {
+            "words": 8,
+            "kappa": "blake3:f2737c2161f053216d524291cc9d005693e0a73fa9d523c3dfcef43b1bb92fec"
+          },
+          "routing": {
+            "words": 8,
+            "kappa": "blake3:5de9389faf5ac55baf4ce52cb875a150675ef55cc92d89f3ea47338066d3dd5d"
+          },
+          "ffn_gate_exps": {
+            "words": 4096,
+            "kappa": "blake3:eda3b1fddf56f8acde06fefbf0b1e6dd2e82a8058b133f4566f5fc70ca0ecb7c"
+          },
+          "ffn_up_exps": {
+            "words": 4096,
+            "kappa": "blake3:4ca1410fbf09fa76d8c12c2d8b9035463fd58e94dc5ad257e99a2c55996b243b"
+          },
+          "ffn_up_exps.gated": {
+            "words": 4096,
+            "kappa": "blake3:0dbb70efa580d9deaade7b94c34d305f040e4d091ec999b19b890349ea8eda08"
+          },
+          "ffn_down_exps": {
+            "words": 16384,
+            "kappa": "blake3:7de921f050e307bded7e558771f4f3687a703732bacbd778967b76a3d42c1ac6"
+          },
+          "mixture": {
+            "words": 2048,
+            "kappa": "blake3:40918369b0a1a7958e1b00d01a3743347fa4e7723678b27ee6d7bfc1fe27096b"
+          },
+          "ffn_gate_shexp": {
+            "words": 512,
+            "kappa": "blake3:7cf31a686a42efbb9cf437a7ca2e69e99b20dbb3679813e70ceda0c2eabf93be"
+          },
+          "ffn_up_shexp": {
+            "words": 512,
+            "kappa": "blake3:17db4c671d54b001d13b70b1e9aa14ba5858e74b11fdf415269bed29cd066d9f"
+          },
+          "ffn_up_shexp.gated": {
+            "words": 512,
+            "kappa": "blake3:b81266ff4bbf738fcef211a7bbbe2779413afcf214e57e53ced0541e9d8b57f8"
+          },
+          "ffn_down_shexp": {
+            "words": 2048,
+            "kappa": "blake3:72b35cb20d71c5d21a345a8090bbf4616ba5dd4aec9cf3d868209c7afccec475"
+          },
+          "shared.gate": {
+            "words": 1,
+            "kappa": "blake3:723b157a87443ddacceec3709406d816b67578ff70d712944bfb1f4742d51e94"
+          },
+          "shared.sigmoid": {
+            "words": 1,
+            "kappa": "blake3:f3206f01cf671e5622ed4c18e30e7bcfb305cb28080d8ee0ad8d3202d8ee54d3"
+          },
+          "shared": {
+            "words": 2048,
+            "kappa": "blake3:0d2628fbc29c576d657ac709a487cc7a5e43c086c1a35ecac0a532731c54f8ff"
+          },
+          "combined": {
+            "words": 2048,
+            "kappa": "blake3:52471d4f5f2f5b230d1e39fee0ed3cb922823282c7dbfc2915c82db8fb8afa6e"
+          },
+          "hc_ffn.scatter": {
+            "words": 4,
+            "kappa": "blake3:e82fdee3e0fe9b731008e2ea960bc997ee62764c84e2901dcfbad3ffa05ed9eb"
+          },
+          "hc_ffn.gain": {
+            "words": 4,
+            "kappa": "blake3:14942c86f1d0c791c41ef022e07c1263ee5b5f501d5b2c64d325afa01988763e"
+          },
+          "hc_ffn.out": {
+            "words": 8192,
+            "kappa": "blake3:70ce2486f002f40157b013810c2a4f300bffbeb0fb5566d5c5d7ce36f410e559"
+          },
+          "hc_ffn.residual": {
+            "words": 8192,
+            "kappa": "blake3:561b32cf4f4987b56064d03cb408f94011825696bb3488f8470fc5e5976cac25"
+          }
+        },
+        "output": "blake3:561b32cf4f4987b56064d03cb408f94011825696bb3488f8470fc5e5976cac25",
+        "successor": "blake3:8259ae0ea9d4a76a4d90a5b3e83fffefa9de3fda717a2056b255bbd0eb096b19"
+      },
+      {
+        "routes": [
+          [
+            "blake3:2f8ad4405183713ad29a0034fbb7eee1c7f1cc8d54882f69691224b3297fb53f",
+            [
+              151,
+              205,
+              157,
+              148,
+              51,
+              235,
+              209,
+              253
+            ]
+          ]
+        ],
+        "input": "blake3:b84b3e801b65b910988abf557704a1d2cd6579228e2f0bab6ebc0135c9af1857",
+        "predecessor": "blake3:8259ae0ea9d4a76a4d90a5b3e83fffefa9de3fda717a2056b255bbd0eb096b19",
+        "activations": {
+          "hc_attn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:78e7d59d9dd028ca6534c32f28bbb8b391a854a99be0b82239eecee3f42da4d5"
+          },
+          "hc_attn.flat": {
+            "words": 8192,
+            "kappa": "blake3:78e7d59d9dd028ca6534c32f28bbb8b391a854a99be0b82239eecee3f42da4d5"
+          },
+          "hc_attn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:337dfe33a7cada7058c65e062a2e160d5ac3a99ab286ef8a215a545bddd0a140"
+          },
+          "hc_attn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:9333dbd3ef377605c9b22a02caf3359b975bce05152f4229ffc057d6b4e31645"
+          },
+          "hc_attn.mean": {
+            "words": 260,
+            "kappa": "blake3:5c95defb5a75ae63b33c835aaac4370e16ddeb48913bde3f869d8268278afcc0"
+          },
+          "hc_attn.low": {
+            "words": 256,
+            "kappa": "blake3:88c78ac26b6063d26fb2c8b70d98f59ad015b876ae376b9bad7a8e93af0d3008"
+          },
+          "hc_attn.inject": {
+            "words": 4,
+            "kappa": "blake3:9a1e6bd712bec6a9d8fca47ec69c20bfc3a47414c7847bd90f13b0b7180e4d01"
+          },
+          "hc_attn.silu": {
+            "words": 256,
+            "kappa": "blake3:a28198c7667c015d6a5aa127d50e8b56788db0b1e4386450d59a7db1c6d82547"
+          },
+          "hc_attn_up": {
+            "words": 8192,
+            "kappa": "blake3:e39309a359f20e8882423f031b11e806135b731a4ba6fffad683667d6d494d88"
+          },
+          "hc_attn.gate": {
+            "words": 8192,
+            "kappa": "blake3:e69d631e93dea8caafc4b1eb81265df3fc5ffae5e7259c05e0f488c64b6add58"
+          },
+          "hc_attn.product": {
+            "words": 8192,
+            "kappa": "blake3:f372f3d6b09a80ac466297ad78915ff2bf93f5264dd6534586005af6fab7e5c2"
+          },
+          "hc_attn.gated": {
+            "words": 8192,
+            "kappa": "blake3:f372f3d6b09a80ac466297ad78915ff2bf93f5264dd6534586005af6fab7e5c2"
+          },
+          "hc_attn.sum": {
+            "words": 2048,
+            "kappa": "blake3:eb6f0f62b35364a0628ca39c0c5d9d5c76322c810d2800593d32336549ba949e"
+          },
+          "hc_attn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:d97e6e6fec4b8db8aa2272dbfc194825ff51e856df3eecff3ce7648918db0a9d"
+          },
+          "attn_qkv_gate": {
+            "words": 12288,
+            "kappa": "blake3:2429119c7c641ea65322780261ca9b6b24350c6636dec0a445ce2ac0a0882180"
+          },
+          "qkv": {
+            "words": 8192,
+            "kappa": "blake3:5f63f71583a963e7ef89f381b872808ce08df7d196127fe2f763c4e589a6ab6c"
+          },
+          "z": {
+            "words": 4096,
+            "kappa": "blake3:bfb1da47f57fc4238128639ee7c0d1f61f9225a5a7d09121e1fd455fad7c9839"
+          },
+          "ssm_beta_alpha": {
+            "words": 64,
+            "kappa": "blake3:990304f0e44beb2fc9cf108c4d7cd4f3f1174cd50f7505406e53bd1fe1606481"
+          },
+          "beta.raw": {
+            "words": 32,
+            "kappa": "blake3:1c4c6d7064f288228109753e8c62b167aebb60b06a2af9cc3056fa593e65a1d1"
+          },
+          "beta": {
+            "words": 32,
+            "kappa": "blake3:5927e2f34911e340fcac5b8037ac0e813cda8d0f8865e8b93764668f69aa595b"
+          },
+          "alpha.raw": {
+            "words": 32,
+            "kappa": "blake3:cd4d739d5f57c74314c5c1c578b12d0c60f095ef00cff1b2f1fe00f6c8f6c928"
+          },
+          "alpha": {
+            "words": 32,
+            "kappa": "blake3:37f92735080446b877d3796b69357409de9f4d0ca707000001a21254d837069f"
+          },
+          "dt": {
+            "words": 32,
+            "kappa": "blake3:cb85fc97abc913d419e7796ea24cd3320f82b54ebfbcbb329627bdd3d93dd792"
+          },
+          "decay": {
+            "words": 32,
+            "kappa": "blake3:cb023a5685120c997eda918ba7bd6f9b55bbcc1f3ced7dae0d281229f6f6b79a"
+          },
+          "conv": {
+            "words": 8192,
+            "kappa": "blake3:1eb53cd88beeae45d519c4a7149d8988ce2fd135f226d6744b18c3ac8d2b3cc2"
+          },
+          "history": {
+            "words": 24576,
+            "kappa": "blake3:ac0f016706aeea51379196a5569ada5fc8a2feb687d3679cee7a443596fb0b96"
+          },
+          "conv.silu": {
+            "words": 8192,
+            "kappa": "blake3:ad305d69a6abb026fe99179545e3dce853d55f63b6eeed94dd7a32d4da5863d0"
+          },
+          "q": {
+            "words": 2048,
+            "kappa": "blake3:8c1d77da01d9435a496cb965181a5f0135aa3439a5d2419b22528458710cc5f8"
+          },
+          "q.unit": {
+            "words": 2048,
+            "kappa": "blake3:0f987d1d857d9e859f2543e0f14d456f0e35ea222263ae649c85333e2d91f102"
+          },
+          "k": {
+            "words": 2048,
+            "kappa": "blake3:42d0e988b538ad6944b668036b0d7a7275313cc2d746bc0419d2695d028ac6eb"
+          },
+          "k.unit": {
+            "words": 2048,
+            "kappa": "blake3:64c58e6566ba470cce50b2357a73618a68cf3c643a038b04532c18522bd5aadc"
+          },
+          "v": {
+            "words": 4096,
+            "kappa": "blake3:9630903c9afdfbd2eb6d2b04e8a6c3ec203b276c72260c17a18dd317325a7a80"
+          },
+          "memory": {
+            "words": 524288,
+            "kappa": "blake3:c78fc6db1941f0ed384060f5c18c7c4e89abccd2d7300031fea0131bf34536a4"
+          },
+          "readout": {
+            "words": 4096,
+            "kappa": "blake3:3c04f43273a1a6582bf600be602bd1c9226e6bf2d41d206bfa58f511de2332de"
+          },
+          "normalized": {
+            "words": 4096,
+            "kappa": "blake3:e005d161467c625c8c75f081a9471a409960912898eae5966c993abc257837aa"
+          },
+          "z.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:73e125b21051704e1fea5e0051c406f8dc4ca5e90a01d1300a69275905e7a553"
+          },
+          "gated": {
+            "words": 4096,
+            "kappa": "blake3:4cbcb2e56887eb9b2be21a7f702afb66fc2b1b5c03c049334e28527dd57ee04c"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:4cbcb2e56887eb9b2be21a7f702afb66fc2b1b5c03c049334e28527dd57ee04c"
+          },
+          "ssm_out": {
+            "words": 2048,
+            "kappa": "blake3:d5f338ef7017330fb83760e1bf25c8a1d182af9b6e563e4596cd9c0670b4d515"
+          },
+          "hc_attn.scatter": {
+            "words": 4,
+            "kappa": "blake3:1b6dbfea89e4d55b3cf1716a0bc2d1982aa8546bd356f3282185609bc033aa84"
+          },
+          "hc_attn.gain": {
+            "words": 4,
+            "kappa": "blake3:6d6792c3d0348bee591c611229311711facefd2f869830edf7bfe37e1d84c574"
+          },
+          "hc_attn.out": {
+            "words": 8192,
+            "kappa": "blake3:4a83e4c60c131c336e0b52ab100fe4adc926a8bbede334d297824efc24322585"
+          },
+          "hc_attn.residual": {
+            "words": 8192,
+            "kappa": "blake3:849527c5805a066c8158d28f3bfcd5286d080296cb2c02551f8bec872dbe3f39"
+          },
+          "hc_ffn.normalized": {
+            "words": 8192,
+            "kappa": "blake3:ae016eb664a203aedb5e6f6815179e40db2a6930be6026928a092e0b41bf946e"
+          },
+          "hc_ffn.flat": {
+            "words": 8192,
+            "kappa": "blake3:ae016eb664a203aedb5e6f6815179e40db2a6930be6026928a092e0b41bf946e"
+          },
+          "hc_ffn.scaled": {
+            "words": 8192,
+            "kappa": "blake3:b3e65f63ebe15c0e38c46e1d6fe9bc61f8e3bb5c52e728982250d098f5e1e377"
+          },
+          "hc_ffn_down_inject": {
+            "words": 260,
+            "kappa": "blake3:f53a14d55fcaa5d3aec3a255e79c9684cc3bd74060a85530be3a883a15373d52"
+          },
+          "hc_ffn.mean": {
+            "words": 260,
+            "kappa": "blake3:e7fad6f39f7c8cae055dcffb01f4a4f7b2d387253ea2a8273e5e0e3541487815"
+          },
+          "hc_ffn.low": {
+            "words": 256,
+            "kappa": "blake3:f91b0156d7b4b4af464e3336cec3b4b9d96c712e39a1e86d40356a47aefd8f8d"
+          },
+          "hc_ffn.inject": {
+            "words": 4,
+            "kappa": "blake3:c3f7f119b368932578f5f7a95cfdc5915fe65db5c0d4fd7396229dbf6c1720ac"
+          },
+          "hc_ffn.silu": {
+            "words": 256,
+            "kappa": "blake3:2640f4670a8ea4f857de6c321396b447ba0bdca35fb1222a2e7d843677874544"
+          },
+          "hc_ffn_up": {
+            "words": 8192,
+            "kappa": "blake3:654f7d77dc38bc68ca871427d871b117cf171e67dfc5d04b607e76f2f74208a8"
+          },
+          "hc_ffn.gate": {
+            "words": 8192,
+            "kappa": "blake3:34b0ae34341b953f43657dd44b42035d26200773ed380171f49e2ba3c722326a"
+          },
+          "hc_ffn.product": {
+            "words": 8192,
+            "kappa": "blake3:edde383440f40a84eb758116b72fa879382d31a2eb54f007ff0a5ebfb56adbb9"
+          },
+          "hc_ffn.gated": {
+            "words": 8192,
+            "kappa": "blake3:edde383440f40a84eb758116b72fa879382d31a2eb54f007ff0a5ebfb56adbb9"
+          },
+          "hc_ffn.sum": {
+            "words": 2048,
+            "kappa": "blake3:a47deee855a794fb1633255fd467fe9e4882ab7ffdc2f8fcdc2ae37507da971a"
+          },
+          "hc_ffn.mixed": {
+            "words": 2048,
+            "kappa": "blake3:46304b840073b450736f0b8efd9112320f00fad0085d092b4f3baeeb31575dfd"
+          },
+          "ffn_gate_inp": {
+            "words": 256,
+            "kappa": "blake3:f8164b508de0a7cbc0acf56fc7ee181f1b2e00686667c37d632773d2bf98a10f"
+          },
+          "probabilities": {
+            "words": 256,
+            "kappa": "blake3:39ce2f2919a191c567f5fef89234a7272b74700e8bc33111ccd62dd245fde152"
+          },
+          "selection": {
+            "words": 8,
+            "kappa": "blake3:bff6616c146fab0a2ede718b15f7a954bbe39365702ab015a4ebc627b7387070"
+          },
+          "routing": {
+            "words": 8,
+            "kappa": "blake3:086e7054fc416b36cf83aaa4228eccd11b2a2423f1d0050012d03d2ec4f162fb"
+          },
+          "ffn_gate_exps": {
+            "words": 4096,
+            "kappa": "blake3:3c209cad382107248b5954d3fedc5e99893a0d2b5aa98e065e0dfde03dfa0ac8"
+          },
+          "ffn_up_exps": {
+            "words": 4096,
+            "kappa": "blake3:c719f65eca9cd67fcffa82f7167241558708426768596ba3b33ab9848595633b"
+          },
+          "ffn_up_exps.gated": {
+            "words": 4096,
+            "kappa": "blake3:29bda053f01a144b0c8ea6dc1802cf1a155b037a7c286d6a71e89984f6f359d6"
+          },
+          "ffn_down_exps": {
+            "words": 16384,
+            "kappa": "blake3:e17c94b94f82dbea2c9d31a02081cfc2e4d4e71fd881b4b315911f2f4e0e61b7"
+          },
+          "mixture": {
+            "words": 2048,
+            "kappa": "blake3:e7f02411f0950e30629595befe711d19cac2805a1bc708fe1fd76f5eb60810b5"
+          },
+          "ffn_gate_shexp": {
+            "words": 512,
+            "kappa": "blake3:af12c252d31222135e65afbce19a06c82d57e00b3804730691190167a49225ef"
+          },
+          "ffn_up_shexp": {
+            "words": 512,
+            "kappa": "blake3:07e588a2c9607e6cd3dc6d794c228b26a1ce151fa7c63135fc4d68f7878c9d40"
+          },
+          "ffn_up_shexp.gated": {
+            "words": 512,
+            "kappa": "blake3:fa2057688ce6c7da7e5f697dee8ab1fde501a7a59982281282492bc434517991"
+          },
+          "ffn_down_shexp": {
+            "words": 2048,
+            "kappa": "blake3:db7042a91a47e89c5cd50dcb456be578343195bb4869a6d2ff80dac73cbb12cc"
+          },
+          "shared.gate": {
+            "words": 1,
+            "kappa": "blake3:789e39f95ade8e52943f1a3f37324dbc656f864063e3955c2ebba688f61825b5"
+          },
+          "shared.sigmoid": {
+            "words": 1,
+            "kappa": "blake3:2c0f531c13902f76a3622fc4eb9c6b16d52b0a2c7c99214403a1523463fcd272"
+          },
+          "shared": {
+            "words": 2048,
+            "kappa": "blake3:40fc8d8c264692d6248e776d3b6253538e4233aa4973c64209329566d094a5ee"
+          },
+          "combined": {
+            "words": 2048,
+            "kappa": "blake3:6f34670dc168e3feefcfebe92f30b5a33016aa4279643aeb00daff3cbe6be842"
+          },
+          "hc_ffn.scatter": {
+            "words": 4,
+            "kappa": "blake3:85c7f54ecc8a550ada76df28e4d4f3101dc5761fb0ff75b35b7662d34446e111"
+          },
+          "hc_ffn.gain": {
+            "words": 4,
+            "kappa": "blake3:61d09c382fbf40c74fa0980fa99625908c9a7335d8bd92647d1e562a15ee0b42"
+          },
+          "hc_ffn.out": {
+            "words": 8192,
+            "kappa": "blake3:8b78b95eed69c3610b45fd37441ef446d8eae12c61808379efe2f37b8bff3846"
+          },
+          "hc_ffn.residual": {
+            "words": 8192,
+            "kappa": "blake3:d85ef8d8d686ca607237f2ffdccfd480b8e099b85f55bc6a5e8311f64e221f00"
+          }
+        },
+        "output": "blake3:d85ef8d8d686ca607237f2ffdccfd480b8e099b85f55bc6a5e8311f64e221f00",
+        "successor": "blake3:84d3c36d29599be277d32ec752081272ea6520bba4852d57d8e539d94b3f2ad6"
+      }
+    ],
+    "stats": {
+      "spectrum": 0,
+      "silu": 33,
+      "swiglu": 22,
+      "softmax": 11,
+      "softplus": 11,
+      "rms": 55,
+      "hyper": 12,
+      "sigmoid": 65,
+      "delta": 352,
+      "readBytes": 2467980,
+      "writtenBytes": 3719308,
+      "stateBytes": 0,
+      "peakStateBytes": 4194304,
+      "residentInputBytes": 16777216,
+      "importedStateBytes": 0,
+      "zeroStateBytes": 6291456,
+      "resident": 5373952
+    }
+  },
+  "muse": {
+    "definition": "blake3:8c34460939bbf3cb17667990493a74257cb58a24a2530a291883e5a28d223615",
+    "binding": "blake3:65665302191164bfedc5fc829c6eaeb70e85becae41edd621c3478eb30e7e930",
+    "requirements": "blake3:c9651ef4d53f1d82c6c6b2c85effb0e1fcc385258a97b86fb560f34f1d0e455d",
+    "successors": [
+      {
+        "input": 1,
+        "step": 11
+      }
+    ],
+    "operands": 12,
+    "steps": [
+      {
+        "routes": [],
+        "input": "blake3:1f9e59dbf6f30fd39a309198fd28d6c3563a2fdb7f838b190c410d6f61d63e18",
+        "predecessor": null,
+        "activations": {
+          "input_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:073657750f994aa05815c656f8a558869e9cf8959022a59826dffa06e37765e3"
+          },
+          "self_attn.q_proj": {
+            "words": 4096,
+            "kappa": "blake3:c065ab1fcc7c3856acc28940a6c2fb266208fd02553c7cab89c99ddb436575b3"
+          },
+          "q.heads": {
+            "words": 4096,
+            "kappa": "blake3:c065ab1fcc7c3856acc28940a6c2fb266208fd02553c7cab89c99ddb436575b3"
+          },
+          "q.rms": {
+            "words": 4096,
+            "kappa": "blake3:d657cb987690ed436f6d4568ac878f3458edee10727bb86ffd02b00072577772"
+          },
+          "q.scaled": {
+            "words": 4096,
+            "kappa": "blake3:9c3490d11b5cdeb4e4e43184f5738f980ba62dad9452828d0e76e1d9433893b7"
+          },
+          "q.rotary": {
+            "words": 4096,
+            "kappa": "blake3:9c3490d11b5cdeb4e4e43184f5738f980ba62dad9452828d0e76e1d9433893b7"
+          },
+          "self_attn.k_proj": {
+            "words": 256,
+            "kappa": "blake3:15644ce75ae294e29caf673dea82b2f9eead5b50f0f9c154e71cff3138e21171"
+          },
+          "k.heads": {
+            "words": 256,
+            "kappa": "blake3:15644ce75ae294e29caf673dea82b2f9eead5b50f0f9c154e71cff3138e21171"
+          },
+          "k.rms": {
+            "words": 256,
+            "kappa": "blake3:60dff6ca6335e62c38c3fcde8f90ff52fa591d045d444527ad44c39d9ba99162"
+          },
+          "k.rotary": {
+            "words": 256,
+            "kappa": "blake3:60dff6ca6335e62c38c3fcde8f90ff52fa591d045d444527ad44c39d9ba99162"
+          },
+          "self_attn.v_proj": {
+            "words": 256,
+            "kappa": "blake3:0fddb10995186d52a6bc2efec88e4dd13a0447664b6a65c4b1a8e8589428f6d5"
+          },
+          "logits": {
+            "words": 32,
+            "kappa": "blake3:937857515882459abf8e4d631e00bc850929338faf21d1c76f9523896ed14e01"
+          },
+          "probabilities": {
+            "words": 32,
+            "kappa": "blake3:289b311602543d8904a8fb714c29a295fb4f284bf6083a12452cc7742c1e35f3"
+          },
+          "attention": {
+            "words": 4096,
+            "kappa": "blake3:4c2be7e0313e4f7c46decbb831553d080d5b8b9673ab56079836d91ab37edfe8"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:4c2be7e0313e4f7c46decbb831553d080d5b8b9673ab56079836d91ab37edfe8"
+          },
+          "self_attn.gate_proj": {
+            "words": 4096,
+            "kappa": "blake3:077ae6162fa0dbd0e2d178b17040ae5b4830c56f2701cd9404b5c74e2967361f"
+          },
+          "attn.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:71577e1437ce31831ad12dc721aec8ce29ec4aa10eedcda90cec4058400df85d"
+          },
+          "attn.gated": {
+            "words": 4096,
+            "kappa": "blake3:b48d545e831341ae78904fa7ad3a2375808d5b79b14bbcdf65842ef7a42a4ca4"
+          },
+          "self_attn.o_proj": {
+            "words": 6656,
+            "kappa": "blake3:f6669022b10f20045deff827f5f1c07e4d6094efc9f679453adb8302a68e2360"
+          },
+          "post_attention_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:2347dd7783aa1a4c2fcc0f9a935134574a3e4df5f7c74fa952d9375a31ec4457"
+          },
+          "attention.residual": {
+            "words": 6656,
+            "kappa": "blake3:edc0a4f1d8da5ea2103f90af085ddad77a54f72eabaf65f6a84dfa5b04153f27"
+          },
+          "pre_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:e0135741a7fc08ce7cf5ae11b9877b1c8c6703905e1d73a364e16ef3837fe606"
+          },
+          "mlp.gate_proj": {
+            "words": 19968,
+            "kappa": "blake3:e7877954d4610a4abb07b424cf77e91ce44672d2c4ad32b70b37895889b9056a"
+          },
+          "mlp.up_proj": {
+            "words": 19968,
+            "kappa": "blake3:ecb7187b21dbdef552887e004f9b02ef015c962791c581d6d5b4bb73929084ff"
+          },
+          "mlp.up_proj.gated": {
+            "words": 19968,
+            "kappa": "blake3:8d540795630c73c5c3376d2ef1782e22e674c8df7871e31a34e96227b73b22c1"
+          },
+          "mlp.down_proj": {
+            "words": 6656,
+            "kappa": "blake3:e7a0f72ce9b3113d0baeda9fbd7af641dd3360df86de0a8a84ae71bfbc9e33da"
+          },
+          "post_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:2db00e067ff38312395071c526051b517014fa1a87f7d2d76cec30da0fc112e2"
+          },
+          "hidden": {
+            "words": 6656,
+            "kappa": "blake3:4a91653e3d99a84b0ed41658b726a8e5653864736685909e2c914b1b56566115"
+          },
+          "state.key": {
+            "words": 256,
+            "kappa": "blake3:60dff6ca6335e62c38c3fcde8f90ff52fa591d045d444527ad44c39d9ba99162"
+          },
+          "state.value": {
+            "words": 256,
+            "kappa": "blake3:0fddb10995186d52a6bc2efec88e4dd13a0447664b6a65c4b1a8e8589428f6d5"
+          }
+        },
+        "output": "blake3:4a91653e3d99a84b0ed41658b726a8e5653864736685909e2c914b1b56566115",
+        "successor": "blake3:24848291804881b19c9eb8270ab20d7643be15b5a976c38c0ca869927847a5a1"
+      },
+      {
+        "routes": [],
+        "input": "blake3:a32f0740862f6df1d6be884848f639159bbdc80b60f096b231fcddfb7ee42132",
+        "predecessor": "blake3:24848291804881b19c9eb8270ab20d7643be15b5a976c38c0ca869927847a5a1",
+        "activations": {
+          "input_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:d23a6f58d1780b1d357e13747c6bd6cf0420f5fc5a5a2798656f85805e4bae01"
+          },
+          "self_attn.q_proj": {
+            "words": 4096,
+            "kappa": "blake3:6385a1c1cd4afb2a3bea791a24da6d5e36685ebac54b05bc188842fe53da9474"
+          },
+          "q.heads": {
+            "words": 4096,
+            "kappa": "blake3:6385a1c1cd4afb2a3bea791a24da6d5e36685ebac54b05bc188842fe53da9474"
+          },
+          "q.rms": {
+            "words": 4096,
+            "kappa": "blake3:d06afc4966ddb79e609fad41ea4aea132c246dfa04194732b7b13ac4d2f7cadf"
+          },
+          "q.scaled": {
+            "words": 4096,
+            "kappa": "blake3:ead2051d00f6acd20c311014626637e5c5c878b6dc3f709f8f646bcc3c4959b2"
+          },
+          "q.rotary": {
+            "words": 4096,
+            "kappa": "blake3:2f49865ccaea37751d8e7ca77e477ad3c302b3a329c4a0d8b932a00552c772ed"
+          },
+          "self_attn.k_proj": {
+            "words": 256,
+            "kappa": "blake3:ed2023d35aed3658fca54963c12acaa6b78526ea88433b4b14ea0062020e20a3"
+          },
+          "k.heads": {
+            "words": 256,
+            "kappa": "blake3:ed2023d35aed3658fca54963c12acaa6b78526ea88433b4b14ea0062020e20a3"
+          },
+          "k.rms": {
+            "words": 256,
+            "kappa": "blake3:1c4beeb24496357233f109cbcba2c946eb7c4880338cf587f8ce4b82d805b5e0"
+          },
+          "k.rotary": {
+            "words": 256,
+            "kappa": "blake3:78003358a8d00905c12cbdf28a768b448f7ab364197f4b8794dbc7ec356bbbfd"
+          },
+          "self_attn.v_proj": {
+            "words": 256,
+            "kappa": "blake3:a56ad50eb86409059f31101af23768a1265d6f83156dcf95f49da56b4ae2af2b"
+          },
+          "logits": {
+            "words": 64,
+            "kappa": "blake3:2ec26e60261861b747d4f6733ed042fc35927b2b43c46f7e022c073bb8025cf8"
+          },
+          "probabilities": {
+            "words": 64,
+            "kappa": "blake3:da6fcbe9bd33fc6c0bc692e50d3fad42ebc6c2aa6a0c363e595e26b6ea397608"
+          },
+          "attention": {
+            "words": 4096,
+            "kappa": "blake3:e92db5040ff78636249ff4a3adee9ca69baf6690e5e9e87e50a427df45f9f7a6"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:e92db5040ff78636249ff4a3adee9ca69baf6690e5e9e87e50a427df45f9f7a6"
+          },
+          "self_attn.gate_proj": {
+            "words": 4096,
+            "kappa": "blake3:2a2f932d2ba3775cc2cb26570485c3c21e0e1df00618eac745a3414780e41b3e"
+          },
+          "attn.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:edafe4041bafff1d9fe98ea5a295edc0845f1097868a1b6cabc545d09509b05b"
+          },
+          "attn.gated": {
+            "words": 4096,
+            "kappa": "blake3:c1972b384850b92bba2f9952c5c73701bc40e2386915fa0536a29e2efe6b27eb"
+          },
+          "self_attn.o_proj": {
+            "words": 6656,
+            "kappa": "blake3:47851ab35b556b25b9698e67c8ca37291a87f916180cff407309c9b268dd9c2c"
+          },
+          "post_attention_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:8a5be89e91fa307d44df0246d169e0b100388f6a4c9f8539d4cc02de41107b73"
+          },
+          "attention.residual": {
+            "words": 6656,
+            "kappa": "blake3:16c247e07937ec6ca8d6b21447ace4ebbcf3256ccbc4359feab66c8c8110709b"
+          },
+          "pre_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:7ff3bac4f7d89adacf03831947ffbe7a892b8e100aea1a2cd31e0f1673e5f9b2"
+          },
+          "mlp.gate_proj": {
+            "words": 19968,
+            "kappa": "blake3:bbf9fa7333b75459941c6ab7c7dc30077100e4c4fa6887d7f6d91b984bdf9271"
+          },
+          "mlp.up_proj": {
+            "words": 19968,
+            "kappa": "blake3:e6bf096a5e602f0d150ec5d45c551b6bf391a79439a9133f0515e9ab7c6598b3"
+          },
+          "mlp.up_proj.gated": {
+            "words": 19968,
+            "kappa": "blake3:01279b7d243930604b4b4aad52568307d96ba722305d881d5c41df415916facc"
+          },
+          "mlp.down_proj": {
+            "words": 6656,
+            "kappa": "blake3:f8e81131546b65b6fb3343dc5037a46053eeeacee4bbf7854d5474fb89c446f0"
+          },
+          "post_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:e286c30fd54fc7419d919e77b820c0fee5a00253df7e5444c9c7cd5af7452976"
+          },
+          "hidden": {
+            "words": 6656,
+            "kappa": "blake3:b0feef7bd950b6b5769eb365cca2d8df287922b9b3e3e472936178e9c1b8c093"
+          },
+          "state.key": {
+            "words": 256,
+            "kappa": "blake3:78003358a8d00905c12cbdf28a768b448f7ab364197f4b8794dbc7ec356bbbfd"
+          },
+          "state.value": {
+            "words": 256,
+            "kappa": "blake3:a56ad50eb86409059f31101af23768a1265d6f83156dcf95f49da56b4ae2af2b"
+          }
+        },
+        "output": "blake3:b0feef7bd950b6b5769eb365cca2d8df287922b9b3e3e472936178e9c1b8c093",
+        "successor": "blake3:5034fbe2fbbb42558ea6bc3041c9ea38465301d8c9ee0c0150a36eade3bd5d67"
+      },
+      {
+        "routes": [],
+        "input": "blake3:745f2ffcfe6cf90f9d39a3799ae1fe6632b18b7040a56f911f0a3003f3c83b0e",
+        "predecessor": "blake3:5034fbe2fbbb42558ea6bc3041c9ea38465301d8c9ee0c0150a36eade3bd5d67",
+        "activations": {
+          "input_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:01d39982fd62ab63beadca5dce7931e16f4e90065c4867081bca6b6d6b1e576b"
+          },
+          "self_attn.q_proj": {
+            "words": 4096,
+            "kappa": "blake3:e732518c46891191b38f92d0c8cd63a2f947c215a8ac8778f58eefbf0c6060dc"
+          },
+          "q.heads": {
+            "words": 4096,
+            "kappa": "blake3:e732518c46891191b38f92d0c8cd63a2f947c215a8ac8778f58eefbf0c6060dc"
+          },
+          "q.rms": {
+            "words": 4096,
+            "kappa": "blake3:64e0a1b88254102d28a43b0588651d05b4b5f538f2181e3c1311edfed76c2725"
+          },
+          "q.scaled": {
+            "words": 4096,
+            "kappa": "blake3:47f334bc182ca02c2116c4e7e7364dce52a46a9b69da1e0824db71393c0c02a1"
+          },
+          "q.rotary": {
+            "words": 4096,
+            "kappa": "blake3:9a2b0fd4b56e00442b406b21d6af9874d51a87e581c59684ad4c676b47f3260e"
+          },
+          "self_attn.k_proj": {
+            "words": 256,
+            "kappa": "blake3:bb1e8cb3956b0665f4749bc6557fd7a818632918958c778a097147ef3ea44dbd"
+          },
+          "k.heads": {
+            "words": 256,
+            "kappa": "blake3:bb1e8cb3956b0665f4749bc6557fd7a818632918958c778a097147ef3ea44dbd"
+          },
+          "k.rms": {
+            "words": 256,
+            "kappa": "blake3:866888931acd027ce6fb8e4fd8fe359966502a981f86bc6c5dfa41c38708149e"
+          },
+          "k.rotary": {
+            "words": 256,
+            "kappa": "blake3:e85a8039b14a53e575f84413e58c3a6bced23ab03795bfd34e817a7d673c0278"
+          },
+          "self_attn.v_proj": {
+            "words": 256,
+            "kappa": "blake3:cb5d770dc0bce7f09cc0947254bfd24e776260b88e3c1a6aa7a73a250bd8d1ec"
+          },
+          "logits": {
+            "words": 96,
+            "kappa": "blake3:ceb661fb3c3d0255fc05a341f277d2385e3482cb574c8615ee4318e5288426fa"
+          },
+          "probabilities": {
+            "words": 96,
+            "kappa": "blake3:7d51f859a8a3990b71f92b611e23d1cbe6ad9aa237ff0659ca0dffa6eda439b0"
+          },
+          "attention": {
+            "words": 4096,
+            "kappa": "blake3:18ac0917fd24661ddffbd7aed4f920dadb8e202eb32c8b3aa751f9aa2bca4e93"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:18ac0917fd24661ddffbd7aed4f920dadb8e202eb32c8b3aa751f9aa2bca4e93"
+          },
+          "self_attn.gate_proj": {
+            "words": 4096,
+            "kappa": "blake3:dde4fe65e393f67fc85e1e327db6d728e91e1ae0445ca070a5fbfb9b3b047add"
+          },
+          "attn.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:c36d8afae2924a9aa5350b6e2b804f4d90439149d5b723d5414f1e1a9f38d3ff"
+          },
+          "attn.gated": {
+            "words": 4096,
+            "kappa": "blake3:4e7274c95cd6ca7b76a2b0cd380814a777917e17e4c937c6ed30e2d9daf436b2"
+          },
+          "self_attn.o_proj": {
+            "words": 6656,
+            "kappa": "blake3:2e1b7a025be045ffb9ed94e776998bbf3dbea039053c849bb0a8bed8b5ff5bbe"
+          },
+          "post_attention_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:b8ebaee65cd32c8f6aa849a44c37f8fec20c8659846e3afc850505c48493500a"
+          },
+          "attention.residual": {
+            "words": 6656,
+            "kappa": "blake3:1d2114c2b18524aa2b6b2c03fed6773ccd3855d297381ed6891127a8ec4e4698"
+          },
+          "pre_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:e736cb23d86847d06f408bf241cad6aa71a95a6de7b65f7989206867273a20b4"
+          },
+          "mlp.gate_proj": {
+            "words": 19968,
+            "kappa": "blake3:26330880bcccd1db5e31a862761ae5c865b0a5e3fcaf8f49ed8f73682c3f8a05"
+          },
+          "mlp.up_proj": {
+            "words": 19968,
+            "kappa": "blake3:b9382bd36e46dce282074448851f3dc3d01285baa691a1e58c34a64ac066f738"
+          },
+          "mlp.up_proj.gated": {
+            "words": 19968,
+            "kappa": "blake3:1eb62d277c34ae7c4666f55c754f7a9f0be2376c3f699bd214b153634a5908a4"
+          },
+          "mlp.down_proj": {
+            "words": 6656,
+            "kappa": "blake3:964e6248f154406827e29d3dc4a5df60c45036499c56ce2b7682acdac808bf2d"
+          },
+          "post_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:7b67f18f3147f2ae11a03abdab2f000ae965db439b9c946f3c632c921257b848"
+          },
+          "hidden": {
+            "words": 6656,
+            "kappa": "blake3:b39bf468755dd4bea83916f854fbc3d91d71c28f6589b3fb2aa2c51da68d0f32"
+          },
+          "state.key": {
+            "words": 256,
+            "kappa": "blake3:e85a8039b14a53e575f84413e58c3a6bced23ab03795bfd34e817a7d673c0278"
+          },
+          "state.value": {
+            "words": 256,
+            "kappa": "blake3:cb5d770dc0bce7f09cc0947254bfd24e776260b88e3c1a6aa7a73a250bd8d1ec"
+          }
+        },
+        "output": "blake3:b39bf468755dd4bea83916f854fbc3d91d71c28f6589b3fb2aa2c51da68d0f32",
+        "successor": "blake3:9d0f4925208ba514fb59de08d2f0891b0c5ed6c6d57d51077f5fe5d906070dc8"
+      },
+      {
+        "routes": [],
+        "input": "blake3:a252446bf1243197d71e081502f9e69b30b8643afe353d16531558944c89bd2c",
+        "predecessor": "blake3:9d0f4925208ba514fb59de08d2f0891b0c5ed6c6d57d51077f5fe5d906070dc8",
+        "activations": {
+          "input_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:2c039c7b5ca852c444b58fc7b7ccb8ce725a896ae216ae32b31bd8b78c1b4443"
+          },
+          "self_attn.q_proj": {
+            "words": 4096,
+            "kappa": "blake3:f2442d546fe1630db8d08581902f73f0e0cb1a49c501fb5f2607f28df2fc717c"
+          },
+          "q.heads": {
+            "words": 4096,
+            "kappa": "blake3:f2442d546fe1630db8d08581902f73f0e0cb1a49c501fb5f2607f28df2fc717c"
+          },
+          "q.rms": {
+            "words": 4096,
+            "kappa": "blake3:7a05fe0ba46ba04a679ba3071e2ac7f22d36fb218115e0fd7a3330dedb6bd588"
+          },
+          "q.scaled": {
+            "words": 4096,
+            "kappa": "blake3:30203c7dd12b432d19e5fe6c7938505e84beee21180100074e2a886a03000563"
+          },
+          "q.rotary": {
+            "words": 4096,
+            "kappa": "blake3:f9ba01c782d3f8bad217ba2ce4eb7a4386651e0d521984a37f1e5d6fed68955d"
+          },
+          "self_attn.k_proj": {
+            "words": 256,
+            "kappa": "blake3:8a9fb8d02767331c3e9cde05404fa1c470e4be617f8a82058fd0e71872c0bea2"
+          },
+          "k.heads": {
+            "words": 256,
+            "kappa": "blake3:8a9fb8d02767331c3e9cde05404fa1c470e4be617f8a82058fd0e71872c0bea2"
+          },
+          "k.rms": {
+            "words": 256,
+            "kappa": "blake3:92d5ef32b6c2a5a231cddfa3cd0cc7ab76470fd352fac986bf6248b6870eaad1"
+          },
+          "k.rotary": {
+            "words": 256,
+            "kappa": "blake3:6864ba9e4cd7f405454844fb150b921f8ed8b34eeb6b4b5732f1cf8d6310073c"
+          },
+          "self_attn.v_proj": {
+            "words": 256,
+            "kappa": "blake3:1550a3a2cd33eaf86affcc30e3a4f090c949e66b1c6aa3f2ebbbb481fee65305"
+          },
+          "logits": {
+            "words": 128,
+            "kappa": "blake3:a447c0127706c6b35b44b748316d7eb52448443e665ef661a845a76f1c4c2d4f"
+          },
+          "probabilities": {
+            "words": 128,
+            "kappa": "blake3:6b8dc6c13ededbf56d10822cccd94315228c2edd640acb68480d6836a94b4e2f"
+          },
+          "attention": {
+            "words": 4096,
+            "kappa": "blake3:0c9d5ca97e2e1e8b15cfc686a76b26b6329886e5ef8bd29fe0b66f2d4268c9b7"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:0c9d5ca97e2e1e8b15cfc686a76b26b6329886e5ef8bd29fe0b66f2d4268c9b7"
+          },
+          "self_attn.gate_proj": {
+            "words": 4096,
+            "kappa": "blake3:e97f6fe315689887014127f182fb23a26336c80eaaf8b304f8eb89bf975592bc"
+          },
+          "attn.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:8a6cd7f7996bef13d9caaf547f252a517889f243fb1452122121dc41264f8c34"
+          },
+          "attn.gated": {
+            "words": 4096,
+            "kappa": "blake3:30c33dc426e2e3cc9fa90164867fe43325015db5aa2f7e9dec3bb5d07b0e9244"
+          },
+          "self_attn.o_proj": {
+            "words": 6656,
+            "kappa": "blake3:06c79bfcc2c3b42f15f3766ab558c9c90e46113c8ac9c5548c1d0c6ac8ff7316"
+          },
+          "post_attention_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:381d3462e02e199b0333679d9eda01acf5b3f2fcd7d00d337a277808dd91eecd"
+          },
+          "attention.residual": {
+            "words": 6656,
+            "kappa": "blake3:a8877db76d417ca3a190792e69ea6fff66a686899c6e355158cd9c6dee42a073"
+          },
+          "pre_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:51e733547b0d832efc6fd9b05acf615d6156f889d2b946f5fffe2e4322573d44"
+          },
+          "mlp.gate_proj": {
+            "words": 19968,
+            "kappa": "blake3:7d944d3cf1790a53df1aba1fd353e412dbab186e22561f024af294e5d50e6c37"
+          },
+          "mlp.up_proj": {
+            "words": 19968,
+            "kappa": "blake3:0219bd3cebb4ee42737cbf5210c43c1f1b2015847b506c9cf3f15347bd5087de"
+          },
+          "mlp.up_proj.gated": {
+            "words": 19968,
+            "kappa": "blake3:311aea7d929b4f857b6eb9063f9b6c62b62979402575db9574e9c96b8404d2a8"
+          },
+          "mlp.down_proj": {
+            "words": 6656,
+            "kappa": "blake3:f0f6ed9fe390962b97e65a7367bec239c2b2c1589094e6df3347ea6d130c514b"
+          },
+          "post_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:83209af73e1d4f7966a6d4856f590f0f56256713156e528357a7bca907d8319e"
+          },
+          "hidden": {
+            "words": 6656,
+            "kappa": "blake3:d0c69abd0a62e65a9c9e60839336a9800241b34204dc4306555f6c48d2dd28a2"
+          },
+          "state.key": {
+            "words": 256,
+            "kappa": "blake3:6864ba9e4cd7f405454844fb150b921f8ed8b34eeb6b4b5732f1cf8d6310073c"
+          },
+          "state.value": {
+            "words": 256,
+            "kappa": "blake3:1550a3a2cd33eaf86affcc30e3a4f090c949e66b1c6aa3f2ebbbb481fee65305"
+          }
+        },
+        "output": "blake3:d0c69abd0a62e65a9c9e60839336a9800241b34204dc4306555f6c48d2dd28a2",
+        "successor": "blake3:3ba570cceb58a6137dffdd50d2155476df5063511ced74de57642d77111d8ff6"
+      },
+      {
+        "routes": [],
+        "input": "blake3:e2b6fc281ef32c5b8192c6f619a6bc7df8fde91784f2411ed8113ed1c8f29250",
+        "predecessor": "blake3:3ba570cceb58a6137dffdd50d2155476df5063511ced74de57642d77111d8ff6",
+        "activations": {
+          "input_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:8d76dd712294ccfb7dc6c1095290a56a8a5714f0343d267afe9040d503a5f9fb"
+          },
+          "self_attn.q_proj": {
+            "words": 4096,
+            "kappa": "blake3:8d29230b5b6f366131021a4dbc0d5f08e0b365c7094faf6d15ff55b30c1a8fb4"
+          },
+          "q.heads": {
+            "words": 4096,
+            "kappa": "blake3:8d29230b5b6f366131021a4dbc0d5f08e0b365c7094faf6d15ff55b30c1a8fb4"
+          },
+          "q.rms": {
+            "words": 4096,
+            "kappa": "blake3:da73e440e2dd87c25751234227d7975078e721c9f8fd19f223f083e7c4fc90cf"
+          },
+          "q.scaled": {
+            "words": 4096,
+            "kappa": "blake3:e45f29a7a61379975dd9ee32c0952ccfaa1ec97af8fce4610988915a0b04df28"
+          },
+          "q.rotary": {
+            "words": 4096,
+            "kappa": "blake3:d536a26d0d932c4f90b46850415814d5d1a8467621f2ce3b81298936a666b173"
+          },
+          "self_attn.k_proj": {
+            "words": 256,
+            "kappa": "blake3:32fe45fe053379314dcc55665e62097f2ca3a964163525890e2cf6ee799360d5"
+          },
+          "k.heads": {
+            "words": 256,
+            "kappa": "blake3:32fe45fe053379314dcc55665e62097f2ca3a964163525890e2cf6ee799360d5"
+          },
+          "k.rms": {
+            "words": 256,
+            "kappa": "blake3:79d1cd6512cfd5c04702e60ceab5d1021d6f6823477ebe632f03b7721be579e2"
+          },
+          "k.rotary": {
+            "words": 256,
+            "kappa": "blake3:9834196e52cead8a69d6a191ae5a94ed88d96e8e0d9b2447c62a9b9d43da985d"
+          },
+          "self_attn.v_proj": {
+            "words": 256,
+            "kappa": "blake3:9fc141940404f48fca02207e48a48b44ac466c5ce420a29d166dffb7472c709e"
+          },
+          "logits": {
+            "words": 160,
+            "kappa": "blake3:899cbd9ff3b78179d56db54df9c86d90f6e5a4c0977c93589a5463c16ad51f2f"
+          },
+          "probabilities": {
+            "words": 160,
+            "kappa": "blake3:2d48ac0def1d81a3d9a4134a498b026bc17c94e3461a5a035328c70e0b672652"
+          },
+          "attention": {
+            "words": 4096,
+            "kappa": "blake3:114995ea32915002758d1453102a8f803f3890b81cf0ca1b7f00b9d44abf2d55"
+          },
+          "merged": {
+            "words": 4096,
+            "kappa": "blake3:114995ea32915002758d1453102a8f803f3890b81cf0ca1b7f00b9d44abf2d55"
+          },
+          "self_attn.gate_proj": {
+            "words": 4096,
+            "kappa": "blake3:fad68b8cbc54bac265f2995addad704fe81fda0a9e41b2c00d1255f51e49ff2f"
+          },
+          "attn.sigmoid": {
+            "words": 4096,
+            "kappa": "blake3:44b50b3fdd0e2bda929c1d06427effc1989a44c0792a0955cd47578b36f3ea5b"
+          },
+          "attn.gated": {
+            "words": 4096,
+            "kappa": "blake3:e7defc78ab24aca18403135463023e65e3c5b345c8d5ede96a7213192b7081ee"
+          },
+          "self_attn.o_proj": {
+            "words": 6656,
+            "kappa": "blake3:7ac405736988c2f8112c697321a1552d4c39bc4d58574b48a59f93bf2c26a7bd"
+          },
+          "post_attention_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:2ea4cd48777614bb21c653862ed9e8afeb5784debf600908a2db0e445dce37b1"
+          },
+          "attention.residual": {
+            "words": 6656,
+            "kappa": "blake3:3a761094abe57de53de7a3a7d838767f30c776777b1d3ed17140a6bca939b034"
+          },
+          "pre_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:16d70834abbb8e540d1c3526977a86e7ea2301e9922217f5a7d1f44d5bea58e5"
+          },
+          "mlp.gate_proj": {
+            "words": 19968,
+            "kappa": "blake3:a97264780dee87a6cd3900a71f52be17e2509b2059d64e64cfb142896606a708"
+          },
+          "mlp.up_proj": {
+            "words": 19968,
+            "kappa": "blake3:3623b7acf32fe5211711c342bacd21ae0a6ba64633dcb7eb50347942629e619d"
+          },
+          "mlp.up_proj.gated": {
+            "words": 19968,
+            "kappa": "blake3:9143e99437edc57fc5533be30a0002d3406181484107a603a909c20bc435bdd7"
+          },
+          "mlp.down_proj": {
+            "words": 6656,
+            "kappa": "blake3:05362a219a02b377a2e25091f72b9a1c4b443d44f3a889afb0425033db7889b0"
+          },
+          "post_feedforward_layernorm": {
+            "words": 6656,
+            "kappa": "blake3:2cde024b8e15b20de0c37ed52c90c4efb177d4d7f831023ce0b7851806ebc0a4"
+          },
+          "hidden": {
+            "words": 6656,
+            "kappa": "blake3:c00646835bff9b0bd283d9740a264acad9ea753e6dc985b83fae24c217453508"
+          },
+          "state.key": {
+            "words": 256,
+            "kappa": "blake3:9834196e52cead8a69d6a191ae5a94ed88d96e8e0d9b2447c62a9b9d43da985d"
+          },
+          "state.value": {
+            "words": 256,
+            "kappa": "blake3:9fc141940404f48fca02207e48a48b44ac466c5ce420a29d166dffb7472c709e"
+          }
+        },
+        "output": "blake3:c00646835bff9b0bd283d9740a264acad9ea753e6dc985b83fae24c217453508",
+        "successor": "blake3:8fd3f370ef65a948d5f4f4e6fcc13e0ba2fd654674902553c28d398acd0401a9"
+      }
+    ],
+    "stats": {
+      "spectrum": 0,
+      "silu": 0,
+      "swiglu": 11,
+      "softmax": 352,
+      "softplus": 0,
+      "rms": 66,
+      "hyper": 0,
+      "sigmoid": 11,
+      "delta": 0,
+      "readBytes": 2425728,
+      "writtenBytes": 3304320,
+      "stateBytes": 0,
+      "peakStateBytes": 0,
+      "residentInputBytes": 0,
+      "importedStateBytes": 0,
+      "zeroStateBytes": 0,
+      "resident": 1245184
+    }
+  }
+}

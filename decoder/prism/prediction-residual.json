@@ -1,0 +1,248 @@
+{
+  "checkpoint": {
+    "pin": {
+      "binding": "blake3:8d46a51c914d2d1bd0e8110a99877d40da5709d459effadd3e28d07a4ddb640b",
+      "key": "blake3:dbd39a07d7e7f695348a83fe93311132881aaa68b059a2f5c1f2ae16b71d0d88",
+      "address": "blake3:e9944960adafb9c26ddf250013868a67687c5547529661a9c54eccff90785c71",
+      "prediction": 6025,
+      "equivalent": "blake3:3e0b78e5f5e4dbefe799cee9b30b26c33231246cc19a6b8fd998d40d60010f5a"
+    },
+    "bytes": 42208
+  },
+  "runtime": "blake3:192315a1d4283304d803661a3b8cfe13b0f81a26c96bbf330243b606c2e165ea",
+  "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+  "reference": "blake3:06e7f0e466fea0135b4c398599ba33e5a33c3d4e1037ee317c91c423c24cd011",
+  "domain": "residual",
+  "axes": [
+    "h",
+    "streams"
+  ],
+  "join": "blake3:ccf3c1260ebf1b3d5617c602f1a548b2bf721f18acd41f44067c8c338e75a042",
+  "requirements": "blake3:033dd902064226174f063bbb710fe35d89cddf2bf873619560358a9a0fc9bdd8",
+  "binding": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+  "head": "blake3:8d46a51c914d2d1bd0e8110a99877d40da5709d459effadd3e28d07a4ddb640b",
+  "target": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+  "inputs": [
+    248045,
+    8678,
+    198
+  ],
+  "subject": "blake3:894d640bd86130eaabbe14694ce704aa3b27a42942e0b9248c653ee2296b268c",
+  "operands": 912,
+  "projection": "blake3:4795467f52357a96e59d8234f582cc7044f326b3bb3e2c5e1236ea7cd9b27ceb",
+  "scratch": 49152,
+  "steps": [
+    {
+      "token": 8678,
+      "prediction": 6,
+      "key": "blake3:9163dd8d151cabf59291cb02d05cea9bc92a60943283e5788fca72f14566c6d6",
+      "checked": {
+        "target": {
+          "words": 8192,
+          "digest": "blake3:d3cac06e84fecb2f4b83c836bb4ed4032b6adcdbd48007c67ea870f0a2e5b134"
+        },
+        "mtp_tok_embd-40": {
+          "words": 2048,
+          "digest": "blake3:2799001babd264562b7fe20e3f7337fe1b647c6cbdff0d4fcfa49eba2dc8591d"
+        },
+        "mtp_enorm-40": {
+          "words": 8192,
+          "digest": "blake3:7df458d6049c9b1f5b307787a69a659e836c15caa622d525c655fa1c5d845236"
+        },
+        "mtp_hnorm-40": {
+          "words": 8192,
+          "digest": "blake3:c72942aaf74fa7951dc184bed798062be6c5b7cac638dd7d4d5bf497c2e8cc9a"
+        },
+        "mtp_eh_proj-40": {
+          "words": 8192,
+          "digest": "blake3:6fbee58e19172f128ced81003f904c6aea9c2dc30f66d63e247f190429cab735"
+        },
+        "attn_pregate-40": {
+          "words": 4096,
+          "digest": "blake3:23db2c4be60b181cfd331a5c6c070dbfe736f2505034f810f0a89fd05fd593f2"
+        },
+        "result_norm": {
+          "words": 2048,
+          "digest": "blake3:badc4e771c97039134af9966af83527aae7f1bdf849a0b39ba3ef816cb4c6ef5"
+        },
+        "scores": {
+          "words": 248320,
+          "digest": "blake3:9a2feb51f206c071d54c69769a356b3a0413abd5f3c9863b6c3f68f07ea3a8d2"
+        },
+        "hidden": {
+          "words": 8192,
+          "digest": "blake3:13fc97db4b040f1fd20ecbed42ff6fba1cb7eb210668ee135cafc840b99f4bfa"
+        }
+      }
+    },
+    {
+      "token": 198,
+      "prediction": 94699,
+      "key": "blake3:73129d64fdf6e77e48af934d99376a9636660a1be4ffbdcb0f5daf8b057119e2",
+      "checked": {
+        "target": {
+          "words": 8192,
+          "digest": "blake3:ce0b0c7ab032520c4a753f6aa68a3e16a94c68c2ae0ce80d74eb9b9204ca7118"
+        },
+        "mtp_tok_embd-40": {
+          "words": 2048,
+          "digest": "blake3:03e1208979e8077da2aaae1accfd4c2df7776018fe756898d897ffd927257bba"
+        },
+        "mtp_enorm-40": {
+          "words": 8192,
+          "digest": "blake3:781572630debb2a248e339a9b8f662c5dd2d67382f5117c43dd705bed17225fa"
+        },
+        "mtp_hnorm-40": {
+          "words": 8192,
+          "digest": "blake3:1867c13515d92ea561ea166cbc3783b311c05a4104cb8017db2f41d13af84777"
+        },
+        "mtp_eh_proj-40": {
+          "words": 8192,
+          "digest": "blake3:b9a4672ba57826fcf2c96b63a6dd4489d6446b02bb2ac3e1301905266c5107ed"
+        },
+        "attn_pregate-40": {
+          "words": 4096,
+          "digest": "blake3:2ab39d3f8fc295be4536a43a4d7a10ee3c5b520121e16affbc85b1d2d32332cf"
+        },
+        "result_norm": {
+          "words": 2048,
+          "digest": "blake3:34476568ba7d8bd9a3dccd6bd205ac457f1e71f29cb453d85a3648a01d8cbc0b"
+        },
+        "scores": {
+          "words": 248320,
+          "digest": "blake3:25fc0ac6350e764164713cd76e7a6b5b396a2365328fbb196c2b7c5523b8a25f"
+        },
+        "hidden": {
+          "words": 8192,
+          "digest": "blake3:9968457c65969847354e5470e9cd5b552780f93a926c1c81a0a2615bda833dc6"
+        }
+      }
+    },
+    {
+      "token": 6065,
+      "prediction": 6025,
+      "key": "blake3:dbd39a07d7e7f695348a83fe93311132881aaa68b059a2f5c1f2ae16b71d0d88",
+      "checked": {
+        "target": {
+          "words": 8192,
+          "digest": "blake3:18c546dd7638f52e689b64de887aa077b6a234080261f59b2eb22febae96472c"
+        },
+        "mtp_tok_embd-40": {
+          "words": 2048,
+          "digest": "blake3:54e50680884636a1a768fdc157d110f446beed782650e80b600a5792b1b49f4a"
+        },
+        "mtp_enorm-40": {
+          "words": 8192,
+          "digest": "blake3:03a29c0ac6353fd958b8e987b0a1fb230631cd4cc2a49f484d28c8156c502e34"
+        },
+        "mtp_hnorm-40": {
+          "words": 8192,
+          "digest": "blake3:4b7757e3739fb8b33da173668b283e4df571b29e8f080551ca3cb74f0da250b5"
+        },
+        "mtp_eh_proj-40": {
+          "words": 8192,
+          "digest": "blake3:31205860a45c3d44dbb69b5926e1cfc75b8b5dad6d460c4a478a0dc4dee43cec"
+        },
+        "attn_pregate-40": {
+          "words": 4096,
+          "digest": "blake3:86a0f2da8baf4a34fbe0c4ca9fbc9ef2b61bda776dba2d48d48bb67aeddee9aa"
+        },
+        "result_norm": {
+          "words": 2048,
+          "digest": "blake3:093e54ffe49ffabd8038c45f1ddd0d57fabc0ce4a2bdb40e733979d5a7aa07b3"
+        },
+        "scores": {
+          "words": 248320,
+          "digest": "blake3:99ff5f1daaedd2dbf2864331009d7e654d0ca4a3825cbbddc5b577986b3982de"
+        },
+        "hidden": {
+          "words": 8192,
+          "digest": "blake3:6a8240528bdc1413f8d0830b5a21a85f58ca363506e0e2af2a844f391295da11"
+        }
+      }
+    },
+    {
+      "token": 6025,
+      "prediction": 310,
+      "key": "blake3:6572e792418ae87366bfee06f70bac491071bf608f2a8860d47a17939b85f2a9",
+      "checked": {
+        "mtp_tok_embd-40": {
+          "words": 2048,
+          "digest": "blake3:f81985f74445a1f62158eda226faa1d863ed920fd9c6588a58a0676e87bb80d6"
+        },
+        "mtp_enorm-40": {
+          "words": 8192,
+          "digest": "blake3:cd2991168711313ac3e8c0b40d34ca61c8af9c30680c6eabbeb1bf1008cd7f1d"
+        },
+        "mtp_hnorm-40": {
+          "words": 8192,
+          "digest": "blake3:526dd5e6481ad8939b817669cb3e7ce4d06e494fd8d5b184b16f18ad2a6cf66d"
+        },
+        "mtp_eh_proj-40": {
+          "words": 8192,
+          "digest": "blake3:121226c3f2df34d7d6674c7b4532ce2e6de960855c7c8e8c9302dbbaf6a9c34f"
+        },
+        "attn_pregate-40": {
+          "words": 4096,
+          "digest": "blake3:59413ab13f68dae9e307617b7fb029986247b15a0bbbb07987ef6e45d1e7d786"
+        },
+        "result_norm": {
+          "words": 2048,
+          "digest": "blake3:67823876601bf93ba869cd0877a04fcc992aaf3d6fc776648763e7aea9749bd5"
+        },
+        "scores": {
+          "words": 248320,
+          "digest": "blake3:fff567eb33da3ff4ba8ca2b7e820a90004701b1684baa393849c34d410e41588"
+        },
+        "hidden": {
+          "words": 8192,
+          "digest": "blake3:3ccd39d38d79b3b0317af1b060f152dd7ef527ae0d37e180d69ccd8aa0f02cb2"
+        }
+      }
+    },
+    {
+      "token": 310,
+      "prediction": 220,
+      "key": "blake3:194d68f9f6159da2ddda38139ee6878cf34e37df957009418df7fa7b84e6e46e",
+      "checked": {
+        "mtp_tok_embd-40": {
+          "words": 2048,
+          "digest": "blake3:21171ed1ee94191a70666cc48492b5d9655b472ea5886029899c161fb0c4d1c4"
+        },
+        "mtp_enorm-40": {
+          "words": 8192,
+          "digest": "blake3:6e64e55df6dec6b21e9ebe4d8fec2f13254a9b9670f7652b0a7e768117a01ca0"
+        },
+        "mtp_hnorm-40": {
+          "words": 8192,
+          "digest": "blake3:d9d5a7847609f76efa5cea44f078c828f147bbf231172561fb38c28f5c15e930"
+        },
+        "mtp_eh_proj-40": {
+          "words": 8192,
+          "digest": "blake3:d0b79d0d8630a8a14c65645d00d47fbfaa36de237365d51d5592aae99602f403"
+        },
+        "attn_pregate-40": {
+          "words": 4096,
+          "digest": "blake3:4c1c81c09715cf28071ed591a5eb33f9c4d3005e25d14ba1fbc89baf7b7c93f7"
+        },
+        "result_norm": {
+          "words": 2048,
+          "digest": "blake3:877ba56931ef5eaee3a37a17c3c7753142e0d7dcb32bab2daa161b8fab7f3383"
+        },
+        "scores": {
+          "words": 248320,
+          "digest": "blake3:95f64ae2f9633e8bd2c3ee7509cc8da4aebf79127dee85c13f558dd3380ffcde"
+        },
+        "hidden": {
+          "words": 8192,
+          "digest": "blake3:770f65312a12ccf178c2eb6b4e7c9af7ef8cc00a7e637d3e4e5a1e991d4e0147"
+        }
+      }
+    }
+  ],
+  "restore": {
+    "bytes": 42208,
+    "products": 0,
+    "weightBytes": 0
+  }
+}

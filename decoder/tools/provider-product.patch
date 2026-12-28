@@ -1,0 +1,50 @@
+--- a/decoder-reference.cpp
++++ b/decoder-reference.cpp
+@@ -29,7 +29,7 @@
+     "hc_ffn.residual","state.key","state.value","output","token"};
+ 
+ template<class T> const vector<T>& save(const string& name,const vector<T>& x) {
+-    if(stage>=0&&!saved.count(name))return x;
++    if(stage>=0&&!(stage==1&&pos==0)&&!saved.count(name))return x;
+     auto label=stage>=0?to_string(stage)+".":"";
+     ofstream out("reference/"+to_string(pos)+"."+label+name,ios::binary);
+     assert(out);
+@@ -71,7 +71,8 @@
+     }
+     return result;
+ }
+-#include "dot-profile.hpp"
++#include "activation-reference.hpp"
++#include "provider-product.hpp"
+ V matrix(const string& name,const V& x,const I& ids={}) {
+     string path=name+".weight";
+     const auto& dims=weights.at(path).shape;
+@@ -85,7 +86,6 @@
+     }
+     return save(name,result);
+ }
+-#include "activation-reference.hpp"
+ #include "attention-reference.hpp"
+ 
+ struct Hyper {
+@@ -176,7 +176,7 @@
+         for(size_t i=0;i<selected.size();i++)mix[i%x.size()]+=selected[i]*weights[i/x.size()];
+         save("mixture",mix);
+         auto shared=mlp(x,"ffn_gate_shexp","ffn_up_shexp","ffn_down_shexp");
+-        V s=matrix("ffn_gate_inp_shexp",x);
++        V s=product(::weights.at("ffn_gate_inp_shexp.weight"),x.data());
+         auto gain=save("shared.sigmoid",sig(save("shared.gate",s)));
+         auto extra=save("shared",mul(shared,gain));
+         return f.scatter(save("combined",add(mix,extra)));
+@@ -189,10 +189,8 @@
+     assert(argc==3);
+     auto *ctx=ggml_init({ggml_tensor_overhead(),nullptr,true});
+     assert(ctx);
+-    ggml_cpu_init();
+     const string mode=argv[1];
+-    assert(mode=="roundtrip"||mode=="encoded");
+-    arithmetic=mode=="encoded"?Arithmetic::encoded:Arithmetic::roundtrip;
++    assert(mode=="provider");
+     {
+         run_trunk(stoul(argv[2]));
+         ggml_free(ctx);return 0;

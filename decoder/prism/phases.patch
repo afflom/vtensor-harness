@@ -1,0 +1,14 @@
+--- a/lib.rs
++++ b/lib.rs
+@@ -133,6 +133,11 @@
+     }
+     #[cfg(prism_nonlinear)]
+     #[no_mangle]
++    pub extern "C" fn phase(dims: usize, base: f32, position: i32) -> bool {
++        dispatch(dims, |out| super::nonlinear::coefficients(out, base, position))
++    }
++    #[cfg(prism_nonlinear)]
++    #[no_mangle]
+     pub extern "C" fn spectrum(
+         n: usize,
+         width: usize,

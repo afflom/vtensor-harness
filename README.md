@@ -19,6 +19,25 @@ Both applications use the same [Qwen release manifest](prism/qwen.json), coding 
 
 [Prism](prism/runtime.md) resolves a declared computation against available operations, authorization, resource lifetimes and verification obligations. Prism Coder is the first application here. Its browser and Linux builds consume the same signed arithmetic definitions and checkpoint. The application still ships one model.
 
+## Evaluate the portable decoder
+
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.25/prism-qwen-decoder-0.7.25.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.25/prism-qwen-decoder-0.7.25.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+
+The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node.
+
+With both download files in the current directory, run
+
+```sh
+sha256sum -c prism-qwen-decoder-0.7.25.tar.gz.sha256
+tar -xzf prism-qwen-decoder-0.7.25.tar.gz
+cd prism-qwen-decoder
+npm ci
+npm run verify
+printf 'def cube(x):\n    return' | npm run --silent complete -- --line
+```
+
+To reproduce the package in a clean checkout, install the root dependencies with `npm ci` and run `bash tools/package-decoder.sh "$EMPTY_DIRECTORY"`. It assembles the declared sources, reproduces the browser module, extracts the archive and runs the decoder checks on that copy.
+
 ## Browser
 
 Open the page and choose **Download & start** once. Plan for 18.54 GB of local storage plus working memory. Verified cached weights load automatically on subsequent visits. The first visit may reload to establish cross-origin isolation through the Pages service worker. Use a secure browser with JSPI, SIMD128, relaxed SIMD, OPFS, workers and shared memory. The browser can run independently of the Linux API.

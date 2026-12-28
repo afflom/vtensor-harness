@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(realpath "${1:?dedicated build folder}")
+source_tree=$(realpath "${VTENSOR_SRC:?vTensor checkout}")
+revision=$(node -p "require('./prism/harness-model.json').facets.desiredState.runtime.native.vTensor")
+mkdir -p "$work/src"
+cp pages/activations/Cargo.lock "$work/"
+sed 's/"staticlib"/"cdylib"/' pages/activations/Cargo.toml > "$work/Cargo.toml"
+cp prism/products/{rows.rs,grid.bin,consequence.rs} "$work/src/"
+cp prism/products/encoded-graph.rs "$work/src/lib.rs"
+git -C "$source_tree" archive "$revision" generated/typed/packages/rust-core/vtensor_vector_swiglu | tar -C "$work" --strip-components=4 -x
+git -C "$source_tree" show "$revision:rust-toolchain.toml" > "$work/rust-toolchain.toml"
+profile="--check-cfg=cfg(prism_direct)"
+case "${2:-reference}" in
+  reference) name=encoded-graph ;;
+  direct|factored|compiled|oriented)
+    variant=$2
+    if [[ $2 == compiled || $2 == oriented ]]; then
+      node tools/derive-packing.mjs "$work/src"
+      if [[ $2 == compiled ]];then variant=direct;fi
+    fi
+    bash tools/prepare-contractions.sh "$work/src" "$variant"
+    profile="$profile --cfg prism_direct"
+    name="$2-graph" ;;
+  *) echo "Unknown packet program" >&2; exit 1 ;;
+esac
+(cd "$work";RUSTFLAGS="$profile "'-Ctarget-feature=+simd128 -Clink-arg=--export=__heap_base -Cstrip=symbols' cargo build --release --locked --target wasm32-unknown-unknown)
+cp "$work/target/wasm32-unknown-unknown/release/prism_activations.wasm" "$work/$name.wasm"

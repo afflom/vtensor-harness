@@ -1,0 +1,29 @@
+{
+  "name": "prism-qwen-decoder",
+  "version": "0.7.25",
+  "type": "module",
+  "description": "Prism decoder evaluation for vtensor-harness",
+  "dependencies": {
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/exporter-metrics-otlp-http": "0.223.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.223.0",
+    "@opentelemetry/resources": "2.12.2",
+    "@opentelemetry/sdk-metrics": "2.12.2",
+    "@opentelemetry/sdk-trace": "2.12.2",
+    "esbuild": "0.28.2",
+    "hash-wasm": "4.12.0",
+    "prism-code": "0.11.19"
+  },
+  "scripts": {
+    "complete": "node tools/complete.mjs",
+    "test": "node --test test/activation-graph.test.mjs test/architecture.test.mjs test/attention.test.mjs test/checkpoint-demand.test.mjs test/checkpoint-lease.test.mjs test/contractions.test.mjs test/coverage.test.mjs test/decoder-admission.test.mjs test/decoder.test.mjs test/dialogue.test.mjs test/factors.test.mjs test/fixed-trial.test.mjs test/fixed.test.mjs test/flow-integrity.test.mjs test/frontier.test.mjs test/history.test.mjs test/inference.test.mjs test/mixed-restart.test.mjs test/nonlinear.test.mjs test/orientation.test.mjs test/packing.test.mjs test/planes.test.mjs test/prediction.test.mjs test/projection-handoff.test.mjs test/projection-mapping.test.mjs test/prompt-demand.test.mjs test/rank.test.mjs test/raw.test.mjs test/readouts.test.mjs test/recurrence.test.mjs test/restart-evidence.test.mjs test/restart.test.mjs test/resume.test.mjs test/row-functions.test.mjs test/rows.test.mjs test/shared-provider.test.mjs test/state-payloads.test.mjs test/verification.test.mjs test/distribution.test.mjs",
+    "verify": "node tools/distribution.mjs"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "devDependencies": {
+    "postject": "1.0.0-alpha.6"
+  },
+  "private": true
+}

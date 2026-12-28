@@ -1,0 +1,80 @@
+diff -ru a/attention-reference.hpp b/attention-reference.hpp
+--- a/attention-reference.hpp
++++ b/attention-reference.hpp
+@@ -12,13 +12,13 @@
+     return r;
+ }
+ V scale(V a,float b){for(auto &v:a)v*=b;return a;}
+-V sig(V a){for(auto&v:a)v=1.0/(1.0+exp(-double(v)));return a;}
+ V split(const V&x,size_t from,size_t n){
+     assert(from+n<=x.size());
+     return V(x.begin()+from,x.begin()+from+n);
+ }
+ V norm(V x,size_t width,double eps,bool l2=false){
+     assert(x.size()%width==0);
++    if(!l2)return native_norm(x,width,eps);
+     for(size_t i=0;i<x.size();i+=width){
+         float sq=0;
+         for(size_t j=i;j<i+width;j++)sq+=x[j]*x[j];
+diff -ru a/decoder-reference.cpp b/decoder-reference.cpp
+--- a/decoder-reference.cpp
++++ b/decoder-reference.cpp
+@@ -88,6 +88,7 @@
+     }
+     return save(name,result);
+ }
++#include "activation-reference.hpp"
+ #include "attention-reference.hpp"
+ 
+ struct Hyper {
+@@ -102,13 +103,16 @@
+         auto low=save(p+".low",split(joined,0,joined.size()-hc));
+         inject=save(p+".inject",split(joined,low.size(),hc));
+         auto act=save(p+".silu",mul(low,save(p+".sigmoid",sig(low))));
+-        auto gate=save(p+".gate",sig(matrix(p+"_up",act)));
++        auto raw=matrix(p+"_up",act);
++        auto gate=save(p+".gate",sig(raw));
+         auto product=save(p+".product",mul(a,gate));
+         save(p+".gated",product);
+         mixed.resize(width);
+         for(size_t i=0;i<product.size();i++)mixed[i%width]+=product[i];
+         save(p+".sum",mixed);
+         mixed=save(p+".mixed",scale(mixed,1.f/hc));
++        auto fused=native_mix(a,raw,width);
++        assert(!memcmp(fused.data(),mixed.data(),width*sizeof(float)));
+     }
+     V scatter(const V& y){
+         V gain=save(p+".gain",scale(save(p+".scatter",sig(inject)),2.f));
+@@ -144,19 +148,7 @@
+         };
+         auto q=unit("q",0),k=unit("k",d*groups);
+         auto v=save("v",split(c,d*groups*2,inner));
+-        V out(inner);
+-        for(size_t h=0;h<heads;h++){
+-            const float gain=exp(double(decay[h]));
+-            auto key=k.begin()+(h%groups)*d;
+-            auto query=q.begin()+(h%groups)*d;
+-            for(size_t r=h*d;r<(h+1)*d;r++){
+-                auto row=matrixState.begin()+r*d;
+-                for(size_t j=0;j<d;j++)row[j]*=gain;
+-                float err=(v[r]-inner_product(row,row+d,key,0.f))*beta[h];
+-                for(size_t j=0;j<d;j++)row[j]+=err*key[j];
+-                out[r]=inner_product(row,row+d,query,0.f)*float(1./sqrt(double(d)));
+-            }
+-        }
++        auto out=native_delta(q,k,v,decay,beta,matrixState,d);
+         save("memory",matrixState);save("readout",out);
+         out=norm(out,d,cfg.at("epsilon"));
+         V scales=coeff("ssm_norm.weight");
+diff -ru a/trunk-reference.hpp b/trunk-reference.hpp
+--- a/trunk-reference.hpp
++++ b/trunk-reference.hpp
+@@ -109,7 +109,7 @@
+         for(size_t i=0;i<wide;i+=h){
+             float s=inner_product(k.begin()+i,k.begin()+i+h,q.begin()+i,0.f)*float(1./sqrt(double(h)));
+             float signed_root=((s>0)-(s<0))*sqrt(max(abs(s),1.e-6f));
+-            float beta=1./(1.+exp(-double(signed_root)));
++            float beta=sig(V{signed_root})[0];
+             for(size_t j=0;j<h;j++)y[i+j]=v[j]*beta;
+         }
+         rows.push_back(scaled_norm(y,h,"ple_norm_conv"));

@@ -1,0 +1,198 @@
+{
+  "runtime": "blake3:079448e94a07c4f60f5cd499a040cabf734a99c4d7a6daa7d9a33bf1a5a2e52e",
+  "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+  "provider": "blake3:82aba6a3470d4fa5a683dbe9eda0b3c0757add143c9b80c7dbdc01f9d870dd89",
+  "reference": "blake3:9dfb24c60b29fb95be231cbf9ac418b30f51e9095ecc14e7e5736c7902a1bc93",
+  "prompt": [
+    989,
+    369,
+    65114,
+    283,
+    307,
+    574
+  ],
+  "outcomes": [
+    {
+      "position": 5,
+      "successor": "blake3:4d6dfe852fb78b45c0ee869b5f760fdd2b117d63255e5aff0f330af0d822d587",
+      "token": 307,
+      "words": 248320,
+      "scores": "blake3:686378d72c92957a666859e142ae394fcb12b567118fd76d91ef472106b6abcb",
+      "products": 8695,
+      "hits": 0,
+      "bytes": 3170784192
+    },
+    {
+      "position": 6,
+      "successor": "blake3:f921737e300892d6443c7823305030cfc4810fae87bd1c68c437f3f867d06d15",
+      "token": 984,
+      "words": 248320,
+      "scores": "blake3:6066ef7ff6e7567fd7bbde78810e0a0bffc6c79cc885a585a3d0de368b1c5194",
+      "products": 1475,
+      "hits": 0,
+      "bytes": 129024288
+    }
+  ],
+  "trials": [
+    {
+      "variant": "aggregate",
+      "sources": {
+        "src/prism/checkpoint.mjs": "blake3:20765d7458c162b383f0ea706e9430e657d3d70f26d38841c91097efd83dbcb3",
+        "tools/import-trunk.mjs": "blake3:c36749c4eee6254bd3607db2ed2a8763ede57aa234210e9dc292587e30ff276f",
+        "tools/inference-trial.mjs": "blake3:ffd87ed2d0795519c36bdaddb69c20437f6f33bbe1e9b5fe79c167a8204ebd62"
+      },
+      "elapsedMs": 28699.520632,
+      "admissionMs": 7.24554199999875,
+      "usage": {
+        "userCPUTime": 26018915,
+        "systemCPUTime": 1959346,
+        "majorPageFault": 0,
+        "minorPageFault": 889900,
+        "fsRead": 3356328,
+        "voluntaryContextSwitches": 20223,
+        "involuntaryContextSwitches": 1132
+      },
+      "checkpoint": {
+        "fixedBytes": 5054344512,
+        "headerBytes": 50331648,
+        "requestedBytes": 3299808480,
+        "transportBytes": 8404484640,
+        "verifiedLeafBytes": 1456398336,
+        "verifiedLeaves": 3429,
+        "reuseProofBytes": 0,
+        "reads": 86578,
+        "verificationMicros": 4263894.330000069,
+        "ioMicros": 7901381.501999983,
+        "yieldMicros": 372953.88899996114,
+        "scratchBytes": 192512
+      },
+      "executionMs": [
+        17039.405236,
+        2918.938872999999
+      ]
+    },
+    {
+      "variant": "indexed",
+      "sources": {
+        "src/prism/checkpoint.mjs": "blake3:13a169b50757a91ed2867d6a468e4867f48659a1d41ef22215d1524aa9a069e8",
+        "tools/import-trunk.mjs": "blake3:124b60b228020d4531f51a269ae830cacee8f591848c1e099b32e9ea24eaba6d",
+        "tools/inference-trial.mjs": "blake3:b71f45179f1eee0ee2e7ea80b19beda450ba424ea318c527fa5257061bce2b5f"
+      },
+      "elapsedMs": 21214.526400000002,
+      "admissionMs": 8.13210300000003,
+      "usage": {
+        "userCPUTime": 29345623,
+        "systemCPUTime": 1651229,
+        "majorPageFault": 0,
+        "minorPageFault": 892719,
+        "fsRead": 414752,
+        "voluntaryContextSwitches": 9880,
+        "involuntaryContextSwitches": 1656
+      },
+      "checkpoint": {
+        "fixedBytes": 1861596480,
+        "headerBytes": 11006784,
+        "requestedBytes": 3299808480,
+        "transportBytes": 3317995968,
+        "indexBytes": 2645952,
+        "indexMicros": 9570.371000000023,
+        "indexFlags": 82686,
+        "verifiedFixedLeaves": 30703,
+        "fixedHitBytes": 1152,
+        "authenticationBytes": 7180704,
+        "verifiedLeafBytes": 1456398336,
+        "verifiedLeaves": 3429,
+        "reuseProofBytes": 0,
+        "reads": 4543,
+        "verificationMicros": 2469887.8289999603,
+        "ioMicros": 1795883.856999978,
+        "yieldMicros": 0,
+        "scratchBytes": 2921150
+      },
+      "executionMs": [
+        16988.111442,
+        3041.4698150000004
+      ]
+    },
+    {
+      "variant": "indexed",
+      "sources": {
+        "src/prism/checkpoint.mjs": "blake3:13a169b50757a91ed2867d6a468e4867f48659a1d41ef22215d1524aa9a069e8",
+        "tools/import-trunk.mjs": "blake3:124b60b228020d4531f51a269ae830cacee8f591848c1e099b32e9ea24eaba6d",
+        "tools/inference-trial.mjs": "blake3:b71f45179f1eee0ee2e7ea80b19beda450ba424ea318c527fa5257061bce2b5f"
+      },
+      "elapsedMs": 21407.407360000005,
+      "admissionMs": 8.9508340000001,
+      "usage": {
+        "userCPUTime": 27595689,
+        "systemCPUTime": 1722067,
+        "majorPageFault": 0,
+        "minorPageFault": 894211,
+        "fsRead": 1612584,
+        "voluntaryContextSwitches": 14157,
+        "involuntaryContextSwitches": 1133
+      },
+      "checkpoint": {
+        "fixedBytes": 1861596480,
+        "headerBytes": 11006784,
+        "requestedBytes": 3299808480,
+        "transportBytes": 3317995968,
+        "indexBytes": 2645952,
+        "indexMicros": 9159.594000000026,
+        "indexFlags": 82686,
+        "verifiedFixedLeaves": 30703,
+        "fixedHitBytes": 1152,
+        "authenticationBytes": 7180704,
+        "verifiedLeafBytes": 1456398336,
+        "verifiedLeaves": 3429,
+        "reuseProofBytes": 0,
+        "reads": 4543,
+        "verificationMicros": 2469817.419000064,
+        "ioMicros": 2696385.6360000484,
+        "yieldMicros": 0,
+        "scratchBytes": 2921150
+      },
+      "executionMs": [
+        17613.055640000002,
+        2620.146830999998
+      ]
+    },
+    {
+      "variant": "aggregate",
+      "sources": {
+        "src/prism/checkpoint.mjs": "blake3:20765d7458c162b383f0ea706e9430e657d3d70f26d38841c91097efd83dbcb3",
+        "tools/import-trunk.mjs": "blake3:c36749c4eee6254bd3607db2ed2a8763ede57aa234210e9dc292587e30ff276f",
+        "tools/inference-trial.mjs": "blake3:ffd87ed2d0795519c36bdaddb69c20437f6f33bbe1e9b5fe79c167a8204ebd62"
+      },
+      "elapsedMs": 24074.575866,
+      "admissionMs": 7.887235999999575,
+      "usage": {
+        "userCPUTime": 25448400,
+        "systemCPUTime": 1588011,
+        "majorPageFault": 0,
+        "minorPageFault": 890756,
+        "fsRead": 292776,
+        "voluntaryContextSwitches": 9167,
+        "involuntaryContextSwitches": 1064
+      },
+      "checkpoint": {
+        "fixedBytes": 5054344512,
+        "headerBytes": 50331648,
+        "requestedBytes": 3299808480,
+        "transportBytes": 8404484640,
+        "verifiedLeafBytes": 1456398336,
+        "verifiedLeaves": 3429,
+        "reuseProofBytes": 0,
+        "reads": 86578,
+        "verificationMicros": 4164515.6429999275,
+        "ioMicros": 3684016.1269999985,
+        "yieldMicros": 307687.1450001073,
+        "scratchBytes": 192512
+      },
+      "executionMs": [
+        14629.034971999998,
+        2776.507988999998
+      ]
+    }
+  ]
+}

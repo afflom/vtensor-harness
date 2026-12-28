@@ -1,0 +1,359 @@
+{
+  "comparison": "blake3:e821e06eb9f4ef8df428ecbe79fa85ca9a17ec9a63e246ced434c50e92185052",
+  "scope": "blake3:87e91f3d7d626fff31147277665e0769c363012912014b8668dd5408829178ae",
+  "authenticationMs": 45004.975107,
+  "before": {
+    "steps": [
+      {
+        "input": 248045,
+        "token": 25,
+        "predecessor": null,
+        "successor": "blake3:efaf2a9cda35e3adb72d2c6d78387f622b171b8e523865b5aa8ed1268908b1ee",
+        "scores": "blake3:a7aed3cba1be58598f6681a8c024f6a51e4b3aab1114275cef3921d0747d47fe"
+      },
+      {
+        "input": 8678,
+        "token": 271,
+        "predecessor": "blake3:efaf2a9cda35e3adb72d2c6d78387f622b171b8e523865b5aa8ed1268908b1ee",
+        "successor": "blake3:b49596a99fddca6e8e0e68095567fae1c8a70bca84eaaf2d0e7fc764a0cc5c41",
+        "scores": "blake3:b7c0237623d4b8a97feace9fb46c63b2f6b46410d6f0bc27a84c531b2db9cdf6"
+      },
+      {
+        "input": 198,
+        "token": 6065,
+        "predecessor": "blake3:b49596a99fddca6e8e0e68095567fae1c8a70bca84eaaf2d0e7fc764a0cc5c41",
+        "successor": "blake3:2f2c06ee512e4fe30ccd5b20192905a53fec53958afc9a149a874ad8ac6c9358",
+        "scores": "blake3:cc22877672b37d4a6d31421a8629f7de50e2bbd0499f59448dcebe0e2fc90ecc"
+      }
+    ],
+    "retained": {
+      "address": "blake3:63408b6563f6d91cb8b76045673c8e570b6b073725fab7561995485f9758bb7b",
+      "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+      "costs": {
+        "readBytes": 0,
+        "writtenBytes": 66260950,
+        "reusedBytes": 0,
+        "reads": 0,
+        "writes": 214,
+        "linked": 0,
+        "verifyMicros": 603723,
+        "readMicros": 0,
+        "writeMicros": 255277,
+        "elapsedMicros": 880485
+      }
+    },
+    "reads": 2860,
+    "products": 4425,
+    "startupMs": 221.825737,
+    "elapsedMs": 22590.842607,
+    "residency": {
+      "spectrum": 90,
+      "silu": 336,
+      "swiglu": 240,
+      "softmax": 120,
+      "softplus": 90,
+      "rms": 612,
+      "hyper": 0,
+      "sigmoid": 816,
+      "delta": 2880,
+      "readBytes": 29497104,
+      "writtenBytes": 34658064,
+      "stateBytes": 0,
+      "peakStateBytes": 125829120,
+      "residentInputBytes": 125829120,
+      "importedStateBytes": 0,
+      "zeroStateBytes": 62914560,
+      "resident": 127008768
+    },
+    "history": {
+      "live": 0,
+      "peak": 3047424,
+      "created": 3047424,
+      "reused": 3047424,
+      "implicit": 3637248,
+      "restored": 0,
+      "snapshots": 3244032
+    },
+    "payloads": {
+      "live": 0,
+      "peak": 71712,
+      "acquired": 76848,
+      "retired": 76848,
+      "linked": 80,
+      "visited": 312,
+      "borrowed": 0,
+      "avoided": 0,
+      "nodes": 0
+    }
+  },
+  "resumes": [
+    {
+      "steps": [
+        {
+          "input": 6065,
+          "token": 3296,
+          "predecessor": "blake3:2f2c06ee512e4fe30ccd5b20192905a53fec53958afc9a149a874ad8ac6c9358",
+          "successor": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+          "scores": "blake3:eff35a85d2f7fbd357b6d98e2f60ad0cf7e74831780065e55bbb8012ef1ce3d0"
+        }
+      ],
+      "retained": {
+        "address": "blake3:fee11aa043847fdc795de4a32c4aee7d8b9808aacdc809b5facc43d1b4792634",
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 66215672,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 154,
+          "linked": 20,
+          "verifyMicros": 651625,
+          "readMicros": 0,
+          "writeMicros": 256432,
+          "elapsedMicros": 933738
+        }
+      },
+      "restored": {
+        "reads": 0,
+        "products": 0,
+        "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+        "bytes": 66225168,
+        "costs": {
+          "readBytes": 66260950,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 214,
+          "writes": 0,
+          "linked": 0,
+          "verifyMicros": 477204,
+          "readMicros": 60038,
+          "writeMicros": 0,
+          "elapsedMicros": 748632
+        }
+      },
+      "confirmed": {
+        "address": "blake3:63408b6563f6d91cb8b76045673c8e570b6b073725fab7561995485f9758bb7b",
+        "equivalent": "blake3:2c22a21cb2f9bfdc1aedea2035e63c16fff528cc4572e5c594e2263c64267588",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 0,
+          "linked": 1,
+          "verifyMicros": 0,
+          "readMicros": 0,
+          "writeMicros": 0,
+          "elapsedMicros": 112
+        }
+      },
+      "reads": 1737,
+      "products": 1475,
+      "startupMs": 268.628637,
+      "elapsedMs": 5441.275981999999,
+      "residency": {
+        "spectrum": 30,
+        "silu": 112,
+        "swiglu": 80,
+        "softmax": 40,
+        "softplus": 30,
+        "rms": 214,
+        "hyper": 0,
+        "sigmoid": 272,
+        "delta": 960,
+        "readBytes": 9837488,
+        "writtenBytes": 74472368,
+        "stateBytes": 0,
+        "peakStateBytes": 125829120,
+        "residentInputBytes": 62914560,
+        "importedStateBytes": 62914560,
+        "zeroStateBytes": 0,
+        "resident": 127008768
+      },
+      "history": {
+        "live": 0,
+        "peak": 4063232,
+        "created": 1015808,
+        "reused": 2064384,
+        "implicit": 163840,
+        "restored": 3244032,
+        "snapshots": 3244032
+      },
+      "payloads": {
+        "live": 0,
+        "peak": 92192,
+        "acquired": 92192,
+        "retired": 92192,
+        "linked": 132,
+        "visited": 348,
+        "borrowed": 0,
+        "avoided": 0,
+        "nodes": 0
+      }
+    },
+    {
+      "steps": [
+        {
+          "input": 3296,
+          "token": 25,
+          "predecessor": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+          "successor": "blake3:ebe132d00cb519bf995cbeaa86c5a67400396804f495708d9b6a48d29db9513f",
+          "scores": "blake3:55e5d5564ddac054b6c3ba023673bb4a23fa6eb5f4abb2323bfb4684cbc3e8fe"
+        }
+      ],
+      "restored": {
+        "reads": 0,
+        "products": 0,
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "bytes": 66245648,
+        "costs": {
+          "readBytes": 66285582,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 254,
+          "writes": 0,
+          "linked": 0,
+          "verifyMicros": 560593,
+          "readMicros": 66512,
+          "writeMicros": 0,
+          "elapsedMicros": 874875
+        }
+      },
+      "confirmed": {
+        "address": "blake3:fee11aa043847fdc795de4a32c4aee7d8b9808aacdc809b5facc43d1b4792634",
+        "equivalent": "blake3:2ffccc7fa38588c63d5a23b595f70d649af37363ec5d57aebc7a433340db7a49",
+        "costs": {
+          "readBytes": 0,
+          "writtenBytes": 0,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 0,
+          "linked": 1,
+          "verifyMicros": 0,
+          "readMicros": 0,
+          "writeMicros": 0,
+          "elapsedMicros": 138
+        }
+      },
+      "reads": 1737,
+      "products": 1475,
+      "startupMs": 331.26482899999996,
+      "elapsedMs": 5804.497928,
+      "residency": {
+        "spectrum": 30,
+        "silu": 112,
+        "swiglu": 80,
+        "softmax": 40,
+        "softplus": 30,
+        "rms": 204,
+        "hyper": 0,
+        "sigmoid": 272,
+        "delta": 960,
+        "readBytes": 9832368,
+        "writtenBytes": 74467248,
+        "stateBytes": 0,
+        "peakStateBytes": 125829120,
+        "residentInputBytes": 62914560,
+        "importedStateBytes": 62914560,
+        "zeroStateBytes": 0,
+        "resident": 127008768
+      },
+      "history": {
+        "live": 0,
+        "peak": 4096000,
+        "created": 1015808,
+        "reused": 2097152,
+        "implicit": 131072,
+        "restored": 3244032,
+        "snapshots": 0
+      },
+      "payloads": {
+        "live": 0,
+        "peak": 112672,
+        "acquired": 112672,
+        "retired": 112672,
+        "linked": 152,
+        "visited": 408,
+        "borrowed": 0,
+        "avoided": 0,
+        "nodes": 0
+      }
+    }
+  ],
+  "overlap": {
+    "first": {
+      "successor": {
+        "key": "blake3:2f2c06ee512e4fe30ccd5b20192905a53fec53958afc9a149a874ad8ac6c9358",
+        "position": 2
+      },
+      "costs": {
+        "readBytes": 66260950,
+        "writtenBytes": 0,
+        "reusedBytes": 0,
+        "reads": 214,
+        "writes": 0,
+        "linked": 0,
+        "verifyMicros": 671664,
+        "readMicros": 68984,
+        "writeMicros": 0,
+        "elapsedMicros": 1018400
+      },
+      "payload": 66225168,
+      "live": 66576
+    },
+    "second": {
+      "successor": {
+        "key": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+        "position": 3
+      },
+      "costs": {
+        "readBytes": 66224142,
+        "writtenBytes": 0,
+        "reusedBytes": 61440,
+        "reads": 194,
+        "writes": 0,
+        "linked": 0,
+        "verifyMicros": 531995,
+        "readMicros": 59748,
+        "writeMicros": 0,
+        "elapsedMicros": 820540
+      },
+      "payload": 66245648,
+      "live": 92192
+    },
+    "separate": {
+      "successor": {
+        "key": "blake3:549ab13f96602608572120b3746c4fe371c1a44dcf9e6e6fc4cc13a6211b5eaa",
+        "position": 3
+      },
+      "costs": {
+        "readBytes": 66285582,
+        "writtenBytes": 0,
+        "reusedBytes": 0,
+        "reads": 254,
+        "writes": 0,
+        "linked": 0,
+        "verifyMicros": 500896,
+        "readMicros": 39143,
+        "writeMicros": 0,
+        "elapsedMicros": 760388
+      },
+      "payload": 66245648,
+      "live": 87056
+    },
+    "remaining": 87056,
+    "payloads": {
+      "live": 0,
+      "peak": 92192,
+      "acquired": 179248,
+      "retired": 179248,
+      "linked": 376,
+      "visited": 672,
+      "borrowed": 60,
+      "avoided": 61440,
+      "nodes": 0
+    },
+    "reads": 0,
+    "products": 0
+  }
+}

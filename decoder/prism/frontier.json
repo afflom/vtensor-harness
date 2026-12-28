@@ -1,0 +1,603 @@
+{
+  "dialogue": "User: 2+2?\nAssistant: 4\nUser: +1?\nAssistant:",
+  "head": [
+    1421,
+    25,
+    220,
+    17,
+    10,
+    17,
+    30,
+    198,
+    69267,
+    25,
+    220,
+    19,
+    198
+  ],
+  "tail": [
+    1421,
+    25,
+    478,
+    16,
+    30,
+    198,
+    69267,
+    25
+  ],
+  "scope": "blake3:6c994e136bf9ebd22be48003c32c3ca9ef8f1b4379c5e8a816ba4f28bb75329b",
+  "demand": "blake3:ac0e3d6e7df0753fd372b8c441ac8667a821fdaebd53b44fc6f98f9bdca49bba",
+  "reference": "blake3:9dfb24c60b29fb95be231cbf9ac418b30f51e9095ecc14e7e5736c7902a1bc93",
+  "runtime": "blake3:192315a1d4283304d803661a3b8cfe13b0f81a26c96bbf330243b606c2e165ea",
+  "proof": "blake3:9564e5a13b161559f25f035503d4a95e19690833aceac1ff31acd722c1b6a35d",
+  "replay": {
+    "pin": {
+      "address": "blake3:bb52fa8ba39d684fb8ef03d743e7c122444ceee621b1ba771352b8af9394e0d1",
+      "equivalent": "blake3:3b23a3ea7d90952bb0a389a8e45d8202fca6b23dc65381294716fd69dbe01fa2",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf"
+    },
+    "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+    "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+    "opening": {
+      "micros": 496626,
+      "bytes": 11006784
+    },
+    "consumed": 13,
+    "writing": {
+      "readBytes": 0,
+      "writtenBytes": 66529768,
+      "reusedBytes": 0,
+      "reads": 0,
+      "writes": 684,
+      "linked": 0,
+      "verifyMicros": 420966,
+      "readMicros": 0,
+      "writeMicros": 772445,
+      "elapsedMicros": 1221410
+    },
+    "measurement": {
+      "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+      "demand": "blake3:ac0e3d6e7df0753fd372b8c441ac8667a821fdaebd53b44fc6f98f9bdca49bba",
+      "origin": {
+        "kind": "prefill"
+      },
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "prefix",
+            "kind": "prefill",
+            "micros": 32419130,
+            "transportBytes": 3925963776,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "suffix",
+            "kind": "suffix",
+            "micros": 16627287,
+            "transportBytes": 504706176,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "prefix"
+            ]
+          },
+          {
+            "id": "continuation",
+            "kind": "continuation",
+            "micros": 2036564,
+            "transportBytes": 63160320,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "suffix"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "prefix",
+            "through": "continuation",
+            "bytes": 4308694419
+          }
+        ]
+      }
+    },
+    "poolCapacityBytes": 15422619648,
+    "events": [
+      {
+        "id": "prefix",
+        "kind": "prefill",
+        "micros": 32419130,
+        "transportBytes": 3925963776,
+        "checkpoint": 3925963776,
+        "state": 0,
+        "products": 18803,
+        "reads": 5844,
+        "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "position": 12,
+        "token": 1421,
+        "words": 248320,
+        "scores": "blake3:f2b0f092afd8cdbd842bf95511744a00ba500929f11d6a8d2873c9d51c8592ea"
+      },
+      {
+        "id": "suffix",
+        "kind": "suffix",
+        "micros": 16627287,
+        "transportBytes": 504706176,
+        "checkpoint": 504706176,
+        "state": 0,
+        "products": 11583,
+        "reads": 1264,
+        "key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "position": 20,
+        "token": 220,
+        "words": 248320,
+        "scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002"
+      },
+      {
+        "id": "continuation",
+        "kind": "continuation",
+        "micros": 2036564,
+        "transportBytes": 63160320,
+        "checkpoint": 63160320,
+        "state": 0,
+        "products": 1475,
+        "reads": 150,
+        "key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "position": 21,
+        "token": 20,
+        "words": 248320,
+        "scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556"
+      }
+    ],
+    "attributes": [
+      {
+        "prism.frontier.id": "prefix",
+        "prism.frontier.kind": "prefill",
+        "prism.frontier.micros": 32419130,
+        "prism.frontier.transportBytes": 3925963776,
+        "prism.frontier.checkpoint": 3925963776,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 18803,
+        "prism.frontier.reads": 5844,
+        "prism.frontier.key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "prism.frontier.position": 12,
+        "prism.frontier.token": 1421,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:f2b0f092afd8cdbd842bf95511744a00ba500929f11d6a8d2873c9d51c8592ea",
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "suffix",
+        "prism.frontier.kind": "suffix",
+        "prism.frontier.micros": 16627287,
+        "prism.frontier.transportBytes": 504706176,
+        "prism.frontier.checkpoint": 504706176,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 11583,
+        "prism.frontier.reads": 1264,
+        "prism.frontier.key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "prism.frontier.position": 20,
+        "prism.frontier.token": 220,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002",
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "continuation",
+        "prism.frontier.kind": "continuation",
+        "prism.frontier.micros": 2036564,
+        "prism.frontier.transportBytes": 63160320,
+        "prism.frontier.checkpoint": 63160320,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 1475,
+        "prism.frontier.reads": 150,
+        "prism.frontier.key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "prism.frontier.position": 21,
+        "prism.frontier.token": 20,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556",
+        "vtensor.outcome": "ok"
+      }
+    ],
+    "released": 0
+  },
+  "restored": {
+    "pin": {
+      "address": "blake3:bb52fa8ba39d684fb8ef03d743e7c122444ceee621b1ba771352b8af9394e0d1",
+      "equivalent": "blake3:3b23a3ea7d90952bb0a389a8e45d8202fca6b23dc65381294716fd69dbe01fa2",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf"
+    },
+    "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+    "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+    "opening": {
+      "micros": 520259,
+      "bytes": 11006784
+    },
+    "consumed": 0,
+    "reading": {
+      "readBytes": 66529768,
+      "writtenBytes": 0,
+      "reusedBytes": 0,
+      "reads": 684,
+      "writes": 0,
+      "linked": 0,
+      "verifyMicros": 434352,
+      "readMicros": 42290,
+      "writeMicros": 0,
+      "elapsedMicros": 674247
+    },
+    "measurement": {
+      "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+      "demand": "blake3:ac0e3d6e7df0753fd372b8c441ac8667a821fdaebd53b44fc6f98f9bdca49bba",
+      "origin": {
+        "kind": "restore",
+        "address": "blake3:bb52fa8ba39d684fb8ef03d743e7c122444ceee621b1ba771352b8af9394e0d1",
+        "scope": "blake3:6c994e136bf9ebd22be48003c32c3ca9ef8f1b4379c5e8a816ba4f28bb75329b"
+      },
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "prefix",
+            "kind": "restore",
+            "micros": 676628,
+            "transportBytes": 66529768,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "suffix",
+            "kind": "suffix",
+            "micros": 20687742,
+            "transportBytes": 3378924288,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "prefix"
+            ]
+          },
+          {
+            "id": "continuation",
+            "kind": "continuation",
+            "micros": 2498198,
+            "transportBytes": 99028992,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "suffix"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "prefix",
+            "through": "continuation",
+            "bytes": 3475014823
+          }
+        ]
+      }
+    },
+    "poolCapacityBytes": 15117729792,
+    "events": [
+      {
+        "id": "prefix",
+        "kind": "restore",
+        "micros": 676628,
+        "transportBytes": 66529768,
+        "checkpoint": 0,
+        "state": 66529768,
+        "products": 0,
+        "reads": 0,
+        "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "position": 12,
+        "token": 1421
+      },
+      {
+        "id": "suffix",
+        "kind": "suffix",
+        "micros": 20687742,
+        "transportBytes": 3378924288,
+        "checkpoint": 3378924288,
+        "state": 0,
+        "products": 11583,
+        "reads": 4495,
+        "key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "position": 20,
+        "token": 220,
+        "words": 248320,
+        "scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002"
+      },
+      {
+        "id": "continuation",
+        "kind": "continuation",
+        "micros": 2498198,
+        "transportBytes": 99028992,
+        "checkpoint": 99028992,
+        "state": 0,
+        "products": 1475,
+        "reads": 248,
+        "key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "position": 21,
+        "token": 20,
+        "words": 248320,
+        "scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556"
+      }
+    ],
+    "attributes": [
+      {
+        "prism.frontier.id": "prefix",
+        "prism.frontier.kind": "restore",
+        "prism.frontier.micros": 676628,
+        "prism.frontier.transportBytes": 66529768,
+        "prism.frontier.checkpoint": 0,
+        "prism.frontier.state": 66529768,
+        "prism.frontier.products": 0,
+        "prism.frontier.reads": 0,
+        "prism.frontier.key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "prism.frontier.position": 12,
+        "prism.frontier.token": 1421,
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "suffix",
+        "prism.frontier.kind": "suffix",
+        "prism.frontier.micros": 20687742,
+        "prism.frontier.transportBytes": 3378924288,
+        "prism.frontier.checkpoint": 3378924288,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 11583,
+        "prism.frontier.reads": 4495,
+        "prism.frontier.key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "prism.frontier.position": 20,
+        "prism.frontier.token": 220,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002",
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "continuation",
+        "prism.frontier.kind": "continuation",
+        "prism.frontier.micros": 2498198,
+        "prism.frontier.transportBytes": 99028992,
+        "prism.frontier.checkpoint": 99028992,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 1475,
+        "prism.frontier.reads": 248,
+        "prism.frontier.key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "prism.frontier.position": 21,
+        "prism.frontier.token": 20,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556",
+        "vtensor.outcome": "ok"
+      }
+    ],
+    "released": 0
+  },
+  "selected": {
+    "pin": {
+      "address": "blake3:bb52fa8ba39d684fb8ef03d743e7c122444ceee621b1ba771352b8af9394e0d1",
+      "equivalent": "blake3:3b23a3ea7d90952bb0a389a8e45d8202fca6b23dc65381294716fd69dbe01fa2",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf"
+    },
+    "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+    "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+    "opening": {
+      "micros": 568966,
+      "bytes": 11006784
+    },
+    "consumed": 0,
+    "reading": {
+      "readBytes": 66529768,
+      "writtenBytes": 0,
+      "reusedBytes": 0,
+      "reads": 684,
+      "writes": 0,
+      "linked": 0,
+      "verifyMicros": 459532,
+      "readMicros": 170938,
+      "writeMicros": 0,
+      "elapsedMicros": 849297
+    },
+    "receipt": "blake3:612e3f064560bb566a5a985a51f7f17cbcc732497c22c4d687e777359f2547c7",
+    "estimate": {
+      "micros": 23862568,
+      "workMicros": 23862568,
+      "work": {
+        "restore": 676628,
+        "suffix": 20687742,
+        "continuation": 2498198
+      },
+      "transportBytes": 3544483048,
+      "peakBytes": 3475014823,
+      "spans": [
+        {
+          "id": "prefix",
+          "start": 0,
+          "finish": 676628
+        },
+        {
+          "id": "suffix",
+          "start": 676628,
+          "finish": 21364370
+        },
+        {
+          "id": "continuation",
+          "start": 21364370,
+          "finish": 23862568
+        }
+      ]
+    },
+    "measurement": {
+      "context": "blake3:9167a73e42f6957f0f75d1fda8f540af07b101f88312fdf93d731b5646dc4e3e",
+      "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+      "demand": "blake3:ac0e3d6e7df0753fd372b8c441ac8667a821fdaebd53b44fc6f98f9bdca49bba",
+      "origin": {
+        "kind": "restore",
+        "address": "blake3:bb52fa8ba39d684fb8ef03d743e7c122444ceee621b1ba771352b8af9394e0d1",
+        "scope": "blake3:6c994e136bf9ebd22be48003c32c3ca9ef8f1b4379c5e8a816ba4f28bb75329b"
+      },
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "prefix",
+            "kind": "restore",
+            "micros": 853292,
+            "transportBytes": 66529768,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "suffix",
+            "kind": "suffix",
+            "micros": 22685260,
+            "transportBytes": 3378924288,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "prefix"
+            ]
+          },
+          {
+            "id": "continuation",
+            "kind": "continuation",
+            "micros": 2559531,
+            "transportBytes": 99028992,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "suffix"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "prefix",
+            "through": "continuation",
+            "bytes": 3475014823
+          }
+        ]
+      }
+    },
+    "poolCapacityBytes": 12679004160,
+    "events": [
+      {
+        "id": "prefix",
+        "kind": "restore",
+        "micros": 853292,
+        "transportBytes": 66529768,
+        "checkpoint": 0,
+        "state": 66529768,
+        "products": 0,
+        "reads": 0,
+        "key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "position": 12,
+        "token": 1421
+      },
+      {
+        "id": "suffix",
+        "kind": "suffix",
+        "micros": 22685260,
+        "transportBytes": 3378924288,
+        "checkpoint": 3378924288,
+        "state": 0,
+        "products": 11583,
+        "reads": 4495,
+        "key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "position": 20,
+        "token": 220,
+        "words": 248320,
+        "scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002"
+      },
+      {
+        "id": "continuation",
+        "kind": "continuation",
+        "micros": 2559531,
+        "transportBytes": 99028992,
+        "checkpoint": 99028992,
+        "state": 0,
+        "products": 1475,
+        "reads": 248,
+        "key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "position": 21,
+        "token": 20,
+        "words": 248320,
+        "scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556"
+      }
+    ],
+    "attributes": [
+      {
+        "prism.frontier.id": "prefix",
+        "prism.frontier.kind": "restore",
+        "prism.frontier.micros": 853292,
+        "prism.frontier.transportBytes": 66529768,
+        "prism.frontier.checkpoint": 0,
+        "prism.frontier.state": 66529768,
+        "prism.frontier.products": 0,
+        "prism.frontier.reads": 0,
+        "prism.frontier.key": "blake3:0b6941d02638370257753d2006d30d350b6d4c6e6cc779cfdcb9e09fc803eebf",
+        "prism.frontier.position": 12,
+        "prism.frontier.token": 1421,
+        "prism.frontier.receipt": "blake3:612e3f064560bb566a5a985a51f7f17cbcc732497c22c4d687e777359f2547c7",
+        "prism.frontier.estimate": 23862568,
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "suffix",
+        "prism.frontier.kind": "suffix",
+        "prism.frontier.micros": 22685260,
+        "prism.frontier.transportBytes": 3378924288,
+        "prism.frontier.checkpoint": 3378924288,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 11583,
+        "prism.frontier.reads": 4495,
+        "prism.frontier.key": "blake3:cb3c742efaa8965d01ebcbee80daf092f7c386c92f74db1d629a4440f50f9cf3",
+        "prism.frontier.position": 20,
+        "prism.frontier.token": 220,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:bbdf4ef65a91557bf34730db09ff572466a19c7ec007851bb7cc5204a198a002",
+        "vtensor.outcome": "ok"
+      },
+      {
+        "prism.frontier.id": "continuation",
+        "prism.frontier.kind": "continuation",
+        "prism.frontier.micros": 2559531,
+        "prism.frontier.transportBytes": 99028992,
+        "prism.frontier.checkpoint": 99028992,
+        "prism.frontier.state": 0,
+        "prism.frontier.products": 1475,
+        "prism.frontier.reads": 248,
+        "prism.frontier.key": "blake3:6df4d08bd30eb2124e1028aca5b2a4ca0cde4c5dea737caf58a964dced8ae685",
+        "prism.frontier.position": 21,
+        "prism.frontier.token": 20,
+        "prism.frontier.words": 248320,
+        "prism.frontier.scores": "blake3:4b0fb724c17b3ae608b4976ffdcac760b49baac5f0b41435e4696a3e7cffe556",
+        "vtensor.outcome": "ok"
+      }
+    ],
+    "released": 0
+  }
+}

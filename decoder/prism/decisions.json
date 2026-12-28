@@ -1,0 +1,2903 @@
+{
+  "branch": {
+    "direct": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "direct",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+      "inputs": [
+        727,
+        15336,
+        1393,
+        1590,
+        198,
+        262
+      ],
+      "prompt": "def fib(n):\n   ",
+      "completion": " a, b = 0, 1\n",
+      "trajectory": [
+        {
+          "token": 264,
+          "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+          "position": 5,
+          "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+        },
+        {
+          "token": 11,
+          "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+          "position": 6,
+          "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b"
+        },
+        {
+          "token": 292,
+          "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+          "position": 7,
+          "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee"
+        },
+        {
+          "token": 283,
+          "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+          "position": 8,
+          "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109"
+        },
+        {
+          "token": 220,
+          "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+          "position": 9,
+          "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8"
+        },
+        {
+          "token": 15,
+          "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+          "position": 10,
+          "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a"
+        },
+        {
+          "token": 11,
+          "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+          "position": 11,
+          "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f"
+        },
+        {
+          "token": 220,
+          "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+          "position": 12,
+          "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0"
+        },
+        {
+          "token": 16,
+          "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+          "position": 13,
+          "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89"
+        },
+        {
+          "token": 198,
+          "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+          "position": 14,
+          "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665"
+        }
+      ],
+      "prefix": 0,
+      "skipped": 0,
+      "targetPrefix": 5,
+      "products": 21970,
+      "events": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 18310707,
+          "transportBytes": 3142906368,
+          "products": 8695
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 2810962,
+          "transportBytes": 125953152,
+          "products": 1475
+        },
+        {
+          "id": "7",
+          "kind": "token",
+          "micros": 2869263,
+          "transportBytes": 158724096,
+          "products": 1475
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 2695304,
+          "transportBytes": 96227328,
+          "products": 1475
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 2623106,
+          "transportBytes": 85845120,
+          "products": 1475
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 2729736,
+          "transportBytes": 121332864,
+          "products": 1475
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 2783838,
+          "transportBytes": 114107520,
+          "products": 1475
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 2510784,
+          "transportBytes": 80633856,
+          "products": 1475
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 2486152,
+          "transportBytes": 78127104,
+          "products": 1475
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 2453758,
+          "transportBytes": 64574610,
+          "products": 1475
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "5",
+            "kind": "prompt",
+            "micros": 18310707,
+            "transportBytes": 3142906368,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "6",
+            "kind": "token",
+            "micros": 2810962,
+            "transportBytes": 125953152,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "5"
+            ]
+          },
+          {
+            "id": "7",
+            "kind": "token",
+            "micros": 2869263,
+            "transportBytes": 158724096,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "6"
+            ]
+          },
+          {
+            "id": "8",
+            "kind": "token",
+            "micros": 2695304,
+            "transportBytes": 96227328,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "7"
+            ]
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 2623106,
+            "transportBytes": 85845120,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 2729736,
+            "transportBytes": 121332864,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 2783838,
+            "transportBytes": 114107520,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 2510784,
+            "transportBytes": 80633856,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          },
+          {
+            "id": "13",
+            "kind": "token",
+            "micros": 2486152,
+            "transportBytes": 78127104,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "12"
+            ]
+          },
+          {
+            "id": "14",
+            "kind": "token",
+            "micros": 2453758,
+            "transportBytes": 64574610,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "13"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "5",
+            "through": "14",
+            "bytes": 4185512832
+          }
+        ]
+      },
+      "grant": 12818530304,
+      "costs": {
+        "micros": 42273610,
+        "workMicros": 42273610,
+        "work": {
+          "prompt": 18310707,
+          "token": 23962903
+        },
+        "transportBytes": 4068432018,
+        "peakBytes": 4185512832,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 18310707
+          },
+          {
+            "id": "6",
+            "start": 18310707,
+            "finish": 21121669
+          },
+          {
+            "id": "7",
+            "start": 21121669,
+            "finish": 23990932
+          },
+          {
+            "id": "8",
+            "start": 23990932,
+            "finish": 26686236
+          },
+          {
+            "id": "9",
+            "start": 26686236,
+            "finish": 29309342
+          },
+          {
+            "id": "10",
+            "start": 29309342,
+            "finish": 32039078
+          },
+          {
+            "id": "11",
+            "start": 32039078,
+            "finish": 34822916
+          },
+          {
+            "id": "12",
+            "start": 34822916,
+            "finish": 37333700
+          },
+          {
+            "id": "13",
+            "start": 37333700,
+            "finish": 39819852
+          },
+          {
+            "id": "14",
+            "start": 39819852,
+            "finish": 42273610
+          }
+        ]
+      }
+    },
+    "verified": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "verified",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+      "inputs": [
+        727,
+        15336,
+        1393,
+        1590,
+        198,
+        262
+      ],
+      "prompt": "def fib(n):\n   ",
+      "completion": " a, b = 0, 1\n",
+      "trajectory": [
+        {
+          "token": 264,
+          "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+          "position": 5,
+          "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+        },
+        {
+          "token": 11,
+          "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+          "position": 6,
+          "proposal": 283,
+          "accepted": false,
+          "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b",
+          "draft": "blake3:202ccf162756aa79904767e2798431ba560dbd9fa06a84cd0ad6005fd393d44d"
+        },
+        {
+          "token": 292,
+          "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+          "position": 7,
+          "proposal": 292,
+          "accepted": true,
+          "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee",
+          "draft": "blake3:67870ebdbb84dc6ac814998643a525f7c8cb74574bd924fd58144f20f0060a02"
+        },
+        {
+          "token": 283,
+          "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+          "position": 8,
+          "proposal": 283,
+          "accepted": true,
+          "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109",
+          "draft": "blake3:3ddfa7eb837605ef307f669781c2b9d825d2f40b0ae2cd7321bfbe4cd40409fc"
+        },
+        {
+          "token": 220,
+          "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+          "position": 9,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8",
+          "draft": "blake3:694607d7338f54bf6d1ccfc1b0418b4360e4c64aee165bbab82c87717f8475dc"
+        },
+        {
+          "token": 15,
+          "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+          "position": 10,
+          "proposal": 15,
+          "accepted": true,
+          "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a",
+          "draft": "blake3:e176c34c369bdf0adf622039b0e266a827f0a2ea9a09f4383170727fbc212621"
+        },
+        {
+          "token": 11,
+          "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+          "position": 11,
+          "proposal": 11,
+          "accepted": true,
+          "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f",
+          "draft": "blake3:df323131deb60366fcb90f9c1173c960608df8d4629a3442dd719aca8b4a250a"
+        },
+        {
+          "token": 220,
+          "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+          "position": 12,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0",
+          "draft": "blake3:10d2a9a1a383ff129c1b61066fbe517636fffbe1ed6428e262c0df92cef81f50"
+        },
+        {
+          "token": 16,
+          "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+          "position": 13,
+          "proposal": 16,
+          "accepted": true,
+          "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89",
+          "draft": "blake3:73de8c9207b425ac3ab5877a522bf4c470d83e485d2c98113737a35db3c861f5"
+        },
+        {
+          "token": 198,
+          "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+          "position": 14,
+          "proposal": 198,
+          "accepted": true,
+          "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665",
+          "draft": "blake3:bae4f1f5baf36b57bf8e33a2b774ded954572b00dd06075188c00f7b35174b87"
+        }
+      ],
+      "prefix": 5,
+      "skipped": 95,
+      "targetPrefix": 0,
+      "products": 22599,
+      "events": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 17150715,
+          "transportBytes": 3218559616,
+          "products": 8953
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 3352051,
+          "transportBytes": 124583936,
+          "products": 1478
+        },
+        {
+          "id": "7",
+          "kind": "token",
+          "micros": 3579132,
+          "transportBytes": 171626496,
+          "products": 1521
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 3616445,
+          "transportBytes": 103821312,
+          "products": 1521
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 3501458,
+          "transportBytes": 91153536,
+          "products": 1521
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 3597341,
+          "transportBytes": 133719168,
+          "products": 1521
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 3740596,
+          "transportBytes": 121185408,
+          "products": 1521
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 3332183,
+          "transportBytes": 81149952,
+          "products": 1521
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 3394107,
+          "transportBytes": 81666048,
+          "products": 1521
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 3383777,
+          "transportBytes": 67376274,
+          "products": 1521
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "5",
+            "kind": "prompt",
+            "micros": 17150715,
+            "transportBytes": 3218559616,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "6",
+            "kind": "token",
+            "micros": 3352051,
+            "transportBytes": 124583936,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "5"
+            ]
+          },
+          {
+            "id": "7",
+            "kind": "token",
+            "micros": 3579132,
+            "transportBytes": 171626496,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "6"
+            ]
+          },
+          {
+            "id": "8",
+            "kind": "token",
+            "micros": 3616445,
+            "transportBytes": 103821312,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "7"
+            ]
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 3501458,
+            "transportBytes": 91153536,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 3597341,
+            "transportBytes": 133719168,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 3740596,
+            "transportBytes": 121185408,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 3332183,
+            "transportBytes": 81149952,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          },
+          {
+            "id": "13",
+            "kind": "token",
+            "micros": 3394107,
+            "transportBytes": 81666048,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "12"
+            ]
+          },
+          {
+            "id": "14",
+            "kind": "token",
+            "micros": 3383777,
+            "transportBytes": 67376274,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "13"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "5",
+            "through": "14",
+            "bytes": 4312035200
+          }
+        ]
+      },
+      "grant": 12800671744,
+      "costs": {
+        "micros": 48647805,
+        "workMicros": 48647805,
+        "work": {
+          "prompt": 17150715,
+          "token": 31497090
+        },
+        "transportBytes": 4194841746,
+        "peakBytes": 4312035200,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 17150715
+          },
+          {
+            "id": "6",
+            "start": 17150715,
+            "finish": 20502766
+          },
+          {
+            "id": "7",
+            "start": 20502766,
+            "finish": 24081898
+          },
+          {
+            "id": "8",
+            "start": 24081898,
+            "finish": 27698343
+          },
+          {
+            "id": "9",
+            "start": 27698343,
+            "finish": 31199801
+          },
+          {
+            "id": "10",
+            "start": 31199801,
+            "finish": 34797142
+          },
+          {
+            "id": "11",
+            "start": 34797142,
+            "finish": 38537738
+          },
+          {
+            "id": "12",
+            "start": 38537738,
+            "finish": 41869921
+          },
+          {
+            "id": "13",
+            "start": 41869921,
+            "finish": 45264028
+          },
+          {
+            "id": "14",
+            "start": 45264028,
+            "finish": 48647805
+          }
+        ]
+      }
+    },
+    "eager": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "eager",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+      "inputs": [
+        727,
+        15336,
+        1393,
+        1590,
+        198,
+        262
+      ],
+      "prompt": "def fib(n):\n   ",
+      "completion": " a, b = 0, 1\n",
+      "trajectory": [
+        {
+          "token": 264,
+          "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+          "position": 5,
+          "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+        },
+        {
+          "token": 11,
+          "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+          "position": 6,
+          "proposal": 283,
+          "accepted": false,
+          "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b",
+          "draft": "blake3:202ccf162756aa79904767e2798431ba560dbd9fa06a84cd0ad6005fd393d44d"
+        },
+        {
+          "token": 292,
+          "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+          "position": 7,
+          "proposal": 292,
+          "accepted": true,
+          "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee",
+          "draft": "blake3:67870ebdbb84dc6ac814998643a525f7c8cb74574bd924fd58144f20f0060a02"
+        },
+        {
+          "token": 283,
+          "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+          "position": 8,
+          "proposal": 283,
+          "accepted": true,
+          "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109",
+          "draft": "blake3:3ddfa7eb837605ef307f669781c2b9d825d2f40b0ae2cd7321bfbe4cd40409fc"
+        },
+        {
+          "token": 220,
+          "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+          "position": 9,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8",
+          "draft": "blake3:694607d7338f54bf6d1ccfc1b0418b4360e4c64aee165bbab82c87717f8475dc"
+        },
+        {
+          "token": 15,
+          "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+          "position": 10,
+          "proposal": 15,
+          "accepted": true,
+          "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a",
+          "draft": "blake3:e176c34c369bdf0adf622039b0e266a827f0a2ea9a09f4383170727fbc212621"
+        },
+        {
+          "token": 11,
+          "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+          "position": 11,
+          "proposal": 11,
+          "accepted": true,
+          "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f",
+          "draft": "blake3:df323131deb60366fcb90f9c1173c960608df8d4629a3442dd719aca8b4a250a"
+        },
+        {
+          "token": 220,
+          "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+          "position": 12,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0",
+          "draft": "blake3:10d2a9a1a383ff129c1b61066fbe517636fffbe1ed6428e262c0df92cef81f50"
+        },
+        {
+          "token": 16,
+          "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+          "position": 13,
+          "proposal": 16,
+          "accepted": true,
+          "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89",
+          "draft": "blake3:73de8c9207b425ac3ab5877a522bf4c470d83e485d2c98113737a35db3c861f5"
+        },
+        {
+          "token": 198,
+          "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+          "position": 14,
+          "proposal": 198,
+          "accepted": true,
+          "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665",
+          "draft": "blake3:bae4f1f5baf36b57bf8e33a2b774ded954572b00dd06075188c00f7b35174b87"
+        }
+      ],
+      "prefix": 0,
+      "skipped": 0,
+      "targetPrefix": 0,
+      "products": 22754,
+      "events": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 20361276,
+          "transportBytes": 3265188480,
+          "products": 9111
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 2886269,
+          "transportBytes": 122191872,
+          "products": 1475
+        },
+        {
+          "id": "7",
+          "kind": "token",
+          "micros": 3473230,
+          "transportBytes": 164548608,
+          "products": 1521
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 3672014,
+          "transportBytes": 98512896,
+          "products": 1521
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 3330525,
+          "transportBytes": 89384064,
+          "products": 1521
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 3769344,
+          "transportBytes": 131949696,
+          "products": 1521
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 4440958,
+          "transportBytes": 121185408,
+          "products": 1521
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 3709542,
+          "transportBytes": 81149952,
+          "products": 1521
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 4527702,
+          "transportBytes": 81666048,
+          "products": 1521
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 3884083,
+          "transportBytes": 65606802,
+          "products": 1521
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "5",
+            "kind": "prompt",
+            "micros": 20361276,
+            "transportBytes": 3265188480,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "6",
+            "kind": "token",
+            "micros": 2886269,
+            "transportBytes": 122191872,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "5"
+            ]
+          },
+          {
+            "id": "7",
+            "kind": "token",
+            "micros": 3473230,
+            "transportBytes": 164548608,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "6"
+            ]
+          },
+          {
+            "id": "8",
+            "kind": "token",
+            "micros": 3672014,
+            "transportBytes": 98512896,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "7"
+            ]
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 3330525,
+            "transportBytes": 89384064,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 3769344,
+            "transportBytes": 131949696,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 4440958,
+            "transportBytes": 121185408,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 3709542,
+            "transportBytes": 81149952,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          },
+          {
+            "id": "13",
+            "kind": "token",
+            "micros": 4527702,
+            "transportBytes": 81666048,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "12"
+            ]
+          },
+          {
+            "id": "14",
+            "kind": "token",
+            "micros": 3884083,
+            "transportBytes": 65606802,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "13"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "5",
+            "through": "14",
+            "bytes": 4338577280
+          }
+        ]
+      },
+      "grant": 14014160896,
+      "costs": {
+        "micros": 54054943,
+        "workMicros": 54054943,
+        "work": {
+          "prompt": 20361276,
+          "token": 33693667
+        },
+        "transportBytes": 4221383826,
+        "peakBytes": 4338577280,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 20361276
+          },
+          {
+            "id": "6",
+            "start": 20361276,
+            "finish": 23247545
+          },
+          {
+            "id": "7",
+            "start": 23247545,
+            "finish": 26720775
+          },
+          {
+            "id": "8",
+            "start": 26720775,
+            "finish": 30392789
+          },
+          {
+            "id": "9",
+            "start": 30392789,
+            "finish": 33723314
+          },
+          {
+            "id": "10",
+            "start": 33723314,
+            "finish": 37492658
+          },
+          {
+            "id": "11",
+            "start": 37492658,
+            "finish": 41933616
+          },
+          {
+            "id": "12",
+            "start": 41933616,
+            "finish": 45643158
+          },
+          {
+            "id": "13",
+            "start": 45643158,
+            "finish": 50170860
+          },
+          {
+            "id": "14",
+            "start": 50170860,
+            "finish": 54054943
+          }
+        ]
+      }
+    },
+    "repeat": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "verified",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+      "inputs": [
+        727,
+        15336,
+        1393,
+        1590,
+        198,
+        262
+      ],
+      "prompt": "def fib(n):\n   ",
+      "completion": " a, b = 0, 1\n",
+      "trajectory": [
+        {
+          "token": 264,
+          "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+          "position": 5,
+          "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+        },
+        {
+          "token": 11,
+          "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+          "position": 6,
+          "proposal": 283,
+          "accepted": false,
+          "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b",
+          "draft": "blake3:202ccf162756aa79904767e2798431ba560dbd9fa06a84cd0ad6005fd393d44d"
+        },
+        {
+          "token": 292,
+          "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+          "position": 7,
+          "proposal": 292,
+          "accepted": true,
+          "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee",
+          "draft": "blake3:67870ebdbb84dc6ac814998643a525f7c8cb74574bd924fd58144f20f0060a02"
+        },
+        {
+          "token": 283,
+          "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+          "position": 8,
+          "proposal": 283,
+          "accepted": true,
+          "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109",
+          "draft": "blake3:3ddfa7eb837605ef307f669781c2b9d825d2f40b0ae2cd7321bfbe4cd40409fc"
+        },
+        {
+          "token": 220,
+          "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+          "position": 9,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8",
+          "draft": "blake3:694607d7338f54bf6d1ccfc1b0418b4360e4c64aee165bbab82c87717f8475dc"
+        },
+        {
+          "token": 15,
+          "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+          "position": 10,
+          "proposal": 15,
+          "accepted": true,
+          "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a",
+          "draft": "blake3:e176c34c369bdf0adf622039b0e266a827f0a2ea9a09f4383170727fbc212621"
+        },
+        {
+          "token": 11,
+          "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+          "position": 11,
+          "proposal": 11,
+          "accepted": true,
+          "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f",
+          "draft": "blake3:df323131deb60366fcb90f9c1173c960608df8d4629a3442dd719aca8b4a250a"
+        },
+        {
+          "token": 220,
+          "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+          "position": 12,
+          "proposal": 220,
+          "accepted": true,
+          "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0",
+          "draft": "blake3:10d2a9a1a383ff129c1b61066fbe517636fffbe1ed6428e262c0df92cef81f50"
+        },
+        {
+          "token": 16,
+          "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+          "position": 13,
+          "proposal": 16,
+          "accepted": true,
+          "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89",
+          "draft": "blake3:73de8c9207b425ac3ab5877a522bf4c470d83e485d2c98113737a35db3c861f5"
+        },
+        {
+          "token": 198,
+          "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+          "position": 14,
+          "proposal": 198,
+          "accepted": true,
+          "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665",
+          "draft": "blake3:bae4f1f5baf36b57bf8e33a2b774ded954572b00dd06075188c00f7b35174b87"
+        }
+      ],
+      "prefix": 5,
+      "skipped": 95,
+      "targetPrefix": 0,
+      "products": 22599,
+      "events": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 17523456,
+          "transportBytes": 3218559616,
+          "products": 8953
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 3175729,
+          "transportBytes": 124583936,
+          "products": 1478
+        },
+        {
+          "id": "7",
+          "kind": "token",
+          "micros": 3734129,
+          "transportBytes": 171626496,
+          "products": 1521
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 3569449,
+          "transportBytes": 103821312,
+          "products": 1521
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 3381393,
+          "transportBytes": 91153536,
+          "products": 1521
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 3689781,
+          "transportBytes": 133719168,
+          "products": 1521
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 3845031,
+          "transportBytes": 121185408,
+          "products": 1521
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 3218467,
+          "transportBytes": 81149952,
+          "products": 1521
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 3309520,
+          "transportBytes": 81666048,
+          "products": 1521
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 3390979,
+          "transportBytes": 67376274,
+          "products": 1521
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "5",
+            "kind": "prompt",
+            "micros": 17523456,
+            "transportBytes": 3218559616,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "6",
+            "kind": "token",
+            "micros": 3175729,
+            "transportBytes": 124583936,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "5"
+            ]
+          },
+          {
+            "id": "7",
+            "kind": "token",
+            "micros": 3734129,
+            "transportBytes": 171626496,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "6"
+            ]
+          },
+          {
+            "id": "8",
+            "kind": "token",
+            "micros": 3569449,
+            "transportBytes": 103821312,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "7"
+            ]
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 3381393,
+            "transportBytes": 91153536,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 3689781,
+            "transportBytes": 133719168,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 3845031,
+            "transportBytes": 121185408,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 3218467,
+            "transportBytes": 81149952,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          },
+          {
+            "id": "13",
+            "kind": "token",
+            "micros": 3309520,
+            "transportBytes": 81666048,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "12"
+            ]
+          },
+          {
+            "id": "14",
+            "kind": "token",
+            "micros": 3390979,
+            "transportBytes": 67376274,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "13"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "5",
+            "through": "14",
+            "bytes": 4312035200
+          }
+        ]
+      },
+      "grant": 14714945536,
+      "costs": {
+        "micros": 48837934,
+        "workMicros": 48837934,
+        "work": {
+          "prompt": 17523456,
+          "token": 31314478
+        },
+        "transportBytes": 4194841746,
+        "peakBytes": 4312035200,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 17523456
+          },
+          {
+            "id": "6",
+            "start": 17523456,
+            "finish": 20699185
+          },
+          {
+            "id": "7",
+            "start": 20699185,
+            "finish": 24433314
+          },
+          {
+            "id": "8",
+            "start": 24433314,
+            "finish": 28002763
+          },
+          {
+            "id": "9",
+            "start": 28002763,
+            "finish": 31384156
+          },
+          {
+            "id": "10",
+            "start": 31384156,
+            "finish": 35073937
+          },
+          {
+            "id": "11",
+            "start": 35073937,
+            "finish": 38918968
+          },
+          {
+            "id": "12",
+            "start": 38918968,
+            "finish": 42137435
+          },
+          {
+            "id": "13",
+            "start": 42137435,
+            "finish": 45446955
+          },
+          {
+            "id": "14",
+            "start": 45446955,
+            "finish": 48837934
+          }
+        ]
+      }
+    }
+  },
+  "control": {
+    "direct": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "direct",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:73f6edd01acb69136b3418e7f5d783d323bc18e024df67ffc1c07c473a94a55f",
+      "inputs": [
+        989,
+        2542,
+        283,
+        318,
+        87,
+        11,
+        374,
+        8,
+        574
+      ],
+      "prompt": "const sum = (x, y) =>",
+      "completion": " x + y;\n",
+      "trajectory": [
+        {
+          "token": 830,
+          "key": "blake3:d27a25ee19774737d099f96a51f5a98a360ebd56a318153377baeb359cac91df",
+          "position": 8,
+          "scores": "blake3:91343a5305a22854009cd547a5dc406b9c921f36b61f3461de82297eb6b4bbd0"
+        },
+        {
+          "token": 478,
+          "key": "blake3:172632ffa07c6d349040ea6b3a8ae7825e17f7d09e6d29725a2cd85ee78b708b",
+          "position": 9,
+          "scores": "blake3:42d0f0bfaa9399918eaf23c9a6937e62f14e0abf12de9da700bf4b609cbb28f2"
+        },
+        {
+          "token": 374,
+          "key": "blake3:5c3824744228c3f4cab61148b9440e8e061daae6e11f0b162db330862cd9d957",
+          "position": 10,
+          "scores": "blake3:241ce3ad1981b15719837012f67af37524dc4f505619e93105abc072ef2f402d"
+        },
+        {
+          "token": 26,
+          "key": "blake3:ca561a74ce06caf8f52cf4ae7b5ca92b64ba31c4b8a9412121358698e77d4be5",
+          "position": 11,
+          "scores": "blake3:cc3ffc5567526a120e19543e9831d9ef8920337550267b813fe08873481caa99"
+        },
+        {
+          "token": 198,
+          "key": "blake3:79b093a398147e65cc0f9affc9fb8f6f035084d7bcbbad812411e81c1eef45ce",
+          "position": 12,
+          "scores": "blake3:d2a42085ff71dbeccb5914332ffd2321b7e335e698fbc107f321d664ef8a6729"
+        }
+      ],
+      "prefix": 0,
+      "skipped": 0,
+      "targetPrefix": 8,
+      "products": 18927,
+      "events": [
+        {
+          "id": "8",
+          "kind": "prompt",
+          "micros": 24137732,
+          "transportBytes": 3334540032,
+          "products": 13027
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 2563287,
+          "transportBytes": 111071232,
+          "products": 1475
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 2512960,
+          "transportBytes": 111562752,
+          "products": 1475
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 2372039,
+          "transportBytes": 80732160,
+          "products": 1475
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 2346548,
+          "transportBytes": 72254592,
+          "products": 1475
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "8",
+            "kind": "prompt",
+            "micros": 24137732,
+            "transportBytes": 3334540032,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 2563287,
+            "transportBytes": 111071232,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 2512960,
+            "transportBytes": 111562752,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 2372039,
+            "transportBytes": 80732160,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 2346548,
+            "transportBytes": 72254592,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "8",
+            "through": "12",
+            "bytes": 3829016448
+          }
+        ]
+      },
+      "grant": 10958159872,
+      "costs": {
+        "micros": 33932566,
+        "workMicros": 33932566,
+        "work": {
+          "prompt": 24137732,
+          "token": 9794834
+        },
+        "transportBytes": 3710160768,
+        "peakBytes": 3829016448,
+        "spans": [
+          {
+            "id": "8",
+            "start": 0,
+            "finish": 24137732
+          },
+          {
+            "id": "9",
+            "start": 24137732,
+            "finish": 26701019
+          },
+          {
+            "id": "10",
+            "start": 26701019,
+            "finish": 29213979
+          },
+          {
+            "id": "11",
+            "start": 29213979,
+            "finish": 31586018
+          },
+          {
+            "id": "12",
+            "start": 31586018,
+            "finish": 33932566
+          }
+        ]
+      }
+    },
+    "verified": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "verified",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:73f6edd01acb69136b3418e7f5d783d323bc18e024df67ffc1c07c473a94a55f",
+      "inputs": [
+        989,
+        2542,
+        283,
+        318,
+        87,
+        11,
+        374,
+        8,
+        574
+      ],
+      "prompt": "const sum = (x, y) =>",
+      "completion": " x + y;\n",
+      "trajectory": [
+        {
+          "token": 830,
+          "key": "blake3:d27a25ee19774737d099f96a51f5a98a360ebd56a318153377baeb359cac91df",
+          "position": 8,
+          "scores": "blake3:91343a5305a22854009cd547a5dc406b9c921f36b61f3461de82297eb6b4bbd0"
+        },
+        {
+          "token": 478,
+          "key": "blake3:172632ffa07c6d349040ea6b3a8ae7825e17f7d09e6d29725a2cd85ee78b708b",
+          "position": 9,
+          "proposal": 478,
+          "accepted": true,
+          "scores": "blake3:42d0f0bfaa9399918eaf23c9a6937e62f14e0abf12de9da700bf4b609cbb28f2",
+          "draft": "blake3:cc1e4aee02dcd5a9436915b7456edf5f479dad8f949d829227251135d879f2e4"
+        },
+        {
+          "token": 374,
+          "key": "blake3:5c3824744228c3f4cab61148b9440e8e061daae6e11f0b162db330862cd9d957",
+          "position": 10,
+          "proposal": 374,
+          "accepted": true,
+          "scores": "blake3:241ce3ad1981b15719837012f67af37524dc4f505619e93105abc072ef2f402d",
+          "draft": "blake3:e7bfa42114d556bb3d00879e4a5652a11b1d8a5d85b54066a7d43eb392992be3"
+        },
+        {
+          "token": 26,
+          "key": "blake3:ca561a74ce06caf8f52cf4ae7b5ca92b64ba31c4b8a9412121358698e77d4be5",
+          "position": 11,
+          "proposal": 26,
+          "accepted": true,
+          "scores": "blake3:cc3ffc5567526a120e19543e9831d9ef8920337550267b813fe08873481caa99",
+          "draft": "blake3:4bd90e64bf2ab501925dd8f46fe936db2885284b0915be657389acccbe6f08c3"
+        },
+        {
+          "token": 198,
+          "key": "blake3:79b093a398147e65cc0f9affc9fb8f6f035084d7bcbbad812411e81c1eef45ce",
+          "position": 12,
+          "proposal": 198,
+          "accepted": true,
+          "scores": "blake3:d2a42085ff71dbeccb5914332ffd2321b7e335e698fbc107f321d664ef8a6729",
+          "draft": "blake3:953660a333de9fa045bf9afe0f26b68cc1011d9570acd655e837a8a1c113971d"
+        }
+      ],
+      "prefix": 8,
+      "skipped": 152,
+      "targetPrefix": 0,
+      "products": 19455,
+      "events": [
+        {
+          "id": "8",
+          "kind": "prompt",
+          "micros": 27587227,
+          "transportBytes": 3419027200,
+          "products": 13414
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 3434244,
+          "transportBytes": 108388352,
+          "products": 1478
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 3994072,
+          "transportBytes": 123211776,
+          "products": 1521
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 3433772,
+          "transportBytes": 81764352,
+          "products": 1521
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 3338683,
+          "transportBytes": 81101952,
+          "products": 1521
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "8",
+            "kind": "prompt",
+            "micros": 27587227,
+            "transportBytes": 3419027200,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 3434244,
+            "transportBytes": 108388352,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 3994072,
+            "transportBytes": 123211776,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 3433772,
+            "transportBytes": 81764352,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 3338683,
+            "transportBytes": 81101952,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "8",
+            "through": "12",
+            "bytes": 3932457344
+          }
+        ]
+      },
+      "grant": 14529384448,
+      "costs": {
+        "micros": 41787998,
+        "workMicros": 41787998,
+        "work": {
+          "prompt": 27587227,
+          "token": 14200771
+        },
+        "transportBytes": 3813493632,
+        "peakBytes": 3932457344,
+        "spans": [
+          {
+            "id": "8",
+            "start": 0,
+            "finish": 27587227
+          },
+          {
+            "id": "9",
+            "start": 27587227,
+            "finish": 31021471
+          },
+          {
+            "id": "10",
+            "start": 31021471,
+            "finish": 35015543
+          },
+          {
+            "id": "11",
+            "start": 35015543,
+            "finish": 38449315
+          },
+          {
+            "id": "12",
+            "start": 38449315,
+            "finish": 41787998
+          }
+        ]
+      }
+    }
+  },
+  "save": {
+    "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+    "domain": "residual",
+    "mode": "verified",
+    "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+    "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+    "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+    "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+    "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+    "inputs": [
+      727,
+      15336,
+      1393,
+      1590,
+      198,
+      262
+    ],
+    "prompt": "def fib(n):\n   ",
+    "completion": " a,",
+    "trajectory": [
+      {
+        "token": 264,
+        "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+        "position": 5,
+        "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+      },
+      {
+        "token": 11,
+        "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+        "position": 6,
+        "proposal": 283,
+        "accepted": false,
+        "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b",
+        "draft": "blake3:202ccf162756aa79904767e2798431ba560dbd9fa06a84cd0ad6005fd393d44d"
+      }
+    ],
+    "prefix": 5,
+    "skipped": 95,
+    "targetPrefix": 0,
+    "products": 10431,
+    "events": [
+      {
+        "id": "5",
+        "kind": "prompt",
+        "micros": 16605488,
+        "transportBytes": 3218559616,
+        "products": 8953
+      },
+      {
+        "id": "6",
+        "kind": "token",
+        "micros": 3107631,
+        "transportBytes": 124583936,
+        "products": 1478
+      }
+    ],
+    "schedule": {
+      "resources": {
+        "provider": 0
+      },
+      "tasks": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 16605488,
+          "transportBytes": 3218559616,
+          "lanes": [
+            "provider"
+          ],
+          "requires": []
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 3107631,
+          "transportBytes": 124583936,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "5"
+          ]
+        }
+      ],
+      "reservations": [
+        {
+          "from": "5",
+          "through": "6",
+          "bytes": 3467862912
+        }
+      ]
+    },
+    "grant": 11754491904,
+    "costs": {
+      "micros": 19713119,
+      "workMicros": 19713119,
+      "work": {
+        "prompt": 16605488,
+        "token": 3107631
+      },
+      "transportBytes": 3343143552,
+      "peakBytes": 3467862912,
+      "spans": [
+        {
+          "id": "5",
+          "start": 0,
+          "finish": 16605488
+        },
+        {
+          "id": "6",
+          "start": 16605488,
+          "finish": 19713119
+        }
+      ]
+    },
+    "checkpoint": {
+      "root": "blake3:eef345a2b120f1418e4e89c520f2348fea41e2cb0672dc5b34441213f0b9ff60",
+      "pin": {
+        "scope": "blake3:33700dcd66761425a7662121fca13ffbb15c047e855ed101f10c4d3483ee4c1b",
+        "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+        "decision": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+        "token": 11,
+        "target": {
+          "key": "blake3:ac9c73682b3bbb0abf050909029fe54ba8f19a25ecde1f5200cd81680652eae6",
+          "position": 6,
+          "address": "blake3:0fba798bed9dfc153b1f157f9296bb80ea1749a637a1d4baa79775bddf900efa",
+          "equivalent": "blake3:72516eabb68d01b71ecaa76ac9f128c0c61b215844600716561522386c603d47"
+        },
+        "forecast": {
+          "binding": "blake3:8d46a51c914d2d1bd0e8110a99877d40da5709d459effadd3e28d07a4ddb640b",
+          "key": "blake3:18b760d403707b298e594cc1a4d1542cf622a84830c4c7c3fd1e71537fd69bb9",
+          "address": "blake3:10df6883d385479c434e85cea5291e1291abff5eb8f108bc9294320e1b5e0dc1",
+          "prediction": 283,
+          "equivalent": "blake3:4986804baef824281ea4f2967949a68356b07d1da6c316cbe767aa3b516151f1",
+          "position": 5
+        }
+      },
+      "costs": [
+        {
+          "readBytes": 0,
+          "writtenBytes": 66398981,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 394,
+          "linked": 0,
+          "verifyMicros": 440398,
+          "readMicros": 0,
+          "writeMicros": 477060,
+          "elapsedMicros": 941180
+        },
+        {
+          "readBytes": 0,
+          "writtenBytes": 50310,
+          "reusedBytes": 0,
+          "reads": 0,
+          "writes": 31,
+          "linked": 0,
+          "verifyMicros": 537,
+          "readMicros": 0,
+          "writeMicros": 25701,
+          "elapsedMicros": 27656
+        }
+      ]
+    }
+  },
+  "resume": {
+    "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+    "domain": "residual",
+    "mode": "verified",
+    "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+    "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+    "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+    "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+    "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+    "inputs": [
+      727,
+      15336,
+      1393,
+      1590,
+      198,
+      262
+    ],
+    "prompt": "def fib(n):\n   ",
+    "completion": " b = 0, 1\n",
+    "trajectory": [
+      {
+        "token": 292,
+        "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+        "position": 7,
+        "proposal": 292,
+        "accepted": true,
+        "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee",
+        "draft": "blake3:67870ebdbb84dc6ac814998643a525f7c8cb74574bd924fd58144f20f0060a02"
+      },
+      {
+        "token": 283,
+        "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+        "position": 8,
+        "proposal": 283,
+        "accepted": true,
+        "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109",
+        "draft": "blake3:3ddfa7eb837605ef307f669781c2b9d825d2f40b0ae2cd7321bfbe4cd40409fc"
+      },
+      {
+        "token": 220,
+        "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+        "position": 9,
+        "proposal": 220,
+        "accepted": true,
+        "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8",
+        "draft": "blake3:694607d7338f54bf6d1ccfc1b0418b4360e4c64aee165bbab82c87717f8475dc"
+      },
+      {
+        "token": 15,
+        "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+        "position": 10,
+        "proposal": 15,
+        "accepted": true,
+        "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a",
+        "draft": "blake3:e176c34c369bdf0adf622039b0e266a827f0a2ea9a09f4383170727fbc212621"
+      },
+      {
+        "token": 11,
+        "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+        "position": 11,
+        "proposal": 11,
+        "accepted": true,
+        "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f",
+        "draft": "blake3:df323131deb60366fcb90f9c1173c960608df8d4629a3442dd719aca8b4a250a"
+      },
+      {
+        "token": 220,
+        "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+        "position": 12,
+        "proposal": 220,
+        "accepted": true,
+        "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0",
+        "draft": "blake3:10d2a9a1a383ff129c1b61066fbe517636fffbe1ed6428e262c0df92cef81f50"
+      },
+      {
+        "token": 16,
+        "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+        "position": 13,
+        "proposal": 16,
+        "accepted": true,
+        "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89",
+        "draft": "blake3:73de8c9207b425ac3ab5877a522bf4c470d83e485d2c98113737a35db3c861f5"
+      },
+      {
+        "token": 198,
+        "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+        "position": 14,
+        "proposal": 198,
+        "accepted": true,
+        "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665",
+        "draft": "blake3:bae4f1f5baf36b57bf8e33a2b774ded954572b00dd06075188c00f7b35174b87"
+      }
+    ],
+    "prefix": 0,
+    "skipped": 0,
+    "targetPrefix": 0,
+    "products": 12168,
+    "events": [
+      {
+        "id": "7",
+        "kind": "restore and advance",
+        "micros": 5452262,
+        "transportBytes": 2299780608,
+        "products": 1521
+      },
+      {
+        "id": "8",
+        "kind": "token",
+        "micros": 3047644,
+        "transportBytes": 239407104,
+        "products": 1521
+      },
+      {
+        "id": "9",
+        "kind": "token",
+        "micros": 3063303,
+        "transportBytes": 169673856,
+        "products": 1521
+      },
+      {
+        "id": "10",
+        "kind": "token",
+        "micros": 3011792,
+        "transportBytes": 219992064,
+        "products": 1521
+      },
+      {
+        "id": "11",
+        "kind": "token",
+        "micros": 2959418,
+        "transportBytes": 142689408,
+        "products": 1521
+      },
+      {
+        "id": "12",
+        "kind": "token",
+        "micros": 2806186,
+        "transportBytes": 96288768,
+        "products": 1521
+      },
+      {
+        "id": "13",
+        "kind": "token",
+        "micros": 3104896,
+        "transportBytes": 187637760,
+        "products": 1521
+      },
+      {
+        "id": "14",
+        "kind": "token",
+        "micros": 2996171,
+        "transportBytes": 107644032,
+        "products": 1521
+      }
+    ],
+    "schedule": {
+      "resources": {
+        "provider": 0
+      },
+      "tasks": [
+        {
+          "id": "7",
+          "kind": "restore and advance",
+          "micros": 5452262,
+          "transportBytes": 2299780608,
+          "lanes": [
+            "provider"
+          ],
+          "requires": []
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 3047644,
+          "transportBytes": 239407104,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "7"
+          ]
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 3063303,
+          "transportBytes": 169673856,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "8"
+          ]
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 3011792,
+          "transportBytes": 219992064,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "9"
+          ]
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 2959418,
+          "transportBytes": 142689408,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "10"
+          ]
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 2806186,
+          "transportBytes": 96288768,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "11"
+          ]
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 3104896,
+          "transportBytes": 187637760,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "12"
+          ]
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 2996171,
+          "transportBytes": 107644032,
+          "lanes": [
+            "provider"
+          ],
+          "requires": [
+            "13"
+          ]
+        }
+      ],
+      "reservations": [
+        {
+          "from": "7",
+          "through": "14",
+          "bytes": 3587321728
+        }
+      ]
+    },
+    "grant": 15043190784,
+    "costs": {
+      "micros": 26441672,
+      "workMicros": 26441672,
+      "work": {
+        "restore and advance": 5452262,
+        "token": 20989410
+      },
+      "transportBytes": 3463113600,
+      "peakBytes": 3587321728,
+      "spans": [
+        {
+          "id": "7",
+          "start": 0,
+          "finish": 5452262
+        },
+        {
+          "id": "8",
+          "start": 5452262,
+          "finish": 8499906
+        },
+        {
+          "id": "9",
+          "start": 8499906,
+          "finish": 11563209
+        },
+        {
+          "id": "10",
+          "start": 11563209,
+          "finish": 14575001
+        },
+        {
+          "id": "11",
+          "start": 14575001,
+          "finish": 17534419
+        },
+        {
+          "id": "12",
+          "start": 17534419,
+          "finish": 20340605
+        },
+        {
+          "id": "13",
+          "start": 20340605,
+          "finish": 23445501
+        },
+        {
+          "id": "14",
+          "start": 23445501,
+          "finish": 26441672
+        }
+      ]
+    },
+    "restore": {
+      "bytes": 66449291,
+      "products": 0,
+      "weightBytes": 0,
+      "micros": 665613
+    }
+  },
+  "choice": {
+    "capacity": 11743154176,
+    "plan": {
+      "subject": "blake3:ecb9aff8a2a98e6d37c8258d4621a8e7af992576b07ccb11921220f875dab5d1",
+      "receipt": "blake3:f41e6c9599f6dc0a549e37ac51679b3161a8055575732e014d2f2cefa7fabc99",
+      "program": "blake3:c67eafaf48f1acc33e5cde3486e9b4e181ddd67c8ca7b6617e74246eea5fae5e",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "costs": {
+        "micros": 42273610,
+        "workMicros": 42273610,
+        "work": {
+          "prompt": 18310707,
+          "token": 23962903
+        },
+        "transportBytes": 4068432018,
+        "peakBytes": 4185512832,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 18310707
+          },
+          {
+            "id": "6",
+            "start": 18310707,
+            "finish": 21121669
+          },
+          {
+            "id": "7",
+            "start": 21121669,
+            "finish": 23990932
+          },
+          {
+            "id": "8",
+            "start": 23990932,
+            "finish": 26686236
+          },
+          {
+            "id": "9",
+            "start": 26686236,
+            "finish": 29309342
+          },
+          {
+            "id": "10",
+            "start": 29309342,
+            "finish": 32039078
+          },
+          {
+            "id": "11",
+            "start": 32039078,
+            "finish": 34822916
+          },
+          {
+            "id": "12",
+            "start": 34822916,
+            "finish": 37333700
+          },
+          {
+            "id": "13",
+            "start": 37333700,
+            "finish": 39819852
+          },
+          {
+            "id": "14",
+            "start": 39819852,
+            "finish": 42273610
+          }
+        ]
+      }
+    },
+    "audit": {
+      "subject": "blake3:d2102eebb8dcce8c4d9a8eeed413129032d5d1c5d50039f137c98cd664786ad6",
+      "receipt": "blake3:c61778a43dcf836951feafcb6a03d259e10ffe7264b149d6457cb17a63a0f653",
+      "program": "blake3:3792dbec03ffce8522f407a158a6088c2705f88bdbfeed6616efa8bba6fe8922",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "costs": {
+        "micros": 48837934,
+        "workMicros": 48837934,
+        "work": {
+          "prompt": 17523456,
+          "token": 31314478
+        },
+        "transportBytes": 4194841746,
+        "peakBytes": 4312035200,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 17523456
+          },
+          {
+            "id": "6",
+            "start": 17523456,
+            "finish": 20699185
+          },
+          {
+            "id": "7",
+            "start": 20699185,
+            "finish": 24433314
+          },
+          {
+            "id": "8",
+            "start": 24433314,
+            "finish": 28002763
+          },
+          {
+            "id": "9",
+            "start": 28002763,
+            "finish": 31384156
+          },
+          {
+            "id": "10",
+            "start": 31384156,
+            "finish": 35073937
+          },
+          {
+            "id": "11",
+            "start": 35073937,
+            "finish": 38918968
+          },
+          {
+            "id": "12",
+            "start": 38918968,
+            "finish": 42137435
+          },
+          {
+            "id": "13",
+            "start": 42137435,
+            "finish": 45446955
+          },
+          {
+            "id": "14",
+            "start": 45446955,
+            "finish": 48837934
+          }
+        ]
+      }
+    },
+    "selected": {
+      "source": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
+      "domain": "residual",
+      "mode": "direct",
+      "receipt": "blake3:8d24d6757d638563504d4cc9461d008c8a2033521d9b5f7a6974df5f88366e99",
+      "provider": "blake3:20c96fed41af7de247588fb090c096830e8fd3b7785763b36021f16bb9dcd49f",
+      "model": "blake3:fc2962d108ece2cf057bfa4f7d3df4ece63d18bbd8bec010e34bcea2a3a10571",
+      "binding": "blake3:2b4976dc1b824b2d5b073b4ae5b082f5a216f32d658a2482859b204004a401a3",
+      "demand": "blake3:00e03149d595bbc62b3a617f1c5120ba76efce773c42f858aec64dba64c71afb",
+      "inputs": [
+        727,
+        15336,
+        1393,
+        1590,
+        198,
+        262
+      ],
+      "prompt": "def fib(n):\n   ",
+      "completion": " a, b = 0, 1\n",
+      "trajectory": [
+        {
+          "token": 264,
+          "key": "blake3:29f93d1297f9286c376ff55c48a5ddec21300dc6b04b8c9a363a5dafaa00d502",
+          "position": 5,
+          "scores": "blake3:ca7792784e9c2886c22d05afe6b657a4c5c01cb92d625351f7d1bf47941b55d4"
+        },
+        {
+          "token": 11,
+          "key": "blake3:594eb5b3c96f90071f1e64f586395c8acc302015d6025a8c602f50d23b085ecd",
+          "position": 6,
+          "scores": "blake3:885041b557fcb13a534049872cc16375fd04f5e61f688e7ac2409c384134344b"
+        },
+        {
+          "token": 292,
+          "key": "blake3:b93671c51b34aa7114b042a65147453773e18e12394db829efba954070f72342",
+          "position": 7,
+          "scores": "blake3:70cf6bed4fee900fb1cf349ea17b60d6310ce00ca972cc3e0096ca93cfaaf1ee"
+        },
+        {
+          "token": 283,
+          "key": "blake3:d47b471d85f2647a0a57f9b05fef0f6307a3d5616e7275787d953e4d046cf33d",
+          "position": 8,
+          "scores": "blake3:916dee1980f23cd9092337972478686578434d2d1a76441f7c0f887c291de109"
+        },
+        {
+          "token": 220,
+          "key": "blake3:092d9f362d2643b3228a38e8114b20220e4cab04f51564c6112392d01259a828",
+          "position": 9,
+          "scores": "blake3:d85288ab16f766cc9eddf1eb0f06e7f959cc862e578daf24a3d06a243e10e9d8"
+        },
+        {
+          "token": 15,
+          "key": "blake3:a654cb831481cfa1040672ac9672aca6c672b684c9464b9b97ffd2d12aa0df4c",
+          "position": 10,
+          "scores": "blake3:d4e2398824459e8dacca0aa2b40911d21f164c6c4527aeb8d422fcdb117c9d2a"
+        },
+        {
+          "token": 11,
+          "key": "blake3:db0e7212f7390d59ab30db7f93382c2eba42a5eba5f5a3f696c503a483d07e4a",
+          "position": 11,
+          "scores": "blake3:0b81aa42900f285137cb8af8167626fb2242cd40ae3cad609328d11561fa4d8f"
+        },
+        {
+          "token": 220,
+          "key": "blake3:4714c20179e8afe3d23038af6a760b5c89c52c1a88cee8550d5addf0dd514cc5",
+          "position": 12,
+          "scores": "blake3:8a6acfab3b655ea79c2668a6ce71adfbecd0c31fc97aea370b752642de1036a0"
+        },
+        {
+          "token": 16,
+          "key": "blake3:5f9013fa2b3ee9adbc0482dccdfc2af74ef98af2131515c96e22ba30e6d73d4e",
+          "position": 13,
+          "scores": "blake3:f857aeb9639048d96cc50aa68708bd200ea7be5d7f929e1ae14799edbb11cf89"
+        },
+        {
+          "token": 198,
+          "key": "blake3:ecd119c1e6c1577120247c8c7c35fd71f1a8e5c0cafedc4a9adc88d0d22f5f2f",
+          "position": 14,
+          "scores": "blake3:7cbddf81da8cbd455f297b41edd4ed38b0d127174c42252dd014c592b7b1f665"
+        }
+      ],
+      "prefix": 0,
+      "skipped": 0,
+      "targetPrefix": 5,
+      "products": 21970,
+      "events": [
+        {
+          "id": "5",
+          "kind": "prompt",
+          "micros": 16514838,
+          "transportBytes": 3142906368,
+          "products": 8695
+        },
+        {
+          "id": "6",
+          "kind": "token",
+          "micros": 2666999,
+          "transportBytes": 125953152,
+          "products": 1475
+        },
+        {
+          "id": "7",
+          "kind": "token",
+          "micros": 2704317,
+          "transportBytes": 158724096,
+          "products": 1475
+        },
+        {
+          "id": "8",
+          "kind": "token",
+          "micros": 2707095,
+          "transportBytes": 96227328,
+          "products": 1475
+        },
+        {
+          "id": "9",
+          "kind": "token",
+          "micros": 2415030,
+          "transportBytes": 85845120,
+          "products": 1475
+        },
+        {
+          "id": "10",
+          "kind": "token",
+          "micros": 2448887,
+          "transportBytes": 121332864,
+          "products": 1475
+        },
+        {
+          "id": "11",
+          "kind": "token",
+          "micros": 2633936,
+          "transportBytes": 114107520,
+          "products": 1475
+        },
+        {
+          "id": "12",
+          "kind": "token",
+          "micros": 2417337,
+          "transportBytes": 80633856,
+          "products": 1475
+        },
+        {
+          "id": "13",
+          "kind": "token",
+          "micros": 2505428,
+          "transportBytes": 78127104,
+          "products": 1475
+        },
+        {
+          "id": "14",
+          "kind": "token",
+          "micros": 2459921,
+          "transportBytes": 64574610,
+          "products": 1475
+        }
+      ],
+      "schedule": {
+        "resources": {
+          "provider": 0
+        },
+        "tasks": [
+          {
+            "id": "5",
+            "kind": "prompt",
+            "micros": 16514838,
+            "transportBytes": 3142906368,
+            "lanes": [
+              "provider"
+            ],
+            "requires": []
+          },
+          {
+            "id": "6",
+            "kind": "token",
+            "micros": 2666999,
+            "transportBytes": 125953152,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "5"
+            ]
+          },
+          {
+            "id": "7",
+            "kind": "token",
+            "micros": 2704317,
+            "transportBytes": 158724096,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "6"
+            ]
+          },
+          {
+            "id": "8",
+            "kind": "token",
+            "micros": 2707095,
+            "transportBytes": 96227328,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "7"
+            ]
+          },
+          {
+            "id": "9",
+            "kind": "token",
+            "micros": 2415030,
+            "transportBytes": 85845120,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "8"
+            ]
+          },
+          {
+            "id": "10",
+            "kind": "token",
+            "micros": 2448887,
+            "transportBytes": 121332864,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "9"
+            ]
+          },
+          {
+            "id": "11",
+            "kind": "token",
+            "micros": 2633936,
+            "transportBytes": 114107520,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "10"
+            ]
+          },
+          {
+            "id": "12",
+            "kind": "token",
+            "micros": 2417337,
+            "transportBytes": 80633856,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "11"
+            ]
+          },
+          {
+            "id": "13",
+            "kind": "token",
+            "micros": 2505428,
+            "transportBytes": 78127104,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "12"
+            ]
+          },
+          {
+            "id": "14",
+            "kind": "token",
+            "micros": 2459921,
+            "transportBytes": 64574610,
+            "lanes": [
+              "provider"
+            ],
+            "requires": [
+              "13"
+            ]
+          }
+        ],
+        "reservations": [
+          {
+            "from": "5",
+            "through": "14",
+            "bytes": 4185512832
+          }
+        ]
+      },
+      "grant": 12997763072,
+      "costs": {
+        "micros": 39473788,
+        "workMicros": 39473788,
+        "work": {
+          "prompt": 16514838,
+          "token": 22958950
+        },
+        "transportBytes": 4068432018,
+        "peakBytes": 4185512832,
+        "spans": [
+          {
+            "id": "5",
+            "start": 0,
+            "finish": 16514838
+          },
+          {
+            "id": "6",
+            "start": 16514838,
+            "finish": 19181837
+          },
+          {
+            "id": "7",
+            "start": 19181837,
+            "finish": 21886154
+          },
+          {
+            "id": "8",
+            "start": 21886154,
+            "finish": 24593249
+          },
+          {
+            "id": "9",
+            "start": 24593249,
+            "finish": 27008279
+          },
+          {
+            "id": "10",
+            "start": 27008279,
+            "finish": 29457166
+          },
+          {
+            "id": "11",
+            "start": 29457166,
+            "finish": 32091102
+          },
+          {
+            "id": "12",
+            "start": 32091102,
+            "finish": 34508439
+          },
+          {
+            "id": "13",
+            "start": 34508439,
+            "finish": 37013867
+          },
+          {
+            "id": "14",
+            "start": 37013867,
+            "finish": 39473788
+          }
+        ]
+      }
+    }
+  }
+}

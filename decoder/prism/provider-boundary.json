@@ -1,0 +1,149 @@
+{
+  "control": "blake3:fee00e46182191afda45a93e70cdbab11acca6b9a09a572ebc4a7ee1788e9729",
+  "observer": "blake3:589551c0a3ce7277310243d94aca5ff7909519e3b8c10aedf18a81fbc4f18cc6",
+  "input": 248045,
+  "token": 25,
+  "logprob": -2.6105852147157154,
+  "observations": {
+    "hc_attn.normalized": {
+      "words": 8192,
+      "reference": "blake3:2995e13dc28794c622e38e05d7edef1ebf8508f76054ebda93b6b51e5f9202b2",
+      "cpu": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:2995e13dc28794c622e38e05d7edef1ebf8508f76054ebda93b6b51e5f9202b2"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:2995e13dc28794c622e38e05d7edef1ebf8508f76054ebda93b6b51e5f9202b2"
+      }
+    },
+    "hc_attn.scaled": {
+      "words": 8192,
+      "reference": "blake3:278247d5eba35635602b7257f65a6d43063801d2f1b40f9bbb5ba69931ee17a0",
+      "cpu": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:278247d5eba35635602b7257f65a6d43063801d2f1b40f9bbb5ba69931ee17a0"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:278247d5eba35635602b7257f65a6d43063801d2f1b40f9bbb5ba69931ee17a0"
+      }
+    },
+    "hc_attn_down_inject": {
+      "words": 260,
+      "reference": "blake3:21c8880f34923a87c1c4bda83566c85a8d4025c0b87b1ddf62db9071cedd14f0",
+      "cpu": {
+        "different": 260,
+        "maxError": 0.0191497802734375,
+        "result": "blake3:49cab323ec54e79673dbda1848b68826d59e80939e6080329c42be3c0c1bac1e"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:21c8880f34923a87c1c4bda83566c85a8d4025c0b87b1ddf62db9071cedd14f0"
+      }
+    },
+    "hc_attn.silu": {
+      "words": 256,
+      "reference": "blake3:5b8ccf02caf6bf9d7ce96482e9330ff17e7dd8cc33462f066552e177f0f8b99b",
+      "cpu": {
+        "different": 256,
+        "maxError": 0.00127410888671875,
+        "result": "blake3:d1bf1c94081eb2080f52f65250b0d0dd3d94e4230f537f50e95d7bcda7a326f0"
+      },
+      "portable": {
+        "different": 126,
+        "maxError": 9.5367431640625e-7,
+        "result": "blake3:abb5e72b827e0c352a9480aa87d5b26376163296ef9f73497efae5e97006011d"
+      }
+    },
+    "hc_attn_up": {
+      "words": 8192,
+      "reference": "blake3:f0b057406fdda0d404dd6add9d39b843e7980ec8eed1873469128d081321e874",
+      "cpu": {
+        "different": 8192,
+        "maxError": 0.00437164306640625,
+        "result": "blake3:ba9103e5f23a2288de4d968acede7e6ae6c8f4e3ec2f45d78215664c7e20c68e"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:f0b057406fdda0d404dd6add9d39b843e7980ec8eed1873469128d081321e874"
+      }
+    },
+    "attn_qkv_gate": {
+      "words": 12288,
+      "reference": "blake3:0129e1521eff5400f2a2fe43a9ac62c9450e0b2e96e31ffc5e6b1e2319c46819",
+      "cpu": {
+        "different": 12140,
+        "maxError": 0.0000438690185546875,
+        "result": "blake3:e6727702740ed98a35a3f75c43362d11adf9b7f1d0c4d0f57512a1bbaa5cc2ca"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:0129e1521eff5400f2a2fe43a9ac62c9450e0b2e96e31ffc5e6b1e2319c46819"
+      }
+    },
+    "conv": {
+      "words": 8192,
+      "reference": "blake3:7de4eb86596e41d07a04fbd5eccb86fd0d70fd1214673dad268ebd0e4a6a9f6f",
+      "cpu": {
+        "different": 8081,
+        "maxError": 0.0000057220458984375,
+        "result": "blake3:d8e86b64c5b7deb5a54514c800f6eff2f7638c3a396046560c413a80c3022457"
+      },
+      "portable": {
+        "different": 0,
+        "maxError": 0,
+        "result": "blake3:7de4eb86596e41d07a04fbd5eccb86fd0d70fd1214673dad268ebd0e4a6a9f6f"
+      }
+    },
+    "conv.silu": {
+      "words": 8192,
+      "reference": "blake3:32b62d1957bff873212eb67fd38d86c04b602739ca9e9a7975fde6b44e334888",
+      "cpu": {
+        "different": 8107,
+        "maxError": 0.000005543231964111328,
+        "result": "blake3:6a782acde99a13ccf5147ac07cfa0a77cb1eeaa8b620e5f558bd580b3ff785ad"
+      },
+      "portable": {
+        "different": 2736,
+        "maxError": 1.1920928955078125e-7,
+        "result": "blake3:f811e01a50cdcd1aad571a8f8c3cb05b54d080dc8df791e6c1f744e05887a898"
+      }
+    },
+    "dt": {
+      "words": 32,
+      "reference": "blake3:903592c1ee8f0cf23f9371e8d6f8239e67a3c8a968372d8be8fd11a0fb25999a",
+      "cpu": {
+        "different": 30,
+        "maxError": 0.0004107952117919922,
+        "result": "blake3:64955460e07a0c464a2e725505753b12fc1fca664669d1eb870182eda809b6a1"
+      },
+      "portable": {
+        "different": 8,
+        "maxError": 2.9802322387695312e-8,
+        "result": "blake3:c54b10695125b78c073c183a7c0ae1e7b60887722fa3b7b03de36b2b3198ce86"
+      }
+    },
+    "memory": {
+      "words": 524288,
+      "reference": "blake3:a5641f503ab863d781f6851531db76d3d10cfc1218ed04c142fc58f991615bde",
+      "cpu": {
+        "different": 523226,
+        "maxError": 0.00003644824028015137,
+        "result": "blake3:972cefcdbf95a0dd87043dad0899990db000814bf145b47dd29b2943bb28d039"
+      },
+      "portable": {
+        "different": 408145,
+        "maxError": 8.940696716308594e-8,
+        "result": "blake3:a3b851d63c781d19f5cae54ac0e9409a97b0d01041fc5f3b5eb691f66ff0e40a"
+      }
+    }
+  }
+}

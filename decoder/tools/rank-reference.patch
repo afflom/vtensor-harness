@@ -1,0 +1,45 @@
+--- trace-trunk.cpp
++++ rank-reference.cpp
+@@ -1,5 +1,5 @@
+ // Replay an admitted prefix with and without public GGML observation.
+-// Read only computed floating point tensors requested by the comparison.
++// Record router scores and selected indices for each layer.
+ #include <llama.h>
+ #include <ggml-backend.h>
+ #include <cassert>
+@@ -19,17 +19,26 @@
+     static bool observe(ggml_tensor *node,bool ask,void *data){
+         auto &t=*static_cast<Trace*>(data);
+         const std::string name=node->name;
+-        if(ask)return node->type==GGML_TYPE_F32&&ggml_is_contiguous(node)&&
+-            (name.starts_with("l_last-") || name.starts_with("new_state-") ||
+-             name.starts_with("attn_pregate-") || name.starts_with("hc_combine-") ||
+-             (node->op==GGML_OP_ROPE && (name.starts_with("Qcur-") ||
+-                name.starts_with("Kcur-") || name.starts_with("indexer_q-"))) ||
+-             (node->op==GGML_OP_MUL_MAT && name.starts_with("Vcur-")));
++        if(ask){
++            const auto split=name.find('-');
++            const auto label=name.substr(0,split);
++            return split!=std::string::npos && split+1<name.size() &&
++                name.find_first_not_of("0123456789",split+1)==std::string::npos &&
++                ((label=="ffn_moe_probs"&&node->type==GGML_TYPE_F32)||
++                 (label=="ffn_moe_topk"&&node->type==GGML_TYPE_I32));
++        }
+         const size_t n=ggml_nelements(node);
+-        std::vector<float> values(n);
+-        ggml_backend_tensor_get(node,values.data(),0,n*sizeof(float));
++        std::vector<uint32_t> values(n);
++        for(size_t i=0;i<n;i++){
++            size_t index=i,offset=0;
++            for(int axis=0;axis<GGML_MAX_DIMS;axis++){
++                offset+=index%node->ne[axis]*node->nb[axis];
++                index/=node->ne[axis];
++            }
++            ggml_backend_tensor_get(node,&values[i],offset,sizeof(uint32_t));
++        }
+         const auto offset=t.data.tellp();
+-        t.data.write(reinterpret_cast<const char*>(values.data()),n*sizeof(float));
++        t.data.write(reinterpret_cast<const char*>(values.data()),n*sizeof(uint32_t));
+         assert(t.data);
+         t.map<<t.position<<" "<<offset<<" "<<ggml_op_desc(node)<<" "<<std::quoted(name)<<" "<<n;
+         for(const auto *src:node->src)if(src)t.map<<" "<<std::quoted(src->name);
