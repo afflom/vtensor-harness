@@ -2,6 +2,8 @@
 // supplies byte widths, wire identifiers and the binary16 storage service.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {call} from './derive-contractions.mjs';
+import {canContract} from '../src/prism/decoders.mjs';
 import {packetPlan,definitions} from '../src/prism/activation-packets.mjs';
 
 const ensure=ok=>{if(!ok)throw Error('Invalid activation equation');};
@@ -110,6 +112,28 @@ const binding={
   SignedSix:['Grouped(Encoding::SignedSix)','Q6_K','binary32'],
   Explicit:['Expert(Grid::Explicit)','IQ3_S','binary32'],Indexed:['Expert(Grid::Indexed)','IQ3_XXS','binary32']
 };
+// Wire tags live at the import boundary. Resolve both numerical views
+// through the same declared consumer as its activation packet.
+export function dispatch(template){
+  const {consumers}=packetPlan();
+  const tags=[...template.matchAll(/^const (\w+): i32 = (\d+);$/gm)];
+  const types=new Map(tags.map(([,key,value])=>[key,Number(value)]));
+  const byType=new Map(),reducers=[];
+  for(const method of consumers.keys()){
+    const [variant,wire]=binding[method];
+    ensure(types.has(wire)&&canContract(types.get(wire))&&!byType.has(wire));
+    byType.set(wire,variant);
+    const name=call(method);
+    reducers.push('Self::'+variant+' => apply!('+name+',ordered_'+name+'),');
+  }
+  ensure(tags.length===byType.size&&new Set(types.values()).size===byType.size);
+  const cases=[...byType.keys()].map(key=>key+' => Self::'+byType.get(key)+',');
+  for(const [marker,arms] of [['// @operand-formats',cases],['// @operand-reductions',reducers]]){
+    ensure(template.split(marker).length===2);
+    template=template.replace(marker,arms.join('\n            '));
+  }
+  return template;
+}
 export function derivePacking(equations=definitions){
   const {subject,groups,consumers}=packetPlan(equations);
   ensure(consumers.size===Object.keys(binding).length);
@@ -147,16 +171,21 @@ export function assemble(template,derived){
     ensure(i>=0&&i===input.lastIndexOf(begin)&&j>=0);
     return input.slice(0,i+begin.length)+body+input.slice(j);
   }
-  const packed=replace(template,'    fn pack(&self, x: &[f32], dst: &mut [u8]) -> Option<()> {',
+  const packed=replace(dispatch(template),'    fn pack(&self, x: &[f32], dst: &mut [u8]) -> Option<()> {',
     '\n    }\n    #[cfg(not(prism_direct))]', '\n        match self {\n'+derived.pack+'\n        }');
   return replace(packed,'    match Kind::parse(tag).unwrap() {','\n    }\n}',
     '\n'+derived.codec)+'\nmod packing;\n';
 }
 if(import.meta.main){
   const dest=process.argv[2];
-  const derived=derivePacking();
   const path=join(dest,'lib.rs');
-  const source=assemble(readFileSync(path,'utf8'),derived);
-  writeFileSync(join(dest,'packing.rs'),derived.source);
-  writeFileSync(path,source);
+  const template=readFileSync(path,'utf8');
+  const mode=process.argv[3];
+  ensure(['wire','packet'].includes(mode));
+  if(mode==='wire')writeFileSync(path,dispatch(template));
+  else{
+    const derived=derivePacking();
+    writeFileSync(join(dest,'packing.rs'),derived.source);
+    writeFileSync(path,assemble(template,derived));
+  }
 }

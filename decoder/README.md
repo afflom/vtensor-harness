@@ -30,6 +30,7 @@ Install the root dependencies and run `node tools/assemble-decoder.mjs .local/de
 The portable browser module exports `openTextProvider` from `dist/portable-text.mjs`. Its host supplies the authorized file lease, capacity, telemetry, `dist/compiled-graph.wasm` and `dist/planes.wasm`. See the [provider](src/prism/text-provider.mjs) and [comparison client](tools/raw-comparison.mjs). Browser-target tests used Node. This module is a programming interface and does not install a chat UI.
 
 * [Raw text, native score comparisons and process recovery](prism/raw.md)
+* [Deriving projection programs and checking executable equivalence](prism/lowering.md)
 * [Generated Q4, Q5 and Q6 projections and a cross-process comparison](prism/grouped.md)
 * [Changing the IQ3 projection program between processes](prism/orientation.md)
 * [Computational identity and causal state](prism/numerical-continuity.md)

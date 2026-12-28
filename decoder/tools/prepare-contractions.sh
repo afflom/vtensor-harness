@@ -11,20 +11,12 @@ import assert from 'node:assert/strict';
 assert.equal(derive(),readFileSync('prism/products/contractions.rs','utf8'));
 NODE
 cp prism/products/{rows.rs,grid.bin,consequence.rs,contractions.rs,direct.rs} "$dest/"
+form=compact
 case "${2:-direct}" in
   direct) ;;
-  grouped) node tools/derive-grouped.mjs "$dest/direct.rs" ;;
+  grouped) form=unrolled ;;
   oriented)
     cp prism/products/orientation.rs "$dest/"
-    node --input-type=module - "$dest/direct.rs" <<'NODE'
-import {readFileSync,writeFileSync} from 'node:fs';
-import assert from 'node:assert/strict';
-const path=process.argv[2],source=readFileSync(path,'utf8');
-const start=source.indexOf('#[inline(always)]\nfn walk_grid<');
-const end=source.indexOf('#[inline(always)]\nfn expert<',start);
-assert.ok(start>=0&&end>start);
-writeFileSync(path,source.slice(0,start)+'include!("orientation.rs");\n'+source.slice(end));
-NODE
     ;;
   factored)
     cp prism/products/factors.rs "$dest/"
@@ -36,4 +28,6 @@ NODE
     ;;
   *) echo 'Unknown contraction lowering' >&2; exit 1 ;;
 esac
+node tools/derive-grouped.mjs "$dest/direct.rs" "$form"
+node tools/derive-grid.mjs "$dest" "${2:-direct}"
 printf '\n#[path="direct.rs"]\npub mod direct;\n' >>"$dest/rows.rs"

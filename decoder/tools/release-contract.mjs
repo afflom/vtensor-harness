@@ -102,6 +102,8 @@ export function patchSet() {
     'src/prism/segmentation.mjs','src/prism/lexicon.mjs','tools/verify-lexicon.mjs','prism/lexicon.json',
     'tools/text-binding.mjs','prism/text-binding.json','src/prism/completion.mjs','src/prism/text-provider.mjs',
     'tools/complete.mjs','tools/raw-comparison.mjs','prism/raw.json','test/raw.test.mjs','tools/check-raw.sh',
+    'src/prism/grid-layout.mjs','tools/derive-grid.mjs','tools/compact-grouped.mjs',
+    'tools/lowering-record.mjs','tools/check-lowering.sh','prism/lowering.json','test/lowering.test.mjs',
     'dist/grouped-graph.wasm','src/prism/grouped-layout.mjs','tools/derive-grouped.mjs',
     'prism/grouped-costs.json','prism/grouped-layers.json','prism/grouped-trunk.json',
     'prism/grouped-prompt.json','prism/grouped-reverse.json','test/grouped.test.mjs',

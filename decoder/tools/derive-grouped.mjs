@@ -1,4 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
+import {compactAffine,compactSigned} from './compact-grouped.mjs';
 import {resolveLayout} from '../src/prism/grouped-layout.mjs';
 
 // A single lexical binding per physical load and per decoded factor.
@@ -38,19 +39,19 @@ function body(kind){
   return lines.join('\n')+'\n';
 }
 
-export function derive(source){
-  // Replace the two storage adapters only. Consumers and arithmetic are unchanged.
-  function replace(start,end,program){
-    const i=source.indexOf('\nfn '+start),j=source.indexOf(' {\n',i);
-    const k=source.indexOf('\n}\n#[inline(always)]\nfn '+end,j);
-    if(i<0||j<i||k<j||source.lastIndexOf('\nfn '+start)!==i)throw Error('Unexpected storage adapter');
-    source=source.slice(0,j+3)+program+source.slice(k);
+export function derive(source,form='unrolled'){
+  if(!['unrolled','compact'].includes(form))throw Error('Unexpected storage adapter');
+  const unrolled=form==='unrolled';
+  for(const [marker,value] of [
+    ['// @affine',unrolled?'if HIGH {\n'+body('AffineFive')+'} else {\n'+body('AffineFour')+'}':compactAffine()],
+    ['// @signed',unrolled?body('SignedSix'):compactSigned()]
+  ]){
+    if(source.split(marker).length!==2)throw Error('Unexpected storage adapter');
+    source=source.replace(marker,value);
   }
-  replace('walk_affine<','affine<','if HIGH {\n'+body('AffineFive')+'} else {\n'+body('AffineFour')+'}');
-  replace('walk_six(','read_signed_six(',body('SignedSix'));
   return source;
 }
 if(import.meta.main){
   const path=process.argv[2];
-  writeFileSync(path,derive(readFileSync(path,'utf8')));
+  writeFileSync(path,derive(readFileSync(path,'utf8'),process.argv[3]));
 }

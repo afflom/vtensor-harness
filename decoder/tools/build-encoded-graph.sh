@@ -13,12 +13,14 @@ git -C "$source_tree" archive "$revision" generated/typed/packages/rust-core/vte
 git -C "$source_tree" show "$revision:rust-toolchain.toml" > "$work/rust-toolchain.toml"
 profile="--check-cfg=cfg(prism_direct)"
 case "${2:-reference}" in
-  reference) name=encoded-graph ;;
+  reference) node tools/derive-packing.mjs "$work/src" wire; name=encoded-graph ;;
   direct|factored|compiled|oriented|grouped)
     variant=$2
     if [[ $2 == compiled || $2 == oriented || $2 == grouped ]]; then
-      node tools/derive-packing.mjs "$work/src"
+      node tools/derive-packing.mjs "$work/src" packet
       if [[ $2 == compiled ]];then variant=direct;fi
+    else
+      node tools/derive-packing.mjs "$work/src" wire
     fi
     bash tools/prepare-contractions.sh "$work/src" "$variant"
     profile="$profile --cfg prism_direct"

@@ -175,30 +175,7 @@ mod lanes {
 
 #[inline(always)]
 fn walk_affine<const HIGH: bool>(w: &[u8], mut visit: impl FnMut(usize, lanes::Vector, i16, u8)) {
-    let (header, low) = w.split_at(w.len() - LOW_BYTES);
-    let (factors, high) = header[2 * HALF..].split_at(FACTORS);
-    let low = low.as_chunks::<HALF_GROUP>().0;
-    let high = high.as_chunks::<HALF_GROUP>().0;
-    const PAIRS: usize = SUMS / 2;
-    for g in 0..SUMS {
-        let i = g % PAIRS;
-        let (a, b, c) = (factors[i], factors[PAIRS + i], factors[SUMS + i]);
-        let (s, m) = if g < PAIRS {
-            (a & SCALE_MASK, b & SCALE_MASK)
-        } else {
-            (
-                (c & LOW) | ((a >> SCALE_BITS) << NIBBLE),
-                (c >> NIBBLE) | ((b >> SCALE_BITS) << NIBBLE),
-            )
-        };
-        for j in 0..GROUP / HALF_GROUP {
-            let pos = g * (GROUP / HALF_GROUP) + j;
-            let lo = lanes::load(&low[(g / 2) * (GROUP / HALF_GROUP) + j]);
-            let hi = if HIGH { lanes::load(&high[j]) } else { lo };
-            let decoded = lanes::extract(lo, (g % 2) * NIBBLE, hi, g, HIGH as usize, 0);
-            visit(pos, decoded, i16::from(s), m);
-        }
-    }
+    // @affine
 }
 #[inline(always)]
 fn affine<const HIGH: bool>(w: &[u8], x: &[u8; PACKET]) -> Option<(f32, f32, Parts, f32, i32)> {
@@ -228,31 +205,7 @@ fn read_affine_five(w: &[u8], x: &[u8; PACKET]) -> Option<(f32, f32, Parts, f32,
 
 #[inline(always)]
 fn walk_six(w: &[u8], mut visit: impl FnMut(usize, lanes::Vector, i16)) {
-    let (low, tail) = w.split_at(LOW_BYTES);
-    let (high, tail) = tail.split_at(HIGH_BYTES * 2);
-    let scales = &tail[..PARTS];
-    let low = low.as_chunks::<HALF_GROUP>().0;
-    let high = high.as_chunks::<HALF_GROUP>().0;
-    const PLANES: usize = SUMS / 2;
-    const BITS: usize = SCALE_BITS - NIBBLE;
-    for g in 0..SUMS {
-        let (bank, plane) = (g / PLANES, g % PLANES);
-        for j in 0..GROUP / HALF_GROUP {
-            let pos = g * (GROUP / HALF_GROUP) + j;
-            let lo =
-                lanes::load(&low[(bank * (PLANES / 2) + plane % 2) * (GROUP / HALF_GROUP) + j]);
-            let hi = lanes::load(&high[bank * (GROUP / HALF_GROUP) + j]);
-            let decoded = lanes::extract(
-                lo,
-                plane / 2 * NIBBLE,
-                hi,
-                plane * BITS,
-                BITS,
-                1 << (SCALE_BITS - 1),
-            );
-            visit(pos, decoded, i16::from(scales[pos] as i8));
-        }
-    }
+    // @signed
 }
 #[inline(always)]
 fn read_signed_six(w: &[u8], x: &[u8; PACKET]) -> Option<(f32, f32, Parts)> {
@@ -264,46 +217,7 @@ fn read_signed_six(w: &[u8], x: &[u8; PACKET]) -> Option<(f32, f32, Parts)> {
     Some((half(&w[w.len() - HALF..])?, d, lanes::finish(parts)))
 }
 
-#[inline(always)]
-fn walk_grid<const EXPLICIT: bool>(
-    w: &[u8],
-    mut visit: impl FnMut(usize, [[i8; GRID]; HALF_GROUP / GRID], i16),
-) {
-    let (coords, aux) = w[HALF..].split_at(CODES);
-    for g in 0..SUMS {
-        let (base, upper, masks, factor) = if EXPLICIT {
-            let (high, tail) = aux.split_at(SUMS);
-            let (signs, factors) = tail.split_at(SUMS * GROUP_MASKS);
-            let f = factors[g / 2] >> ((g % 2) * NIBBLE) & LOW;
-            (
-                GRID_BYTES / GRID,
-                high[g],
-                signs.as_chunks::<GROUP_MASKS>().0[g],
-                f,
-            )
-        } else {
-            let word = u32::from_le_bytes(aux.as_chunks::<GRID>().0[g]);
-            let signs = core::array::from_fn(|i| {
-                TABLES[SIGNS + ((word as usize >> (i * SELECTOR)) & (ENTRIES / 2 - 1))]
-            });
-            (0, 0, signs, (word >> (u32::BITS - NIBBLE as u32)) as u8)
-        };
-        for j in 0..GROUP / HALF_GROUP {
-            let signed = |k: usize| {
-                let i = j * (HALF_GROUP / GRID) + k;
-                let code = usize::from(coords[g * GROUP_CODES + i])
-                    + ENTRIES * usize::from((upper >> i) & 1);
-                let sign = masks[i / 2] >> ((i % 2) * GRID);
-                SIGNED[base + code][usize::from(sign) & (PATTERNS - 1)]
-            };
-            visit(
-                g * (GROUP / HALF_GROUP) + j,
-                core::array::from_fn(signed),
-                1 + 2 * i16::from(factor),
-            );
-        }
-    }
-}
+// @prism-grid
 #[inline(always)]
 fn expert<const EXPLICIT: bool>(w: &[u8], x: &[u8; PACKET]) -> Option<(f32, f32, i32)> {
     let (d, codes, _) = packet(x);

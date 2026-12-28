@@ -24,7 +24,7 @@ const access={
   Indexed:['Grid::Indexed.bytes()','PACKET',scaled]
 };
 const binary={add32:['+',f],sub32:['-',f],mul32:['*',f],div32:['/',f],add64:['+',wide]};
-const call=name=>name.replace(/[A-Z]/g,x=>'_'+x.toLowerCase()).slice(1);
+export const call=name=>name.replace(/[A-Z]/g,x=>'_'+x.toLowerCase()).slice(1);
 function compile(term,domain,used){
   if(typeof term==='string'){
     ensure(Object.hasOwn(domain,term));

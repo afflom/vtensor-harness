@@ -28,14 +28,7 @@ enum Kind {
 impl Kind {
     fn parse(tag: i32) -> Option<Self> {
         Some(match tag {
-            F32 => Self::Plain,
-            BF16 => Self::Bfloat,
-            Q8 => Self::Symmetric,
-            Q4_K => Self::Grouped(Encoding::AffineFour),
-            Q5_K => Self::Grouped(Encoding::AffineFive),
-            Q6_K => Self::Grouped(Encoding::SignedSix),
-            IQ3_S => Self::Expert(Grid::Explicit),
-            IQ3_XXS => Self::Expert(Grid::Indexed),
+            // @operand-formats
             _ => return None,
         })
     }
@@ -252,14 +245,7 @@ impl Kind {
             };
         }
         match self {
-            Self::Plain => apply!(plain,ordered_plain),
-            Self::Bfloat => apply!(bfloat,ordered_bfloat),
-            Self::Symmetric => apply!(symmetric,ordered_symmetric),
-            Self::Grouped(Encoding::AffineFour) => apply!(affine_four,ordered_affine_four),
-            Self::Grouped(Encoding::AffineFive) => apply!(affine_five,ordered_affine_five),
-            Self::Grouped(Encoding::SignedSix) => apply!(signed_six,ordered_signed_six),
-            Self::Expert(Grid::Explicit) => apply!(explicit,ordered_explicit),
-            Self::Expert(Grid::Indexed) => apply!(indexed,ordered_indexed),
+            // @operand-reductions
         }
     }
 }
