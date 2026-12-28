@@ -78,7 +78,10 @@ export function conversations(weights) {
       ancestry.push(head);
     }
     const {messages:input,tools:definitions,...controls}=body;
-    const demand=identity({head:head.key,controls:JSON.stringify(controls),
+    // Named request controls commute at the protocol boundary. Preserve the
+    // exact order inside every value (templates, schemas, sampler programs).
+    const named=Object.keys(controls).sort().map(key=>[key,controls[key]]);
+    const demand=identity({head:head.key,controls:JSON.stringify(named),
       messages:input!==undefined,tools:definitions===undefined?'absent':definitions===null?'null':'array'});
     const context=Object.freeze({owner,template,head,demand,prepared,reused,hashed,
       resolutionMicros:Math.ceil((performance.now()-started)*1000),

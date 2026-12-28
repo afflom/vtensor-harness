@@ -29,7 +29,7 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
     }
     check(request.model,'model');
     const {body,contract,messages}=lower(request,prior?.messages,item=>items.get(item));
-    body.parallel_tool_calls??=true;
+    if(body.tools?.length)body.parallel_tool_calls??=true;
     if(compact){
       const key=id('cmp');
       return {object:'response.compaction',id:id('resp'),created_at:now(),output:[

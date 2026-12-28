@@ -125,6 +125,11 @@ test('the Console dependency checkpoint covers the numerical comparison and both
   assert.deepEqual(verification.contradictions,[]);
   assert.equal(checkpoint.credits,request.initialCredits);
   assert.deepEqual(checkpoint.steps.map(({id,payloadKappa,requires})=>({id,payloadKappa,requires})),request.steps);
+  const sharing=JSON.parse(readFileSync('prism/stream-sharing.json'));
+  assert.equal(sharing.modelKappa,request.steps.find(step=>step.id==='application').payloadKappa);
+  assert.deepEqual([sharing.sequences,sharing.queued,sharing.answer.trim()],[1,0,String(31-13)]);
+  assert.ok(sharing.input>0&&sharing.generated>0);
+  assert.ok(0<=sharing.observedMs&&sharing.observedMs<=sharing.visibleMs&&sharing.visibleMs<=sharing.totalMs);
   const fold=read('fold');
   assert.equal(fold.modelKappa,tensorContract.modelKappa);
   assert.ok(fold.contributions>fold.blocks && fold.blocks===fold.orderedPrefixChecks);

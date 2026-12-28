@@ -53,3 +53,12 @@ test('worker wire retains original bytes, schema order and Unicode across a chan
   b.tools[0].function.parameters.properties={a:{},b:{}};
   assert.notEqual(admit(prompt,owner).template,admit(b,owner).template);
 });
+
+test('equivalence ignores named control order and preserves every nested program',()=>{
+  const admit=conversations(root);
+  const left=admit({...prompt,response_format:{type:'json_schema',schema:{a:1,b:2}}});
+  const same=admit({response_format:{type:'json_schema',schema:{a:1,b:2}},...prompt});
+  const other=admit({...prompt,response_format:{type:'json_schema',schema:{b:2,a:1}}});
+  assert.equal(left.demand,same.demand);
+  assert.notEqual(left.demand,other.demand);
+});

@@ -1,3 +1,36 @@
+# Prism v0.7.41 prerelease
+
+## Sharing during prompt evaluation
+
+Chat Completions and Responses can subscribe to one authorized deterministic computation while the worker is still processing the prompt. The provider compares the entire ordered conversation, template, authority and generation controls. Top-level control ordering is immaterial. The order inside instructions, schemas, tools and sampler programs is preserved. Enabled tools or stochastic sampling require independent execution.
+
+The [live test](../tools/check-stream-sharing.mjs) attached a Responses stream after a Chat progress event. The provider may replace an assistant-role progress frame containing no generated content. Once content arrives, new subscribers cannot join. Each client retains its own protocol, cancellation and delivery state.
+
+In [one trial](stream-sharing.json) both clients returned `18` for 31 minus 13. The worker reported 81 new input positions, no cached positions, three generated tokens, one active sequence and no queued requests. Responses delivered visible text 32.75 s after the first submission. Both finished by 34.86 s. The [Console checkpoint](computation-flow.json) binds the code, tests and measurements. Its verification covers dependency consistency.
+
+## Numerical and client observations
+
+The comparison point is [v0.7.40](https://github.com/afflom/vtensor-harness/tree/v0.7.40). Each number represents one trial on a machine with other workloads. The handoff trial overlapped a browser test. Host contention, page residency and workload order varied. These observations do not establish a speedup.
+
+| Measurement | v0.7.40 | v0.7.41 |
+| --- | ---: | ---: |
+| [Fresh native coding probe](verification.json), 48 positions | 35.34 s | 19.43 s |
+| Chromium coding probe, same positions | 49.93 s | 32.17 s |
+| [First API answer](handoff.json), 86 fresh positions | 36.31 s | 70.46 s |
+| Follow-up after restart, 87 reused and 25 fresh | 27.25 s | 17.58 s |
+
+* The [private worker](worker-restart.json) restored 87 positions. The [recurrent fork](fork-restart.json) restored eight of nine positions. Live, restored and uncached top-five predictions agreed for that branch.
+* [Two independent activations](teams.json) returned identical numerical outputs to isolation. They took 38.00 s and 9.47 s together versus 31.29 s and 2.84 s separately. They still perform separate contractions.
+* [Two concurrent readers](concurrent.json) each received `7` after about 43 s to first text. A different 121-position request was cancelled. The sampler covered only part of the run. Its memory peaks are lower bounds.
+* [The agent](answer-trial.json) verified `{"n":5}` after 30.68 s. Replaying the exact receipt took an additional 40.18 ms. The replay bypasses numerical evaluation and says nothing about new inputs.
+* [Chromium](context-comparison.json) matched predictions across a 257-position boundary with both physical layouts. The probes use a controlled local checkpoint fixture. This does not establish full-context stability or delivery through public model discovery.
+
+The [client function call](protocol-checks.json) returned the UTF-8 byte length of `café` correctly. The complete round trip took 120.59 s. This check covers a single client-side function.
+
+### Deployed browser and full clients
+
+On the preceding [v0.7.40 deployment](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.40), normal Pages model discovery produced correct square and cube expressions. The first visible answers took 213.18 s and 28.46 s. OpenCode returned no visible answer in nearly eleven minutes, and Codex required an unsupported hosted tool. Full tool-enabled client acceptance and sustained reasoning remain open.
+
 # Prism v0.7.40 prerelease
 
 ## Scope and comparison

@@ -1,6 +1,6 @@
 # Prism
 
-This evaluation package includes a raw code completion CLI, a browser-target ES module and the numerical evidence for the portable graph. The [installed service](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.40) and the GitHub Pages chat have independent release evidence. Installing this package leaves the service unchanged.
+This evaluation package includes a raw code completion CLI, a browser-target ES module and the numerical evidence for the portable graph. The [installed service](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.41) and the GitHub Pages chat have independent release evidence. Installing this package leaves the service unchanged.
 
 ## Run the download
 

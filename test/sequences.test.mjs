@@ -155,3 +155,32 @@ test('the worker quote charges each anonymous page once and tracks swapped deman
   assert.deepEqual(admit(88),{bytes:20*1024,graph:8*1024});
   assert.throws(()=>workingSet('',100,20));
 });
+
+test('late prefill consumers inherit only the latest progress, never a partial result',async()=>{
+  const pending=[],late=[],done=Promise.withResolvers();
+  let shared=0;
+  const dispatch=shareDemand(async (body,signal,stream)=>{
+    pending.push(stream);
+    await done.promise;
+    stream.confirm();
+  },()=>shared++);
+  const signal=new AbortController().signal;
+  const reader={chunk(){},confirm(){}};
+  const start=client=>dispatch({temperature:0},signal,client,'owner');
+  const first=start(reader);
+  const report=processed=>({prompt_progress:{total:40,cache:0,processed},
+    choices:[{index:0,finish_reason:null,delta:{role:'assistant',content:null}}]});
+  pending[0].chunk(report(0));
+  pending[0].chunk(report(29));
+  const second=start({...reader,chunk:f=>late.push(f)});
+  assert.deepEqual(late,[report(29)]);
+  const output=report(40);
+  output.choices[0].delta.reasoning_content='partial';
+  pending[0].chunk(output);
+  const third=start(reader);
+  assert.equal(pending.length,2);
+  assert.equal(shared,1);
+  assert.deepEqual(late,[report(29),output]);
+  done.resolve();
+  await Promise.all([first,second,third]);
+});

@@ -40,7 +40,17 @@ const steps=[
   ['agreement',file('tools/check-computation.sh'),['ordered','reference']],
   ['words',file('prism/computation-fold.json'),['agreement']],
   ['operands',file('test/conversation.test.mjs'),['conversation','host']],
-  ['responses',file('test/responses.test.mjs'),['obligations','host']],
+  ['authority',file('src/native/session.mjs'),['guest']],
+  ['wire',file('src/native/contracts.mjs'),['authority','obligations']],
+  ['sequence-pool',file('src/native/sequences.mjs'),['grant']],
+  ['subscribers',file('src/native/demand.mjs'),['sequence-pool','wire','conversation']],
+  ['delivery',file('src/native/output.mjs'),['subscribers','obligations']],
+  ['responses-api',file('src/native/responses.mjs'),['delivery','wire']],
+  ['chat-api',file('src/native/api.mjs'),['responses-api','host','telemetry']],
+  ['isolation',file('test/sequences.test.mjs'),['subscribers','sequence-pool']],
+  ['responses',file('test/responses.test.mjs'),['obligations','chat-api','isolation']],
+  ['sharing-trial',file('tools/check-stream-sharing.mjs'),['responses','operands']],
+  ['sharing',file('prism/stream-sharing.json'),['sharing-trial']],
   ['memory',file('native/occupancy.patch'),['application']],
   ['capacity',file('src/host/capacity.mjs'),['memory']],
   ['branches',file('native/continuation.patch'),['capacity']],
@@ -48,7 +58,7 @@ const steps=[
   ['handoff-check',file('test/handoff.test.mjs'),['handoff']],
   ['fork-trial',file('tools/check-fork-restart.mjs'),['handoff-check']],
   ['fork-restart',file('prism/fork-restart.json'),['fork-trial']],
-  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','operands','responses','fork-restart']],
+  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart']],
 ].map(([id,payloadKappa,requires])=>({id,payloadKappa,requires}));
 export const request={action:'create',initialCredits:graph.facets.desiredState.flowControl.initialCredits,steps};
 if(import.meta.main)console.log(JSON.stringify(request));

@@ -168,7 +168,7 @@ export function createAPI(backend, facts, sdk) {
     const abort=AbortSignal.any([signal,fault.signal]);
     const context=job.operands;
     const {state,finish,release}=await pool.acquire(abort);
-    let op=sdk.begin('gen_ai.responses'),executing=false;
+    let op=sdk.begin('gen_ai.inference'),executing=false;
     try{
       abort.throwIfAborted();
       op.queue?.(queued-started,performance.now()-queued);
@@ -185,7 +185,7 @@ export function createAPI(backend, facts, sdk) {
       const observer={
         ping: stream.ping,
         chunk(frame){op.chunk(frame);stream.chunk(frame);},
-        confirm(){stream.confirm();op.confirm();}
+        confirm(){op.confirm();stream.confirm();}
       };
       const sink=new Writable({write(_,encoding,cb){
         const ready=stream.flush();
@@ -208,7 +208,8 @@ export function createAPI(backend, facts, sdk) {
   const demand=shareDemand(execute,()=>sdk.begin('prism.demand.join').end('ok'));
   function resolve(body,abort,stream,owner){
     const started=performance.now();
-    body.return_progress=true;
+    body.return_progress??=true;
+    body.stream_options={...body.stream_options,include_usage:true};
     const job=prepare(body,owner);
     return demand(body,abort,stream,owner,{job,started,queued:performance.now(),demand:job.operands.demand});
   }
@@ -271,6 +272,44 @@ export function createAPI(backend, facts, sdk) {
       // Bind the wire profile before deriving the input address. Native
       // progress belongs to the live client, never to agent replay.
       if (body.stream && !agent) body.return_progress ??= true;
+      if(body.stream&&!agent){
+        // One physical demand can serve independent Responses and Chat
+        // clients. No HTTP connection owns the shared worker or its abort.
+        const id='chatcmpl-'+crypto.randomUUID();
+        let pending;
+        const send=data=>{
+          if(!res.headersSent)res.writeHead(200,{'content-type':'text/event-stream',
+            'cache-control':'no-store','x-prism-provider':providerKappa});
+          if(!res.write(data)&&!pending){
+            pending=once(res,'drain',{signal:abort});
+            pending.catch(()=>{});
+          }
+        };
+        const client={
+          ping:()=>send(': keep-alive\n\n'),
+          chunk(frame){
+            const payload=Object.hasOwn(frame,'id')?{...frame,id}:frame;
+            send('data: '+JSON.stringify(payload)+'\n\n');
+          },
+          confirm(){send('data: [DONE]\n\n');},
+          flush(){const ready=pending;pending=undefined;return ready;}
+        };
+        try{
+          const resolution=resolve(body,abort,client,authority(req));
+          status=502;
+          message='Prism inference failed';
+          await resolution;
+          if(!res.writableEnded)res.end();
+          op.end();
+        }catch(error){
+          if(error instanceof RequestError&&!res.headersSent){
+            op.end('error');
+            return respond(res,error.status,{error:error.detail});
+          }
+          throw error;
+        }
+        return;
+      }
       const preparing=performance.now();
       const job=prepare(body,authority(req));
       const context=job.operands;

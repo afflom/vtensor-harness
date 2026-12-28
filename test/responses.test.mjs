@@ -262,3 +262,25 @@ test('a live sequence can reuse only the last confirmed authority',async t=>{
   }
   assert.deepEqual(calls.map(body=>body.cache_prompt!==false),[true,true,false,true,false]);
 });
+
+test('Chat and Responses deliveries compose over one equivalent in-flight computation',async t=>{
+  const ready=Promise.withResolvers(),gate=Promise.withResolvers();
+  const {origin,post,calls}=await fixture(t,async()=>{
+    ready.resolve();
+    await gate.promise;
+    return [{...frame({content:'Seven'}),id:'worker'},frame({},'stop'),usage];
+  });
+  t.after(()=>gate.resolve());
+  const chat=fetch(origin+target.routes.chat,{method:'POST',headers:{authorization:'test','content-type':'application/json'},
+    body:JSON.stringify({messages:[{role:'user',content:request.input}],model:product.id,temperature:0,stream:true})});
+  await ready.promise;
+  const reply=await post({...request,stream:true,temperature:0});
+  const state=await (await fetch(origin+target.routes.health)).json();
+  gate.resolve();
+  const [a,b]=await Promise.all([chat.then(r=>r.text()),reply.text()]);
+  assert.match(a,/Seven/);
+  assert.match(b,/Seven/);
+  assert.equal(calls.length,1);
+  assert.equal(state.queued,0);
+  assert.doesNotMatch(a,/"id":"worker"/);
+});

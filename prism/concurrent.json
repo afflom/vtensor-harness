@@ -1,7 +1,7 @@
 {
-  "modelKappa": "blake3:86bc96ffa6737cfaf84c5b83d792e31e4a1f3bcc94d1d7cc9bbda0a970126024",
+  "modelKappa": "blake3:2523e622f0bf956ab45197e1e86e96c1ba0f4b36c7112a3eaa595d11b302505a",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-  "launched": 112.83376699999997,
+  "launched": 105.49286399999994,
   "peak": 2,
   "teams": [
     [
@@ -14,6 +14,10 @@
     [
       6,
       6
+    ],
+    [
+      12,
+      0
     ]
   ],
   "connections": 3,
@@ -31,8 +35,8 @@
   "clients": [
     {
       "answer": "7",
-      "firstMs": 56002.815397000006,
-      "elapsedMs": 59664.532331,
+      "firstMs": 43168.826701,
+      "elapsedMs": 47493.070034,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -47,8 +51,8 @@
     },
     {
       "answer": "7",
-      "firstMs": 56002.267482,
-      "elapsedMs": 59671.812361000004,
+      "firstMs": 43168.549286,
+      "elapsedMs": 47494.569012,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -65,13 +69,14 @@
   "separateResponses": true,
   "observed": {
     "listener": "isolated systemd service",
-    "samples": 54,
-    "wallSeconds": 61.009485721588135,
-    "cpuMicros": 280192052,
-    "majorFaults": 783669,
-    "peakChargedBytes": 3827924992,
-    "peakAnonBytes": 707506176,
-    "peakPssBytes": 4768528384,
-    "departedDuringSample": 0
+    "coverage": "Partial interval during concurrent inference. Sampler joined after admission and the transient service closed before an idle sample. Peaks are lower bounds.",
+    "samples": 16,
+    "wallSeconds": 19.516488313674927,
+    "cpuMicros": 113453963,
+    "majorFaults": 278740,
+    "peakChargedBytes": 7472111616,
+    "peakAnonBytes": 1597898752,
+    "peakPssBytes": 9152205824,
+    "departedDuringSample": 1
   }
 }
