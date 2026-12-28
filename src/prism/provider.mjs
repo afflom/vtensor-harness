@@ -58,8 +58,8 @@ export function checkHost(host,provider,weights) {
   return host.providerKappa;
 }
 
-export function nativeHost(available) {
-  return activate('native',available,workers(available),{
+export function nativeHost(available,requested=available) {
+  return activate('native',available,workers(available,requested),{
     os:api.native.os, arch:api.native.arch, transport:api.native.transport,
     provider:execution.nativeGraph, context:product.context, prediction:partition
   });

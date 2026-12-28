@@ -1,10 +1,41 @@
-# Prism v0.7.36 prerelease
+# Prism v0.7.37 prerelease
 
-## Native harness integration
+## Three connections on one Linux provider
+
+The [overlap trial](concurrent.json) started a 121-position Chat task. During its prefill, two clients under the same authority submitted identical deterministic Responses requests. The provider admitted two sequences and delivered the digit `7` with distinct response IDs to both short clients. Their input had 72 fresh positions and zero cached positions. They joined the same live computation before output. The first visible text took 166.28 and 166.29 seconds, with completion at 170.64 seconds. A separate service was evaluating a large Codex request on this host.
+
+At delivery, the long task had finished prefill and was still active. The driver then cancelled that test task and checked that the provider drained. The trial establishes overlapping execution and independent delivery. It does not establish a latency improvement over sequential execution. Each process maps the same verified immutable checkpoint. Separate workers still run their own matrix contractions, prepare private coefficient representations and retain separate causal states. No cross-process SIMD traversal saving was measured.
+
+Repeat on a dedicated listener with `node tools/check-concurrent.mjs http://127.0.0.1:18089` after launching `./prism --port 18089`. The [scheduler tests](../test/sequences.test.mjs) cover distinct authorization, cancellation of either reader, startup failure, reservation accounting, and the exclusion of stochastic and tool-bearing requests from live sharing.
+
+## Installed service with OpenCode
+
+The installed v0.7.37 service handled an OpenCode CLI conversation in a temporary XDG environment using the configuration printed by `node tools/opencode.mjs`. The agent denied tool execution. The locally installed interactive profile had different tool permissions and sent 8,905 input positions on the initial trial. That trial was cancelled. No GUI outcome was measured.
+
+| Request | Input | Cached | Fresh | Wall time | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Map `x => x + 2` over `[3,5,8]` | 344 | 0 | 344 | 423 s | Correct values, failed JSON-only format by adding prose |
+| Double the previous result in the same session | 432 | 407 | 25 | 47 s | `[10,14,20]` |
+
+While the first turn was running, two identical deterministic Responses clients asked for the length of `[3,5,8]`. Both received `3` with distinct IDs. The listener reported one additional active sequence, 80 input positions, zero cached positions and no queued demands. First visible text took 112.26 seconds and both clients completed in 121.37 seconds. The OpenCode sequence was still active. Timings include contention with release tests. These runs demonstrate progress during a long turn, with substantial latency remaining.
+
+## Shared execution across distinct activation vectors
+
+The [addressed contraction](../prism/products/concurrent.rs) takes an admitted IQ3 weight view and independently borrowed Q8 vectors and destinations. It prepares each block once, applies each input's own codes and scale, and folds the terms in row order. The caller supplies the ready set, storage and routing. Run `node tools/measure-concurrent.mjs 1 2 3` with the verified model files and Rust to repeat the [three-route experiment](concurrent-products.json).
+
+The first gate and up projections from the last three complete recorded selections required 48 matrix uses at 42 unique addresses. The experiment used distinct synthetic activations. All 24,576 output words agreed bit for bit with separate reductions. Logical weight traversal fell from 21,626,880 to 18,923,520 bytes. Individual traversal took 115.16 ms and grouped traversal took 86.86 ms including 0.018 ms of grouping. This single sample ran under contention, with the individual case first. It excludes checkpoint reads, authentication, interprocess communication and activation encoding. The native service does not yet exchange intermediate activation views between workers.
+
+## Fresh input and causal reuse
+
+The [coding fixture](verification.json) evaluated 48 fresh positions and returned one token in 50.58 seconds on Linux and 187.29 seconds in Chromium. Ranked scores matched. The 8-token control averaged 0.227 and 0.113 tokens per second including the single input position. Chromium reported 4,128,202,752 local bytes and 1,104 rank hits avoiding 467,386,368 source bytes on the coding prompt. These are reader counters. Both hosts competed with other jobs. The browser fixture supplied checkpoint files directly. The [restart trial](handoff.json) reused 87 positions after replacement and evaluated 25 new positions.
+
+## Historical v0.7.36 prerelease
+
+### Native harness integration
 
 The [protocol report](protocol-checks.json) records 15 passes from 17 simultaneous [upstream Open Responses cases](https://github.com/openresponses/openresponses/tree/dce9ddb91921427c2ba06901c7dfaf0cc7056799). The first candidate exposed one full-context worker to all clients. The suite's per-case deadline was extended to observe the queue. The multi-turn HTTP client timed out after 304 seconds. The same case completed in 149.96 seconds on the final worker when run separately. The image case received HTTP 400 because this package admits text only. These runs do not establish full compliance.
 
-A direct Codex request carried 2,407 fresh input positions. The initial client timed out after five minutes without an SSE event. The final worker forwards idle observations during prefill as in-progress events. These events are distinct from model output. A connected client does not establish a visible answer.
+A direct Codex request carried 2,407 fresh input positions. The initial client timed out after five minutes without an SSE event. The final worker forwards idle observations during prefill as in-progress events. These events are distinct from model output. A direct `codex exec -p prism` run with the local provider, explicit reasoning effort `none`, a private workspace and the test catalog returned `x ** 3` for the cube of x in Python. The client reported zero cached input tokens and five output tokens. The turn took about 47 minutes under competing load. This was an end-to-end measurement, with no first-text timestamp. Linux recorded a worker high-water RSS of 5,914,431,488 bytes and 17,109,372,928 bytes read by the worker through the last sample before completion. These process counters include mapped pages and exclude other processes. The 2,048-position prefill batch completed about 36 minutes into the request.
 
 The native [tool round trip](../tools/check-responses.mjs) asked for the UTF-8 byte length of `café`. The client received the first function argument after 335.87 seconds and executed the named tool. Prism resolved the tool result through `previous_response_id`, reused 255 positions and evaluated 14 new ones. The first visible answer, `5`, arrived 27.56 seconds into that continuation. Both turns together took 425.50 seconds under concurrent load. This used causal state, with no response replay.
 

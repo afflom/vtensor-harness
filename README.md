@@ -1,14 +1,14 @@
 # Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.36/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.36/prism.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.37/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.37/prism.sha256)
 
-[Prerelease v0.7.36](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.36) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.37](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.37) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.25 v0.7.36
+node tools/compare-releases.mjs v0.7.25 v0.7.37
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -21,15 +21,15 @@ These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.36/prism-decoder-0.7.36.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.36/prism-decoder-0.7.36.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.37/prism-decoder-0.7.37.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.37/prism-decoder-0.7.37.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-decoder-0.7.36.tar.gz.sha256
-tar -xzf prism-decoder-0.7.36.tar.gz
+sha256sum -c prism-decoder-0.7.37.tar.gz.sha256
+tar -xzf prism-decoder-0.7.37.tar.gz
 cd prism-decoder
 npm ci
 npm run verify
@@ -131,11 +131,17 @@ curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/metrics
 ```
 
-One active request owns the full context. `queued` counts waiting requests. For streamed chats, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
+The native provider gives each independent sequence a full model window. `sequences` lists active evaluations and their progress. `queued` counts demands waiting for capacity. The first worker preserves its live history. While it is busy, Prism can admit additional workers on private sockets using the verified runtime and the same memory-mapped weights. The OS shares file-backed pages. Each worker owns its own KV, recurrent state, prepared coefficient buffers and cancellation barrier.
 
-Cancelling a waiting request removes it from the queue. Cancelling the active stream revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
+The scheduler checks CPU availability, cgroup limits, available host memory, outstanding workspace reservations and observed private memory before admitting another worker. It passes the available workspace grant to the native graph allocator, which computes a physical microbatch that fits. An additional worker exits after the evaluation. A constrained provider can still queue clients.
 
-Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism.service` after accounting for any pending requests.
+For Responses requests with explicit zero temperature and no tools, clients with the same authority and identical lowered model input can join an active evaluation until its first output. Each receives its own response ID, validation, storage decision and delivery. Disconnecting one reader preserves the computation for the others. The standalone Pages application runs on its browser provider and does not submit requests to the local service.
+
+For the first running sequence, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
+
+Cancelling a waiting request removes it from the queue. Cancelling the last active reader revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
+
+Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` that worker waits for private processing and deferred counts to reach zero. `Ready` means the slot is available. If the primary worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism.service` after accounting for any pending requests.
 
 The Linux runtime retains verified gate, up and down projections by expert. Gate and up can share a resolved plan across prompt positions. Down depends on their transformed output. A new route can borrow individual experts. The provider prices preparation on observed returns and updates the cost of another source read at each graph boundary. [Projection measurements](prism/lifetime.md) expose plan reuse, source hints, and prepared ranks via `vtensor.projection.count`, `vtensor.projection.duration`, and `vtensor.projection.volume`. The `vtensor.provider.memory` gauges separate the current grant, live rank bytes and peak payload. Borrowed source bytes measure logical spans served from existing ranks. Physical disk traffic requires host I/O measurements.
 
@@ -200,7 +206,7 @@ curl -N http://127.0.0.1:8080/v1/chat/completions \
 
 The OpenAI-compatible chat route accepts JSON and SSE. Omit the output limit for generation until model end or the context boundary. An explicit system or developer message takes precedence over the coding prompt. The host uses a private Unix socket. The API binds to loopback, has no login and must remain private. Only vTensor is packaged as a GGML compute provider.
 
-A single active sequence owns the full 1,048,576-token window. The chat template, prompt and generated tokens share that space. Leave at least one position for the reply. Concurrent callers wait in arrival order. Disconnecting a queued caller cancels its turn. On Linux, vTensor reserves virtual addresses for the model window. Writes commit physical pages and zeroing a complete private allocation discards its pages. Browser context growth extends the logical range without moving previous cells. Keys, values, indices and executable weight leaves compete for the same available heap after graph buffers, CPU scratch and sampler space are charged. The worker reserves contiguous intervals for missing expert weights before reading them. Resident operands are passed by address. Reacquiring a verified immutable slice from the same activation preserves its proof. The worker stores displaced bytes in origin-private storage and verifies each extent as it returns. Recurrent state stays live. An exact attention selection can cross any number of extents without copying the selected rows into a second buffer.
+Each active sequence owns the full 1,048,576-token window. The chat template, prompt and generated tokens share that space. Leave at least one position for the reply. Waiting clients receive released capacity in arrival order, subject to shared demand and eligibility. Disconnecting a queued caller cancels its turn. On Linux, vTensor reserves virtual addresses for the model window. Writes commit physical pages and zeroing a complete private allocation discards its pages. Browser context growth extends the logical range without moving previous cells. Keys, values, indices and executable weight leaves compete for the same available heap after graph buffers, CPU scratch and sampler space are charged. The worker reserves contiguous intervals for missing expert weights before reading them. Resident operands are passed by address. Reacquiring a verified immutable slice from the same activation preserves its proof. The worker stores displaced bytes in origin-private storage and verifies each extent as it returns. Recurrent state stays live. An exact attention selection can cross any number of extents without copying the selected rows into a second buffer.
 
 The 25 GiB logical KV and index layout can require about that much additional browser storage at full length, beyond the checkpoint. The worker checks origin quota at each extension. Graph planning includes scores, masks and reusable intermediate buffers. The browser also prices CPU scratch. Smaller physical batches process the same input in order. Insufficient capacity or unverifiable storage fails the operation without shortening the prompt. This does not guarantee a full-length run on a particular machine. Browser process overhead and physical RAM pressure are separate from storage quota and Wasm address capacity. See the [memory audit](prism/lifetime.md).
 

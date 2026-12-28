@@ -1,4 +1,7 @@
 import { projectionStream } from './projections.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { capacity,quote } from './capacity.mjs';
+import { unlink } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { nativeHost } from '../prism/provider.mjs';
 import { spawn } from 'node:child_process';
@@ -11,7 +14,7 @@ import { contextPolicy } from '../prism/context.mjs';
 
 // No public listener in the inference process. Only the Prism API receives
 // user traffic. The host and provider live in a private, verified directory.
-export function createLaunch({ runtime, model, alias }) {
+export function createLaunch({ runtime, model, alias, workers, socket='inference.sock' }) {
   const bin = join(runtime, 'bin');
   const libraries = join(runtime, 'host-lib');
   for (const dir of [bin, libraries]) {
@@ -19,9 +22,9 @@ export function createLaunch({ runtime, model, alias }) {
       throw Error('Expected an isolated vTensor runtime');
     }
   }
-  const activation = nativeHost(availableParallelism());
+  const activation = nativeHost(availableParallelism(),workers);
   const width = String(activation.workers);
-  const socketPath = join(runtime, 'inference.sock');
+  const socketPath = join(runtime, socket);
   return {
     server: join(bin, 'llama-server'), cwd: bin, alias, socketPath, activation,
     env: { LD_LIBRARY_PATH: libraries, GGML_BACKEND_PATH: join(runtime, 'lib/libvtensor_backend.so') },
@@ -70,7 +73,14 @@ export async function runServer(config, { signal, sdk, onReady }) {
   const evidence = new Set();
   const listening = new EventTarget();
   const log = createInterface({ input: child.stderr });
-  let started = false;
+  let started = false, graphBytes=0;
+  function workingSet(){
+    const status=readFileSync('/proc/'+child.pid+'/status','utf8');
+    const fields=Object.fromEntries([...status.matchAll(/^(RssAnon|VmSwap):\s+(\d+) kB$/gm)].map(([,k,n])=>[k,Number(n)*1024]));
+    const live=fields.RssAnon+fields.VmSwap;
+    if(!Number.isSafeInteger(live)||live<=0)throw Error('Missing worker footprint');
+    return {live,quote:live+graphBytes};
+  }
   const idle = new EventTarget();
   // Subscribe before sampling. A release between the query and the reply
   // must wake this waiter too. A closed client cannot cancel reclamation.
@@ -125,6 +135,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         child.kill('SIGTERM');
         return;
       }
+      graphBytes=graph+scratch;
       sdk.providerMemory?.({capacity,graph},config.activation);
       observeMemory();
       return;
@@ -165,7 +176,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         structured_outputs:true};
       return {info:{...data[0],capabilities},defaults};
     });
-    await onReady({ info, defaults, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, defaults, workingSet, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal])) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
@@ -179,4 +190,39 @@ export async function runServer(config, { signal, sdk, onReady }) {
       clearTimeout(timer);
     }
   }
+}
+
+// Concurrent requests borrow the verified runtime and file mappings.
+// Each reservation covers startup through child exit, including aborts.
+// Private sockets never inherit the primary worker's slot-save authority.
+export function extensions(primary,launch,sdk){
+  const held=new Set();
+  let serial=0;
+  return request=>{
+    const entry=quote(capacity(),primary.workingSet,held);
+    if(!entry)return;
+    const config=createLaunch({...launch,workers:entry.workers,socket:'lane-'+(++serial)+'.sock'});
+    config.env.PRISM_GRAPH_BYTES=String(entry.graph);
+    const started=Promise.withResolvers(),done=Promise.withResolvers();
+    const boot=new AbortController();
+    const cancel=()=>boot.abort(request.reason);
+    request.addEventListener('abort',cancel,{once:true});
+    held.add(entry);
+    const worker=runServer(config,{sdk,signal:AbortSignal.any([primary.signal,boot.signal]),async onReady(child){
+      request.removeEventListener('abort',cancel);
+      const contract=({info:{id,architecture,meta,capabilities},defaults})=>({id,architecture,meta,capabilities,defaults});
+      if(!isDeepStrictEqual(contract(child),contract(primary)))
+        throw Error('Incompatible sequence provider');
+      entry.measure=child.workingSet;
+      started.resolve(child);
+      await done.promise;
+    }}).then(()=>started.reject(Error('Worker closed during admission')),error=>started.reject(error));
+    return {ready:started.promise,async close(){
+      request.removeEventListener('abort',cancel);
+      done.resolve();
+      await worker;
+      held.delete(entry);
+      try{await unlink(config.socketPath);}catch(error){if(error.code!=='ENOENT')throw error;}
+    }};
+  };
 }

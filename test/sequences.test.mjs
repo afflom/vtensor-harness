@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {capacity,quote} from '../src/host/capacity.mjs';
+import {sequences} from '../src/native/sequences.mjs';
+
+test('sequence claims cover startup, ancestors and measured private workspace, excluding mapped weights',()=>{
+  const table={'/proc/meminfo':'MemAvailable: 9 kB\n','/proc/self/cgroup':'0::/a/b\n',
+    '/sys/fs/cgroup/a/memory.high':'8000','/sys/fs/cgroup/a/memory.current':'3000',
+    '/sys/fs/cgroup/a/b/cpu.max':'300 100'};
+  const budget=capacity(path=>{
+    if(path in table)return table[path];
+    throw Object.assign(Error(),{code:'ENOENT'});
+  },8);
+  assert.deepEqual(budget,{threads:3,bytes:5000});
+  const root=()=>({live:1000,quote:3000}), held=new Set();
+  const claim=quote(budget,root,held);
+  assert.deepEqual(claim,{bytes:3000,graph:2000,workers:1});
+  held.add(claim);
+  assert.equal(quote(budget,root,held),undefined);
+  claim.measure=()=>({live:2000,quote:3000});
+  assert.deepEqual(quote(budget,root,held),{bytes:2000,graph:1000,workers:1});
+  assert.equal(quote({...budget,threads:2},root,held),undefined);
+});
+
+test('independent work settles before a blocked sequence and cancellation reclaims only its own lease',async()=>{
+  let closed=0;
+  const primary={id:'main'},child={id:'short'};
+  let available=true;
+  const pool=sequences(primary,()=>{
+    if(!available)return;
+    available=false;
+    return {ready:Promise.resolve(child),async close(){closed++;}};
+  });
+  const signal=new AbortController().signal;
+  const first=await pool.acquire(signal,'input');
+  const duplicate=pool.acquire(signal,'input');
+  const second=await pool.acquire(signal);
+  assert.notEqual(first.state.scope,second.state.scope);
+  assert.equal(second.state.backend,child);
+  assert.equal(pool.queued,1);
+  assert.equal(pool.status().sequences.length,2);
+  const cancel=new AbortController();
+  const waiting=pool.acquire(cancel.signal);
+  cancel.abort();
+  await assert.rejects(waiting,{name:'AbortError'});
+  await second.release();
+  assert.equal(closed,1);
+  assert.equal(pool.busy,true);
+  await first.release();
+  const next=await duplicate;
+  assert.equal(next.state.backend,primary);
+  await next.release();
+  await pool.join();
+  assert.equal(pool.busy,false);
+});
+
+test('failed startup releases its capacity without cancelling the owner',async()=>{
+  let held=false;
+  const pool=sequences({},()=>{held=true;return {
+    ready:Promise.reject(Error('failed admission')),async close(){held=false;}};});
+  const signal=new AbortController().signal;
+  const first=await pool.acquire(signal);
+  await assert.rejects(pool.acquire(signal),/failed admission/);
+  assert.equal(held,false);
+  assert.equal(pool.fault.signal.aborted,false);
+  assert.equal(pool.status().sequences.length,1);
+  await first.release();
+});
+
+import {shareDemand} from '../src/native/demand.mjs';
+
+test('equivalent live demand survives leader cancellation without granting another authority a join',async()=>{
+  const tasks=[],contents=[];
+  let joins=0;
+  const run=shareDemand(async(body,signal,stream)=>{
+    const latch=Promise.withResolvers();
+    tasks.push({latch,signal,stream});
+    await latch.promise;
+    stream.chunk({choices:['answer']});
+    await stream.flush();
+    stream.confirm();
+  },()=>joins++);
+  const primary=new AbortController(),secondary=new AbortController();
+  const request={temperature:0,messages:[{role:'user',content:'X'}]};
+  const subscriber={chunk:x=>contents.push(x.choices[0]),flush(){},confirm(){}};
+  const a=run(request,primary.signal,subscriber,'same');
+  const b=run(structuredClone(request),secondary.signal,subscriber,'same');
+  const c=run(request,secondary.signal,subscriber,'other');
+  const d=run({...request,temperature:1},secondary.signal,subscriber,'same');
+  const e=run({...request,tools:[{}]},secondary.signal,subscriber,'same');
+  assert.equal(tasks.length,4);
+  assert.equal(joins,1);
+  primary.abort();
+  await assert.rejects(a,{name:'AbortError'});
+  assert.equal(tasks[0].signal.aborted,false);
+  for(const t of tasks)t.latch.resolve();
+  await Promise.all([b,c,d,e]);
+  assert.deepEqual(contents,Array(tasks.length).fill('answer'));
+});
+
+test('the first output seals a demand, and releasing the last reader aborts only its own evaluation',async()=>{
+  const calls=[];
+  const run=shareDemand(async(body,signal,stream)=>{
+    calls.push(signal);
+    stream.chunk({choices:[{}]});
+    await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+  },()=>assert.fail());
+  const x=new AbortController(),y=new AbortController();
+  const a=run({temperature:0},x.signal,{chunk(){}},'u');
+  const b=run({temperature:0},y.signal,{chunk(){}},'u');
+  assert.equal(calls.length,2);
+  x.abort();
+  await assert.rejects(a,{name:'AbortError'});
+  assert.ok(calls[0].aborted&&!calls[1].aborted);
+  y.abort();
+  await assert.rejects(b,{name:'AbortError'});
+  assert.ok(calls[1].aborted);
+});

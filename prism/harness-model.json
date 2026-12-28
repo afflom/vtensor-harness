@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.36",
+  "version": "0.7.37",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.36",
+      "version": "0.7.37",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -368,7 +368,7 @@
           "substitution": false,
           "output": "explicit-request-or-model-end",
           "onFailure": "refuse",
-          "concurrentPolicy": "A sequence owns the full model context until release. Queue agent requests without dividing or evicting that context.",
+          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Queue unresolved demand in arrival order.",
           "prefixAlignment": 256
         },
         "simd": {
@@ -784,7 +784,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:cc2e6542cf80c6b6dfe2c69dacc96f9e945aa615edd0185480f9a370fdd64f25"
+        "patchKappa": "blake3:04b101376a7cec992b618deb6bd3f9a56d4832f03b343d76db99a1cff04d2989"
       },
       "cost": {
         "scope": "per operation",
@@ -1359,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1"
+  "modelKappa": "blake3:db829bce89c11f848ce3afbdb931be9da408058a549abc049fb09bd8cc082433"
 }

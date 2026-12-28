@@ -287,6 +287,13 @@ const production = run([
   ['worker-restart',file('worker-restart.json'),['worker-trial']],
   ['restoration',source('test/restart-evidence.test.mjs'),['reload','restore','worker-restart']],
   ['responses',source('test/responses.test.mjs'),['service','contract']],
+  ['concurrency-test',source('test/sequences.test.mjs'),['responses','backend']],
+  ['concurrency-driver',source('tools/check-concurrent.mjs'),['concurrency-test']],
+  ['concurrent-clients',file('concurrent.json'),['concurrency-driver']],
+  ['contraction-family',source('prism/products/concurrent.rs'),['concurrency-test','backend']],
+  ['contraction-compare',source('tools/measure-concurrent.rs'),['contraction-family']],
+  ['contraction-replay',source('tools/measure-concurrent.mjs'),['contraction-compare']],
+  ['shared-products',file('concurrent-products.json'),['contraction-replay']],
   ['protocol-profile',source('tools/profile-protocol.mjs'),['responses']],
   ['open-responses',source('tools/check-protocol.mjs'),['responses','protocol-profile']],
   ['observations-api',file('protocol-checks.json'),['open-responses']],
@@ -295,7 +302,7 @@ const production = run([
   ['divergence',source('tools/check-branches.mjs'),['backend','service']],
   ['codex-profile',source('tools/codex.mjs'),['open-responses']],
   ['opencode-provider',source('tools/opencode.mjs'),['client','responses']],
-  ['acceptance',source('test/production.test.mjs'),['codex-profile','opencode-provider','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
+  ['acceptance',source('test/production.test.mjs'),['concurrent-clients','shared-products','codex-profile','opencode-provider','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
 ]);
 export const requests = { leaves, conversation, packaged, resolved, packed, radix, production };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

@@ -46,7 +46,7 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
     live.set(response.id,{owner,controller,response});
     try{
       stream.start();
-      await execute(body,abort,stream);
+      await execute(body,abort,stream,owner);
       abort.throwIfAborted();
       live.delete(response.id);
       const result=stream.finish(stream.status,null,false);

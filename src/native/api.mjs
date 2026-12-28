@@ -10,7 +10,9 @@ import { nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { responses } from './responses.mjs';
 import { chatContract, RequestError } from './contracts.mjs';
 import { product } from '../prism/qwen.mjs';
-import { providerScope, lifecycle } from '../prism/execution.mjs';
+import { shareDemand } from './demand.mjs';
+import { sequences } from './sequences.mjs';
+import { lifecycle } from '../prism/execution.mjs';
 import { checkHost } from '../prism/provider.mjs';
 import { agentRequest, sequenceGrants } from '../prism/grant.mjs';
 
@@ -121,54 +123,22 @@ export function answerHistory(context) {
   };
 }
 
-export function createAPI({ info, signal, send, activation, waitIdle, transfer, defaults, store }, facts, sdk) {
+export function createAPI(backend, facts, sdk) {
+  const { info, signal, send, activation, waitIdle, transfer, defaults, store, extend } = backend;
   if (typeof waitIdle !== 'function') throw Error('Missing native idle barrier');
   const provider = graph.facets.desiredState.execution.nativeGraph;
   const providerKappa = checkHost(activation,provider,product.root);
-  const reserve = sequenceGrants(product.root,undefined,provider,activation);
+  const pool=sequences(backend,extend);
+  // Bind the mathematical input once to the provider. Each demand owns
+  // an independent verifier, including while a physical worker is starting.
+  const prepare=body=>sequenceGrants(product.root,undefined,provider,activation).prepare(body,info.meta.n_ctx);
+  const {fault}=pool;
   // This provider owns the verified output streams for its lifetime.
   // Arbitrary API calls never populate or consume the agent history.
   const answers = answerHistory(info.meta.n_ctx);
   signal.addEventListener('abort', () => answers.clear(), {once:true});
-  // Reserve one full model window at a time. Waiters share no KV state.
-  const pending = new Set(), joins = new Set();
-  const scope = providerScope();
-  scope.step('bind');
-  const fault = new AbortController();
-  let active = false, progress = null;
-  function acquire(signal) {
-    signal.throwIfAborted();
-    if (!active) {
-      active = true;
-      return Promise.resolve();
-    }
-    return new Promise((resolve,reject) => {
-      const cancel = () => { pending.delete(wake); reject(signal.reason); };
-      const wake = () => { signal.removeEventListener('abort', cancel); resolve(); };
-      pending.add(wake);
-      signal.addEventListener('abort',cancel,{once:true});
-    });
-  }
-  function release() {
-    progress = null;
-    const next = pending.values().next().value;
-    if (!next) {active = false;for(const done of joins)done();joins.clear();}
-    else { pending.delete(next); next(); }
-  }
-  async function finish(outcome){
-    if(outcome==='ok'){scope.step('confirm');scope.step('finish');}
-    else scope.step(outcome==='cancelled'?'revoke':'reject');
-    try{
-      await waitIdle();
-      scope.step('idle');
-    }catch(error){
-      scope.step('invalidate');
-      fault.abort(error);
-      throw error;
-    }
-  }
   function authorize(job,body,op){
-    admit(sdk,'generate',{...facts,modelIdentity:true,sequenceAvailable:active},op);
+    admit(sdk,'generate',{...facts,modelIdentity:true,sequenceAvailable:pool.busy},op);
     const grant=job.admit();
     delete body.max_completion_tokens;
     delete body.n_predict;
@@ -176,7 +146,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
     if(body.stream)body.stream_options={...body.stream_options,include_usage:true};
     return grant.observe(op);
   }
-  async function dispatch(body,abort){
+  async function dispatch({scope,backend:{transfer}},body,abort){
     const retain=await transfer?.begin(body);
     abort.throwIfAborted();
     scope.step('open');
@@ -187,17 +157,17 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
     const abort=AbortSignal.any([signal,fault.signal]);
     body.return_progress=true;
     const started=performance.now();
-    const job=reserve.prepare(body,info.meta.n_ctx);
+    const job=prepare(body);
     const queued=performance.now();
-    await acquire(abort);
+    const {state,finish,release}=await pool.acquire(abort);
     let op=sdk.begin('gen_ai.responses'),executing=false;
     try{
       abort.throwIfAborted();
       op.queue?.(queued-started,performance.now()-queued);
       op=authorize(job,body,op);
-      const retain=await dispatch(body,abort);
+      const retain=await dispatch(state,body,abort);
       executing=true;
-      const upstream=await send(routes.chat,body,abort);
+      const upstream=await state.backend.send(routes.chat,body,abort);
       if(upstream.statusCode!==200){
         const parts=[];
         for await(const chunk of upstream)parts.push(chunk);
@@ -214,7 +184,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
         if(ready)ready.then(()=>cb(),cb);
         else cb();
       }});
-      await pipeline(upstream,observeReply(true,observer,undefined,counts=>{progress=counts;}),sink,{signal:abort});
+      await pipeline(upstream,observeReply(true,observer,undefined,counts=>{state.progress=counts;}),sink,{signal:abort});
       executing=false;
       await finish('ok');
       const receipt=op.end();
@@ -223,11 +193,12 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       const outcome=abort.aborted?'cancelled':'error';
       try{if(executing)await finish(outcome);}finally{op.end(outcome);}
       throw e;
-    }finally{release();}
+    }finally{await release();}
   }
   const local=req=>[host,'localhost'].includes(req.headers.host?.split(':')[0])&&
     (!req.headers.origin||req.headers.origin==='http://'+req.headers.host);
-  const protocol=responses({route:routes.responses,execute,signal,defaults,store:store??transfer?.store,respond,local});
+  const resolve=shareDemand(execute,()=>sdk.begin('prism.demand.join').end('ok'));
+  const protocol=responses({route:routes.responses,execute:resolve,signal,defaults,store:store??transfer?.store,respond,local});
   const server = createServer({requestTimeout: 0}, async (req, res) => {
     const stop = new AbortController();
     const abort = AbortSignal.any([stop.signal, signal, fault.signal]);
@@ -242,10 +213,10 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
     if(method==='GET'&&path===routes.models+'/'+info.id)return respond(res,200,info);
     if (method === 'GET' && path === routes.health) {
       return respond(res, fault.signal.aborted ? 503 : 200, { status: fault.signal.aborted ? 'unavailable' : 'ok', model: product.id, modelKappa,
-        providerState:scope.state, lifecycleKappa:lifecycle.modelKappa,
+        lifecycleKappa:lifecycle.modelKappa,
         weights: product.root, backend: target.provider, providerKappa, workers:activation.workers,
         context:info.meta.n_ctx, trainedContext:info.meta.n_ctx_train, prediction:activation.prediction,
-        busy: active, queued: pending.size, progress });
+        ...pool.status() });
     }
     if (method === 'GET' && path === routes.models) return respond(res, 200, { object: 'list', data: [info] });
     if (method === 'GET' && path === routes.metrics) {
@@ -261,9 +232,9 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
     let op = sdk.begin('gen_ai.chat');
     let executing = false;
     async function drain(outcome) {
-      if(executing){executing=false;await finish(outcome);}
+      if(executing){executing=false;await lease.finish(outcome);}
     }
-    let granted = false, status = 400, message = 'Invalid chat request';
+    let lease, status = 400, message = 'Invalid chat request';
     try {
       const parts = [];
       for await (const chunk of req) parts.push(chunk);
@@ -273,7 +244,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       if (!modelIdentity) {
         status = 404;
         message = 'Unknown model';
-        admit(sdk, 'generate', { ...facts, modelIdentity, sequenceAvailable: !active }, op);
+        admit(sdk, 'generate', { ...facts, modelIdentity, sequenceAvailable: !pool.busy }, op);
       }
       if (body.stream != null && typeof body.stream !== 'boolean') throw Error(message);
       if (body.n != null && body.n !== 1) throw Error(message);
@@ -287,7 +258,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       // progress belongs to the live client, never to agent replay.
       if (body.stream && !agent) body.return_progress ??= true;
       const preparing=performance.now();
-      const job = reserve.prepare(body, info.meta.n_ctx);
+      const job = prepare(body);
       const queued=performance.now();
       if (agent && (claim !== job.input ||
           !isDeepStrictEqual(body, agentRequest(product.id, body.messages,body.response_format)) ||
@@ -296,8 +267,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       // Check again when a waiting job gets the sequence. An earlier
       // caller may have settled this exact input while the job waited.
       if (!agent || !answers.has(job.input)) {
-        await acquire(abort);
-        granted = true;
+        lease=await pool.acquire(abort,agent?job.input:undefined);
       }
       abort.throwIfAborted();
       op.queue?.(queued-preparing,performance.now()-queued);
@@ -319,9 +289,9 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       op=authorize(job,body,op);
       status = 502;
       message = 'Prism inference failed';
-      const retained=await dispatch(body,abort);
+      const retained=await dispatch(lease.state,body,abort);
       executing = true;
-      const upstream = await send(path, body, abort);
+      const upstream = await lease.state.backend.send(path, body, abort);
       const type = upstream.headers['content-type'];
       if (upstream.statusCode !== 200) {
         res.writeHead(upstream.statusCode, { 'content-type': type });
@@ -337,7 +307,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
       const capture = agent ? [] : undefined;
       await pipeline(upstream, observeReply(body.stream, op, capture, counts => {
-        progress = counts;
+        lease.state.progress = counts;
       }), res, { signal: abort });
       await drain('ok');
       const receipt = op.end();
@@ -353,12 +323,12 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer, 
       if (!res.headersSent && !res.destroyed) fail(status, message);
       else res.destroy();
     } finally {
-      if (granted) release();
+      await lease?.release();
     }
   });
   server.on('upgrade',protocol.upgrade);
   server.closeSessions=protocol.close;
-  server.join=()=>active?new Promise(done=>joins.add(done)):Promise.resolve();
+  server.join=()=>pool.join();
   return server;
 }
 

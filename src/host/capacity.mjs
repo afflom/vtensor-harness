@@ -1,0 +1,47 @@
+import {readFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {availableParallelism} from 'node:os';
+
+// The OS charges the shared read-only mappings once. Quote additional
+// private pages and unfulfilled workspace reservations separately.
+export function capacity(read=path=>readFileSync(path,'utf8'),threads=availableParallelism()){
+  const match=read('/proc/meminfo').match(/^MemAvailable:\s+(\d+) kB$/m);
+  if(!match)throw Error('No memory evidence');
+  let bytes=Number(match[1])*1024;
+  const group=read('/proc/self/cgroup').split('\n').find(s=>s.startsWith('0::/'));
+  if(group){
+    const root='/sys/fs/cgroup';
+    for(let dir=join(root,group.slice(3));;dir=dirname(dir)){
+      if(dir!==root&&!dir.startsWith(root+'/'))throw Error('Invalid cgroup');
+      function field(name){
+        try{return read(join(dir,name)).trim();}
+        catch(error){if(error.code!=='ENOENT')throw error;}
+      }
+      const cpu=field('cpu.max')?.split(/\s+/);
+      if(cpu&&cpu[0]!=='max')threads=Math.min(threads,Math.ceil(Number(cpu[0])/Number(cpu[1])));
+      for(const name of ['memory.high','memory.max']){
+        const limit=field(name);
+        if(limit!==undefined&&limit!=='max')
+          bytes=Math.min(bytes,Math.max(0,Number(limit)-Number(field('memory.current'))));
+      }
+      if(dir===root)break;
+    }
+  }
+  if(!Number.isSafeInteger(bytes)||!Number.isSafeInteger(threads)||threads<=0)throw Error('Invalid resource evidence');
+  return {bytes,threads};
+}
+
+export function quote({threads,bytes},primary,held){
+  const count=held.size+1;
+  if(count>=threads)return;
+  const root=primary();
+  let free=bytes-(root.quote-root.live);
+  let next=root.quote;
+  for(const entry of held){
+    const other=entry.measure?.();
+    if(other)next=Math.max(next,other.quote);
+    free-=other?Math.max(other.quote,entry.bytes)-other.live:entry.bytes;
+  }
+  const grant=Math.min(free,next);
+  if(grant>root.live)return {bytes:grant,graph:grant-root.live,workers:Math.floor(threads/(count+1))};
+}

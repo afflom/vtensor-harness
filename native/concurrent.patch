@@ -1,0 +1,19 @@
+--- a/llama.cpp/src/llama-context.cpp
++++ b/llama.cpp/src/llama-context.cpp
+@@ -52,6 +52,16 @@
+             if (path.empty()) path = "/";
+         }
+     }
++    // A concurrent sequence shares the active provider's physical budget.
++    // The private launcher reserves its grant before spawning this worker.
++    // Use the same graph allocator search, never divide the logical context.
++    if (const char * raw = std::getenv("PRISM_GRAPH_BYTES")) {
++        std::istringstream text(raw);
++        uint64_t grant;
++        if (!(text >> grant) || !text.eof() || !grant || *raw == '-')
++            throw std::runtime_error("Invalid Prism workspace grant");
++        available = std::min(available, grant);
++    }
+     return available;
+ }
+ static void prism_plan(uint64_t capacity, uint64_t graph, uint64_t work, unsigned batch) {

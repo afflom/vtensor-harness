@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { product } from '../src/prism/qwen.mjs';
 import { telemetry } from '../src/telemetry.mjs';
-import { createLaunch, runServer } from '../src/host/llama-server.mjs';
+import { createLaunch, runServer, extensions } from '../src/host/llama-server.mjs';
 import { serviceStore } from '../src/native/session.mjs';
 import { handoff } from '../src/native/handoff.mjs';
 import { unpackRuntime } from '../src/native/bundle.mjs';
@@ -59,10 +59,11 @@ async function main() {
       return console.log(JSON.stringify({ model: product.id, modelKappa, checkpointKappa,
         runtime: PRISM_RUNTIME_KAPPA, weights: product.root, bytes: product.size }));
     }
-    const config = createLaunch({ runtime, model, alias: product.id });
+    const launch = { runtime, model, alias: product.id };
+    const config = createLaunch(launch);
     const transfer=await handoff(config,entries,Number(values.port),sdk);
     const store=transfer?.store??await serviceStore(runtime);
-    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer,store}, facts, sdk, Number(values.port)) });
+    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer,store,extend:extensions(backend,launch,sdk)}, facts, sdk, Number(values.port)) });
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {
