@@ -145,9 +145,10 @@ export function residency(capacity=0) {
     return p;
   }
   return {
-    purchase(bytes,bid){
+    purchase(bytes,bid,alignment=1){
+      if(!natural(alignment)||!alignment)throw Error('Invalid placement alignment');
       if(!natural(bytes)||!bytes)throw Error('Invalid representation size');
-      return layout.purchase(bytes,capacity,exhausted,bid);
+      return layout.purchase(bytes,capacity,exhausted,bid,alignment);
     },
     afterRead(f){joins.push(f);},
     unpin(p){locks.delete(p);p.pinned=false;},

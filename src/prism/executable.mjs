@@ -7,7 +7,11 @@ export function executionViews(pool,resize) {
   const history=demandHistory();
   const costs={rankOffers:0,rankPublishes:0,rankIncomplete:0,rankHits:0,rankSourceBytesAvoided:0,
     rankClaimBytes:0,rankReleaseBytes:0,rankReads:0,rankPlanningMicros:0};
-  let installed=0;
+  // A restored proof measures the actual transport and installation debt
+  // of an earlier retirement. First-use authentication is not repeated.
+  let installed=0,returnedMicros=0,returnedBytes=0;
+  let priced=0,declined=0,displaced=0;
+
   function observe(group,index,route,slots){
     if(index!==0)return;
     const selected=[];
@@ -22,6 +26,10 @@ export function executionViews(pool,resize) {
     if(p.basis!==undefined && p.basis!==basis)throw Error('Incompatible executable geometry');
     p.basis=basis;
     const distance=p.at===undefined?null:installed-p.at;
+    if(distance===null && p.offer.restored){
+      returnedMicros+=p.offer.measure().restore;
+      returnedBytes+=stride;
+    }
     p.at=installed;
     p.offer.forecast=forecast;
     if(p.sealed){
@@ -37,23 +45,35 @@ export function executionViews(pool,resize) {
     if(![encoded,publish,borrow].every(x=>Number.isFinite(x)&&x>0))return [p.ptr,0];
     const saving=encoded-borrow;
     if(saving<=0)return [p.ptr,0];
-    const capacity=pool.stats().poolCapacityBytes;
+    const {poolCapacityBytes:capacity,poolRetiredBytes}=pool.stats();
     const source=p.offer.measure().restore;
-    // Credit the predicted remaining run of compatible inputs. Only the
-    // incremental lease competes once the original source has been released.
-    const extra=Math.max(0,rankBytes-stride);
-    const displacement=distance===null?0:source*(extra/stride)*Math.min(1,distance/capacity);
-    const surplus=(encoded-publish+forecast.visits*saving)*1000-displacement;
+    // GGML reports a full expert's work in worker milliseconds. Estimate
+    // elapsed microseconds on the observed row team, with indivisible rows.
+    const workers=layout.workers;
+    if(!Number.isSafeInteger(workers)||workers<1)throw Error('Unknown contraction team');
+    const lane=1000*Math.ceil(rows/workers)/rows;
+    const savings=lane*(encoded-publish+forecast.visits*saving);
     costs.rankOffers++;
-    if(surplus<=0)return [p.ptr,0];
+    if(savings<=0)return [p.ptr,0];
+    const extra=Math.max(0,rankBytes-stride);
+    const pressure=poolRetiredBytes===0?0:returnedMicros/poolRetiredBytes;
+    const exposure=distance===null?0:Math.min(1,distance/capacity);
     const ptr=pool.purchase(rankBytes,victims=>{
-      let charge=0;
+      let charge=0,bytes=0;
       for(const victim of victims){
         const f=victim.forecast;
-        if(f?.current && f.p!=null)charge+=victim.measure().restore*f.p;
+        bytes+=victim.bytes;
+        charge+=f?.current && f.p!=null ?
+          victim.measure().restore*f.p : pressure*victim.bytes;
       }
-      return charge<surplus;
-    });
+      // A displaced dependency and a byte occupied by the same lease are
+      // overlapping estimates. Count only uncovered growth a second time.
+      charge+=Math.max(0,extra-bytes)*pressure*exposure;
+      ++priced;
+      if(charge>=savings){++declined;return false;}
+      displaced+=bytes;
+      return true;
+    },word);
     if(ptr===undefined)return [p.ptr,0];
     if(ptr%word || !ptr || ptr+rankBytes>heap().byteLength) {
       pool.vacate(ptr);
@@ -110,6 +130,7 @@ export function executionViews(pool,resize) {
       }
       costs.rankPlanningMicros+=Math.ceil((performance.now()-before)*1000);
     },
-    stats:()=>({...costs,...history.stats()})
+    stats:()=>({...costs,...history.stats(),rankRestoredMicros:returnedMicros,
+      rankRestoredBytes:returnedBytes,rankPriced:priced,rankDeclined:declined,rankDisplacedBytes:displaced})
   };
 }

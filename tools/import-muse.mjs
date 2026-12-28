@@ -2,6 +2,7 @@
 // code is imported. Each tensor must have one semantic role and byte span.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {museDecoder} from '../src/prism/decoders.mjs';
 import {lower} from '../src/prism/transform.mjs';
 import {identity} from '../src/prism/intent.mjs';
 
@@ -46,11 +47,10 @@ function expression(){
   const post=(x,name)=>op('post RMS with post_norm_eps and learned scale',[x,weight(name+'.weight','h')]);
   const ln=(x,name)=>op('channel layer norm with learned scale, shift and configured epsilon',
     [x,weight(name+'.weight','v'),weight(name+'.bias','v')]);
-  function attention(q,k,v,policy,causal){
-    const state=causal?input('predecessor',[],3):undefined;
+  function attention(q,k,v,policy){
     const query=op('split query heads',[q],{output:['d','head','position']});
-    const keys=op('split and group key heads for visible positions',[k],{output:['d','head','visible'],state});
-    const values=op('split and group value heads for visible positions',[v],{output:['d','head','visible'],state});
+    const keys=op('split and group key heads for visible positions',[k],{output:['d','head','visible']});
+    const values=op('split and group value heads for visible positions',[v],{output:['d','head','visible']});
     const score=op('scaled QK dot over head channels',[query,keys],{sum:['d']});
     const masked=op(policy,[score]);
     const normalized=op('softmax across the visible axis',[masked]);
@@ -102,8 +102,8 @@ export function importMuse(archive){
   const templates=[],bindings=[],contracts=[];
   function stage(name,requires,dimensions,prefixes,build){
     assert.ok(requires.every(r=>templates.some(e=>e.name===r)));
-    const b=expression();
-    build(b);
+    const builder=expression();
+    const b=build(builder)??builder;
     const program=b.compile();
     contracts.push(program);
     templates.push({name,requires,definition:program.definition,operations:program.plan.length,
@@ -151,7 +151,7 @@ export function importMuse(archive){
     const project=name=>linear(a,'attn.'+name+'_proj','v','q',true);
     const rotate=x=>op('two-dimensional rotary position encoding',[x]);
     const y=attention(rotate(project('q')),rotate(project('k')),project('v'),
-      'bidirectional attention under the layer window or full image mask',false);
+      'bidirectional attention under the layer window or full image mask');
     const z=add(x,linear(y,'attn.proj','q','v',true));
     const u=linear(ln(z,'norm2'),'mlp.fc1','v','ff',true);
     add(z,linear(op('erf GELU',[u]),'mlp.fc2','ff','v',true));
@@ -168,20 +168,7 @@ export function importMuse(archive){
     const x=op('embedding lookup',[weight('embed_tokens.weight','h','vocab')],{select:{axis:'vocab',input:id}});
     norm(op('insert visual features at declared media positions',[x,input('media',['h','position'])]));
   });
-  stage('decoder',['embedding'],text,layers(lang,t.num_hidden_layers),({input,op,linear,norm,post,add,mul,attention})=>{
-    const x=input('predecessor layer',['h','position']),a=norm(x,'input_layernorm');
-    const project=(name,dim)=>linear(a,'self_attn.'+name+'_proj','h',dim);
-    const rotate=x=>op('layer-conditioned rotary by theta and ordered position',[x]);
-    const q=rotate(op('per-head RMS and query scaling',[project('q','q')]));
-    const k=rotate(op('per-head RMS',[project('k','k')]));
-    const y=attention(q,k,project('v','k'),'causal mask with layer sliding or full visibility',true);
-    const gated=mul(y,op('logistic',[project('gate','q')]));
-    const z=add(x,post(linear(gated,'self_attn.o_proj','q','h'),'post_attention_layernorm'));
-    const u=norm(z,'pre_feedforward_layernorm');
-    const gate=linear(u,'mlp.gate_proj','h','ff');
-    const activation=mul(mul(gate,op('logistic',[gate])),linear(u,'mlp.up_proj','h','ff'));
-    add(z,post(linear(activation,'mlp.down_proj','ff','h'),'post_feedforward_layernorm'));
-  });
+  stage('decoder',['embedding'],text,layers(lang,t.num_hidden_layers),museDecoder);
   stage('readout',['decoder'],text,[''],({input,op,linear,norm})=>{
     const x=norm(input('decoder result',['h','position']),lang+'norm');
     const logits=linear(x,'lm_head','h','vocab');

@@ -71,15 +71,19 @@ export function lower(spec) {
       return value;
     });
     const union=new Set(operands.flatMap(v=>v.axes));
-    let select=null;
+    let select=null,selector;
     if(node.select!==undefined){
-      const {indices}=node.select;
+      const {indices,step}=node.select;
       const from=axis(node.select.axis);
-      requireThat(keys(node.select,['indices','axis'])&&union.has(from)&&slot(args,indices)&&
-        args[indices].kind==='index'&&args[indices].axes.length,'Invalid selection relation');
+      const local=Object.hasOwn(node.select,'step');
+      requireThat(keys(node.select,local?['step','axis']:['indices','axis'])&&union.has(from)&&
+        (local?slot(plan,step):slot(args,indices)),'Invalid selection relation');
+      selector=local?plan[step]:args[indices];
+      requireThat(selector.kind==='index'&&selector.axes.length,'Invalid selection relation');
+      if(local)deps.push(step);
       union.delete(from);
-      for(const a of args[indices].axes)union.add(a);
-      select={from,indices:args[indices].key};
+      for(const a of selector.axes)union.add(a);
+      select={from,indices:selector.key};
     }
     const bound=node.reduce??[];
     requireThat(distinct(bound)&&(op.relation==='reduce'?bound.length>0:!bound.length),'Invalid reduction domain');
@@ -98,23 +102,42 @@ export function lower(spec) {
     const labels=new Map();
     const local=i=>{if(!labels.has(i))labels.set(i,labels.size);return labels.get(i);};
     const indices=identity({operands:operands.map(v=>v.axes.map(local)),
-      select:select&&{from:local(select.from),axes:args[node.select.indices].axes.map(local),
-        domain:args[node.select.indices].type},
+      select:select&&{from:local(select.from),axes:selector.axes.map(local),
+        domain:selector.type},
       free:free.map(local),bound:reduction.map(local),state:prior.map(i=>args[i].type)});
     const key=identity({operation,sources,select,reduction,free,state});
     for(const ref of node.args)if(Object.hasOwn(ref,'weight')){
       uses[ref.weight].push({operation,source:identity(sources.filter(s=>s!==ports[ref.weight].key)),key});
     }
-    plan.push(Object.freeze({operation,indices,key,sources,type:result,axes:immutable(free),reduction,state,
+    plan.push(Object.freeze({operation,meaning:JSON.stringify(op.semantics),kind:domains[op.output].kind,indices,key,sources,type:result,axes:immutable(free),reduction,state,
       select:select&&Object.freeze(select),requires:immutable(op.requires),
       equivalences:immutable(op.equivalences),deps:immutable(deps)}));
   }
-  // The last expression is the root. Dead definitions must not inflate
-  // admission or supply authority for a different operation.
+  // Admitting a transition requires a unique, type-correct writer for
+  // each state. Keep the ordinary value and the state roots independently.
+  const successors=[];
+  if(spec.successors!==undefined){
+    requireThat(Array.isArray(spec.successors),'Invalid state outputs');
+    const writers=new Set();
+    for(const edge of spec.successors){
+      const {input,step}=edge;
+      const arg=args[input],producer=plan[step];
+      requireThat(keys(edge,['input','step'])&&slot(args,input)&&arg.kind==='state'&&
+        !writers.has(input)&&slot(plan,step)&&producer.type===arg.type&&
+        producer.axes.length===arg.axes.length&&producer.axes.every((a,i)=>a===arg.axes[i])&&
+        producer.state.includes(arg.key),'Invalid state successor');
+      writers.add(input);
+      live.add(step);
+      successors.push(Object.freeze({input,step}));
+    }
+    requireThat(args.every(a=>a.kind!=='state'||writers.has(a.index)),'Missing state successor');
+    successors.sort((a,b)=>a.input-b.input);
+  }
   live.add(plan.length-1);
   for(const i of live)for(const j of plan[i].deps)live.add(j);
   requireThat(live.size===plan.length&&uses.every(u=>u.length),'Unreachable definition');
-  const definition=plan.at(-1).key;
+  const definition=successors.length?identity({result:plan.at(-1).key,
+    successors:successors.map(({input,step})=>[args[input].key,plan[step].key])}):plan.at(-1).key;
   for(const [i,p] of ports.entries()) {
     p.uses=immutable(uses[i].map(Object.freeze));
     p.source=p.uses[0].source;
@@ -147,6 +170,8 @@ export function lower(spec) {
       need('execution',identity({math,indices,encoding,state:op.state.length,
         obligations:op.requires,equivalences:op.equivalences}));
     }
+    if(successors.length)need('execution',identity({transition:definition,
+      writers:successors.map(({input,step})=>[args[input].type,plan[step].key])}));
     return immutable(requirements.values());
   }
   // The verifier supplies the approved receipts independently of the
@@ -217,5 +242,5 @@ export function lower(spec) {
       }));
     }};
   }
-  return Object.freeze({definition,ports:immutable(ports),plan:immutable(plan),requirements,family,eligible});
+  return Object.freeze({definition,axisOrder:immutable(binders.keys()),inputs:immutable(args.map(Object.freeze)),successors:immutable(successors),ports:immutable(ports),plan:immutable(plan),requirements,family,eligible});
 }

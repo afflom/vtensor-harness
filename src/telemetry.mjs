@@ -154,6 +154,9 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.rank.avoided_source_bytes':'rankSourceBytesAvoided','vtensor.rank.read_bytes':'rankReads',
         'vtensor.rank.claim_bytes':'rankClaimBytes','vtensor.rank.release_bytes':'rankReleaseBytes',
         'vtensor.rank.planning_us':'rankPlanningMicros',
+        'vtensor.rank.restored_us':'rankRestoredMicros','vtensor.rank.restored_bytes':'rankRestoredBytes',
+        'vtensor.rank.priced':'rankPriced','vtensor.rank.declined':'rankDeclined',
+        'vtensor.rank.displaced_bytes':'rankDisplacedBytes',
         'vtensor.rank.transitions':'observations','vtensor.rank.forecasts':'scored',
         ...Object.fromEntries(['first','within','cross'].flatMap(epoch=>
           ['Visit','Read','Verify','Install','Resident'].flatMap(action=>

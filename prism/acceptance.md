@@ -2,7 +2,7 @@
 
 ## Structured output through the candidate binary
 
-The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 66.18 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 30 ms later with zero additional prefill or generation. A concurrent model request and a site build were active on the same machine.
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 33.74 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 15 ms later with zero additional prefill or generation. The site build ran concurrently on this host.
 
 Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
 
@@ -32,18 +32,24 @@ node tools/check-opencode.mjs .local/prism-qwen-coder
 node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
 ```
 
+## Browser placement diagnostic
+
+An uncached 87-position request on commit `5c4d202` stopped at `Unaligned executable extent`. The updated planner accounts for alignment and pinned gaps before granting a representation. Its preparation decision uses observed costs, including competition with transported weights. The placement tests enumerate all 6,561 combinations of free, pinned and reclaimable bytes across two words.
+
+The [diagnostic comparison](lease-trial.json) used a local checkpoint with two experimental workers before sealing the application. Both produced the same 21-token Python expression. Direct execution took 226.95 s to first text and 359.77 s to finish. The aligned, priced worker took 203.49 s and 342.57 s. It declined 13,733 of 13,836 offers, recorded 103 publications and 734 hits, and left no incomplete publication. Repeat reads increased by 31,293,440 bytes. Generation changed from 0.140 to 0.138 tokens/s. A single observation per worker on a shared host cannot establish an improvement.
+
 ## Routed transformation in the candidate
 
-The [cross-host trial](verification.json) used application `7f590740…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
+The [cross-host trial](verification.json) used application `68d59b97…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
 
 | Operation | Linux | Chromium | Browser publications | Browser prepared hits |
 | --- | ---: | ---: | ---: | ---: |
-| One-position prompt, eight generated tokens | 27.72 s | 64.16 s | 2,345 | 4,331 |
-| 48-position coding prompt, one generated token | 43.29 s | 112.55 s | 21 | 1,276 |
+| One-position prompt, eight generated tokens | 6.30 s | 12.54 s | 1,873 | 4,562 |
+| 48-position coding prompt, one generated token | 21.63 s | 35.94 s | 14 | 1,220 |
 
-The continuation consumed 2,483,568,640 signed-view bytes in place of 1,814,978,560 encoded operand bytes. It also read 870,686,720 bytes from local storage. These counters measure distinct events. No incomplete publication was observed. For 2,560 next-selection forecasts the sum of squared errors was 543.49 versus 651.23 pooled. The pooled estimate did better on the eight scored transitions at the coding boundary.
+The continuation consumed 2,616,033,280 signed-view bytes in place of 1,906,720,768 encoded operand bytes. It also read 848,076,800 bytes from local storage. These counters measure distinct events. The provider declined 476 of 2,349 priced offers. No incomplete publication was observed.
 
-For the coding prompt the pool peaked at 1,314,530,748 bytes under a 1,373,257,880-byte grant. The native provider reported 1,695 hits from 11,067 references, including 297 prompt publications. Chromium read 4,097,761,280 bytes locally. Of those, 385,187,840 were repeat reads across requests. That is 201,269,248 more repeat bytes than the previous build, despite identical first-encounter volume. Signed views require more capacity. A lower arithmetic cost does not guarantee lower transportation or latency. The trials were taken on a shared host at different times. They establish no end-to-end speedup.
+For the coding prompt the pool reported a peak of 1,325,622,904 bytes and a grant of 1,373,258,020 bytes. The native provider reported 1,701 hits from 11,067 references, including 71 prompt publications. Chromium read 4,121,993,216 bytes locally. Of those, 409,419,776 were repeat reads across requests. That is 24,231,936 more repeat bytes than in commit `5c4d202`, despite identical first-encounter volume. The trials used a shared host at different times. Faster observed wall times cannot be attributed to the policy alone.
 
 ## Previous settlement build
 
@@ -82,7 +88,7 @@ node tools/measure-continuity.mjs "$WLLAMA" .local/continuity
 
 ## Browser fixture
 
-The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 281.91 and 263.28 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 96.76 and 107.55 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
 
 The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
 

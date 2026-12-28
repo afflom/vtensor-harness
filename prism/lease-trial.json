@@ -1,0 +1,132 @@
+{
+  "scope": "Diagnostic workers, headless Chromium with local checkpoint, one observation per configuration",
+  "previousCommit": "5c4d2023b60069cefb2e0c3583dc8a9738996845",
+  "previousWorkerError": "Unaligned executable extent",
+  "request": {
+    "model": "prism-qwen-coder",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return only the Python list comprehension for the squares of the even integers in range(19). No markdown."
+      }
+    ],
+    "cache_prompt": false,
+    "temperature": 0,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "observations": [
+    {
+      "configuration": "direct",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "shimSha256": "56f057e1cfd0991320dda45a9e707ea7cac0f87352d279cb2fdda36036cac7ba",
+      "wasmSha256": "b3065735d4fc1e3e7fcf578feff05196d217ed36bd69c1e0db26a8dcbe8caa00",
+      "text": "[x**2 for x in range(19) if x % 2 == 0]",
+      "metrics": {
+        "promptTokens": 87,
+        "outputTokens": 21,
+        "firstMs": 226951.85000002384,
+        "totalMs": 359768.1100000143,
+        "decodeTokensPerSecond": 0.1396378120511495,
+        "cpuSecondsToVisible": 323.46000000000004,
+        "diskBytesToVisible": 7780503552,
+        "cpuSecondsPerDecode": 8.629000000000001,
+        "diskBytesPerDecode": 180671283.2,
+        "localBytesToVisible": 6350274560,
+        "localBytesPerDecode": 144000614.4,
+        "gatheredBytesToVisible": 6423798528,
+        "gatheredBytesPerDecode": 387003460.8,
+        "localMicrosToVisible": 62314405,
+        "localMicrosPerDecode": 1237491.75
+      },
+      "counters": {
+        "rankOffers": 0,
+        "rankPublishes": 0,
+        "rankHits": 0,
+        "rankIncomplete": 0,
+        "rankReads": 0,
+        "rankClaimBytes": 0,
+        "rankReleaseBytes": 0,
+        "rankSourceBytesAvoided": 0,
+        "rankPlanningMicros": 162578,
+        "pooledError": 1333.336672787711,
+        "localBytes": 9230286848,
+        "poolPlanMicros": 635247,
+        "poolAllocations": 400,
+        "poolReuses": 22966,
+        "poolPressure": 0,
+        "poolDecisions": 18749,
+        "poolRetiredBytes": 7933468690,
+        "firstReadBytes": 6783197184,
+        "withinReadBytes": 2447089664,
+        "crossReadBytes": 0,
+        "poolReservedBytes": 1369045648,
+        "poolReservedPeakBytes": 1369045648,
+        "poolLiveBytes": 1303399694,
+        "poolPeakBytes": 1368783504,
+        "poolCapacityBytes": 1373235200
+      }
+    },
+    {
+      "configuration": "aligned and priced",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "shimSha256": "497bef9b882189a5e9b1c42357b81cfa359fa2710d4069d478c0092504ab3810",
+      "wasmSha256": "b3065735d4fc1e3e7fcf578feff05196d217ed36bd69c1e0db26a8dcbe8caa00",
+      "text": "[x**2 for x in range(19) if x % 2 == 0]",
+      "metrics": {
+        "promptTokens": 87,
+        "outputTokens": 21,
+        "firstMs": 203490.030000031,
+        "totalMs": 342566.75,
+        "decodeTokensPerSecond": 0.13797539595144315,
+        "cpuSecondsToVisible": 324.76,
+        "diskBytesToVisible": 7336271872,
+        "cpuSecondsPerDecode": 8.387499999999998,
+        "diskBytesPerDecode": 140717670.4,
+        "localBytesToVisible": 6350274560,
+        "localBytesPerDecode": 145565286.4,
+        "gatheredBytesToVisible": 6423798528,
+        "gatheredBytesPerDecode": 387003460.8,
+        "localMicrosToVisible": 57037425,
+        "localMicrosPerDecode": 1255571
+      },
+      "counters": {
+        "rankRestoredMicros": 21268044,
+        "rankRestoredBytes": 2478383104,
+        "rankPriced": 13836,
+        "rankDeclined": 13733,
+        "rankDisplacedBytes": 72491008,
+        "rankOffers": 17530,
+        "rankPublishes": 103,
+        "rankHits": 734,
+        "rankIncomplete": 0,
+        "rankReads": 420904960,
+        "rankClaimBytes": 59064732,
+        "rankReleaseBytes": 0,
+        "rankSourceBytesAvoided": 319111168,
+        "rankPlanningMicros": 579368,
+        "pooledError": 1333.336672787711,
+        "localBytes": 9261580288,
+        "poolPlanMicros": 597248,
+        "poolAllocations": 400,
+        "poolReuses": 23145,
+        "poolPressure": 0,
+        "poolDecisions": 18828,
+        "poolRetiredBytes": 7995688244,
+        "firstReadBytes": 6783197184,
+        "withinReadBytes": 2478383104,
+        "crossReadBytes": 0,
+        "poolReservedBytes": 1369045648,
+        "poolReservedPeakBytes": 1369045648,
+        "poolLiveBytes": 1287096712,
+        "poolPeakBytes": 1368783504,
+        "poolCapacityBytes": 1373235024
+      }
+    }
+  ]
+}

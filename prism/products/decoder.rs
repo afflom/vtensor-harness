@@ -1,0 +1,129 @@
+//! Ordered coefficient-space contraction. Activation operands are binary32.
+//! The prepared Q8-activation profile has a different numerical contract.
+#[allow(dead_code)]
+mod weights {
+    include!("rows.rs");
+
+    pub fn dot(format: i32, bytes: &[u8], x: &[f32]) -> Option<f32> {
+        let mut sum = 0.0_f32;
+        match format {
+            BF16 => {
+                for (b, &a) in bytes.as_chunks::<2>().0.iter().zip(x) {
+                    let w = f32::from_bits(u32::from(u16::from_le_bytes(*b)) << 16);
+                    sum += w * a;
+                }
+            }
+            F32 => {
+                for (b, &a) in bytes.as_chunks::<4>().0.iter().zip(x) {
+                    sum += f32::from_le_bytes(*b) * a;
+                }
+            }
+            Q8_0 => {
+                for (b, inputs) in bytes.chunks_exact(Q8_BYTES).zip(x.chunks_exact(Q8_WIDTH)) {
+                    let w = Q8::prepare(b)?;
+                    for (q, a) in w.codes.iter().zip(inputs) {
+                        sum += (w.scale * f32::from(*q)) * a;
+                    }
+                }
+            }
+            IQ3_S => {
+                let grid = Grid::Explicit;
+                for (b, inputs) in bytes.chunks_exact(grid.bytes()).zip(x.chunks_exact(LANES)) {
+                    let w = Expert::prepare(grid, b)?;
+                    for (q, a) in w.coefficients.iter().zip(inputs) {
+                        sum += (w.scale * f32::from(*q)) * a;
+                    }
+                }
+            }
+            _ => {
+                let codec = encoding(format)?;
+                for (b, inputs) in bytes.chunks_exact(codec.bytes()).zip(x.chunks_exact(LANES)) {
+                    let w = Block::prepare(codec, b)?;
+                    for (i, a) in inputs.iter().enumerate() {
+                        // The SIMD128 coefficient store interleaves the two half-vectors.
+                        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+                        let j =
+                            i / HALF_GROUP * HALF_GROUP + i % SUMS * 2 + (i % HALF_GROUP) / SUMS;
+                        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+                        let j = i;
+                        let value = w.scale * f32::from(w.coefficients[j]);
+                        let decoded = if let Some(m) = w.minimum {
+                            value - m * f32::from(w.minima[i / HALF_GROUP])
+                        } else {
+                            value
+                        };
+                        sum += decoded * a;
+                    }
+                }
+            }
+        }
+        sum.is_finite().then_some(sum)
+    }
+    // The wire tags are the ggml_type enumerators. BF16 is a safetensors tag.
+    const BF16: i32 = -1;
+    const F32: i32 = 0;
+    const Q8_0: i32 = 8;
+    const Q4_K: i32 = 12;
+    const Q5_K: i32 = 13;
+    const Q6_K: i32 = 14;
+    const IQ3_S: i32 = 21;
+    fn encoding(tag: i32) -> Option<Encoding> {
+        Some(match tag {
+            Q4_K => Encoding::AffineFour,
+            Q5_K => Encoding::AffineFive,
+            Q6_K => Encoding::SignedSix,
+            _ => return None,
+        })
+    }
+    pub fn bytes(format: i32, width: usize) -> Option<usize> {
+        let (n, b) = match format {
+            BF16 => (1, size_of::<u16>()),
+            F32 => (1, size_of::<f32>()),
+            Q8_0 => (Q8_WIDTH, Q8_BYTES),
+            IQ3_S => (LANES, Grid::Explicit.bytes()),
+            _ => (LANES, encoding(format)?.bytes()),
+        };
+        if width == 0 || !width.is_multiple_of(n) {
+            return None;
+        }
+        (width / n).checked_mul(b)
+    }
+}
+
+// One exclusive scratch per WebAssembly instance. All three spans are
+// derived from the row contract. No raw pointer is accepted from JS.
+thread_local! {
+    static STORE:std::cell::RefCell<(Vec<u8>,Vec<f32>,Vec<f32>)>=Default::default();
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn row_bytes(format: i32, width: usize) -> usize {
+    weights::bytes(format, width).unwrap_or(0)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn prepare(format: i32, width: usize, rows: usize) -> *mut u8 {
+    let n = weights::bytes(format, width)
+        .unwrap()
+        .checked_mul(rows)
+        .unwrap();
+    STORE.with_borrow_mut(|(w, x, y)| {
+        w.resize(n, 0);
+        x.resize(width, 0.);
+        y.resize(rows, 0.);
+        w.as_mut_ptr()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn input() -> *mut f32 {
+    STORE.with_borrow_mut(|(_, x, _)| x.as_mut_ptr())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn project(format: i32) -> *const f32 {
+    STORE.with_borrow_mut(|(w, x, y)| {
+        let n = weights::bytes(format, x.len()).unwrap();
+        assert_eq!(y.len().checked_mul(n), Some(w.len()));
+        for (row, out) in w.chunks_exact(n).zip(y.iter_mut()) {
+            *out = weights::dot(format, row, x).expect("invalid coefficient or activation");
+        }
+        y.as_ptr()
+    })
+}

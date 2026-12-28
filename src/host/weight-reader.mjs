@@ -64,7 +64,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   let transportPeakBytes=0;
   const memory = {graphExtraBytes:0,arenaBytes:0,verificationBytes:0,transportReservedBytes:0,graphFixedBytes:0,graphOutputBytes:0,
     runtimeBytes:0,runtimePeakBytes:0,wasmCommittedBytes:0,wasmTailBytes:0,poolReservedBytes:0,poolReservedPeakBytes:0,graphSamplerBytes:0,poolLiveBytes:0,poolPeakBytes:0,poolCapacityBytes:0,graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0,kvFileBytes:0,kvResidentBytes:0,kvStoredBytes:0,kvReservedBytes:0};
-  const ranks={rankOffers:0,rankPublishes:0,rankHits:0,rankIncomplete:0,rankReads:0,rankClaimBytes:0,rankReleaseBytes:0,rankSourceBytesAvoided:0,rankPlanningMicros:0,observations:0,scored:0,adaptiveError:0,pooledError:0};
+  const ranks={rankRestoredMicros:0,rankRestoredBytes:0,rankPriced:0,rankDeclined:0,rankDisplacedBytes:0,rankOffers:0,rankPublishes:0,rankHits:0,rankIncomplete:0,rankReads:0,rankClaimBytes:0,rankReleaseBytes:0,rankSourceBytesAvoided:0,rankPlanningMicros:0,observations:0,scored:0,adaptiveError:0,pooledError:0};
   const movement = { gathers: 0, gatheredBytes: 0, installedBytes:0, descriptorBytes:0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
   const local = { localBytes:0, localRuns:0, leafReads:0, hashMicros:0, localMicros:0, localUniqueBytes:0,

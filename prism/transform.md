@@ -12,6 +12,8 @@ logits[t]              = R(parameters, x[end,t])
 
 The definition of F needs the exact routing and tie rules, index visibility, attention or recurrence equations, normalization, nonlinearities, residual paths and reduction order. An address resolves a typed operand. A provider plan chooses a permitted representation of that operation. An execution identity binds the definition to a concrete shape, operand identities, ordered selection, activation and causal state. The same definition alone cannot justify reuse of an output.
 
+The [decoder transition](decoder.md) declares which step writes each state input for the next position. An index relation can consume the ordered selection produced by a preceding step. Its dependencies travel with the plan, so a provider with only dense dot-product evidence cannot satisfy a selected contraction.
+
 A useful minimality criterion is observational. Two state descriptions may merge only if every admissible continuation has the same observable result under the numerical contract. A predictive summary has a weaker obligation because a mistaken forecast can change placement cost without altering that result. There is no claim of a globally shortest description of Qwen.
 
 ## The implemented family
@@ -88,5 +90,15 @@ For the IQ3 contraction the representation change replaces a grid coordinate and
 An expert may publish signed ranks during a contraction. An atomic count and the worker join must establish that all rows were written before releasing the encoded lease. The active view remains independently consumable across later selections. The backing identity survives physical retirement.
 
 [Demand history](../src/prism/demand.mjs) scores a forecast before its outcome enters the statistics. It counts one transition per ordered family selection, censors aggregate prompts and shares predictions among sibling projections. The planner splits run lengths only when the log-likelihood gain pays the extra BIC parameter cost. It sums continuation probabilities through identified states and closes the pooled tail using its observed return and departure counts. A tail without an observed departure credits just the measured next transition. The expected run influences admission only. It cannot introduce an expert, skip arithmetic or establish a causal predecessor.
+
+### Browser admission
+
+The first word of a prepared view is an atomic row witness. Its alignment is part of the binding. A smaller encoded tensor can leave a hole that starts between words. The provider computes the first aligned start *before* choosing victims, includes the leading bytes when testing a contiguous run, and returns both unused fragments to the global pool. Pinned operands cannot be moved. An infeasible publication makes no claim and releases no victim.
+
+The row calibration estimates worker milliseconds for an entire expert. For a row team of size W and R rows, the planner scales that estimate by `ceil(R / W) / R` and converts to microseconds. This predicts balanced execution with indivisible rows. Barriers, cache contention, and host load can change actual elapsed time.
+
+The planner measures the cost of restoring an already authenticated expert, excluding the original verification. A current forecast prices its next use directly. For displaced offers with undisclosed demand, the pooled estimate is observed expert restoration time divided by physical bytes retired across the pool. Before any return there is no incurred restoration debt. This rate accounts for realized costs and can underestimate future costs, especially at startup. Growth beyond the displaced span is exposed to turnover according to observed installation distance relative to capacity. Overlapping bytes are charged once.
+
+The OpenTelemetry fields `vtensor.rank.priced`, `vtensor.rank.declined`, `vtensor.rank.displaced_bytes`, `vtensor.rank.restored_bytes` and `vtensor.rank.restored_us` distinguish economic decisions from actual return traffic. The restore time includes measured metadata, the apportioned elapsed read interval and heap installation. It overlaps component spans. Do not add it to total request time.
 
 Run `node tools/observe-demand.mjs` to replay the recorded selections. The live counters distinguish publications, completed borrows, storage claims, releases and planning time. A rank hit counts encoded bytes bypassed by contraction. It cannot by itself establish a disk read saved or a wall-time improvement.

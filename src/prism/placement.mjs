@@ -197,14 +197,32 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
     order.leftChanged(current.right);
     cold.leftChanged(current.right);
   }
-  function bestHole(size) {
+  // A byte-addressed source can leave an unaligned suffix. The alignment
+  // belongs to the new consumer, not the source that created the hole.
+  const padding=(ptr,alignment)=>(alignment-ptr%alignment)%alignment;
+  function bestHole(size,alignment=1) {
     const exact=available.get(size);
-    if (exact) return exact.values().next().value;
-    let width=Infinity;
-    for (const n of available.keys()) if (n>size && n<width) width=n;
-    return available.get(width)?.values().next().value;
+    if (exact) for(const b of exact) if (!(b.ptr%alignment)) return b;
+    let best;
+    for (const [width,blocks] of available) {
+      if (width<=size || (best && best.size<=width)) continue;
+      for(const b of blocks) if (width-size>=padding(b.ptr,alignment)) {
+        best=b;
+        break;
+      }
+    }
+    return best;
   }
-  function take(block,size) {
+  function take(block,size,alignment=1) {
+    const skip=padding(block.ptr,alignment);
+    if(block.size-size<skip)throw Error('Invalid placement alignment');
+    if(skip){
+      // Both fragments remain available to byte-addressed consumers.
+      take(block,skip);
+      const ptr=take(block.right,size);
+      release(block.ptr);
+      return ptr;
+    }
     remove(block);
     if (block.size>size) {
       const rest={region:block.region,ptr:block.ptr+size,size:block.size-size,
@@ -245,7 +263,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   // Zero-obligation releases are a minimum. A split route discloses its
   // exhausted operands. Prefer views without a witnessed return, then
   // compare the full order. Every pass respects pins and disclosed costs.
-  function resolve(size,exhausted,optional=false) {
+  function resolve(size,exhausted,optional=false,alignment=1) {
     for(const candidates of [exhausted,cold,order]) {
       // A failed contiguous interval also rules out every suffix for
       // this pass. A different eligibility set requires a new proof.
@@ -254,7 +272,8 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
         if (failed.has(block)) continue;
         if (!block.offer || block.offer.pinned || block.region.size<size) continue;
         let width=holes.has(block.left)?block.left.size:0;
-        if (block.region.ptr+block.region.size-block.ptr+width<size) continue;
+        const need=size+padding(block.ptr-width,alignment);
+        if (block.region.ptr+block.region.size-block.ptr+width<need) continue;
         const victims=[];
         for(let b=block;b;b=b.right) {
           if (!holes.has(b)) {
@@ -267,7 +286,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
             victims.push(b.offer);
           }
           width+=b.size;
-          if (width>=size) {
+          if (width>=need) {
             // A single exact interval can avoid fragmenting a region or
             // evicting a newer neighbor. It must have stood through a full
             // pool's worth of demand or precede the latest displaced input.
@@ -280,7 +299,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
               const index=candidates===cold?firstWidths:widths;
               for(const peer of index.get(size)??[]) {
                 if (peer[age]>frontier) break;
-                if (!peer.offer.pinned && !compare(quote(peer.offer),empty)) return [peer.offer];
+                if (!(peer.ptr%alignment) && !peer.offer.pinned && !compare(quote(peer.offer),empty)) return [peer.offer];
               }
             }
             return victims;
@@ -346,18 +365,28 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
     prepare,release,
     // A new representation competes for the very same intervals. Never
     // speculate across a pin, a writeback or a disclosed future consumer.
-    purchase(size,limit,exhausted,bid) {
+    purchase(size,limit,exhausted,bid,alignment) {
       const start=performance.now();
       try {
         if(size>limit)return;
-        if (!bestHole(size) && size>room(limit)) {
-          const victims=resolve(size,exhausted,true);
+        let block=bestHole(size,alignment);
+        if (!block && size>room(limit)) {
+          const victims=resolve(size,exhausted,true,alignment);
           if(!victims || !bid(victims))return;
           retire(victims);
+          block=bestHole(size,alignment);
+          if(!block)throw Error('Unresolved aligned interval');
         } else if(!bid([]))return;
-        return prepare(1,size,limit,exhausted)[0];
+        if(block)++reuses;
+        else {
+          block=grow(size,limit);
+          if(block.ptr%alignment){
+            discard(block);
+            return;
+          }
+        }
+        return take(block,size,alignment);
       } finally {
-        // prepare() already counts its own interval.
         purchaseMicros+=Math.ceil((performance.now()-start)*1000);
       }
     },
