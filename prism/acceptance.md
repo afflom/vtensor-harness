@@ -1,6 +1,6 @@
-# Candidate v0.7.22
+# Prerelease v0.7.22
 
-## Structured output through the candidate binary
+## Structured output through the packaged binary
 
 The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 22.56 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 13 ms later with zero additional prefill or generation. The site build and decoder comparison ran concurrently on this host.
 
@@ -57,7 +57,7 @@ An uncached 87-position request on commit `5c4d202` stopped at `Unaligned execut
 
 The [diagnostic comparison](lease-trial.json) used a local checkpoint with two experimental workers before sealing the application. Both produced the same 21-token Python expression. Direct execution took 226.95 s to first text and 359.77 s to finish. The aligned, priced worker took 203.49 s and 342.57 s. It declined 13,733 of 13,836 offers, recorded 103 publications and 734 hits, and left no incomplete publication. Repeat reads increased by 31,293,440 bytes. Generation changed from 0.140 to 0.138 tokens/s. A single observation per worker on a shared host cannot establish an improvement.
 
-## Routed transformation in the candidate
+## Routed transformation in the packaged runtime
 
 The [cross-host trial](verification.json) used application `635fca80…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
 

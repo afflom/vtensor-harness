@@ -1,8 +1,8 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.21/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder.sha256)
 
-**Local candidate v0.7.22** is under evaluation. The [candidate binary](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder) and [checksum](https://github.com/afflom/vtensor-harness/releases/download/v0.7.22/prism-qwen-coder.sha256) are release targets and will only be available after publication.
+[Prerelease v0.7.22](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.22) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -76,7 +76,7 @@ Cancelling a waiting request removes it from the queue. Cancelling the active st
 
 Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism-qwen-coder.service` after accounting for any pending requests.
 
-The local Linux candidate retains verified gate, up and down projections by expert. Gate and up can share a resolved plan across prompt positions. Down depends on their transformed output. A new route can borrow individual experts. The provider prices preparation on observed returns and updates the cost of another source read at each graph boundary. [Projection measurements](prism/lifetime.md) expose plan reuse, source hints, and prepared ranks via `vtensor.projection.count`, `vtensor.projection.duration`, and `vtensor.projection.volume`. The `vtensor.provider.memory` gauges separate the current grant, live rank bytes and peak payload. Borrowed source bytes measure logical spans served from existing ranks. Physical disk traffic requires host I/O measurements.
+The Linux runtime retains verified gate, up and down projections by expert. Gate and up can share a resolved plan across prompt positions. Down depends on their transformed output. A new route can borrow individual experts. The provider prices preparation on observed returns and updates the cost of another source read at each graph boundary. [Projection measurements](prism/lifetime.md) expose plan reuse, source hints, and prepared ranks via `vtensor.projection.count`, `vtensor.projection.duration`, and `vtensor.projection.volume`. The `vtensor.provider.memory` gauges separate the current grant, live rank bytes and peak payload. Borrowed source bytes measure logical spans served from existing ranks. Physical disk traffic requires host I/O measurements.
 
 The native service sends phase durations and execution counts to OpenTelemetry as `vtensor.provider.duration` and `vtensor.provider.decisions`. The [provider measurements](prism/verification.md#provider-lifetime-and-cancellation) explain overlaps between phases. The HTTP metrics endpoint exposes the private server’s counters.
 
@@ -184,7 +184,7 @@ Both applications initialize OpenTelemetry before model acquisition. Spans inclu
 
 ### How a route shares work
 
-The native and browser candidates build one ordered selection, use the same encoded activation for gate and up, and wait for the transformed intermediate before down. The [integer program](prism/products/consequence.rs) addresses signed four-lane results and their two-lane components independently of the consumer. Each consumer applies its own multiplier, scales and ordered floating-point fold.
+The native and browser runtimes build one ordered selection, use the same encoded activation for gate and up, and wait for the transformed intermediate before down. The [integer program](prism/products/consequence.rs) addresses signed four-lane results and their two-lane components independently of the consumer. Each consumer applies its own multiplier, scales and ordered floating-point fold.
 
 The [route scheduler](prism/products/disclosed.rs) can share one integer contribution between opposite orientations of a weight vector. It prices direct rows, pair lookup, on-demand canonical vectors, parallel sign construction, mirrored lookup and prepared indices. Each immutable expert has its own coordinate. Matching gate and up consumers borrow the ordered activation plan. The [sealed package comparison](prism/verification.md#full-routed-package) checks uncached public API responses in both orders. The earlier [gate and up experiment](prism/verification.md#fresh-package-comparison) used less decode CPU time but took longer to answer. The browser uses its existing SIMD128 execution path.
 
@@ -240,7 +240,7 @@ The request file is a test input. Each measurement requires zero cached tokens, 
 
 The [live acceptance report](prism/acceptance.md) covers OpenCode, deployed chat, reasoning, prefix reuse and the outstanding physical memory bound. The [provider memory audit](prism/lifetime.md) distinguishes weight estimates, initial buffer capacities and transfer counts. It also describes how to test the deployed chat through normal browser cache discovery.
 
-Use the root of `main` for GitHub Pages. The generated static files are committed alongside their sources. The executable and checksum belong to the corresponding GitHub release. Weights, intermediate builds and test logs stay outside Git.
+Use the root of `main` for GitHub Pages. Commit the generated static files alongside their sources. Once the release evidence, versioned download links and local binary match the new version, run `bash tools/publish-release.sh PATH_TO_RELEASE_NOTES` from a clean checkout on `main`. The script verifies the package and checkpoint, runs the test suite, pushes the tested commit, publishes a GitHub prerelease and downloads both assets to verify the public checksum. The updater tracks these versioned prereleases. Weights, intermediate builds and test logs stay outside Git.
 
 ```sh
 npm ci
