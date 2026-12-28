@@ -151,6 +151,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.pool.planning_us':'poolPlanMicros',
         'vtensor.rank.offers':'rankOffers','vtensor.rank.publications':'rankPublishes',
         'vtensor.rank.incomplete':'rankIncomplete','vtensor.rank.hits':'rankHits',
+        'vtensor.rank.unpriced':'rankUnpriced','vtensor.rank.displacement_us':'rankOpportunityMicros',
         'vtensor.rank.avoided_source_bytes':'rankSourceBytesAvoided','vtensor.rank.read_bytes':'rankReads',
         'vtensor.rank.claim_bytes':'rankClaimBytes','vtensor.rank.release_bytes':'rankReleaseBytes',
         'vtensor.rank.planning_us':'rankPlanningMicros',
@@ -209,6 +210,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         });
         span.setAttributes({ 'prism.provider.kappa':providerKappa, 'prism.provider.target':target,
           'vtensor.cpu.available':available, 'vtensor.cpu.workers':workers });
+      },
+      queue(preparation,wait) {
+        span.setAttributes({'vtensor.protocol.prepare_seconds':preparation/1000,
+          'vtensor.protocol.queue_seconds':wait/1000});
       },
       continuation(positions,bytes) {
         span.setAttributes({'vtensor.continuation.positions':positions,'vtensor.continuation.bytes':bytes});
@@ -302,6 +307,11 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
           firstText = false;
           span.addEvent('first_visible_content');
           span.setAttribute('vtensor.compute.first_visible_content_seconds', elapsed(started));
+        }
+        if(value?.timings){
+          const {prompt_ms,predicted_ms}=value.timings;
+          if(Number.isFinite(prompt_ms)&&Number.isFinite(predicted_ms))span.setAttributes({
+            'vtensor.compute.prompt_seconds':prompt_ms/1000,'vtensor.compute.generation_seconds':predicted_ms/1000});
         }
         if (value?.usage) usage = value.usage;
       },

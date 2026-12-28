@@ -1,0 +1,190 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -384,6 +384,7 @@
+     // A borrowed row in ctx_tgt, valid only for this live, single-sequence
+     // prompt. Sampling builds its own candidates. No answers or KV copies.
+     int frontier_row = -1;
++    int branch_at = 0;
+     double frontier_sum = 0.0;
+ 
+     bool prompt_load(server_prompt_cache & prompt_cache, const server_tokens & tokens, const std::vector<common_adapter_lora_info> & lora_new) {
+@@ -1044,7 +1045,13 @@
+ // server_context_impl (private implementation)
+ //
+ 
++extern "C" bool prism_branch_grant(size_t live, size_t * grant);
+ struct server_context_impl {
++    // Measurements are per loaded worker. A fork belongs to the exact
++    // common token prefix, never to a role label, a template or a client.
++    double prompt_us = 0;
++    double checkpoint_us = 0;
++    double restore_us = 0;
+     // Only the queue owner inspects task identity. The worker observes a
+     // single revocable lease and never reads mutable slot state.
+     int decoding_task = -1;
+@@ -2679,49 +2686,10 @@
+     void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max) {
+         const int id_task = slot.task->id;
+ 
+-        // evict checkpoints within min-step of a previous checkpoint, unless they were
+-        // created by the current task
+-        // only when the list is full, otherwise short prompts keep just the oldest checkpoint
+-        int64_t last = -1;
+-        for (auto it = slot.prompt.checkpoints.begin();
+-                slot.prompt.checkpoints.size() + 1 >= (size_t) params_base.n_ctx_checkpoints &&
+-                it != slot.prompt.checkpoints.end(); ) {
+-            const auto & cur = **it;
+-            if (cur.id_task != id_task && last >= 0 && cur.n_tokens <= last + params_base.checkpoint_min_step) {
+-                SLT_TRC(slot, "erasing context checkpoint too close to an earlier one (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+-                        cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+-
+-                it = slot.prompt.checkpoints.erase(it);
+-                continue;
+-            }
+-
+-            last = cur.n_tokens;
+-            ++it;
+-        }
+-
+-        while (slot.prompt.checkpoints.size() >= (size_t) params_base.n_ctx_checkpoints) {
+-            // make room for the new checkpoint, if needed
+-            const auto & cur = *slot.prompt.checkpoints.front();
+-
+-            SLT_WRN(slot, "erasing old context checkpoint (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+-                    cur.pos_min, cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+-
+-            slot.prompt.checkpoints.erase(slot.prompt.checkpoints.begin());
+-        }
+-
+-        // replace an existing checkpoint at the same n_tokens instead of appending a duplicate
+-        {
+-            const int64_t n_tokens_new = slot.prompt.n_tokens() - n_tokens_cur;
+-            for (auto it = slot.prompt.checkpoints.begin(); it != slot.prompt.checkpoints.end(); ) {
+-                if ((*it)->n_tokens == n_tokens_new) {
+-                    SLT_TRC(slot, "superseding context checkpoint at n_tokens = %" PRId64 "\n", (*it)->n_tokens);
+-                    it = slot.prompt.checkpoints.erase(it);
+-                } else {
+-                    ++it;
+-                }
+-            }
+-        }
+-
++        const auto start = ggml_time_us();
++        const size_t need = llama_state_seq_get_size_ext(ctx_tgt, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
++        size_t grant = 0;
++        if (!prism_branch_grant(0, &grant) || !need || need > grant) return;
+         auto ckpt = std::make_shared<common_prompt_checkpoint>();
+         auto & cur = *ckpt;
+ 
+@@ -2738,6 +2706,8 @@
+         common_speculative_get_state(spec.get(), slot.id, cur.data_spec);
+ 
+         slot.prompt.checkpoints.push_back(std::move(ckpt));
++        checkpoint_us = ggml_time_us() - start;
++        std::fprintf(stderr, "PRISM_COST {\"materialization\":%" PRId64 "}\n", (int64_t) checkpoint_us * 1000);
+ 
+         SLT_TRC(slot,
+                 "created context checkpoint %d of %d (pos_min = %d, pos_max = %d, n_tokens = %" PRId64 ", size = %.3f MiB)\n",
+@@ -2786,7 +2756,7 @@
+     // returns false if the appendix could not be written completely
+     bool save_slot_checkpoints(const std::string & filepath, const server_slot & slot, size_t & n_written) const {
+         n_written = 0;
+-        if (slot.prompt.checkpoints.empty()) {
++        if (params_base.n_ctx_checkpoints == 0 || slot.prompt.checkpoints.empty()) {
+             return true;
+         }
+         std::ofstream ofs(filepath, std::ios::binary | std::ios::app);
+@@ -4034,6 +4004,29 @@
+                         // keep track how many tokens we can reuse from the previous state
+                         int n_past = 0;
+                         bool live = false;
++                        slot.branch_at = 0;
++                        // Under physical pressure release the least incremental
++                        // prefill saved per byte. Descendants already include it.
++                        auto & forks = slot.prompt.checkpoints;
++                        if (!forks.empty()) {
++                            size_t bytes = 0, grant = 0;
++                            for (const auto & fork : forks) bytes += fork->size();
++                            if (!prism_branch_grant(bytes, &grant)) forks.clear();
++                            while (!forks.empty() && bytes > grant) {
++                                auto victim = forks.begin();
++                                int64_t from = 0;
++                                double best = std::numeric_limits<double>::infinity();
++                                for (auto it = forks.begin(); it != forks.end(); ++it) {
++                                    const auto & state = **it;
++                                    const double gain = (state.n_tokens - from) * prompt_us - restore_us;
++                                    const double density = gain / state.size();
++                                    if (density < best) { best = density; victim = it; }
++                                    from = state.n_tokens;
++                                }
++                                bytes -= (*victim)->size();
++                                forks.erase(victim);
++                            }
++                        }
+ 
+                         // empty prompt passed -> release the slot and send empty response
+                         if (input_tokens.empty()) {
+@@ -4251,6 +4244,7 @@
+                                 if (reuse.ckpt) {
+                                     const auto & cur = *reuse.ckpt;
+ 
++                                    const auto restore_start = ggml_time_us();
+                                     // restore the context checkpoint
+                                     if (!cur.load_tgt(ctx_tgt, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY) ||
+                                         !cur.load_dft(ctx_dft, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY)) {
+@@ -4261,6 +4255,8 @@
+                                         SLT_WRN(slot, "%s", "failed to load context checkpoint restored from a slot file\n");
+                                         reuse = {};
+                                     } else {
++                                        restore_us = ggml_time_us() - restore_start;
++                                        std::fprintf(stderr, "PRISM_COST {\"restoration\":%" PRId64 "}\n", (int64_t) restore_us * 1000);
+                                         // restore the draft's speculative state
+                                         common_speculative_set_state(spec.get(), slot.id, cur.data_spec);
+ 
+@@ -4275,6 +4271,15 @@
+ 
+                                 pos_next = reuse.pos_next;
+                                 n_past   = reuse.n_past;
++                                // Learn the actual point of divergence from a second
++                                // demand. Split only if an unreusable prefix is worth
++                                // more than constructing and restoring its witness.
++                                if (has_new_tokens && n_prefix > n_past && ctx_dft == nullptr &&
++                                    slot.task->type == SERVER_TASK_TYPE_COMPLETION &&
++                                    (llama_model_is_recurrent(model_tgt) || llama_model_is_hybrid(model_tgt)) &&
++                                    (n_prefix - n_past) * prompt_us > checkpoint_us + restore_us) {
++                                    slot.branch_at = n_prefix;
++                                }
+                             }
+ 
+                             {
+@@ -4496,6 +4501,8 @@
+                         }
+                         slot.prompt.tokens.push_back(cur_tok);
+ 
++                        if (slot.branch_at && slot.prompt.n_tokens() == slot.branch_at) break;
++
+                         // break at the last user message, or at user messages at least min step past the last checkpoint
+                         if (do_checkpoint && spans.is_user_start(slot.prompt.n_tokens())) {
+                             const auto pos = slot.prompt.n_tokens();
+@@ -4567,6 +4574,10 @@
+ 
+                     // note: we create the checkpoint before calling llama_decode(), so the current batch is not
+                     //       yet processed and therefore it is not part of the checkpoint.
++                    if (slot.branch_at && n_tokens_start == slot.branch_at && pos_max + 1 == slot.branch_at) {
++                        slot.branch_at = 0;
++                        do_checkpoint = true;
++                    }
+                     if (do_checkpoint) {
+                         create_checkpoint(slot, n_tokens_cur, pos_min, pos_max);
+                     }
+@@ -5115,7 +5126,9 @@
+         if (n_prompt_queued == 0) {
+             return;
+         }
+-        metrics.add_prompt(n_prompt_queued, ggml_time_us() - t_prompt_start);
++        const auto elapsed = ggml_time_us() - t_prompt_start;
++        prompt_us = double(elapsed) / n_prompt_queued;
++        metrics.add_prompt(n_prompt_queued, elapsed);
+         n_prompt_queued = 0;
+     }
+ 

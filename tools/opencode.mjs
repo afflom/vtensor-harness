@@ -3,9 +3,10 @@ import { posix } from 'node:path';
 import { product } from '../src/prism/qwen.mjs';
 import { target } from '../src/native/api.mjs';
 
-const { id, title, context, systemPrompt, thinking, tools } = product;
+const { id, title, context, systemPrompt, thinking } = product;
 const baseURL = new URL(posix.dirname(target.routes.models), 'http://' + target.host + ':' + target.port);
-if (tools || !target.routes.chat.startsWith(baseURL.pathname + '/')) throw Error('Unexpected Prism chat contract');
+const tools=target.protocols.tools.includes('function');
+if (!target.routes.chat.startsWith(baseURL.pathname + '/')) throw Error('Unexpected Prism chat contract');
 const config = {
   default_agent: 'prism',
   model: id + '/' + id,

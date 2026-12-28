@@ -1,11 +1,12 @@
 // One executable alternative of an immutable address. GGML writes disjoint
 // rows during the selected contraction. A new activation can borrow the
 // result only after both the worker join and the complete-row witness.
+import {displacement,lifetime,rowPrices} from './lifetime.mjs';
 import {demandHistory} from './demand.mjs';
 const word=Uint32Array.BYTES_PER_ELEMENT;
 export function executionViews(pool,resize) {
   const history=demandHistory();
-  const costs={rankOffers:0,rankPublishes:0,rankIncomplete:0,rankHits:0,rankSourceBytesAvoided:0,
+  const costs={rankOpportunityMicros:0,rankUnpriced:0,rankOffers:0,rankPublishes:0,rankIncomplete:0,rankHits:0,rankSourceBytesAvoided:0,
     rankClaimBytes:0,rankReleaseBytes:0,rankReads:0,rankPlanningMicros:0};
   // A restored proof measures the actual transport and installation debt
   // of an earlier retirement. First-use authentication is not repeated.
@@ -43,35 +44,23 @@ export function executionViews(pool,resize) {
     if(p.pending || forecast?.p==null)return [p.ptr,0];
     const [encoded,publish,borrow]=prices.slice(i*3,i*3+3);
     if(![encoded,publish,borrow].every(x=>Number.isFinite(x)&&x>0))return [p.ptr,0];
-    const saving=encoded-borrow;
-    if(saving<=0)return [p.ptr,0];
     const {poolCapacityBytes:capacity,poolRetiredBytes}=pool.stats();
     const source=p.offer.measure().restore;
-    // GGML reports a full expert's work in worker milliseconds. Estimate
-    // elapsed microseconds on the observed row team, with indivisible rows.
-    const workers=layout.workers;
-    if(!Number.isSafeInteger(workers)||workers<1)throw Error('Unknown contraction team');
-    const lane=1000*Math.ceil(rows/workers)/rows;
-    const savings=lane*(encoded-publish+forecast.visits*saving);
+    const {direct,first,repeat}=rowPrices(rows,layout.workers,encoded,publish,borrow);
+    const visits=forecast.visits;
+    const savings=lifetime(direct,direct,visits)-lifetime(first,repeat,visits);
     costs.rankOffers++;
     if(savings<=0)return [p.ptr,0];
     const extra=Math.max(0,rankBytes-stride);
     const pressure=poolRetiredBytes===0?0:returnedMicros/poolRetiredBytes;
     const exposure=distance===null?0:Math.min(1,distance/capacity);
     const ptr=pool.purchase(rankBytes,victims=>{
-      let charge=0,bytes=0;
-      for(const victim of victims){
-        const f=victim.forecast;
-        bytes+=victim.bytes;
-        charge+=f?.current && f.p!=null ?
-          victim.measure().restore*f.p : pressure*victim.bytes;
-      }
-      // A displaced dependency and a byte occupied by the same lease are
-      // overlapping estimates. Count only uncovered growth a second time.
-      charge+=Math.max(0,extra-bytes)*pressure*exposure;
+      const price=displacement(victims,extra,pressure,exposure);
+      if(!price){++costs.rankUnpriced;return false;}
       ++priced;
-      if(charge>=savings){++declined;return false;}
-      displaced+=bytes;
+      costs.rankOpportunityMicros+=Math.ceil(price.micros);
+      if(price.micros>=savings){++declined;return false;}
+      displaced+=price.bytes;
       return true;
     },word);
     if(ptr===undefined)return [p.ptr,0];

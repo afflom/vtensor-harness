@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {viewAddress} from '../src/prism/transport.mjs';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 
+import {lifetime,displacement,rowPrices} from '../src/prism/lifetime.mjs';
 import {executionViews} from '../src/prism/executable.mjs';
 import {residency} from '../src/prism/residency.mjs';
 import {tensorGather,cellStore} from '../src/prism/gather.mjs';
@@ -101,8 +102,8 @@ test('the provider refuses an incompatible GGUF binding before publishing a row'
 
 // Isolate admission from both clock jitter and GGML. The row prices are
 // worker milliseconds. The completion witness is never synthesized here.
-function auction({workers,restoration,retired,exposed,forecast}){
-  const victim={bytes:8,measure:()=>({restore:restoration}),forecast};
+function auction({workers,restoration,retired,exposed,forecast,next}){
+  const victim={bytes:8,next,measure:()=>({restore:restoration}),forecast};
   let bought;
   const pool={
     stats:()=>({poolCapacityBytes:64,poolRetiredBytes:retired}),
@@ -215,4 +216,29 @@ test('aligned offers match the byte-level feasibility relation under every pin a
     pool.unlock();
     assert.equal(pool.acquire(n),alignment);
   }
+});
+
+test('disclosed dependencies override prediction and unpriced restoration cannot justify retirement',()=>{
+  const terms={workers:8,restoration:500,retired:8,exposed:true,forecast:{current:true,p:0}};
+  assert.equal(auction(terms).bought,true);
+  const blocked=auction({...terms,next:1});
+  assert.equal(blocked.bought,false);
+  assert.equal(blocked.rankOpportunityMicros,terms.restoration);
+  const victim={next:1,bytes:8,measure:()=>({restore:null,write:0})};
+  assert.equal(displacement([victim],8,0,0),undefined);
+  assert.equal(displacement([{...victim,measure:()=>({restore:0,write:null})}],8,0,0),undefined);
+  assert.deepEqual(displacement([{...victim,measure:()=>({restore:10,write:20})}],12,5,0.5),
+    {bytes:8,micros:40});
+});
+
+test('break-even depends on the observed publication and reuse costs, including fractional demand',()=>{
+  for(const workers of [1,3,17]){
+    const {direct,first,repeat}=rowPrices(13,workers,4,9,2);
+    assert.equal(direct,4*1000*Math.ceil(13/workers)/13);
+    for(const visits of [0,1,2,2.25,2.75,3,7]){
+      const savings=lifetime(direct,direct,visits)-lifetime(first,repeat,visits);
+      assert.equal(savings>0,visits>2.5);
+    }
+  }
+  for(const invalid of [NaN,Infinity,-1,null])assert.throws(()=>lifetime(1,1,invalid));
 });

@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.35",
+  "version": "0.7.36",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.35",
+      "version": "0.7.36",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -784,7 +784,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:e4007458263aaa82c40c50dc3011be6f27664dd1f9a368f8b029bc796faf44d5"
+        "patchKappa": "blake3:cc2e6542cf80c6b6dfe2c69dacc96f9e945aa615edd0185480f9a370fdd64f25"
       },
       "cost": {
         "scope": "per operation",
@@ -1159,7 +1159,8 @@
           "health": "/health",
           "models": "/v1/models",
           "chat": "/v1/chat/completions",
-          "metrics": "/metrics"
+          "metrics": "/metrics",
+          "responses": "/v1/responses"
         },
         "operations": [
           "acquire",
@@ -1304,7 +1305,25 @@
           "SWIGLU",
           "WEIGHTED_REDUCTION",
           "generate"
-        ]
+        ],
+        "protocols": {
+          "continuity": "Exact token ancestry. Reuse live frontiers, price disclosed divergence points by measured prefill, snapshot and restore time under current host and cgroup capacity. Keep response storage separate by model and request authority.",
+          "chat": "chat.completions",
+          "responses": "openresponses",
+          "tools": [
+            "function"
+          ],
+          "outputs": [
+            "text",
+            "json_object",
+            "json_schema"
+          ],
+          "transports": [
+            "json",
+            "sse",
+            "websocket"
+          ]
+        }
       },
       "embedded": {
         "uri": "uor://afflom/prisms/prism/api/embedded",
@@ -1340,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:e44734fc2225edd79508464550d404909c08fd4807a7e64f64f07b1dbf400275"
+  "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1"
 }

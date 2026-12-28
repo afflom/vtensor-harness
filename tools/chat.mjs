@@ -6,6 +6,7 @@ import { rm } from 'node:fs/promises';
 import { product } from '../src/prism/qwen.mjs';
 import { telemetry } from '../src/telemetry.mjs';
 import { createLaunch, runServer } from '../src/host/llama-server.mjs';
+import { serviceStore } from '../src/native/session.mjs';
 import { handoff } from '../src/native/handoff.mjs';
 import { unpackRuntime } from '../src/native/bundle.mjs';
 import { prepareWeights } from '../src/native/cache.mjs';
@@ -60,7 +61,8 @@ async function main() {
     }
     const config = createLaunch({ runtime, model, alias: product.id });
     const transfer=await handoff(config,entries,Number(values.port),sdk);
-    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer}, facts, sdk, Number(values.port)) });
+    const store=transfer?.store??await serviceStore(runtime);
+    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer,store}, facts, sdk, Number(values.port)) });
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {

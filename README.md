@@ -1,14 +1,14 @@
 # Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.35/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.35/prism.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.36/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.36/prism.sha256)
 
-[Prerelease v0.7.35](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.35) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.36](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.36) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.25 v0.7.35
+node tools/compare-releases.mjs v0.7.25 v0.7.36
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -21,15 +21,15 @@ These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.35/prism-decoder-0.7.35.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.35/prism-decoder-0.7.35.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.36/prism-decoder-0.7.36.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.36/prism-decoder-0.7.36.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-decoder-0.7.35.tar.gz.sha256
-tar -xzf prism-decoder-0.7.35.tar.gz
+sha256sum -c prism-decoder-0.7.36.tar.gz.sha256
+tar -xzf prism-decoder-0.7.36.tar.gz
 cd prism-decoder
 npm ci
 npm run verify
@@ -87,6 +87,23 @@ curl -fsS http://127.0.0.1:8080/v1/models
 ```
 
 Systemd can report an active process while the checkpoint is still being verified. Wait for the ready message and an HTTP 200 health response before sending requests. Check `context` and `trainedContext` for the full model window. The health response also reports `busy`, `queued` and `modelKappa`. Use `http://127.0.0.1:8080/v1` as your client’s base URL and `prism` as its model.
+
+### Codex
+
+Prism serves the Responses API directly. The client and Prism use the same loopback address as Chat Completions. Start the service first. In a checkout with dependencies installed, these commands create a dedicated profile and model catalog. The shell refuses to overwrite existing files. If the profile already exists, merge the generated values into that profile and keep the existing permissions, provider entries and feature settings.
+
+```sh
+mkdir -p ~/.local/share/codex-prism ~/.codex
+( set -C
+  node tools/codex.mjs catalog > ~/.local/share/codex-prism/prism-model.json &&
+  node tools/codex.mjs profile > ~/.codex/prism.config.toml
+)
+codex exec -p prism 'Give a Python expression for the square of x.'
+```
+
+Use `codex -p prism` for the interactive client. The generator checks the running service and reads its context length, modalities and reasoning levels. The example catalog grants no shell. The client controls whether a proposed tool may execute. Codex sends its environment, instructions and tool schemas even for short prompts. Check `/health` for the actual prompt size. A running service can take minutes to process a fresh repository context.
+
+After a successful direct turn, an installation with the old local adapter can retire its dedicated socket and service using `systemctl --user disable --now codex-prism.socket` followed by `systemctl --user stop codex-prism.service`. Preserve the model catalog referenced by the profile. The updater manages only the Prism executable.
 
 ### Use Prism in OpenCode
 
@@ -192,6 +209,27 @@ When the next prompt exactly matches the evaluated tokens still in the provider,
 Both hosts execute the target network directly. The GGUF headers identify the prediction block. Prism verifies its addresses alongside the main network and reports the partition in OpenTelemetry and at `/health`. Only active experts reserve worker space. There is one model context and one sampler per request.
 
 When log probabilities are requested, the host keeps only the requested alternatives and the sampled token. Repeated requests reuse the normalization sum for the live row. A new decode, clear or restore invalidates it.
+
+### Responses and tools
+
+The [Open Responses](https://www.openresponses.org/specification) endpoint shares the native worker and sequence grant with Chat Completions. Inspect `GET /v1/models/prism` for the current capabilities. This deployment accepts text and function tools. It has no image encoder, hosted tools, background jobs or automatic context truncation.
+
+```sh
+curl -N http://127.0.0.1:8080/v1/responses \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"prism","input":"Write a JavaScript identity function.","stream":true}'
+```
+
+- Use JSON, SSE or a WebSocket at `ws://127.0.0.1:8080/v1/responses`. Send a `response.create` event on the socket. Streaming distinguishes generated text, reasoning, function arguments, completion, cancellation, failure and incomplete output. A keepalive during prefill carries no generated content.
+- Responses accepts function definitions in `tools` and a selection in `tool_choice`. Execute only authorized calls in the client. Return the original `call_id` with a `function_call_output`. Chat Completions uses the nested `function` form and the `tool` role. The [round-trip trial](tools/check-responses.mjs) implements a single UTF-8 length tool in the client.
+- Responses accepts a JSON Schema under `text.format`. Chat uses `response_format`. The worker constrains generation. Responses additionally checks generated arguments and structured results before publishing completion. A syntactically complete prefix never terminates a generation.
+- Send `store:true` to keep a response for later use with `previous_response_id`. Instructions apply to the current request. Supply the tool definitions required for each new turn. Without storage, send the full history on HTTP. A live WebSocket also supports a connection-local previous response. An unsuccessful continuation consumes that temporary reference.
+- Retrieve or delete a stored response at `/v1/responses/{id}`. Cancel live work with `POST /v1/responses/{id}/cancel` or disconnect. Clients share one full-context worker. A cancelled caller releases the grant after the worker confirms reclamation.
+- `POST /v1/responses/compact` returns authenticated lossless compressed history. The restored history still uses its full token count. This operation does no inference. Reopening a stored conversation and reusing numerical state are independent operations.
+
+Stored history is encrypted under a private user-runtime key and bound to the checkpoint, authorization header, project and organization. Keep the same headers when resuming. This scopes records on a trusted local machine. It does not authenticate callers to the API. The user service keeps explicitly stored history across compatible process replacements until deletion or loss of the user runtime directory. Foreground storage lasts for the process. Ordinary Chat requests create no response files.
+
+Native inference can also retain a partial recurrent checkpoint at a witnessed divergence in the token stream. It prices the unevaluated prefix against measured preparation and restoration times and checks live host and cgroup headroom before publication. The worker validates the token prefix again before restoring it. The browser and portable decoder price delayed expert returns, occupancy, competing demand and restoration independently from arithmetic. See [release evidence](prism/acceptance.md) for measured scope.
 
 ## Repository agents
 

@@ -1,0 +1,239 @@
+{
+  "concurrent": {
+    "revision": "dce9ddb91921427c2ba06901c7dfaf0cc7056799",
+    "modelKappa": "blake3:9aac7c283dfa7a2aae63277a9ddb8d2bc8eb2eff6b58a25451846de4df3bb625",
+    "profile": "Concurrent upstream templates on the first packaged candidate. Extended client deadline. No automatic retry.",
+    "cases": [
+      {
+        "id": "basic-response",
+        "status": "passed",
+        "duration": 26541,
+        "errors": []
+      },
+      {
+        "id": "assistant-phase",
+        "status": "passed",
+        "duration": 49820,
+        "errors": []
+      },
+      {
+        "id": "response-output-phase-schema",
+        "status": "passed",
+        "duration": 0,
+        "errors": []
+      },
+      {
+        "id": "streaming-response",
+        "status": "passed",
+        "duration": 76059,
+        "errors": [],
+        "streamEvents": 22
+      },
+      {
+        "id": "websocket-response",
+        "status": "passed",
+        "duration": 263553,
+        "errors": [],
+        "streamEvents": 16
+      },
+      {
+        "id": "websocket-sequential-responses",
+        "status": "passed",
+        "duration": 471989,
+        "errors": [],
+        "streamEvents": 18
+      },
+      {
+        "id": "websocket-continuation",
+        "status": "passed",
+        "duration": 516370,
+        "errors": [],
+        "streamEvents": 20
+      },
+      {
+        "id": "websocket-reconnect-store-false-recovery",
+        "status": "passed",
+        "duration": 799885,
+        "errors": [],
+        "streamEvents": 88
+      },
+      {
+        "id": "websocket-previous-response-not-found",
+        "status": "passed",
+        "duration": 50,
+        "errors": [],
+        "streamEvents": 1
+      },
+      {
+        "id": "websocket-failed-continuation-evicts-cache",
+        "status": "passed",
+        "duration": 385069,
+        "errors": [],
+        "streamEvents": 14
+      },
+      {
+        "id": "websocket-compact-new-chain",
+        "status": "passed",
+        "duration": 440542,
+        "errors": [],
+        "streamEvents": 10
+      },
+      {
+        "id": "system-prompt",
+        "status": "passed",
+        "duration": 140861,
+        "errors": []
+      },
+      {
+        "id": "tool-calling",
+        "status": "passed",
+        "duration": 235854,
+        "errors": []
+      },
+      {
+        "id": "image-input",
+        "status": "failed",
+        "duration": 44,
+        "errors": [
+          "HTTP 400: [object Object]"
+        ]
+      },
+      {
+        "id": "multi-turn",
+        "status": "failed",
+        "duration": 304091,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "compact-response",
+        "status": "passed",
+        "duration": 52,
+        "errors": []
+      },
+      {
+        "id": "compact-missing-model",
+        "status": "passed",
+        "duration": 51
+      }
+    ]
+  },
+  "isolated": {
+    "revision": "dce9ddb91921427c2ba06901c7dfaf0cc7056799",
+    "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "timeoutMs": 2147483647,
+    "groups": 1,
+    "cases": [
+      {
+        "id": "multi-turn",
+        "status": "passed",
+        "duration": 149961,
+        "errors": []
+      }
+    ]
+  },
+  "overhead": {
+    "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1",
+    "profile": "openresponses",
+    "trace": "blake3:c6ba7d30666268e27098b3bab047433f64f3ad627a9b065e848255c692fe7d7d",
+    "wireBytes": 3472,
+    "frames": 10,
+    "cold": {
+      "prepareMs": 157.22862600000008,
+      "parseMs": 0.242710999999872,
+      "conversionMs": 7.590988000000152,
+      "grantMs": 8.388963999999987,
+      "instrumentationMs": 12.12480800000003,
+      "bytes": 4242
+    },
+    "warm": {
+      "prepareMs": 0.1949010000000726,
+      "parseMs": 0.07001500000001215,
+      "conversionMs": 0.24028899999984787,
+      "grantMs": 2.8891340000000127,
+      "instrumentationMs": 0.8580210000000079,
+      "bytes": 4242
+    }
+  },
+  "toolRoundTrip": {
+    "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "replay": false,
+    "roundTripMs": 425497.296722,
+    "observations": [
+      {
+        "firstArgumentMs": 335874.93815400003,
+        "cached": 0,
+        "fresh": 229,
+        "generated": 27,
+        "elapsedMs": 392916.47876100003,
+        "items": [
+          "function_call"
+        ]
+      },
+      {
+        "firstVisibleMs": 27563.433290999965,
+        "cached": 255,
+        "fresh": 14,
+        "generated": 2,
+        "elapsedMs": 32564.9583,
+        "items": [
+          "message"
+        ],
+        "answer": "5"
+      }
+    ]
+  },
+  "branches": {
+    "modelKappa": "blake3:8830ae661c57637826cfb954c8e7f383833b2f858005df64a97edf75458f4fd1",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "turns": [
+      {
+        "input": "blake3:bee8fa562808f2452ff7c8d6508c19fe19ded596d115ee438bb0c251c7f9045e",
+        "snapshot": true,
+        "cached": 11,
+        "fresh": 66,
+        "prefill": 80000.369,
+        "decode": 0.001,
+        "ms": 80081.467492,
+        "visible": "7",
+        "score": "blake3:010ea387d97991a73d28b889134c9f456df4960805f02255a975d1c3f2ea9692"
+      },
+      {
+        "input": "blake3:96f34adc2e02dbf9b959b63b3f4969839056148f6d7423ddddbee00a865b7024",
+        "snapshot": true,
+        "cached": 11,
+        "fresh": 66,
+        "prefill": 73129.504,
+        "decode": 0.001,
+        "ms": 73252.71864400001,
+        "visible": "8",
+        "score": "blake3:1b134c56001b4319b1c769a631969608b2bfd320a9ca09f9feda1585f3d7a01b"
+      },
+      {
+        "input": "blake3:04213f42d55e9aa8ffb78ed63e5e280dd97d50cf5cd148afc438ba7d1c45291a",
+        "snapshot": true,
+        "cached": 61,
+        "fresh": 16,
+        "prefill": 19490.569,
+        "decode": 0.001,
+        "ms": 19578.695572000026,
+        "visible": "7",
+        "score": "blake3:3d2ba5ec4af8f58f6544a9e2d09d0c967ae196b9bc577caf894836d2ef8b07a9"
+      },
+      {
+        "input": "blake3:04213f42d55e9aa8ffb78ed63e5e280dd97d50cf5cd148afc438ba7d1c45291a",
+        "snapshot": false,
+        "cached": 0,
+        "fresh": 77,
+        "prefill": 97057.949,
+        "decode": 0.001,
+        "ms": 97290.90644599998,
+        "visible": "7",
+        "score": "blake3:3d2ba5ec4af8f58f6544a9e2d09d0c967ae196b9bc577caf894836d2ef8b07a9"
+      }
+    ]
+  }
+}

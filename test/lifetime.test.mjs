@@ -53,7 +53,7 @@ test('OpenCode defaults choose the dedicated text agent and local provider toget
   assert.equal(agent.model,config.model);
   assert.equal(agent.mode,'primary');
   assert.equal(config.model,product.id+'/'+product.id);
-  assert.equal(config.providers[product.id].models[product.id].capabilities.tools,product.tools);
+  assert.equal(config.providers[product.id].models[product.id].capabilities.tools,true);
 });
 
 test('the linked Wasm memory ceiling is checked against both KV layouts', () => {

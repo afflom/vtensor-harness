@@ -146,7 +146,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
     }
   });
   try {
-    const info = await sdk.run('inference.initialize', async op => {
+    const {info,defaults} = await sdk.run('inference.initialize', async op => {
       await once(listening, 'ready', { signal: lifetime });
       if (!['model','compute','KV'].every(name => evidence.has(name))) throw Error('Missing vTensor allocation evidence');
       const health = await inspect(config.socketPath, '/health', lifetime);
@@ -156,9 +156,16 @@ export async function runServer(config, { signal, sdk, onReady }) {
       }
       op.provider(config.activation);
         op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
-      return data[0];
+      const props=await inspect(config.socketPath,'/props',lifetime);
+      const caps=props.chat_template_caps;
+      const {temperature,top_p,presence_penalty,frequency_penalty}=props.default_generation_settings.params;
+      const defaults={temperature,top_p,presence_penalty,frequency_penalty};
+      const capabilities={input:['text'],output:['text'],tools:caps.supports_tools&&caps.supports_tool_calls,
+        parallel_tool_calls:caps.supports_parallel_tool_calls,reasoning:caps.reasoning_effort_levels,
+        structured_outputs:true};
+      return {info:{...data[0],capabilities},defaults};
     });
-    await onReady({ info, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, defaults, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal])) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;

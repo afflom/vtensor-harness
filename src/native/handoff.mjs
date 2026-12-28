@@ -1,5 +1,6 @@
 // A service reload is a single transfer between two instances of the same
 // private user service. Never expose file names, slot actions or state over HTTP.
+import {serviceStore} from './session.mjs';
 import {lstat,mkdir,readFile,rename,unlink,writeFile} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
@@ -65,6 +66,7 @@ export async function handoff(config,entries,port,sdk,env=process.env){
     return call('/slots/'+slots[0].id+'?action='+action,{filename:name});
   }
   return {
+    store:await serviceStore(dir),
     async bind(provider){
       backend=provider;
       try{

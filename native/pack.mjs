@@ -37,8 +37,10 @@ writeFileSync(asset, gzipSync(bundle));
 const licenses = join(root, 'licenses.txt');
 const notices = [process.env.NODE_LICENSE || resolve(dirname(process.execPath), '../LICENSE'),
   'pages/licenses/libc.txt', 'pages/licenses/vtensor.txt', 'pages/licenses/verdant-tensor.txt', 'pages/licenses/uor-matmul.txt', 'pages/licenses/llama.cpp.txt',
-  'pages/licenses/opentelemetry.txt', 'pages/licenses/hash-wasm.txt','pages/licenses/prism-code.txt'];
-writeFileSync(licenses, notices.map((f,i) => (i ? f.split('/').pop() : 'Node.js') + '\n\n' + readFileSync(f, 'utf8')).join('\n\n'));
+  'pages/licenses/opentelemetry.txt', 'pages/licenses/hash-wasm.txt','pages/licenses/prism-code.txt',
+  ...['ws','ajv','json-schema-traverse','fast-uri','fast-deep-equal'].map(name=>'node_modules/'+name+'/LICENSE'),
+  'node_modules/require-from-string/license'];
+writeFileSync(licenses, notices.map((f,i) => (i ? f.startsWith('node_modules/') ? f.split('/')[1] : f.split('/').pop() : 'Node.js') + '\n\n' + readFileSync(f, 'utf8')).join('\n\n'));
 const main = join(root, 'main.cjs');
 const output = join(root, 'node.blob');
 await build({entryPoints:['tools/chat.mjs'],bundle:true,platform:'node',format:'cjs',target:'node22',

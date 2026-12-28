@@ -1,5 +1,5 @@
 {
-  "host": "blake3:da25b9df83621d472b83ba58ecbdf1076429cf702497df92335c1902455cc54d",
+  "host": "blake3:2d0e7d390c06829eac3585a68f70bee772a5529c486d4ffd37aec95cc72f377e",
   "local": [
     "README.md",
     "dist/activation-graph.wasm",
@@ -451,6 +451,7 @@
     "native/host.patch",
     "native/host.sh",
     "native/idle.patch",
+    "native/branch.patch",
     "native/index.patch",
     "native/lanes.patch",
     "native/lease.patch",
@@ -834,6 +835,10 @@
     "src/host/weight-reader.mjs",
     "src/lib.rs",
     "src/native/api.mjs",
+    "src/native/contracts.mjs",
+    "src/native/output.mjs",
+    "src/native/responses.mjs",
+    "src/native/session.mjs",
     "src/native/bundle.mjs",
     "src/native/cache.mjs",
     "src/native/handoff.mjs",

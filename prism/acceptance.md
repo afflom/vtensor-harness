@@ -1,4 +1,35 @@
-# Prism v0.7.35 prerelease
+# Prism v0.7.36 prerelease
+
+## Native harness integration
+
+The [protocol report](protocol-checks.json) records 15 passes from 17 simultaneous [upstream Open Responses cases](https://github.com/openresponses/openresponses/tree/dce9ddb91921427c2ba06901c7dfaf0cc7056799). The first candidate exposed one full-context worker to all clients. The suite's per-case deadline was extended to observe the queue. The multi-turn HTTP client timed out after 304 seconds. The same case completed in 149.96 seconds on the final worker when run separately. The image case received HTTP 400 because this package admits text only. These runs do not establish full compliance.
+
+A direct Codex request carried 2,407 fresh input positions. The initial client timed out after five minutes without an SSE event. The final worker forwards idle observations during prefill as in-progress events. These events are distinct from model output. A connected client does not establish a visible answer.
+
+The native [tool round trip](../tools/check-responses.mjs) asked for the UTF-8 byte length of `café`. The client received the first function argument after 335.87 seconds and executed the named tool. Prism resolved the tool result through `previous_response_id`, reused 255 positions and evaluated 14 new ones. The first visible answer, `5`, arrived 27.56 seconds into that continuation. Both turns together took 425.50 seconds under concurrent load. This used causal state, with no response replay.
+
+The [divergent prompt test](../tools/check-branches.mjs) measured a new question after two other branches. With 61 positions restored and 16 fresh, it took 19.58 seconds. The same question with all 77 positions evaluated took 97.29 seconds. The top score digest and visible digit agreed. This is a single comparison under contention. It does not measure a full completion or answer replay.
+
+Use Bun with an upstream checkout and its Zod dependency installed to repeat the cases. Supply an explicit test deadline in milliseconds when comparing slow hosts. The driver runs cases separately unless the test environment sets `PROTOCOL_BURST=1`.
+
+```sh
+bun tools/check-protocol.mjs "$UPSTREAM" http://127.0.0.1:8080 "$TEST_DEADLINE_MS"
+node tools/check-responses.mjs
+node tools/check-branches.mjs http://127.0.0.1:8080
+python3 tools/observe-service.py 30
+```
+
+## Cost of satisfying a request
+
+The [replay microbenchmark](../tools/profile-protocol.mjs) parsed a captured 3,472-byte, ten-frame weather tool stream without running inference. The first validator preparation took 157.23 ms. In the second immediate sample, preparation took 0.19 ms, parsing 0.07 ms, event conversion and serialization 0.24 ms, grant accounting 2.89 ms and local OpenTelemetry calls 0.86 ms. The run used a compatible function schema, no network exporter and one process. The warm measurement excludes model execution and client latency. The CLI takes the captured Chat SSE stream and equivalent Responses input JSON as its two file arguments.
+
+On the [release fixture](verification.json), both hosts produced the same ranked score trace. The prompt contained 48 uncached positions. The new build took 53.52 seconds on Linux and 137.60 seconds in Chromium to return one token. An eight-token sample measured 0.297 and 0.127 tokens/s respectively. Earlier v0.7.35 samples took 18.00 and 48.43 seconds, with rates of 0.786 and 0.372 tokens/s. Multiple inference and verification jobs competed on this machine. The samples show a slowdown under those conditions. They do not isolate a change in kernel performance.
+
+Chromium reported 4,124,794,880 local source bytes, including 412,221,440 repeated across requests. The 1,191 retained rank hits avoided 503,930,880 source bytes. The pool peaked at 1,326,958,600 bytes within a 1,373,257,644-byte grant. The [lifetime report](lifetime.json) describes the remaining allocations. The browser probe uses supplied checkpoint shards. It does not validate download, discovery or a full-context session on GitHub Pages.
+
+The [packaged restart test](handoff.json) saved 87 positions in 68,391,500 bytes. The next request reused all 87, evaluated 25 new positions and returned the same answer and top-score digest as the [independent worker replay](worker-restart.json). First and second responses took 50.69 and 28.97 seconds after startup. In the separate [JSON trial](answer-trial.json), the first task took 90.23 seconds. A different task ID with identical input consumed a settled answer about 152 ms later. That second measurement represents exact replay.
+
+## Previous v0.7.35 prerelease
 
 
 ## Application identity
