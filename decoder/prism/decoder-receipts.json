@@ -864,6 +864,36 @@
           "attempts": 0
         },
         {
+          "id": "operand-link",
+          "state": "Queued",
+          "requires": [
+            "projection-equivalence"
+          ],
+          "payloadKappa": "blake3:9d9a8bc69569a4a932a2fe88a4877e27319f391fd836b553d3ce24c8a9eea245",
+          "idempotencyKey": "blake3:b308217af981f5b8775f330f1ed90326930ac5c9b8adf4eecc23bb7033478428",
+          "attempts": 0
+        },
+        {
+          "id": "operand-compiler",
+          "state": "Queued",
+          "requires": [
+            "operand-link"
+          ],
+          "payloadKappa": "blake3:a2ddea90e50a757fc7f7f95079984f8af87bd471febdb5bef51cc98267faf9ab",
+          "idempotencyKey": "blake3:b3bfbe73d4215c4fd6a0157e3f49ca3839cfdd8bb222aa7b0a945bc38a6e410b",
+          "attempts": 0
+        },
+        {
+          "id": "operand-images",
+          "state": "Queued",
+          "requires": [
+            "operand-compiler"
+          ],
+          "payloadKappa": "blake3:3788078c6be6a4dbeec73ae5d5a7269ee0579f2f656d3f83b865912c92023e92",
+          "idempotencyKey": "blake3:bee9234cc9f718daa20d91d5150fa92f293600cc8e4b883317743fe907ce28e0",
+          "attempts": 0
+        },
+        {
           "id": "projection-indices",
           "state": "Queued",
           "requires": [
@@ -871,7 +901,7 @@
             "contraction-targets"
           ],
           "payloadKappa": "blake3:25f376e42afad3f3aebf934bff7e69809094b9a78d20549aaa0829b44d91652e",
-          "idempotencyKey": "blake3:490439487e4bff6705fcb0b68e9d9767fd0a1fad3c3ebd9f069e1763bbf92cb1",
+          "idempotencyKey": "blake3:28c910a9b93990ebe8a5ffa86e7c14baf37d23cc11b5174bbf525a2224c8f53b",
           "attempts": 0
         },
         {
@@ -881,7 +911,7 @@
             "lowering"
           ],
           "payloadKappa": "blake3:c14d4d4ef906a90ab06c14ac33755071aae6aad2f5f7d6498d906b3b3dcb1dd2",
-          "idempotencyKey": "blake3:fce831bb51e9e6b2ddce8d02664ac9a57488acd8b3f61b306a6a75a94a4cc221",
+          "idempotencyKey": "blake3:22279bbbb0812ba00681338729b2c03cee73aa5402cc49b579a9419391fcf819",
           "attempts": 0
         },
         {
@@ -891,7 +921,7 @@
             "row-algebra"
           ],
           "payloadKappa": "blake3:33146b69bf984699fa6c9b32c83599ad0c7f897ce2cec8b5e99835975064f26b",
-          "idempotencyKey": "blake3:72bb4eed436ba042ac0d526601c7262030ba48cb8d491af6871ed66e02dd3036",
+          "idempotencyKey": "blake3:fa3cd081572e140e7e65b93a8f22d9b635454e307f5769c5cde22f5c4c3c4b16",
           "attempts": 0
         },
         {
@@ -902,7 +932,7 @@
             "half-state"
           ],
           "payloadKappa": "blake3:4b514fd8ae08a345b9e2cb0d8065f63c921613eb06a86ac3abc0d7d3b16a85bc",
-          "idempotencyKey": "blake3:bd1baf0350189b581a45ee1e1d4eccca4d8d35b9ed4e6ad34ecc521067f833e8",
+          "idempotencyKey": "blake3:1a007094654d46d59609870afa59d88887f223ddd5eb6e59a6299e18b7f22649",
           "attempts": 0
         },
         {
@@ -912,7 +942,7 @@
             "row-kernels"
           ],
           "payloadKappa": "blake3:576d5b35bc34d89ecc18420c9a121ed61b938895a00388ee6616db6c4fb3c4e3",
-          "idempotencyKey": "blake3:3ae2111f80fd970e77cf0adb92c507335576622deb067d46a5143018651c4bdc",
+          "idempotencyKey": "blake3:3e4c01866fa152a15cac7b63c80aca6df25133fed997bbeeb70a57d9fcc7647f",
           "attempts": 0
         },
         {
@@ -922,7 +952,7 @@
             "scheduling"
           ],
           "payloadKappa": "blake3:ec539d27b97a3a1fb8d38ef337138afb9055730071042073450be082c800871e",
-          "idempotencyKey": "blake3:735c8a15c9ef7947aa1b6bd381620137501cb729b16ac4e9bc0e3586b9ce5184",
+          "idempotencyKey": "blake3:842d4121b21dbf79ab57781ace0d04ffa1fc427a47c9810080445cfa18e4a865",
           "attempts": 0
         },
         {
@@ -932,7 +962,7 @@
             "residency-ledger"
           ],
           "payloadKappa": "blake3:09fe77d2948d848325e12e5cd7d264f081c1cbb8cbeccda76fa9be3272fd8f52",
-          "idempotencyKey": "blake3:5335161b5cc85d139de041ae975032bfa18c90e54c59069d08fbc39515fd0034",
+          "idempotencyKey": "blake3:497ba669173db3902021e423e596e39a3d0ad0ed8c61a559d59dfc5239a2f76b",
           "attempts": 0
         },
         {
@@ -944,7 +974,7 @@
             "state-payloads"
           ],
           "payloadKappa": "blake3:45d5ddcb7a4ac33568b2159e900e99b36056008528aa072e96c2b6a1a8f24d51",
-          "idempotencyKey": "blake3:d3249374d6d4ca390ee4ed6c03a8699722e4bd0462bdaf7f760ea9d1dac34e22",
+          "idempotencyKey": "blake3:11cb9c705c4612e6fc4e5a510a298634dd88f76d39bc92a5e11662f5c001aa6d",
           "attempts": 0
         },
         {
@@ -954,7 +984,7 @@
             "row-kernels"
           ],
           "payloadKappa": "blake3:b2aba3a09dad2bfea0c23b0487c758e33c621103d9d67c70f5cb2baf21eb0675",
-          "idempotencyKey": "blake3:6e0e275203d61935fd06c6c1cd4d3fbff459d3a6c50892002f05ca36763ed1ef",
+          "idempotencyKey": "blake3:838f8490597b685863d7f8dd87626b09574870c0d0b675b34dd32753e478637f",
           "attempts": 0
         },
         {
@@ -964,7 +994,7 @@
             "row-kernels"
           ],
           "payloadKappa": "blake3:e364ee8607442c13712881d6f3dba4b21c181fc09620842561e4fd4974dbf2c5",
-          "idempotencyKey": "blake3:0e3c02b4615358ce91ea13fc6bff0e5519d10f48e5ae9fa80dfadf47903a7a32",
+          "idempotencyKey": "blake3:8e290ed788b467c0a9e8c8204ca6ca774a1b5dd828f93661103cef1c9ebcec1c",
           "attempts": 0
         },
         {
@@ -974,7 +1004,7 @@
             "row-kernels"
           ],
           "payloadKappa": "blake3:3b815017b3b52a8cbd27c38109399e0c182e8dab53d954a1961b7ca4d8b12ca9",
-          "idempotencyKey": "blake3:39a70c7c775655ef6e78243fb4781370c147f3087efae7141019c5da5947e0f3",
+          "idempotencyKey": "blake3:b71a4fe5e3106cb6748276f4c6ca51ef33ab81d29b29f6d23d046a5a7e4e92bc",
           "attempts": 0
         },
         {
@@ -984,7 +1014,7 @@
             "order-compiler"
           ],
           "payloadKappa": "blake3:8425662c97e2606d8d844568313432f6f9dc7e7097057863e46a359464e7dd94",
-          "idempotencyKey": "blake3:422142e9cc0cc583688c21762021efe4da08144385bc16b1eac6a932fefdd39d",
+          "idempotencyKey": "blake3:ab58b477a4e51b72a881dc8adcbf1f963a566d0438c59e6d417db247cc1cc9af",
           "attempts": 0
         },
         {
@@ -994,7 +1024,7 @@
             "order-compiler"
           ],
           "payloadKappa": "blake3:69e225252fcf2463df50dc82bd2d4f14e038fb1f6658a761a249e8239a4b9a8f",
-          "idempotencyKey": "blake3:fe375f971bce418753cc516ee35675d879afb4fd20d1c5180c28655e95d78270",
+          "idempotencyKey": "blake3:f825fc498a74f5b5fe13aa3a2b5af42a2ac46b10357589bd8a48a165bb24f8a7",
           "attempts": 0
         },
         {
@@ -1004,7 +1034,7 @@
             "order-view"
           ],
           "payloadKappa": "blake3:fa40af646968bd1ba9cb9a70ae45ff073437277d0910b74d7154710221ad5a6f",
-          "idempotencyKey": "blake3:a522cc270d9089ac16307c41023c988292445a3d6fe1fe8c870efcc78e7fd17f",
+          "idempotencyKey": "blake3:c946fb8a79409ff76b8a9ab406e64578a029ee369f996d684a3c68eef38d6074",
           "attempts": 0
         },
         {
@@ -1014,7 +1044,7 @@
             "row-kernels"
           ],
           "payloadKappa": "blake3:d9c3d5692fd74fe7d34fc8d4359438c77060bc39defed4b6eb5bdde94b78a3c6",
-          "idempotencyKey": "blake3:918637a4f47e7cfb0e793700190bd4dbb9f9217fa5da193b94109f83ec4d5267",
+          "idempotencyKey": "blake3:73c64fe22a8edae1daf0387cda5a1de5b307f3fc6eb24bdab47452a77fd5e73e",
           "attempts": 0
         },
         {
@@ -1024,7 +1054,7 @@
             "lowering"
           ],
           "payloadKappa": "blake3:0dce7a642037b886364ab1bc1a1a798706171e4f406aa5b73dea0f6f7e6f89ba",
-          "idempotencyKey": "blake3:4d7bf0248cbb2565852a85877e415775006229d93ce4aa105473df4de04f28d0",
+          "idempotencyKey": "blake3:aab708118b6fcd1d508a631ed0cd79ff3c28cd57b583009e3f5cd099235bc313",
           "attempts": 0
         },
         {
@@ -1035,7 +1065,7 @@
             "scheduling"
           ],
           "payloadKappa": "blake3:ef53bb6cc6928bb40b6206e540d5b0294f0cfed974fae25d483d0c18ebc69afe",
-          "idempotencyKey": "blake3:8186e9e0ec342a654e76679c0b97920293e76dbe6dc2ff7bcffae5d4e6e493be",
+          "idempotencyKey": "blake3:b68c560bd51eab1bee4774deaa78141ae25e8ea92476f497010c6acb29fab43c",
           "attempts": 0
         },
         {
@@ -1048,7 +1078,7 @@
             "contraction-laws"
           ],
           "payloadKappa": "blake3:bf301e8e1d99cb6a94e9448441ccafec3b02dfa70c44fea9bc79c9d8ca71ef95",
-          "idempotencyKey": "blake3:33beb30d87723c9663561cf9404915c2e20473b183e233259d9087b6db5b387c",
+          "idempotencyKey": "blake3:e28e5949744441197fdd1b94d6ef97b7433bea8289546ef0772d282cbff3dbda",
           "attempts": 0
         },
         {
@@ -1058,7 +1088,7 @@
             "realization"
           ],
           "payloadKappa": "blake3:13cd41b8288bf60053c1e81ef5d02ca2e2e8b3dba6654ede7dc98c78d6933c0d",
-          "idempotencyKey": "blake3:fccce50839e1f5bb0f75159679117b83f99548f71849818da8daedb194da0a6b",
+          "idempotencyKey": "blake3:038762291bbeab6ece2c8f7ee9ed6d71c2d36b78b982e0cce03e572f5fd059ae",
           "attempts": 0
         },
         {
@@ -1068,13 +1098,25 @@
             "decoder-runtime"
           ],
           "payloadKappa": "blake3:56f98f849e6787094374e54db7a1e32352c1c3897f7daec1c33d4702a33b82fd",
-          "idempotencyKey": "blake3:8d5824330cbcf3a91ba3c4be412340833fe82f686b6d2eed5da0179c9b3946c1",
+          "idempotencyKey": "blake3:6bb6baf21eb1ba38df26bc81df8dda4d1652db7f6a4de8a19cf4285168ae30ac",
+          "attempts": 0
+        },
+        {
+          "id": "planes-runtime",
+          "state": "Queued",
+          "requires": [
+            "runtime-control"
+          ],
+          "payloadKappa": "blake3:76ae3f6fc86cfd2be19239cc38ea5c3a37ee060eb6ee71348daba3fdc9830da9",
+          "idempotencyKey": "blake3:0ad2cb3c0c961dc9ba21084b4b7267c05c85f4aa069e54b4e417e773c118a5e5",
           "attempts": 0
         },
         {
           "id": "implementation",
           "state": "Queued",
           "requires": [
+            "operand-images",
+            "planes-runtime",
             "plane-views",
             "runtime-control",
             "decoder-runtime",
@@ -1083,8 +1125,8 @@
             "state-dag",
             "incidence"
           ],
-          "payloadKappa": "blake3:76ae3f6fc86cfd2be19239cc38ea5c3a37ee060eb6ee71348daba3fdc9830da9",
-          "idempotencyKey": "blake3:4cefdc19f18fb157fab638314dc5c17e81a788ff6f950c7509c4f4cf1d3f06e1",
+          "payloadKappa": "blake3:80618a3bbb8aca0aed4cecb377708cc804ea834dd469e974717db2d17ab08cf3",
+          "idempotencyKey": "blake3:6692fc6f294dae321ab20902cb8f61977473bfc6d6f1e248693e554e35222212",
           "attempts": 0
         },
         {
@@ -1095,7 +1137,7 @@
             "admission-graph"
           ],
           "payloadKappa": "blake3:ec5eaf933e41d6ac0997552ccf552d73866e0b25e5231f9b42973cb96b240baa",
-          "idempotencyKey": "blake3:f26a8b0d260303db72c997b6d44500799f3bb2b2f4436558f06d174e258861e4",
+          "idempotencyKey": "blake3:04ecaee67ce2e1c19d2de53330695b76a9d9d39f411a566f0fd785fd6ee9f83a",
           "attempts": 0
         },
         {
@@ -1113,8 +1155,8 @@
             "incidence",
             "selection"
           ],
-          "payloadKappa": "blake3:e6a619749217785120ebd886a778c80fa536c3a8d13c2878607fb23d5c398f45",
-          "idempotencyKey": "blake3:32108dd2368ead33577b0bb2ab4bf55bca3026217f8a662cfa83e58a7f96fae0",
+          "payloadKappa": "blake3:915e4836246018801aa17a6f49eaba94cfb1dbde1f3be612aff04022965273fa",
+          "idempotencyKey": "blake3:cb66e853d1ed77f7e967fb3ecf18df81f73b16906f003213d97f3c0bc47787a0",
           "attempts": 0
         },
         {
@@ -1125,7 +1167,7 @@
             "transitions"
           ],
           "payloadKappa": "blake3:4261d6dc5a756e82e328fa7baa4af1bc507efeef81e9e255ffa5911731205969",
-          "idempotencyKey": "blake3:bfda5e6ffb733180b724d30ef2a521aab26a45183d5c22d73e41c08e4f1bc636",
+          "idempotencyKey": "blake3:f7950e48ad4302c3c2dd83924e5e92c078b5ea033b6dc08c3bb3c8a075be2be1",
           "attempts": 0
         },
         {
@@ -1135,7 +1177,7 @@
             "sequence"
           ],
           "payloadKappa": "blake3:d7ca6dd77107c411956dc6eaeca7e22ab100cfe4ba86e66a6859df52c3d222e8",
-          "idempotencyKey": "blake3:7357bfe5790e69ec2d6ebe105b1f296ae7914d7209de99069b5807b3912fa01f",
+          "idempotencyKey": "blake3:9ce7cab6536bcb60767f2838cfc8cb090b60caea9d88c99d05cc6c7791917c8b",
           "attempts": 0
         },
         {
@@ -1147,7 +1189,7 @@
             "text-graph"
           ],
           "payloadKappa": "blake3:01e62729d1d6b23b436bb88659e6d53e550432bc70adb2bbf1100905a4203121",
-          "idempotencyKey": "blake3:78cf3be6c589471e8e931742c3b8d9140674753304e447326769fcd766908d74",
+          "idempotencyKey": "blake3:1735307aab1ae0dcf13264929e31e7a3dd7cfa1d887de97b2eb01580b0a0b53b",
           "attempts": 0
         },
         {
@@ -1157,7 +1199,7 @@
             "dense"
           ],
           "payloadKappa": "blake3:f9a0e286b43db4129c799e16c52c7d2147dcf4d846b1a6a776c99a63de70cbfc",
-          "idempotencyKey": "blake3:b62d3fc5a7bd15b7e275a61889b37a33eccb0692f1419a2d764cf9e0923a15d8",
+          "idempotencyKey": "blake3:ce191078a28c1026350b8d2ab088e42c523bf9c566d47d33003be758e0d80f09",
           "attempts": 0
         },
         {
@@ -1167,7 +1209,7 @@
             "substrate"
           ],
           "payloadKappa": "blake3:05127edaa2d4ae46604cf6d160d43fbcb5884287ceb52e70d81d7c3a5c517f34",
-          "idempotencyKey": "blake3:e548bb8c9a5cd0ea5693ae268c09ca9a7142b8bae537bd2b7a74d195221f0011",
+          "idempotencyKey": "blake3:efd1aab679f2c3c494165603132d4224ce30c909fd57f65738b91b059117c1f9",
           "attempts": 0
         },
         {
@@ -1177,7 +1219,7 @@
             "coefficients-guest"
           ],
           "payloadKappa": "blake3:6154175966352c56f17928434f91ed703f37892381e7c41fde301a3af134bad6",
-          "idempotencyKey": "blake3:c2600403b49b2b564a229faab72bb491ab324d488866c67ae4394c1d9e76b124",
+          "idempotencyKey": "blake3:85be858f0035e709dd4053bd819bc8bf06f072920fb047c91ba596213ab0900e",
           "attempts": 0
         },
         {
@@ -1188,7 +1230,7 @@
             "metadata"
           ],
           "payloadKappa": "blake3:946400d9164067e9208a967a9d8af69c5f0261e20a90528ebd55c14d856706b6",
-          "idempotencyKey": "blake3:5dc8884298fdf24d5fefe7a8a96faacc2e7affdbf061393924b55ec6fec6ddd1",
+          "idempotencyKey": "blake3:5609ce27c10e6cf3fdaaead2faf4ab37ac49e18fce93ca9b4de4d70fe89c3a3c",
           "attempts": 0
         },
         {
@@ -1198,7 +1240,7 @@
             "operands"
           ],
           "payloadKappa": "blake3:711e132e9501594596883c9f9635597a93e6ae85abce7ee40e0efd86e47eebc2",
-          "idempotencyKey": "blake3:6c109784340f8ef9c4f5cc22ef07ac8d67156dd7189d6173ce9c0727ff59142d",
+          "idempotencyKey": "blake3:8720b1cdbdaece473b05b5d559c139347a3b22f94f55fe8094b470c2390b6626",
           "attempts": 0
         },
         {
@@ -1208,7 +1250,7 @@
             "reference-attention"
           ],
           "payloadKappa": "blake3:e8241e81aa23e5c776e73af45978c177d2bacec8b8e45c73ac5510a24f0e0323",
-          "idempotencyKey": "blake3:5161bcbe53f8c27659bef11a8d80cf63d5be161fda9e56627eee2ad49f98fe2d",
+          "idempotencyKey": "blake3:6f2932fc7ef3fbaf9d0e1b55a943ae7449b7cdbfa5dac555ef16a6dbf8ae6e56",
           "attempts": 0
         },
         {
@@ -1219,7 +1261,7 @@
             "lowered"
           ],
           "payloadKappa": "blake3:8ee7032e40bb5534dc18e04c91fc8898220d3fe03e5d085e1fc42cd042e57e3c",
-          "idempotencyKey": "blake3:c82cb5bfcbcbe0a26dc40f3421981704e8e5b441709602e8d0ff5a3f5118002e",
+          "idempotencyKey": "blake3:7fa955c2a2fb9a73d119cfbf1f402dc54b2d936b33e352c6ac7b4fb1b84f2aa7",
           "attempts": 0
         },
         {
@@ -1229,8 +1271,8 @@
             "trajectory",
             "text-graph"
           ],
-          "payloadKappa": "blake3:3e03fb081314f70720b2b8c3d97d84a354b3ea281958ffe61f57683240ac9e9e",
-          "idempotencyKey": "blake3:9cb5396f5a3169acbc953d8c35a2aaa2df0081b26c48ffb9d59bfbf8847f7faf",
+          "payloadKappa": "blake3:acd2c01b9e7a670d7724743834ba79e296861006abb5a16dd416605f4a5e48c7",
+          "idempotencyKey": "blake3:182df9fa75bc8ded39c195a9cd169d566d75826ee1441d97f108765d380952c2",
           "attempts": 0
         },
         {
@@ -1240,7 +1282,7 @@
             "continuity"
           ],
           "payloadKappa": "blake3:ec1f23f0985777535b7b1a8bb045189cc8c383449e77bfa75a7f896e5be94b5d",
-          "idempotencyKey": "blake3:9518e2aede6cccd7c05b9b9e726c81d8f58524d6fd5cadb64fbbb7819fd75320",
+          "idempotencyKey": "blake3:495923c4775e6d1ccfc903c1c77a26491325faa5b6787521633c2a2d44a1f4e5",
           "attempts": 0
         },
         {
@@ -1250,7 +1292,7 @@
             "architecture"
           ],
           "payloadKappa": "blake3:70215edc6c16f401af9ea12164bc0a4e1d24c08cb70c281a8ede0432e1135902",
-          "idempotencyKey": "blake3:181f01e709c326869668f2b6f3c9e449514504d84d1c9c6d0d63bfcc58ff15c4",
+          "idempotencyKey": "blake3:907f0a4d8f2771761bae3f04f96a07fd803853d236722c941eae8b4cbadb4e50",
           "attempts": 0
         },
         {
@@ -1260,7 +1302,7 @@
             "framing"
           ],
           "payloadKappa": "blake3:3d636bc4304b9db39bb23bcff66eddd417c945383e8fd09db2b648fa8d4151f6",
-          "idempotencyKey": "blake3:6c38c9d1c27d53ba5cb9fbc463594f6c3cfaf54ff768d6c1bbfd1cbdbcba3888",
+          "idempotencyKey": "blake3:4323ca465818c5022a2fcd0f7230c5d37647fd983fca86aa490d3111b7c9dc2a",
           "attempts": 0
         },
         {
@@ -1270,7 +1312,7 @@
             "transport"
           ],
           "payloadKappa": "blake3:de538e56ccc5c218b7c86b20b140629ff7a3e7ddc5e0a5d399a9df60c1731e14",
-          "idempotencyKey": "blake3:04939ebaf0872aaf38d144675b60d42cca9de39fc4945f4cccca5cbd8be4e764",
+          "idempotencyKey": "blake3:f3f8d35e4574ea4067c0c3fd6a490d27ee05cf1236fd9e4d253e2869ff818835",
           "attempts": 0
         },
         {
@@ -1281,7 +1323,7 @@
             "transports"
           ],
           "payloadKappa": "blake3:45f40211141fd98047bb794dc605b2a235a3abe410955223e2f1d00c651e3c89",
-          "idempotencyKey": "blake3:07ec40778407c33c029e0de7726a7eae9b02687083105390662508f6e9be5c45",
+          "idempotencyKey": "blake3:cf6bd600283ac529630bca242c78392aad2e36fd940ba85dee346e8bdbce4420",
           "attempts": 0
         },
         {
@@ -1293,7 +1335,7 @@
             "lowered"
           ],
           "payloadKappa": "blake3:1c92cbdceaa09e28bbde969fbf9ae75b46c2281dcc2b154950a0c36ac833d67a",
-          "idempotencyKey": "blake3:34000e257cc32d07a0fff9c166f632e60cb0aa45da19f2a11a2b9fd592cd1f67",
+          "idempotencyKey": "blake3:611450dfea99ee4877811bc10e0c3a4870fe6cf94d33d11f3cab49dd87dfbc48",
           "attempts": 0
         },
         {
@@ -1303,7 +1345,7 @@
             "dense-probe"
           ],
           "payloadKappa": "blake3:e4c36d94778e00392c25b0a8dc3ddc019b902b42f16d60192b0022c4f99c4a73",
-          "idempotencyKey": "blake3:e98183c184a13ed740ad13ed16a7ad92a84732806439c397b99f176d08961bcb",
+          "idempotencyKey": "blake3:faa8c007c906fbdb0942f664a5d2814992c7d093e9499fd806788a125c9f889e",
           "attempts": 0
         },
         {
@@ -1313,54 +1355,13 @@
             "dense-continuation"
           ],
           "payloadKappa": "blake3:d1acdf254677c97c235ff3658a4a9d30c34d97f699973b1a8517180ce409e4d3",
-          "idempotencyKey": "blake3:30ba2ea21edc5a50c47951d49892eafe877795d983950b2743328d2d7ce0148e",
-          "attempts": 0
-        },
-        {
-          "id": "dense-verification",
-          "state": "Queued",
-          "requires": [
-            "dense-residency"
-          ],
-          "payloadKappa": "blake3:dd4fe936182ba110cdc532da4cd8a912de20a0df4cec551e158603ae1221b2e7",
-          "idempotencyKey": "blake3:0bf420354532360ac5ec80948ac886c75ab44084bd8af0e39afbddf75fcdd4af",
-          "attempts": 0
-        },
-        {
-          "id": "extent-plan",
-          "state": "Queued",
-          "requires": [
-            "checkpoint",
-            "preflight"
-          ],
-          "payloadKappa": "blake3:78b95f456882f22c6663a17be3859dbac3359254ac6590966269fb1a20d86e2e",
-          "idempotencyKey": "blake3:5a690a3d4b3a3c378a94b20e40e62797c8ae7f7aac7755f54c9c654c473c5917",
-          "attempts": 0
-        },
-        {
-          "id": "fixed-geometry",
-          "state": "Queued",
-          "requires": [
-            "extent-plan"
-          ],
-          "payloadKappa": "blake3:6d729d7c206807a58a204cfd2ff4b0dc97b274b5ebf7eda48ffdf49205a76099",
-          "idempotencyKey": "blake3:5d146238de23f3fa992b4194ba84e2cb0117e1c44117f2d42c2dfda802b1a78b",
-          "attempts": 0
-        },
-        {
-          "id": "extent-receipts",
-          "state": "Queued",
-          "requires": [
-            "fixed-geometry"
-          ],
-          "payloadKappa": "blake3:13a169b50757a91ed2867d6a468e4867f48659a1d41ef22215d1524aa9a069e8",
-          "idempotencyKey": "blake3:9fd1fdd799f6c35e7c4e55ede6b28921146f02be1f40aa56c061068dfa39b97d",
+          "idempotencyKey": "blake3:deedbc52e092cda76969564ffed5c8caf2122d0f57a0afc2ea98b4231e1fea35",
           "attempts": 0
         }
       ],
       "dispatchedStepIds": [],
       "blockedByBarrier": [],
-      "checkpointKappa": "blake3:913ee0e43504595b16a93c793871272b4189fb5e5d8aa9e9cd5fc0695ffa750c",
+      "checkpointKappa": "blake3:3ef0224260d4883afcae6a1a705693df213944e8d8ed82a6727a4e37e1fa8b47",
       "emissionReceipt": {
         "type": "uor.emission-receipt.v1",
         "origin": "graphql-api",
@@ -1369,10 +1370,10 @@
         "specVersion": "1.55.3",
         "graphqlOp": "createFlowRun",
         "mediaType": "application/json",
-        "sourceModelKappa": "blake3:913ee0e43504595b16a93c793871272b4189fb5e5d8aa9e9cd5fc0695ffa750c",
-        "outputBlake3": "blake3:913ee0e43504595b16a93c793871272b4189fb5e5d8aa9e9cd5fc0695ffa750c",
+        "sourceModelKappa": "blake3:3ef0224260d4883afcae6a1a705693df213944e8d8ed82a6727a4e37e1fa8b47",
+        "outputBlake3": "blake3:3ef0224260d4883afcae6a1a705693df213944e8d8ed82a6727a4e37e1fa8b47",
         "target": "uor://uor/runtime/flow-control",
-        "emissionTagSha256": "e4132cf32c56ca5b96ede7a99ebdb7bf95a0e0066a81e6aa6e2aa8d8afa16f21"
+        "emissionTagSha256": "b0cc3ff6d7c3b8b2fd5b79ec15643ecf4ad741940e59c2a83f4d758a8ca09a14"
       }
     },
     "verification": {
@@ -1402,18 +1403,58 @@
           "id": "import",
           "state": "Queued",
           "requires": [],
-          "payloadKappa": "blake3:f375f65573ff9e6cc902ca4cd6bb708ac9ad1fe56eb3ed9887348d8996e17be5",
-          "idempotencyKey": "blake3:3f5e5885ff7ed31b7e62aff43c2c0e4153075a4f2cc4e540c3de25064d5a6b49",
+          "payloadKappa": "blake3:ba32918679e0b584fecf53ca2d577ee4e3df14bdc9a82f0cf56b329fed6a5ba6",
+          "idempotencyKey": "blake3:c742a4745aab4d82da45282b2dca26f55d9d7583de4c5448e188dc112b4ccd77",
+          "attempts": 0
+        },
+        {
+          "id": "dense-verification",
+          "state": "Queued",
+          "requires": [
+            "import"
+          ],
+          "payloadKappa": "blake3:dd4fe936182ba110cdc532da4cd8a912de20a0df4cec551e158603ae1221b2e7",
+          "idempotencyKey": "blake3:d3594ec3fea4905432631e0747033d28eecd81dfca11b98c01319553c6fdc708",
+          "attempts": 0
+        },
+        {
+          "id": "extent-plan",
+          "state": "Queued",
+          "requires": [
+            "import"
+          ],
+          "payloadKappa": "blake3:78b95f456882f22c6663a17be3859dbac3359254ac6590966269fb1a20d86e2e",
+          "idempotencyKey": "blake3:61eddfd42e059071e2122eef00bce440c727a559f6f0cc4cbe6503350ef18a4a",
+          "attempts": 0
+        },
+        {
+          "id": "fixed-geometry",
+          "state": "Queued",
+          "requires": [
+            "extent-plan"
+          ],
+          "payloadKappa": "blake3:6d729d7c206807a58a204cfd2ff4b0dc97b274b5ebf7eda48ffdf49205a76099",
+          "idempotencyKey": "blake3:de499e51c4bfc00936d9e98a40dd3efd02f3cc65778839d1d876797e16300b46",
+          "attempts": 0
+        },
+        {
+          "id": "extent-receipts",
+          "state": "Queued",
+          "requires": [
+            "fixed-geometry"
+          ],
+          "payloadKappa": "blake3:13a169b50757a91ed2867d6a468e4867f48659a1d41ef22215d1524aa9a069e8",
+          "idempotencyKey": "blake3:e6fe6c682c28f4e0940ac5665bef4305e4da225613b918f97e92c2f564a77246",
           "attempts": 0
         },
         {
           "id": "reader",
           "state": "Queued",
           "requires": [
-            "import"
+            "extent-receipts"
           ],
           "payloadKappa": "blake3:2d77cb9e2437b936f14a84db9e48906fad394852fee660401e297805bd9fc6e0",
-          "idempotencyKey": "blake3:c0adddd2889660a1aef507d86f9b7511310c0c2c9b3b01839fd5adf0a597b1ad",
+          "idempotencyKey": "blake3:6bcfad8d79bb8f2e7f18f1c6b799bae4096964c443a8c9aae691bf07dbd5e01a",
           "attempts": 0
         },
         {
@@ -1423,7 +1464,7 @@
             "reader"
           ],
           "payloadKappa": "blake3:7eb9cdda875bd30cb10167076a69ed774ef4619dcd46d31cad9b82aff1408ebe",
-          "idempotencyKey": "blake3:2fcc16293b704a6e89ba7b1f7c994844908c1e0db5f6b7263cc6351a4648ab62",
+          "idempotencyKey": "blake3:164a5e866600548ff7667e84e6a4e43e040754fc9b835ee64aef6cce0a90e97a",
           "attempts": 0
         },
         {
@@ -1433,7 +1474,7 @@
             "bound-headers"
           ],
           "payloadKappa": "blake3:62b2d7a372439834c027baa2ec4e3db5df9b07307897f918b57891aad3ed0c9b",
-          "idempotencyKey": "blake3:25767a0da5e295adef2deb47bd17d482d0d065fbaa733bb5b96ce03016e7ca8c",
+          "idempotencyKey": "blake3:ed6c2197f38e635ad658b165b6cfa111fac1740eec9cb2d7c0e5e7695653f9ea",
           "attempts": 0
         },
         {
@@ -1443,7 +1484,7 @@
             "gguf-fields"
           ],
           "payloadKappa": "blake3:dda6e8f2c790cf229c57d6d0a5f0f66e96b8131ae120410ba690423e5f76b275",
-          "idempotencyKey": "blake3:6b49c3d7eef7fa53952a4895310769ffbd19c968d5498f023f3bd51bd20eb3db",
+          "idempotencyKey": "blake3:f6003dddc9c7f9b1056540b5960b05aec26191da2438ad748440d0156c9d1d6b",
           "attempts": 0
         },
         {
@@ -1453,7 +1494,7 @@
             "gguf-package"
           ],
           "payloadKappa": "blake3:faf7adea329883344fc25643c0f25809e66d3891fc92f2cdc041f70eb0f8004d",
-          "idempotencyKey": "blake3:f141a2eb293329c61ab5f05953c9256694dbea54ba29a8e0e2ff9e1e1e0a9844",
+          "idempotencyKey": "blake3:2e9b4ba57854e251d0c9424e98279759f7c2241ac75fa21674979cc3dd4329fd",
           "attempts": 0
         },
         {
@@ -1464,7 +1505,7 @@
             "gguf-fields"
           ],
           "payloadKappa": "blake3:64f8dc9b54fb143e08b5ad56b2317d64762f3ee44ec490c916b7ac961a10b4cb",
-          "idempotencyKey": "blake3:3d269ca8ef9f69c0b45b18e4e98cb5cb1b199f3a79234eec6aa286d2b9a52263",
+          "idempotencyKey": "blake3:b5d20fa3cb2a4f6149d3f2b881cdb01f5fe857084430a389819e5797ad9fbf7a",
           "attempts": 0
         },
         {
@@ -1475,7 +1516,7 @@
             "gguf-model"
           ],
           "payloadKappa": "blake3:124b60b228020d4531f51a269ae830cacee8f591848c1e099b32e9ea24eaba6d",
-          "idempotencyKey": "blake3:b83d3b21ccac607e752537c5cfc1205679e6e0678bed6707e531625a885975a9",
+          "idempotencyKey": "blake3:c5ec0f53c4625b9ca7d18faa7a27d4b5b547f517675316ec4fa7f286ea1f314c",
           "attempts": 0
         },
         {
@@ -1486,7 +1527,7 @@
             "trunk-import"
           ],
           "payloadKappa": "blake3:72f2bbee105fdea786821904655d793064555bfd8b630d4b08904947dd3c7eb5",
-          "idempotencyKey": "blake3:78cc9599a8a573b33e365610ad87a3af83619b75e55262ae02c506628c3c12d7",
+          "idempotencyKey": "blake3:7cbb09a17493a4eb1d45cbb4b4c2a9a7c7f88ae3e691eafd7045c2144f640140",
           "attempts": 0
         },
         {
@@ -1496,19 +1537,19 @@
             "trunk"
           ],
           "payloadKappa": "blake3:3ccdaad25825b4dba03cc92fbf6348c626e7f7f642c220351622010da04eec2e",
-          "idempotencyKey": "blake3:37a0ac5f4f882f5d8a835895bd85e1ca3f7d1d14286d217451cbde905db45c48",
+          "idempotencyKey": "blake3:764d122acceed366c616a5a629128ebbe95cb086b7612164af685b250721d7dc",
           "attempts": 0
         },
         {
           "id": "fixed-compiler",
           "state": "Queued",
           "requires": [
-            "import",
             "text-binding",
+            "fixed-geometry",
             "bound-headers"
           ],
           "payloadKappa": "blake3:3935dbcd97badc0e0e24a951cb76523189ce216424430ef71b0387f1f553c174",
-          "idempotencyKey": "blake3:b823044700b8d5bdd0d0129eb18724adcbbc8643f9fb105cfdc2cfb34c44632b",
+          "idempotencyKey": "blake3:832cc82af00e89f3cfbc48063e1803c467492515a9664a787a4c6c5166fa32bd",
           "attempts": 0
         },
         {
@@ -1518,7 +1559,7 @@
             "fixed-compiler"
           ],
           "payloadKappa": "blake3:6f4cc13cef5f32e06bf5a42ee2b89f65621a47b20f52df2e677eaf4d5e86be46",
-          "idempotencyKey": "blake3:77e8d8fc44bc86131261a236a097c832d19462073337653bbbcd1293d7ee5f1d",
+          "idempotencyKey": "blake3:70d2bf7db7062af09e90a3bf0452fa09b5f913cdfda618adbee89ded7daa07a9",
           "attempts": 0
         },
         {
@@ -1528,7 +1569,7 @@
             "fixed-digests"
           ],
           "payloadKappa": "blake3:58e26b4b7b08995085b128af67b3926b25fb5f9d252789866b00b523ee803aee",
-          "idempotencyKey": "blake3:047f06421a67f8441d4953d6138c5f0d926867f0518e703e9e1517c9625b826f",
+          "idempotencyKey": "blake3:3adeae302875bd5d9512115791853bebfff4543d804b86d3fcd06cda20d7e9b0",
           "attempts": 0
         },
         {
@@ -1538,18 +1579,18 @@
             "fixed-partition"
           ],
           "payloadKappa": "blake3:ab9a07c72657dfe5a961d6cf79338497acb6c6dd44f1ac1f14559d4b68753260",
-          "idempotencyKey": "blake3:3a84025df85784aa43fa8c1818e796804ee136e9ab6c1bc55ace56be7e63d4b3",
+          "idempotencyKey": "blake3:b19302e67817485c2925d23e56866edfe058915b74aa94d70da67078636bdb08",
           "attempts": 0
         },
         {
           "id": "fixed-check",
           "state": "Queued",
           "requires": [
-            "import",
-            "fixed-root"
+            "fixed-root",
+            "extent-receipts"
           ],
           "payloadKappa": "blake3:968297eb320c1805eadcce468b7691da014fb476f972d67fa6f6c12d805d6a75",
-          "idempotencyKey": "blake3:cdf5e20bc83c95536531a582497694ae52ebe8160a20cba674c8a09c0269851e",
+          "idempotencyKey": "blake3:57d12c8a911372269f69d2f17fddbeadc0f2ec49e34e246d7fcdb919a6d28348",
           "attempts": 0
         },
         {
@@ -1559,7 +1600,7 @@
             "import"
           ],
           "payloadKappa": "blake3:55bbd345222e254dce9cdd9b76eb3c56ff6a495160af20535a1517c35595cd80",
-          "idempotencyKey": "blake3:cd2310a4873d5282647e3d4e1f9ddfe20bc0b7e15a819914cb305b921e2ec1cb",
+          "idempotencyKey": "blake3:282b492bb1ee8ccf60417be6f0e89bd1a7ad1dc033f2e443887bc93ba3ed0199",
           "attempts": 0
         },
         {
@@ -1571,7 +1612,7 @@
             "text-binding"
           ],
           "payloadKappa": "blake3:7bc6a49365258ed9a17dffbf32711e3980be2151da9b2221525c9e878791e859",
-          "idempotencyKey": "blake3:f0aa402e3ed097f99a1e5957a26b109499d37c679c9a16580613de5a5536e9f5",
+          "idempotencyKey": "blake3:125645235e3cc26af36f952acdb397e40ba1d615bc8a234daa91fcd488fc53ae",
           "attempts": 0
         },
         {
@@ -1581,7 +1622,7 @@
             "text-probe"
           ],
           "payloadKappa": "blake3:bf243b8b394781254ba9e5a9601a197fca3ea5ddc33d48e06a9c4efb3afabbfd",
-          "idempotencyKey": "blake3:a92a97d65ee86847393983ea937fddbbeb9c0839b8356cbdfdfea332bdde38f2",
+          "idempotencyKey": "blake3:6c8dcb7ace1df25ab87cac1d0f67b753a05bc1254a95433ae6860cd52383c2cd",
           "attempts": 0
         },
         {
@@ -1591,7 +1632,7 @@
             "text-continuation"
           ],
           "payloadKappa": "blake3:0edc7191b682dcf9faab95509daf30434e2170e88423b5203d714795e1e73f87",
-          "idempotencyKey": "blake3:5b0c63f2d27ad49e4e56e317483bcddd4b6ad80f69adfb2ec636f34b8529b6dd",
+          "idempotencyKey": "blake3:b3941cdf2f3a5eebc61cc6fdf11274ef38839cfd92757435f2aa71179c44a97d",
           "attempts": 0
         },
         {
@@ -1602,7 +1643,7 @@
             "text-contract"
           ],
           "payloadKappa": "blake3:238a9f92dcff76aed3f6b2ab0624f9c5936989acea517294cca4ef2104b54bdd",
-          "idempotencyKey": "blake3:6be6a61b91c1fd133c425c3fb538e3d38c49a4a4f4e164694749bfc9b4fe5224",
+          "idempotencyKey": "blake3:995ce53e0de3ce9606eb684b89f191eed8ff224f9fe31dcb6c32a5638b959918",
           "attempts": 0
         },
         {
@@ -1612,7 +1653,7 @@
             "import"
           ],
           "payloadKappa": "blake3:f1f14bc8246854a6706508c3f6bffa617d47d5248e1a97550e02c1a81e09a943",
-          "idempotencyKey": "blake3:fe1eebba17c22d5bd9116ccdb602f45023e230d3e9020aff51c50b498e11ef75",
+          "idempotencyKey": "blake3:56ff332a5666c9834b7a15ace1523d711666e114366f783373d182ba6361f457",
           "attempts": 0
         },
         {
@@ -1622,7 +1663,7 @@
             "demand"
           ],
           "payloadKappa": "blake3:28bc28b7eacdc0d759141a395b44602289481e791b023d76cb045277e78cd32f",
-          "idempotencyKey": "blake3:3a05b21f8c8167251eb00cc48bf833893972c8cd3b7d268747374d4d4dfffedb",
+          "idempotencyKey": "blake3:6c0f3a6937f09039f69852372997e43313cbe45700f3e1d3ca41cfaef793b741",
           "attempts": 0
         },
         {
@@ -1633,7 +1674,7 @@
             "forecast"
           ],
           "payloadKappa": "blake3:fe4838756012b9570790b70239be7e92db1a4bedb5a0a3776631f5e91db70e14",
-          "idempotencyKey": "blake3:08536944a3c3faa5bb5cba08b080b5a8308b64a61222f5ff7e84920d6a0666a2",
+          "idempotencyKey": "blake3:366486010e0acf32d79577c8c83816dc420ebfad693aef46b45dc89f71accaee",
           "attempts": 0
         },
         {
@@ -1644,8 +1685,8 @@
             "lease",
             "coverage"
           ],
-          "payloadKappa": "blake3:cb2bdeb5209a3c629948643a866b16e85ba1ba8ac70ef71a1e3b932140944ff0",
-          "idempotencyKey": "blake3:e8214d5886cf0bb33823a1bcf31ad8cbcf79dfb9ba34f3fda2ae8cd39fb64ef4",
+          "payloadKappa": "blake3:6d8fcd445e692636c1a0c50bf4e5841c6113f523b9f5981234f891fc4e495052",
+          "idempotencyKey": "blake3:1a3f239d9718468330392c1f7b8d5eb2b65f4dbacee52dcbe53aa6878ea644c8",
           "attempts": 0
         },
         {
@@ -1655,7 +1696,7 @@
             "release"
           ],
           "payloadKappa": "blake3:4ebcc966f3598b7c25beb982ac204e5cd1c79128eaa63bec3fcb8b56596f7612",
-          "idempotencyKey": "blake3:420209e128203b50dee41815280b54daedb940741174f55211e29817e2dc114d",
+          "idempotencyKey": "blake3:5a6961c46919d7ee0ebdd8cf7ce4bfc063c9126d80e4ce6604409e945d004926",
           "attempts": 0
         },
         {
@@ -1665,7 +1706,7 @@
             "extract"
           ],
           "payloadKappa": "blake3:7546f72767becb4448adc02eae7d3062e6744fa88622c7fd6c08fd92d18c2ff5",
-          "idempotencyKey": "blake3:42bbb1e584b788024b2d22cb7064c3afcdbbdf6cac40ac85699e4f87d339b42a",
+          "idempotencyKey": "blake3:3bbea676d800e247317ece12ff4f0681ab0521e5a5c1e14bdedfb4fcbeb2c86d",
           "attempts": 0
         },
         {
@@ -1675,7 +1716,7 @@
             "staging"
           ],
           "payloadKappa": "blake3:4fa325127b79bf4f794ef7205a9de78ca4f16d9b04379d6919ccee1ee121d603",
-          "idempotencyKey": "blake3:85dec346cd81342b860c22e9e4299b6a3ee2cadc88fd379e0833ea5589e0fd62",
+          "idempotencyKey": "blake3:022c04b04b72bb2235305eda676aa5ef43a3cafe9166d0441eaef294f9f57370",
           "attempts": 0
         },
         {
@@ -1686,7 +1727,7 @@
             "release"
           ],
           "payloadKappa": "blake3:10fa830fe3021e735c8f9cb58717129d32b4ae7fa721d9edc45eb0cb2df7848a",
-          "idempotencyKey": "blake3:1170bb3f30a5e5edeb44d536bbb8c7344b745d95cc4d9a81f6812f5e2051c917",
+          "idempotencyKey": "blake3:07da17454193b0c1e558ee99f17cb5aac6d6df3cf16eefdb7c22490ff6c7f256",
           "attempts": 0
         },
         {
@@ -1698,7 +1739,7 @@
             "layouts"
           ],
           "payloadKappa": "blake3:a53d28602dce1a95b0064a2c5d2f0a5d5ace887ee4c0f4246f2820aad991238a",
-          "idempotencyKey": "blake3:892a724b2c61118850aa31f443803e16831bafd93b6740aa462da39d87e42037",
+          "idempotencyKey": "blake3:5b8b19e658ee21ccca715d9c34f3d9dd646a59e82f638e1d6dcd5a9f9023ce8f",
           "attempts": 0
         },
         {
@@ -1709,7 +1750,7 @@
             "text-continuation"
           ],
           "payloadKappa": "blake3:f396bc0a6b9647879a3c1c80e2bd3b92b050614965797689436b231f6b2bb36b",
-          "idempotencyKey": "blake3:8aaf450b10d4f44f6441b7b2a771869ce84e00da2e91733a29d27db04ab0aceb",
+          "idempotencyKey": "blake3:40fd35f0c9a604849359f0087f387fce0ca9f1a50fcb5cb6c0960ff4f17aa151",
           "attempts": 0
         },
         {
@@ -1719,7 +1760,7 @@
             "compare-profiles"
           ],
           "payloadKappa": "blake3:43153b3df0d29d0c1bc6482409b004b8e85ddec7d457f89a36db9bf99c2f0ea8",
-          "idempotencyKey": "blake3:0a0b16e5f0f0d8771ecf6614c7d5c54727f24635e6c3308724866719662bf00c",
+          "idempotencyKey": "blake3:e034534613260c6aece01e769acfea35d11c1974b9e9a1a2187df01f84a397f7",
           "attempts": 0
         },
         {
@@ -1729,7 +1770,7 @@
             "text-oracle"
           ],
           "payloadKappa": "blake3:aeb9c4f78d325cee2511eb6e5a017dc9d6c6a4d51ddf5a7f27c8553d5672d986",
-          "idempotencyKey": "blake3:86dc941499d2888d5df7c5afe5b9cc30211949c19457a05573a6a2793e6f314c",
+          "idempotencyKey": "blake3:18ea743f74da110f78669b176df4f2b283b1ab1c839591dd93d756cf37132527",
           "attempts": 0
         },
         {
@@ -1739,7 +1780,7 @@
             "dot-definition"
           ],
           "payloadKappa": "blake3:d2dadec915dba7a0e28a73fea8914a2582c227d53ba3aa4fd0dd4e9d6eca7d78",
-          "idempotencyKey": "blake3:97936e652ae59ed45a8ce0cf4aa2e5a3d6bb74441b3b350f0ea893d7538faadb",
+          "idempotencyKey": "blake3:93a78f39a984d9f96d69e4f272109935c0175a5af4ddfa86b520e12210eaac96",
           "attempts": 0
         },
         {
@@ -1749,7 +1790,7 @@
             "dot-adapter"
           ],
           "payloadKappa": "blake3:4c708c1079ecb59ce01ffd71db4763585281b0c64bb7dde83817210c7fb6b84d",
-          "idempotencyKey": "blake3:396448f8cd4d708be28b4bb8c5a2402834cc3bb9fc36f5014717178147832f6a",
+          "idempotencyKey": "blake3:c04912e0cf1c02758916dbcb91c6f2ecb21fe1afda9706b125329be848b0670f",
           "attempts": 0
         },
         {
@@ -1759,7 +1800,7 @@
             "trunk-import"
           ],
           "payloadKappa": "blake3:2bf23ddb59bb82ec1501791c4cb10bddc481db34896d3baf5263bbd2350c6f65",
-          "idempotencyKey": "blake3:01c69b0d7fd0da9611df99ba568bab2353385eda7674edef94225c2e78e7b75c",
+          "idempotencyKey": "blake3:321636393db60367cdc7ab174eaa26e02253bc5306bc3b912fae13ad037b6693",
           "attempts": 0
         },
         {
@@ -1771,7 +1812,7 @@
             "profiles"
           ],
           "payloadKappa": "blake3:b5edbc348b57ed4dbc20787fb35978fc9edb33db48b2c34449186edb1eee3e68",
-          "idempotencyKey": "blake3:2d0e12a203cb89e6fb57bff21f18ddefe9ab0782c05f3476851e18ab888bf82e",
+          "idempotencyKey": "blake3:120970f0711506e9de624c26197ab37aaa3693a9e0d83ef0a2d28258fef2c105",
           "attempts": 0
         },
         {
@@ -1781,7 +1822,7 @@
             "dot-trial"
           ],
           "payloadKappa": "blake3:6f49e868cf2aa49b996a527eef4d82f893ad3778fe8b1a74d29430646b6514db",
-          "idempotencyKey": "blake3:1ddb542f6c9acf0fd806a995ca691d3a23846cacd09ed834a629e42a04a907c8",
+          "idempotencyKey": "blake3:5a709fe24f7a90b09198779a0e45c2ce6e5d5a8bc1d1cd577ef594944ddec4e2",
           "attempts": 0
         },
         {
@@ -1791,7 +1832,7 @@
             "dot-definition"
           ],
           "payloadKappa": "blake3:ba2d5269bfebd65dad35e388943307c1da34ac37faf091b368af0d91ff5172ff",
-          "idempotencyKey": "blake3:3fc78efbd747aabac5b0bd6af68f2664a5d17fdfff9b505d0634bea72a732176",
+          "idempotencyKey": "blake3:e9b3c51a1a01f3716090a31cb38306418a9b30023b66e62dd0948f3b4c178bce",
           "attempts": 0
         },
         {
@@ -1802,7 +1843,7 @@
             "dot-adapter"
           ],
           "payloadKappa": "blake3:2a27577bf233c252632f870d9408a524842e5b1c38870ce76840a2251b17df57",
-          "idempotencyKey": "blake3:3d35ae35d884f7024eb0e4f7d5a07df46b4dcd1f604db95e3ad3484e889d7dde",
+          "idempotencyKey": "blake3:083178b8e49c6d434789699e75694ce57cb435df89df254c9ee52b724be62916",
           "attempts": 0
         },
         {
@@ -1813,7 +1854,7 @@
             "cpu-build"
           ],
           "payloadKappa": "blake3:86347a01f9c2c68cec074ab45c0f48ba92aab8d452d9026dd63157e18caaac83",
-          "idempotencyKey": "blake3:7cdcc6bf3269c4ccaa4c9536daed78a91aba7e862e5b2424d4596f57d435ce9c",
+          "idempotencyKey": "blake3:bf4aded9c77e4ec3d82886ad9ac27e786e14f806d75f89e8dcc7ab52af6d163f",
           "attempts": 0
         },
         {
@@ -1824,7 +1865,7 @@
             "text-probe"
           ],
           "payloadKappa": "blake3:10827a2baff58f08f3fe780ad18c1ce68056952c4656a4579f3395f5200d5267",
-          "idempotencyKey": "blake3:8b171e16956e4d6f73fa6fc2c09eee64fdd6d0d6a6ee7bd9786a3f5fdf70b5f3",
+          "idempotencyKey": "blake3:388ba2231c9e8f7a13339806f259781388c6d2c1d30707a113eb397ad065a836",
           "attempts": 0
         },
         {
@@ -1834,7 +1875,7 @@
             "cpu-trajectory"
           ],
           "payloadKappa": "blake3:cd5c202cccd7389570fceb63dfe5f04e8dd168586bbb35c0935ee19086bd950c",
-          "idempotencyKey": "blake3:011eef73e6da8752858a25d0923f22ad94aa9b6bab52dc1892a0213f9c2f1d56",
+          "idempotencyKey": "blake3:a86eec5cf59ff53ce945a9741c327a4ce9055ef3ef56c035ecfd2b03ca259710",
           "attempts": 0
         },
         {
@@ -1844,7 +1885,7 @@
             "cpu-result"
           ],
           "payloadKappa": "blake3:71cbddc8a317e2cabfd581abf3863303c67f361cc5f9fc047844db80fc048221",
-          "idempotencyKey": "blake3:e99c3924cc92486afa46cdd257028d5feb88ff424535eaa51db9509bd533ebe0",
+          "idempotencyKey": "blake3:94d9230269b54656dc3e5cea86d68eb599c6d954a02f5c5d709d53de47b79230",
           "attempts": 0
         },
         {
@@ -1855,7 +1896,7 @@
             "dot-results"
           ],
           "payloadKappa": "blake3:d69489840065a97fd5a6116a0ebe0fa51a6c246e831828df04e6870601b70a3b",
-          "idempotencyKey": "blake3:e9fc5f20fc0fe5b3541bca1d0b08203be926198f8c636e2524ec8de8fc9bdb27",
+          "idempotencyKey": "blake3:6082dd3478165eca3d3c6496699eca3cf596a480aec434907446994a6bd23cb8",
           "attempts": 0
         },
         {
@@ -1866,7 +1907,7 @@
             "text-probe"
           ],
           "payloadKappa": "blake3:dfd7842d14050e69b13748f8f2e67da14089c214921adf7d6c5288ff56bd5859",
-          "idempotencyKey": "blake3:045f638bc33bafe7cd137913a3b2e9ad39ebfbaeaa3e45536050b056ca4b9256",
+          "idempotencyKey": "blake3:229e588d917ccf5f070e9c0571a058e6e02d9c19c9de41fc871aa21db7b0b678",
           "attempts": 0
         },
         {
@@ -1878,7 +1919,7 @@
             "text-residency"
           ],
           "payloadKappa": "blake3:49fab535fbcd9506f458d5464f4b2d3e164ed7ed36c2fca4ca1e0439c412a203",
-          "idempotencyKey": "blake3:1fcb2ed5479841348bc921e9cc9258a90b7ce749f0a4ceb5c7e64bda5acfe605",
+          "idempotencyKey": "blake3:e62a8ad8d2fbabf72137ec79d0cf63ac65b812ab61f68150b12a32b225a11c5f",
           "attempts": 0
         },
         {
@@ -1888,7 +1929,7 @@
             "agreement"
           ],
           "payloadKappa": "blake3:4b421c974d622290f32786ed2e84c892799eef679f100482256e9823cf21ecc3",
-          "idempotencyKey": "blake3:f9dad34d09b6728421ed681f1359323025af17e766567755242f98c43e23c216",
+          "idempotencyKey": "blake3:be5d555e0d0fdeaee1af932be0337b0ebefc6b166f7c1a72c1053ace17c74147",
           "attempts": 0
         },
         {
@@ -1898,7 +1939,7 @@
             "agreement"
           ],
           "payloadKappa": "blake3:ba27a597de575ba9b136c1e364c5e9a534ab66b50d4a732ec7f22b77f6ad04f5",
-          "idempotencyKey": "blake3:67c5f96b900cb22ed3efd5883c2840c695c5d149eca603c7255e6179f154f0ce",
+          "idempotencyKey": "blake3:bf01675d7deca9c090d4567a3e29d4f1a5a8ddcbb771894b847e86a305922451",
           "attempts": 0
         },
         {
@@ -1908,7 +1949,7 @@
             "import"
           ],
           "payloadKappa": "blake3:b50cfa5c55cbdbac53cc4ae22b3159fb1a82a2bceaf68fba338c25606118d7de",
-          "idempotencyKey": "blake3:6526eede40d65c3fe04b2b8a9af5090523eb7568ffcdb102d22504198feaa59b",
+          "idempotencyKey": "blake3:8e97a60c2b46b7b6b1a8bef4992199c49808629292ebf899d7ab289a65620520",
           "attempts": 0
         },
         {
@@ -1918,7 +1959,7 @@
             "import"
           ],
           "payloadKappa": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
-          "idempotencyKey": "blake3:badd4b777c882479e48793cb9033175b897d554de333d53c2765efedc87ad048",
+          "idempotencyKey": "blake3:7f7af50bc5e3cdf0c07813ba2ea61aafbe4cbc9c1b23acf1b1648bbea4f0e048",
           "attempts": 0
         },
         {
@@ -1929,7 +1970,7 @@
             "predecessor"
           ],
           "payloadKappa": "blake3:f656c4b540c81f3a57cba9dc444e31928181a045db347e6c62e3b0bbcdee1a86",
-          "idempotencyKey": "blake3:ffb20a0b80486913a5d23015d6d853602a4b4c13a5dc316a739f483c5fd33f74",
+          "idempotencyKey": "blake3:7975bb1d4600cfb79d4fa0357e9e4e54a1ecff906cbccecc016e7cf2e9463b5e",
           "attempts": 0
         },
         {
@@ -1940,7 +1981,7 @@
             "routed"
           ],
           "payloadKappa": "blake3:5622088cca2bfd7ffba0031837549e517d7e810e5dd111abd2e1f45a03fe8b2d",
-          "idempotencyKey": "blake3:87fd01c48ba228559f16b0d284e3a707ddc922e6a39cce46bc24e8f9bd38c2a1",
+          "idempotencyKey": "blake3:495459162dbd4cdb9f80768e876191cc754361ed8de0bae2f741adeed8f225bd",
           "attempts": 0
         },
         {
@@ -1950,7 +1991,7 @@
             "stream"
           ],
           "payloadKappa": "blake3:04b4fa9a6af29a42a0c5232a4fc8ec36f0e09bfcba647905c7498694fa7eaab5",
-          "idempotencyKey": "blake3:c750baf50c1016c8a94f39a69fc93aea9dab10552e451a39e71c6244a801ab8f",
+          "idempotencyKey": "blake3:161a7cafb22f405405558f37ce8d67eab0e3ac9e11328e06ff8b79d7dd3eedf9",
           "attempts": 0
         },
         {
@@ -1961,7 +2002,7 @@
             "routed"
           ],
           "payloadKappa": "blake3:6586862261e4c3a66e7649d50bb4571ca3ad0b1651fe06edaba1c1fc69267435",
-          "idempotencyKey": "blake3:5734652bc5a29515a30e3019044afd17d769ea186c2df0bd5b1e67475e2bd23c",
+          "idempotencyKey": "blake3:d7f2ce5bd1157168fb1437c7e39905f956694b6c99ffc9979733b478e8f06b77",
           "attempts": 0
         },
         {
@@ -1969,7 +2010,7 @@
           "state": "Queued",
           "requires": [],
           "payloadKappa": "blake3:6ca9d3848fd1c074aef562eeb3cb89f98819ce821e50e7c489dc1b279a22b3ed",
-          "idempotencyKey": "blake3:031b24229fa2774720222a51fff7935851e7120bdee2e4fb2fc27ebe062b3a21",
+          "idempotencyKey": "blake3:cc676a9d6d72c9242a2ee38138c73eac30a03539036e85c392d1152618f92ee4",
           "attempts": 0
         },
         {
@@ -1980,7 +2021,7 @@
             "assessment"
           ],
           "payloadKappa": "blake3:35f9d26586435a68d1992fe7c888095f6b903e951321ecd6fc6562ceb286caca",
-          "idempotencyKey": "blake3:d216d3aa128186ca33e0ae46aaec3e85fef5b177dd36a4edac77189a4026c9ac",
+          "idempotencyKey": "blake3:18630a0146d3c7181381938978d45858491a10219265d72ec5a4a65a2cd391c9",
           "attempts": 0
         },
         {
@@ -1990,7 +2031,7 @@
             "client"
           ],
           "payloadKappa": "blake3:01dc3ce8930afab8ef77fe210dad11f98d1b9f76dc13e284219158a3ba30b5ee",
-          "idempotencyKey": "blake3:570a5832b84bc315a9d848297ae0d77ecfa98bcd4566b5b002b3944a6526f43d",
+          "idempotencyKey": "blake3:5ad1fe5f6bb925080871aeee01e0645b7fdaf500d4c758e8edf5653fc1393b57",
           "attempts": 0
         },
         {
@@ -2001,7 +2042,7 @@
             "untitled"
           ],
           "payloadKappa": "blake3:d5ae292db462f6d00ad9df167193017e3b775f59b316bdfbe6bfd02b686c049f",
-          "idempotencyKey": "blake3:96ebd2f794f2c4e28d3a62f7eb40fd1c4ac64f33c7fd412a600deb734d60f611",
+          "idempotencyKey": "blake3:4df90e7b07bb432fd7700c6d62fcfd338960d180269ec4f64d52a810a06465dd",
           "attempts": 0
         },
         {
@@ -2011,7 +2052,7 @@
             "import"
           ],
           "payloadKappa": "blake3:d29ee4cd87c2b940aae6193344fb5f3a79210c9b136fed9b8c9845a3845f7f62",
-          "idempotencyKey": "blake3:84148e99b0aed47bbabd044f5c03a0e512e4c58aa3d3f1aa766c891a917e5f3d",
+          "idempotencyKey": "blake3:a03f582c802065977af376c5fa123540fd212d47fb01c3efca4c35297c9a494a",
           "attempts": 0
         },
         {
@@ -2022,7 +2063,7 @@
             "assessment"
           ],
           "payloadKappa": "blake3:228ff66ad92180b8f1720fb56db70753df6737f2b00931c250fb9edd970c85b7",
-          "idempotencyKey": "blake3:59ba3d7d6c1f518c7212b9e3dc594a6d6ebf1536c9751ce2d6d06d57bb91785d",
+          "idempotencyKey": "blake3:b762ce46a016498c1c8e4dc35d2051f36da2495f6c918b29794dd5107e3a0dc7",
           "attempts": 0
         },
         {
@@ -2033,7 +2074,7 @@
             "agreement"
           ],
           "payloadKappa": "blake3:caf69c362d76cc7a5ad3fb59fa52d3b98a29fa47be7dc9c7b0e49e86d588d3ec",
-          "idempotencyKey": "blake3:aaa100b0b2eb3c1b1dadad2520f472173b1778822e34c6dccc3b7c6db8cddc97",
+          "idempotencyKey": "blake3:1ad3c727015dd89762ffefd96f06e3baa139937804095f1b56b7218cae0a4080",
           "attempts": 0
         },
         {
@@ -2044,7 +2085,7 @@
             "agreement"
           ],
           "payloadKappa": "blake3:3f9847cf57973166ddcfba103ebac2559c34863c0fa63648158db040cafac3df",
-          "idempotencyKey": "blake3:0f05c5820a8a503db85e77d288ac74fe8d0877522e8b92af04896e0c706ef02d",
+          "idempotencyKey": "blake3:6321328c4fa7fce975c6f102e262b37dca62654af34f1ff19ab3ae02829c4c9f",
           "attempts": 0
         },
         {
@@ -2054,7 +2095,7 @@
             "pipeline"
           ],
           "payloadKappa": "blake3:f36b000b32caa59a59334c1406643a100a8c4fc8956554f52f4f6582d0b0956b",
-          "idempotencyKey": "blake3:4ac1d4872349d53c70a2f36a7173d757a79a369d54ea81bfe1ed01573d5bd231",
+          "idempotencyKey": "blake3:f4dfe3ab6286d85e078486cbdaddf751ba76c1697b8f2eeb31ddf839fda1759f",
           "attempts": 0
         },
         {
@@ -2064,7 +2105,7 @@
             "agent"
           ],
           "payloadKappa": "blake3:19f1e776f760993a5e6909f23add2a7f83c2d9117b4fe537c71d95c4986d41b5",
-          "idempotencyKey": "blake3:b986a7ea85b0c416f8fff80799edadc9f8e75965343306b66035bde7d3dc70f3",
+          "idempotencyKey": "blake3:7c57c71f31879133627c00bdf0d4bdcd950cb6512280391def71e0c0b7a32dc6",
           "attempts": 0
         },
         {
@@ -2074,7 +2115,7 @@
             "import"
           ],
           "payloadKappa": "blake3:bff37d960aabb3e613602660b35828ac6145749d20b0983545e4ce32770e099f",
-          "idempotencyKey": "blake3:c160d094c05da1b76eaa22a944d76b327cca3b91dca388d094cc3ceb480d8a4f",
+          "idempotencyKey": "blake3:338bb7dc0903fcd24c10038783c5c0a64ed02924cc703b8fb77c969f0f19b814",
           "attempts": 0
         },
         {
@@ -2084,7 +2125,7 @@
             "import"
           ],
           "payloadKappa": "blake3:65fe0e5ddc7f88f128cd90c727c2b7b21ecce748db76dc551ba4879ce8b764a0",
-          "idempotencyKey": "blake3:4602c30fc496f4ab004b3db7f467dd9319902b474743a36a33987fe7ddcc98df",
+          "idempotencyKey": "blake3:d7e97d8bf95bb68c64c71f2c5d470db40e91a7ab7701ae6516bac82f2f4ae4f2",
           "attempts": 0
         },
         {
@@ -2095,7 +2136,7 @@
             "extent-file"
           ],
           "payloadKappa": "blake3:cdcb669a0d8363d1b7f4f030315c4b7041e0ec216ab66f6e164c8229684ba10c",
-          "idempotencyKey": "blake3:9716a13f96563a97b428f77eb0c88404c99cec39ddf80499fe3f3469ec954664",
+          "idempotencyKey": "blake3:c5a342894eaad85f66f595f691f802c9c88f5c8366d73ba55f2d6f9893e18932",
           "attempts": 0
         },
         {
@@ -2105,7 +2146,7 @@
             "file-evaluator"
           ],
           "payloadKappa": "blake3:742576a8d654dbc11a09d062f9e0d4ff690e7f5f1bdcb917051b768193c2247d",
-          "idempotencyKey": "blake3:00ce35e852b80b6bed65ecf1660ccee6ac4369130f15f10ed0e39dda98a6398d",
+          "idempotencyKey": "blake3:43e4d6c8c80ede23d6a7f15ec783c788642d124bdfc2a338dced922b9dd2c566",
           "attempts": 0
         },
         {
@@ -2115,7 +2156,7 @@
             "native-rebind"
           ],
           "payloadKappa": "blake3:938cc2a5a0c81042ad73c30d713d729d5b03e4c07eed7b0e84eee01bf2f0cc01",
-          "idempotencyKey": "blake3:d2b6d7b1f5dba87c15e5f5b829a15b239e7ee9f0f1aa427387d7558119607908",
+          "idempotencyKey": "blake3:e9965d562589f1b8c70e4694c2d4f3c7b27d51c1d2141d59d039acaefa3035b6",
           "attempts": 0
         },
         {
@@ -2125,7 +2166,7 @@
             "file-evaluator"
           ],
           "payloadKappa": "blake3:309d4de484398a51aad85fa88db292f6719f0766ee6adbac3c895f91e6a2195a",
-          "idempotencyKey": "blake3:e9e04608ea761fce2dccb404490f24632050f76ec9e29d46efebbacfb08fabe4",
+          "idempotencyKey": "blake3:f828604d22b73452738bac16b72cd0a8b72b694c8c047b042f435dd1dcfb6c73",
           "attempts": 0
         },
         {
@@ -2135,7 +2176,7 @@
             "browser-rebind"
           ],
           "payloadKappa": "blake3:76d286c50041b0c3b7c9a92d3d916e059a965c732276666fd9381e5d0d022cd8",
-          "idempotencyKey": "blake3:b4eb4972a53e564e372cf0d66a63f647cdea6e22e8d0d24a6d016f333b99c506",
+          "idempotencyKey": "blake3:58846a232118e5fee1dbc38486449266b0101b89f223377c48bf5b72f218fe59",
           "attempts": 0
         },
         {
@@ -2147,7 +2188,7 @@
             "extent-file"
           ],
           "payloadKappa": "blake3:0746e93f43c64c8ba884c4437455bc64881c237a65db19018b975c1bf21a2b95",
-          "idempotencyKey": "blake3:afcfa8ae25b72917b28fdaf500ec28c14432db8dada8869601fe18653a714886",
+          "idempotencyKey": "blake3:bc9bd8a0fdb98891ea95c8a527da2f179e6fd27b04178d140f4649059991287b",
           "attempts": 0
         },
         {
@@ -2157,7 +2198,7 @@
             "reader"
           ],
           "payloadKappa": "blake3:8dbd72898c61afb3912a50ba64acf83569478eb1fe80375c845177463649dbe1",
-          "idempotencyKey": "blake3:f15a2b6baa6823116fa98ac26123883f2d9f6b6f98778cb63ba4ee525f181370",
+          "idempotencyKey": "blake3:7e847997cee7f2fa960847b059be4f6e7d40b0dc9333b3193cdd16c75a6daa74",
           "attempts": 0
         },
         {
@@ -2170,7 +2211,7 @@
             "checkpoint-lease"
           ],
           "payloadKappa": "blake3:5df1f2f282dc53cb028763bd13989aca93d132c6d0a7d4aa782f5e47932b9868",
-          "idempotencyKey": "blake3:60cb53423ea4667a01d31747e0ea040944119c0f5f9ce173c4f778dc736444c5",
+          "idempotencyKey": "blake3:73daeda54956437b41859ce8d2d29a3ea275fc90cc012fe607b822314600021e",
           "attempts": 0
         },
         {
@@ -2180,7 +2221,7 @@
             "cpu-result"
           ],
           "payloadKappa": "blake3:d02504650476913c06f85bfddbae8e7481cf891178746c1de03e7425fc21b717",
-          "idempotencyKey": "blake3:9d8389fc65638e4527ba8b65910c3673edbc77d5fed0579dcb7e8fd652b8f498",
+          "idempotencyKey": "blake3:583359226087c9e736a0b59b67b2e223a5658ddf9eeb089a1085f47b3fc4690e",
           "attempts": 0
         },
         {
@@ -2191,7 +2232,7 @@
             "cpu-cold"
           ],
           "payloadKappa": "blake3:a73962a1297800949767bef4713fd54cca5d9b4b5c213815e1462f6cc3d17711",
-          "idempotencyKey": "blake3:b354fe6b676aad4ea603851cbe045d77541aa8a2edc4c10d292fa6ab71907aed",
+          "idempotencyKey": "blake3:12db74a2edd99f8ca7f738b00fca5a9489cedf3b365451b0d05e68dc45f78a27",
           "attempts": 0
         },
         {
@@ -2201,7 +2242,7 @@
             "text-oracle"
           ],
           "payloadKappa": "blake3:4203baf6e7591cc790eeac45e66a058261228c965ef870c4533e9f5320ae31da",
-          "idempotencyKey": "blake3:bd620b46293e394b1b81cba653087c49f00f015f691461d34f2f38953b3e8807",
+          "idempotencyKey": "blake3:3e744df8331c669fd9a0413d7f76e75e9bf16d01d1a66a311444fcb8992d8fdf",
           "attempts": 0
         },
         {
@@ -2211,7 +2252,7 @@
             "activation-reference"
           ],
           "payloadKappa": "blake3:c6c5a534071fd3e1b55f53ce1e1a3063fb0f85afb5bf54bc359644a386b3e9ba",
-          "idempotencyKey": "blake3:01be8bb2bfb0e7c0e6f82ea7fd093355f806fb4994d8815a6856f0feac4f6d12",
+          "idempotencyKey": "blake3:33a4a4bb878ff7fcf1476dcdb45bc145223329769aab2535db48d8659f359e7d",
           "attempts": 0
         },
         {
@@ -2222,7 +2263,7 @@
             "activation-patch"
           ],
           "payloadKappa": "blake3:8261018910b721593310ecc3edd820bd1185c94813d356640226760fa7d98c3f",
-          "idempotencyKey": "blake3:c32010db6efab2794fa90eda17b3e18a0d081e9a960d03a92ef861688e6b2524",
+          "idempotencyKey": "blake3:ebd01651d2d1ab43c114dd88f71cfb29bc0d7b8d491859c386ed73f7dd94d5f9",
           "attempts": 0
         },
         {
@@ -2232,7 +2273,7 @@
             "activation-test"
           ],
           "payloadKappa": "blake3:2eb062b4cd95b4baf48ec1432592a3c1cdd4c66926e84f91e86b18f24ae4fd8b",
-          "idempotencyKey": "blake3:bef1fa616df242d36183174cfb50e245c30c57d56c77276741f608bf6c0d069c",
+          "idempotencyKey": "blake3:c5316ff5f67211525c69d55dc234bd58b9139d2e7117f5e1eeb3a7ad41a90741",
           "attempts": 0
         },
         {
@@ -2242,7 +2283,7 @@
             "activation-patch"
           ],
           "payloadKappa": "blake3:ef2c36655c7cb0be9469cd90d88f38bb5a43e0ce42eafa63f0b4a59c9191aaf3",
-          "idempotencyKey": "blake3:25aebacc7f0c2072362f595172ad19685ba420169bd361dddeaa7f8da9dafa8a",
+          "idempotencyKey": "blake3:f8a7c805b963777f526211734311b3e29fa5cd52bfe46a17c66c1d1e96c98c06",
           "attempts": 0
         },
         {
@@ -2253,7 +2294,7 @@
             "dot-adapter"
           ],
           "payloadKappa": "blake3:6f75a83718ef8c8c80a89e62f2c097b9930f03a312b82c23ad67a118a1ddf953",
-          "idempotencyKey": "blake3:9376462f4e90ac7e028228c9c6125a1eb031cfd6a7499240b160b919c65c3c1d",
+          "idempotencyKey": "blake3:65109291fb2be92c426e45c801244662c2cd309c99f4becccbc5c647e87e27a1",
           "attempts": 0
         },
         {
@@ -2265,7 +2306,7 @@
             "text-probe"
           ],
           "payloadKappa": "blake3:62211dca45d623481a1332512f3bd5fa051161bdfafedf649aad6959c030771b",
-          "idempotencyKey": "blake3:ee922ae254481fb210fe24e89349a2d189a33ecdc43a3023bc5006a8e4e23043",
+          "idempotencyKey": "blake3:7fecbf5bb0b63712e4707e8b62b9f0a9a52b53894197e0dbcb69604317adac62",
           "attempts": 0
         },
         {
@@ -2275,7 +2316,7 @@
             "product-trial"
           ],
           "payloadKappa": "blake3:02d58479905bdfcac3850453318bc6298c019487ac529a47e65e33026a855fe4",
-          "idempotencyKey": "blake3:ddb54db1c68f7052bbd2b20e5c226995e610d8d6258049ef88e4c7c99241cc74",
+          "idempotencyKey": "blake3:1f598688ab48636759675385e868529c98af72064f4a33633426e3e57227f8ef",
           "attempts": 0
         },
         {
@@ -2285,7 +2326,7 @@
             "product-trial"
           ],
           "payloadKappa": "blake3:ce6e6fc42e2b3968f55e687b6efb001f58dd7025f68fdd5757aedc785b1f7313",
-          "idempotencyKey": "blake3:65388c1ccb0ee185ccabccd276f651b69b6d7fd154bf95a91ee2eb71a7d065de",
+          "idempotencyKey": "blake3:546150f97794428c768330fe0cc37c8cc3e9d7dc8c167471da768c41aea829f8",
           "attempts": 0
         },
         {
@@ -2295,7 +2336,7 @@
             "import"
           ],
           "payloadKappa": "blake3:589551c0a3ce7277310243d94aca5ff7909519e3b8c10aedf18a81fbc4f18cc6",
-          "idempotencyKey": "blake3:7c1ab6f99c0a3d9e0d4a214212e077b1ea78fa9a21d75f0de19e314a84fe797c",
+          "idempotencyKey": "blake3:7efd5bbd94f97a9148f95dcff96c7fe22c8d14235b79bc16f843a3ff2e318bb6",
           "attempts": 0
         },
         {
@@ -2307,7 +2348,7 @@
             "activation-result"
           ],
           "payloadKappa": "blake3:151087a64e8a1c8bbebb7ff8fa5fa271d2cd3f641a7c80a0c3b38aeef068ff3a",
-          "idempotencyKey": "blake3:4b9715f7ef8ea3ca5699cfcceadba87d9b5a3b768d3b339eadbef57275feb05a",
+          "idempotencyKey": "blake3:62a7f5706ca1901e9a22bbd641a5435d82ad077a3cb5a33de695a2a17d8052d0",
           "attempts": 0
         },
         {
@@ -2317,7 +2358,7 @@
             "product-compare"
           ],
           "payloadKappa": "blake3:2abb68b8faba23a3aee4ce7884f7af492151bb618ba59dc55cdea65d04edd2de",
-          "idempotencyKey": "blake3:d656257b5191b70329315388029ada4c4f09caa63b421d99b3ef075ecae2cb66",
+          "idempotencyKey": "blake3:b6df7f374fc87781a24cfc96f4476ea5681f80b223f164ee094a2034b033a912",
           "attempts": 0
         },
         {
@@ -2327,7 +2368,7 @@
             "product-result"
           ],
           "payloadKappa": "blake3:17fc8104e9c3d0e5b7071df583fadb17fd32efceb298cf528fc2ce7db319953c",
-          "idempotencyKey": "blake3:2335f14e266f36164444d7c3db26551557d77ae69bbe20206f13f1b75cab912c",
+          "idempotencyKey": "blake3:79712f847468dc975df03a370e66356fe0c65c5efa9413cf4fbda5a629bb808b",
           "attempts": 0
         },
         {
@@ -2339,7 +2380,7 @@
             "product-cold"
           ],
           "payloadKappa": "blake3:94dbd1e82a84a60a636b5d86669be20626cdf624788b60d14ad107e57303a46e",
-          "idempotencyKey": "blake3:d26176b9c8db8796d1c8579bd93a3c2aa8eccab28d9e03bf59dd896affac729e",
+          "idempotencyKey": "blake3:d7a204c7c15674d69fe9fa458e54ed5015fbcd3081406751ecc0500582c7f8e2",
           "attempts": 0
         },
         {
@@ -2351,7 +2392,7 @@
             "activation-layers"
           ],
           "payloadKappa": "blake3:8e1c1f250e96697f22343a1da52635a4301f25a861c758a88adba6b633c12bb0",
-          "idempotencyKey": "blake3:6ac7d0ed65f595a2e467e59b2314361c718660f4de769b630f3056a05ed219b2",
+          "idempotencyKey": "blake3:cf1853999432d71f845f025280dc76fe8de8523670c99fae0c855bccab3d22bc",
           "attempts": 0
         },
         {
@@ -2361,7 +2402,7 @@
             "product-suite"
           ],
           "payloadKappa": "blake3:612de286193c1f00138266ad7d9073bcc5e23c017298843022a257fd8bd21b02",
-          "idempotencyKey": "blake3:43184062b53e882c798ccb494ef7e57aa90d872490e526c499aea0b892750ba8",
+          "idempotencyKey": "blake3:8cae1c6685e7bb6fa5fa86d904127f8df5e2baee0c274a6c3e7ae8dfeec66568",
           "attempts": 0
         },
         {
@@ -2371,7 +2412,7 @@
             "activation-patch"
           ],
           "payloadKappa": "blake3:c411330610fb39d5b12252dee11efe160926f3540fdbba0426af9098c12a041b",
-          "idempotencyKey": "blake3:2b6153a89126a3ec7057ef50a1c97f996988cc53935e84dd02f9b1f2eddc4fdc",
+          "idempotencyKey": "blake3:82a681bad035de9bbde875f5b6ca5cc90135915229b43a0f97ebacefe6639bc6",
           "attempts": 0
         },
         {
@@ -2382,7 +2423,7 @@
             "nonlinear-patch"
           ],
           "payloadKappa": "blake3:16906f7a956cc2d0fad148fa814b3b4dc421189eb9456c8b7525ce58ba1d0fa2",
-          "idempotencyKey": "blake3:831bb98345af1d2a01425eb21ef7e10f10ae6241ba622268d179e18f2a64bcfa",
+          "idempotencyKey": "blake3:12987d620784b0408afdd6c171a4c33490c93b006552bd32ced63182ffd04dbd",
           "attempts": 0
         },
         {
@@ -2392,7 +2433,7 @@
             "nonlinear-test"
           ],
           "payloadKappa": "blake3:49e3e471c4f2fb8bae596cbbd273dbd68761d2c00b8d7fb65ffc61f741533524",
-          "idempotencyKey": "blake3:17cd11e39389fbcda87ea2ad8605aeca0d6e317f185f49ff2d8d4949ae0bc2ed",
+          "idempotencyKey": "blake3:64bb5ec8c54c72c74b5fd2cb1e900213134e4f1a1549e54d1ad3405e981fcb45",
           "attempts": 0
         },
         {
@@ -2403,7 +2444,7 @@
             "product-observe"
           ],
           "payloadKappa": "blake3:4b091a95f8865e8e3ab818edbc2e704af2aef0494e2fbc4df12b9cef3089e208",
-          "idempotencyKey": "blake3:d2629f9751de92c50d19cae0ad9666ab5d2a4dbf1166b9dfc9779437f9346dfc",
+          "idempotencyKey": "blake3:ff95ea21300bc354f97f34a3f05b0248bf19abbef53eb747adfb3d0fa8ac85e0",
           "attempts": 0
         },
         {
@@ -2415,7 +2456,7 @@
             "checkpoint-lease"
           ],
           "payloadKappa": "blake3:ebdd7f7cc56efb5c23500a1289b28bf2b6b3de1e641f05e97d77817ea43ad6a5",
-          "idempotencyKey": "blake3:c641d831a7b6499efc17bc11f71bc7f93704522b9afa37ca7ba6d60eeaf7bdb9",
+          "idempotencyKey": "blake3:478acb6fdd0af7c8c81e82697c04f230356a3de6a7984c7972bff50e345b18df",
           "attempts": 0
         },
         {
@@ -2427,7 +2468,7 @@
             "product-result"
           ],
           "payloadKappa": "blake3:bbc44413f0a1945d4645a707e4eab5d1607ebcfc67a56cd9e865334f59abfc31",
-          "idempotencyKey": "blake3:5d18ef411cf0a485d581a8a2b83df05c8b729dc6669d32222a0935b6b99b35a9",
+          "idempotencyKey": "blake3:851dcd730c96d399c7fea5f7587d0f99a148b0d9c870c8707a19fab296228b11",
           "attempts": 0
         },
         {
@@ -2437,7 +2478,7 @@
             "compare-semantic"
           ],
           "payloadKappa": "blake3:16e2e894415b55da15158e4097ec72672dde1ccc14800392c7c7cec7a8c55241",
-          "idempotencyKey": "blake3:4eaa106a4d701390e975445470e03d0dc5670288a1d54ac6d464f6eea135729b",
+          "idempotencyKey": "blake3:74784424b51b2289db6924066719011b492ae611bf594cb77ab84dfd2f6afeb9",
           "attempts": 0
         },
         {
@@ -2448,7 +2489,7 @@
             "restart-trial"
           ],
           "payloadKappa": "blake3:ebd8064778010c5c8edd1387043379208b2f257becb7a8b9cc7d28bdffd98728",
-          "idempotencyKey": "blake3:8397b36b3ec2d5b7047976ac334371ad456ada472ca169cdf7e4c67c6fa1c3bd",
+          "idempotencyKey": "blake3:83ce3be1c1207fabb17783953b6cd81ab39340720b8efd19c740dfcc3bede86b",
           "attempts": 0
         },
         {
@@ -2458,7 +2499,7 @@
             "product-result"
           ],
           "payloadKappa": "blake3:08f9f29488439835dc2402f8c0f90b6154eaa0e8c0235be5a95fb9c338bf1d74",
-          "idempotencyKey": "blake3:273fda67972b5b806117fe9e2a7f5b89e1e5eb0ee22a8391333b0c9fc73f7813",
+          "idempotencyKey": "blake3:b9d28a9c9a6a694215243c9f26cd6cca9814cccc198272e9e5f9dc2c92ec0288",
           "attempts": 0
         },
         {
@@ -2468,7 +2509,7 @@
             "nonlinear-layers"
           ],
           "payloadKappa": "blake3:c6c23c2682417c5e44d3db2a439103e115c97a2a379ccdbcb47c592b27ecb508",
-          "idempotencyKey": "blake3:23f59991e208b9525a5f4b65f2035bd37201965bdfa004119ec049c668a1a986",
+          "idempotencyKey": "blake3:de20f778e9331138509ed8342ee50cb81d11f067a959e6b93e7e63e849e7ab26",
           "attempts": 0
         },
         {
@@ -2478,7 +2519,7 @@
             "state-measure"
           ],
           "payloadKappa": "blake3:acf1d3afc45890800c006155635578c84d40c5f6fd1423035c9bc6dadc600b34",
-          "idempotencyKey": "blake3:b70daec9bff9acfa5a913c464603d7410a51aaa2c67085670718c92781bf14b0",
+          "idempotencyKey": "blake3:508e805b34f1a3882371556e7642513c76515ef150261515e502359f43c7ca12",
           "attempts": 0
         },
         {
@@ -2491,7 +2532,7 @@
             "state-control"
           ],
           "payloadKappa": "blake3:ffe5c6e43461f99acce8b83e08e68c8f43ea3e6cb14c1ed0e836fc9aacff2ab2",
-          "idempotencyKey": "blake3:632a871524f88cbb24601c03a9f214342fa52dd26cf84f0f7258f363a3dcd422",
+          "idempotencyKey": "blake3:8bb995d3c9023183d8f38a24f67d0107b91b8c3877a524272161c14fd69f84cd",
           "attempts": 0
         },
         {
@@ -2502,7 +2543,7 @@
             "nonlinear-layers"
           ],
           "payloadKappa": "blake3:70878b26fd5f3e7c5c4bccf57ac0ee056f8d7d28021fe83b2911ff26de965b3a",
-          "idempotencyKey": "blake3:454f7df726ef2c20a5b59a2beeb49fa27a98ab57cf1be59de04891045a52d184",
+          "idempotencyKey": "blake3:ffac53d97f58bd1ff6b8e3f25f4ca4d633b653bb3ecd79b5428161f2a59693f7",
           "attempts": 0
         },
         {
@@ -2512,7 +2553,7 @@
             "contraction-trial"
           ],
           "payloadKappa": "blake3:aadc4b27917bec3a7b94601092c693d9c3a0e1a281eaec43894c4a43973c14f6",
-          "idempotencyKey": "blake3:edd6a4668830e382df789dab3941cf9e258de477b1d4968e6f628ab940ec10ca",
+          "idempotencyKey": "blake3:0b49d02518fbea1f1b3de6caa1454be7c51e2a94a590c36b360e34c0da6c49b7",
           "attempts": 0
         },
         {
@@ -2525,7 +2566,7 @@
             "state-control"
           ],
           "payloadKappa": "blake3:3394cbf75b6f54a348ad48f092bc5f4070527cdae3bd8fb123571942c319235e",
-          "idempotencyKey": "blake3:ede59f0c98fc11fb304305a086062565875aabbbe051cfbf3a26eff342aa9626",
+          "idempotencyKey": "blake3:03d887e4f0a6f931b19d565d440a009e112951fabe75c9e7e5c3fe860d7d48b8",
           "attempts": 0
         },
         {
@@ -2535,7 +2576,7 @@
             "import"
           ],
           "payloadKappa": "blake3:55a128461831a4b5500826b1054e8f9fa0e3122a006e26281cd754fd0610fa3b",
-          "idempotencyKey": "blake3:dee827176579e6756796bf1e31276bd401eeb6598e10f99d0435e05fa243e22f",
+          "idempotencyKey": "blake3:db094e24cd9f15783bf9007f73a6c89c4cd0d203a5ab5516533437edbef49463",
           "attempts": 0
         },
         {
@@ -2545,7 +2586,7 @@
             "semantic-result"
           ],
           "payloadKappa": "blake3:9dfb24c60b29fb95be231cbf9ac418b30f51e9095ecc14e7e5736c7902a1bc93",
-          "idempotencyKey": "blake3:9a6ea454641e4a724919fa958b4b4678f8db57a25c93a54a1fadb1b9b056431e",
+          "idempotencyKey": "blake3:e539902e1fc2c729db07e75fdd7877623bf64e973670ee483721de9a704c2a02",
           "attempts": 0
         },
         {
@@ -2558,7 +2599,7 @@
             "trunk-import"
           ],
           "payloadKappa": "blake3:1160c6b43341dc1d65ce4aaae484250d92224e2132a47d84cd99f833fb320431",
-          "idempotencyKey": "blake3:feeb4bee4765c25883fc8d26d65874124ac2fec3f422f31bec5c2d05782078f8",
+          "idempotencyKey": "blake3:110751e4c76e5fd9a45695fa2676e5b7d84b1faf38baeb589e8079472e0f7aac",
           "attempts": 0
         },
         {
@@ -2568,7 +2609,7 @@
             "import"
           ],
           "payloadKappa": "blake3:fb5d3b731d64c84310827f4f77e89ceab4911237d1c88f671269b37fa83dc8fa",
-          "idempotencyKey": "blake3:ad5760750690073844431fec9d1b4687b7268ba1399d47bdc03bb917da2a8f0c",
+          "idempotencyKey": "blake3:56345d6b170c564456472c446d4c4a753fee0e79cb28840ea91fcb71b376efed",
           "attempts": 0
         },
         {
@@ -2579,7 +2620,7 @@
             "prompt-baseline"
           ],
           "payloadKappa": "blake3:0914639f88864c84c08269d74f4ff424c8180a1defafd5fcb1b6082de5447ab4",
-          "idempotencyKey": "blake3:6ebdab39400951c6d7a16be931a3d60c449b86aa3eefe7f40ef5d4010ffe88b5",
+          "idempotencyKey": "blake3:248e7ac5e98c1c6d48c6ff421e796cacd8eefad0e00a1c4ffa96a594fb5b1151",
           "attempts": 0
         },
         {
@@ -2589,7 +2630,7 @@
             "prompt-result"
           ],
           "payloadKappa": "blake3:3ede18af2c16e98d2cca3ee52120b752028960f3ab744e5cbc6960093913b513",
-          "idempotencyKey": "blake3:59c7e611ec2156c001d63ee505eee39e25f6875f7bf3f71474e1f17eb180ff5c",
+          "idempotencyKey": "blake3:6ae647d367f6157321072f07f366a89e2b32f973983011a2bf326d3ccdfd3e32",
           "attempts": 0
         },
         {
@@ -2599,7 +2640,7 @@
             "import"
           ],
           "payloadKappa": "blake3:41d81c8ffbf54f043e61731f630e1959b630236360146c32fed2d7ab58bf524a",
-          "idempotencyKey": "blake3:9406d7818e3f5b782c13ba24a8a3399f7108d56c9ab08401dffb1b444ec4e020",
+          "idempotencyKey": "blake3:6c6381cc63f6b69927824adbfef8bc4f7e1d607add6b930173baa5cd475c77a5",
           "attempts": 0
         },
         {
@@ -2610,7 +2651,7 @@
             "mapping-control"
           ],
           "payloadKappa": "blake3:66ea5718ffef7f3ec71359af009fd102b5a2c749a132d67c46060c85b87c3404",
-          "idempotencyKey": "blake3:52fcbc66cf290dc7beea81ddf6bf25bb1f5cd244543e3f61077c9b3ea0f5f2e2",
+          "idempotencyKey": "blake3:57e436b525229d61168240c5fa4856da9609e10e6e44feb0398b23452ed26f3e",
           "attempts": 0
         },
         {
@@ -2620,7 +2661,7 @@
             "prefill-comparison"
           ],
           "payloadKappa": "blake3:1f763cccf98ea2c18be2b561a878c98ab0da8b2e6eaf6a65d84b79b1786afb1e",
-          "idempotencyKey": "blake3:38d8460ce9b3959b3a1909dd399c1640e1e1b1d251e60b86dbba1569c8d70dbb",
+          "idempotencyKey": "blake3:b0a8d5d8abfbdd41941b2d12e3603c22ffe6c0355502eac72daec906dc196346",
           "attempts": 0
         },
         {
@@ -2631,7 +2672,7 @@
             "prefill-control"
           ],
           "payloadKappa": "blake3:495840b734b206a35a376b93e7c5fe3bc204c2724fe088ea42c55e9aecca9ef5",
-          "idempotencyKey": "blake3:04077c32b35db10be05380f49297151bb75664a4d4b70ee32676155dde378cee",
+          "idempotencyKey": "blake3:27003715a3abe1d7fc5cf9fa39512e84b66e6816f479a70d4f8b2159e6505f13",
           "attempts": 0
         },
         {
@@ -2641,7 +2682,7 @@
             "import"
           ],
           "payloadKappa": "blake3:645b2bf117f723ee92dc68b5401fe7216b28d84a66685dd7eaa0e7fa31b8ca3b",
-          "idempotencyKey": "blake3:a40782ffa3c5ec9264b9609ca60b248be004dc0764197c8e033f15f6cf06d837",
+          "idempotencyKey": "blake3:ee1b7567df78392c2d8401eac0103ae36d9eed2aaf7d30c722cd9491bf210ba6",
           "attempts": 0
         },
         {
@@ -2652,7 +2693,7 @@
             "binding-coverage"
           ],
           "payloadKappa": "blake3:3879c67f2d3ed02e22f738efaf9628d4c1ac55caf675570cba510d9bb95c944a",
-          "idempotencyKey": "blake3:720d3347620425ceb2d6f12bbb5884d6a056b21640a742ab97a7a37fd38f7780",
+          "idempotencyKey": "blake3:58fced16fcd9e628660e8dde4ae834e5f4b1af5a63c4bb27164de009c1dac7ea",
           "attempts": 0
         },
         {
@@ -2661,8 +2702,8 @@
           "requires": [
             "frontier-pricing"
           ],
-          "payloadKappa": "blake3:0abf3ab18b81fdf5e4ae6230bd88f6f526c3dee8f84d2b59766c6c8b41068897",
-          "idempotencyKey": "blake3:2330e3ae532f5a49c1aad3f20d51fd57e591bf6c20f589a943bc65f79150ec21",
+          "payloadKappa": "blake3:bca3120225a2d71d208100b1cdee4da1a8b044868b653d50991b12cb64d693a2",
+          "idempotencyKey": "blake3:f6f842d049e6a90e3cbfed55db6300360fb248f0b79ff69a4a82101be46c0e0e",
           "attempts": 0
         },
         {
@@ -2675,8 +2716,8 @@
             "direct-check",
             "prompt-check"
           ],
-          "payloadKappa": "blake3:d8bfa794ed7c2ceef50d127d337236e6bd4cc8b8d664a726d4ba9dd7aaa45a24",
-          "idempotencyKey": "blake3:a86edc09e188aa08b91309ec925cf068ff0c1f43a0384edaffb996ff56bccae2",
+          "payloadKappa": "blake3:dab3d2cad8e454266a45de7f6b4d9e6ab68443d21961b5a7c832e532283d4d20",
+          "idempotencyKey": "blake3:bc5cbe439f4e307a7676597e3e03355fd1aedd89e8713c980d6e70bf0c8712bc",
           "attempts": 0
         },
         {
@@ -2690,7 +2731,7 @@
             "fixed-check"
           ],
           "payloadKappa": "blake3:ac90798dbf8b470de77a9985d801cbdeaa818f62ebfba0eb6a6f1ca6daec777f",
-          "idempotencyKey": "blake3:9325a4dd28c1bb1b1a4034982b8ae4a783e7331b748c0a21de81651a9d582f65",
+          "idempotencyKey": "blake3:4cfe2815e2d8d0f54086dc068e1c5a84bec2e0c11a5aa48cfd284c71d89c8ce2",
           "attempts": 0
         },
         {
@@ -2700,7 +2741,7 @@
             "checkpoint-trial"
           ],
           "payloadKappa": "blake3:97887420b16b1cbb109208427401528dfdc02619a144d5c5bc05fad41f0510df",
-          "idempotencyKey": "blake3:a18fd1d68daa6407b6f4b84db728eb7ad8ee1e3c99fffcd6cf2af59775601504",
+          "idempotencyKey": "blake3:ddc934788cbd250598fef24784ac634be3a0c663f48fef60a66169fab5adb4d8",
           "attempts": 0
         },
         {
@@ -2711,58 +2752,13 @@
             "reader"
           ],
           "payloadKappa": "blake3:6fbadf429e1eb9c43bd392282b3fc9ece0113119f6163bce8caa6c011d54e0a6",
-          "idempotencyKey": "blake3:e9953d22abaad020b0af47023ba04b7b5d02dc02c709ff3140c44760241a905a",
-          "attempts": 0
-        },
-        {
-          "id": "factor-proof",
-          "state": "Queued",
-          "requires": [
-            "contraction-trial",
-            "direct-check",
-            "semantic-result"
-          ],
-          "payloadKappa": "blake3:c203cf32b613ebde0c069861be325408bd369ab20eeb7b29c2ee04d40dc05f86",
-          "idempotencyKey": "blake3:c86858ded9000faa67bb41521afa1cc85f5c73969983e620dfac59d99d6d4c14",
-          "attempts": 0
-        },
-        {
-          "id": "factor-costs",
-          "state": "Queued",
-          "requires": [
-            "factor-proof"
-          ],
-          "payloadKappa": "blake3:13f46d819aae8fc5778dab4a1e3fb7ecea0011e6418a9acfe84c42e33e41057c",
-          "idempotencyKey": "blake3:7d859c064eef4e71cf036cbfe280130ca275efcaa0fa922694f419af5a6e97e8",
-          "attempts": 0
-        },
-        {
-          "id": "factor-trunk",
-          "state": "Queued",
-          "requires": [
-            "factor-proof"
-          ],
-          "payloadKappa": "blake3:e12918e976eebe03546d1b1745cb4c9d8c95ef18508d85559fb2b5320ee5c7e1",
-          "idempotencyKey": "blake3:2570868a1bca8fe5175ff0e70d3ec87f435827dfe219e9e6997d8eb04b440c92",
-          "attempts": 0
-        },
-        {
-          "id": "stream-trial",
-          "state": "Queued",
-          "requires": [
-            "factor-trunk",
-            "checkpoint-demand",
-            "inference",
-            "prompt-reference"
-          ],
-          "payloadKappa": "blake3:b71f45179f1eee0ee2e7ea80b19beda450ba424ea318c527fa5257061bce2b5f",
-          "idempotencyKey": "blake3:81a9a56d0e8268ea6d2ca5965fb6fb09abc0199497957ce2ce487149756526c0",
+          "idempotencyKey": "blake3:15ab63d0e1d899f5485159349a36765c2e477b94c574634dcb7fe979e0593869",
           "attempts": 0
         }
       ],
       "dispatchedStepIds": [],
       "blockedByBarrier": [],
-      "checkpointKappa": "blake3:b4452c5037b256809fafadf2b54f99844d13c4c565e8c748fb069f62d9001d01",
+      "checkpointKappa": "blake3:3ae58f511a7c23b08ef70ec991a46fd9367f13d9081dc685ab3a23e6f45af5cf",
       "emissionReceipt": {
         "type": "uor.emission-receipt.v1",
         "origin": "graphql-api",
@@ -2771,10 +2767,10 @@
         "specVersion": "1.55.3",
         "graphqlOp": "createFlowRun",
         "mediaType": "application/json",
-        "sourceModelKappa": "blake3:b4452c5037b256809fafadf2b54f99844d13c4c565e8c748fb069f62d9001d01",
-        "outputBlake3": "blake3:b4452c5037b256809fafadf2b54f99844d13c4c565e8c748fb069f62d9001d01",
+        "sourceModelKappa": "blake3:3ae58f511a7c23b08ef70ec991a46fd9367f13d9081dc685ab3a23e6f45af5cf",
+        "outputBlake3": "blake3:3ae58f511a7c23b08ef70ec991a46fd9367f13d9081dc685ab3a23e6f45af5cf",
         "target": "uor://uor/runtime/flow-control",
-        "emissionTagSha256": "f2de61e6f450cd443fa0a9fc434a0c07a4600f279036667f1b3d9fdc63aa06e2"
+        "emissionTagSha256": "f0b3174cfa7a38ffb25c769cd6317f5c2a53f41d0f5acea633b718c69246125a"
       }
     },
     "verification": {
@@ -2804,18 +2800,59 @@
           "id": "import",
           "state": "Queued",
           "requires": [],
-          "payloadKappa": "blake3:20e4eada1839abd33bb5a2bdf04ce77479431458c3a2ae7bd5bebb25f8fc801d",
-          "idempotencyKey": "blake3:33bfdc5d6f250eda40eb868e4d34a3a2ef3eac7bc1d6d5195e192a5e5c2f2375",
+          "payloadKappa": "blake3:44000d354f1ee1e5fdd3b3e11a31f79feecddfb9cd6b29e5b4cb010babf97447",
+          "idempotencyKey": "blake3:98af018de3be29e93f1f9e159bd4d16c7e2ea38980fecafbee737d708cc80d29",
+          "attempts": 0
+        },
+        {
+          "id": "factor-proof",
+          "state": "Queued",
+          "requires": [
+            "import"
+          ],
+          "payloadKappa": "blake3:c203cf32b613ebde0c069861be325408bd369ab20eeb7b29c2ee04d40dc05f86",
+          "idempotencyKey": "blake3:6d087f9ab8a47e7748b8e706a6d7c54ca6bce3d48fa103a56c780c3500f4077b",
+          "attempts": 0
+        },
+        {
+          "id": "factor-costs",
+          "state": "Queued",
+          "requires": [
+            "factor-proof"
+          ],
+          "payloadKappa": "blake3:13f46d819aae8fc5778dab4a1e3fb7ecea0011e6418a9acfe84c42e33e41057c",
+          "idempotencyKey": "blake3:c8de94729a1286e21d4ddb583acb91f8bcf2455478c88f459f8cfd3d9f3979e0",
+          "attempts": 0
+        },
+        {
+          "id": "factor-trunk",
+          "state": "Queued",
+          "requires": [
+            "factor-proof"
+          ],
+          "payloadKappa": "blake3:e12918e976eebe03546d1b1745cb4c9d8c95ef18508d85559fb2b5320ee5c7e1",
+          "idempotencyKey": "blake3:2609e7d68a29266a64cf64495259b13d2fafc8525ed5642f7afd7d4fa3c29610",
+          "attempts": 0
+        },
+        {
+          "id": "stream-trial",
+          "state": "Queued",
+          "requires": [
+            "import",
+            "factor-trunk"
+          ],
+          "payloadKappa": "blake3:b71f45179f1eee0ee2e7ea80b19beda450ba424ea318c527fa5257061bce2b5f",
+          "idempotencyKey": "blake3:3317463f73dd50bbeed4c254958e9f4e79bab799c2cc6ddf8b765b8cc29da493",
           "attempts": 0
         },
         {
           "id": "factor-pair",
           "state": "Queued",
           "requires": [
-            "import"
+            "stream-trial"
           ],
           "payloadKappa": "blake3:e5ac6587a4cd8be0846e539286b35fc6306940ce046b39a7e9ca1232690a77cd",
-          "idempotencyKey": "blake3:7759446cc6a71c01739c3f3e039e6c08a2c011d3dc215b20b199f21deee5dd02",
+          "idempotencyKey": "blake3:6384e850edd28796df1cc59a98c419894779c93b55ad605efd8c830ecf76f18e",
           "attempts": 0
         },
         {
@@ -2825,17 +2862,17 @@
             "factor-pair"
           ],
           "payloadKappa": "blake3:3a18c0d757e658b4fc80df343d3282204f16df540bd876e42b7faaa57d968348",
-          "idempotencyKey": "blake3:dfa62d6aad9fab6410ec26ba3b677af5c4d41d5a1c68691aa6c6bcc8af909570",
+          "idempotencyKey": "blake3:fabd99aebfb428a75770d1f53bf325b4b11b59c6240565e8adcac464bb563a04",
           "attempts": 0
         },
         {
           "id": "isolated-trial",
           "state": "Queued",
           "requires": [
-            "import"
+            "stream-trial"
           ],
           "payloadKappa": "blake3:e9a7b5da6803be368df23c94f144ecababacad88edfe2bc8a5566a9260b1ef0e",
-          "idempotencyKey": "blake3:66c3969dffc3f5c26de345b2b7f51658639be2040d3aed62b180cfe2fefb400c",
+          "idempotencyKey": "blake3:7f1e204583e36b8c5afee4329b604714d73e9dc9675c96475cea7d580b245fb4",
           "attempts": 0
         },
         {
@@ -2845,29 +2882,29 @@
             "isolated-trial"
           ],
           "payloadKappa": "blake3:4fa57f040e4b36dc1f4d70a992a19b2143fb42276324fda7e56c40a997ba5652",
-          "idempotencyKey": "blake3:2a0d2147488e559ecbbbb4cdacb08784fe26ee9f2e9ad8ba776c288cea3d9e4d",
+          "idempotencyKey": "blake3:b488098d4d33573a0e1fc181a1b214152e1a594d010e58a6d2ca935459bdf5bd",
           "attempts": 0
         },
         {
           "id": "factor-check",
           "state": "Queued",
           "requires": [
-            "import",
+            "factor-costs",
             "factor-prompt",
             "isolated-result"
           ],
           "payloadKappa": "blake3:deff23bb629215207cc3b4414ea3a35c64730065342a5cef2e31868ca9cd0beb",
-          "idempotencyKey": "blake3:8895d659d2a866139edc501cc627d6fb4f6e692c58b9626a43d248a4e1d65631",
+          "idempotencyKey": "blake3:4fa49e4e55882ffd8699aefc01881adb529d2ba18543b6e5e7d3e694162ce5e8",
           "attempts": 0
         },
         {
           "id": "stream-native",
           "state": "Queued",
           "requires": [
-            "import"
+            "stream-trial"
           ],
           "payloadKappa": "blake3:beabc7efd6517e177abbab603c538f9b345c8565d97e655c47a092416886b7e9",
-          "idempotencyKey": "blake3:e69bf25d21065422eba888939c5f0d91ad43674667ef7ca203740fc16dfb6fbc",
+          "idempotencyKey": "blake3:cba04bce696899f17ff8299634545b92aa491480016a92a05eb37bd7329b0843",
           "attempts": 0
         },
         {
@@ -2877,7 +2914,7 @@
             "stream-native"
           ],
           "payloadKappa": "blake3:e08c784b446e3e2c8340ce3f587a1fdbb98c36dc64591f0478919cad496ac40f",
-          "idempotencyKey": "blake3:dc558aaddae12b5533eb5f0f9c83f1c08e3f1b6cc52520c0e25d7fdbc74745c7",
+          "idempotencyKey": "blake3:c013b84e822d90054c6665142a56dd9ae2a026af6d5302aa8b338208cd6aab89",
           "attempts": 0
         },
         {
@@ -2887,7 +2924,7 @@
             "stream-native"
           ],
           "payloadKappa": "blake3:0be4440252d0d18332cffcefdc20d847b9ead5ba70c26933e5a542eed8f2da90",
-          "idempotencyKey": "blake3:c7722270f1a1f1e4aba69db5fa388c1f7b237400ed7b4c8a75876c07002a6c67",
+          "idempotencyKey": "blake3:8cfe4deb4330d1d2813184a4ccec31264e2b6a5fe0922b800a912ef406603d00",
           "attempts": 0
         },
         {
@@ -2898,7 +2935,7 @@
             "stream-residency"
           ],
           "payloadKappa": "blake3:1141b47ae01d8e46c547a7516a340e36d9e9e176fe5e60e55a9e7438485ba8b8",
-          "idempotencyKey": "blake3:adef096bd722393036cc0e57e0366de4d19e7d4f61c2a873241793cf8b99c0f6",
+          "idempotencyKey": "blake3:0a3457f3e1444883a6b5f27acc8ae50b168819556d42d247b67ec1e7a8633078",
           "attempts": 0
         },
         {
@@ -2908,7 +2945,7 @@
             "stream-check"
           ],
           "payloadKappa": "blake3:54ceb37360a4f99cde9a2d2c0ddf71c1536eb1ecc6c6119d7f36e67601b26360",
-          "idempotencyKey": "blake3:c4cd995d12964ab6ad1b3b4ca320655b6dbab9ad536936b762eb1ae38a43456f",
+          "idempotencyKey": "blake3:3fde63827fb5a0434e89e6de218251e4489921715eeac13113afc394bfe20335",
           "attempts": 0
         },
         {
@@ -2918,7 +2955,7 @@
             "import"
           ],
           "payloadKappa": "blake3:a5a20d8442806180f062573727e24c78682732df6d7901af00ae39b4aedd1447",
-          "idempotencyKey": "blake3:ef9f4a15f8a8e58e22b0f0f29675bae202eb036d0ab896408673a4e36085c269",
+          "idempotencyKey": "blake3:909a658724cb0a49891042c1d72b59ba9285bf0d9964938eb69a500bfda4e8f9",
           "attempts": 0
         },
         {
@@ -2931,7 +2968,7 @@
             "factor-check"
           ],
           "payloadKappa": "blake3:f330173fb19752453f1e22b81fca1043582b08e774f537b5b94056fa314472f4",
-          "idempotencyKey": "blake3:2232ce0e33439b5a82c5de14657fc422936804e0c38129a0ec106bdefa027f12",
+          "idempotencyKey": "blake3:f131cdd75a3543119a4d6a3c56421befba3e4b490d198b3a524f25450b1ccd89",
           "attempts": 0
         },
         {
@@ -2941,7 +2978,7 @@
             "resume-trial"
           ],
           "payloadKappa": "blake3:da3dcd2055920b3e5536d89b77a1057f7551358acc6b03c4566e8a4d3d505c4b",
-          "idempotencyKey": "blake3:adac18f3a33d77c8b7202a5f269a6df1ee5433cbd281083d4d3be0559a5b50ca",
+          "idempotencyKey": "blake3:d51b333aa61aecf77a74289ca45f2bf76524abfd5a739f0d2e2ccd8960e261b6",
           "attempts": 0
         },
         {
@@ -2951,7 +2988,7 @@
             "resume-evidence"
           ],
           "payloadKappa": "blake3:e9ef0328bdf8a10d460f11433e700ab0928066e43bd81078aeeea447ca0865df",
-          "idempotencyKey": "blake3:8892c90de10654fc2697df1bd77edb6cca08e492223b128d35d023d40a30c22a",
+          "idempotencyKey": "blake3:1ff203a8a1e5ed2f3b7418fd1be52478df6518c317f6255c6dc5c6c33a29559f",
           "attempts": 0
         },
         {
@@ -2962,7 +2999,7 @@
             "resume-trial"
           ],
           "payloadKappa": "blake3:b772ebc22dd4a2e6bca06459271e53c89ec47d60a3c3a7bc970441a895535f7f",
-          "idempotencyKey": "blake3:78fdfdea1ee64c3ed07a5561fd01bf2f827aae907c1f6d9535398423688b3ada",
+          "idempotencyKey": "blake3:3654c96842efbe4c925a8230ebdf1bf8fa755450198e8541948e48eb44a83b78",
           "attempts": 0
         },
         {
@@ -2973,7 +3010,7 @@
             "stream-native"
           ],
           "payloadKappa": "blake3:6f41ff011c0bce1895bdc131a34c87ff68db47675ed87cc6f7c3f31351cbf1aa",
-          "idempotencyKey": "blake3:1dae5584a959bbfbcc25822bf1f0a40c6fd3579300674891e7db751e9aa5ca71",
+          "idempotencyKey": "blake3:68cc864edce5f6454d28623373ae9aa0e1c220e39f27b9874f235390b46869fd",
           "attempts": 0
         },
         {
@@ -2983,7 +3020,7 @@
             "fixed-fresh"
           ],
           "payloadKappa": "blake3:5147396965c0836fea5d61d183cbcc79fbd68ef34da1ff8221c5e96b8dab113d",
-          "idempotencyKey": "blake3:1d470212181e290cbc2120164c2a5ba736307632fbf284ae8f7e94fd70b9fe93",
+          "idempotencyKey": "blake3:ed72b58ee8632ce6387d4f52c7f9c46115706da4fb6cebab8c6331a4db59baff",
           "attempts": 0
         },
         {
@@ -2993,7 +3030,7 @@
             "fixed-compare"
           ],
           "payloadKappa": "blake3:1846bc580cbcd93ebefa1054b8af8266293f5f84c67fd5a68e93dbc936aaaf98",
-          "idempotencyKey": "blake3:0583aff15f0ce3a193246017a7799bcd7e0a5702cc95baaf104b0d96ebc945ae",
+          "idempotencyKey": "blake3:2b8cb13f6a94312cfc599c2cf89b4d9ffcdcf7fd02e2c8e83be646f60c490a07",
           "attempts": 0
         },
         {
@@ -3005,7 +3042,7 @@
             "resume-check"
           ],
           "payloadKappa": "blake3:834220ee0743fd9948dd145acf0b0a7f35b3d79e77ebcc1014c6d907a652fd7f",
-          "idempotencyKey": "blake3:467211bd7357c08d31a95f81381e38ba8eb200f75f0359baf26df82da8dc0db3",
+          "idempotencyKey": "blake3:86a3626bfabd4c24cd9a5102730e6504c9ec7d8b4ddbc2caabdcbf5e422f0a82",
           "attempts": 0
         },
         {
@@ -3016,7 +3053,7 @@
             "fixed-acceptance"
           ],
           "payloadKappa": "blake3:bb5721cd55893e24ba211faaa9e2a071a3d7d0df1f715f957b81dfe3cbd95d7e",
-          "idempotencyKey": "blake3:a521540469acbb6ce2061df737a6524c12e960ece4bd3bd4a8f05926528d8f34",
+          "idempotencyKey": "blake3:88857af984a43444b1cf30eb4a058f33ac5cf4cbc5b1e6741a54ca3ddf04ec2e",
           "attempts": 0
         },
         {
@@ -3024,7 +3061,7 @@
           "state": "Queued",
           "requires": [],
           "payloadKappa": "blake3:38047869159b97635993c6d966c40fcec5fba3e624f3051dfb0604521a9707e1",
-          "idempotencyKey": "blake3:628f2993b2a716c869f8d7643b0dff8e54a9b8fcec753b726c085170bc471f87",
+          "idempotencyKey": "blake3:08e5f41acd85d9684e4f96c0144c6823f2c60cb3eefbc8fb894a8d43fa082982",
           "attempts": 0
         },
         {
@@ -3035,7 +3072,7 @@
             "activation-control"
           ],
           "payloadKappa": "blake3:ad195321019f458fbf52f76c7ec309b653addc62fc1b9fad51e34b5723331929",
-          "idempotencyKey": "blake3:d9d9584f6ff161f7dd40f189adc2c07c5d99c2174230e25af72e58e0712d4752",
+          "idempotencyKey": "blake3:7726afedcacf96ce55a758febee491f51452d26df5f8eafd17630640518c767e",
           "attempts": 0
         },
         {
@@ -3045,7 +3082,7 @@
             "import"
           ],
           "payloadKappa": "blake3:a3c86735687a62d76a8f7648f9773da8a9aa530ea69ef56b70ee42e094f74cfb",
-          "idempotencyKey": "blake3:36b59a07262a735657306084aa1e5e93dd2e6fbe8856c6e9269722e7d78abd99",
+          "idempotencyKey": "blake3:3a0bf030639c5be3f7d8052b4da0551757c3ca5ba6298f97923ead3c22014df8",
           "attempts": 0
         },
         {
@@ -3056,7 +3093,7 @@
             "attention-control"
           ],
           "payloadKappa": "blake3:08d53115992a8f54d5c24f51dd11f8d7bbda2c1b81aeea8fa48ee2df60c0ab08",
-          "idempotencyKey": "blake3:53d3b529cc5b97442f7279a3ecefd3114db978c31526146692f6891aec0e3ba9",
+          "idempotencyKey": "blake3:4efa02f572d0fc0a899202355afaa5ec213ac923089ec2faad6c28d0f733e6de",
           "attempts": 0
         },
         {
@@ -3066,7 +3103,7 @@
             "attention-measure"
           ],
           "payloadKappa": "blake3:ccc88ed25c63ff977ea4e82de841ada9a3bc5b74c8f1a3e8374e5152cccd5ef9",
-          "idempotencyKey": "blake3:394cdeacec179e3c2e426cd2874c602544f675f7f598742548d789e6dc8682b9",
+          "idempotencyKey": "blake3:08756c93691277a7586d0c89236258dd5f2144a26fcc2cff7a6ff859fc293703",
           "attempts": 0
         },
         {
@@ -3077,7 +3114,7 @@
             "attention-cost"
           ],
           "payloadKappa": "blake3:989f6d48d85ee710acbda4dce2d4c0af549e008b983498e1b511184323841721",
-          "idempotencyKey": "blake3:eac5ff2a3f51ddfb853573b74c9d6f8e3ab5f72b7f8871cbe05dc27997beae6b",
+          "idempotencyKey": "blake3:de3e63fb3ba11314fb8428272cfc6b74a978df4397c5bb2ca9a66fe394ae21d4",
           "attempts": 0
         },
         {
@@ -3087,7 +3124,7 @@
             "import"
           ],
           "payloadKappa": "blake3:3935bc42000d61b6566fc5647555cbcb5cee8291c78c26b80460e6e5a6d3baac",
-          "idempotencyKey": "blake3:8e8c3766b8e2e1913166031e70b24c5721ba63d81d3757f7510c05f76fc3dc36",
+          "idempotencyKey": "blake3:682f242fce50de8c86c6e885a20c27976115eec5da1375304df78dcfb0b96a69",
           "attempts": 0
         },
         {
@@ -3097,7 +3134,7 @@
             "history-trial"
           ],
           "payloadKappa": "blake3:c745d45f771b390783c8dd270341cff80c327ab0ce1fb371b726a955de18dd99",
-          "idempotencyKey": "blake3:6bcb2cdce91e0b3d183e8ae278ab56f554dbfaf6f64ebec8207897ef203c6856",
+          "idempotencyKey": "blake3:df9f19c4f981e56013942776cd1e5802e5df6ca93db6fb8cc021114add96164b",
           "attempts": 0
         },
         {
@@ -3105,7 +3142,7 @@
           "state": "Queued",
           "requires": [],
           "payloadKappa": "blake3:a5700cc39b6069308cd26343e55964e5d986bac73a3894d729677caa31573e8a",
-          "idempotencyKey": "blake3:c297fa820b44061526484aaac75e8d23d164497b624223542762a6ec1a24e32f",
+          "idempotencyKey": "blake3:78d0f50547ab1d57171759d97d494e20952578d9894d17bdcc3b5887f61be650",
           "attempts": 0
         },
         {
@@ -3117,7 +3154,7 @@
             "history-cost"
           ],
           "payloadKappa": "blake3:7c324a612ce269be07c5806cc80db85316ebd6c12ec8de1253fd493373923fd6",
-          "idempotencyKey": "blake3:8e2a597b05fa1b49ce685e46406a9a81349de7047a0258caada9e2fe3b912456",
+          "idempotencyKey": "blake3:5b3e3927d5ff1fe49e5acec2a189c1690d8da095d82464fad94a1748f62f1dde",
           "attempts": 0
         },
         {
@@ -3128,7 +3165,7 @@
             "shared-run"
           ],
           "payloadKappa": "blake3:8045d4c094c643d49963e5529ac50cec8b4740aabe201fc667d2241de1b2eb39",
-          "idempotencyKey": "blake3:9db0d58fec922b8c47769c2811ed85d8cc0b483485def36e7f623c6327d96b8a",
+          "idempotencyKey": "blake3:066528abed6e56eaf338965516886022167ec541f143c2a497e5ef63898ba3e3",
           "attempts": 0
         },
         {
@@ -3138,7 +3175,7 @@
             "import"
           ],
           "payloadKappa": "blake3:78d4e845db009511dba952f522e1392a20ebc744cddfd78bbddcb17dedca0ee5",
-          "idempotencyKey": "blake3:1bf3a597ae47ca3af132cfa1497c1897440e6c8deaf827756111a3a6adecb438",
+          "idempotencyKey": "blake3:c9771a1f619977dc9770fc1a31519604528a5f609dbb0b835ecb24c2fab2e1a4",
           "attempts": 0
         },
         {
@@ -3148,7 +3185,7 @@
             "import"
           ],
           "payloadKappa": "blake3:83e7a634b62e5ede228c27984250fa91a750da7c10649aebccaf0cf20b1706e5",
-          "idempotencyKey": "blake3:1e1d4dc2920334991602ce6e41693e0cb2c2d63a2618db03630ba5c9fb9a3d43",
+          "idempotencyKey": "blake3:05b0b9b47889422753ced73f4d610b2105b5e54ac53de502503da92c5f0bf36b",
           "attempts": 0
         },
         {
@@ -3158,7 +3195,7 @@
             "import"
           ],
           "payloadKappa": "blake3:8e3969c80d7c7c018283a891a8e4f382db689122c299b6b1ed0ec00ece19e4fc",
-          "idempotencyKey": "blake3:3131e83157782093177220e2f0bbd3c980bdde257c501edb7057ca1aa88141b8",
+          "idempotencyKey": "blake3:88e89e071492029720d7c6c114eee70236a6ae92923a88b8d3d16bbae5654ebc",
           "attempts": 0
         },
         {
@@ -3171,7 +3208,7 @@
             "row-measure"
           ],
           "payloadKappa": "blake3:f98687fcdc5302e98614e0818252218872e028449ed0b684ee57566383fd3199",
-          "idempotencyKey": "blake3:a623833e722fa70cc691de3dd214261fc71a199936791b5e91bb1dc18d8f6e98",
+          "idempotencyKey": "blake3:992c6ba22441ed65345e669ba7fa2d252688ee442fe985a7c40b10e7c4189019",
           "attempts": 0
         },
         {
@@ -3181,7 +3218,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:f22b46f8ee9bbecdbe6dd30f4f8c11b58b20d00b6fc15925ddeac37c86d1f508",
-          "idempotencyKey": "blake3:e4d046a0faf35600cee031c21d5b009da1d4e5957f9e9ffd6e27f46ef4cb0f8c",
+          "idempotencyKey": "blake3:f1223ad1611272a8e5b88b6d5a04168d6253414d5c7191186b6ed6d7ab16fccc",
           "attempts": 0
         },
         {
@@ -3191,7 +3228,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:112ca39387e9184c8f00e044a79775bbb9f93c1fc026694d7e91aa1452a76de3",
-          "idempotencyKey": "blake3:838a8c4844b18d8e2763f6d92eec56b73790310b5868f85e60af1efd450fab96",
+          "idempotencyKey": "blake3:8e5c91dee2bee244264fbd9aa2634ccfa169fe816538dd00e158847f6b7db2fe",
           "attempts": 0
         },
         {
@@ -3201,7 +3238,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:d460cf83adc5a32583e0103e936f840844c6e21360d8cecdf5677142e7508c9c",
-          "idempotencyKey": "blake3:9dc5444d77209d2879e8e80a495bb4c2195e03c9de7ffda29b287a36d21fcacb",
+          "idempotencyKey": "blake3:59f32da28a4d527573254c814920328ac5eff245e2eeff2e897e3e1106080839",
           "attempts": 0
         },
         {
@@ -3211,7 +3248,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:00b70781bb8285b82ca61462aacaffe0a1c331019578d3ff2306f74fae5ef12a",
-          "idempotencyKey": "blake3:dd13333e0f452e8234c372beb78b6ec82c705daff7f73a3ba34d5fba74b864c5",
+          "idempotencyKey": "blake3:ab2cdf4882229e90aaf87b4153e8df0dd800f26bd6ed9a736985162f50ccfdd7",
           "attempts": 0
         },
         {
@@ -3221,7 +3258,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:1fd6969f85c4c3754ebfe8a4efb0b46aeb2a4875283ad477932a1c4d2ec2b7e8",
-          "idempotencyKey": "blake3:4742bbe78ceb8dc3886558aaf1d4e2e126d3fd59045391e28d6bb9e8ff784ff5",
+          "idempotencyKey": "blake3:a3188de58290b106f8c5a37b467d9f7d0a280de7c700d540d4a7724deac8e94e",
           "attempts": 0
         },
         {
@@ -3231,7 +3268,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:e57eebb07dc77ecda7a71f723462435abbeff811febd587b3fd51f6e2e6749c6",
-          "idempotencyKey": "blake3:11efee0949a39dc32672f84eaa9b17f0923e5eaf10ca94afcc6d212fb68f74df",
+          "idempotencyKey": "blake3:25ec95e364092ac908e760d04cb995604051469170194374d140d1975dfca9b2",
           "attempts": 0
         },
         {
@@ -3243,7 +3280,7 @@
             "fixed-fresh"
           ],
           "payloadKappa": "blake3:9aea64a2d8bd8f1f66ef91aabf35024825ee7b7b644871a3d00379a1f12ade8c",
-          "idempotencyKey": "blake3:5da49001dee56855ce0a783869fe94cbfc3b36dc0ba52c839c3b5ce0891760c1",
+          "idempotencyKey": "blake3:bddc65de86ee1fd03d7290bbe2f65ceb186c643804e8162d1a3313c4bd2324c3",
           "attempts": 0
         },
         {
@@ -3253,7 +3290,7 @@
             "packing-client"
           ],
           "payloadKappa": "blake3:49459e42b5bd53d1bf18c27feddd1e090eac495fc4fbaf0720a746cd1ded3861",
-          "idempotencyKey": "blake3:2fc6edc7757894d10045e9565fc8798cb202d672ae6f0d0ee174c1443c0161e0",
+          "idempotencyKey": "blake3:7fcce947a8f69edc0a2d2cf9a117f1643d372dc878da769bcc214b36a793ba6f",
           "attempts": 0
         },
         {
@@ -3265,7 +3302,7 @@
             "packing-prompt"
           ],
           "payloadKappa": "blake3:97fabffb8ef0ad2bc539478e3125e48d1f151d60bc476b34da3c5b42617c486d",
-          "idempotencyKey": "blake3:8f6bd9240c17fe1fd80b48146b7a554bf4e86b9a85b056302dcadbc1a36dfaaf",
+          "idempotencyKey": "blake3:1e11d707816769e5c0de2d64836237cc4c661fa6412d51b0059b97db12c37fd5",
           "attempts": 0
         },
         {
@@ -3276,7 +3313,7 @@
             "shared-check"
           ],
           "payloadKappa": "blake3:9bc7bdd1c9f67f5a2cfb8fd3daaa0b5b56d72e6b6d6d3a10ac3b90918b60e0ba",
-          "idempotencyKey": "blake3:fd4b95020a5870bfddc1594af58ca5aa85a146917a15a17cc603bed46a193f00",
+          "idempotencyKey": "blake3:7df0c3728b97c5d4952a18c1ebfd48cf84b6a471430d3e24b51b5a313c9f41c1",
           "attempts": 0
         },
         {
@@ -3286,7 +3323,7 @@
             "coverage-profile"
           ],
           "payloadKappa": "blake3:e66488760920271caaeb7e7f9f7bebf246cac19112ac99f15ec2a318eb03a98b",
-          "idempotencyKey": "blake3:6a39b568b17144f98e55d4c0a17aaf4585a98c9075e460d02527a7ecd8e4a737",
+          "idempotencyKey": "blake3:a9726ea1a4ef3e0f9d388dd50155c7edd6f828f20bf83a74f1af029b2702ecd3",
           "attempts": 0
         },
         {
@@ -3300,7 +3337,7 @@
             "row-observed"
           ],
           "payloadKappa": "blake3:186f6e18f226a2322697be9845d174c0e66bf2db073d240a03d3c47c50d687a3",
-          "idempotencyKey": "blake3:6f976cc4ec4bcb1f1b40163da6ae8899b098ebbc1ca26216749877cc682ee292",
+          "idempotencyKey": "blake3:40a9d843d2460d001960d44940ab9267eddff5eb99da54c85d4a3d607ded314e",
           "attempts": 0
         },
         {
@@ -3310,7 +3347,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:20b40ae7d821f0d5ba4862cbad3294575a84a8e7cc071604f551a79102b42ae1",
-          "idempotencyKey": "blake3:04fed95da9f5bfaaf3c3363762a2c5a04f2f0419cbc705a25669b7f55bdb70fd",
+          "idempotencyKey": "blake3:fa0363f7ecf81252dacef56866a15628ff35843cc40df4ad343f7caebb0d9c96",
           "attempts": 0
         },
         {
@@ -3320,7 +3357,7 @@
             "packing-proof"
           ],
           "payloadKappa": "blake3:c62cbfc0366a7168f611fe873b61bc7f680ee08d52962c54d5f9a9cd74d5be64",
-          "idempotencyKey": "blake3:3f6649a915cfef8aae8a17b2968de60a15de2998f1b38b9ffc94d1e0558006a4",
+          "idempotencyKey": "blake3:3a394fd992fc1f8dfed29f9a5ebef7e0479c94a646ed8feb3bb9e611fa33f728",
           "attempts": 0
         },
         {
@@ -3331,7 +3368,7 @@
             "equations-trunk"
           ],
           "payloadKappa": "blake3:ba0e405b278cbe28e295c9a0fcd76f447fadd22b5d242eb9c3a1501025241557",
-          "idempotencyKey": "blake3:67650f061df57f716b4be77fa7968bf3ddd637f863d8cbdcb201d2dffd87a94f",
+          "idempotencyKey": "blake3:c502676a1b8a1a9bd9fcddd21be6d315e74131757a592a4fbc1794b9a2914e28",
           "attempts": 0
         },
         {
@@ -3341,7 +3378,7 @@
             "plane-vectors"
           ],
           "payloadKappa": "blake3:5460a2d1c1091d40b71c512cac480e8af876944c43c439517fa2bf927dd19707",
-          "idempotencyKey": "blake3:e6a24f5c14d92df39fc4bd962a44d2486330b487880c702ee0256e0239f4ac16",
+          "idempotencyKey": "blake3:e73d063e3e2dffb01b9061fd23cf39a58404a2251c3e2ba7b3a91c48256aa834",
           "attempts": 0
         },
         {
@@ -3351,7 +3388,7 @@
             "import"
           ],
           "payloadKappa": "blake3:81f2a7de8fec913b22217faaa50cf1cc8d7f6a8df994fbd4f95621ad9544636b",
-          "idempotencyKey": "blake3:2749ec38aaf3f3ef895633e721df37c0042497eded0c7f1691527faefa63c298",
+          "idempotencyKey": "blake3:d021ef0274c992db4ab971bcf448f1e80c8d4b94535ac59808f6ca8f8d35d74c",
           "attempts": 0
         },
         {
@@ -3362,7 +3399,7 @@
             "plane-data"
           ],
           "payloadKappa": "blake3:3ac973994bc4c87e37c93d4b603783afddd9485fa704a494f28cb107460cf2f5",
-          "idempotencyKey": "blake3:743a80d6a0738d6749e5a15dc169e9c83728f7afecd9b61bd475dbe6546cb05a",
+          "idempotencyKey": "blake3:b695716ce3e8b218b9d234d0c9da8dd0b5aa5cadf6e09d8d7cbee62b8043cb73",
           "attempts": 0
         },
         {
@@ -3374,8 +3411,8 @@
             "row-check",
             "plane-layers"
           ],
-          "payloadKappa": "blake3:87c017b0b02c0ab7efd1a8bba2faa78e7bbcd8ba1f50090444978a855f067230",
-          "idempotencyKey": "blake3:b69aedeaab48064d51e9a32dbcac8e15574932d0f49dc97ef6a36d457cfc41d3",
+          "payloadKappa": "blake3:f9010ad3992454c346c2f0e53e5f5e11b19c0a701b15fcf531dd42e2eb83de63",
+          "idempotencyKey": "blake3:9f7a11bee4c57d2e23ea3b2bdfbd5e7870bdc7428142868d7b2026bd65305f8f",
           "attempts": 0
         },
         {
@@ -3387,7 +3424,7 @@
             "plane-check"
           ],
           "payloadKappa": "blake3:6dc157c77f47e7a493f01bf017894ce012e6283844ee6fd68fe56195681db854",
-          "idempotencyKey": "blake3:2de08cb8856e753a2c549a1c2fba30cf9f75aac6be3d1072268e1db4a594644c",
+          "idempotencyKey": "blake3:127349f574fcbae010c21fac19704d1b56ecbdea31794c07d3da838296c1c795",
           "attempts": 0
         },
         {
@@ -3397,7 +3434,7 @@
             "shared-provider"
           ],
           "payloadKappa": "blake3:8296a9dff192fb44f1bcfa51c8b7537b578fd5fe3cff953d83916fa9ea98fb0d",
-          "idempotencyKey": "blake3:7a8c6bdb9c1f561962c67803c603ce1c1afa6ff52cad5aa8c2b9188f0c422831",
+          "idempotencyKey": "blake3:1874f9f1fffcc9734e873ad524f47b3b83ff8eec953cda4649a7360329ed91a8",
           "attempts": 0
         },
         {
@@ -3407,7 +3444,7 @@
             "coverage-trial"
           ],
           "payloadKappa": "blake3:7d29b9592da012d291e806802bed3469d387ac8c00e9f24db5a2d948d99691a2",
-          "idempotencyKey": "blake3:f302f45a66007cc069b16a23444115ee00cb71fa22275a58e65017e8076f9d92",
+          "idempotencyKey": "blake3:96b45bf1e28e7266a60d6c2f45c2e278a1bbf4c7b6c8970bb413a57e089c3d28",
           "attempts": 0
         },
         {
@@ -3417,7 +3454,7 @@
             "import"
           ],
           "payloadKappa": "blake3:5480418f9792be1fb35ae7850bc85c2fec9655640de46644ffa0297ce557aa75",
-          "idempotencyKey": "blake3:d465a4dba33cde25f8fe8526bde0a952ae9d7fd9aa5636b4a8dfd0a9b675e8a5",
+          "idempotencyKey": "blake3:4eb4441efde364e559d8702a1e6ef7634a11d9c86ce54bc748edaf3a3c1bda66",
           "attempts": 0
         },
         {
@@ -3429,7 +3466,7 @@
             "coverage-previous"
           ],
           "payloadKappa": "blake3:50163d6b6a2d65259c080d4f904d6c3e503d5a8d0eb15ac6ab1653a9b3c038a5",
-          "idempotencyKey": "blake3:4c191edebc4d61074937d9d282360540c70612ab09760a2261ea86febd2a4bb0",
+          "idempotencyKey": "blake3:80d1a45905c7dff0fd3b45cdb5aee98a6f8cd4951a4897c1e01e1ab66f8e5a22",
           "attempts": 0
         },
         {
@@ -3439,7 +3476,7 @@
             "coverage-restart"
           ],
           "payloadKappa": "blake3:eb1127e26c1f63287c18258be028a0bd972d07070c3f8817ac148709d55b68e0",
-          "idempotencyKey": "blake3:9d39ba6e0a6653388e9c6ca13e5282f2df494e873535296b78114999927681c1",
+          "idempotencyKey": "blake3:7b01c5b4ed1fa35f0e8d894a80eb0293b581e6688b8bc56666a145925695a54c",
           "attempts": 0
         },
         {
@@ -3448,8 +3485,8 @@
           "requires": [
             "coverage-resumed"
           ],
-          "payloadKappa": "blake3:b61fe7409f93b7a560ee73daf052a76406aa75e875c9df067758fefa66d0d176",
-          "idempotencyKey": "blake3:15efb7ee01026fee38e43cc5507c652161666eb8107c4ad27ef9eb11badc0477",
+          "payloadKappa": "blake3:3921aaec7a1d3d11cc922ca77548b0fe7a5c49e9a785ad6147ad7b9542bdddde",
+          "idempotencyKey": "blake3:f5b05a5fb59098ad7df19dbe0a6919be6713617e065804834152a2896420913c",
           "attempts": 0
         },
         {
@@ -3460,7 +3497,7 @@
             "coverage-check"
           ],
           "payloadKappa": "blake3:a911a6f774d7860d4a9abbf68278ccc578c1bb4cd82f47d4f59d4d75a23b23c9",
-          "idempotencyKey": "blake3:35de18e64e8f7f11a5ee03c659c0d97e7c99ecac4322bc45be3243c97d9c6137",
+          "idempotencyKey": "blake3:1cc2aa3cedc103f4b32c5415cd6c57fca10ce9b49e37316859dbf24579f8ee48",
           "attempts": 0
         },
         {
@@ -3470,7 +3507,7 @@
             "frontier-trial"
           ],
           "payloadKappa": "blake3:4bd6b66fa0ed843c44495ab344e72785c364be12bccc9ce5cbb42a659591470b",
-          "idempotencyKey": "blake3:fce354cc0b7caf2a3c4999baca701a98082ae63f55e85230bdf9b564d916ccf0",
+          "idempotencyKey": "blake3:a4d3ce80fd291c3e8203c393552460c01c30531e6468f6995a06d6e1d933eadb",
           "attempts": 0
         },
         {
@@ -3480,7 +3517,7 @@
             "frontier-result"
           ],
           "payloadKappa": "blake3:e722d97a6f48a8c04fc98d1740609ab7cb7047cca83030f369e89d751909157e",
-          "idempotencyKey": "blake3:f5a5fb918c64566d298d9cda0ab69931ef35e1ad93eb6e73aed0ff2a8292c332",
+          "idempotencyKey": "blake3:9f6083c56f80c9a68059f838f938f0e57afcb543b74c3affd6aa6a9891d81974",
           "attempts": 0
         },
         {
@@ -3490,7 +3527,7 @@
             "frontier-vocab"
           ],
           "payloadKappa": "blake3:56bdc5e46cb63f246378d7cd2aacd029c3e697a74ae9e6d514fe7b7452a88975",
-          "idempotencyKey": "blake3:42e54059d505f447afb9f1473cbeaa172a1e69e8fbb030349393091dd4c0cd1c",
+          "idempotencyKey": "blake3:ae3047551a4abb6c76f3ce50b300975f9040f25358e8aa4532e0ed5ac2659884",
           "attempts": 0
         },
         {
@@ -3500,7 +3537,7 @@
             "frontier-transcript"
           ],
           "payloadKappa": "blake3:815cb3d526fee4520134010394efbb3e17b910ce879d4064abd56abf03da8257",
-          "idempotencyKey": "blake3:0b5d72334ad68426f15c68634ad9db00c889e5d411a8abb5b0c01b961b9bdf7a",
+          "idempotencyKey": "blake3:23f7947da114db5295032a63d163adcb247714e16891ef76e0d191a1937f1591",
           "attempts": 0
         },
         {
@@ -3509,8 +3546,8 @@
           "requires": [
             "frontier-text"
           ],
-          "payloadKappa": "blake3:93f512a4ad37ebe5ffc1193593ecd89af342d319171b23f6883d0451c9f77bdc",
-          "idempotencyKey": "blake3:1bf61b87aee4749d6776570df9993142ddab3492e1bfafac6b0480cdd21f9fd7",
+          "payloadKappa": "blake3:630feb472a738cfe33edc5a331b20090b4a110057c06c05af11514744fe07192",
+          "idempotencyKey": "blake3:d3f5040b4bf96257b158e305bfb7945a9c612aa07e80b0ea26d549aec844ea00",
           "attempts": 0
         },
         {
@@ -3522,7 +3559,7 @@
             "plane-trunk"
           ],
           "payloadKappa": "blake3:59bedcd60363454edf8dd475b1d1f25c51aa9327e8cab796825f9742b843ff67",
-          "idempotencyKey": "blake3:809814c584d4f628b381a9d9ab2ee9db2ebf93c209d4aadaf9ddc4b88f4bb8e7",
+          "idempotencyKey": "blake3:9c6d49e77e187cbf375afb64bcd388bf51e67c6109241bcd5d6280209a8c0ede",
           "attempts": 0
         },
         {
@@ -3532,7 +3569,7 @@
             "projection-handoff"
           ],
           "payloadKappa": "blake3:42e024695fdecb30ce62c73b31acf06c29f0b5986afd9491601cc27a33b04fb7",
-          "idempotencyKey": "blake3:6f83b806a26e64c00c04c9aaa01e0fe7f7a5e4189eda2c543e2914297e629b7e",
+          "idempotencyKey": "blake3:ca269659ecb2c592f6ff725143025b9bf9bc13d4a69cc4ae2c224e21e4dcac21",
           "attempts": 0
         },
         {
@@ -3541,8 +3578,8 @@
           "requires": [
             "projection-continuity"
           ],
-          "payloadKappa": "blake3:21994ff01dfc8faa06315777a3e6e25482a76a4701c5f3f62795fa16e5184972",
-          "idempotencyKey": "blake3:6bfd602181f1be4f807482c6143392cc25d394fead3d6c8fb5f8c8aa2b6de06e",
+          "payloadKappa": "blake3:d20593b5929ac9e9b0f52b4fe063aa484bbd107d8afea6f7fcbbed035f9f1dd4",
+          "idempotencyKey": "blake3:8232696ed6062d282cc188c008f0b82de2e72d64b402d564c7c5d56e09cd54f0",
           "attempts": 0
         },
         {
@@ -3552,7 +3589,7 @@
             "import"
           ],
           "payloadKappa": "blake3:4545e206cdb58f57c1cc9bf947aba6ae2dfe143fd0f093770305328e0c637af5",
-          "idempotencyKey": "blake3:e54478fbb11b356cb67113ed2f30f16d770272b5fab34ddc2b80b90599f7c91d",
+          "idempotencyKey": "blake3:8d6d63bbff9f07ca849dac04d10dfa67d567d9a2bce9d8a854c631de111d9b20",
           "attempts": 0
         },
         {
@@ -3562,7 +3599,7 @@
             "order-observer"
           ],
           "payloadKappa": "blake3:a938d48d8835d4af4c36ef7607e68ffc92fccfc5c04d0201b02a9cffcfb9e8d3",
-          "idempotencyKey": "blake3:a1f113b63b0b30219e295e4c1884225f92322fc3ce186f0318450491e4f73eb9",
+          "idempotencyKey": "blake3:9636a1fb3792a9d27547d95ce84d0195a9deb0a86ab0a7ab8c7a6e2c1a71ac67",
           "attempts": 0
         },
         {
@@ -3575,7 +3612,7 @@
             "coverage-bindings"
           ],
           "payloadKappa": "blake3:9d516c836571535f0687c01e58726cde6fb263a10c2812e83501e583d15944e3",
-          "idempotencyKey": "blake3:897fe784ffca58f7e8334253cea44369588dde9c8a0d285700ceb780159e2164",
+          "idempotencyKey": "blake3:2240f8080690d98e5c15b15dba1eddf15fa12ddb4ca79be07211fce5db8be921",
           "attempts": 0
         },
         {
@@ -3585,7 +3622,7 @@
             "import"
           ],
           "payloadKappa": "blake3:e1beab8e8c32192657b2d48fdaa35d977287c7ef19c1eb9d20de2933dcea0d64",
-          "idempotencyKey": "blake3:c3ca3e268bc1102bb4bf9dbe926d79081578382025abe6c0d9ed714f8dc03f2c",
+          "idempotencyKey": "blake3:9a0d84d093e1f392536d2f971bfe882e600532b128f486e39c40fe9ffbc6afc7",
           "attempts": 0
         },
         {
@@ -3595,7 +3632,7 @@
             "order-guest"
           ],
           "payloadKappa": "blake3:3384a1bab1d95e6665aa67c657c4289597cb41dc5fcbc0bfa5a53a12df38d28d",
-          "idempotencyKey": "blake3:df42596791eb6c332cad78112350651e956c793d66715da8d467529440e1e392",
+          "idempotencyKey": "blake3:fd69c7c253cbfd201293d221c6eab321150afe620058f43bd1209d9212daddff",
           "attempts": 0
         },
         {
@@ -3607,7 +3644,7 @@
             "order-hosts"
           ],
           "payloadKappa": "blake3:5c059cbe79166505ae0ee4ae3f14cff78a5f0f544a8b18fd5adfe03baa5120f0",
-          "idempotencyKey": "blake3:47ead3e5410754318794507aecd71ea53adab6169a9de56ab9cc94c4f49274e9",
+          "idempotencyKey": "blake3:0e89508f6e90b27c32eb5f607bc293acab641834debe89fdca5e23566adbf2b4",
           "attempts": 0
         },
         {
@@ -3617,7 +3654,7 @@
             "order-vectors"
           ],
           "payloadKappa": "blake3:b9f0c290acdbeb00147cfb3812c80676844835fad1663d3ce4a3feb30fd6c225",
-          "idempotencyKey": "blake3:1f139eec11e24d7dd27bd018b9da1e64ddb3e7ffd230289e63fae6e2b86b3f24",
+          "idempotencyKey": "blake3:263f4ef5878e8952807ccb06d2b250959f0a52eacbcb30e5f2f65224b44844a2",
           "attempts": 0
         },
         {
@@ -3626,8 +3663,8 @@
           "requires": [
             "order-proof"
           ],
-          "payloadKappa": "blake3:f5cb3b5fdd8b60a6450fb6f96b3b9dca2aea71a1a839232bf089bbc1496ccaaa",
-          "idempotencyKey": "blake3:55ef9199981859a93063d62d479f13f763091f764718c62467b8445860d81544",
+          "payloadKappa": "blake3:86200d1bb36edb0a5a05c0da2d6e9855bdce0994acb94de1f1a3a53ebeef0bae",
+          "idempotencyKey": "blake3:bb1125de5e95efbe385bd3094d54602fb60386b2b82a1334d21f86cb1cbbfc18",
           "attempts": 0
         },
         {
@@ -3639,7 +3676,7 @@
             "plane-trunk"
           ],
           "payloadKappa": "blake3:e7c294431e1cf638a3739cab451220472b7cf9cce60e26807ecc80ff84a050a3",
-          "idempotencyKey": "blake3:c58a54d59e6024920145a4d6b905c4200f3d0a1c2de9e491c1c0f823695823ad",
+          "idempotencyKey": "blake3:259422c084687df3c1a4d9723af5929f40322a2c4a28f68f766c37b3816dd801",
           "attempts": 0
         },
         {
@@ -3649,7 +3686,7 @@
             "sequence-observer"
           ],
           "payloadKappa": "blake3:67d49afdbdc2cc9b725552bd9450a2b8df73ddade914ffda96eb2b5677f25c07",
-          "idempotencyKey": "blake3:659867a8386c453652e41b8048b688ab6ebbbaf30d13e0e80d0baa9dd7fd7b81",
+          "idempotencyKey": "blake3:3736acf181ba2cd9d02a8bf98b52e16f9b9f88fe5d311c5c8edefb3747c1462c",
           "attempts": 0
         },
         {
@@ -3659,7 +3696,7 @@
             "sequence-evidence"
           ],
           "payloadKappa": "blake3:9a94b058cce95938a1e28142cb799d47bba4620c38e272af928458cf72fcbefa",
-          "idempotencyKey": "blake3:945aa0f50fd1b1dedaf37d47d04859c757378b79e68fb5eb61cf2ce68b562194",
+          "idempotencyKey": "blake3:ce352d193ed299801b3e289859555c690db32458a8cf852bbdfe15b36ccdb257",
           "attempts": 0
         },
         {
@@ -3669,7 +3706,7 @@
             "import"
           ],
           "payloadKappa": "blake3:6f80211586ffda19114c3eac347c157af433d7b2e621374e7fa554c362f7f6de",
-          "idempotencyKey": "blake3:d2a2534954cb2455f45cf2c35830e753c73663ad190d506ba894aa0caf64b8e9",
+          "idempotencyKey": "blake3:e952770a2452343976235a86466d93d5a6075622d78e5531181f1a5c2f3b4863",
           "attempts": 0
         },
         {
@@ -3680,7 +3717,7 @@
             "columns"
           ],
           "payloadKappa": "blake3:ff2a3269f7626cb30827489a52b8dfa1bf118cc8440986dbc46dadd9e1b90e96",
-          "idempotencyKey": "blake3:5f83f1b89fa4a98a6bd58f63e12e480fec642761465b71d18b441920740dcb25",
+          "idempotencyKey": "blake3:22cbc47c627741b3b4318f6235880643cc03421acd688b2e513de49eafa63b99",
           "attempts": 0
         },
         {
@@ -3691,7 +3728,7 @@
             "plane-trunk"
           ],
           "payloadKappa": "blake3:06e7f0e466fea0135b4c398599ba33e5a33c3d4e1037ee317c91c423c24cd011",
-          "idempotencyKey": "blake3:031a77fe8df651156a94678b83d2ea1d46e718ef111cf71640d183ba0ee4dc9e",
+          "idempotencyKey": "blake3:b2a96f3d622ba988edb4c349b3067b5051d5480ff97657cb9d9ee3cd4730652f",
           "attempts": 0
         },
         {
@@ -3701,7 +3738,7 @@
             "prediction-reference"
           ],
           "payloadKappa": "blake3:eb3e078643a6c6fb5f2981027ab207b8e285e616c8b918b9c3e7edfef8370b72",
-          "idempotencyKey": "blake3:2443067c0f7fe659d5b25cc2f58775f7130d43770ca2f263821b2665ffd23956",
+          "idempotencyKey": "blake3:fb50db7eb2c27be46244717589840871a0c1a86ccf66ddf582a755751add19ce",
           "attempts": 0
         },
         {
@@ -3711,7 +3748,7 @@
             "prediction-variant"
           ],
           "payloadKappa": "blake3:2f81a595572cb93ff8aa81a4fc1babe2a76724b06483410df005682a027695e2",
-          "idempotencyKey": "blake3:5d5f5ed768be749a60f9afe977f2caaeb6d78fae169b2960c735b34afaed36af",
+          "idempotencyKey": "blake3:50e0cd932650647bee91b1011ad4430a2fc9b35d4bca41460ba4729ef8d26d68",
           "attempts": 0
         },
         {
@@ -3723,7 +3760,7 @@
             "prediction-trace"
           ],
           "payloadKappa": "blake3:1ff6e797367655f27e05d584e5d0b40f6d1ee0d3b5654617ba84c3d2020db8fd",
-          "idempotencyKey": "blake3:c8d7c843e9b6a0477629e79efbc40278e51c66c45caf0ef514651f4b628b3c36",
+          "idempotencyKey": "blake3:908219a56af307cc4746f8d5e8d928b715b90c479543ab96496ecd9a6580e56c",
           "attempts": 0
         },
         {
@@ -3733,7 +3770,7 @@
             "prediction-trial"
           ],
           "payloadKappa": "blake3:97f569979804f658a26698f3dee81619e78fa178c2d01e7a708e5d86d28536b9",
-          "idempotencyKey": "blake3:ffb012aa365426b6c4b1f68e19d6c9846c95944092429646bc7ce31b1f73200d",
+          "idempotencyKey": "blake3:b56bde29d052d4605716b82ef3a2c8c1944437620fe23ed6334604ea33f7788a",
           "attempts": 0
         },
         {
@@ -3743,7 +3780,7 @@
             "prediction-trial"
           ],
           "payloadKappa": "blake3:37e86ab7647555d81aa45c48c6f2db5c04e520690794c1016bb63d646ef29443",
-          "idempotencyKey": "blake3:1c5a7d6c2ed6f89558b2628d6bd3144b1166bb0c1d3489862c3f25b1a8a3b612",
+          "idempotencyKey": "blake3:0213663d1b803ad6113a20a7a353d3daf4b7a151ff2de55f518ea7cf5800c468",
           "attempts": 0
         },
         {
@@ -3753,8 +3790,8 @@
             "prediction-stream",
             "prediction-residual"
           ],
-          "payloadKappa": "blake3:e59286a3460c17180f1bfdaffaa41c8be461cb9a17c4be40fa316a7bf3f625e3",
-          "idempotencyKey": "blake3:6554a778fabe4a04323d3ef96f8fdeac1af736ddce75e915f60b14fb7d6b2ca9",
+          "payloadKappa": "blake3:1c0b42e666796072a82f1793f6bff2447cbf875c820ccf90f2dacdf6fe7e9ff9",
+          "idempotencyKey": "blake3:44698d6593c38b88701eb3c24072ebe7b39dc8e048b59622c1ba6903b34686e8",
           "attempts": 0
         },
         {
@@ -3764,7 +3801,7 @@
             "prediction-check"
           ],
           "payloadKappa": "blake3:4ae82ec0cc920078a0c3e91f5ef100ee865d96c3890bc5d61a355548f6e2f60d",
-          "idempotencyKey": "blake3:1a7f56d047243f120bf1ac3be5331c3906ba12d59a4d2e614be95d246665fa45",
+          "idempotencyKey": "blake3:de1c6a8b54787d9f18bea5e41c99c3ab5a5cc7354025270656afc48a5e46e65b",
           "attempts": 0
         },
         {
@@ -3774,7 +3811,7 @@
             "prediction-graph"
           ],
           "payloadKappa": "blake3:7bd18ba713a591093c7784da05ba4156bae8731d45279893e9b6df6f9bf62596",
-          "idempotencyKey": "blake3:3a9765f3fb38138373e48c5cfbb6d05e164a8bc55fea15d9ed108a5a3282eb15",
+          "idempotencyKey": "blake3:5f0be1b9780ad0c927e9abc3f55a4e517e40947296735455016778d263247a53",
           "attempts": 0
         },
         {
@@ -3784,7 +3821,7 @@
             "import"
           ],
           "payloadKappa": "blake3:0b36da0c439c84698e4fcd004b0844061e205f29cb081927f56d1a91647045fb",
-          "idempotencyKey": "blake3:5fda215a07245efb6a989e0e8b5fee7e1da9d24deb2f9965ca791733ad2334ec",
+          "idempotencyKey": "blake3:ca836780e63e4bb6cf2605ba0631aea2f3bfde4bc856dfce147b10758bb8772e",
           "attempts": 0
         },
         {
@@ -3794,7 +3831,7 @@
             "prediction-reference"
           ],
           "payloadKappa": "blake3:40db7a8515dc1073ea884fdbe476286319ed92abba4dffbfb528e94ecbefe2d8",
-          "idempotencyKey": "blake3:8da4b91980f06ca45536f008fd411582aa8e52540af66c34c35aeefcb8b80a45",
+          "idempotencyKey": "blake3:9014f91e26359c90140cabcc12ccc7f0380b3c8fcaafb45fa58c2f543dd8d2cd",
           "attempts": 0
         },
         {
@@ -3804,7 +3841,7 @@
             "prediction-variant"
           ],
           "payloadKappa": "blake3:78d88da82ac4d16e00401fee52ad9a015e6f17d81174f64e487cddc035f8f77a",
-          "idempotencyKey": "blake3:4f3593bda7ea95397388d88d23dfdd5f013d4b36ca7ee0a01aff883cff648e32",
+          "idempotencyKey": "blake3:46ace9f95d867312613868dc2da1d4b153eba002be0baed2eb92d574578fd885",
           "attempts": 0
         },
         {
@@ -3814,7 +3851,7 @@
             "generation-reference"
           ],
           "payloadKappa": "blake3:6c713529edd146d4bff0f174d69e55ab6484e371f0aebf06c2b7b0a8199d7883",
-          "idempotencyKey": "blake3:99aa8a92c1b562fbc925bf3d81e35f6d0504a9b89d12b26e5ea246700e950c6e",
+          "idempotencyKey": "blake3:5d5cff136e024d77ab84b3479504382f5e3e1faa94bc99e77fab14bc749d6587",
           "attempts": 0
         },
         {
@@ -3828,7 +3865,7 @@
             "prediction-suite"
           ],
           "payloadKappa": "blake3:c974222e3fb13e2b4afae516bd85166661901e013261429776c6d123ca726f43",
-          "idempotencyKey": "blake3:e676908b03148fe38aa49cb575eec7597267bb454096a848bbe1e28fc1080484",
+          "idempotencyKey": "blake3:9585c8e1cc3e5e0c46ba490314057ae2f9eb789ae4930cd14bc92864dba0c6fe",
           "attempts": 0
         },
         {
@@ -3839,7 +3876,7 @@
             "generation-price"
           ],
           "payloadKappa": "blake3:9651bb43000e99e516b0a4995372a780e16dae0fad45d5721ab04be1e919a886",
-          "idempotencyKey": "blake3:cced78021bb2b514b3477dbfd433ed4407c9459d2d93184998e4b6688b0cdfb5",
+          "idempotencyKey": "blake3:dcccc527cf4683e91ddb6d721db0ee700eb967f8ba52d81de86de6804c5e04f0",
           "attempts": 0
         },
         {
@@ -3849,7 +3886,7 @@
             "generation-choice"
           ],
           "payloadKappa": "blake3:bec99061307e88c1ce193ef3551b040c62a03fbb23a01d56eeb9854d346a6380",
-          "idempotencyKey": "blake3:ae9de9a628ed56b83b1b0ae87f5ee6df65939d77810f050d64c90e40adad9ca2",
+          "idempotencyKey": "blake3:33cde139cb0e7f66814711a426e793d83ca91a8137ed9bbca1dd4376f9d03cfa",
           "attempts": 0
         },
         {
@@ -3859,7 +3896,7 @@
             "generation-report"
           ],
           "payloadKappa": "blake3:d2ab2ca3e012babf4bbf5d506ed62fa86721200cab3131b0e5f714d955d3717e",
-          "idempotencyKey": "blake3:55b16bf84a9cde0e83fa417273e57f55d4c402b59dac904a82fe3bf5b856a7fe",
+          "idempotencyKey": "blake3:c8b69054f2c4e0b660365dc2bd481609225747fcf116c7b5cbdbde7716e469f9",
           "attempts": 0
         },
         {
@@ -3869,7 +3906,7 @@
             "decisions"
           ],
           "payloadKappa": "blake3:b283175c2c59ace3a04321d75cd38cbe43a3e7f0bb3b5f0fb8862ca3b806b2e1",
-          "idempotencyKey": "blake3:dfd17842b43a0864370944e1384acecc7f6f9c29636c1281e2ae83f18b356eff",
+          "idempotencyKey": "blake3:8fd245a5d4be58f7b394e8d42850b52a154ea79f402a382883632a8b94c0abd2",
           "attempts": 0
         },
         {
@@ -3879,7 +3916,7 @@
             "decision-check"
           ],
           "payloadKappa": "blake3:da4dccc8dd8840e3c76dd98bc90fd43bd97145c4f29a19f1e934bba4979f5922",
-          "idempotencyKey": "blake3:74748215efb831e1b2c158cc5f7f79587ed4022f5249cc21c3ac5d08b668d85b",
+          "idempotencyKey": "blake3:8e00e7aa2612a5f9062ac90a8c4508d8c1bd116841e937787b66f9d304df4d13",
           "attempts": 0
         },
         {
@@ -3889,7 +3926,7 @@
             "import"
           ],
           "payloadKappa": "blake3:603673402241284fefcc7c5e36c922113ac610538351b0597388dec14c0bccd4",
-          "idempotencyKey": "blake3:db4115087b4864cc430ba9329107ddc1d46cbc8197c18e8bf63c8386b23163d8",
+          "idempotencyKey": "blake3:9822f2b8ce415a00a3288b1aa941d05d4fe20bb141b8833203b5f7e3f7cf74dd",
           "attempts": 0
         },
         {
@@ -3901,7 +3938,7 @@
             "frontier-trial"
           ],
           "payloadKappa": "blake3:411c9e7536b600051e6ae2a6ee4c9434b4fced94de5941c9ec1750da15bddb4e",
-          "idempotencyKey": "blake3:6932fa44522b5acd5996de1a56b6ebd4fdbfa278f388d6713d56b12d95d4731c",
+          "idempotencyKey": "blake3:c6a8dc62f042701329c0247c94560af86fddc48751ef6ecebcbab832ab3814fa",
           "attempts": 0
         },
         {
@@ -3913,7 +3950,7 @@
             "plane-trunk"
           ],
           "payloadKappa": "blake3:6b891b17e753308f4fa7f063bd50dba10d5fac64bb4b24f90e6a1a7026698435",
-          "idempotencyKey": "blake3:1225a653d985a7b71ebca9158e083f6c99fd0fcdf50130ae3be51470963b0326",
+          "idempotencyKey": "blake3:c971963bd27eb02985c2dd9c9d3f214356016c34b0064f5435c3c317dbaee000",
           "attempts": 0
         },
         {
@@ -3924,7 +3961,7 @@
             "readout-trial"
           ],
           "payloadKappa": "blake3:76d547073db1cc7ea06ded8a93e29d531f3bf0ca90720bb18bb41029a270d026",
-          "idempotencyKey": "blake3:fe582430d4eea4c47f9253e2757cc8035a8c76858bbe01c1ebc965ae00b46733",
+          "idempotencyKey": "blake3:209322e9458eaba26362a8780c61fe9b94dd38fa1f8d79ab11c53d0b1dd998d3",
           "attempts": 0
         },
         {
@@ -3934,7 +3971,7 @@
             "readout-report"
           ],
           "payloadKappa": "blake3:7f160a81a67f686efa4ca78a36415b34468df40dc55c1e15d6a9dbf4b9f371b1",
-          "idempotencyKey": "blake3:4f0defe07f4f18e1840d39b7408538139a46e42ece1f23099e53cffab67b4d5e",
+          "idempotencyKey": "blake3:0eab148038852f102d011db84c9a573c8f77212b2f8cf1d9adfe6a0307df5181",
           "attempts": 0
         },
         {
@@ -3944,7 +3981,7 @@
             "readouts"
           ],
           "payloadKappa": "blake3:1ff934f93279c8dd9f808c23e8e41cf40e3c3acab0f05b752ff82ea7ea2d6788",
-          "idempotencyKey": "blake3:7d2898959e408fdc9180d55415c5fd77c0a3122bd70e362cd06471420149d33d",
+          "idempotencyKey": "blake3:01d783053ce4fee0509fda350134e88b3e7ac4fa1c70dbee8eb0ccee1e54b626",
           "attempts": 0
         },
         {
@@ -3954,7 +3991,7 @@
             "completion"
           ],
           "payloadKappa": "blake3:0903d51f8f684cf210f92bf5c5a091c5f82aa9dea58d8c08442efbc331188a43",
-          "idempotencyKey": "blake3:b4786a62d77a4894c43de267fe77271aa11b3955cf39072e98327674defc60a9",
+          "idempotencyKey": "blake3:c1b69131f53bcf244211b1e990447e5f5675f4c2ce1b34f2976683fea4a40db8",
           "attempts": 0
         },
         {
@@ -3965,7 +4002,7 @@
             "dialogue"
           ],
           "payloadKappa": "blake3:bb0d88a57557fa052a6b5a9771a3d0cad473b5b5ad015adead21240de698ecca",
-          "idempotencyKey": "blake3:533402f17cb936ca39e92ae54da74ba954fdb02173781818f955521c58638980",
+          "idempotencyKey": "blake3:e1a2cf9f6a01aae156b330ac252dd5c7169e53fc149286a8762f6e800e574f5e",
           "attempts": 0
         },
         {
@@ -3975,7 +4012,7 @@
             "readout-check"
           ],
           "payloadKappa": "blake3:b6ab32ee034f0c11a51bb721a6e867615bf7c54e7c023298fc79db15c41cb467",
-          "idempotencyKey": "blake3:9c481cad1c6d35cad2f270a6a422b0f31e6c1c290ae7f633eb30a9c2c1f4f7da",
+          "idempotencyKey": "blake3:26e04574bab35be045ae89793733fe37665b3772aa3aa4157b7f3a4b001259d5",
           "attempts": 0
         },
         {
@@ -3985,7 +4022,7 @@
             "import"
           ],
           "payloadKappa": "blake3:bebda6b655b9b19ec0aec223c98e74e9f09ab3fe021ef2cd5b28ce2dfb29408a",
-          "idempotencyKey": "blake3:dcc20ad49545f455a040304e68ec4893e3f8ec8edf966ab707ddaeb4641297ae",
+          "idempotencyKey": "blake3:6f9381e2b036d75dbed720bb035061936943c787dda92a1e3a3524173e45c04f",
           "attempts": 0
         },
         {
@@ -3995,7 +4032,7 @@
             "lexical-reference"
           ],
           "payloadKappa": "blake3:4ba8bd66d73e004f3a089d7b0718868facabe5b266464f899792021f2e58c4f8",
-          "idempotencyKey": "blake3:c822b7a7bec3d2418d9130607f05423ba7cce8e6923eb78a75f7b3b7a9b19217",
+          "idempotencyKey": "blake3:25273a70f8c2047ba974abd83f887be9ff9e39014608d92bafb9d11d7f288010",
           "attempts": 0
         },
         {
@@ -4005,7 +4042,7 @@
             "lexical-reference"
           ],
           "payloadKappa": "blake3:5e5aae6d95b466121b21a8231077f3f58febb2bbef690f49d388d41ccc0defee",
-          "idempotencyKey": "blake3:c00e897658cfa86f85ead72170db34055bb340ecffbd448476a3228c219bfdd0",
+          "idempotencyKey": "blake3:433933289a6bb943f3df78034d36b77f0fb9500841416dd9bb3b0dd21a959340",
           "attempts": 0
         },
         {
@@ -4015,7 +4052,7 @@
             "byte-domain"
           ],
           "payloadKappa": "blake3:dfda27e2fb9dfb8de9c786d9be005014ac34136704d90b00a4f14cad7d02b0ba",
-          "idempotencyKey": "blake3:dadc772f5ee06d2cb1416701187e9e23e7d6d289d66e3b3396aba44e9478f0b3",
+          "idempotencyKey": "blake3:d53cef4627b076d2ad946730b0657fd633f9e552adb7b6ce7d50c38bc051de2c",
           "attempts": 0
         },
         {
@@ -4026,7 +4063,7 @@
             "segmentation"
           ],
           "payloadKappa": "blake3:fa800ceac21a32312d0d2b016a20bfc27e99e338418542a595130c926c918362",
-          "idempotencyKey": "blake3:458fe6afa8c835d41e3429eebb0450dcf249087f872d6e10a78b57854e2e0a44",
+          "idempotencyKey": "blake3:b617b7c846de1b7209dcd4588bde0541d467a75c5680ee52ad6cae7152448a20",
           "attempts": 0
         },
         {
@@ -4038,7 +4075,7 @@
             "lexical-cases"
           ],
           "payloadKappa": "blake3:58b9c36af974284f9e29b10af034960f6b287eec3e633748c694dc0a37e0cbeb",
-          "idempotencyKey": "blake3:8ec65d579279e68f7bd1a9968be4b53a5d6922051a0c9a20b9cb997ab3f7b8dc",
+          "idempotencyKey": "blake3:c59c3283d9dbbfb9686124a2294c01843075f90038aaadf35c396b1c093028fe",
           "attempts": 0
         },
         {
@@ -4048,7 +4085,7 @@
             "lexicon-check"
           ],
           "payloadKappa": "blake3:3bd92a44b5ce398db4f64e614cbbe0359a0cc706312e1773f382500069e93961",
-          "idempotencyKey": "blake3:f42f75ab767dca3d6538525f889b4deeb1cc664bf2453a6a3b1df76304460879",
+          "idempotencyKey": "blake3:041cb2f38fc8a642c37a204aaac7dd418fa80ebb3b234d731ae9be8be28daa04",
           "attempts": 0
         },
         {
@@ -4059,18 +4096,30 @@
             "lexical-proof",
             "plane-trunk"
           ],
-          "payloadKappa": "blake3:3341ec47d6ba77d2d02b64ceb0f156f68ee35e996b925c52b9e0fdfebb868fff",
-          "idempotencyKey": "blake3:8cd175f0d4eab42d379d12a9e3aa7b8e2c66ec0571e758d2c45111a25db029c5",
+          "payloadKappa": "blake3:1949edfa7f54637e0fb91208d9bf3acee6ed2675345f928923073a19f1ab5223",
+          "idempotencyKey": "blake3:09a6177846f75abfb1d570b650e34fbb005b3857f2994d037d6d64265fdd2da3",
+          "attempts": 0
+        },
+        {
+          "id": "planes-grant",
+          "state": "Queued",
+          "requires": [
+            "import",
+            "text-evidence"
+          ],
+          "payloadKappa": "blake3:e3c3264a805d561808098379585672eef9ef3601b9a8d319aa4c3add459b2185",
+          "idempotencyKey": "blake3:84a83c976319683bdc5f5ed714c11ee1f472e08aabefcb58c2c3758b7ea48ef6",
           "attempts": 0
         },
         {
           "id": "text-grant",
           "state": "Queued",
           "requires": [
-            "text-evidence"
+            "text-evidence",
+            "planes-grant"
           ],
-          "payloadKappa": "blake3:e3c3264a805d561808098379585672eef9ef3601b9a8d319aa4c3add459b2185",
-          "idempotencyKey": "blake3:1a16ee9c38020c9379325aefdf82b786635648fc2fcce8de6c275a551b6b860c",
+          "payloadKappa": "blake3:15bc4a6f21077ef54034733be4405efa766f014350279268b92f08ddd7db82d6",
+          "idempotencyKey": "blake3:7090a014e3745cb33f826f9f1c7606e37a30dc59ac811ae076f45b36ebe191fe",
           "attempts": 0
         },
         {
@@ -4083,7 +4132,7 @@
             "text-grant"
           ],
           "payloadKappa": "blake3:f155cd83fcce36757b26855a5ec2b4046157e5515be5016527482d2f8693f2e6",
-          "idempotencyKey": "blake3:704a95ba280cd54cc8a58f111b49984a8be0f9c810774060ca44c1d0c322ec3a",
+          "idempotencyKey": "blake3:0174c723c5e4d912607ba54912c531d09f74cce55cd65ce0577b80f8d9068954",
           "attempts": 0
         },
         {
@@ -4095,64 +4144,13 @@
             "dialogue"
           ],
           "payloadKappa": "blake3:abcfec01eb53b8c42113f110d1ee89951c84305af0e30f3bffacce8422e6ff29",
-          "idempotencyKey": "blake3:9047cc847863ae1afcf11f190e1980b1baf0ddbe5e56d606742e5baf75af2027",
-          "attempts": 0
-        },
-        {
-          "id": "raw-comparison",
-          "state": "Queued",
-          "requires": [
-            "import",
-            "raw-cli"
-          ],
-          "payloadKappa": "blake3:985a1008229a879c4da15351d5da598bbb3f58cb968e6bf099b3d58ef3bf0a9a",
-          "idempotencyKey": "blake3:558c094d1faa37d638d853075ef32fad9c905c53c07c2c55e151818d38b68488",
-          "attempts": 0
-        },
-        {
-          "id": "raw-result",
-          "state": "Queued",
-          "requires": [
-            "raw-comparison"
-          ],
-          "payloadKappa": "blake3:730b2b7123d028ed4cfe10668edaa1c4df55ff599f3eac492072596e74badd4f",
-          "idempotencyKey": "blake3:824d8ceab84aba8bf788be268ff186d08ac724b36aad7874a594bcec13fce2b9",
-          "attempts": 0
-        },
-        {
-          "id": "raw-check",
-          "state": "Queued",
-          "requires": [
-            "raw-result"
-          ],
-          "payloadKappa": "blake3:348526e665332afd70d760959edeb8f9328af17791323c307f0f0893ba401e3d",
-          "idempotencyKey": "blake3:306694448813a4a75f961db1fbe54ebe1293085476b4acae9a919017d81fecea",
-          "attempts": 0
-        },
-        {
-          "id": "raw-suite",
-          "state": "Queued",
-          "requires": [
-            "raw-check"
-          ],
-          "payloadKappa": "blake3:b0848102c01af5447de579e2e55bf1d296ac8d2bab2549473c092312a1a61a03",
-          "idempotencyKey": "blake3:66672fff8ff1553519bc680383136c5c13aef062b61eeda519b0da4f5b9979a1",
-          "attempts": 0
-        },
-        {
-          "id": "dialogue-cli",
-          "state": "Queued",
-          "requires": [
-            "raw-suite"
-          ],
-          "payloadKappa": "blake3:7f0cdb78e00da5dc6cdf095511be184b3a9cd265290512eb594dc147c4352aba",
-          "idempotencyKey": "blake3:e3cf3e31468c2bfcacc88c1d7809a759f2ec3c32f189e4cba0d2ee41ccb63f1e",
+          "idempotencyKey": "blake3:6f52df0293a3fed137d87342c372a5da71835a7fee1ad0045cd582e165115cfa",
           "attempts": 0
         }
       ],
       "dispatchedStepIds": [],
       "blockedByBarrier": [],
-      "checkpointKappa": "blake3:19f923090ea674a65e1be308d6be82c8641969e5c703927329a90d580aed81ee",
+      "checkpointKappa": "blake3:08729e433193d9bd782181aba989a288892510ae8063ec76c636c12b1c3d3006",
       "emissionReceipt": {
         "type": "uor.emission-receipt.v1",
         "origin": "graphql-api",
@@ -4161,10 +4159,10 @@
         "specVersion": "1.55.3",
         "graphqlOp": "createFlowRun",
         "mediaType": "application/json",
-        "sourceModelKappa": "blake3:19f923090ea674a65e1be308d6be82c8641969e5c703927329a90d580aed81ee",
-        "outputBlake3": "blake3:19f923090ea674a65e1be308d6be82c8641969e5c703927329a90d580aed81ee",
+        "sourceModelKappa": "blake3:08729e433193d9bd782181aba989a288892510ae8063ec76c636c12b1c3d3006",
+        "outputBlake3": "blake3:08729e433193d9bd782181aba989a288892510ae8063ec76c636c12b1c3d3006",
         "target": "uor://uor/runtime/flow-control",
-        "emissionTagSha256": "691cf8310a9099198b43ed3c288429efd8da6a75fc2d06aae7d640ad805e1b24"
+        "emissionTagSha256": "65a9645d83ab0438795381b5ca0fd2a9ae0d407ea90a74c8ae3ee412ecf38625"
       }
     },
     "verification": {
@@ -4188,24 +4186,87 @@
       "retryAfterSec": 0,
       "stepIndex": 0,
       "confirmedCount": 0,
-      "totalSteps": 38,
+      "totalSteps": 48,
       "steps": [
         {
           "id": "import",
           "state": "Queued",
           "requires": [],
-          "payloadKappa": "blake3:254e392abc306e097f881e02129708fdc2996c98630b3c8ea965968d8e2bcaf4",
-          "idempotencyKey": "blake3:7d304027b4724cd1aca34dead2cdfc7289b3b8da636a73fdac66d8185908f4f5",
+          "payloadKappa": "blake3:aa7c918093c25f39f62e341bc99deb00b8fddaa26e47e0cd9d18a655eb1ac4aa",
+          "idempotencyKey": "blake3:d1cbfd58b675a4c98e8541bcbff1f2b4e46bce399cf25ef88d73b1d02edc7458",
+          "attempts": 0
+        },
+        {
+          "id": "raw-comparison",
+          "state": "Queued",
+          "requires": [
+            "import"
+          ],
+          "payloadKappa": "blake3:985a1008229a879c4da15351d5da598bbb3f58cb968e6bf099b3d58ef3bf0a9a",
+          "idempotencyKey": "blake3:0a349ef3173d3a91a640028c53a5544fce22b9698037c6aaf6c218514c4cc60e",
+          "attempts": 0
+        },
+        {
+          "id": "raw-result",
+          "state": "Queued",
+          "requires": [
+            "raw-comparison"
+          ],
+          "payloadKappa": "blake3:730b2b7123d028ed4cfe10668edaa1c4df55ff599f3eac492072596e74badd4f",
+          "idempotencyKey": "blake3:b87498ec3678435e1b9e243d4ed0b05d736afcc29110fa805ec494e83176ddf1",
+          "attempts": 0
+        },
+        {
+          "id": "linked-text",
+          "state": "Queued",
+          "requires": [
+            "import",
+            "raw-result"
+          ],
+          "payloadKappa": "blake3:e23da7045ce6462ccb9d9981d4c497476fe63d59b57faf51f5864ace11a75be8",
+          "idempotencyKey": "blake3:e0da0f7a6dc98d1292fb244ac35448d53d9f31d80f1e270a61db394268687308",
+          "attempts": 0
+        },
+        {
+          "id": "raw-check",
+          "state": "Queued",
+          "requires": [
+            "raw-result",
+            "linked-text"
+          ],
+          "payloadKappa": "blake3:c0405ab9c2d39ef1c67912530182e785b6c4a30beaaa5efbba93e4c0e25b7b0d",
+          "idempotencyKey": "blake3:6d3b261d2bd25e5dd4ae01a653f5b27341da23188b8368dacf4cd1fc982ac43c",
+          "attempts": 0
+        },
+        {
+          "id": "raw-suite",
+          "state": "Queued",
+          "requires": [
+            "raw-check"
+          ],
+          "payloadKappa": "blake3:b0848102c01af5447de579e2e55bf1d296ac8d2bab2549473c092312a1a61a03",
+          "idempotencyKey": "blake3:4a9b7a4b4c23e6795389b46259a4f88643d8416d9986d7c74a5dbb39ab446b88",
+          "attempts": 0
+        },
+        {
+          "id": "dialogue-cli",
+          "state": "Queued",
+          "requires": [
+            "raw-suite"
+          ],
+          "payloadKappa": "blake3:7f0cdb78e00da5dc6cdf095511be184b3a9cd265290512eb594dc147c4352aba",
+          "idempotencyKey": "blake3:7baeeef8d3eea1c78174b30d7fcf88e200697fbaf250e5a28c811689b8caef9e",
           "attempts": 0
         },
         {
           "id": "dialogue-result",
           "state": "Queued",
           "requires": [
-            "import"
+            "import",
+            "dialogue-cli"
           ],
           "payloadKappa": "blake3:2b20357a4bc8547495617bc05e1f519a6ef8ee04fbff2588c033d93ea5e4e93b",
-          "idempotencyKey": "blake3:077118cf8a8ca9b214911a7ba582f1578dabc201c3e160523ef39b8b3cad95fc",
+          "idempotencyKey": "blake3:040fb1518ec3aab66c980fde6af895a3607a2fb746136f9256a9b067e1b989e5",
           "attempts": 0
         },
         {
@@ -4215,7 +4276,7 @@
             "dialogue-result"
           ],
           "payloadKappa": "blake3:0ccd853d604dc7e0f43a75bfea4b47302e5db521e382f2ea73b7140b89432292",
-          "idempotencyKey": "blake3:7f506d15d08b77ddf620afcb7b1cf1825abe0dba0eaf9d44bc213f785a3b65a2",
+          "idempotencyKey": "blake3:ff253816c0cf83d443139b538420097374627111fb4cec96e3c9b99456691d9c",
           "attempts": 0
         },
         {
@@ -4225,7 +4286,7 @@
             "dialogue-check"
           ],
           "payloadKappa": "blake3:de9875dbe8853e5ce4770bcc78f258672185e551f06d99efc6dc17b2b2f6c817",
-          "idempotencyKey": "blake3:61614890be9a5a035fb678476824408e4095d3dd2a14c590dd51e484aec9b371",
+          "idempotencyKey": "blake3:eaadacadd9a5705690fcae797c5cca22ae47593ed1fa4eb5d6b1072b7f5e3a23",
           "attempts": 0
         },
         {
@@ -4235,7 +4296,7 @@
             "import"
           ],
           "payloadKappa": "blake3:4c4021db0edb7bce4b91e9717b1c23df8ec10fce38367c8d81663d9691ec9071",
-          "idempotencyKey": "blake3:02bb20b0a273f09fc2af298b89da83529785505285e728fee905c47e76ea31b1",
+          "idempotencyKey": "blake3:0d0fdaacec20acc74ce46aeae5470d0ff236691f9a7d0cf9ad0eb417229f705b",
           "attempts": 0
         },
         {
@@ -4245,7 +4306,7 @@
             "oriented-trial"
           ],
           "payloadKappa": "blake3:66acbddf7e9e5510ebfb39538c3523ad1bcaca70534a0e6bcc625c84d4bf52a4",
-          "idempotencyKey": "blake3:77f943133fbffc4beb22d5b9dc96021e208dff0c2d42997f9668e9c25258d88c",
+          "idempotencyKey": "blake3:5e087254babb3c24512f10edfa021f6b2d0917b10eeb704b98c624fa0fd43a1b",
           "attempts": 0
         },
         {
@@ -4255,7 +4316,7 @@
             "import"
           ],
           "payloadKappa": "blake3:ce63476cbe0e71d243b8dc4f69de395f86265a2507870b2d35c663b7054127e5",
-          "idempotencyKey": "blake3:671259cb22bfa9f22ff9e95b0be6e3c7e2b273d22d8f2beff21eef08e1e6b39c",
+          "idempotencyKey": "blake3:00a675e60813d128f022b8848a61b335050b0adfe7a163bafa3069541081e0b9",
           "attempts": 0
         },
         {
@@ -4265,7 +4326,7 @@
             "import"
           ],
           "payloadKappa": "blake3:b43b758e9ec1979bdb1596fd50447c5c205f2ed099d6822e6e037654ec133735",
-          "idempotencyKey": "blake3:94e263fef02babc229ea7ac77327ceed1425f71e092225a3aab114e1c481f59f",
+          "idempotencyKey": "blake3:badd765dde103d5ec7471ca0a57860248d8d4e23a63a13074561966844b973d1",
           "attempts": 0
         },
         {
@@ -4275,8 +4336,8 @@
             "import",
             "oriented-trunk"
           ],
-          "payloadKappa": "blake3:6effb042dbae9086089d3d8ec9d3396fe11005804996ded8f1ab2484f27fe83f",
-          "idempotencyKey": "blake3:b412681bdb3d10d0f5f469ee28b8b5cec595458bb457861eb789c18f62c7aaef",
+          "payloadKappa": "blake3:7034ce570ca523314bb0f200e0f2603ff385935fd5dc5381a6b761c7e2bf13ec",
+          "idempotencyKey": "blake3:09cf8e350f115d0b81c957e56ff579e558cebd63d9939faadd280f13709dcdaa",
           "attempts": 0
         },
         {
@@ -4286,7 +4347,7 @@
             "oriented-prompt"
           ],
           "payloadKappa": "blake3:00a236245508ffa1c6d6eb1e0c7f309ec522eb4e233be29ceb72e04b1b98805f",
-          "idempotencyKey": "blake3:43320e9d09d737d59e21188b2f328fb45ea60d14e20ef2844eda71ac950af006",
+          "idempotencyKey": "blake3:b5c6102e0a1c63b442494568628ec7a8d209fd15eca1c687f19a8e23e48c5ca4",
           "attempts": 0
         },
         {
@@ -4298,7 +4359,7 @@
             "oriented-result"
           ],
           "payloadKappa": "blake3:9b1366802917b62bf9c4cd603cd5d3be31a67bead1e2540444a4945bc0558b5d",
-          "idempotencyKey": "blake3:897b4191d1e71e545042bcb82035e35e5e29755fe84871236d1bcd1baa78a1ca",
+          "idempotencyKey": "blake3:34931063967bf88e630022fafc40d397a03e3a3271263f8e75b0d59d9fbf032d",
           "attempts": 0
         },
         {
@@ -4308,7 +4369,7 @@
             "import"
           ],
           "payloadKappa": "blake3:fae20d59349e36e7a1d2bb5730b27e961e64facbe73afbdda9c01a3cff17c8ce",
-          "idempotencyKey": "blake3:eee8a3ac2521ba275630691fa3193ab25692ebbf27405e3d2519d147292dba8c",
+          "idempotencyKey": "blake3:0f8e3262a811e86694c0916e2eaa62bfb1bdd605926799c0f8ae01764e23301c",
           "attempts": 0
         },
         {
@@ -4318,7 +4379,7 @@
             "import"
           ],
           "payloadKappa": "blake3:81e34a5c5dd1e38bc0238198682b804eac4bc52b64a14a9a07f2879ee4c218ad",
-          "idempotencyKey": "blake3:5f8a42c7ee218c626b1d159e5c7c355d4235a5585a5126e565e8367b23c4404a",
+          "idempotencyKey": "blake3:841c370e33914ba161ffce2645a3c2026c0ff864d75a9b307170dda8c9203246",
           "attempts": 0
         },
         {
@@ -4329,7 +4390,7 @@
             "grouped-layers"
           ],
           "payloadKappa": "blake3:3d9a6c878a58dc1353d78f9bb9a49ea568e22db7c069a9a316bbbd3570471355",
-          "idempotencyKey": "blake3:b98f02197aa7c976ae4039728b9efd4770f1155245206baae4ce56533b7d0db8",
+          "idempotencyKey": "blake3:59a8cb0f6b0b16f52efffc7c46c81ca96f06398070ae09f381a0bd9a65b54cb2",
           "attempts": 0
         },
         {
@@ -4341,7 +4402,7 @@
             "grouped-trunk"
           ],
           "payloadKappa": "blake3:2f6bcbcf3f407bc24eff0093fced684caa7a05d049a2fb1ed9beb5f45f05c1ef",
-          "idempotencyKey": "blake3:d1c3e9b37a97af79407b861b4e7da60437b6efdff5cdd86ef5b9afcdd3fdc4a4",
+          "idempotencyKey": "blake3:f1bc1375ef84a1ee25bdb68cbb1a1f4b5f4d6425133eab7c1abd2205e7571c8a",
           "attempts": 0
         },
         {
@@ -4351,7 +4412,7 @@
             "grouped-result"
           ],
           "payloadKappa": "blake3:eae1beabcee72a9ad74a99085c9663f913afd7ac0f80132ea136183d071ce9b0",
-          "idempotencyKey": "blake3:dceef50e97cebc06d808197a636c4af168d96dc65cc10416c985e0a52452eaa2",
+          "idempotencyKey": "blake3:4c634efcc8cceeebc8fd5d3031cb29cb08840ac5b15ea1f6c414eb33c21b584c",
           "attempts": 0
         },
         {
@@ -4364,7 +4425,7 @@
             "oriented-suite"
           ],
           "payloadKappa": "blake3:fb95fdee24c8aaa37c0df5e82ed5e70da1c04fd39941415ad3dfdfc54d64ab46",
-          "idempotencyKey": "blake3:f9f302a04b4c950e390387d7291b84fa10739ef1d509b9bbbc2c012cdce93466",
+          "idempotencyKey": "blake3:6a9c5131266cfab09d575e5fe03e72e21b51e75ce8ce7cf9d35a381ec4f5d79c",
           "attempts": 0
         },
         {
@@ -4376,7 +4437,50 @@
             "grouped-check"
           ],
           "payloadKappa": "blake3:b828b5518bf7871fe8c297975988327bcd23965ef4abffa7dda83132831d5b1f",
-          "idempotencyKey": "blake3:db44b4f32c2286e0569d8895f76c6032748f7a9c1655e1c7df98fa151fe553d4",
+          "idempotencyKey": "blake3:9b063446aeb881f009d212ee791d4c2e4b9b90c45ddd701869c808d91607e791",
+          "attempts": 0
+        },
+        {
+          "id": "operand-trial",
+          "state": "Queued",
+          "requires": [
+            "import",
+            "grouped-result",
+            "linked-text"
+          ],
+          "payloadKappa": "blake3:e16f3ca5892fb550f427865b1193c5124aae1fc77ef9b4dfc975843c3ec5ddc9",
+          "idempotencyKey": "blake3:1c1203631b390448b8a6739ac121bba52279fc9a2d0ae6d4b7f37da06653c4b5",
+          "attempts": 0
+        },
+        {
+          "id": "operand-forward",
+          "state": "Queued",
+          "requires": [
+            "operand-trial"
+          ],
+          "payloadKappa": "blake3:c3962d6d7e2ce6a36875e21793a172524879daf093b11d6a227cddacac670091",
+          "idempotencyKey": "blake3:a9879f8f6c5b83217292bd467e8c31a6db929d2ae6b5c0f786ad880bfe23407a",
+          "attempts": 0
+        },
+        {
+          "id": "operand-reverse",
+          "state": "Queued",
+          "requires": [
+            "operand-trial"
+          ],
+          "payloadKappa": "blake3:20d5016d04775342aeec8438678c04b5bda8230d42eaa7ce8f49b004b6c26e49",
+          "idempotencyKey": "blake3:a2b594aa629c4538f87a6b9f4455eb3dfad524da7a41947f986dedfc5bb65e66",
+          "attempts": 0
+        },
+        {
+          "id": "operand-check",
+          "state": "Queued",
+          "requires": [
+            "operand-forward",
+            "operand-reverse"
+          ],
+          "payloadKappa": "blake3:28caafa4d975b2c31407fdc37c49fdd3ee902d6ddbbb702c76918627f75d0d1b",
+          "idempotencyKey": "blake3:875ab94a9ba89ecfb094c74d36a26b0420c4d8d2bcb9cd5d524be1009bfd9a1a",
           "attempts": 0
         },
         {
@@ -4384,11 +4488,12 @@
           "state": "Queued",
           "requires": [
             "import",
+            "operand-check",
             "oriented-check",
             "dialogue-suite"
           ],
           "payloadKappa": "blake3:0a09412438c660ffe9f58b58682b8771f2b962853e83682c5c15f7fb07361728",
-          "idempotencyKey": "blake3:fba833ade17e2862431df9dc769d7336ac7996bdfd10e857deb642ecc33d9580",
+          "idempotencyKey": "blake3:2f10b5e0c58406ca0425c86e7999c841ec1f20ebbbf8b407c09f28ec29011ebe",
           "attempts": 0
         },
         {
@@ -4398,7 +4503,7 @@
             "import"
           ],
           "payloadKappa": "blake3:41199f1adaddb8a2fb88705526316f0456be0d511dddfe48805bbc32466e0ee5",
-          "idempotencyKey": "blake3:9e399703258507342326dec1295f9d71f1870bd6fc9b8c83c69f9787f615323a",
+          "idempotencyKey": "blake3:0271944cd941368802f240c225fa5e63ee1cac24e94f3ca68776e2d728dfc261",
           "attempts": 0
         },
         {
@@ -4408,7 +4513,7 @@
             "mixed-executor"
           ],
           "payloadKappa": "blake3:bad2716df84e7cf23f8d27725db359bb0c52d7ac8e58279222ee41e476001107",
-          "idempotencyKey": "blake3:fdc6bb814528a370516e05ff4c31796d17de8daafc0b27ea71916b70668f0931",
+          "idempotencyKey": "blake3:b3d7ba7458110d36a8ce777b7536a00d0c84cbd24fef94d19a852187fdd07039",
           "attempts": 0
         },
         {
@@ -4418,7 +4523,7 @@
             "mixed-result"
           ],
           "payloadKappa": "blake3:53ee22796080c3c674f618f6ae9c4233040f5b0204d4230e36a1b739ad6e4465",
-          "idempotencyKey": "blake3:28236c2c0cbcc538c802e7545ca26ad2e4a0710e6c9cd9da6a92310e0b65a993",
+          "idempotencyKey": "blake3:791b98f88844219d8a928d9a243314bd29d5b1a90ad0f2949919a41e709a7bfe",
           "attempts": 0
         },
         {
@@ -4428,7 +4533,7 @@
             "semantic-suite"
           ],
           "payloadKappa": "blake3:af0f8c7242aace742792586eb5c5e8be297ac24d919d3a6d53fd337d630216a5",
-          "idempotencyKey": "blake3:e6455f3ce1d469fb0ebc22f1da94ac6cc9bdfd5f70c715c1ecefab381c519457",
+          "idempotencyKey": "blake3:7aa88a6de6f6cfe9c6cd029dd8eb7ce57e3c9a4c39dbb2e7cd59350afc10eaee",
           "attempts": 0
         },
         {
@@ -4436,7 +4541,7 @@
           "state": "Queued",
           "requires": [],
           "payloadKappa": "blake3:c291df7eb0ccae3fabb4c6ffc596652bc1319ac8ca48c83005443dab1539e18f",
-          "idempotencyKey": "blake3:2dfd60132c68e2a83ed038b54792c11eb1843c0b86d844e0438dd93b9341dcb8",
+          "idempotencyKey": "blake3:da4fecd82a28adffde1150788252873cfdf30b1176662e04a6f5c2a5b1485ccc",
           "attempts": 0
         },
         {
@@ -4446,7 +4551,7 @@
             "continuity-checkpoint"
           ],
           "payloadKappa": "blake3:b0290d56b74322dfb76a4d1d46bc52f7865b9f23e2d3f451ce0deffbacd57e50",
-          "idempotencyKey": "blake3:492e96af1145ccea1ed9d40d1ab94f1077d770ca84186f41c3e5e863ca485e82",
+          "idempotencyKey": "blake3:6a9d00f144b09c1b4dc7d80a9a4a55400135b3f80f901840b4c5cfc993a15c8e",
           "attempts": 0
         },
         {
@@ -4456,7 +4561,7 @@
             "flow-integrity"
           ],
           "payloadKappa": "blake3:253136533c8d4a0acf1dade57b87af23d2a0ff54d61813487278849d152cce1f",
-          "idempotencyKey": "blake3:ccdb1b520fda6c1ae7dbffb90c61ed89b94e0ba6c0bb827bce4afbb7a0047b44",
+          "idempotencyKey": "blake3:eaeae2c15f45f430bbdc58fbd0c753a1a7ade01c7facd791c559fee540710f3e",
           "attempts": 0
         },
         {
@@ -4467,7 +4572,7 @@
             "continuity-checkpoint"
           ],
           "payloadKappa": "blake3:667b5689f975beb4df67a010048b49b81cc088023a3fc7a18768f0b41a41f7c7",
-          "idempotencyKey": "blake3:f481816207b472ba0d8fb9522e7d145c4f55f7138caaf3b8a331cacdc2ae519c",
+          "idempotencyKey": "blake3:77aeb056750a3adf20df68dd26af11450702fc98a7123b8ba181dbc21c488ec1",
           "attempts": 0
         },
         {
@@ -4477,7 +4582,7 @@
             "service"
           ],
           "payloadKappa": "blake3:fbe0fe6fa2ae3cbeb4ba8f5c92de19a88b8368016ac6c37bfa1b84c01aa8c327",
-          "idempotencyKey": "blake3:0b6a61c38074e0ddb180c3b7fe6725471b8d7c752e84bbf29f1f6eca723a12b9",
+          "idempotencyKey": "blake3:cbc8f8f482ddcef74534a2d1fb68a579855a34f2ad39bdb215c4a4460a3a0b4b",
           "attempts": 0
         },
         {
@@ -4488,7 +4593,7 @@
             "service-test"
           ],
           "payloadKappa": "blake3:4531d3dc9f68ce41f3350445401f81f529dac5e7499ac69432ed16c75363189c",
-          "idempotencyKey": "blake3:29bff6506cd549d4b018cb6ddf58ddb27ae9dd81ac29916baa8d5176b3d99444",
+          "idempotencyKey": "blake3:cc64907e71a11187418191d14a21cc86e7030d2c8af1652079189a3408864a54",
           "attempts": 0
         },
         {
@@ -4498,7 +4603,7 @@
             "reload-driver"
           ],
           "payloadKappa": "blake3:173f507ff8d26051ab6b9a8f282b5fbc4aadf8b913d5f7f21258bc15d9f6a4f7",
-          "idempotencyKey": "blake3:8141ff8afc3f7a44cdd55d640f66a3b8930f2b483fa991c4750b7830481dbade",
+          "idempotencyKey": "blake3:8de83ccb06e52e3b0ed0504ee87d66471c55b4f358935d2504204c2fcbbb4489",
           "attempts": 0
         },
         {
@@ -4509,7 +4614,7 @@
             "service"
           ],
           "payloadKappa": "blake3:56b05470ef1ebfeaa8e2bc5d30d962f78a326936af87f02c6ca850a1278c2284",
-          "idempotencyKey": "blake3:0560782522773f8592e8a4530d9b00400422e966c29a7d52f8a8460e639f4e84",
+          "idempotencyKey": "blake3:46af33b40621dfd4f4b5a6bed6f0eec760dbf68a549806e0c8662448b77ac244",
           "attempts": 0
         },
         {
@@ -4519,7 +4624,7 @@
             "worker-trial"
           ],
           "payloadKappa": "blake3:a31907bb480a35a0300fc1990f394fc9be4f1b450722601834d08c6ec95558bf",
-          "idempotencyKey": "blake3:bdb8f0eb84290c30f98cdb01c46ea0a1c489b5a4578ada25af834da6e2d3fa46",
+          "idempotencyKey": "blake3:0d3ade54ba1ef31ea2229df0df7832cd375a874afa794a4df757a2d5df4b9913",
           "attempts": 0
         },
         {
@@ -4531,7 +4636,7 @@
             "worker-restart"
           ],
           "payloadKappa": "blake3:87f844d8116db94a343057a4e7a34ee00fdaa5ecaf3719455a38c5a66fecfc61",
-          "idempotencyKey": "blake3:5c06446602e979e4c6588199a45708eae8985fcca1fea21a4ac5f7dbb537f062",
+          "idempotencyKey": "blake3:0a5646562d1504b40eaf332d6ad24ef53f345799ea43acd4ada61db12c31ce85",
           "attempts": 0
         },
         {
@@ -4545,7 +4650,7 @@
             "restoration"
           ],
           "payloadKappa": "blake3:2da01b0dfe6de565483a516f03ca7e6da86c4202d0168f23e2d52b6e12d3131c",
-          "idempotencyKey": "blake3:1a2ee54725ce899764e378dc32f38e446573c425d9f3e45dedd46902945d0df8",
+          "idempotencyKey": "blake3:abc6b6f780db845293e713004858b0f87cfa9a50e41c2adeff21410ef8eff895",
           "attempts": 0
         },
         {
@@ -4555,7 +4660,7 @@
             "import"
           ],
           "payloadKappa": "blake3:4e71246d53dbf59a791f2f26b0930e5b428a8461076dbbf5c0dafd21463d5684",
-          "idempotencyKey": "blake3:971d518d32f083da545a588feafce198d3a0219f1dfd8e6e86edc231af9f2288",
+          "idempotencyKey": "blake3:f0dd0330fca7845ab74481bcca6c357dad5438a4b0d9a1512983d38448df9801",
           "attempts": 0
         },
         {
@@ -4564,8 +4669,8 @@
           "requires": [
             "acceptance"
           ],
-          "payloadKappa": "blake3:700351acb9263cc005457d7faa87148f5ef8d941a56de4183bd8e24a2a3094ad",
-          "idempotencyKey": "blake3:6173a9854614f6a043757b15fa26f2c6ed493b6532ed10bc6a8a4fb561dbb9ed",
+          "payloadKappa": "blake3:94717cda9a423d78770b89b24f3a69938b41dea5e53150799ceea9e79bb37a7a",
+          "idempotencyKey": "blake3:f0cfd0a9b4f06cbf88fa5cec4b2084c5928d470a6be078d3fbdcd133e9a654ff",
           "attempts": 0
         },
         {
@@ -4574,8 +4679,8 @@
           "requires": [
             "decoder-sources"
           ],
-          "payloadKappa": "blake3:e95be98ed64a0c6d33ddd338bab7fbe9344e20119b520035c01f5a0269dc87e3",
-          "idempotencyKey": "blake3:57a914088b42fe08c0cc3fa472925409bf39fdf5626481d966a1ea024b5a5cdc",
+          "payloadKappa": "blake3:20f4fcf9d52ec0d2682273744fef239be040fc204c6a889fe2bc6f54585f4d20",
+          "idempotencyKey": "blake3:e6c6f965ec21dcef593f6a634f09f6aa3b35995d991f71ef66c027416869bdda",
           "attempts": 0
         },
         {
@@ -4585,14 +4690,14 @@
             "decoder-module",
             "released-service"
           ],
-          "payloadKappa": "blake3:e42e4b824d47df95db992a321337fa873409ef240f09d7337cda6add5ef63d68",
-          "idempotencyKey": "blake3:2035cef0f0f630825fe612ff70845b3c0bf6fc735dae94f980af3d2888653bbe",
+          "payloadKappa": "blake3:0510473f7c86ebb74641fad5a47db662e0675b1c63cd1d2dbd8466e7bca60ce6",
+          "idempotencyKey": "blake3:0fc098291b93ed13d1d344f7502c702cdfea65b7801af56bbbbdd32636a3675b",
           "attempts": 0
         }
       ],
       "dispatchedStepIds": [],
       "blockedByBarrier": [],
-      "checkpointKappa": "blake3:81119e66828a3c74f0a1cc42212cebed2a847b0954df79c71d17b487c0ac2ffd",
+      "checkpointKappa": "blake3:14272db681c41cd88dd0f727d2f762c9b279675eb0aa2a0a861208010e0c4add",
       "emissionReceipt": {
         "type": "uor.emission-receipt.v1",
         "origin": "graphql-api",
@@ -4601,10 +4706,10 @@
         "specVersion": "1.55.3",
         "graphqlOp": "createFlowRun",
         "mediaType": "application/json",
-        "sourceModelKappa": "blake3:81119e66828a3c74f0a1cc42212cebed2a847b0954df79c71d17b487c0ac2ffd",
-        "outputBlake3": "blake3:81119e66828a3c74f0a1cc42212cebed2a847b0954df79c71d17b487c0ac2ffd",
+        "sourceModelKappa": "blake3:14272db681c41cd88dd0f727d2f762c9b279675eb0aa2a0a861208010e0c4add",
+        "outputBlake3": "blake3:14272db681c41cd88dd0f727d2f762c9b279675eb0aa2a0a861208010e0c4add",
         "target": "uor://uor/runtime/flow-control",
-        "emissionTagSha256": "2abc7e7c51f58473ae836644922fb0d431315190695a1bd29067b604f946008b"
+        "emissionTagSha256": "52acdc40218e849be5238345fd1d5f36e646e522625bcf509dd9da9a45a81850"
       }
     },
     "verification": {

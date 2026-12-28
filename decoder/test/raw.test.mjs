@@ -10,6 +10,9 @@ import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import {createTelemetry} from '../src/telemetry.mjs';
 import {line} from '../tools/complete.mjs';
 import dictionary from '../prism/lexicon.json' with {type:'json'};
+import historical from '../prism/planes-binding.json' with {type:'json'};
+import previous from '../prism/planes-runtime.json' with {type:'json'};
+import {runtime} from '../src/prism/decoder-admission.mjs';
 import binding from '../prism/text-binding.json' with {type:'json'};
 import proof from '../prism/readouts.json' with {type:'json'};
 
@@ -136,7 +139,8 @@ test('retokenized boundary and forged prefix cannot authorize a different past',
 test('lexical and numerical comparison evidence bind the checked reader and reference',()=>{
   assert.equal(kappa(readFileSync('src/prism/gguf.mjs')),dictionary.reader);
   assert.equal(kappa(readFileSync('tools/lexicon-reference.cpp')),dictionary.reference);
-  assert.equal(binding.receipt,identity({lexical:identity(dictionary),numerical:identity(proof.qwen.resolve)}));
+  assert.equal(historical.receipt,identity({lexical:identity(dictionary),numerical:identity(proof.qwen.resolve)}));
+  assert.equal(binding.receipt,identity({provider:binding.provider,lexical:identity(dictionary),numerical:identity(proof.qwen.resolve)}));
   assert.deepEqual(binding.bindings,proof.qwen.resolve.bindings);
 });
 
@@ -147,15 +151,38 @@ test('independent raw completion and restart reproduce the entire native vocabul
     bundle:true,format:'esm',metafile:true,preserveSymlinks:true,write:false});
   assert.equal(rebuilt.outputFiles.length,1);
   assert.ok(Object.values(rebuilt.metafile.outputs).every(o=>!o.imports.length));
-  assert.equal(kappa(rebuilt.outputFiles[0].contents),saved.portable.bundle);
+  const linked=load('prism/linked-text');
+  assert.equal(kappa(rebuilt.outputFiles[0].contents),linked.portable.bundle);
+  assert.equal(linked.resume.bundle,linked.portable.bundle);
+  assert.deepEqual(linked.resume.grant,saved.node.checkpoint);
+  const t=linked.resume.requests[0].steps[0].telemetry;
+  assert.equal(t['prism.completion.restore_products'],0);
+  assert.equal(t['prism.completion.restore_reader_bytes'],0);
+  assert.equal(t['prism.completion.restore_bytes'],saved.node.checkpoint.written);
+  for(const name of ['node','portable','resume']){
+    const run=linked[name],original=name==='resume'?saved.resume.requests[0]:saved.node.requests[1];
+    assert.equal(run.released,0);
+    assert.equal(run.runtime,runtime);
+    assert.equal(run.provider,binding.provider);
+    assert.equal(run.receipt,binding.receipt);
+    for(const key of ['lexicon','binding','reference'])assert.equal(run[key],saved.node[key]);
+    assert.equal(run.requests.length,1);
+    assert.deepEqual(run.requests[0].ids,original.ids);
+    assert.equal(run.requests[0].text,original.text);
+    const numerical=r=>r.steps.map(({micros,telemetry,...s})=>s);
+    assert.deepEqual(numerical(run.requests[0]),numerical(original));
+  }
   const rows=process.argv[2]?Object.fromEntries(Object.keys(saved).map(k=>[k,load(process.argv[2]+'/'+k)])):saved;
   assert.equal(saved.node.lexicon,identity(dictionary));
-  assert.equal(saved.node.receipt,binding.receipt);
+  assert.equal(saved.node.receipt,historical.receipt);
+  assert.equal(saved.node.provider,historical.provider);
+  assert.equal(saved.node.runtime,identity(previous));
   assert.equal(saved.node.reference,kappa(readFileSync('tools/verification-reference.cpp')));
   for(const [name,run] of Object.entries(rows)){
-    assert.equal(run.bundle,saved[name].bundle);
+    const expected=rows===saved?saved[name]:linked[name==='fresh'?'portable':name];
+    assert.equal(run.bundle,expected.bundle);
     for(const key of ['runtime','reference','binding','receipt','provider','lexicon'])
-      assert.equal(saved[name][key],run[key]);
+      assert.equal(expected[key],run[key]);
     for(const [i,request] of run.requests.entries()){
       assert.deepEqual(request.steps.map(s=>s.scores),saved[name].requests[i].steps.map(s=>s.scores));
     }

@@ -18,6 +18,7 @@ import {readHeader} from '../src/prism/gguf.mjs';
 import dictionary from '../prism/lexicon.json' with {type:'json'};
 import {openTrunk} from './import-trunk.mjs';
 import {directory} from './checkpoint-directory.mjs';
+import planeSources from '../prism/planes-runtime.json' with {type:'json'};
 import {runtime} from '../src/prism/decoder-admission.mjs';
 import profile from '../prism/coverage-profile.json' with {type:'json'};
 import reference from '../prism/prompt-demand.json' with {type:'json'};
@@ -34,7 +35,7 @@ const records={compiled,[variant]:variant==='oriented'?oriented:
   load(benchmark?'prism/grouped-trunk.json':process.env.PRISM_GROUPED_PROOF)};
 const witness=benchmark?load('prism/'+(variant==='oriented'?'orientation':variant)+'-prompt.json'):null;
 if(benchmark){
-  assert.equal(witness.runtime,runtime);
+  assert.equal(witness.runtime,identity(planeSources));
   assert.equal(witness.reference,reference.reference);
   assert.equal(kappa(readFileSync('src/prism/gguf.mjs')),dictionary.reader);
 }

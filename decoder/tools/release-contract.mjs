@@ -86,6 +86,8 @@ export function patchSet() {
     'tools/projection-handoff.mjs','prism/projection-handoff.json','test/projection-handoff.test.mjs',
     'src/prism/frontier.mjs','tools/frontier-trial.mjs','prism/frontier.json','test/frontier.test.mjs',
     'tools/frontier-text.cpp','tools/frontier-transcript.mjs','prism/frontier-text.json',
+    'src/prism/operand-link.mjs','src/prism/operand-proofs.mjs','tools/operand-proofs.mjs',
+    'tools/operand-handoff.mjs','test/operand-handoff.test.mjs',
     'src/prism/inference.mjs','tools/inference-trial.mjs','tools/check-inference.sh',
     'test/inference.test.mjs','prism/inference-trial.json','prism/inference-pressure.json',
     'tools/checkpoint-trial.mjs','prism/checkpoint-trial.json','test/checkpoint-demand.test.mjs',

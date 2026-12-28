@@ -2,7 +2,6 @@
 // one causal frontier. Advancing retires the old handle after the new state
 // has acquired its edges. Branches use the lower-level graph interface.
 import {identity} from './intent.mjs';
-import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
 import {priceFrontier} from './frontier.mjs';
 import {coverage} from './coverage.mjs';
 import {executionFamily} from './transition.mjs';
@@ -54,17 +53,13 @@ export function inference(graphs,sources,retention){
     storage.signal,retention.signal,...backing.map(b=>b.signal)
   ])}:undefined;
   const family=executionFamily(members,residence);
-  // The first successful admission establishes the physical row program.
-  // Subsequent offers may change the activation guest. Price only those
-  // which can use the leased memory. The owner independently checks every
-  // selected grant against its actual authenticated module at acquisition.
-  let program,mode;
+  // Both direct and coverage-based selection consult the physical owner.
+  // Execution compatibility is still checked on the selected, copied image.
   function eligible(offers,verified){
     if(!residence)return offers;
     residence.signal.throwIfAborted();
-    if(mode!==undefined&&mode!==verified)return [];
     return Array.from(offers).filter(o=>o.capacity<=residence.capacity&&
-      (!program||o.module instanceof Uint8Array&&kappa(o.module)===program));
+      o.module instanceof Uint8Array&&family.compatible(o.module,verified));
   }
   function open(signal,verified,admit,offers){
     if(!(signal instanceof AbortSignal))throw Error('Missing provider lifetime');
@@ -84,13 +79,6 @@ export function inference(graphs,sources,retention){
     const candidates=residence?Array.from(offers,o=>({...o,module:new Uint8Array(o.module)})):offers;
     const host=admit(lifetime,candidates);
     check();
-    if(residence&&!program){
-      const selected=candidates.find(o=>o.provider===host.provider&&
-        family.describe(o.module,o.activation)===host.provider);
-      if(!selected){close();throw Error('Missing projection identity');}
-      program=kappa(selected.module);
-      mode=verified;
-    }
     function start(graph,observe,lease){
       check();
       if(!(lease instanceof AbortSignal))throw Error('Missing sequence lifetime');

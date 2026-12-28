@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {identity} from '../src/prism/intent.mjs';
-import {runtime} from '../src/prism/decoder-admission.mjs';
+import planeSources from '../prism/planes-runtime.json' with {type:'json'};
+const runtime=identity(planeSources);
 import {arithmetic,museDecoder,qwenRecurrentDecoder} from '../src/prism/decoders.mjs';
 import {bindTransition,encodedArithmetic} from '../src/prism/transition.mjs';
 import {nonlinearLaws} from '../src/prism/activation-graph.mjs';

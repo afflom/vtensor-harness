@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {identity,capabilityGuest} from '../src/prism/intent.mjs';
-import {runtime} from '../src/prism/decoder-admission.mjs';
+import planeSources from '../prism/planes-runtime.json' with {type:'json'};
+const runtime=identity(planeSources);
 import {rowImplementation} from '../src/prism/rows.mjs';
 import {encodedArithmetic} from '../src/prism/transition.mjs';
 import before from '../prism/equations-trunk.json' with {type:'json'};

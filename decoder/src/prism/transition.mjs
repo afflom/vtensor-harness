@@ -1,6 +1,8 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {operandArena} from './operand-link.mjs';
+import {operands as operandProofs} from './operand-proofs.mjs';
 import {planeDomain,planePlan,planeProvider} from './planes.mjs';
 import {projectionMapping} from './projection-mapping.mjs';
 import {encodedArithmetic} from './contractions.mjs';
@@ -55,7 +57,7 @@ export function observations(labels,receive){
   return Object.freeze(observer);
 }
 export {encodedArithmetic} from './contractions.mjs';
-export function contractRows(wasm,capacity,contraction=arithmetic) {
+export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
   const profiles=new Set(Array.isArray(contraction)?contraction:[contraction]);
   const admitted=profiles.size===1?[...profiles][0]:Object.freeze([...profiles].sort());
   const api=['encode','input_bytes','codec'];
@@ -74,7 +76,10 @@ export function contractRows(wasm,capacity,contraction=arithmetic) {
   const word=Float32Array.BYTES_PER_ELEMENT;
   // Canonicalize only the verified physical alias. The numerical
   // reduction belongs to the consumer, not the immutable row allocation.
-  const representation=format=>format==='BF16'?30:format;
+  const representation=format=>{
+    const tag=format==='BF16'?30:format;
+    return formats?.()[tag]?.key??tag;
+  };
   return rowProvider({memory,heap,unit:page,addressable:maxWord-heap,contraction:admitted,representation,
     grow:extra=>memory.grow(Math.ceil(extra/page)),
     layout(format,width,profile){
@@ -85,6 +90,11 @@ export function contractRows(wasm,capacity,contraction=arithmetic) {
       // Safetensors BF16 and GGML BF16 have the same little-endian
       // coefficient representation. The admitted law controls the input.
       if(packets&&format===tag('BF16'))format=30;
+      if(formats){
+        const view=formats()[format];
+        check(view&&width%view.lanes===0&&row_bytes(format,width)>>>0===width/view.lanes*view.bytes,
+          'Unproven resident representation');
+      }
       const extra=packed?wasm.input_bytes(format,width)>>>0:0;
       check(!packed||extra>0,'Unbound activation codec');
       if(split){
@@ -130,7 +140,8 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
   let grant=limit;
   // Only guest spans require addresses in the projection memory. The
   // physical grant covers those spans and separate host buffers together.
-  const pool=causalResidency(capacity),entries=new Map(),keys=new WeakMap();
+  const pool=causalResidency(capacity),entries=new Map();
+  let keys=new WeakMap();
   pool.map(heap,addressable,()=>new Uint8Array(memory.buffer));
   mapped.add(memory);
   const payloads=statePayloads(pool);
@@ -256,7 +267,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
   // executable. Weight location, expert and output width are irrelevant.
   // Immutable bound operands resolve the executable layout once per
   // arithmetic contract. Mutable caller views have no such lifetime.
-  const geometries=new WeakMap();
+  let geometries=new WeakMap();
   function geometry(w,profile){
     if(!Object.isFrozen(w)||!Object.isFrozen(w.shape))return layout(tag(w.format),w.shape[0],profile);
     let plans=geometries.get(w);
@@ -487,6 +498,8 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
       check(!state.history.live&&!state.payloads.live&&!state.payloads.nodes,'Occupied projection grant');
       for(const cells of idle.values())for(const cell of cells)pool.release(cell.offer);
       idle.clear();
+      geometries=new WeakMap();
+      keys=new WeakMap();
       pool.schedule();
     }
   });
@@ -1416,47 +1429,75 @@ function instantiate(contract,{module,activation,capacity},existing){
   }catch(error){if(!existing)dot.close();throw error;}
 }
 
-// A storage lease owns one physical projection memory. An admitted
-// execution family multiplexes all of its streams over that memory. A new
-// owner must have the same row program and graph, but can use a different
-// verified activation guest. Its causal state must be separately acquired.
+// An execution grant owns the callable instance. The storage grant owns
+// the mapping and representation coordinates. A different admitted image
+// can borrow the latter without acquiring any previous execution authority.
 function projectionResidence(contract,{scope,capacity,signal,authorize}){
   check(typeof scope==='string'&&scope&&positive(capacity)&&signal instanceof AbortSignal&&
     !signal.aborted&&typeof authorize==='function','Invalid projection lease');
-  let dot,coordinate,occupied=false,opens=0;
+  let dot,arena,views,coordinate,occupied=false,opens=0,program,linkedMicros=0,privateBytes=0;
   function discard(){
-    if(!occupied&&dot){dot.close();dot=undefined;}
+    if(!occupied&&dot){dot.close();dot=arena=undefined;}
   }
   signal.addEventListener('abort',discard,{once:true});
+  function describe(digest,verified){
+    const proof=operandProofs.images[digest];
+    // Unlinked guests have private linear memory and cannot share addresses
+    // with any different executable.
+    // The address space can outlive the set of consumable codecs. A view
+    // is resolved per tensor using its precise format key at each grant.
+    const layout=proof?{addressing:'wasm32 little endian',prefix:proof.prefix}:{program:digest};
+    const id=identity({scope,verified,subject:contract.subject,profile:contract.profile,...layout});
+    return {proof,id};
+  }
+  function compatible(bytes,verified){
+    return !coordinate||describe(kappa(bytes),verified).id===coordinate;
+  }
   function acquire(grant,verified,lifetime){
-    const id=identity({scope,verified,subject:contract.subject,profile:contract.profile,
-      program:kappa(grant.module)});
-    check(!occupied&&(!coordinate||coordinate===id)&&grant.capacity<=capacity,'Incompatible projection residence');
+    const digest=kappa(grant.module);
+    const {id,proof}=describe(digest,verified);
+    const prefix=proof?.prefix??0;
+    check(!occupied&&(!coordinate||coordinate===id)&&grant.capacity<=capacity&&grant.capacity>prefix,
+      'Incompatible projection residence');
     occupied=true;
     try{
       const permit=Object.freeze({scope,verified,subject:contract.subject,projection:id,
-        provider:grant.provider,authority:grant.authority,capacity:grant.capacity});
+        provider:grant.provider,authority:grant.authority,capacity:grant.capacity,
+        ...(proof?{program:digest,representation:proof.format,evidence:proof.evidence,image:proof.image}:{})});
       check(authorize(permit)===true&&!signal.aborted&&!lifetime.aborted,'Unauthorized projection residence');
-      if(!dot)dot=projectionGuest(contract,grant.module,capacity);
+      if(proof){
+        const begin=performance.now();
+        arena??=operandArena(prefix);
+        arena.activate(grant.module,proof);
+        views=operandProofs.views[proof.format];
+        check(views&&identity(views)===proof.format,'Unknown representation proof');
+        if(!dot)dot=contractRows(arena.api,capacity-prefix,contract.profile,()=>views);
+        linkedMicros+=Math.ceil((performance.now()-begin)*1000);
+      }else if(!dot)dot=projectionGuest(contract,grant.module,capacity);
+      const result=instantiate(contract,{...grant,capacity:grant.capacity-prefix},dot);
       coordinate=id;
-      const result=instantiate(contract,grant,dot);
+      program=digest;
+      privateBytes=prefix;
       opens++;
       return result;
     }catch(error){
       occupied=false;
-      if(signal.aborted)discard();
+      arena?.park();
+      if(signal.aborted||!coordinate){discard();arena=undefined;}
       throw error;
     }
   }
   function release(){
     try{rowGrants.get(dot).park();}
     catch(error){occupied=false;discard();throw error;}
+    finally{arena?.park();}
     occupied=false;
     if(signal.aborted)discard();
   }
   const stats=()=>({coordinate,occupied,opens,live:dot?.stats().poolLiveBytes??0,
-    resident:dot?.stats().mapping.resident??0});
-  return {acquire,release,stats,signal};
+    resident:dot?.stats().mapping.resident??0,program,linkedMicros,privateBytes,
+    attached:arena?.active()??!!dot});
+  return {acquire,release,stats,signal,compatible};
 }
 
 // Compile the union before a single guest is instantiated. Graph object
@@ -1516,7 +1557,7 @@ export function executionFamily(graphs,lease){
     const stats=()=>finished??({clients:clients.size,rows:dot.stats(),ops:kernels?.stats()});
     return Object.freeze({start,close,stats,subject,provider:grant.provider,authority:grant.authority,costs:grant.costs});
   }
-  return Object.freeze({bindings,subject,describe,count,distinct,requirements,residence:residence?.stats,
+  return Object.freeze({bindings,subject,describe,count,distinct,requirements,residence:residence?.stats,compatible:residence?.compatible,
     session:(candidate,verify,signal)=>realize(contract.admit(candidate,verify,signal),signal,true),
     select:(candidates,verify,price,signal)=>realize(contract.select(candidates,verify,price,signal),signal,true),
     compare:(candidate,verify,signal)=>realize(contract.admit(candidate,verify,signal),signal,false)});

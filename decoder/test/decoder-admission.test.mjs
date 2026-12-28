@@ -703,3 +703,40 @@ test('only compatible row programs reach pricing after a projection grant is est
   bound.close();
   owner.abort();
 });
+
+test('a replacement Muse projection must reacquire storage authority before consuming prepared rows',()=>{
+  const graph=stage(2),keeper=new AbortController(),source=new AbortController();
+  const capacity=process.availableMemory();
+  let allow=true;
+  const family=inference([graph],[{signal:source.signal,check(){}}],{
+    scope:'independent rows',capacity,signal:keeper.signal,authorize:()=>allow});
+  function open(name,life){
+    const {candidate,verify}=grant(family,name+'-graph');
+    return family.session({...candidate,capacity},verify,life.signal);
+  }
+  const life=new AbortController(),host=open('compiled',life);
+  const cursor=host.start(graph,undefined,life.signal);
+  const result=cursor.prefill([a,b]),reads=cursor.stats().reads;
+  assert.ok(reads>0);
+  life.abort();
+  assert.ok(host.signal.aborted&&cursor.signal.aborted);
+  assert.throws(()=>cursor.advance(a));
+  const held=family.residence();
+  assert.ok(held.resident>0&&!held.attached&&!held.occupied);
+  allow=false;
+  assert.throws(()=>open('grouped',new AbortController()));
+  assert.equal(family.residence().opens,held.opens);
+  allow=true;
+  for(const name of ['oriented','grouped']){
+    const next=new AbortController(),other=open(name,next);
+    assert.notEqual(other.provider,host.provider);
+    const second=other.start(graph,undefined,next.signal);
+    assert.deepEqual(second.prefill([a,b]),result);
+    assert.equal(second.stats().reads,reads);
+    assert.equal(second.stats().hits,0);
+    next.abort();
+  }
+  keeper.abort();
+  assert.equal(family.residence().live,0);
+  source.abort();
+});

@@ -14,7 +14,7 @@ const hash=value=>kappa(Buffer.from(canonicalJson(value)));
 export function request(){
   const inputs=read('distribution.json');
   const service=read('prism/production-flow.json');
-  const browser=read('prism/raw.json').portable.bundle;
+  const browser=read('prism/linked-text.json').portable.bundle;
   const parent=flowAddress(service.checkpoint);
   assert.equal(service.verification.verified,true);
   assert.deepEqual(service.verification.contradictions,[]);

@@ -1,6 +1,6 @@
 {
   "name": "prism-qwen-decoder",
-  "version": "0.7.27",
+  "version": "0.7.28",
   "type": "module",
   "description": "Prism decoder evaluation for vtensor-harness",
   "dependencies": {
@@ -16,9 +16,10 @@
   },
   "scripts": {
     "complete": "node tools/complete.mjs",
-    "test": "node --test test/activation-graph.test.mjs test/architecture.test.mjs test/attention.test.mjs test/checkpoint-demand.test.mjs test/checkpoint-lease.test.mjs test/contractions.test.mjs test/coverage.test.mjs test/decoder-admission.test.mjs test/decoder.test.mjs test/dialogue.test.mjs test/factors.test.mjs test/fixed-trial.test.mjs test/fixed.test.mjs test/flow-integrity.test.mjs test/frontier.test.mjs test/grouped.test.mjs test/history.test.mjs test/inference.test.mjs test/mixed-restart.test.mjs test/nonlinear.test.mjs test/orientation.test.mjs test/packing.test.mjs test/planes.test.mjs test/prediction.test.mjs test/projection-handoff.test.mjs test/projection-mapping.test.mjs test/prompt-demand.test.mjs test/rank.test.mjs test/raw.test.mjs test/readouts.test.mjs test/recurrence.test.mjs test/restart-evidence.test.mjs test/restart.test.mjs test/resume.test.mjs test/row-functions.test.mjs test/rows.test.mjs test/shared-provider.test.mjs test/state-payloads.test.mjs test/verification.test.mjs test/distribution.test.mjs test/lowering.test.mjs",
+    "test": "node --test test/activation-graph.test.mjs test/architecture.test.mjs test/attention.test.mjs test/checkpoint-demand.test.mjs test/checkpoint-lease.test.mjs test/contractions.test.mjs test/coverage.test.mjs test/decoder-admission.test.mjs test/decoder.test.mjs test/dialogue.test.mjs test/factors.test.mjs test/fixed-trial.test.mjs test/fixed.test.mjs test/flow-integrity.test.mjs test/frontier.test.mjs test/grouped.test.mjs test/history.test.mjs test/inference.test.mjs test/mixed-restart.test.mjs test/nonlinear.test.mjs test/orientation.test.mjs test/packing.test.mjs test/planes.test.mjs test/prediction.test.mjs test/projection-handoff.test.mjs test/projection-mapping.test.mjs test/prompt-demand.test.mjs test/rank.test.mjs test/raw.test.mjs test/readouts.test.mjs test/recurrence.test.mjs test/restart-evidence.test.mjs test/restart.test.mjs test/resume.test.mjs test/row-functions.test.mjs test/rows.test.mjs test/shared-provider.test.mjs test/state-payloads.test.mjs test/verification.test.mjs test/distribution.test.mjs test/lowering.test.mjs test/operand-handoff.test.mjs",
     "verify": "node tools/distribution.mjs",
-    "compare": "node tools/orientation-prompt.mjs --benchmark grouped"
+    "compare": "node tools/orientation-prompt.mjs --benchmark grouped",
+    "handoff": "node tools/operand-handoff.mjs"
   },
   "engines": {
     "node": ">=22.15.0"

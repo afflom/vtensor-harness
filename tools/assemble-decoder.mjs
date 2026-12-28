@@ -41,7 +41,7 @@ async function portable(){
   assert.equal(result.outputFiles.length,1);
   assert.ok(Object.values(result.metafile.outputs).every(o=>!o.imports.length));
   const bytes=result.outputFiles[0].contents;
-  const recorded=JSON.parse(readFileSync(join(root,'prism/raw.json'))).portable.bundle;
+  const recorded=JSON.parse(readFileSync(join(root,'prism/linked-text.json'))).portable.bundle;
   assert.equal(kappa(bytes),recorded);
   writeFileSync(join(root,assembled),bytes,{flag:'wx'});
 }

@@ -17,6 +17,17 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Resume under another projection program
+
+With the checkpoint installed, run either direction from this directory.
+
+```sh
+npm run --silent handoff > forward.json
+npm run --silent handoff -- grouped compiled > reverse.json
+```
+
+The writer saves the causal state and gives up its execution lease. The replacement resumes once with retained operands and once with empty operand storage. See [handoff measurements](prism/operand-handoff.md) for the cost breakdown and limits. [Text evidence](prism/linked-text.json) covers the current Node and browser-target programs and a prior conversation grant.
+
 ## Compare the two projection programs
 
 With the checkpoint installed, run `npm run --silent compare > comparison.json`. The command performs fresh computations in separate Node processes and checks them against recorded native score digests. It then selects a measured program, saves a causal successor, restores it under the other program and evaluates the next position. Progress goes to stderr. The [measurement guide](prism/grouped.md) explains the fields and the scope of the comparison.
