@@ -48,7 +48,14 @@ export async function openTextProvider({files,module,activation,capacity,telemet
     // Authentication edges are included in first encounters.
     function measure(){
       const s=files.stats(),{rows}=host.stats();
-      return {transport_bytes:s.transportBytes,fixed_bytes:s.fixedBytes,
+      const {rank}=rows;
+      return {rank_direct:rank.direct,rank_probes:rank.probes,rank_published:rank.published,
+        rank_reads:rank.reads,rank_declined:rank.declined,rank_direct_micros:rank.directMicros,
+        rank_publication_micros:rank.publishMicros,rank_read_micros:rank.readMicros,
+        rank_growth_declined:rank.growthDeclined,rank_growth_micros:rank.growthMicros,
+        rank_placement_micros:rank.placementMicros,rank_claimed_bytes:rank.claimedBytes,
+        rank_released_bytes:rank.releasedBytes,rank_source_released_bytes:rank.sourceBytesReleased,
+        transport_bytes:s.transportBytes,fixed_bytes:s.fixedBytes,
         routed_bytes:s.verifiedLeafBytes,fixed_reread_bytes:s.fixedHitBytes,
         routed_reread_bytes:s.reuseProofBytes,authentication_bytes:s.authenticationBytes,
         io_micros:s.ioMicros,verification_micros:s.verificationMicros,

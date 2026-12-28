@@ -1,6 +1,7 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {rankProvider} from './rank-provider.mjs';
 import {extentFor} from './representation.mjs';
 import {normalized,counters} from './ordered-attention.mjs';
 import {occurrences,dependencies as edges,references,realize} from './realizations.mjs';
@@ -75,6 +76,9 @@ export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
   check(typeof wasm.row_bytes==='function'&&typeof wasm.project==='function'&&profiles.size>0&&
     [...profiles].every(p=>p===encodedArithmetic?packets:p===arithmetic&&(packets&&coefficient||separate)),
     'Incompatible projection ABI');
+  const ranked=typeof wasm.rank_stride==='function';
+  check(ranked===(typeof wasm.rank_into==='function')&&(!ranked||split),'Incomplete signed-rank ABI');
+  const ranks=ranked&&admitted===encodedArithmetic;
   const {memory,row_bytes,__heap_base}=wasm;
   const heap=__heap_base.value>>>0;
   const page=1<<16; // WebAssembly page, in bytes.
@@ -85,7 +89,7 @@ export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
     const tag=format==='BF16'?30:format;
     return formats?.()[tag]?.key??tag;
   };
-  return rowProvider({memory,heap,unit:page,addressable:maxWord-heap,contraction:admitted,representation,
+  return rowProvider({memory,heap,unit:page,addressable:maxWord-heap,contraction:admitted,representation,ranks,
     grow:extra=>memory.grow(Math.ceil(extra/page)),
     layout(format,width,profile){
       check(profiles.has(profile),'Unbound projection arithmetic');
@@ -108,8 +112,17 @@ export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
         const prepare=packed?width*word:0;
         const input=packed?extra:width*word;
         const into=packed?wasm.project_into:wasm.project_ordered_into;
-        return {codec:packed?wasm.codec(format):arithmetic,stride:row_bytes(format,width)>>>0,
-          input,output:word,alignment:packed?1:word,weightAlignment:1,maxSpan:maxWord>>>1,
+        const rankStride=ranks?wasm.rank_stride(format,width)>>>0:0;
+        const rank=rankStride?{basis:[format,width,rankStride].join('/'),rankStride,
+          project(raw,at,n,start,y,index,scratch,verify){
+            wasm.rank_into(format,width,raw,at,n,start,scratch);
+            const data=new Float32Array(memory.buffer,scratch,n);
+            if(verify){
+              for(let j=0;j<n;j++)check(Object.is(data[j],y[index+j]),'Invalid signed-rank projection');
+            }else y.set(data,index);
+          }}:undefined;
+        return {rank,codec:packed?wasm.codec(format):arithmetic,stride:row_bytes(format,width)>>>0,
+          input,output:word,alignment:packed&&!ranks?1:word,weightAlignment:1,maxSpan:maxWord>>>1,
           destination:word,prepare,
           encode(start,x,scratch){
             new Float32Array(memory.buffer,packed?scratch:start,width).set(x);
@@ -137,7 +150,7 @@ export function contractRows(wasm,capacity,contraction=arithmetic,formats) {
 
 // Providers supply physical layout, activation encoding and the reduction.
 // Rows, selection, residency and leases follow the same causal schedule.
-export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addressable,contraction,grow,layout,representation=format=>format},capacity) {
+export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addressable,contraction,grow,layout,ranks=false,representation=format=>format},capacity) {
   check(positive(capacity)&&positive(heap)&&positive(addressable)&&positive(heap+addressable),
     'Missing provider grant');
   check(!mapped.has(memory),'Executable memory already bound');
@@ -157,9 +170,11 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     available:()=>capacity-pool.stats().poolLiveBytes,
     frontier(){
       let end=heap;
-      for(const item of entries.values())if(item.mapped)end=Math.max(end,item.at+item.bytes);
+      for(const item of entries.values())if(item.mapped)end=Math.max(end,item.at+(item.physical??item.bytes));
       return end;
     }});
+  const signed=ranks?rankProvider(pool,mapping):undefined;
+  if(signed)dot.cut=signed.reset;
   mappings.set(dot,mapping);
   function place(size){
     pool.makeRoom(size);
@@ -219,11 +234,8 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
       return resident;
     }
     const item={bytes};
-    const drop=()=>{
-      if(item.handle!==undefined){
-        if(item.mapped)mapping.adjust(resource,-bytes,item.at+bytes);
-        pool.vacate(item.handle);
-      }
+    const remove=()=>{
+      if(item.mapped)mapping.adjust(resource,-bytes,item.at+(item.physical??bytes),-(item.physical??bytes));
       entries.delete(key);
       if(span){
         const group=intervals.get(span.base);
@@ -231,6 +243,11 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
         if(!group?.size)intervals.delete(span.base);
       }
     };
+    const drop=()=>{
+      if(item.handle!==undefined)pool.vacate(item.handle);
+      remove();
+    };
+    if(signed)item.remove=remove;
     if(index!=='constant')item.handle=place(charge);
     try{
       item.offer=pool.claim(charge,()=>({restore:item.micros,write:0}),drop,item.handle,true);
@@ -238,6 +255,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
       const start=performance.now();
       prepare(item);
       item.micros=Math.ceil((performance.now()-start)*1000);
+      if(signed&&previous!==undefined)signed.restored(item.micros);
       stats.installMicros+=item.micros;
       stats.bytes+=bytes;
       ++stats.reads;
@@ -310,7 +328,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     const [width,rows=1,units]=w.shape;
     check(w.shape.length<=3&&[width,rows].every(positive),'Invalid encoded matrix');
     check((units===undefined)===(ids==null),'Missing or spurious selection');
-    const {stride,input,output,alignment,weightAlignment,maxSpan,encode,contract,destination,prepare=0}=geometry(w,profile);
+    const {rank,stride,input,output,alignment,weightAlignment,maxSpan,encode,contract,destination,prepare=0}=geometry(w,profile);
     check([stride,input,alignment,weightAlignment,maxSpan].every(positive)&&
       Number.isSafeInteger(output)&&output>=0&&Number.isSafeInteger(prepare)&&prepare>=0&&
       (destination===undefined?prepare===0:positive(destination)&&positive(output)),'Invalid matrix layout');
@@ -380,6 +398,8 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
       }catch(error){pool.vacate(ptr);throw error;}
     }
     const {start}=cell;
+    const resource=coordinate(w);
+    const forecast=rank?signed.observe(resource,ids??[0]):undefined;
     let complete=false,temporary;
     function destinationFor(bytes){
       if(temporary?.bytes===bytes)return;
@@ -394,7 +414,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     try{
       for(let s=0;s<count;s++){
         const ordinal=ids?.[s]??0;
-        const base=coordinate(w)+'/'+ordinal;
+        const base=resource+'/'+ordinal;
         // Row outputs are independent. Consume present intervals before
         // any miss can retire them. Position and inner-product order stay fixed.
         if(!hit&&(!s||x.length!==width)){
@@ -419,11 +439,26 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
             else{dst.set(block);stats.stagedBytes+=size;}
           },span);
           try{
-            // A surviving extent may be larger than today's output grant.
-            for(let i=0;i<length;i+=batch){
-              const n=Math.min(length-i,batch);
-              contract(item.at+i*stride,n,start,y,s*rows+first+i,temporary?.start);
-            }
+            const issue=(raw,prepared,verify)=>{
+              // Each immutable interval survives changes in output grant.
+              for(let i=0;i<length;i+=batch){
+                const n=Math.min(length-i,batch),index=s*rows+first+i;
+                if(prepared)rank.project(raw?raw+i*stride:0,prepared+i*rank.rankStride,
+                  n,start,y,index,temporary.start,verify);
+                else contract(raw+i*stride,n,start,y,index,temporary?.start);
+              }
+            };
+            if(rank)signed.execute({basis:rank.basis,rankStride:rank.rankStride,stride,
+              length,batch,item,forecast:forecast(ordinal),issue,
+              replace(offer,at,physical){
+                const old=item.offer;
+                mapping.adjust(resource,-size,item.at+size);
+                pool.unpin(old);pool.release(old);pool.vacate(item.handle);
+                item.at=item.handle=at;
+                item.offer=offer;item.ranked=true;item.physical=physical;
+                mapping.adjust(resource,size,at+physical,physical);
+              }});
+            else issue(item.at,0);
           }finally{pool.unpin(item.offer);}
         }
         ++stats.products;
@@ -508,7 +543,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     return item.value;
   };
   Object.defineProperty(dot,'contraction',{value:contraction});
-  dot.stats=()=>({...stats,...(attention?{attention:{...attention}}:{}),planes:planes.stats(),mapping:mapping.stats(),payloads:payloads.stats(),history:historiesHere.stats(),...pool.stats(),linearBytes:memory.buffer.byteLength});
+  dot.stats=()=>({...stats,...(signed?{rank:signed.stats()}:{}),...(attention?{attention:{...attention}}:{}),planes:planes.stats(),mapping:mapping.stats(),payloads:payloads.stats(),history:historiesHere.stats(),...pool.stats(),linearBytes:memory.buffer.byteLength});
   dot.reserve=bytes=>{
     check(Number.isSafeInteger(bytes)&&bytes>=0&&bytes<grant,'Insufficient activation capacity');
     dot.resize(grant-bytes);
@@ -1289,6 +1324,7 @@ export function compose(sequence){
       let frame;
       try{
         if(sizes.length)frame=beginFrame(kernels,sizes,dot.reserve);
+        if(!prior)dot.cut?.();
         const sliced=internal&&(!observe||boundaries.has(observe));
         const {schedule,shares,demand,map,planes,omitted,elided}=resolveSchedule(position,sliced);
         dot.disclose(demand);

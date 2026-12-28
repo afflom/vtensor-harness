@@ -17,6 +17,10 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Check executable weight reuse
+
+The CLI and browser module use the [same projection guest](prism/rank-projection.md). It compares direct contraction with signed-rank publication and subsequent reads under the current provider grant. Its OpenTelemetry counters distinguish calibration, publication, reads, placement and memory growth. Run `node test/rank-projection.test.mjs` to exercise the guest, geometry, capacity and retirement checks.
+
 ## Check when a selection can affect inference
 
 Run `node test/visibility.test.mjs` to compare full observations and demand-driven execution across attention layers, including prefill, branches and the first excluded pool. The [selection measurements](prism/attention.md) separate the ranking work from traversal. The [handoff comparison](prism/operand-handoff.md) checks actual products, checkpoint reads, scores and causal continuity with the Qwen weights.
@@ -50,7 +54,7 @@ Install the root dependencies and run `node tools/assemble-decoder.mjs .local/de
 
 ## Evidence
 
-The portable browser module exports `openTextProvider` from `dist/portable-text.mjs`. Its host supplies the authorized file lease, capacity, telemetry, `dist/compiled-graph.wasm` and `dist/planes.wasm`. See the [provider](src/prism/text-provider.mjs) and [comparison client](tools/raw-comparison.mjs). Browser-target tests used Node. This module is a programming interface and does not install a chat UI.
+The portable browser module exports `openTextProvider` from `dist/portable-text.mjs`. Its host supplies the authorized file lease, capacity, telemetry, `dist/ranked-graph.wasm` and `dist/planes.wasm`. See the [provider](src/prism/text-provider.mjs) and [comparison client](tools/raw-comparison.mjs). Browser-target tests used Node. This module is a programming interface and does not install a chat UI.
 
 * [Raw text, native score comparisons and process recovery](prism/raw.md)
 * [Deriving projection programs and checking executable equivalence](prism/lowering.md)

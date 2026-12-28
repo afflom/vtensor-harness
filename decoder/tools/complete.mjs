@@ -19,7 +19,7 @@ const load=p=>readFileSync(new URL('../'+p,import.meta.url));
 export async function openCompletion(telemetry,signal){
   assert.equal(kappa(load('src/prism/gguf.mjs')),dictionary.reader);
   assert.equal(identity(await decoderRuntime(fileURLToPath(new URL('../',import.meta.url)))),runtime);
-  const module=load('dist/compiled-graph.wasm'),activation=load('dist/planes.wasm');
+  const module=load('dist/ranked-graph.wasm'),activation=load('dist/planes.wasm');
   const capacity=process.availableMemory();
   const files=await openOperands(capacity,signal);
   return openTextProvider({files,module,activation,capacity,telemetry});

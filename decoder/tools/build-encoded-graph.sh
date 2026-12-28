@@ -14,6 +14,18 @@ git -C "$source_tree" show "$revision:rust-toolchain.toml" > "$work/rust-toolcha
 profile="--check-cfg=cfg(prism_direct)"
 case "${2:-reference}" in
   reference) node tools/derive-packing.mjs "$work/src" wire; name=encoded-graph ;;
+  ranked)
+    node tools/derive-packing.mjs "$work/src" packet
+    bash tools/prepare-contractions.sh "$work/src" direct
+    dir="$work/src/ranked"
+    mkdir -p "$dir"
+    cp prism/products/{disclosed.rs,rows.rs,consequence.rs,grid.bin,symbols.rs,packed.rs} "$dir/"
+    cp tools/browser-ranks.rs "$dir/ranks.rs"
+    cp prism/products/rank-projection.rs "$dir/mod.rs"
+    printf '\npub mod packed;\n' >>"$dir/disclosed.rs"
+    printf '\nmod ranked;\n' >>"$work/src/lib.rs"
+    profile="$profile --cfg prism_direct"
+    name=ranked-graph ;;
   direct|factored|compiled|oriented|grouped)
     variant=$2
     if [[ $2 == compiled || $2 == oriented || $2 == grouped ]]; then

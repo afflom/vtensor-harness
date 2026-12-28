@@ -8,7 +8,15 @@ const witness=record.qwen.resolve;
 import {runtime} from '../src/prism/decoder-admission.mjs';
 import {rowImplementation} from '../src/prism/rows.mjs';
 const {relation,bindings}=witness;
-const {wasm,activation,binding}=graph;
+import ranks from '../prism/rank-projection.json' with {type:'json'};
+import {readFileSync} from 'node:fs';
+import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
+import {reductionIdentity} from '../src/prism/contractions.mjs';
+const {activation,binding}=graph;
+const wasm=kappa(readFileSync('dist/ranked-graph.wasm'));
+if(ranks.reductionIdentity!==reductionIdentity||ranks.guests[0].guest!==graph.wasm||
+   ranks.guests[1].guest!==wasm)throw Error('Unverified projection witness');
+const ranksProof=identity(ranks);
 const provider=identity({arithmetic:graph.contraction,runtime,wasm,rowImplementation,activation});
-const receipt=identity({provider,lexical:identity(dictionary),numerical:identity(witness)});
-console.log(JSON.stringify({relation,provider,bindings,wasm,activation,binding,receipt},null,2));
+const receipt=identity({provider,lexical:identity(dictionary),numerical:identity(witness),ranksProof});
+console.log(JSON.stringify({relation,provider,bindings,wasm,activation,binding,ranksProof,receipt},null,2));

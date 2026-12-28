@@ -31,7 +31,7 @@ export function causalResidency(capacity){
     };
   }
   const {map,acquire,makeRoom,touch,unlock,unpin,release,schedule,demand,observe,consume,vacate}=base;
-  return {anchor,map,acquire,makeRoom,touch,unlock,unpin,release,schedule,demand,observe,consume,vacate,
+  return {anchor,map,purchase:base.purchase,acquire,makeRoom,touch,unlock,unpin,release,schedule,demand,observe,consume,vacate,
     resize(bytes){size(bytes,pinned);},
     claim(...args){
       const offer=base.claim(...args);

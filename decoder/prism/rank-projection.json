@@ -1,0 +1,119 @@
+{
+  "runtime": "v22.23.2",
+  "reductionIdentity": "blake3:75e3f963d574a6aec56169d0b638109520ebefe4b43982e16dd94b0850d68189",
+  "fixture": "blake3:20cfc8ccaf69254f8da8f40318e970b363ac522300f5bc04c5ce90d257c3e5c7",
+  "operands": "blake3:dac696664bc67b7197a38c1510af6fc5b92d7aaff829d0974e524437449fb02b",
+  "guests": [
+    {
+      "name": "compiled",
+      "guest": "blake3:53a7d748d5337f87413bc7acab4f24460724cb88c9793528f95bf44e71c4356e",
+      "bytes": 345688
+    },
+    {
+      "name": "ranked",
+      "guest": "blake3:eb70e1cc6c17d9d91f8ff1915e1c147e5c6f47f937c5dfb31c56b7426224cfb0",
+      "bytes": 376580
+    }
+  ],
+  "measurements": [
+    {
+      "role": "ffn_gate_exps.weight",
+      "format": 21,
+      "width": 2048,
+      "rows": 512,
+      "calls": 40,
+      "words": 20480,
+      "bytes": 18022400,
+      "ordered": "0a94c83199ba0106fa6852af13bc9064e943296fb1af54c901731c40c6ebee1b",
+      "encoded": "7e762c7ce41ae53951f68e8837fd2dad8cb0b5e8846a47366946411c4a1b0d58",
+      "passes": [
+        {
+          "name": "encoded",
+          "micros": 15972.562000000264
+        },
+        {
+          "name": "direct",
+          "micros": 16627.284999999974
+        },
+        {
+          "name": "publish",
+          "micros": 25527.27499999998
+        },
+        {
+          "name": "read",
+          "micros": 6446.572000000003
+        },
+        {
+          "name": "changed",
+          "micros": 6504.169999999875
+        }
+      ]
+    },
+    {
+      "role": "ffn_up_exps.weight",
+      "format": 21,
+      "width": 2048,
+      "rows": 512,
+      "calls": 40,
+      "words": 20480,
+      "bytes": 18022400,
+      "ordered": "5132217ab69db19f4d4b517d82981d8b6e6e4d1293d1e1a7e7db0cb8d1e36240",
+      "encoded": "15e606d530e56cf64c4f32f009599782a51ccd734262f2f5cfc6716a3ee47027",
+      "passes": [
+        {
+          "name": "encoded",
+          "micros": 15557.555999999751
+        },
+        {
+          "name": "direct",
+          "micros": 15778.511999999297
+        },
+        {
+          "name": "publish",
+          "micros": 24281.93599999998
+        },
+        {
+          "name": "read",
+          "micros": 5865.98499999991
+        },
+        {
+          "name": "changed",
+          "micros": 5879.798000000164
+        }
+      ]
+    },
+    {
+      "role": "ffn_down_exps.weight",
+      "format": 21,
+      "width": 512,
+      "rows": 2048,
+      "calls": 40,
+      "words": 81920,
+      "bytes": 18022400,
+      "ordered": "038d31ec1d02ab29c608ff1d02b6690d69615a8be9e6efce78a035fd306ffdc7",
+      "encoded": "e880a7e9117ae3477d354d26c2fd110b61503b97ad3d6053739fdc014c02a305",
+      "passes": [
+        {
+          "name": "encoded",
+          "micros": 16283.259999999927
+        },
+        {
+          "name": "direct",
+          "micros": 15800.838999999087
+        },
+        {
+          "name": "publish",
+          "micros": 25454.281999999017
+        },
+        {
+          "name": "read",
+          "micros": 5929.163000000017
+        },
+        {
+          "name": "changed",
+          "micros": 6009.820000000445
+        }
+      ]
+    }
+  ]
+}

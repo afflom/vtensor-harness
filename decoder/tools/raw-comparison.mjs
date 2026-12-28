@@ -28,7 +28,7 @@ async function portable(){
   assert.ok(Object.values(metafile.outputs).every(o=>o.imports.length===0));
   bundle=kappa(readFileSync(outfile));
   const {openTextProvider}=await import(pathToFileURL(outfile));
-  const module=readFileSync('dist/compiled-graph.wasm'),activation=readFileSync('dist/planes.wasm');
+  const module=readFileSync('dist/ranked-graph.wasm'),activation=readFileSync('dist/planes.wasm');
   const capacity=process.availableMemory();
   const files=await openOperands(capacity,signal);
   return openTextProvider({files,module,activation,capacity,telemetry:sdk});

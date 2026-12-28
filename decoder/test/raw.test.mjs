@@ -140,7 +140,10 @@ test('lexical and numerical comparison evidence bind the checked reader and refe
   assert.equal(kappa(readFileSync('src/prism/gguf.mjs')),dictionary.reader);
   assert.equal(kappa(readFileSync('tools/lexicon-reference.cpp')),dictionary.reference);
   assert.equal(historical.receipt,identity({lexical:identity(dictionary),numerical:identity(proof.qwen.resolve)}));
-  assert.equal(binding.receipt,identity({provider:binding.provider,lexical:identity(dictionary),numerical:identity(proof.qwen.resolve)}));
+  const ranksProof=identity(JSON.parse(readFileSync('prism/rank-projection.json')));
+  assert.equal(binding.ranksProof,ranksProof);
+  assert.equal(binding.wasm,kappa(readFileSync('dist/ranked-graph.wasm')));
+  assert.equal(binding.receipt,identity({provider:binding.provider,lexical:identity(dictionary),numerical:identity(proof.qwen.resolve),ranksProof}));
   assert.deepEqual(binding.bindings,proof.qwen.resolve.bindings);
 });
 
@@ -171,6 +174,17 @@ test('independent raw completion and restart reproduce the entire native vocabul
     assert.equal(run.requests[0].text,original.text);
     const numerical=r=>r.steps.map(({micros,telemetry,...s})=>s);
     assert.deepEqual(numerical(run.requests[0]),numerical(original));
+    let live=0;
+    for(const {telemetry:t} of run.requests[0].steps){
+      const get=name=>t['prism.completion.rank_'+name];
+      for(const key of ['direct','probes','published','reads','declined','direct_micros','publication_micros',
+        'read_micros','placement_micros','growth_micros','growth_declined','claimed_bytes','released_bytes',
+        'source_released_bytes'])assert.ok(Number.isFinite(get(key))&&get(key)>=0,key);
+      assert.ok(get('growth_declined')<=get('declined'));
+      live+=get('claimed_bytes')-get('released_bytes');
+      assert.ok(live>=0&&live<=t['prism.completion.pool_live_bytes']);
+      assert.ok(get('direct')+get('published')+get('reads')>0);
+    }
   }
   const rows=process.argv[2]?Object.fromEntries(Object.keys(saved).map(k=>[k,load(process.argv[2]+'/'+k)])):saved;
   assert.equal(saved.node.lexicon,identity(dictionary));
