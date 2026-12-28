@@ -26,22 +26,41 @@ const maxWord=Uint32Array.of(-1)[0];
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const hash=x=>kappa(new Uint8Array(x.buffer,x.byteOffset,x.byteLength));
 
-// One account per execution provider. A grant covers the retained payloads.
-// The caller reserves linear-memory overhead, working space and causal state
-// separately. No slot count and no reservation per tensor or expert.
+// One account covers the retained payloads, row scratch and borrowed
+// workspaces. Causal state and caller-owned results live outside this heap.
+const mapped=new WeakSet();
 export function contractRows(wasm,capacity) {
   check(positive(capacity),'Missing provider grant');
-  const {memory,row_bytes,install,release,input,project}=wasm;
+  const {memory,row_bytes,project,__heap_base}=wasm;
+  check(!mapped.has(memory),'Executable memory already bound');
+  const heap=__heap_base.value>>>0,addressable=maxWord-heap;
+  capacity=Math.min(capacity,addressable);
   const pool=residency(capacity),entries=new Map(),keys=new WeakMap();
+  pool.map(heap,addressable,()=>new Uint8Array(memory.buffer));
+  mapped.add(memory);
+  const page=1<<16; // WebAssembly page, in bytes.
+  function place(size){
+    pool.makeRoom(size);
+    const ptr=pool.acquire(size);
+    const extra=ptr+size-memory.buffer.byteLength;
+    try{
+      if(extra>0)memory.grow(Math.ceil(extra/page));
+      return ptr;
+    }catch(error){pool.vacate(ptr);throw error;}
+  }
   const descriptor=w=>identity({address:w.address,shape:w.shape,format:w.format,bytes:w.bytes});
   const stats={reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0,directBytes:0,stagedBytes:0};
-  const history=new Map();
+  // Each physical interval belongs to one logical ordinal. A change in
+  // grant or transfer geometry never invalidates an already resident row.
+  const history=new Map(),intervals=new Map();
   let tick=0,closed=false;
   dot.disclose=(dependencies,start=true)=>{
     if(start)pool.schedule();
     for(const [i,w] of dependencies.entries()){
-      const current=entries.get(coordinate(w.operand)+'/'+w.index);
+      const base=coordinate(w.operand)+'/'+w.index;
+      const current=entries.get(base);
       if(current)pool.demand(current.offer,i+1);
+      for(const part of intervals.get(base)?.values()??[])pool.demand(part.offer,i+1);
     }
   };
   function coordinate(w){
@@ -52,7 +71,7 @@ export function contractRows(wasm,capacity) {
     }
     return keys.get(w);
   }
-  function use(w,index,bytes,charge,prepare){
+  function use(w,index,bytes,charge,prepare,span){
     check(!closed,'Closed provider');
     const key=coordinate(w)+'/'+index;
     ++tick;
@@ -70,16 +89,22 @@ export function contractRows(wasm,capacity) {
     }
     const item={last:tick,distance};
     const drop=()=>{
-      if(item.handle!==undefined)release(item.handle);
+      if(item.handle!==undefined)pool.vacate(item.handle);
       entries.delete(key);
+      if(span){
+        const group=intervals.get(span.base);
+        group?.delete(span.start);
+        if(!group?.size)intervals.delete(span.base);
+      }
     };
-    item.offer=pool.claim(charge,()=>{
-      // Until reuse is observed the next visit is unknown. A measured
-      // interval prices retention, never the validity of the value.
-      const next=item.distance && Math.max(1,item.distance-(tick-item.last));
-      return {restore:item.micros,write:0,next};
-    },drop);
-    try {
+    if(index!=='constant')item.handle=place(bytes);
+    try{
+      item.offer=pool.claim(charge,()=>{
+        // Until reuse is observed the next visit is unknown. A measured
+        // interval prices retention, never the validity of the value.
+        const next=item.distance && Math.max(1,item.distance-(tick-item.last));
+        return {restore:item.micros,write:0,next};
+      },drop,item.handle,true);
       const start=performance.now();
       prepare(item);
       item.micros=Math.ceil((performance.now()-start)*1000);
@@ -87,13 +112,29 @@ export function contractRows(wasm,capacity) {
       stats.bytes+=bytes;
       ++stats.reads;
       entries.set(key,item);
+      if(span){
+        if(!intervals.has(span.base))intervals.set(span.base,new Map());
+        item.start=span.start;
+        item.end=span.end;
+        intervals.get(span.base).set(span.start,item);
+      }
       return item;
     } catch(e){
       drop();
-      pool.unpin(item.offer);
-      pool.release(item.offer);
+      if(item.offer){pool.unpin(item.offer);pool.release(item.offer);}
       throw e;
     }
+  }
+  function* schedule(base,rows,batch){
+    if(entries.has(base)){yield [0,rows];return;}
+    const parts=[...intervals.get(base)?.values()??[]].sort((a,b)=>a.start-b.start);
+    for(const {start,end} of parts)yield [start,end];
+    let cursor=0;
+    for(const {start,end} of parts){
+      for(let i=cursor;i<start;i+=batch)yield [i,Math.min(i+batch,start)];
+      cursor=end;
+    }
+    for(let i=cursor;i<rows;i+=batch)yield [i,Math.min(i+batch,rows)];
   }
   function dot(w,x,ids,y){
     const [width,rows=1,units]=w.shape;
@@ -101,36 +142,65 @@ export function contractRows(wasm,capacity) {
     check(w.shape.length<=3&&[width,rows].every(positive)&&width<=maxWord&&rows<=maxWord,
       'Invalid wasm32 matrix');
     check((units===undefined)===(ids==null),'Missing or spurious selection');
-    const bytes=row_bytes(format,width)*rows;
-    check(positive(bytes)&&bytes<=maxWord&&bytes===w.bytes/(units??1),'Invalid encoded matrix span');
+    const stride=row_bytes(format,width)>>>0,bytes=stride*rows;
+    check(positive(bytes)&&positive(w.bytes)&&bytes===w.bytes/(units??1),'Invalid encoded matrix span');
     const count=ids?.length??1;
     check(positive(count) && (!ids||new Set(ids).size===count&&
       ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<units)),'Invalid selected rows');
     check(x.length===width||x.length===width*count,'Invalid dot input');
     check(!closed,'Closed provider');
-    const start=input(width,rows)>>>0;
+    // Rust slices cannot exceed isize::MAX. The remaining grant also
+    // excludes workspaces and constants locked by this operation.
+    let room=capacity;
+    for(const cell of active.values())room-=cell.offer.bytes;
+    for(const offer of borrowed)room-=offer.bytes;
+    const word=Float32Array.BYTES_PER_ELEMENT,align=word-1;
+    const extent=w.extent??bytes;
+    check(positive(extent),'Invalid provider extent');
+    const limit=Math.min(room-width*word-align,maxWord>>>1);
+    const batch=Math.min(rows,Math.floor(limit/(stride+word)),
+      Math.max(1,Math.floor(extent/stride)));
+    check(batch>0,'Insufficient residency for an encoded row');
     y??=new Float32Array(count*rows);
-    for(let s=0;s<count;s++){
-      const ordinal=ids?.[s]??0;
-      const item=use(w,ordinal,bytes,bytes,entry=>{
-        entry.handle=install(bytes)>>>0;
-        const dst=new Uint8Array(memory.buffer,entry.handle,bytes);
-        // A positioned reader can fill the admitted extent directly. A
-        // memory-backed operand can instead lend its own immutable view.
-        const block=w.read(ordinal*bytes,bytes,dst);
-        check(block instanceof Uint8Array&&block.byteLength===bytes,'Short weight read');
-        if(block.buffer===dst.buffer&&block.byteOffset===dst.byteOffset)stats.directBytes+=bytes;
-        else{dst.set(block);stats.stagedBytes+=bytes;}
-      });
-      try{
+    const scratch=(width+batch)*word+align;
+    const ptr=place(scratch),start=Math.ceil(ptr/word)*word;
+    let lease;
+    try{
+      lease=pool.claim(scratch,()=>({write:0,restore:0}),()=>pool.vacate(ptr),ptr);
+      for(let s=0;s<count;s++){
+        const ordinal=ids?.[s]??0;
+        const base=coordinate(w)+'/'+ordinal;
+        // Row outputs are independent. Consume present intervals before
+        // any miss can retire them. Position and inner-product order stay fixed.
         if(!s||x.length!==width){
           new Float32Array(memory.buffer,start,width).set(x.subarray(s*width,(s+1)*width));
-          stats.inputBytes+=width*Float32Array.BYTES_PER_ELEMENT;
+          stats.inputBytes+=width*word;
         }
-        const ptr=project(item.handle,format)>>>0;
-        y.set(new Float32Array(memory.buffer,ptr,rows),s*rows);
+        for(const [first,end] of schedule(base,rows,batch)){
+          const length=end-first,size=length*stride;
+          const span=length===rows?undefined:{base,start:first,end};
+          const key=span?ordinal+'/'+first+'-'+end:ordinal;
+          const item=use(w,key,size,size,entry=>{
+            const dst=new Uint8Array(memory.buffer,entry.handle,size);
+            const block=w.read(ordinal*bytes+first*stride,size,dst);
+            check(block instanceof Uint8Array&&block.byteLength===size,'Short weight read');
+            if(block.buffer===dst.buffer&&block.byteOffset===dst.byteOffset)stats.directBytes+=size;
+            else{dst.set(block);stats.stagedBytes+=size;}
+          },span);
+          try{
+            // A surviving extent may be larger than today's output grant.
+            for(let i=0;i<length;i+=batch){
+              const n=Math.min(length-i,batch);
+              const result=project(item.handle+i*stride,format,width,n,start)>>>0;
+              y.set(new Float32Array(memory.buffer,result,n),s*rows+first+i);
+            }
+          }finally{pool.unpin(item.offer);}
+        }
         ++stats.products;
-      }finally{pool.unpin(item.offer);}
+      }
+    }finally{
+      pool.vacate(ptr);
+      if(lease){pool.unpin(lease);pool.release(lease);}
     }
     return y;
   }
@@ -178,7 +248,7 @@ export function contractRows(wasm,capacity) {
     return item.value;
   };
   dot.stats=()=>({...stats,...pool.stats(),linearBytes:memory.buffer.byteLength});
-  dot.resize=bytes=>pool.resize(bytes);
+  dot.resize=bytes=>{const limit=Math.min(bytes,addressable);pool.resize(limit);capacity=limit;};
   dot.close=()=>{
     closed=true;
     dot.end();
@@ -186,6 +256,7 @@ export function contractRows(wasm,capacity) {
     for(const cells of idle.values())for(const cell of cells)pool.release(cell.offer);
     idle.clear();history.clear();
     pool.resize(0);
+    mapped.delete(memory);
   };
   return Object.freeze(dot);
 }

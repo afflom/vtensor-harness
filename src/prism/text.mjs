@@ -16,7 +16,8 @@ export function bindMuseText(archive,read){
        bytes!==shape.reduce((n,x)=>n*x,Uint16Array.BYTES_PER_ELEMENT))throw Error('Invalid operand '+name);
     const address=identity({sha256:file.sha256,offset,bytes});
     const source=Object.freeze({address,sha256:file.sha256,offset,bytes});
-    inventory.set(name,{address,bytes,shape,format:info.dtype,read:(at,n)=>read(source,at,n)});
+    inventory.set(name,{address,bytes,shape,format:info.dtype,extent:read.extent,
+      read:(at,n,target)=>read(source,at,n,target)});
   }
   function bind(description,prefix,parameters){
     const weights=new Map(description.program.ports.map(({role})=>[role,inventory.get(prefix+role)]));

@@ -32,7 +32,7 @@ try{
   const graph=bindQwenText(spec,files.read).greedy;
   const module=readFileSync('dist/decoder.wasm');
   const wasm=new WebAssembly.Instance(new WebAssembly.Module(module)).exports;
-  const capacity=Math.min(process.availableMemory(),Uint32Array.of(-1)[0]);
+  const capacity=Math.min(process.availableMemory(),Uint32Array.of(-1)[0]-wasm.__heap_base.value);
   const provider=contractRows(wasm,capacity);
   const steps=[];
   let samples,previous,token;
@@ -75,6 +75,6 @@ try{
   assert.throws(()=>run(Uint32Array.of(token),previous),/Inactive/);
   const source=path=>kappa(readFileSync(path));
   console.log(JSON.stringify({profile:identity(profile),binding:graph.binding,wasm:kappa(module),
-    reference:identity(['tools/decoder-reference.cpp','tools/trunk-reference.hpp'].map(source)),
+    reference:identity(['tools/decoder-reference.cpp','tools/attention-reference.hpp','tools/trunk-reference.hpp'].map(source)),
     tokens,steps},null,2));
 }finally{files.close();}

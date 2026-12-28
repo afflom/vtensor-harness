@@ -16,7 +16,7 @@ const steps=[
   ['control',evidence.applications.control,['prior']],
   ['source',prior.gather,['catalog']],
   ['geometry',prior.placement,[]],
-  ['cost',file('src/prism/residency.mjs'),['geometry']],
+  ['cost',prior.residency,['geometry']],
   ['grant',file('src/prism/cells.mjs'),['cost']],
   ['return',file('tools/browser-resident.patch'),['source','grant']],
   ['binding',file('pages/bind-worker.mjs'),['return']],

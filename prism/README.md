@@ -8,6 +8,8 @@ This is a policy developed for this harness. It draws on the distinction between
 
 The [Qwen text graph](trunk.md) binds embedding, conditional computation, all main layers and vocabulary readout. It has a separate receipt for greedy selection. [Cross-profile observations](trunk-native.json) preserve disagreements with the packaged implementation.
 
+The [Muse text graph](muse/README.md#complete-text-comparison) exercises the same provider with dense BF16 operands, sliding and full attention, persistent KV state and an independent vocabulary projection. The [row placement rules](decoder.md#execution-and-storage) allow the checkpoint to exceed the WASM address range.
+
 The [decoder comparison](decoder.md) records real Qwen and Muse layer operands, a shared row implementation and byte comparisons against independent continuation traces. The [production flow](production-flow.json) binds these artifacts, [representation counters](decoder-residency.json) and the [text adapter](../src/prism/text.mjs) to the application.
 
 ## Routed transformations

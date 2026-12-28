@@ -13,7 +13,7 @@ const steps=[
   ['worker',evidence.worker,['arithmetic']],
   ['source',prior.gather,[]],
   ['grant',source('src/prism/browser.mjs'),[]],
-  ['provider',source('src/prism/residency.mjs'),['source','grant']],
+  ['provider',prior.residency,['source','grant']],
   ['settlement',source('src/host/weight-reader.mjs'),['provider']],
   ['control',serial.application,['settlement']],
   ['change',source('tools/browser-transit.patch'),['provider']],

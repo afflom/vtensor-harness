@@ -1,3 +1,4 @@
+import {beforeMapping} from '../tools/browser-control.mjs';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {cpSync,mkdtempSync,rmSync,symlinkSync} from 'node:fs';
@@ -14,6 +15,7 @@ async function load(name,refine) {
   const tree=join(dir,name);
   cpSync('src/prism',join(tree,'src/prism'),{recursive:true});
   for(const folder of ['prism','node_modules'])symlinkSync(resolve(folder),join(tree,folder));
+  beforeMapping(tree);
   execFileSync('patch',['-R','--batch','--fuzz=0','-p1','-i',resolve('tools/rank-views.patch')],{cwd:tree});
   if (!refine) execFileSync('patch',['-R','--batch','--fuzz=0','-i',resolve('tools/browser-extents.patch'),
     'src/prism/placement.mjs'],{cwd:tree});

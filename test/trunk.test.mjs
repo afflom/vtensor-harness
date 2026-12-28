@@ -46,7 +46,7 @@ test('prediction and all-position reference observations belong to this graph',(
     requirements:profile.requirements,reference:comparison.reference,profile:comparison.profile});
   assert.equal(comparison.binding,profile.greedy);
   assert.equal(comparison.wasm,kappa(wasm));
-  assert.equal(comparison.reference,identity(['tools/decoder-reference.cpp','tools/trunk-reference.hpp']
+  assert.equal(comparison.reference,identity(['tools/decoder-reference.cpp','tools/attention-reference.hpp','tools/trunk-reference.hpp']
     .map(s=>kappa(readFileSync(s)))));
   const p=profile.parameters,trunk=p.layers-p.predictions;
   assert.equal(tokens.length,p.embedding.ngram);

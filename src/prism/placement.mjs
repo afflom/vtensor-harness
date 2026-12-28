@@ -241,7 +241,9 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   function room(limit) {
     const available=tail ? tail() : limit-reserved;
     if (!Number.isSafeInteger(available) || available<0) throw Error('Invalid contiguous capacity');
-    return Math.min(available,limit-reserved);
+    // A mapped address domain can exceed the current physical grant.
+    // It provides reusable intervals but cannot grant negative growth.
+    return Math.max(0,Math.min(available,limit-reserved));
   }
   function grow(bytes,limit) {
     if (bytes>room(limit)) throw Error('Unadmitted physical span');

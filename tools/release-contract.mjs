@@ -22,6 +22,8 @@ export function patchSet() {
     entries[path] = kappa(readFileSync(path));
   }
   for (const path of [
+    'tools/muse-reference.cpp','tools/attention-reference.hpp','tools/muse-trajectory.mjs',
+    'tools/extent-reader.mjs','tools/check-muse.sh','tools/frame-shard.cpp','tools/pack-muse.sh',
     'src/prism/trunk.mjs','tools/import-trunk.mjs','tools/trunk-reader.mjs','tools/trunk-fixture.mjs',
     'tools/trunk-reference.hpp','tools/trunk-trial.mjs','tools/check-trunk.sh','tools/trunk-native.mjs',
     'prism/trunk.json','prism/trunk-comparison.json',

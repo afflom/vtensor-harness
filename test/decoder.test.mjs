@@ -15,13 +15,16 @@ import headers from '../prism/muse/headers.json' with {type:'json'};
 import qwen from '../prism/qwen.json' with {type:'json'};
 
 const module=readFileSync('dist/decoder.wasm');
-const wasm=new WebAssembly.Instance(new WebAssembly.Module(module)).exports;
+const guest=new WebAssembly.Module(module);
+const instantiate=()=>new WebAssembly.Instance(guest).exports;
+const wasm=instantiate();
+const scratch=(width,rows)=>(width+rows+1)*Float32Array.BYTES_PER_ELEMENT-1;
 const project=contractRows(wasm,wasm.memory.buffer.byteLength);
 const read=path=>kappa(readFileSync(path));
 
 test('the two independent checkpoints use a shared numerical definition and explicit state outputs',()=>{
   assert.equal(report.wasm,kappa(module));
-  assert.equal(report.reference,identity([read('tools/decoder-reference.cpp'),read('tools/trunk-reference.hpp')]));
+  assert.equal(report.reference,identity([read('tools/decoder-reference.cpp'),read('tools/attention-reference.hpp'),read('tools/trunk-reference.hpp')]));
   assert.equal(report.layer,operands.layer);
   assert.equal(report.arithmetic,arithmetic);
   const operations=new Set();
@@ -222,7 +225,7 @@ test('two reduced dense layers carry token identity, KV and selection through ge
     ++reads;
     return raw.subarray(offset+at,offset+at+n);
   });
-  const execute=graph.greedy.probe(contractRows(wasm,wasm.memory.buffer.byteLength));
+  const execute=graph.greedy.probe(contractRows(instantiate(),wasm.memory.buffer.byteLength));
   const run=generate(execute,[0],(_,s)=>s.position===2);
   const [a,b,c]=[...run];
   assert.deepEqual([a.token,b.token,c.token],[1,0,1]);
@@ -247,16 +250,16 @@ test('the same expert remains executable across order changes and retires under 
   const op={shape:[2,1,3],bytes:w.byteLength,format:0,address:identity([...w]),
     read:(at,n)=>{seen.push(at);return new Uint8Array(w.buffer,at,n);}};
   const row=w.byteLength/op.shape.at(-1);
-  const project=contractRows(wasm,row*2);
+  const project=contractRows(instantiate(),row*2+scratch(2,1));
   assert.deepEqual([...project(op,Float32Array.of(1,2),[0,1])],[5,11]);
   assert.deepEqual([...project(op,Float32Array.of(2,1),[1,0])],[10,4]);
   assert.deepEqual(seen,[0,row]);
   project.disclose([{operand:op,index:1}]);
   assert.deepEqual([...project(op,Float32Array.of(1,2),[2])],[17]);
-  assert.ok(project.stats().poolPeakBytes<=row*2);
+  assert.ok(project.stats().poolPeakBytes<=row*2+scratch(2,1));
   project.resize(0);
   assert.equal(project.stats().poolLiveBytes,0);
-  project.resize(row);
+  project.resize(row+scratch(2,1));
   assert.deepEqual([...project(op,Float32Array.of(1,2),[0])],[5]);
   assert.equal(seen.length,4);
   assert.throws(()=>project({...op,format:8},Float32Array.of(1,2),[0]),/matrix/);
@@ -294,4 +297,92 @@ test('every requested operand byte is either transported or served by resident s
     }
     assert.ok(transport.at(-1).reused>0);
   }
+});
+
+test('physical row partition survives repartition, pressure and ordered expert selection',()=>{
+  const raw=Float32Array.from({length:24},(_,i)=>i-10);
+  const seen=[];
+  const matrix={shape:[2,6,2],format:0,address:identity([...raw]),bytes:raw.byteLength,
+    read(at,n,target){seen.push([at,n]);target.set(new Uint8Array(raw.buffer,at,n));return target;}};
+  const x=Float32Array.of(1,-2,-4,3),ids=[1,0],row=raw.BYTES_PER_ELEMENT*matrix.shape[0];
+  const expected=ids.flatMap((id,j)=>Array.from({length:6},(_,i)=>{
+    const p=(id*6+i)*2;
+    return x[2*j]*raw[p]+x[2*j+1]*raw[p+1];
+  }));
+  const project=contractRows(instantiate(),raw.byteLength+scratch(2,6));
+  assert.deepEqual([...project({...matrix,extent:row*2},x,ids)],expected);
+  assert.equal(seen.length,6);
+  assert.deepEqual([...project({...matrix,extent:row*3},x,ids)],expected);
+  assert.equal(seen.length,6);
+  project.disclose([{operand:matrix,index:1}]);
+  project.resize(row*6+scratch(2,6));
+  assert.deepEqual([...project(matrix,x.subarray(0,2),[1])],expected.slice(0,6));
+  // Relative restore prices are measured. Either ordinal may have been
+  // cheaper to retire. Counters still partition the full request exactly.
+  const delivered=project.stats();
+  assert.equal(delivered.bytes+delivered.avoidedBytes,raw.byteLength*2+row*6);
+  assert.equal(delivered.bytes,seen.reduce((sum,[,n])=>sum+n,0));
+  const before=seen.length;
+  project.resize(row*2+scratch(2,1));
+  const workspace=project.take(row/Float32Array.BYTES_PER_ELEMENT);
+  assert.deepEqual([...project(matrix,x,ids)],expected);
+  assert.ok(seen.slice(before).every(([at,n])=>at%row===0&&n===row));
+  assert.equal(project.stats().stagedBytes,0);
+  project.give(workspace);
+  project.resize(row+scratch(2,1)-1);
+  assert.throws(()=>project(matrix,x,ids),/encoded row/);
+  project.close();
+});
+
+test('one physical mapping enforces ownership, live pinning and nonnegative growth',async()=>{
+  const {residency}=await import('../src/prism/residency.mjs');
+  const pool=residency(6);
+  const evicted=[];
+  pool.map(1,8,()=>new Uint8Array(9));
+  const admit=(label,n)=>{
+    const ptr=pool.acquire(n);
+    const offer=pool.claim(n,()=>({write:0,restore:0}),()=>{
+      pool.vacate(ptr);evicted.push(label);
+    },ptr);
+    return {ptr,offer};
+  };
+  const a=admit('a',4);
+  pool.unpin(a.offer);
+  const b=admit('b',2);
+  assert.deepEqual(evicted,[]);
+  const c=admit('c',4);
+  assert.equal(c.ptr,a.ptr);
+  assert.deepEqual(evicted,['a']);
+  assert.equal(pool.stats().poolLiveBytes,6);
+  pool.unpin(c.offer);
+  pool.unpin(b.offer);
+  pool.resize(0);
+  assert.equal(pool.stats().poolLiveBytes,0);
+  const engine=instantiate(),provider=contractRows(engine,engine.memory.buffer.byteLength);
+  assert.throws(()=>contractRows(engine,engine.memory.buffer.byteLength),/already bound/);
+  const start=engine.__heap_base.value;
+  assert.throws(()=>engine.project(start,0,1,1,start),WebAssembly.RuntimeError);
+  assert.throws(()=>engine.project(0,0,1,1,start),WebAssembly.RuntimeError);
+  assert.throws(()=>engine.project(start,0,1,1,engine.memory.buffer.byteLength),WebAssembly.RuntimeError);
+  provider.close();
+  contractRows(engine,engine.memory.buffer.byteLength).close();
+});
+
+test('consume all surviving outputs before a cold row can displace them',()=>{
+  const values=Float32Array.of(1,2,3,4,5);
+  const row=values.BYTES_PER_ELEMENT;
+  const operand={address:identity([...values]),shape:[1,values.length],bytes:values.byteLength,
+    extent:row,format:0,read:(at,n)=>new Uint8Array(values.buffer,at,n)};
+  const grant=values.byteLength-row+scratch(1,1);
+  const dot=contractRows(instantiate(),grant);
+  const first=dot(operand,Float32Array.of(1));
+  assert.deepEqual(first,values);
+  const before=dot.stats();
+  const second=dot(operand,Float32Array.of(-2));
+  assert.deepEqual(second,values.map(v=>-2*v));
+  const after=dot.stats();
+  assert.equal(after.avoidedBytes,values.byteLength-row);
+  assert.equal(after.bytes-before.bytes,row);
+  assert.equal(after.poolPeakBytes,grant);
+  dot.close();
 });

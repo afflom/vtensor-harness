@@ -76,7 +76,7 @@ export function retirements(candidates, required) {
 // regardless of how many views refer to it. No tensor has a slot count.
 export function residency(capacity=0) {
   const entries=new Set(),locks=new Set(),planned=new Set(),exhausted=new Set();
-  let invalidate,layout,describe;
+  let invalidate,layout,describe,mapped=false;
   let used=0,peak=0,retired=0,decisions=0,heap;
   function release(p) {
     if (!entries.has(p)||p.pinned) throw Error('Live or unknown representation');
@@ -155,6 +155,16 @@ export function residency(capacity=0) {
     exhaust(p){if (p.block) exhausted.add(p.block);},
     vacate(ptr){layout.release(ptr);},
     prepare,acquire,makeRoom,touch,unlock,release,claim,schedule,demand,
+    // A mapped region reserves logical addresses only. Live offers, not
+    // the size of the address space, count against the physical grant.
+    map(ptr,size,view){
+      if(layout||!natural(ptr)||!ptr||!natural(size)||!size)throw Error('Invalid provider mapping');
+      heap=view;
+      let tail=size;
+      layout=placement(()=>{tail=0;return ptr;},undefined,()=>tail,retire,compare,quote,add,empty);
+      layout.release(layout.prepare(1,size,size,exhausted)[0]);
+      mapped=true;
+    },
     bind(alloc,free,view,tail){
       heap=view;
       layout??=placement(alloc,free,tail,retire,compare,quote,add,empty);
@@ -179,7 +189,7 @@ export function residency(capacity=0) {
     },
     resize(limit){
       if(!natural(limit)) throw Error('Invalid provider capacity');
-      layout?.trim(limit);
+      if(!mapped)layout?.trim(limit);
       makeRoom(0,limit);
       capacity=limit;
     },

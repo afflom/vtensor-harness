@@ -94,53 +94,39 @@ mod weights {
     }
 }
 
-// Only live, provider-owned extents are projectable. The host copies an
-// encoded representation once on admission, then borrows its handle.
-#[derive(Default)]
-struct Store {
-    weights: std::collections::BTreeMap<usize, Box<[u8]>>,
-    x: Vec<f32>,
-    y: Vec<f32>,
-}
-thread_local! {
-    static STORE: std::cell::RefCell<Store> = Default::default();
-}
+// Prism owns linear memory above __heap_base. There are no guest heap
+// allocations. Validate the disjoint byte spans before forming any slice.
 #[unsafe(no_mangle)]
 pub extern "C" fn row_bytes(format: i32, width: usize) -> usize {
     weights::bytes(format, width).unwrap_or(0)
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn install(bytes: usize) -> usize {
-    assert!(bytes > 0);
-    STORE.with_borrow_mut(|s| {
-        let mut block = vec![0; bytes].into_boxed_slice();
-        let handle = block.as_mut_ptr() as usize;
-        assert!(s.weights.insert(handle, block).is_none());
-        handle
-    })
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn release(handle: usize) {
-    STORE.with_borrow_mut(|s| assert!(s.weights.remove(&handle).is_some()));
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn input(width: usize, rows: usize) -> *mut f32 {
-    assert!(width > 0 && rows > 0);
-    STORE.with_borrow_mut(|s| {
-        s.x.resize(width, 0.);
-        s.y.resize(rows, 0.);
-        s.x.as_mut_ptr()
-    })
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn project(handle: usize, format: i32) -> *const f32 {
-    STORE.with_borrow_mut(|s| {
-        let w = &s.weights[&handle];
-        let n = weights::bytes(format, s.x.len()).unwrap();
-        assert_eq!(s.y.len().checked_mul(n), Some(w.len()));
-        for (row, out) in w.chunks_exact(n).zip(s.y.iter_mut()) {
-            *out = weights::dot(format, row, &s.x).expect("invalid coefficient or activation");
-        }
-        s.y.as_ptr()
-    })
+pub extern "C" fn project(
+    handle: usize, format: i32, width: usize, rows: usize, scratch: usize,
+) -> usize {
+    unsafe extern "C" {
+        static __heap_base: u8;
+    }
+    let heap = core::ptr::addr_of!(__heap_base) as usize;
+    let bound = (core::arch::wasm32::memory_size::<0>() as u64) << 16;
+    let n = weights::bytes(format, width).unwrap();
+    let len = n.checked_mul(rows).unwrap();
+    let end = handle.checked_add(len).unwrap();
+    let result = scratch.checked_add(width.checked_mul(size_of::<f32>()).unwrap()).unwrap();
+    let tail = result.checked_add(rows.checked_mul(size_of::<f32>()).unwrap()).unwrap();
+    assert!(rows > 0 && handle >= heap && scratch >= heap && scratch.is_multiple_of(align_of::<f32>()));
+    assert!(end <= scratch || tail <= handle);
+    assert!(end.max(tail) as u64 <= bound);
+    assert!(len <= isize::MAX as usize && tail - scratch <= isize::MAX as usize);
+    // SAFETY: the checked ranges are within the provider-owned memory,
+    // aligned, nonempty and disjoint. No calls into the host during a dot.
+    let (w, x, y) = unsafe {
+        (std::slice::from_raw_parts(handle as *const u8, len),
+         std::slice::from_raw_parts(scratch as *const f32, width),
+         std::slice::from_raw_parts_mut(result as *mut f32, rows))
+    };
+    for (row, out) in w.chunks_exact(n).zip(y) {
+        *out = weights::dot(format, row, x).expect("invalid coefficient or activation");
+    }
+    result
 }

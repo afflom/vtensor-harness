@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 ggml=.local/build/native
 lib=$(realpath "$ggml/build/bin")
-cp tools/{decoder-reference.cpp,trunk-reference.hpp,dot-profile.hpp} "$work/"
+cp tools/{decoder-reference.cpp,attention-reference.hpp,trunk-reference.hpp,dot-profile.hpp} "$work/"
 patch -s -F0 -d "$work" -p1 < tools/dot-profile.patch
 g++ -O2 -std=c++20 -ffp-contract=off -I"$ggml/llama.cpp/ggml/include" -I"$ggml/llama.cpp/ggml/src" \
   "$work/decoder-reference.cpp" -L"$lib" -Wl,-rpath,"$lib" -lggml-cpu -lggml-base -o "$work/profile"

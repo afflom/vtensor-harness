@@ -7,7 +7,9 @@ import control from '../prism/browser-frames.json' with {type:'json'};
 import indexed from '../prism/extent-frames.json' with {type:'json'};
 const file=path=>kappa(readFileSync(new URL('../'+path,import.meta.url)));
 const steps=[
-  ['controls',file('tools/browser-control.mjs'),[]],
+  ['mapped',file('tools/mapped-rows.patch'),[]],
+  ['views',file('tools/rank-views.patch'),[]],
+  ['controls',file('tools/browser-control.mjs'),['mapped','views']],
   ['resident',file('prism/browser-resident-flow.json'),['controls']],
   ['before',control.application,['resident']],
   ['trace',file('tools/trace-placement.mjs'),['resident']],

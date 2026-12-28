@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.22",
+  "version": "0.7.23",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.22",
+      "version": "0.7.23",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -731,12 +731,12 @@
             "logits": "blake3:3bd5a67234502e1e49c4008ccb70caf126cbad130e899267a34ec44cadbf1283",
             "greedy": "blake3:813d328fd328941e450296b91cd5d872338dd48b78a4c84babfe9e6b5ebc40f7",
             "requirements": "blake3:7402074f9f7cd0a05a5401062cddbf691cdcb14bf948c5fcf310ab83d5ba02c2",
-            "reference": "blake3:defbede9d988648c59f53a5371e514834d77d00b49a3c1d4337940ecce5bd382",
+            "reference": "blake3:6e456c6f4a4cf2c1213884ecf46e9f6f9f723437ccbc372755cc8d401b0058e3",
             "profile": "blake3:684c3713d38f38633354e3ae8a5d35a48be14738eccebb7119e96ad4f0dfab2f"
           },
           "arithmetic": "coefficient-f32 / ordered f32 multiply then add / binary64 transcendentals rounded to f32",
-          "provider": "blake3:a3f4fbacc6a55f692cda378f8bc95425f16299e0ad95706a847bf6dc18972c98",
-          "reference": "blake3:defbede9d988648c59f53a5371e514834d77d00b49a3c1d4337940ecce5bd382",
+          "provider": "blake3:6154175966352c56f17928434f91ed703f37892381e7c41fde301a3af134bad6",
+          "reference": "blake3:6e456c6f4a4cf2c1213884ecf46e9f6f9f723437ccbc372755cc8d401b0058e3",
           "transitions": [
             {
               "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
@@ -759,8 +759,8 @@
               "requirements": "blake3:0e1aa4589ddc2fa56ac8bfdf817c405d16b04dbc8f94cc439d86e58950f9b2a0"
             }
           },
-          "scope": "Compare complete Qwen text generation and intermediate states for ordered coefficients. Compare Muse layer zero, bind complete Muse text and exercise a reduced generation fixture. No serving grant or equivalence to quantized-activation kernels.",
-          "continuity": "Bind immutable operand spans to addresses, codec, shape and active authority. Execute with measured grant and demand. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Retire dependent results on loss of authority."
+          "scope": "Require complete ordered coefficient trajectories for Qwen and Muse from embedding through greedy continuation. Check independent observations and KV or recurrent successors against authenticated operands. These trials confer no serving grant or equivalence to quantized activation kernels.",
+          "continuity": "Bind immutable operand spans to addresses, codec, shape and active authority. Resolve physical row intervals and active scratch under one grant. Consume resident contributions before filling gaps. Preserve ordered reductions and row positions across retirement. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Retire dependent results on loss of authority."
         }
       },
       "observability": {
@@ -783,7 +783,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:75a2a425d3ff5150ea0b99bfe1646c9afce4f75088d373559db1b433b69df052"
+        "patchKappa": "blake3:64282b820c564aac7d3e7c65e39800362eac72d58463dd1abb8a318a8b24918c"
       },
       "cost": {
         "scope": "per operation",
@@ -1339,5 +1339,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:635fca80204075d46b192c6021003fa79ba8c7f6e058db30204dd241618c4d76"
+  "modelKappa": "blake3:0b8cb0fcb80e6393f039f45f4174f6643e496f799552e726eb201ecaa08e3d1a"
 }

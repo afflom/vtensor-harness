@@ -54,8 +54,9 @@ async function trial(base,spec,name,graph,wasm,reference,count){
   if(reference)execFileSync(reference,[name,String(count)],{cwd:dir,stdio:'inherit'});
   // Account for executable scale expansion and live workspaces. The
   // retained-payload grant comes from the host, not checkpoint size.
-  const capacity=Math.min(process.availableMemory(),Uint32Array.of(-1)[0]);
-  const dot=contractRows(new WebAssembly.Instance(wasm).exports,capacity);
+  const guest=new WebAssembly.Instance(wasm).exports;
+  const capacity=Math.min(process.availableMemory(),Uint32Array.of(-1)[0]-guest.__heap_base.value);
+  const dot=contractRows(guest,capacity);
   const steps=[];
   let prior,tokens,routes;
   const transport=[];
@@ -109,7 +110,7 @@ if(import.meta.main){
   assert.equal(decoder.program.definition,importMuse(archive).report.templates.find(x=>x.name==='decoder').definition);
   const count=spec.qwen.config.kernel+1;
   const report={arithmetic,layer:spec.layer,wasm:kappa(artifact),reference:ref?identity(
-    ['tools/decoder-reference.cpp','tools/trunk-reference.hpp'].map(p=>kappa(readFileSync(p)))):null};
+    ['tools/decoder-reference.cpp','tools/attention-reference.hpp','tools/trunk-reference.hpp'].map(p=>kappa(readFileSync(p)))):null};
   for(const [name,graph] of [['qwen',recurrent],['muse',decoder]]){
     report[name]=await trial(resolve(base),spec,name,graph,wasm,ref&&resolve(ref),count);
   }
