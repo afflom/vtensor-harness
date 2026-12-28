@@ -17,6 +17,10 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Check computation across alternate operation orders
+
+[Execution by dependency](prism/relations.md) documents the two real-weight layer comparisons and fresh state restoration at each position. Run `node test/relations.test.mjs` and `node test/recurrence.test.mjs` to check the release evidence and execute the small live fixtures. The native reproduction requires the separately prepared operands and reference provider.
+
 ## Resume under another projection program
 
 With the checkpoint installed, run either direction from this directory.

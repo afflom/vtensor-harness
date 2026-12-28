@@ -112,15 +112,18 @@ function expression(){
     function specialize(contraction=arithmetic,laws=null){
       if(laws!==null&&!knownLaws(laws))throw Error('Unknown activation laws');
       const {steps,operators,successors,labels}=specializeApplications(laws);
-      const compile=ops=>lower({axes,inputs,weights,operators:ops,steps,domains,codecs,successors});
+      const specification=ops=>({axes,inputs,weights,operators:ops,steps,domains,codecs,successors});
       let resolved;
-      const build=()=>resolved??=compile(Object.fromEntries(Object.entries(operators).map(([key,op])=>{
+      const source=()=>specification(Object.fromEntries(Object.entries(operators).map(([key,op])=>{
         const name=op.semantics.primitive;
         const profile=name==='dot'?contraction:laws&&Object.hasOwn(laws,name)?laws[name]:arithmetic;
         return [key,profile===arithmetic?op:
           {...op,semantics:{...op.semantics,arithmetic:profile},requires:[profile]}];
       })));
-      return {get program(){return build();},axes,declared:weights,compile:build,labels,contraction,laws,specialize};
+      const build=()=>resolved??=lower(source());
+      // A detached expression permits independent relowering. Rebinding a
+      // changed graph must still pass its own numerical and state obligations.
+      return {get program(){return build();},expression:()=>structuredClone(source()),axes,declared:weights,compile:build,labels,contraction,laws,specialize};
     }
     return specialize();
   }

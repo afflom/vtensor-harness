@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {activationGraph,nonlinearLaws,recurrence} from '../src/prism/activation-graph.mjs';
 import {beginFrame,stateView} from '../src/prism/recurrent-state.mjs';
+import {relinearize,moves} from '../tools/relinearize.mjs';
 import {qwenRecurrentDecoder} from '../src/prism/decoders.mjs';
 import {bindTransition,contractRows,observations} from '../src/prism/transition.mjs';
 import {identity} from '../src/prism/intent.mjs';
@@ -73,8 +74,9 @@ test('branching, growth and address reuse preserve live recurrence and reject ex
   assert.equal(tight.stats().stateBytes,0);
 });
 
-function graph(observer,signal,access){
-  const desc=qwenRecurrentDecoder().specialize(undefined,nonlinearLaws);
+function graph(observer,signal,access,order){
+  const original=qwenRecurrentDecoder().specialize(undefined,nonlinearLaws);
+  const desc=order?relinearize(original,order):original;
   const cfg={h:2,streams:1,wide:2,lo:1,joined:2,mean:1,d:2,groups:1,heads:2,inner:4,
     key:2,qkvz:12,ba:4,channels:8,kernel:2,ff:2,expert:2,slot:1,shared:2,epsilon:1e-6,
     initial:[null,8,8]};
@@ -261,5 +263,42 @@ test('recurrence costs include both orders and complete activation movement',()=
     const state=model.parameters.heads*model.parameters.d**2;
     assert.equal(stats.readBytes+stats.writtenBytes,
       (io+(path==='copied'?2*state:0))*micros.length*Float32Array.BYTES_PER_ELEMENT);
+  }
+});
+
+test('interleaving independent branches preserves state and expands only demanded hyper intermediates',()=>{
+  const a=sample(2,3),b=sample(2,4),c=sample(2,5);
+  const intermediate=new Map(),seen=[];
+  const ordered=graph((name,x)=>intermediate.set(name,x));
+  const observe=names=>graph(observations(names,(name,x)=>seen.push([name,x])),undefined,undefined,moves.qwen);
+  const first=ordered(a);
+  const probe=observe(['hc_attn.gate']);
+  assert.deepEqual(probe(a),first);
+  assert.deepEqual(seen,[['hc_attn.gate',intermediate.get('hc_attn.gate')]]);
+  assert.equal(ordered.stats().activation.hyper,0);
+  assert.equal(probe.stats().activation.hyper,1);
+  const fused=observe(['readout','memory']);
+  const current=fused(a);
+  assert.equal(fused.stats().activation.hyper,2);
+  assert.deepEqual(current,first);
+  for(const [name,x] of seen.slice(1))assert.deepEqual(x,intermediate.get(name));
+  assert.deepEqual(seen.slice(1).map(([name])=>name),['memory','readout']);
+  const store=new Map(),scope=new AbortController();
+  const lease={scope:'across orders',capacity,signal:scope.signal,authorize:()=>true,
+    put:(k,v)=>{if(store.has(k))return false;store.set(k,v);return true;},get:k=>store.get(k)};
+  const pin=ordered.retain(first.successor,lease);
+  const expected=ordered.prefill([b,c],first.successor);
+  ordered.close();
+  const resumed=graph(undefined,undefined,undefined,moves.qwen);
+  const prior=resumed.restore(pin.address,lease);
+  assert.equal(resumed.stats().products+resumed.stats().reads,0);
+  assert.deepEqual(prior.output,first.output);
+  assert.deepEqual(prior.successor,first.successor);
+  assert.equal(prior.equivalent,pin.equivalent);
+  assert.deepEqual(resumed.prefill([b,c],prior.successor),expected);
+  for(const run of [probe,fused,resumed]){
+    run.close();
+    assert.equal(run.stats().poolLiveBytes,0);
+    assert.equal(run.stats().activation.stateBytes,0);
   }
 });

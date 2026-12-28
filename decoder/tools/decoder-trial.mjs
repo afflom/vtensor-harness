@@ -31,7 +31,7 @@ function configuration(dir,weights,config){
   writeFileSync(join(dir,'settings.txt'),Object.entries(config).filter(([,v])=>typeof v==='number')
     .map(([k,v])=>k+' '+v).join('\n')+'\n');
 }
-export async function trial(base,spec,name,graph,wasm,reference,count,kernels){
+export async function trial(base,spec,name,graph,wasm,reference,count,kernels,observeState){
   const dir=join(base,name),{config,weights}=spec[name];
   const sources=name==='muse'?archive.files:qwen.shards;
   const inputs=new Map();
@@ -81,6 +81,7 @@ export async function trial(base,spec,name,graph,wasm,reference,count,kernels){
     for(const x of tests){
       tokens={};routes=[];
       const {output,successor}=run(x,prior);
+      observeState?.('expanded',run,successor,output);
       assert.equal(successor.position,steps.length);
       assert.notEqual(successor.key,prior?.key);
       steps.push({routes,input:kappa(bytes(x)),predecessor:prior?.key??null,
@@ -99,10 +100,15 @@ export async function trial(base,spec,name,graph,wasm,reference,count,kernels){
       let state;
       for(const [i,x] of tests.entries()){
         const {successor,output}=fused(x,state);
+        const recovered=observeState?.('fused',fused,successor,output);
         assert.equal(successor.key,steps[i].successor);
         assert.equal(kappa(bytes(output)),steps[i].output);
         if(state)fused.release(state);
-        state=successor;
+        if(recovered){
+          assert.deepEqual(recovered,successor);
+          fused.release(successor);
+          state=recovered;
+        }else state=successor;
       }
       fused.release(state);
     }
