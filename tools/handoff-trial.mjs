@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import {product,prepareChat} from '../src/prism/qwen.mjs';
 import {target} from '../src/native/api.mjs';
 import {modelKappa} from '../src/prism/admission.mjs';
+import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import {identity} from '../src/prism/intent.mjs';
 
 const binary=resolve('.local',product.id);
@@ -72,7 +73,17 @@ try{
   assert.equal(identity(receipt),key);
   const admitted={messages:structuredClone(messages)};
   prepareChat(admitted);
-  assert.equal(receipt.history,identity(admitted.messages));
+  // Reconstruct independently from the actual bytes. The same messages
+  // under a different template or request authority cannot name this fork.
+  const owner=identity({model:product.root,bearer:null,project:null,organization:null});
+  let parent=identity({owner,weights:product.root,tools:[],options:admitted.chat_template_kwargs,
+    choice:null,parallel:null,effort:null});
+  for(const [position,message] of admitted.messages.entries()){
+    const encoding=kappa(Buffer.from(JSON.stringify(message)));
+    parent=identity({parent,message:identity({owner,encoding})});
+    if(position===0)assert.equal(receipt.root,parent);
+  }
+  assert.equal(receipt.history,parent);
   evidence.saved=receipt;
   messages.push({role:'assistant',content:evidence.first.answer},{role:'user',content:'Now convert that list to a set. Length? Digit alone.'});
   evidence.next=await chat(false);

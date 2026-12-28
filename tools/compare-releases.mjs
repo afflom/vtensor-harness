@@ -18,7 +18,8 @@ function release(ref){
     const result='prism/'+prefix+'comparison.json', costs='prism/'+prefix+'residency.json';
     if(exists(costs))graphs.set(name,{receipt:read(result),costs:read(costs)});
   }
-  return {version,graphs,model:read('prism/harness-model.json').modelKappa,
+  const teams=exists('prism/teams.json')?read('prism/teams.json'):undefined;
+  return {version,graphs,teams,model:read('prism/harness-model.json').modelKappa,
     trial:read('prism/verification.json'),answer:read('prism/answer-trial.json')};
 }
 
@@ -104,6 +105,39 @@ export function compare(before,after){
   const header=label=>['| '+label+' | v'+before.version+' | v'+after.version+' |',
     '| --- | ---: | ---: |'];
   const serving=rows.splice(0);
+  // Overlap is a property of the whole admitted group. Do not compare a
+  // single member if its competitors, thread grant or output changed.
+  function cohort({teams,trial,model}){
+    if(!teams)return;
+    assert.equal(teams.modelKappa,model);
+    assert.equal(teams.weights,trial.weights);
+    assert.ok(teams.maximum>0&&teams.overlap.length>1);
+    assert.equal(teams.overlap.length,teams.isolated.length);
+    assert.ok(teams.snapshots.some(group=>group.length===teams.overlap.length&&group.every(n=>n>0)));
+    return {maximum:teams.maximum,requests:teams.overlap.map((task,i)=>{
+      const control=teams.isolated[i];
+      assert.ok(same(task,control,['input','output']));
+      assert.ok(same(task.timings,control.timings,['prompt_n','predicted_n']));
+      for(const run of [task,control]){
+        assert.equal(run.timings.cache_n,0);
+        assert.ok(run.elapsedMs>0&&Number.isFinite(run.elapsedMs));
+      }
+      return [task.input,task.output,task.timings.prompt_n,task.timings.predicted_n];
+    })};
+  }
+  const leftGroup=cohort(before),rightGroup=cohort(after);
+  if(leftGroup&&rightGroup&&isDeepStrictEqual(leftGroup,rightGroup)){
+    if(isDeepStrictEqual(before.teams,after.teams))skipped.push('unchanged concurrency evidence');
+    else for(const [i,[,,inputs,outputs]] of leftGroup.requests.entries()){
+      for(const kind of ['isolated','overlap']){
+        const x=before.teams[kind][i],y=after.teams[kind][i];
+        const name=kind+' request '+(i+1)+' ('+inputs+' input, '+outputs+' output)';
+        row(name+' elapsed (s)',x.elapsedMs/1000,y.elapsedMs/1000,2);
+        row(name+' generation (tokens/s)',x.timings.predicted_per_second,y.timings.predicted_per_second,3);
+      }
+    }
+  }else if(leftGroup||rightGroup)skipped.push('concurrency cohort');
+  const concurrent=rows.splice(0);
   const names=new Set([...(before.graphs?.keys()??[]),...(after.graphs?.keys()??[])]);
   const unmatched=[],carried=[];
   for(const name of names){
@@ -125,7 +159,9 @@ export function compare(before,after){
   }
   return [...header('Observation'),...serving,'',
     'Single runs on a shared host. Inputs had no cached prompt positions. Host load, resident weights and previous requests can differ. Chromium used local checkpoint files. Timings do not establish a speedup or regression.',
-    ...(skipped.length?['','Omitted because the workload or result changed — '+skipped.join(', ')+'.']:[]),
+    ...(concurrent.length?['',...header('Linux concurrency'),...concurrent,'',
+      'Every input and ranked output matched in both schedules. Individual elapsed times include admission. The requests overlap, so their durations cannot be added to obtain wall time.']:[]),
+    ...(skipped.length?['','Omitted unmatched or unchanged observations for '+skipped.join(', ')+'.']:[]),
     ...(rows.length?['',...header('Separate graph checks'),...rows,'',
       'Identical numerical receipts and measurement scope. Elapsed time includes comparison and excludes initial authentication and reference generation. Placement is part of elapsed time. These checks do not measure chat latency.']:[]),
     ...(carried.length?['','Identical existing measurements omitted for '+carried.join(', ')+'.']:[]),

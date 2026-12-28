@@ -8,8 +8,10 @@ import { StringDecoder } from 'node:string_decoder';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import { nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { responses } from './responses.mjs';
-import { chatContract, RequestError } from './contracts.mjs';
+import { chatContract, declaration, RequestError } from './contracts.mjs';
 import { product } from '../prism/qwen.mjs';
+import { authority } from './session.mjs';
+import { conversations } from '../prism/conversation.mjs';
 import { shareDemand } from './demand.mjs';
 import { sequences } from './sequences.mjs';
 import { lifecycle } from '../prism/execution.mjs';
@@ -34,8 +36,8 @@ function respond(res, code, value) {
   res.end(JSON.stringify(value));
 }
 
-// Observe JSON and SSE in flight without altering the upstream wire format.
-export function observeReply(streaming, span, capture, onProgress) {
+// Observe SSE in flight without altering the upstream wire format.
+export function observeReply(span, capture, onProgress) {
   const decoder = new StringDecoder();
   let rest = '', done = false;
   function line(s) {
@@ -67,24 +69,17 @@ export function observeReply(streaming, span, capture, onProgress) {
       try {
         capture?.push(data);
         rest += decoder.write(data);
-        if (streaming) {
-          const lines = rest.split('\n');
-          rest = lines.pop();
-          lines.forEach(line);
-        }
+        const lines = rest.split('\n');
+        rest = lines.pop();
+        lines.forEach(line);
         cb(null, data);
       } catch (error) { cb(error); }
     },
     flush(cb) {
       try {
         rest += decoder.end();
-        if (streaming) {
-          line(rest);
-          if (!done) throw Error('Incomplete inference stream');
-        } else {
-          span.chunk(JSON.parse(rest));
-          span.confirm();
-        }
+        line(rest);
+        if (!done) throw Error('Incomplete inference stream');
         cb();
       } catch (error) { cb(error); }
     }
@@ -131,11 +126,15 @@ export function createAPI(backend, facts, sdk) {
   const pool=sequences(backend,extend);
   // Bind the mathematical input once to the provider. Each demand owns
   // an independent verifier, including while a physical worker is starting.
-  const prepare=body=>sequenceGrants(product.root,undefined,provider,activation).prepare(body,info.meta.n_ctx);
+  const prepare=(body,owner)=>sequenceGrants(product.root,undefined,provider,activation)
+    .prepare(body,info.meta.n_ctx,undefined,declaration(body),
+      request=>disclose(request,owner,resident.get(pool.root)));
   const {fault}=pool;
   // This provider owns the verified output streams for its lifetime.
   // Arbitrary API calls never populate or consume the agent history.
   const answers = answerHistory(info.meta.n_ctx);
+  const disclose=conversations(product.root);
+  const resident=new WeakMap();
   signal.addEventListener('abort', () => answers.clear(), {once:true});
   function authorize(job,body,op){
     admit(sdk,'generate',{...facts,modelIdentity:true,sequenceAvailable:pool.busy},op);
@@ -146,28 +145,37 @@ export function createAPI(backend, facts, sdk) {
     if(body.stream)body.stream_options={...body.stream_options,include_usage:true};
     return grant.observe(op);
   }
-  async function dispatch({scope,backend:{transfer}},body,abort){
-    const retain=await transfer?.begin(body);
+  async function dispatch(state,body,abort,context){
+    const {scope,backend:{transfer}}=state;
+    // A numerical slot belongs to the authority which populated it.
+    // Template and exact token-prefix checks still belong to the worker.
+    const previous=resident.get(state);
+    const consent=body.cache_prompt!==false;
+    // Until this operation settles, an interrupted dispatch might still
+    // leave any earlier state in the worker. Do not confer its authority.
+    resident.set(state,{});
+    if(previous&&previous.owner!==context.owner)body.cache_prompt=false;
+    const retain=await transfer?.begin(body,context);
     abort.throwIfAborted();
     scope.step('open');
     scope.step('dispatch');
-    return retain;
+    return ()=>{
+      if(consent)resident.set(state,context);
+      retain?.();
+    };
   }
-  async function execute(body,signal,stream){
+  async function execute(body,signal,stream,{job,started,queued}){
     const abort=AbortSignal.any([signal,fault.signal]);
-    body.return_progress=true;
-    const started=performance.now();
-    const job=prepare(body);
-    const queued=performance.now();
+    const context=job.operands;
     const {state,finish,release}=await pool.acquire(abort);
     let op=sdk.begin('gen_ai.responses'),executing=false;
     try{
       abort.throwIfAborted();
       op.queue?.(queued-started,performance.now()-queued);
       op=authorize(job,body,op);
-      const retain=await dispatch(state,body,abort);
+      const retain=await dispatch(state,body,abort,context);
       executing=true;
-      const upstream=await state.backend.send(routes.chat,body,abort);
+      const upstream=await state.backend.send(routes.chat,body,abort,context);
       if(upstream.statusCode!==200){
         const parts=[];
         for await(const chunk of upstream)parts.push(chunk);
@@ -184,7 +192,7 @@ export function createAPI(backend, facts, sdk) {
         if(ready)ready.then(()=>cb(),cb);
         else cb();
       }});
-      await pipeline(upstream,observeReply(true,observer,undefined,counts=>pool.progress(state,counts)),sink,{signal:abort});
+      await pipeline(upstream,observeReply(observer,undefined,counts=>pool.progress(state,counts)),sink,{signal:abort});
       executing=false;
       await finish('ok');
       const receipt=op.end();
@@ -197,7 +205,13 @@ export function createAPI(backend, facts, sdk) {
   }
   const local=req=>[host,'localhost'].includes(req.headers.host?.split(':')[0])&&
     (!req.headers.origin||req.headers.origin==='http://'+req.headers.host);
-  const resolve=shareDemand(execute,()=>sdk.begin('prism.demand.join').end('ok'));
+  const demand=shareDemand(execute,()=>sdk.begin('prism.demand.join').end('ok'));
+  function resolve(body,abort,stream,owner){
+    const started=performance.now();
+    body.return_progress=true;
+    const job=prepare(body,owner);
+    return demand(body,abort,stream,owner,{job,started,queued:performance.now(),demand:job.operands.demand});
+  }
   const protocol=responses({route:routes.responses,execute:resolve,signal,defaults,store:store??transfer?.store,respond,local});
   const server = createServer({requestTimeout: 0}, async (req, res) => {
     const stop = new AbortController();
@@ -258,7 +272,9 @@ export function createAPI(backend, facts, sdk) {
       // progress belongs to the live client, never to agent replay.
       if (body.stream && !agent) body.return_progress ??= true;
       const preparing=performance.now();
-      const job = prepare(body);
+      const job=prepare(body,authority(req));
+      const context=job.operands;
+      const scoped=agent?context.demand:undefined;
       const queued=performance.now();
       if (agent && (claim !== job.input ||
           !isDeepStrictEqual(body, agentRequest(product.id, body.messages,body.response_format)) ||
@@ -266,12 +282,12 @@ export function createAPI(backend, facts, sdk) {
             (m.role === 'system' || m.role === 'user')))) throw Error(message);
       // Check again when a waiting job gets the sequence. An earlier
       // caller may have settled this exact input while the job waited.
-      if (!agent || !answers.has(job.input)) {
-        lease=await pool.acquire(abort,agent?job.input:undefined);
+      if (!agent || !answers.has(scoped)) {
+        lease=await pool.acquire(abort,scoped);
       }
       abort.throwIfAborted();
       op.queue?.(queued-preparing,performance.now()-queued);
-      const prior = agent && answers.get(job.input);
+      const prior = agent && answers.get(scoped);
       if (prior) {
         const {receipt, bytes, type} = prior;
         admit(sdk, 'replay', {...facts, modelIdentity,
@@ -289,9 +305,9 @@ export function createAPI(backend, facts, sdk) {
       op=authorize(job,body,op);
       status = 502;
       message = 'Prism inference failed';
-      const retained=await dispatch(lease.state,body,abort);
+      const retained=await dispatch(lease.state,body,abort,context);
       executing = true;
-      const upstream = await lease.state.backend.send(path, body, abort);
+      const upstream = await lease.state.backend.send(path, body, abort, context);
       const type = upstream.headers['content-type'];
       if (upstream.statusCode !== 200) {
         res.writeHead(upstream.statusCode, { 'content-type': type });
@@ -304,17 +320,30 @@ export function createAPI(backend, facts, sdk) {
         upstream.destroy();
         throw Error('Unexpected response');
       }
-      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
+      const headers={ 'content-type':type, 'cache-control':'no-store', 'x-prism-provider':providerKappa };
       const capture = agent ? [] : undefined;
-      await pipeline(upstream, observeReply(body.stream, op, capture, counts => {
-        pool.progress(lease.state,counts);
-      }), res, { signal: abort });
+      let document;
+      if(body.stream){
+        res.writeHead(200,headers);
+        await pipeline(upstream, observeReply(op,capture,counts=>{
+          pool.progress(lease.state,counts);
+        }),res,{signal:abort});
+      }else{
+        // A JSON response has no provisional frames. Do not send headers
+        // or expose a proposed tool call before its witness is checked.
+        const parts=[];
+        for await(const chunk of upstream)parts.push(chunk);
+        document=Buffer.concat(parts);
+        op.chunk(JSON.parse(document));
+        op.confirm();
+      }
       await drain('ok');
       const receipt = op.end();
+      if(document){res.writeHead(200,headers);res.end(document);}
       if(receipt.outcome==='ok'&&!abort.aborted)retained?.();
       if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
         const bytes = await compress(Buffer.concat(capture));
-        if (!abort.aborted) answers.set(job.input, {receipt, type, bytes});
+        if (!abort.aborted) answers.set(scoped, {receipt, type, bytes});
       }
     } catch {
       const outcome = abort.aborted ? 'cancelled' : 'error';

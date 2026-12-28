@@ -20,7 +20,7 @@ test('continuity seal is issued for the production spec and unchanged obligation
   assert.equal(proof.verification.verified,true);
 });
 
-function service(t){
+function service(t,forks={branches:0,branch_bytes:0}){
   const root=mkdtempSync(join(tmpdir(),'test-transfer-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const unit=join(root,product.id);
@@ -40,8 +40,8 @@ function service(t){
           const action=path.split('=').at(-1);calls.push(action);
           if(action==='save'){
             writeFileSync(join(dir,body.filename),'payload');
-            sample={n_saved:5,n_written:7};
-          }else sample={n_restored:5,n_read:7};
+            sample={n_saved:5,n_written:7,...forks};
+          }else sample={n_restored:5,n_read:7,...forks};
         }
         return Object.assign([Buffer.from(JSON.stringify(sample))],{statusCode:200});
       },
@@ -89,4 +89,56 @@ test('changed payload is refused before the worker reads it, and incompatible wo
   await third.store.begin(next);
   assert.deepEqual(readdirSync(third.dir),[]);
   assert.deepEqual(calls,['save']);
+});
+
+test('a persisted fork requires matching authority, template and ancestry before numerical resolution',async t=>{
+  const forks={branches:1,branch_bytes:3};
+  const {open,calls}=service(t,forks);
+  const {conversations}=await import('../src/prism/conversation.mjs');
+  const context=conversations(product.root);
+  const a={messages:[{role:'system',content:'task'},{role:'user',content:'A'}]};
+  const b={messages:[a.messages[0],{role:'user',content:'B'}]};
+  const template={...b,tools:[{type:'function',function:{name:'next'}}]};
+  const one=await open();
+  (await one.store.begin(a,context(a,'first')))();
+  await one.store.close(true);
+  const two=await open();
+  await two.store.begin(b,context(b,'second'));
+  await two.store.begin(template,context(template,'first'));
+  await two.store.begin(next,context(next,'first'));
+  assert.deepEqual(calls,['save']);
+  await two.store.begin(b,context(b,'first'));
+  assert.deepEqual(calls,['save','restore']);
+});
+
+test('a partial fork restoration cannot be credited as verified',async t=>{
+  const forks={branches:1,branch_bytes:3};
+  const {open}=service(t,forks);
+  const one=await open();
+  (await one.store.begin(start))();
+  await one.store.close(true);
+  const two=await open();
+  forks.branches=forks.branch_bytes=0;
+  await assert.rejects(two.store.begin(next),/Invalid native continuation/);
+});
+
+test('the packaged recurrent fork survives process replacement under a different graph reservation',async()=>{
+  const {default:trial}=await import('../prism/fork-restart.json',{with:{type:'json'}});
+  const {default:worker}=await import('../prism/worker-restart.json',{with:{type:'json'}});
+  for(const key of ['modelKappa','runtime','weights'])assert.equal(trial[key],worker[key]);
+  const {live,resumed,control,save,restore}=trial;
+  assert.ok(save.branches>0&&save.branch_bytes>0);
+  assert.equal(restore.branches,save.branches);
+  assert.equal(restore.branch_bytes,save.branch_bytes);
+  assert.equal(restore.n_read,save.n_written);
+  assert.ok(live.cached>0&&resumed.fresh>0);
+  assert.equal(resumed.cached,live.cached);
+  assert.equal(control.cached,0);
+  assert.equal(control.fresh,resumed.fresh+resumed.cached);
+  assert.equal(live.scores,control.scores);
+  assert.equal(resumed.scores,control.scores);
+  for(const {memory:m} of [live,resumed,control]){
+    assert.equal(m.fixed,m.live-m.workspace+m.swap-m.backing);
+    assert.ok(m.quote>=m.fixed+m.mapped);
+  }
 });

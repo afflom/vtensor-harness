@@ -5,10 +5,10 @@ import {address} from '../prism/admission.mjs';
 // tool effects or a suffix whose preceding output was already delivered.
 export function shareDemand(evaluate,observe){
   const ready=new Map();
-  return function resolve(body,signal,stream,authority){
+  return function resolve(body,signal,stream,authority,context){
     signal.throwIfAborted();
-    if(body.temperature!==0||body.tools?.length)return evaluate(body,signal,stream);
-    const key=address({authority,body});
+    if(body.temperature!==0||body.tools?.length)return evaluate(body,signal,stream,context);
+    const key=context?address({authority,demand:context.demand}):address({authority,body});
     let group=ready.get(key);
     const first=!group;
     if(first){
@@ -54,7 +54,7 @@ export function shareDemand(evaluate,observe){
         }
       };
       const end=error=>{seal();for(const client of members)client.finish(error);};
-      evaluate(body,controller.signal,fanout).then(()=>end(),end);
+      evaluate(body,controller.signal,fanout,context).then(()=>end(),end);
     }else observe();
     return result.promise;
   };

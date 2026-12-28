@@ -41,7 +41,8 @@ export function outcomeContract(request) {
 }
 
 export function answer(contract) {
-  const {scope,verify}=contract;
+  let {scope,verify}=contract;
+  let evidence;
   const candidate=contract.detector?.()??contract.candidate;
   const lifecycle=executionScope(fulfillment);
   lifecycle.step('bind');
@@ -54,17 +55,24 @@ export function answer(contract) {
   }
   return {
     get state(){return lifecycle.state;},
-    append(part) {
+    append(part,data) {
+      contract.observe?.(data);
       if(part==null||part==='')return;
       if(typeof part!=='string')throw Error('Invalid answer content');
       if(lifecycle.state==='Candidate')reopened++;
       if(lifecycle.state!=='Streaming')lifecycle.step('content');
-      if(!verify)return;
+      if(!verify&&!contract.collect)return;
       text+=part;
       if(candidate && measure(()=>candidate(text,part))===true)lifecycle.step('candidate');
     },
     complete(reason) {
       if(lifecycle.state==='Verified'||(lifecycle.state==='Completed'&&!verify))return;
+      if(contract.resolve){
+        const requirement=measure(()=>contract.resolve(reason,text));
+        scope=requirement.scope;
+        verify=requirement.verify;
+        evidence=requirement.contract;
+      }
       const valid=lifecycle.state==='Candidate';
       lifecycle.step('complete');
       if(!verify)return;
@@ -72,7 +80,7 @@ export function answer(contract) {
       try {
         accepted=measure(()=>verify(text,valid,reason))===true;
         if(!accepted)throw Error('Unfulfilled output contract');
-        witness=identity({scope,text,reason});
+        witness=identity({scope,text,reason,...(evidence?{contract:evidence}:{})});
       } finally {
         lifecycle.step(accepted?'verify':'reject');
         text='';

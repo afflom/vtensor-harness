@@ -1,5 +1,6 @@
 // A service reload is a single transfer between two instances of the same
 // private user service. Never expose file names, slot actions or state over HTTP.
+import {conversations} from '../prism/conversation.mjs';
 import {serviceStore} from './session.mjs';
 import {lstat,mkdir,readFile,rename,unlink,writeFile} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
@@ -11,6 +12,12 @@ import {product} from '../prism/qwen.mjs';
 
 const address=value=>kappa(Buffer.from(canonicalJson(value)));
 const requireState=ok=>{if(!ok)throw Error('Invalid native continuation');};
+function branchEvidence(result,total){
+  const {branches,branch_bytes:bytes}=result;
+  requireState(Number.isSafeInteger(branches)&&branches>=0&&Number.isSafeInteger(bytes)&&
+    bytes>=0&&bytes<=total&&(branches===0)===(bytes===0));
+  return {branches,branchBytes:bytes};
+}
 const exists=async path=>{
   try{return await lstat(path);}catch(error){if(error.code!=='ENOENT')throw error;}
 };
@@ -37,6 +44,7 @@ export async function handoff(config,entries,port,sdk,env=process.env){
     entries:entries.filter(e=>e.path!=='bin/verify-stream').map(e=>[e.path,e.kappa]).sort()});
   const name='continuation.bin',payload=join(dir,name),commit=join(dir,'receipt');
   config.args.push('--slot-save-path',dir+'/');
+  const disclose=conversations(product.root);
   let current,backend,pending;
   const ready=Promise.withResolvers();
   async function discard(){
@@ -79,20 +87,26 @@ export async function handoff(config,entries,port,sdk,env=process.env){
         ready.resolve(true);
       }finally{ready.resolve(false);}
     },
-    async begin(body){
+    async begin(body,context=disclose(body,binding)){
       requireState(await ready.promise);
       current=undefined;
       const messages=body.messages;
       if(body.cache_prompt===false||!Array.isArray(messages)||!messages.length)return;
-      const claim={length:messages.length,history:address(messages)};
-      if(pending&&messages.length>pending.length&&
-        address(messages.slice(0,pending.length))===pending.history){
+      const claim={length:messages.length,history:context.head.key,root:context.ancestor(1)};
+      // A shared addressed input is evidence for restoring the candidate.
+      // Only the worker's exact token comparison authorizes a KV reuse.
+      const extension=pending&&messages.length>pending.length&&
+        context.ancestor(pending.length)===pending.history;
+      const fork=pending?.branches>0&&claim.root===pending.root;
+      if(extension||fork){
         await sdk.run('prism.continuation.restore',async span=>{
           const proof=await digest();
           requireState(proof.bytes===pending.bytes&&proof.kappa===pending.kappa);
           const result=await transfer('restore');
           requireState(result.n_restored===pending.positions&&result.n_read===pending.bytes);
-          span.continuation(pending.positions,pending.bytes);
+          const restored=branchEvidence(result,pending.bytes);
+          requireState(restored.branches===pending.branches&&restored.branchBytes===pending.branchBytes);
+          span.continuation(pending.positions,pending.bytes,restored);
           await discard();
         });
       }
@@ -109,11 +123,12 @@ export async function handoff(config,entries,port,sdk,env=process.env){
         const saved=await transfer('save');
         const proof=await digest();
         requireState(saved.n_written===proof.bytes&&saved.n_saved>0);
-        const receipt={binding,...current,positions:saved.n_saved,...proof};
+        const forks=branchEvidence(saved,proof.bytes);
+        const receipt={binding,...current,positions:saved.n_saved,...proof,...forks};
         await writeFile(commit+'.part',JSON.stringify({key:address(receipt),receipt}),{mode:0o600,flag:'wx'});
         backend.signal.throwIfAborted();
         await rename(commit+'.part',commit);
-        span.continuation(receipt.positions,receipt.bytes);
+        span.continuation(receipt.positions,receipt.bytes,forks);
       });
     },
   };

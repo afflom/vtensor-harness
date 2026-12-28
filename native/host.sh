@@ -29,6 +29,8 @@ patch --batch --fuzz=0 -d "$root" -p1 < native/locality.patch
 patch --batch --fuzz=0 -d "$root" -p1 < prism/workspace.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/branch.patch
 patch --batch --fuzz=0 -d "$root" -p1 < native/concurrent.patch
+patch --batch --fuzz=0 -d "$root" -p1 < native/continuation.patch
+patch --batch --fuzz=0 -d "$root" -p1 < native/occupancy.patch
 rustc --edition 2021 -O -Cpanic=abort -Crelocation-model=pic --crate-type staticlib native/scores.rs -o "$root/libprism_scores.a"
 printf '\ntarget_link_libraries(llama-server-impl PRIVATE "%s/libprism_scores.a")\n' "$root" >> "$root/llama.cpp/tools/server/CMakeLists.txt"
 cmake -S "$root/llama.cpp" -B "$root/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \

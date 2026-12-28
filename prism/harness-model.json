@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.39",
+  "version": "0.7.40",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.39",
+      "version": "0.7.40",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -368,7 +368,7 @@
           "substitution": false,
           "output": "explicit-request-or-model-end",
           "onFailure": "refuse",
-          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider queued demand at progress and release boundaries. Share the provider CPU grant across ready independent evaluations. Join running operations before transferring a reduced grant and preserve numerical order through each change. Return a cancelled grant only when the private provider queue certifies no active or deferred tasks.",
+          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider queued demand at progress and release boundaries. Share the provider CPU grant across ready independent evaluations. Join running operations before transferring a reduced grant and preserve numerical order through each change. Return a cancelled grant only when the private provider queue certifies no active or deferred tasks. Credit only observed graph workspace occupancy against outstanding reservations. Keep other live storage charged independently.",
           "prefixAlignment": 256
         },
         "simd": {
@@ -784,7 +784,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:5cc4c0c36d126a5934f6090105e8065be179d84daa855026c4882fecd5335d4c"
+        "patchKappa": "blake3:373cdc6e5cc1367ebeeb1471613cdef1d5e463cfedf8d052076d97669fffd9f6"
       },
       "cost": {
         "scope": "per operation",
@@ -1307,7 +1307,7 @@
           "generate"
         ],
         "protocols": {
-          "continuity": "Exact token ancestry. Reuse live frontiers, price disclosed divergence points by measured prefill, snapshot and restore time under current host and cgroup capacity. Keep response storage separate by model and request authority.",
+          "continuity": "Exact token ancestry. Reuse live frontiers, price disclosed divergence points by measured prefill, snapshot and restore time under current host and cgroup capacity. Keep response storage separate by model and request authority. Address original ordered messages, tool definitions and template dependencies by authority. Require explicit evidence for verified output contracts. Preserve learned recurrent branches through authorized worker replacement and isolate independent WebSocket streams.",
           "chat": "chat.completions",
           "responses": "openresponses",
           "tools": [
@@ -1359,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:48cc3156cc5cee40fb832a7b1ff9d97dcdf3e7babd4c4381ddb7073f6ef45593"
+  "modelKappa": "blake3:86bc96ffa6737cfaf84c5b83d792e31e4a1f3bcc94d1d7cc9bbda0a970126024"
 }

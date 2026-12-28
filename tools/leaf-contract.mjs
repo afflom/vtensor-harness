@@ -245,7 +245,7 @@ const production = run([
   ['dot-build',source('tools/check-dot.sh'),['dot-adapter']],
   ['text-fixture',source('tools/trunk-fixture.mjs'),['trunk-import']],
   ['dot-trial',source('tools/dot-profile.mjs'),['dot-build','text-fixture','profiles']],
-  ['dot-results',digest({reference:file('dot-profile.json'),current:file('queue-dot.json')}),['dot-trial']],
+  ['dot-results',digest({reference:file('dot-profile.json'),baseline:file('dot-native.json'),current:file('queue-dot.json')}),['dot-trial']],
   ['cpu-rows',source('tools/encoded-rows.cpp'),['dot-definition']],
   ['cpu-build',source('tools/build-encoded.sh'),['cpu-rows','dot-adapter']],
   ['cpu-provider',source('tools/encoded-provider.mjs'),['cpu-build','substrate']],

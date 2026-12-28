@@ -1,7 +1,7 @@
 import { projectionStream } from './projections.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { teamChannel,shareTeams } from './teams.mjs';
-import { capacity,quote } from './capacity.mjs';
+import { capacity,quote,workingSet as measureWorkspace } from './capacity.mjs';
 import { unlink } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { nativeHost } from '../prism/provider.mjs';
@@ -40,14 +40,44 @@ export function createLaunch({ runtime, model, alias, workers, socket='inference
   };
 }
 
-export function exchange(socketPath, path, body, signal) {
+// Preserve the worker's exact JSON, including schema declaration order.
+// Subtrees already serialized by admission travel as borrowed spans.
+export function wireParts(body,context){
+  if(!context)return [JSON.stringify(body)];
+  const spans=[];
+  let prefix='{',separator='';
+  for(const [key,value] of Object.entries(body)){
+    if(value===undefined)continue;
+    prefix+=separator+JSON.stringify(key)+':';
+    separator=',';
+    if(key==='messages'||(key==='tools'&&Array.isArray(value))){
+      prefix+='[';
+      let comma='';
+      for(const operand of context[key]){
+        spans.push(prefix+comma,operand.encoded);
+        prefix='';comma=',';
+      }
+      prefix+=']';
+    }else prefix+=JSON.stringify(value);
+  }
+  spans.push(prefix+'}');
+  return spans;
+}
+
+export function exchange(socketPath, path, body, signal, context) {
   return new Promise((resolve, reject) => {
-    const data = body && Buffer.from(JSON.stringify(body));
+    const data = body && wireParts(body,context);
+    const length = data?.reduce((size,part)=>size+Buffer.byteLength(part),0);
     const req = request({ socketPath, path, signal, method: data ? 'POST' : 'GET',
-      headers: data ? { 'content-type': 'application/json', 'content-length': data.length } : {},
+      headers: data ? { 'content-type': 'application/json', 'content-length': length } : {},
       agent: false }, resolve);
     req.on('error', reject);
-    req.end(data);
+    if(data){
+      req.cork();
+      for(const part of data)req.write(part);
+      req.uncork();
+    }
+    req.end();
   });
 }
 
@@ -86,11 +116,10 @@ export async function runServer(config, { signal, sdk, onReady }) {
   const log = createInterface({ input: child.stderr });
   let started = false, graphBytes=0, minimum;
   function workingSet(){
-    const status=readFileSync('/proc/'+child.pid+'/status','utf8');
-    const fields=Object.fromEntries([...status.matchAll(/^(RssAnon|VmSwap):\s+(\d+) kB$/gm)].map(([,k,n])=>[k,Number(n)*1024]));
-    const live=fields.RssAnon+fields.VmSwap;
-    if(!Number.isSafeInteger(live)||live<=0)throw Error('Missing worker footprint');
-    return {live,quote:live+graphBytes,minimum};
+    const sample=measureWorkspace(readFileSync('/proc/'+child.pid+'/smaps','utf8'),graphBytes,minimum);
+    sdk.providerMemory?.({workspaceResident:sample.workspace,workspaceSwapped:sample.backing,
+      workspaceMapped:sample.mapped,unfulfilled:sample.quote-sample.live},config.activation);
+    return sample;
   }
   // Only the private queue can establish that a cancelled operation has
   // joined. Its metrics task is deferred until release. No diagnostic stream
@@ -184,8 +213,8 @@ export async function runServer(config, { signal, sdk, onReady }) {
       return {info:{...data[0],capabilities},defaults};
     });
     await onReady({ info, defaults, team, workingSet, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
-      send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
-        AbortSignal.any([lifetime, requestSignal])) });
+      send: (path, body, requestSignal, context) => exchange(config.socketPath, path, body,
+        AbortSignal.any([lifetime, requestSignal]),context) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
   } catch (error) {
     if (!signal.aborted) throw stopped.signal.aborted ? stopped.signal.reason : error;

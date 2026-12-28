@@ -154,7 +154,12 @@ test('direct matrix fills and packaged predictions refer to the same checkpoint 
   assert.deepEqual(encoded.steps.map(({input,token,scores})=>({input,token,scores})),
     dot.encoded.map(({input,token,scores})=>({input,token,scores})));
   assert.equal(dot.comparison,key);
-  assert.equal(dot.serving,identity(native));
+  const reference=get('dot-native');
+  assert.equal(dot.serving,identity(reference));
+  assert.equal(get('queue-dot').serving,identity(native));
+  assert.deepEqual(reference.rows,native.rows);
+  assert.equal(reference.weights,native.weights);
+  assert.equal(reference.comparison,native.comparison);
   assert.deepEqual(dot.roundtrip.map(x=>x.input),trial.steps.map(x=>x.input));
   assert.deepEqual(dot.encoded.map(x=>x.input),trial.steps.map(x=>x.input));
   for(const name of ['ggml-base','ggml-cpu'])assert.match(dot.libraries[name],/^blake3:[0-9a-f]{64}$/);

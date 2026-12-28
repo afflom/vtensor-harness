@@ -18,6 +18,10 @@ try {
   const opened = performance.now();
   await page.goto(url);
   const state = () => page.locator('body').innerText();
+  const link=page.getByRole('link',{name:/Download local API/});
+  assert.equal(await link.getAttribute('href'),product.download);
+  const load=page.getByRole('button',{name:'Load '+product.id,exact:true});
+  if(await load.isVisible())await load.click();
   const ready = await page.waitForFunction(() => {
     const text = document.body.innerText;
     if (/Download & start/i.test(text)) return 'Model absent from this browser cache';
@@ -26,7 +30,6 @@ try {
   }, null, {timeout:0});
   assert.equal(await ready.jsonValue(),'ready');
   assert.ok((await state()).includes(product.id));
-  assert.equal(await page.getByRole('link',{name:/Download local API/}).getAttribute('href'),product.download);
   const readyMs=performance.now()-opened;
   const input=page.getByRole('textbox',{name:'Type a message...'});
   const send=page.getByRole('button',{name:'Send',exact:true});
@@ -44,19 +47,32 @@ try {
     const start=performance.now();
     await send.click();
     await stop.waitFor({state:'visible',timeout:0});
+    const row=assistant.nth(turns.length);
+    // Reasoning, the client-side status, and the statistics are not an answer.
+    const answer=row.locator('.assistant-response-text:visible').filter({hasText:/\S/});
+    const firstVisibleMs=await Promise.race([
+      answer.first().waitFor({state:'visible',timeout:0}).then(()=>performance.now()-start),
+      send.waitFor({state:'visible',timeout:0}).then(()=>null)
+    ]);
     await send.waitFor({state:'visible',timeout:0});
     const elapsedMs=performance.now()-start;
     assert.deepEqual(errors,[]);
     assert.equal(await assistant.count(),turns.length+1);
-    assert.match(await assistant.last().innerText(),expected);
+    assert.match((await answer.allInnerTexts()).join('\n'),expected);
     const prefill=await count(user.last()),generated=await count(assistant.last());
     await page.getByRole('button',{name:'Context usage'}).click();
-    const reading=await page.getByText(/^[\d,]+ \/ [\d.]+[KM]?$/).innerText();
+    const panel=page.getByRole('dialog',{name:'Context',exact:true});
+    const reading=await panel.innerText();
     await page.keyboard.press('Escape');
-    const contextUsed=Number(reading.split(' ')[0].replaceAll(',',''));
+    // The total can be abbreviated or unavailable. Only accept an exact
+    // numerator. An abbreviated count cannot establish a reused prefix.
+    const match=reading.match(/(?:^|\s)(\d[\d,]*)\s*\//);
+    assert.ok(match,'Expected exact context usage in '+reading);
+    const contextUsed=Number(match[1].replaceAll(',',''));
     const reused=contextUsed-prefill-generated;
     assert.ok(prefill>0 && generated>0 && Number.isSafeInteger(reused) && reused>=0);
-    turns.push({prompt,elapsedMs,prefill,generated,contextUsed,reused});
+    turns.push({prompt,firstVisibleMs,elapsedMs,prefill,generated,contextUsed,reused});
+    console.error(JSON.stringify(turns.at(-1)));
   }
   await ask('Reply with just the Python expression for the square of x.',/x\s*\*\s*\*\s*2|x\s*\*\s*x|pow\(x,\s*2\)/);
   assert.equal(turns[0].reused,0);

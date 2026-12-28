@@ -64,3 +64,21 @@ test('graph trials use matching receipts, interval times and cumulative placemen
   b.costs.steps.pop();
   assert.doesNotMatch(compare(one,other),/Separate graph checks/);
 });
+
+test('compare a concurrent group only with identical peer inputs, ranks and numerical grants',async()=>{
+  const {default:teams}=await import('../prism/teams.json',{with:{type:'json'}});
+  const prior={...base,teams}, candidate=structuredClone(prior);
+  const pattern=/Linux concurrency/;
+  assert.doesNotMatch(compare(prior,candidate),pattern);
+  candidate.teams.overlap[0].elapsedMs++;
+  assert.match(compare(prior,candidate),pattern);
+  candidate.teams.maximum++;
+  assert.doesNotMatch(compare(prior,candidate),pattern);
+  candidate.teams.maximum--;
+  candidate.teams.isolated.at(-1).input+='x';
+  assert.throws(()=>compare(prior,candidate));
+  candidate.teams.overlap.at(-1).input+='x';
+  assert.doesNotMatch(compare(prior,candidate),pattern);
+  candidate.teams.overlap[0].timings.cache_n++;
+  assert.throws(()=>compare(prior,candidate));
+});

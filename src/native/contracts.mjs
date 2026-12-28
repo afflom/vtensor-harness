@@ -1,5 +1,8 @@
 // A tool call is a request for the harness. No API request grants host execution.
 import Ajv from 'ajv';
+import {obligations} from './obligations.mjs';
+const declarations=new WeakMap();
+export const declaration=body=>declarations.get(body);
 import {product,prepareChat} from '../prism/qwen.mjs';
 import {address} from '../prism/admission.mjs';
 
@@ -146,7 +149,13 @@ export function chatContract(body){
   else check(!format||['text','json_object'].includes(format.type),'response_format');
   if(format?.type==='json_object')validate=validator({type:'object'});
   prepareChat(body);
-  return {selected,choice,validate};
+  const contract={selected,choice,validate};
+  contract.obligations=obligations(contract,body);
+  // Preserve the streaming JSON-object detector and the local agent's
+  // independently reconstructible receipt for that exact contract.
+  if(format?.type!=='json_object'||tools.length)
+    declarations.set(body,contract.obligations);
+  return contract;
 }
 
 export function lower(request,prior,expand){

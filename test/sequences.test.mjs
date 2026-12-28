@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {capacity,quote} from '../src/host/capacity.mjs';
+import {capacity,quote,workingSet} from '../src/host/capacity.mjs';
 import {sequences} from '../src/native/sequences.mjs';
 
 test('sequence claims cover startup, ancestors and measured private workspace, excluding mapped weights',()=>{
@@ -12,7 +12,7 @@ test('sequence claims cover startup, ancestors and measured private workspace, e
     throw Object.assign(Error(),{code:'ENOENT'});
   },8);
   assert.deepEqual(budget,{threads:3,bytes:5000});
-  const root=()=>({live:1000,quote:3000,minimum:1000}), held=new Set();
+  const root=()=>({live:1000,fixed:1000,quote:3000,minimum:1000}), held=new Set();
   // The minimum is inclusive. A positive but smaller graph grant stays queued.
   assert.equal(quote({...budget,bytes:3999},root,held),undefined);
   assert.equal(quote(budget,()=>({live:1000,quote:3000}),held),undefined);
@@ -135,4 +135,23 @@ test('a progress boundary reconsiders capacity while the original owner remains 
   await short.release();
   assert.ok(closed&&pool.busy);
   await long.release();
+});
+
+test('the worker quote charges each anonymous page once and tracks swapped demand separately',()=>{
+  const pages=(name,size,resident,swap)=>[
+    'a000-b000 rw-p 00000000 00:00 0   '+name,'Size: '+size+' kB',
+    'Anonymous: '+resident+' kB','Swap: '+swap+' kB'
+  ].join('\n');
+  const report=[pages('[heap]',40,8,4),pages('[anon:prism-workspace]',64,24,8),
+    pages('model',128,0,0),pages('[anon:prism-workspace]',32,8,0)].join('\n');
+  const sample=workingSet(report,96*1024,8*1024);
+  assert.equal(sample.live,40*1024);
+  assert.equal(sample.fixed,12*1024);
+  assert.equal(sample.quote,108*1024);
+  assert.equal(sample.quote-sample.live,68*1024);
+  assert.equal(sample.backing,8*1024);
+  const admit=k=>quote({threads:2,bytes:k*1024},()=>sample,new Set());
+  assert.equal(admit(87),undefined);
+  assert.deepEqual(admit(88),{bytes:20*1024,graph:8*1024});
+  assert.throws(()=>workingSet('',100,20));
 });

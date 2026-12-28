@@ -1,3 +1,4 @@
+import {conversations} from './conversation.mjs';
 import {answer,outcomeContract} from './fulfillment.mjs';
 import {providerScope,executionScope,bindLifecycle} from './execution.mjs';
 import contract from '../../prism/computation.json' with {type:'json'};
@@ -36,19 +37,21 @@ export function sequenceGrants(weights, budget, provider = sequence.defaultProvi
   const binding = activation === undefined ? {} : {providerKappa:checkHost(activation,provider,weights)};
   if (!isLabel(6, weights)) throw Error('Missing weight identity');
   const capability=sequenceCapability(provider);
+  const disclose=conversations(weights);
   const running = new Set();
   const scope=providerScope();
   scope.step('bind');
   // Derive the same address for lookup and admission. Preparing a job
   // doesn't start a sequence or charge a second evaluation for a receipt.
-  function prepare(request, context, measure) {
+  function prepare(request, context, measure, obligation, graphOf=disclose) {
     const { units, limit, maxTokens } = outputPlan(request, context, budget);
     debit('computeUnits', limit, units);
-    const input = address({ modelKappa, weights, provider, ...binding, context, request });
-    const contract=outcomeContract(request);
-    return { input, admit: () => admit(input, context, units, maxTokens, measure,contract) };
+    const operands=graphOf(request);
+    const input=address({modelKappa,weights,provider,...binding,context,demand:operands.demand});
+    const contract=obligation??outcomeContract(request);
+    return { input, operands, admit: () => admit(input, context, units, maxTokens, measure,contract,operands) };
   }
-  function admit(input, context, units, maxTokens, measure,contract) {
+  function admit(input, context, units, maxTokens, measure,contract,operands) {
     if (running.has(input)) throw Error('This computation is already running');
     if (running.size >= contextPolicy.parallelSequences) throw Error('No free Qwen sequence');
     const advance = operation();
@@ -82,10 +85,15 @@ export function sequenceGrants(weights, budget, provider = sequence.defaultProvi
             (!data || typeof data !== 'object' || Array.isArray(data)))) throw Error('Unexpected Qwen choice');
         const terminal = choice.finish_reason;
         if (terminal != null && !sequence.finishReasons.includes(terminal)) throw Error('Unknown Qwen finish reason');
-        output.append(text?choice.text:data.content);
+        output.append(text?choice.text:data.content,data);
         result = address({ previous: result, choice });
         if (!chunks++) step('transfer');
-        if (terminal != null) reason = terminal;
+        if (terminal != null) {
+          reason = terminal;
+          // Check an effect or structured answer before forwarding the
+          // terminal frame. Usage and resource settlement remain mandatory.
+          if(contract.resolve)output.complete(reason);
+        }
       } else if (!value.usage) throw Error('Empty Qwen frame');
       if (value.usage != null) {
         if (!reason) throw Error('Premature Qwen usage');
@@ -141,6 +149,7 @@ export function sequenceGrants(weights, budget, provider = sequence.defaultProvi
       observe(span) {
         if (receipt || observer || chunks) throw Error('Invalid Qwen observer lifetime');
         if (activation) span.provider(activation);
+        span.operands?.(operands);
         span.grant({ units });
         observer = span;
         observer.transition(events[0]);

@@ -185,6 +185,12 @@ test('queue rebuild and pinned reference preserve every measured score and reduc
   assert.deepEqual(pinned.libraries,encoded.semantics.libraries);
   assert.equal(current.libraries['ggml-cpu'],pinned.libraries['ggml-cpu']);
   assert.match(current.libraries['ggml-base'],/^blake3:[a-f0-9]{64}$/);
-  for(const key of ['serving','comparison','roundtrip','encoded'])
+  const {identity}=await import('../src/prism/intent.mjs');
+  const {default:before}=await import('../prism/dot-native.json',{with:{type:'json'}});
+  const {default:after}=await import('../prism/trunk-native.json',{with:{type:'json'}});
+  assert.equal(pinned.serving,identity(before));
+  assert.equal(current.serving,identity(after));
+  for(const key of ['weights','comparison','rows'])assert.deepEqual(before[key],after[key]);
+  for(const key of ['comparison','roundtrip','encoded'])
     assert.deepEqual(current[key],pinned[key]);
 });

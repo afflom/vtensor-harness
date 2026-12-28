@@ -1,8 +1,64 @@
-# Prism v0.7.39 prerelease
+# Prism v0.7.40 prerelease
+
+## Scope and comparison
+
+The [v0.7.39 release](https://github.com/afflom/vtensor-harness/tree/v0.7.39) is the comparison point. The host ran other workloads during these checks, including a long OpenCode request. These are individual observations. They cannot establish an end-to-end speedup.
+
+| API trial | v0.7.39 | v0.7.40 |
+| --- | ---: | ---: |
+| Fresh answer, 86 input positions | 42.40 s | 36.31 s |
+| Follow-up, 87 cached and 25 fresh | 22.08 s | 27.25 s |
+| Time to start the replacement service | 43.99 s | 47.81 s |
+
+The [API handoff](handoff.json) and [separate numerical worker](worker-restart.json) agree on the answers `4` and `3` for the list length and distinct element count. Startup includes checkpoint verification and is separate from inference. The provider binds the conversation to the original authority, model, template, ordered messages and tools. A restored candidate still has to match the worker's exact token prefix.
+
+## Divergence after process replacement
+
+[The fork trial](fork-restart.json) establishes an eight-position common prefix from two divergent requests. It saves the live worker, evaluates a third branch, destroys the worker and repeats the third branch after restore. It also evaluates the same branch without using the cache. The complete ranked top-five score records agree in all three runs. This is a one-token numerical fixture. It cannot establish the quality of a conversation.
+
+| Execution | Cached positions | New positions | Prompt time |
+| --- | ---: | ---: | ---: |
+| Live branch | 8 | 1 | 8.105 s |
+| Restored branch | 8 | 1 | 10.376 s |
+| Fresh control | 0 | 9 | 12.220 s |
+
+The file used 132,550,044 bytes, of which 66,159,400 held the recurrent branch. The worker reported 1,223 ms for restoring the file. These times exclude worker startup and full model verification. Run `node tools/check-fork-restart.mjs` after building the package and installing the checkpoint.
+
+## Concurrent service and client results
+
+[Two independent numerical requests](teams.json) took 21.36 s and 5.74 s together, versus 12.15 s and 2.61 s in isolation. All scores matched. During overlap the provider granted each evaluation six of the host's twelve threads. Each still executed its own contractions.
+
+[Three HTTP clients](concurrent.json) used an isolated systemd service on this host. Two equivalent deterministic readers shared a calculation while a different 121-position request remained active. Both received `7` with distinct response IDs, after 56.0 s to first text and 59.7 s to completion. The driver then cancelled the longer request and observed idle. Peak aggregate proportional resident memory was 4,768,528,384 bytes. The service incurred 783,669 major faults. This demonstrates concurrent ownership and cancellation. The latency remains impractical for interactive use.
+
+The [installed Responses API](protocol-checks.json) completed a real function call in 175.70 s. The [client](../tools/check-responses.mjs) verified the requested function and its argument, computed the UTF-8 length of `café` and returned the result under the original call ID. The continuation reused 255 positions and processed 14 more. The verified answer `5` appeared after 9.57 s on this second turn. The earlier trial remains in the [v0.7.39 record](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/protocol-checks.json).
+
+The full Codex CLI requested hosted web search. Its WebSocket request received HTTP-style status 400 with an explicit unsupported tool error after about six seconds including client startup. No shell tool ran. OpenCode initially had 8,734 positions outstanding. Its retried request on the preceding candidate still reported zero of 8,728 positions after 22 minutes. The restart to install this build interrupted it. No completed OpenCode answer was observed during this test. A schema witness validates a proposed call or structured result only. It does not verify external effects or open-ended answers.
+
+## Deployed baseline
+
+A fresh Chromium profile downloaded both model files through the v0.7.39 Pages UI. The first run displayed a correct Python square expression, then the test failed to read the context panel. A second run used that browser's own cache. Its first answer text appeared after 87.18 s. The visible result `x ** 2` finished after 114.55 s. The UI reported 77 prompt tokens, 10 generated tokens and 87 positions in use. The second run was interrupted before the follow-up could be verified. These measurements exclude download and startup. The [browser check](../tools/check-chat.mjs) now observes the answer separately from reasoning and reads the exact numerator in the context dialog.
+
+## Matched input and output comparison
+
+| Observation | v0.7.39 | v0.7.40 |
+| --- | ---: | ---: |
+| Linux pipeline to settled answer (s) | 97.04 | 25.85 |
+| Linux coding (48 input, 1 output) (s) | 29.16 | 35.34 |
+| Chromium coding (48 input, 1 output) (s) | 98.84 | 49.93 |
+| Chromium coding local reads (bytes) | 4107943936 | 4114751488 |
+| Chromium coding repeat reads across requests (bytes) | 395370496 | 402178048 |
+| Linux generation, 8 tokens (tokens/s) | 0.429 | 0.338 |
+| Chromium generation, 8 tokens (tokens/s) | 0.186 | 0.129 |
+
+Single runs on a shared host. Inputs had no cached prompt positions. Host load, resident weights and previous requests can differ. Chromium used local checkpoint files. Timings do not establish a speedup or regression.
+
+Reproduce with `node tools/compare-releases.mjs v0.7.39 v0.7.40`. The [original numerical baseline](dot-native.json) and the [current trajectory](trunk-native.json) keep their distinct provider identities. Their input positions, selected tokens and scores agree.
+
+## Historical v0.7.39 prerelease
 
 ## Sharing numerical threads across ready sequences
 
-The [packaged worker trial](teams.json) submitted a 48-position coding prompt and an independent single-position input together. Both used fresh evaluation with prompt caching disabled. Each request was then evaluated separately on the same runtime. Each output address covers the content and all five reported alternatives per generated position. The addresses matched for each pair.
+The [packaged worker trial](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/teams.json) submitted a 48-position coding prompt and an independent single-position input together. Both used fresh evaluation with prompt caching disabled. Each request was then evaluated separately on the same runtime. Each output address covers the content and all five reported alternatives per generated position. The addresses matched for each pair.
 
 | Input positions | Generated positions | Concurrent elapsed | Isolated elapsed |
 | ---: | ---: | ---: | ---: |
@@ -17,21 +73,21 @@ Repeat with `node tools/check-teams.mjs` in a built checkout with the verified c
 
 During qualification an earlier build stranded a cancelled graph in `Draining` even though both private request gauges were zero. The revised [native queue](../native/idle.patch) defers the controller’s reclamation task until the worker has joined the graph and released its slot. The [controller](../src/host/llama-server.mjs) checks both counts on the reply. It no longer relies on diagnostic line delivery. The [cancellation driver](../tools/check-cancellation.mjs) now exercises that same path, including a second admission. Two cancelled 2,048-position batches released in 0.92 and 1.38 seconds in the packaged test.
 
-The [installed service check](concurrent.json) started a 121-position Chat request, then attached two authorized clients to one identical deterministic Responses demand. Each received `7` with a separate response ID. All 72 input positions were fresh. They shared the live evaluation before output, with no stored answer replay. First text arrived after 57.51 seconds and both completed by 61.78 seconds. The long request was still in prefill. After cancellation the service returned to `Ready` with no remaining leases. Concurrent browser and reference tests affected these timings.
+The [installed service check](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/concurrent.json) started a 121-position Chat request, then attached two authorized clients to one identical deterministic Responses demand. Each received `7` with a separate response ID. All 72 input positions were fresh. They shared the live evaluation before output, with no stored answer replay. First text arrived after 57.51 seconds and both completed by 61.78 seconds. The long request was still in prefill. After cancellation the service returned to `Ready` with no remaining leases. Concurrent browser and reference tests affected these timings.
 
 The [service observer](../tools/observe-service.py) recorded 282.06 CPU-seconds over 64.30 elapsed seconds and 684,658 major page faults. The 56 samples peaked at 4.23 GB of proportional resident memory, 3.42 GB charged to the cgroup and 0.69 GB of anonymous charges. These measures overlap. Sampling can miss transient peaks. File-backed weights may be charged outside the service. Faults alone do not establish the number of physical bytes read. Use `node tools/check-concurrent.mjs http://127.0.0.1:8080` on an idle service and run `python3 tools/observe-service.py 1` during execution.
 
 Tool-enabled OpenCode and Codex use the same provider. The OpenCode generator preserves the complete function inventory with approval required. Codex’s catalog exposes the unified shell and the generated profile inherits the client’s tool settings. The full OpenCode request used 8,891 positions. At the time of this report it had not produced an answer. An unmodified Codex client sent a WebSocket request with `stream: true` and included a hosted `web_search` tool. This release refuses that WebSocket shape and does not implement hosted web search. The client timed out on WebSocket and received a tool validation error over HTTP. A tool-enabled Codex round trip has not passed. Results from reduced configurations in historical trials do not count toward full-client acceptance.
 
-The [upstream burst](concurrent-protocol.json) ran 17 cases together on a dedicated loopback listener. See `queueBurst` for this release. `teamBurst` records the earlier build that stalled during the separate installed cancellation case. Thirteen passed, including all seven WebSocket cases. The text model refused image input. System prompt, tool calling and multi-turn HTTP requests timed out after approximately 304 seconds each. The last WebSocket recovery completed after 520.39 seconds. No workspace exhaustion was logged. v0.7.38 passed 14 of the 17 cases. The runs carried different concurrent loads, including browser tests and a separate OpenCode session during this run. These results leave an unresolved cost in heavy concurrency.
+The [upstream burst](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/concurrent-protocol.json) ran 17 cases together on a dedicated loopback listener. See `queueBurst` for this release. `teamBurst` records the earlier build that stalled during the separate installed cancellation case. Thirteen passed, including all seven WebSocket cases. The text model refused image input. System prompt, tool calling and multi-turn HTTP requests timed out after approximately 304 seconds each. The last WebSocket recovery completed after 520.39 seconds. No workspace exhaustion was logged. v0.7.38 passed 14 of the 17 cases. The runs carried different concurrent loads, including browser tests and a separate OpenCode session during this run. These results leave an unresolved cost in heavy concurrency.
 
 The native worker reserves its entire graph quote against available memory and estimates private demand for another worker from the primary's live anonymous and swapped pages. Its live footprint can include pages already committed to the graph. With no attribution to prove how much of that quote has materialized, admission can be overly conservative. The scheduler currently splits numerical threads evenly among admitted workers. It does not preempt a lone sequence if a second graph cannot fit.
 
 ## Inference checks
 
-[Restarting the native worker](worker-restart.json) restored all 87 saved positions and evaluated 25 fresh positions. Independent services and browser trials were active during qualification. The GGML base library changed its build ID and embedded source revision. The [rebuilt library](queue-dot.json) and [pinned reference](dot-profile.json) preserve separate byte identities. Their five-position encoded and round-trip traces matched exactly. This is evidence for those samples only. Run `bash tools/check-dot.sh "$WLLAMA"` against the current build. Pass the directory containing the pinned reference libraries as a second argument to reproduce the older arithmetic contract. Compare both `encoded` and `roundtrip` in full.
+[Restarting the native worker](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/worker-restart.json) restored all 87 saved positions and evaluated 25 fresh positions. Independent services and browser trials were active during qualification. The GGML base library changed its build ID and embedded source revision. The [rebuilt library](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/queue-dot.json) and [pinned reference](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/dot-profile.json) preserve separate byte identities. Their five-position encoded and round-trip traces matched exactly. This is evidence for those samples only. Run `bash tools/check-dot.sh "$WLLAMA"` against the current build. Pass the directory containing the pinned reference libraries as a second argument to reproduce the older arithmetic contract. Compare both `encoded` and `roundtrip` in full.
 
-The [coding comparison](verification.json) measured 29.16 seconds on Linux and 98.84 seconds in Chromium for one token after 48 fresh positions. The eight-token trial with one fresh input position reported generation at 0.429 tokens/s and 0.186 tokens/s respectively, excluding prefill. Chromium reported 4,107,955,888 source bytes and 488,005,632 avoided source bytes from executable ranks for the coding prompt. [The context check](context-comparison.json) compared 257 fresh positions across two initial allocations and preserved the ranked result. The browser checks used local shards. They do not test public model discovery or long-duration reasoning.
+The [coding comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/verification.json) measured 29.16 seconds on Linux and 98.84 seconds in Chromium for one token after 48 fresh positions. The eight-token trial with one fresh input position reported generation at 0.429 tokens/s and 0.186 tokens/s respectively, excluding prefill. Chromium reported 4,107,955,888 source bytes and 488,005,632 avoided source bytes from executable ranks for the coding prompt. [The context check](https://github.com/afflom/vtensor-harness/blob/v0.7.39/prism/context-comparison.json) compared 257 fresh positions across two initial allocations and preserved the ranked result. The browser checks used local shards. They do not test public model discovery or long-duration reasoning.
 
 ## Historical v0.7.38 prerelease
 

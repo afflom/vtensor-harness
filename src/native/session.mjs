@@ -9,8 +9,8 @@ import {RequestError,prefix} from './contracts.mjs';
 
 const compress=promisify(deflateRaw),expand=promisify(inflateRaw);
 const algorithm='aes-256-gcm',nonceBytes=12,tagBytes=16;
-export const authority=req=>address({model:product.root,bearer:req.headers.authorization??null,
-  project:req.headers['openai-project']??null,organization:req.headers['openai-organization']??null});
+import {requestOwner} from '../prism/conversation.mjs';
+export const authority=req=>requestOwner(product.root,req.headers);
 
 // Explicitly stored histories live under the private service authority. A
 // foreground instance has only its own lifetime. No path is supplied by a client.

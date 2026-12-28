@@ -144,3 +144,121 @@ test('live cancellation releases the sequence before a queued Chat client takes 
   assert.match(await (await queued).text(),/DONE/);
   assert.equal(calls.length,2);
 });
+
+test('socket admission returns a status, accepts stream and preserves a parent across failed forks',async t=>{
+  const {calls,url,post}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  const socket=new WebSocket(url.replace('http:','ws:'));
+  t.after(()=>socket.close());
+  const pending=new Map();
+  socket.onmessage=({data})=>{
+    const event=JSON.parse(data);
+    if(['error','response.completed','response.failed'].includes(event.type))
+      pending.get(event.stream_id).resolve(event);
+  };
+  await once(socket,'open');
+  function send(stream_id,fields={}){
+    const wait=Promise.withResolvers();
+    pending.set(stream_id,wait);
+    socket.send(JSON.stringify({type:'response.create',...request,stream:true,stream_id,...fields}));
+    return wait.promise;
+  }
+  const parent=await send('origin');
+  const previous_response_id=parent.response.id;
+  const denied=await send('origin',{previous_response_id,tools:[{type:'undeclared'}]});
+  assert.equal(denied.status,400);
+  assert.equal(denied.error.param,'tools');
+  const fork=await send('fork',{previous_response_id,input:'branch'});
+  const sibling=await send('origin',{previous_response_id,input:'original'});
+  assert.notEqual(fork.response.id,sibling.response.id);
+  assert.deepEqual(calls.slice(1).map(b=>b.messages.slice(-3).map(m=>m.content)),
+    [['Calculate','ok','branch'],['Calculate','ok','original']]);
+  const invalid=await send(undefined,{stream:'invalid'});
+  assert.equal(invalid.error.param,'stream');
+  assert.equal((await post({...request,stream_id:'x'})).status,400);
+  assert.equal(calls.length,3);
+});
+
+test('independent socket streams reach admission concurrently and each predecessor remains ordered',async t=>{
+  const blocked=Promise.withResolvers(),started=Promise.withResolvers();
+  const {url}=await fixture(t,async()=>{
+    started.resolve();
+    await blocked.promise;
+    return [frame({content:'ok'}),frame({},'stop'),usage];
+  });
+  const socket=new WebSocket(url.replace('http:','ws:'));
+  t.after(()=>{blocked.resolve();socket.close();});
+  await once(socket,'open');
+  const events=[],fast=Promise.withResolvers(),last=Promise.withResolvers();
+  socket.onmessage=({data})=>{
+    const e=JSON.parse(data);
+    if(e.type==='error'||e.type==='response.completed'){
+      events.push([e.stream_id,e.type]);
+      if(e.stream_id==='b')fast.resolve();
+      if(e.stream_id==='a'&&e.type==='error')last.resolve();
+    }
+  };
+  const send=(stream_id,input)=>socket.send(JSON.stringify({type:'response.create',...request,stream_id,input}));
+  send('a','held');
+  await started.promise;
+  send('a',null);
+  send('b',null);
+  await fast.promise;
+  assert.deepEqual(events,[['b','error']]);
+  blocked.resolve();
+  await last.promise;
+  assert.deepEqual(events.slice(1),[['a','response.completed'],['a','error']]);
+});
+
+test('Chat validates terminal proposals before publishing JSON and reports just the witnessed scope',async t=>{
+  const sdk=createTelemetry({serviceName:product.id}),stop=new AbortController();
+  let pending;
+  const api=createAPI({info:{id:product.id,meta:{n_ctx:product.context}},defaults,
+    signal:stop.signal,activation:nativeHost(1),async waitIdle(){},
+    async send(){
+      const raw=Buffer.from(JSON.stringify({choices:[pending],usage:usage.usage}));
+      return Object.assign(Readable.from([raw]),{statusCode:200,headers:{'content-type':'application/json'}});
+    }},evidence,sdk);
+  t.after(async()=>{stop.abort();api.close();api.closeAllConnections();await sdk.shutdown();});
+  api.listen(0,target.host);await once(api,'listening');
+  const url='http://'+target.host+':'+api.address().port+target.routes.chat;
+  const {type,...fn}=tool;
+  const effect={tools:[{type,function:fn}],tool_choice:'required'};
+  const format={response_format:{type:'json_schema',json_schema:{name:'record',schema:fn.parameters}}};
+  const call=(args,id='first')=>({type:'function',id,function:{name:'read',arguments:args}});
+  async function submit(options,message,finish_reason='stop'){
+    pending={index:0,message,finish_reason};
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({model:product.id,messages:[{role:'user',content:'private context'}],...options})});
+    return {status:r.status,result:await r.json()};
+  }
+  for(const [options,message,reason] of [
+    [format,{content:'{"a":"private value"}'}],
+    [effect,{content:'missing'}],
+    [effect,{tool_calls:[call('{"a":false}')]},'tool_calls'],
+    [effect,{tool_calls:[call('{"a":1}'),call('{"a":2}')]},'tool_calls'],
+    [{},{tool_calls:[call('{"a":1}')]},'tool_calls']
+  ]){
+    const {status,result}=await submit(options,message,reason);
+    assert.equal(status,502);
+    assert.ok(result.error&&!result.choices);
+  }
+  assert.equal((await submit(format,{content:'{"a":123}'})).status,200);
+  assert.equal((await submit(effect,{tool_calls:[call('{"a":123}')]},'tool_calls')).status,200);
+  assert.equal((await submit(format,{content:'{'},'length')).status,200);
+  const {spans}=await sdk.snapshot();
+  const proofs=spans.map(s=>s.attributes).filter(a=>a['prism.answer.state']);
+  assert.deepEqual(proofs.slice(-3).map(a=>[a['prism.answer.scope'],a['prism.answer.state']]),
+    [['json_schema','Settled'],['function_arguments','Settled'],['incomplete','Completed']]);
+  assert.ok(proofs.slice(0,5).every(a=>a['prism.answer.state']==='Rejected'));
+  assert.doesNotMatch(JSON.stringify(spans),/private context|private value/);
+});
+
+test('a live sequence can reuse only the last confirmed authority',async t=>{
+  const {post,calls}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  for(const owner of ['first','first','other','other','first']){
+    const r=await post(request,'',owner);
+    assert.equal(r.status,200);
+    await r.json();
+  }
+  assert.deepEqual(calls.map(body=>body.cache_prompt!==false),[true,true,false,true,false]);
+});

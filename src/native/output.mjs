@@ -1,5 +1,4 @@
 import {randomUUID} from 'node:crypto';
-import {RequestError} from './contracts.mjs';
 
 export const id=prefix=>prefix+'_'+randomUUID();
 export const now=()=>Math.floor(Date.now()/1000);
@@ -7,13 +6,6 @@ export function usage(value,reasoning=0){
   return {input_tokens:value.prompt_tokens,output_tokens:value.completion_tokens,total_tokens:value.total_tokens??value.prompt_tokens+value.completion_tokens,
     input_tokens_details:{cached_tokens:value.prompt_tokens_details?.cached_tokens??0},
     output_tokens_details:{reasoning_tokens:value.completion_tokens_details?.reasoning_tokens??reasoning}};
-}
-function verify(validate,raw){
-  try{
-    const value=JSON.parse(raw);
-    if(!validate||validate(value))return;
-  }catch{}
-  throw new RequestError('Generated JSON failed its output contract',null,'invalid_output',502);
 }
 
 // One reduction for HTTP, SSE and WebSocket. Serialize an event before mutating
@@ -111,11 +103,9 @@ export function output(request,contract,defaults,send){
     },
     confirm(){
       if(!response.usage||!reason)throw Error('Missing settlement');
-      if(reason==='length')return;
-      if(!calls.size&&contract.choice==='required')throw Error('Missing required function call');
-      if(calls.size>1&&request.parallel_tool_calls===false)throw Error('Unexpected parallel calls');
-      for(const item of calls.values())verify(contract.selected.get(wire.get(item)),item.arguments);
-      if(!calls.size&&contract.validate)verify(contract.validate,current?.content[0].text);
+      contract.obligations.confirm(reason,[...calls.values()].map(item=>({
+        id:item.call_id,name:wire.get(item),args:item.arguments
+      })),current?.type==='message'?current.content[0].text:undefined);
     },
     get status(){return reason==='length'?'incomplete':'completed';},
     finish(status=this.status,error=null,publish=true){

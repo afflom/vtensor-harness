@@ -1,0 +1,26 @@
+--- a/llama.cpp/ggml/src/ggml-alloc.c
++++ b/llama.cpp/ggml/src/ggml-alloc.c
+@@ -3,6 +3,7 @@
+ #include "ggml.h"
+ #include "ggml-impl.h"
+ 
++#include <sys/prctl.h>
+ #include <assert.h>
+ #include <limits.h>
+ #include <stdarg.h>
+@@ -432,6 +433,15 @@
+             return NULL;
+         }
+         ggml_backend_buffer_set_usage(buf->chunks[n], usage);
++        // Tag the actual private compute mappings, once per allocation.
++        // No address leaves the worker. The parent credits only the pages
++        // the kernel identifies as part of this workspace in smaps.
++        if (usage == GGML_BACKEND_BUFFER_USAGE_COMPUTE && chunk_size > 0) {
++            void * base = ggml_backend_buffer_get_base(buf->chunks[n]);
++            if (prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, base, chunk_size, "prism-workspace") != 0) {
++                GGML_LOG_WARN("Prism workspace residency not attested by the kernel\n");
++            }
++        }
+     }
+     return buf;
+ }

@@ -20,10 +20,7 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
     let prior;
     if(previous!=null){
       check(typeof previous==='string','previous_response_id');
-      if(connection?.last?.response.id===previous){
-        prior=connection.last;
-        connection.last=undefined;
-      }else prior=await store.get(owner,previous);
+      prior=connection?.parents.get(previous)??await store.get(owner,previous);
       if(!prior)throw new RequestError('Previous response not found','previous_response_id','previous_response_not_found',404);
     }
     const items=new Map();
@@ -53,7 +50,18 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
       if(response.store||connection){
         const next=history(response.output,messages);
         if(response.store)await store.put(owner,result,next);
-        else connection.last={response:result,messages:next};
+        if(connection){
+          // Keep the last causal head for each stream. A branch already
+          // using that head holds its own reference until it settles.
+          const {parents,heads,key}=connection;
+          parents.delete(heads.get(key));
+          if(response.store)heads.delete(key);
+          else {
+            heads.set(key,result.id);
+            for(const message of next)Object.freeze(message);
+            parents.set(result.id,{messages:next});
+          }
+        }
       }
       stream.publish();
       return result;
@@ -68,30 +76,50 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
     socket.on('error',()=>socket.destroy());
     if(!local(req)||req.url!==route)return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
     sockets.handleUpgrade(req,socket,head,ws=>{
-      const owner=authority(req),connection={},stop=new AbortController();
+      const owner=authority(req),parents=new Map(),heads=new Map(),queues=new Map(),stop=new AbortController();
       const abort=AbortSignal.any([stop.signal,signal]);
       const close=()=>{stop.abort();ws.terminate();};
       ws.on('error',close);
       ws.on('close',()=>stop.abort());
-      let written;
-      const send=event=>{
-        abort.throwIfAborted();
-        written=Promise.withResolvers();
-        ws.send(JSON.stringify(event),written.resolve);
-      };
-      send.flush=()=>written?.promise;
-      send.ping=()=>ws.ping();
-      let pending=Promise.resolve();
+      function errorEvent(error){
+        const {status,detail}=problem(error);
+        return {type:'error',status,sequence_number:0,error:detail};
+      }
       ws.on('message',(bytes,binary)=>{
-        pending=pending.then(async()=>{
-          abort.throwIfAborted();
+        let request,key;
+        try{
           check(!binary,'type');
-          const request=decode(bytes);
-          check(request?.type==='response.create'&&!request.stream,'type');
-          await run(request,owner,abort,send,connection);
+          request=decode(bytes);
+          key=request?.stream_id;
+          // Responses WebSocket wire grammar. Names do not reserve workers.
+          if(key!==undefined&&(typeof key!=='string'||!/^[a-zA-Z0-9_.-]{1,256}$/.test(key)))
+            throw new RequestError('Invalid WebSocket stream identifier','stream_id','invalid_stream_id');
+        }catch(e){
+          if(!abort.aborted)ws.send(JSON.stringify(errorEvent(e)));
+          return;
+        }
+        let written;
+        const send=event=>{
+          abort.throwIfAborted();
+          written=Promise.withResolvers();
+          ws.send(JSON.stringify(key===undefined?event:{...event,stream_id:key}),written.resolve);
+        };
+        send.flush=()=>written?.promise;
+        send.ping=()=>ws.ping();
+        // Only dependent requests wait for their predecessor. The provider
+        // owns physical admission across connections and stream names.
+        const previous=queues.get(key)??Promise.resolve();
+        const pending=previous.then(async()=>{
+          abort.throwIfAborted();
+          check(request?.type==='response.create','type');
+          check(request.generate==null||request.generate===true,'generate');
+          await run(request,owner,abort,send,{key,parents,heads});
         }).catch(e=>{
-          if(!abort.aborted)send({type:'error',sequence_number:0,error:problem(e).detail});
+          if(!abort.aborted)send(errorEvent(e));
+        }).finally(()=>{
+          if(queues.get(key)===pending)queues.delete(key);
         });
+        queues.set(key,pending);
       });
     });
   }
@@ -106,6 +134,7 @@ export function responses({route,execute,signal,defaults,store=sessions(),respon
         const parts=[];
         for await(const part of req)parts.push(part);
         const request=decode(Buffer.concat(parts));
+        check(request?.stream_id===undefined,'stream_id');
         const compact=path!==route;
         const send=request?.stream&&!compact?event=>{
           if(!res.headersSent)res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store'});

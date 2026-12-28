@@ -66,7 +66,7 @@ test('incomplete or overdrawn streams fail closed and release their reservation'
     const grant = reserve(request,product.context);
     const exec = grant.observe(sdk.begin('gen_ai.chat'));
     const stream = Readable.from([...list.map(v=>'data: '+JSON.stringify(v)+'\n\n'),'data: [DONE]\n\n']);
-    await assert.rejects(stream.pipe(observeReply(true,exec)).toArray());
+    await assert.rejects(stream.pipe(observeReply(exec)).toArray());
     const receipt = exec.end('error');
     assert.equal(receipt.events.includes('compute'),false);
     assert.equal(exec.end('error'),receipt);
@@ -110,7 +110,7 @@ test('a fully cached stream charges the new output and exports zero prefill',asy
   const grant = reserve(request,product.context);
   const exec = grant.observe(sdk.begin('gen_ai.chat'));
   const frames = [begin,end,reply].map(v=>'data: '+JSON.stringify(v)+'\n\n');
-  await Readable.from([...frames,'data: [DONE]\n\n']).pipe(observeReply(true,exec)).toArray();
+  await Readable.from([...frames,'data: [DONE]\n\n']).pipe(observeReply(exec)).toArray();
   const record = exec.end();
   const {spans:[span]} = await sdk.snapshot();
   assert.equal(record.usage.generated,cost.usage.completion_tokens);

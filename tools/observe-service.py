@@ -1,4 +1,4 @@
-"""Sample installed Prism through idle, including charges for exited workers."""
+"""Sample a Prism service through idle, including charges for exited workers."""
 import json
 import os
 from pathlib import Path
@@ -55,7 +55,20 @@ if __name__ == '__main__':
     model = json.loads((Path(__file__).resolve().parents[1] / 'prism/harness-model.json').read_text())
     api = model['facets']['api']['native']
     service = model['facets']['desiredState']['identity']['name'] + '.service'
-    url = f"http://{api['host']}:{api['port']}{api['routes']['health']}"
+    port = api['port']
+    # An isolated qualification unit can run beside a live installation.
+    # Attribute its worker charges only to the unit listening on that port.
+    if len(sys.argv) == 4:
+        service, port = sys.argv[2], int(sys.argv[3])
+        if not service.endswith('.service') or service.startswith('-') or '/' in service:
+            raise ValueError('Expected a service unit name')
+        pid = int(subprocess.check_output(['systemctl', '--user', 'show', '--value', '-p', 'MainPID', service]))
+        args = (Path('/proc') / str(pid) / 'cmdline').read_bytes().split(b'\0')
+        if args[1:] != [b'--port', str(port).encode(), b'']:
+            raise RuntimeError('Service and observation endpoint disagree')
+    elif len(sys.argv) != 2:
+        raise ValueError('Expected interval and optional service and port')
+    url = f"http://{api['host']}:{port}{api['routes']['health']}"
     control = subprocess.check_output(['systemctl', '--user', 'show', '--value', '-p', 'ControlGroup', service],
                                       text=True).strip()
     if not control.startswith('/') or control == '/':
