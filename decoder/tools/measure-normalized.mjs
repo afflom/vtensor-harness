@@ -42,9 +42,11 @@ export async function measureWindow(root,config,steps,kernels,guest){
       const op=sdk.begin('prism.attention.'+name),stats=counters();
       try{
         const resident=api.stats().resident;
-        const actual=api.attention([q,keys,values],new Float32Array(q.length),stats);
+        const loan=api.lend(keys,q.length,0);
+        const actual=api.attention([q,keys,values],loan?.data??new Float32Array(q.length),stats);
         assert.equal(resident,api.stats().resident);
         assert.deepEqual(actual,expected);
+        loan?.release();
         assert.equal(stats.intermediateBytesAvoided,report.materialized);
         report[name]=stats;
         trace.getSpan(op.context).setAttributes(Object.fromEntries(Object.entries(stats)

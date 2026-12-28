@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {extentFor,attentionPlan} from '../src/prism/representation.mjs';
 import {scores,weighted,visible} from '../src/prism/attention.mjs';
 import {normalized,counters} from '../src/prism/ordered-attention.mjs';
 import {activationGraph,nonlinearLaws} from '../src/prism/activation-graph.mjs';
@@ -68,7 +69,14 @@ test('every scratch size preserves exact scores through wraparound, sparse selec
       assert.deepEqual(provider.attention(inputs,y.fill(NaN),trace),wide);
       assert.deepEqual(trace,stats);
       assert.equal(resident,provider.stats().resident);
-      assert.equal(stats.peakBorrowedBytes<=size*Float32Array.BYTES_PER_ELEMENT,true);
+      const {words,batch}=attentionPlan(inputs[1],size);
+      assert.equal(stats.peakBorrowedBytes,words*Float32Array.BYTES_PER_ELEMENT);
+      if(batch){
+        const passes=Math.ceil(heads/Math.floor(size/count));
+        assert.equal(stats.visits,2*count*passes);
+        assert.equal(Math.ceil(heads/batch),passes);
+        assert.ok(Math.ceil(heads/(batch-1))>passes);
+      }
       assert.equal(stats.scoreProducts,total+2*heads*Math.max(0,count-size));
       assert.equal(stats.intermediateBytesAvoided,total*2*Float32Array.BYTES_PER_ELEMENT);
     }
@@ -101,6 +109,7 @@ test('the full Muse layer selects the joined schedule when intermediates are pri
     assert.equal(s.attention.heads,n*heads);
     assert.equal(s.attention.scoreProducts,heads*n*(n+1)/2);
     assert.equal(s.attention.foldedHeads,0);
+    assert.equal(s.attention.sharedOutputBytes,n*heads*fixture.muse.config.d*Float32Array.BYTES_PER_ELEMENT);
     assert.equal(s.attention.intermediateBytesAvoided,2*s.attention.probabilities*Float32Array.BYTES_PER_ELEMENT);
   }
 });
@@ -121,8 +130,38 @@ test('the wrapped window replay reports physical lifetimes independently of arit
     assert.equal(metrics.probabilities,heads*window);
   }
   assert.ok(record.reserved.peakBorrowedBytes>0&&record.reserved.peakBorrowedBytes<record.materialized);
+  const rounds=record.reserved.visits/(2*window);
+  assert.equal(record.reserved.peakBorrowedBytes,Math.ceil(heads/rounds)*window*Float32Array.BYTES_PER_ELEMENT);
+  assert.equal(record.reserved.sharedOutputBytes,d*heads*Float32Array.BYTES_PER_ELEMENT);
+  assert.equal(record.streamed.sharedOutputBytes,0);
   assert.equal(record.reserved.scoreProducts,heads*window);
   assert.equal(record.streamed.peakBorrowedBytes,0);
   assert.equal(record.streamed.scoreProducts,3*heads*window);
   assert.equal(record.streamed.visits,3*heads*window);
+});
+
+test('a live guest output survives disjoint scratch and blocks an overlapping call until release',()=>{
+  const inputs=input(19),[q,keys]=inputs;
+  const provider=open(),trace=counters();
+  const width=keys.heads*keys.count;
+  provider.reserve(width+q.length);
+  assert.equal(provider.lend(keys,q.length,width+1),undefined);
+  const lease=provider.lend(keys,q.length,width);
+  assert.ok(lease);
+  assert.equal(provider.lend(keys,q.length,0),undefined);
+  assert.deepEqual(provider.attention(inputs,lease.data,trace),expanded(inputs,open()));
+  const saved=lease.data.slice();
+  provider.sigmoid(new Float32Array(width));
+  assert.throws(()=>provider.sigmoid(new Float32Array(width+1)),/Invalid/);
+  assert.deepEqual(lease.data,saved);
+  lease.release();
+  assert.throws(()=>lease.release(),/Invalid/);
+  provider.sigmoid(new Float32Array(width+1));
+});
+
+test('the smallest span at a given dispatch count covers the entire demand',()=>{
+  for(let n=1;n<=128;n++)for(let grant=1;grant<=n+1;grant++){
+    const span=extentFor(n,grant),calls=Math.ceil(n/grant);
+    assert.ok(span<=grant&&span*calls>=n&&(span-1)*calls<n);
+  }
 });

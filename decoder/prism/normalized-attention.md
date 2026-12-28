@@ -20,9 +20,22 @@ For the [window experiment](../tools/measure-normalized.mjs), the five independe
 | Schedule | Separate score and probability arrays | Peak borrowed scratch | Score products | KV leaf visits |
 | --- | ---: | ---: | ---: | ---: |
 | Expanded reference | 524,288 B | Separate normalization workspace | 65,536 | 4,096 |
-| Existing guest scratch | 0 B | 155,648 B | 65,536 | 8,192 |
+| [Previous guest schedule](https://github.com/afflom/vtensor-harness/blob/decoder-v0.7.31/decoder/prism/relations.json) | 0 B | 155,648 B | 65,536 | 8,192 |
+| Balanced guest schedule | 0 B | 131,072 B | 65,536 | 8,192 |
 | Zero score workspace | 0 B | 0 B | 196,608 | 196,608 |
 
-All three output arrays matched bit for bit. Neither joined schedule grew guest memory. The memory figures measure the named intermediates. They exclude the queries, live causal state, output, runtime and other provider allocations. The leaf visits show the cost of smaller working sets. The comparison establishes no latency improvement or universally optimal traversal. The provider currently maximizes reuse of an available span. Predictive pricing of alternate spans and additional traversal work remains open.
+All output arrays matched bit for bit. The guest retained its existing memory size. The memory figures measure the named intermediates. They exclude the queries, live causal state, output, runtime and other provider allocations. The leaf visits show the cost of smaller working sets. The comparison establishes no latency improvement or universally optimal traversal. The new provider minimizes the simultaneous row count for the same number of traversals. It has no measurements here for trading more traversals against other live work.
+
+## What the released span serves
+
+For demand `n` and a feasible grant of `g` complete independent units, [the common rule](../src/prism/representation.mjs) derives `passes = ceil(n / g)` and `width = ceil(n / passes)`. For 32 heads with room for 19, both schedules perform two traversals of each kind. Two batches of 16 need 24,576 fewer bytes. The output occupies 16,384 bytes of the released space, removing a separate workspace claim. The balance remains available inside the guest. The reserved WebAssembly memory does not shrink.
+
+The compiler follows alias lifetimes through the last consumer and bounds the prefix needed by intervening operations. The guest rejects overlapping scratch requests while the loan is live. The native layer replay reused output space at each of its five steps. The same extent rule balances fresh projection transfers without repartitioning existing immutable rows.
+
+## Immutable representations
+
+The [signed-rank adapter](../src/prism/executable.mjs) derives worker rounds from the same domain rule. The [cost comparison](../src/prism/lifetime.mjs) prices the current evaluation and expected subsequent consumers using measured direct, publication and read durations. A disclosed victim is charged its actual restoration price even when historical demand predicts no use. Unpriced mandatory work prevents optional displacement. Growth beyond displaced bytes uses measured restoration pressure and reuse distance. No reuse threshold is set by format.
+
+This adapter is tested with provider leases and a separate SIMD128 numerical check. The portable text module still uses the admitted projection guest. These measurements do not establish a signed-rank speedup or a joint optimum over every executable and future demand.
 
 The [record](relations.json) includes the result digest, native comparison and OpenTelemetry attributes under `muse.window`. See [reproduction](relations.md#reproduce). Run `node test/normalized-attention.test.mjs` for exhaustive scratch sizes on small fixtures, sparse selection, wraparound and live recurrent-state isolation. The decoder package is independent of the installed Linux service and Pages chat.

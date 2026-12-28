@@ -1,6 +1,7 @@
 // A law belongs to the value graph. Physical spans, compiler versions and
 // binary receipts belong to the executable grant. Only affected operations
 // and their descendants change identity when a law changes.
+import {attentionPlan} from './representation.mjs';
 import {normalized} from './ordered-attention.mjs';
 import {residentState} from './recurrent-state.mjs';
 import model from '../../prism/harness-model.json' with {type:'json'};
@@ -65,10 +66,12 @@ export function activationGraph(bytes,capacity,laws=activationLaws){
   const phases=expanded&&typeof api.phase==='function';
   if(phases)stats.phase=0;
   const state=expanded?residentState(api,start,capacity,stats):null;
-  let scratch=0;
+  let scratch=0,loan;
+  const available=()=>loan?.offset??scratch;
   function extent(words){
     const end=start+word*words;
     check(positive(words)&&Number.isSafeInteger(end)&&Math.ceil(end/page)*page<=capacity);
+    check(!loan||words<=loan.offset);
     state?.reserve(words);
     scratch=Math.max(scratch,words);
     const extra=end-api.memory.buffer.byteLength;
@@ -131,12 +134,26 @@ export function activationGraph(bytes,capacity,laws=activationLaws){
         apply('softplus',[x],[[y,0]],x.length,x.length);
         return y;
       },
+      // Only an internal, non-escaping output can borrow the suffix.
+      // The compiler supplies the largest overlapping prefix demand.
+      lend(keys,length,overlap){
+        check(positive(length)&&length===keys.heads*keys.d);
+        if(loan||overlap===Infinity)return;
+        check(Number.isSafeInteger(overlap)&&overlap>=0);
+        const offset=scratch-length;
+        if(offset<overlap||offset<attentionPlan(keys,scratch).words)return;
+        const data=new Float32Array(api.memory.buffer,start+offset*word,length);
+        loan={data,offset};
+        return {data,release(){check(loan?.data===data);loan=undefined;}};
+      },
       attention(inputs,y,metrics){
         // Scratch ends strictly before the first recurrent extent. Never
         // let the borrowed view escape, even when memory grows later.
-        const work=new Float32Array(api.memory.buffer,start,scratch);
+        const {words}=attentionPlan(inputs[1],available());
+        const work=new Float32Array(api.memory.buffer,start,words);
+        if(loan?.data===y)metrics.sharedOutputBytes+=y.byteLength;
         return normalized(inputs,y,work,(n,width)=>{
-          check(n<=scratch&&api.softmax(n,width));
+          check(n<=words&&api.softmax(n,width));
           stats.softmax+=n/width;
           stats.writtenBytes+=n*word;
           stats.readBytes+=n*word;

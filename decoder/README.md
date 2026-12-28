@@ -23,7 +23,7 @@ Run `node test/visibility.test.mjs` to compare full observations and demand-driv
 
 ## Check bounded attention
 
-The [attention measurements](prism/normalized-attention.md) compare complete score rows and streamed reductions on the same visible history. Run `node test/normalized-attention.test.mjs` to exercise both numerical contracts. The native layer comparison below reproduces the full window experiment.
+The [attention measurements](prism/normalized-attention.md) compare complete score rows and streamed reductions on the same visible history. Run `node test/normalized-attention.test.mjs` to exercise both numerical contracts, output leases and overlap checks. Run `node test/rank-views.test.mjs` for publication and displacement pricing. The native layer comparison below reproduces the full window experiment.
 
 ## Check computation across alternate operation orders
 

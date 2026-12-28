@@ -1,3 +1,4 @@
+import {attentionPlan} from './representation.mjs';
 import {traverse} from './attention.mjs';
 import {rows} from './rows.mjs';
 import {ordered,wide} from './normalization.mjs';
@@ -28,7 +29,7 @@ export function contraction(nodes,i,only){
 }
 
 export const counters=()=>({calls:0,heads:0,scoreProducts:0,visits:0,probabilities:0,
-  foldedHeads:0,peakBorrowedBytes:0,intermediateBytesAvoided:0});
+  sharedOutputBytes:0,foldedHeads:0,peakBorrowedBytes:0,intermediateBytesAvoided:0});
 
 // The provider lends an idle span. Only whole head rows are passed to
 // the in-place normalizer. A longer row splits at its mathematical folds,
@@ -38,13 +39,14 @@ export function normalized([q,keys,values],y,work,normalize,exp,stats){
   check(keys.which==='key'&&values.which==='value'&&q.length===heads*d&&y.length===q.length&&
     ['state','ids','count','window','d','heads','groups'].every(k=>keys[k]===values[k]));
   const law=exp?wide:ordered;
-  const scale=Math.fround(1/Math.sqrt(d)),batch=Math.min(heads,Math.floor(work.length/count));
+  const {batch,words}=attentionPlan(keys,work.length);
+  const scale=Math.fround(1/Math.sqrt(d));
   const bytes=Float32Array.BYTES_PER_ELEMENT;
   stats.calls++;
   stats.heads+=heads;
   stats.probabilities+=heads*count;
   stats.intermediateBytesAvoided+=2*heads*count*bytes;
-  stats.peakBorrowedBytes=Math.max(stats.peakBorrowedBytes,(batch?batch*count:work.length)*bytes);
+  stats.peakBorrowedBytes=Math.max(stats.peakBorrowedBytes,words*bytes);
   function score(key,h){
     check(key instanceof Float32Array&&key.length===groups*d);
     const z=rows.attention(d,q,h*d,key,Math.floor(h/groupSize)*d,scale);

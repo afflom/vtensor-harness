@@ -1,5 +1,5 @@
 {
-  "runtime": "blake3:84982c9fd8e969f36b4733616e13d5594c58b03519345ae1d1b65b4d71954a25",
+  "runtime": "blake3:a2b28239a193a78de85dd2a3cb8428d8ab7fb50fa87f555c41bcdf4d960fece0",
   "provider": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
   "control": "blake3:20cfc8ccaf69254f8da8f40318e970b363ac522300f5bc04c5ce90d257c3e5c7",
   "guest": "blake3:53a7d748d5337f87413bc7acab4f24460724cb88c9793528f95bf44e71c4356e",
@@ -2542,6 +2542,7 @@
           "scoreProducts": 32,
           "visits": 2,
           "probabilities": 32,
+          "sharedOutputBytes": 16384,
           "foldedHeads": 0,
           "peakBorrowedBytes": 128,
           "intermediateBytesAvoided": 256
@@ -2560,6 +2561,7 @@
           "scoreProducts": 96,
           "visits": 6,
           "probabilities": 96,
+          "sharedOutputBytes": 32768,
           "foldedHeads": 0,
           "peakBorrowedBytes": 256,
           "intermediateBytesAvoided": 768
@@ -2578,6 +2580,7 @@
           "scoreProducts": 192,
           "visits": 12,
           "probabilities": 192,
+          "sharedOutputBytes": 49152,
           "foldedHeads": 0,
           "peakBorrowedBytes": 384,
           "intermediateBytesAvoided": 1536
@@ -2596,6 +2599,7 @@
           "scoreProducts": 320,
           "visits": 20,
           "probabilities": 320,
+          "sharedOutputBytes": 65536,
           "foldedHeads": 0,
           "peakBorrowedBytes": 512,
           "intermediateBytesAvoided": 2560
@@ -2614,6 +2618,7 @@
           "scoreProducts": 480,
           "visits": 30,
           "probabilities": 480,
+          "sharedOutputBytes": 81920,
           "foldedHeads": 0,
           "peakBorrowedBytes": 640,
           "intermediateBytesAvoided": 3840
@@ -2657,8 +2662,9 @@
         "scoreProducts": 65536,
         "visits": 8192,
         "probabilities": 65536,
+        "sharedOutputBytes": 16384,
         "foldedHeads": 0,
-        "peakBorrowedBytes": 155648,
+        "peakBorrowedBytes": 131072,
         "intermediateBytesAvoided": 524288
       },
       "streamed": {
@@ -2667,6 +2673,7 @@
         "scoreProducts": 196608,
         "visits": 196608,
         "probabilities": 65536,
+        "sharedOutputBytes": 0,
         "foldedHeads": 32,
         "peakBorrowedBytes": 0,
         "intermediateBytesAvoided": 524288
@@ -2680,8 +2687,9 @@
             "prism.attention.scoreProducts": 65536,
             "prism.attention.visits": 8192,
             "prism.attention.probabilities": 65536,
+            "prism.attention.sharedOutputBytes": 16384,
             "prism.attention.foldedHeads": 0,
-            "prism.attention.peakBorrowedBytes": 155648,
+            "prism.attention.peakBorrowedBytes": 131072,
             "prism.attention.intermediateBytesAvoided": 524288,
             "vtensor.outcome": "ok"
           }
@@ -2694,6 +2702,7 @@
             "prism.attention.scoreProducts": 196608,
             "prism.attention.visits": 196608,
             "prism.attention.probabilities": 65536,
+            "prism.attention.sharedOutputBytes": 0,
             "prism.attention.foldedHeads": 32,
             "prism.attention.peakBorrowedBytes": 0,
             "prism.attention.intermediateBytesAvoided": 524288,

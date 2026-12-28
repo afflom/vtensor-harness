@@ -31,6 +31,7 @@ export function patchSet() {
     'tools/derive-rank.mjs','src/prism/rank-kernel.mjs','prism/products/rank.rs',
     'tools/rank-reference.patch','tools/trace-rank.sh','tools/rank-trial.mjs','tools/rank-check.rs',
     'tools/check-rank.sh','tools/rank-vectors.mjs','prism/rank.json','test/rank.test.mjs',
+    'src/prism/representation.mjs','src/prism/lifetime.mjs','test/rank-views.test.mjs',
     'src/prism/ordered-attention.mjs','src/prism/normalization.mjs','tools/derive-normalization.mjs',
     'tools/measure-normalized.mjs','test/normalized-attention.test.mjs',
     'src/prism/attention.mjs','src/prism/incidence.mjs','src/prism/selection.mjs',

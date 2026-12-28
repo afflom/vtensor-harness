@@ -1,6 +1,7 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {extentFor} from './representation.mjs';
 import {normalized,counters} from './ordered-attention.mjs';
 import {occurrences,dependencies as edges,references,realize} from './realizations.mjs';
 import {operandArena} from './operand-link.mjs';
@@ -344,8 +345,20 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     const adjacent=hit&&!destination&&output>0;
     const available=room-(adjacent?cell.bytes:overhead)-pad-extra;
     const work=hit?0:prepare;
-    const transfer=Math.min(rows,Math.floor(available/(stride+(adjacent?0:output))),
+    const limitRows=Math.min(rows,Math.floor(available/(stride+(adjacent?0:output))),
       Math.floor(maxSpan/stride),Math.max(1,Math.floor(extent/stride)));
+    // Balance only undisclosed physical intervals. Previously retained
+    // spans keep both their address and their original dispatch limit.
+    let transfer=limitRows;
+    if(limitRows>0&&limitRows<rows&&!adjacent){
+      const prefix=coordinate(w)+'/';
+      let fresh=true;
+      for(let s=0;s<count&&fresh;s++){
+        const key=prefix+(ids?.[s]??0);
+        fresh=!entries.has(key)&&!intervals.has(key);
+      }
+      if(fresh)transfer=extentFor(rows,limitRows);
+    }
     const batch=adjacent?Math.min(transfer,Math.floor((cell.bytes-overhead)/output)):transfer;
     check(batch>0&&work<=available,'Insufficient residency for an encoded row');
     y??=new Float32Array(count*rows);
@@ -836,17 +849,19 @@ export function bindTransition(description,parameters,operands){
   const {physical,order:sequence}=realize(executable,program.successors,laws,config);
   // The guest reuses one row span between calls. Price the largest
   // live incidence once across a composition, including any fused view.
-  const activationWords=needsLaws?physical.reduce((peak,e)=>{
-    if(e.combine==='hyper')return Math.max(peak,2*e.span+e.geometry.length);
-    if(!Object.hasOwn(laws,e.primitive)||e.projected)return peak;
-    if(['onlineMean','appendHalf','wideSum','renormalize'].includes(e.primitive)||e.primitive==='softmax'&&!e.geometry)return peak;
+  function scratchWords(e){
+    if(e.combine==='hyper')return 2*e.span+e.geometry.length;
+    if(!Object.hasOwn(laws,e.primitive)||e.projected)return 0;
+    if(['onlineMean','appendHalf','wideSum','renormalize'].includes(e.primitive))return 0;
+    if(e.primitive==='softmax'&&!e.geometry)return 0;
     const n=e.primitive==='delta'?config.d*(config.d+4):
       e.primitive==='swiglu'?2*e.geometry.length:
       e.primitive==='softmax'?e.geometry.shape[0]:
       e.primitive==='poolKeys'?config.idx:e.geometry?.length;
     check(positive(n),'Unbound activation extent');
-    return Math.max(peak,n);
-  },0):0;
+    return n;
+  }
+  const activationWords=needsLaws?physical.reduce((peak,e)=>Math.max(peak,scratchWords(e)),0):0;
   // One ordinal records each selection, irrespective of how many siblings
   // consume it. Input and successor addresses propagate through composition.
   const selections=new Set(executable.flatMap(e=>e.selection?.step===undefined?[]:[e.selection.step]));
@@ -922,7 +937,22 @@ export function bindTransition(description,parameters,operands){
         demand.push({operand:resources.get(ref.port),index:e.primitive==='dot'?0:'constant'});
     }
     for(const [i,end] of ends)releases[end].push(i);
-    return {incoming,order,routed,demand,projections,releases,broadcasts:broadcasts.filter(b=>live.has(b.i))};
+    // A suffix stays valid only through the last consumer, including
+    // aliases. Other activation calls can use its disjoint prefix.
+    const overlaps=new Map();
+    if(laws===nonlinearLaws)for(const [j,[i,e]] of order.entries()){
+      if(e.combine!=='normalized'||!ends.has(i))continue;
+      let peak=0;
+      for(let k=j;order[k][0]!==ends.get(i);){
+        const [,next]=order[++k];
+        if(next.combine==='normalized'||next.primitive==='softmax'&&!next.geometry){
+          peak=Infinity;break;
+        }
+        peak=Math.max(peak,scratchWords(next));
+      }
+      overlaps.set(i,peak);
+    }
+    return {incoming,order,routed,demand,projections,releases,overlaps,broadcasts:broadcasts.filter(b=>live.has(b.i))};
   }
   // Specialize only when every use is the index operand of a causal
   // view. A successor, external result or other indexed consumer retains
@@ -978,47 +1008,55 @@ export function bindTransition(description,parameters,operands){
       if(ref.input!==undefined)return args[ref.input];
       return dot.constant(resources.get(ref.port));
     };
-    for(const [i,e] of order){
-      const {op,primitive,attrs,dependencies,selection,state,label}=e;
-      const {shape,length,incidence}=e.geometry??geometry(e,size);
-      const inputs=dependencies.map((r,j)=>j===0&&['dot','lookup'].includes(primitive)?
-        resources.get(r.port):resolve(r));
-      const target=!escape.has(i)&&workspace.has(primitive)?dot.take(length):undefined;
-      let result;
-      if(e.query){
-        const update=(frame??kernels).advance(inputs,resolve(state[0]),resolve(e.query),env);
-        result=update.state;
-        values[e.readout]=update.output;
-      }else if(e.projected){
-        result=values[i];
-      }else if(e.combine==='normalized'){
-        result=dot.attend(inputs,target??new Float32Array(length),kernels);
-      }else if(e.combine==='hyper'){
-        result=kernels.hyper(inputs[0],inputs[1],env[attrs.by],target??new Float32Array(length));
-      }else if(e.combine==='gateProduct'){
-        result=rows.gateProduct(length,inputs[0],0,inputs[1],0,target??new Float32Array(length),0);
-      }else result=primitives[primitive]({dot,domain,compact:e.compact,plane:e.plane,nextPlane:e.plane&&distances.get(i),profile:contraction,kernels,history,relation:e.relation,inputs,incidence,attrs,config:env,op,size,shape,length,position,target,demand:sharing.get(i),
-        selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
-      if(e.compact)leases.push(result.lease);
-      if(e.anchor)payload.hold(result);
-      if(primitive==='shift'){
-        if(observe&&wants(label))observe(label,historyView(result));
-      }else if(e.query&&frame){
-        // Exact projection has already checked every successor coefficient.
-        if(observe&&wants(label))observe(label,stateView(result).slice());
-      }else if(ArrayBuffer.isView(result)){
-        check((op.kind==='state'||result.length===length)&&result.every(Number.isFinite),'Invalid result '+label);
-        if(observe&&wants(label))observe(label,result.slice());
+    let borrowed;
+    try{
+      for(const [i,e] of order){
+        const {op,primitive,attrs,dependencies,selection,state,label}=e;
+        const {shape,length,incidence}=e.geometry??geometry(e,size);
+        const inputs=dependencies.map((r,j)=>j===0&&['dot','lookup'].includes(primitive)?
+          resources.get(r.port):resolve(r));
+        const loan=plan.overlaps.has(i)&&kernels.lend(inputs[1],length,plan.overlaps.get(i));
+        if(loan)borrowed=loan;
+        const target=loan?loan.data:!escape.has(i)&&workspace.has(primitive)?dot.take(length):undefined;
+        let result;
+        if(e.query){
+          const update=(frame??kernels).advance(inputs,resolve(state[0]),resolve(e.query),env);
+          result=update.state;
+          values[e.readout]=update.output;
+        }else if(e.projected){
+          result=values[i];
+        }else if(e.combine==='normalized'){
+          result=dot.attend(inputs,target??new Float32Array(length),kernels);
+        }else if(e.combine==='hyper'){
+          result=kernels.hyper(inputs[0],inputs[1],env[attrs.by],target??new Float32Array(length));
+        }else if(e.combine==='gateProduct'){
+          result=rows.gateProduct(length,inputs[0],0,inputs[1],0,target??new Float32Array(length),0);
+        }else result=primitives[primitive]({dot,domain,compact:e.compact,plane:e.plane,nextPlane:e.plane&&distances.get(i),profile:contraction,kernels,history,relation:e.relation,inputs,incidence,attrs,config:env,op,size,shape,length,position,target,demand:sharing.get(i),
+          selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
+        if(e.compact)leases.push(result.lease);
+        if(e.anchor)payload.hold(result);
+        if(primitive==='shift'){
+          if(observe&&wants(label))observe(label,historyView(result));
+        }else if(e.query&&frame){
+          // Exact projection has already checked every successor coefficient.
+          if(observe&&wants(label))observe(label,stateView(result).slice());
+        }else if(ArrayBuffer.isView(result)){
+          check((op.kind==='state'||result.length===length)&&result.every(Number.isFinite),'Invalid result '+label);
+          if(observe&&wants(label))observe(label,result.slice());
+        }
+        dot.join();
+        if(selections.has(i)){
+          const ids=Array.from(result);
+          routes.push([op.key,ids]);
+          if(routed.has(i))dot.disclose(routed.get(i).flatMap(operand=>ids.map(index=>({operand,index}))),false);
+        }
+        values[i]=result;
+        for(const free of releases[i]){
+          if(borrowed&&values[free]===borrowed.data){borrowed.release();borrowed=undefined;}
+          else dot.give(values[free]);
+        }
       }
-      dot.join();
-      if(selections.has(i)){
-        const ids=Array.from(result);
-        routes.push([op.key,ids]);
-        if(routed.has(i))dot.disclose(routed.get(i).flatMap(operand=>ids.map(index=>({operand,index}))),false);
-      }
-      values[i]=result;
-      for(const free of releases[i])dot.give(values[free]);
-    }
+    }finally{borrowed?.release();}
     for(const lease of leases)dot.give(lease);
     const next=new Map(program.successors.map(({input,step})=>[input,values[step]]));
     for(const item of next.values())if(observe&&item?.key){
