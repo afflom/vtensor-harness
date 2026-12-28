@@ -97,7 +97,7 @@ function session({family,approved},name,trial){
     const end=cursor.stats(),after=files.stats();
     const e={kind,micros,resident:end.mapping.resident,live:end.poolLiveBytes,limit:end.poolCapacityBytes,
       peak:end.poolPeakBytes,linear:end.linearBytes};
-    for(const key of ['products','reads','bytes','avoidedBytes','reused','stagedBytes','directBytes','hits','installMicros'])
+    for(const key of ['products','elidedProducts','reads','bytes','avoidedBytes','reused','stagedBytes','directBytes','hits','installMicros'])
       e[key]=end[key]-prior[key];
     for(const key of ['transportBytes','authenticationBytes','ioMicros','verificationMicros'])
       e[key]=after[key]-input[key];
@@ -115,7 +115,8 @@ function session({family,approved},name,trial){
       }else{
         e.scores=kappa(new Uint8Array(digest.buffer,digest.byteOffset,digest.byteLength));
         e.words=digest.length;
-        for(const k of ['scores','words','products'])assert.equal(e[k],expected[k]);
+        for(const k of ['scores','words'])assert.equal(e[k],expected[k]);
+        assert.equal(e.products+e.elidedProducts,expected.products);
       }
     }else e.stateBytes=result.costs.writtenBytes;
     calls.push(e);

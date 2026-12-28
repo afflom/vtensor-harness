@@ -11,7 +11,7 @@ import {encodedArithmetic} from './contractions.mjs';
 import {beginFrame,stateView} from './recurrent-state.mjs';
 import {encodeHalf,decodeHalf,leastNormal} from './half.mjs';
 import {activationGraph,knownLaws,nonlinearLaws,isActivationGraph} from './activation-graph.mjs';
-import {argmax,selectPools,top} from './selection.mjs';
+import {argmax,poolDomain,selectPools,top} from './selection.mjs';
 import {bindIncidence} from './incidence.mjs';
 import {visible,onlineMean,scores,weighted as weightedView} from './attention.mjs';
 import {rows} from './rows.mjs';
@@ -799,7 +799,17 @@ export function bindTransition(description,parameters,operands){
     config.heads%config.groups===0,'Inconsistent head grouping');
   const requirements=family.requirements();
   const eligible=(providers,verify)=>family.eligible(providers,verify);
-  const dynamic=i=>names[i]==='visible';
+  const axesOfViews=new Set(executable.flatMap(e=>
+    ['keys','values','selectPools'].includes(e.primitive)?[e.op.axes.at(-1)]:[]));
+  const dynamic=i=>axesOfViews.has(i);
+  const selectors=executable.flatMap((e,i)=>e.primitive==='selectPools'?[i]:[]);
+  const domain=selectors.length?poolDomain(config):undefined;
+  for(const i of selectors){
+    const e=executable[i];
+    check(e.op.axes.length===1&&e.dependencies.length===2&&
+      product(e.sources[0].map(j=>config[names[j]]))===config.idx*config.idxHeads&&
+      executable[e.dependencies[1].step]?.primitive==='poolKeys','Invalid pooled query');
+  }
   const inputShape=program.inputs[0].axes.map(i=>config[names[i]]);
   const outputShape=program.plan.at(-1).axes.map(i=>config[names[i]]);
   check([...inputShape,...outputShape].every(positive),'Invalid interface axes');
@@ -880,8 +890,8 @@ export function bindTransition(description,parameters,operands){
   // and the selections committed by provenance. The projected value only
   // exists when a downstream consumer requests it. The query edge of a
   // combined delta writer is a physical dependency of that realization.
-  function schedule(output,nodes=physical){
-    const live=new Set([...program.successors.map(s=>s.step),...selections]);
+  function schedule(output,nodes,roots=[]){
+    const live=new Set([...roots,...program.successors.map(s=>s.step),...selections]);
     if(output)live.add(executable.length-1);
     for(const [i,e] of executable.entries()){
       // An external ordinal must be checked even in a stateless composition.
@@ -914,26 +924,46 @@ export function bindTransition(description,parameters,operands){
     for(const [i,end] of ends)releases[end].push(i);
     return {incoming,order,routed,demand,projections,releases,broadcasts:broadcasts.filter(b=>live.has(b.i))};
   }
-  const complete=schedule(true),prefix=schedule(false);
-  // Keep observable boundaries independently. A request for one gate or
-  // the final score must not force every other chain to expand.
-  const combined=physical.flatMap((e,i)=>e.covered?[i]:[]);
-  function observed(filter){
-    let selected;
-    for(const i of combined){
-      if(filter&&!physical[i].covered.some(j=>filter(executable[j].label)))continue;
-      selected??=physical.slice();
-      selected[i]=executable[i];
-    }
-    return selected?schedule(true,selected):complete;
+  // Specialize only when every use is the index operand of a causal
+  // view. A successor, external result or other indexed consumer retains
+  // the original relation. Never infer demand from a port or label name.
+  const views=new Map();
+  for(const i of selectors){
+    if(i===physical.length-1||selections.has(i)||program.successors.some(s=>s.step===i))continue;
+    const uses=physical.flatMap((e,k)=>edges(e).includes(i)?[k]:[]);
+    if(uses.length&&uses.every(k=>{
+      const e=physical[k];
+      return ['keys','values'].includes(e.primitive)&&e.dependencies.length===2&&
+        e.dependencies[1].step===i&&e.dependencies[0].step!==i&&
+        e.op.axes.at(-1)===physical[i].op.axes[0];
+    }))views.set(i,uses);
   }
+  const combined=physical.flatMap((e,i)=>e.covered?[i]:[]);
+  function specialize(output,observe,filter){
+    const nodes=physical.slice();
+    const requested=i=>observe&&(!filter||filter(executable[i].label));
+    for(const i of combined)if(nodes[i].covered.some(requested))nodes[i]=executable[i];
+    const direct=nodes.slice();
+    for(const [i,uses] of views)if(!requested(i)){
+      nodes[i]={...nodes[i],compact:true};
+      for(const k of uses)direct[k]={...nodes[k],dependencies:nodes[k].dependencies.slice(0,1)};
+    }
+    const ranked=schedule(output,nodes);
+    if(direct.every((e,i)=>e===nodes[i]))return {ranked,all:ranked};
+    // The successor writers remain roots. Restore an observed query
+    // branch even if no unobserved computation needs its output.
+    const all=schedule(output,direct,ranked.order.filter(([i])=>requested(i)).map(([i])=>i));
+    return {ranked,all};
+  }
+  const complete=specialize(true),prefix=specialize(false);
+  const observed=filter=>specialize(true,true,filter);
   function evaluate(dot,x,last,position,activation,observe,origin,sharing,kernels,frame,history,wants,payload,plan,distances){
     const {order,releases,routed}=plan;
     const count=position+1;
-    const visible=config.pool?Math.min(count-count%config.pool,config.top)+count%config.pool:
+    const visible=domain?domain.lengthAt(position):
       config.window?Math.min(count,config.window):count;
     const env={...config,visible};
-    const size=i=>{const n=env[names[i]];check(positive(n),'Unbound axis');return n;};
+    const size=i=>{const n=dynamic(i)?visible:config[names[i]];check(positive(n),'Unbound axis');return n;};
     const args=program.inputs.map((a,i)=>{
       if(!i)return x;
       if(a.kind==='index')return origin;
@@ -942,7 +972,7 @@ export function bindTransition(description,parameters,operands){
       const init=config.initial[i];
       return init===null?null:new Float32Array(init);
     });
-    const values=[],routes=[];
+    const values=[],routes=[],leases=[];
     const resolve=ref=>{
       if(ref.step!==undefined)return values[ref.step];
       if(ref.input!==undefined)return args[ref.input];
@@ -967,8 +997,9 @@ export function bindTransition(description,parameters,operands){
         result=kernels.hyper(inputs[0],inputs[1],env[attrs.by],target??new Float32Array(length));
       }else if(e.combine==='gateProduct'){
         result=rows.gateProduct(length,inputs[0],0,inputs[1],0,target??new Float32Array(length),0);
-      }else result=primitives[primitive]({dot,plane:e.plane,nextPlane:e.plane&&distances.get(i),profile:contraction,kernels,history,relation:e.relation,inputs,incidence,attrs,config:env,op,size,shape,length,position,target,demand:sharing.get(i),
+      }else result=primitives[primitive]({dot,domain,compact:e.compact,plane:e.plane,nextPlane:e.plane&&distances.get(i),profile:contraction,kernels,history,relation:e.relation,inputs,incidence,attrs,config:env,op,size,shape,length,position,target,demand:sharing.get(i),
         selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
+      if(e.compact)leases.push(result.lease);
       if(e.anchor)payload.hold(result);
       if(primitive==='shift'){
         if(observe&&wants(label))observe(label,historyView(result));
@@ -988,6 +1019,7 @@ export function bindTransition(description,parameters,operands){
       values[i]=result;
       for(const free of releases[i])dot.give(values[free]);
     }
+    for(const lease of leases)dot.give(lease);
     const next=new Map(program.successors.map(({input,step})=>[input,values[step]]));
     for(const item of next.values())if(observe&&item?.key){
       if(wants('state.key'))observe('state.key',item.key.slice());
@@ -1000,7 +1032,7 @@ export function bindTransition(description,parameters,operands){
     probe:(dot,observe,signal,kernels)=>compose([stage]).probe(dot,observe,signal,kernels),
     session:(candidate,verify,observe,signal)=>compose([stage]).session(candidate,verify,observe,signal)});
   const contraction=executable.some(e=>e.primitive==='dot')?description.contraction:null;
-  stages.set(stage,{binding,laws,needsLaws,sequences,recurrent,managed,activationWords,slots:program.successors.map(s=>s.input),contraction,complete,prefix,observed,external,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
+  stages.set(stage,{binding,laws,needsLaws,sequences,recurrent,managed,activationWords,slots:program.successors.map(s=>s.input),contraction,firstRanked:views.size?domain.firstRanked:undefined,complete,prefix,observed,external,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
   return stage;
 }
 
@@ -1024,18 +1056,29 @@ export function compose(sequence){
     ref.shape.every((n,i)=>n===plans[0].inputShape[i]),'Incompatible root dependency');
   const binding=chain.length===1?chain[0].binding:identity({composition:chain.map(s=>s.binding)});
   const requirements=Object.freeze([...new Map(chain.flatMap(s=>s.requirements.map(r=>[r.key,r]))).values()]);
-  // Propagate demand backwards through composition once at binding.
-  // Identity still travels over each edge, including absent physical values.
-  const complete=plans.map(p=>p.complete),prefix=[];
-  let needsOutput=false;
-  for(let i=plans.length-1;i>=0;i--){
-    prefix[i]=needsOutput?complete[i]:plans[i].prefix;
-    needsOutput=prefix[i].incoming;
+  // Positions with the same set of rankable relations share a schedule.
+  // A restored or branched cursor may enter any interval directly.
+  const boundariesAt=[...new Set(plans.flatMap(p=>p.firstRanked?[p.firstRanked]:[]))].sort((a,b)=>a-b);
+  function regime(position){
+    let lo=0,hi=boundariesAt.length;
+    while(lo<hi){
+      const mid=Math.floor((hi+lo)/2);
+      if(position<boundariesAt[mid])hi=mid;else lo=mid+1;
+    }
+    return lo;
   }
-  const prefixPlanes=planePlan(prefix),normalPlanes=planePlan(complete);
-  const normalDemand=complete.flatMap(p=>p.demand);
-  const priorDemand=prefix.flatMap(p=>p.demand);
-  const omitted=complete.reduce((n,p,i)=>n+p.order.length-prefix[i].order.length,0);
+  function orderAt(position,variants,sliced){
+    const schedule=[];
+    let output=!sliced;
+    for(let i=plans.length-1;i>=0;i--){
+      const p=plans[i],variant=output?variants[i]:p.prefix;
+      schedule[i]=position<p.firstRanked?variant.all:variant.ranked;
+      output=!sliced||schedule[i].incoming;
+    }
+    return schedule;
+  }
+  const countOps=order=>order.reduce((n,p)=>n+p.order.length,0);
+  const countProducts=order=>order.reduce((n,p)=>p.projections.reduce((t,r)=>t+r.ordinals,n),0);
   const sizes=plans.flatMap(p=>[...p.recurrent.values()]);
   const usesHistory=plans.some(p=>p.sequences.size);
   const domain=plans[0].input.kind=== 'index'?Uint32Array:Float32Array;
@@ -1054,16 +1097,26 @@ export function compose(sequence){
     const beginHistory=usesHistory?histories.get(dot).frame:undefined;
     const wants=observe?.wants??(()=>true);
     const filter=filters.has(observe)?wants:undefined;
+    const complete=plans.map(p=>p.complete);
     const selected=observe?plans.map(p=>p.observed(filter)):complete;
-    const changed=selected.some((p,i)=>p!==complete[i]);
-    const fullPlanes=changed?planePlan(selected):normalPlanes;
-    const demand=changed?selected.flatMap(p=>p.demand):normalDemand;
-    const sharing=selected.map(p=>planners.get(dot)(p.broadcasts));
-    const priorSharing=prefix.map((p,i)=>p===selected[i]?sharing[i]:planners.get(dot)(p.broadcasts));
     const map=mappings.get(dot);
-    const fullMapping=map.compile(selected.flatMap(p=>p.projections));
-    const prefixMapping=map.compile(prefix.flatMap(p=>p.projections));
-    let prefixPositions=0,undemanded=0;
+    const schedules=new Map();
+    const expected=countProducts(selected.map(p=>p.ranked));
+    const expectedPrefix=countProducts(orderAt(Infinity,complete,true));
+    function resolveSchedule(position,sliced){
+      const key=regime(position)*2+Number(sliced);
+      if(schedules.has(key))return schedules.get(key);
+      const schedule=orderAt(position,sliced?complete:selected,sliced);
+      const plan={schedule,planes:planePlan(schedule),
+        shares:schedule.map(p=>planners.get(dot)(p.broadcasts)),
+        demand:schedule.flatMap(p=>p.demand),
+        map:map.compile(schedule.flatMap(p=>p.projections)),
+        omitted:sliced?countOps(orderAt(position,complete,false))-countOps(schedule):0,
+        elided:(sliced?expectedPrefix:expected)-countProducts(schedule)};
+      schedules.set(key,plan);
+      return plan;
+    }
+    let prefixPositions=0,undemanded=0,elidedProducts=0;
     let states=new WeakMap(),roots=new Map(),busy=false,closed=false,hits=0;
     const payloads=payloadProviders.get(dot);
     const archive=continuation(binding,plans.map(p=>p.slots),verified,payloads);
@@ -1199,15 +1252,14 @@ export function compose(sequence){
       try{
         if(sizes.length)frame=beginFrame(kernels,sizes,dot.reserve);
         const sliced=internal&&(!observe||boundaries.has(observe));
-        const schedule=sliced?prefix:selected;
-        const shares=sliced?priorSharing:sharing;
-        dot.disclose(sliced?priorDemand:demand);
-        (sliced?prefixMapping:fullMapping)();
+        const {schedule,shares,demand,map,planes,omitted,elided}=resolveSchedule(position,sliced);
+        dot.disclose(demand);
+        map();
         const layers=[];
         for(const [i,p] of plans.entries()){
           const incoming=p.external.length?identity({activation,input}):activation;
           const step=p.evaluate(dot,value,prior?.layers[i],position,incoming,
-            !sliced&&observe&&((label,row)=>observe(label,row,i)),origin,shares[i],p.needsLaws?kernels:undefined,frame,history,wants,payload,schedule[i],(sliced?prefixPlanes:fullPlanes)[i]);
+            !sliced&&observe&&((label,row)=>observe(label,row,i)),origin,shares[i],p.needsLaws?kernels:undefined,frame,history,wants,payload,schedule[i],planes[i]);
           check(!closed,'Revoked authorization');
           layers.push({key:step.key,next:step.next,routes:step.routes});
           value=step.output;
@@ -1216,6 +1268,7 @@ export function compose(sequence){
         prior?.access?.();
         if(!internal)payload.hold(value);
         const result=publish(layers,internal?undefined:value,input,position,previous,prior,frame,history,payload,internal);
+        elidedProducts+=elided;
         if(sliced){prefixPositions++;undemanded+=omitted;}
         return result;
       }finally{
@@ -1370,7 +1423,7 @@ export function compose(sequence){
       check(result.successor.key===subject,'Unexpected causal result');
       return {...result,schedule:costs};
     };
-    run.stats=()=>finalStats??({...dot.stats(),hits,restores,equivalentHits,prefixPositions,undemanded,...(kernels?{activation:kernels.stats()}:{})});
+    run.stats=()=>finalStats??({...dot.stats(),hits,restores,equivalentHits,prefixPositions,undemanded,elidedProducts,...(kernels?{activation:kernels.stats()}:{})});
     run.address=(handle,stage,operation)=>{
       active();
       const edge=states.get(handle)?.layers[stage],plan=plans[stage];

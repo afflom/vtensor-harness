@@ -34,7 +34,7 @@ export function patchSet() {
     'src/prism/ordered-attention.mjs','src/prism/normalization.mjs','tools/derive-normalization.mjs',
     'tools/measure-normalized.mjs','test/normalized-attention.test.mjs',
     'src/prism/attention.mjs','src/prism/incidence.mjs','src/prism/selection.mjs',
-    'tools/attention-control.mjs','tools/measure-attention.mjs','prism/attention-costs.json','test/attention.test.mjs',
+    'tools/attention-control.mjs','tools/measure-attention.mjs','prism/attention-costs.json','test/attention.test.mjs','test/visibility.test.mjs',
     'tools/row-algebra.mjs','tools/derive-rows.mjs','src/prism/rows.mjs',
     'src/prism/extent-file.mjs','tools/extent-evaluation.mjs','tools/extent-worker.mjs',
     'tools/extent-native.mjs','tools/extent-browser.mjs',

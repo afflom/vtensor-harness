@@ -17,6 +17,10 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Check when a selection can affect inference
+
+Run `node test/visibility.test.mjs` to compare full observations and demand-driven execution across attention layers, including prefill, branches and the first excluded pool. The [selection measurements](prism/attention.md) separate the ranking work from traversal. The [handoff comparison](prism/operand-handoff.md) checks actual products, checkpoint reads, scores and causal continuity with the Qwen weights.
+
 ## Check bounded attention
 
 The [attention measurements](prism/normalized-attention.md) compare complete score rows and streamed reductions on the same visible history. Run `node test/normalized-attention.test.mjs` to exercise both numerical contracts. The native layer comparison below reproduces the full window experiment.

@@ -19,7 +19,7 @@ export function traverse(view,visit){
   const {state,ids,count,window}=view;
   const first=state.position+1-count;
   const earliest=window?Math.max(0,state.position+1-window):0;
-  let stop=Infinity,index=0,next=ids?ids[0]:first;
+  let stop=Infinity,index=0,next=ids?ids.at(0):first;
   check(Number.isSafeInteger(next)&&next>=earliest);
   function walk(node,base,n){
     if(index===count||next>=stop||next>=base+n)return;
@@ -29,7 +29,7 @@ export function traverse(view,visit){
       visit(node,index);
       const last=next;
       if(++index<count){
-        next=ids?ids[index]:first+index;
+        next=ids?ids.at(index):first+index;
         check(Number.isSafeInteger(next)&&next>last);
       }
       return;

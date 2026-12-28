@@ -74,7 +74,13 @@ for(const name of ['operand-handoff','operand-reverse'])test(name+' preserves al
         if(call.kind==='restore')assert.equal(call.successor,first.successor);
       }else{
         const expected=event===writer?first:next;
-        for(const key of ['successor','position','token','words','scores','products'])assert.equal(call[key],expected[key]);
+        for(const key of ['successor','position','token','words','scores'])assert.equal(call[key],expected[key]);
+        const {compression,attention,layers,predictions,recurrent}=JSON.parse(readFileSync('prism/trunk.json')).parameters;
+        const positions=event===writer?run.prompt.map((_,i)=>i):[next.position];
+        const avoided=positions.reduce((n,i)=>n+compression.slice(0,layers-predictions)
+          .filter((pool,j)=>!recurrent[j]&&pool&&Math.floor((i+1)/pool)*pool<=attention.top).length,0);
+        assert.equal(call.elidedProducts,avoided);
+        assert.equal(call.products,expected.products-avoided);
       }
     }
   }
