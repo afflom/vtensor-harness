@@ -184,7 +184,7 @@ export function createAPI(backend, facts, sdk) {
         if(ready)ready.then(()=>cb(),cb);
         else cb();
       }});
-      await pipeline(upstream,observeReply(true,observer,undefined,counts=>{state.progress=counts;}),sink,{signal:abort});
+      await pipeline(upstream,observeReply(true,observer,undefined,counts=>pool.progress(state,counts)),sink,{signal:abort});
       executing=false;
       await finish('ok');
       const receipt=op.end();
@@ -307,7 +307,7 @@ export function createAPI(backend, facts, sdk) {
       res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-prism-provider': providerKappa });
       const capture = agent ? [] : undefined;
       await pipeline(upstream, observeReply(body.stream, op, capture, counts => {
-        lease.state.progress = counts;
+        pool.progress(lease.state,counts);
       }), res, { signal: abort });
       await drain('ok');
       const receipt = op.end();

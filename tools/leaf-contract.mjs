@@ -296,13 +296,14 @@ const production = run([
   ['shared-products',file('concurrent-products.json'),['contraction-replay']],
   ['protocol-profile',source('tools/profile-protocol.mjs'),['responses']],
   ['open-responses',source('tools/check-protocol.mjs'),['responses','protocol-profile']],
+  ['burst',file('concurrent-protocol.json'),['open-responses']],
   ['observations-api',file('protocol-checks.json'),['open-responses']],
   ['resources-api',source('tools/observe-service.py'),['observations-api']],
   ['tool-continuation',source('tools/check-responses.mjs'),['responses','resources-api']],
   ['divergence',source('tools/check-branches.mjs'),['backend','service']],
   ['codex-profile',source('tools/codex.mjs'),['open-responses']],
   ['opencode-provider',source('tools/opencode.mjs'),['client','responses']],
-  ['acceptance',source('test/production.test.mjs'),['concurrent-clients','shared-products','codex-profile','opencode-provider','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
+  ['acceptance',source('test/production.test.mjs'),['burst','concurrent-clients','shared-products','codex-profile','opencode-provider','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
 ]);
 export const requests = { leaves, conversation, packaged, resolved, packed, radix, production };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

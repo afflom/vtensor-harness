@@ -1,7 +1,7 @@
 {
   "checkpoint": {
     "type": "uor.flow-run.v1",
-    "specVersion": "1.56.0",
+    "specVersion": "1.57.0",
     "admissionKernelVersion": "7.9.0",
     "flowId": "flow-default",
     "state": "Queued",
@@ -19,8 +19,8 @@
         "id": "application",
         "state": "Queued",
         "requires": [],
-        "payloadKappa": "blake3:db829bce89c11f848ce3afbdb931be9da408058a549abc049fb09bd8cc082433",
-        "idempotencyKey": "blake3:d260bfa82fd1767f429eb03369b9657a0cc6675d3c5aca4e4bf1d91ff777dffe",
+        "payloadKappa": "blake3:03bd0367960a3f15b36dc54e45338f25f0b4370d8010075cd56d5ddbc709e049",
+        "idempotencyKey": "blake3:b6d242d2210d9f9fc9b1d83c4ceee5e901b94a1eb0f3c950eadab5bb7fd2a274",
         "attempts": 0
       },
       {
@@ -372,19 +372,19 @@
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:6f8e9e7caa34928098f024fda369be3e5e83754aa443e6805fb291921a3d8cd9",
+    "checkpointKappa": "blake3:5d9e2c1632559f283909347cbab34f77cf06202aaf65c910bf896c725f4f90c7",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.56.0",
+      "specVersion": "1.57.0",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:6f8e9e7caa34928098f024fda369be3e5e83754aa443e6805fb291921a3d8cd9",
-      "outputBlake3": "blake3:6f8e9e7caa34928098f024fda369be3e5e83754aa443e6805fb291921a3d8cd9",
+      "sourceModelKappa": "blake3:5d9e2c1632559f283909347cbab34f77cf06202aaf65c910bf896c725f4f90c7",
+      "outputBlake3": "blake3:5d9e2c1632559f283909347cbab34f77cf06202aaf65c910bf896c725f4f90c7",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "780f20314a7150b45e3dec507aa8092eafe0da569023e2251a31c262e0f69962"
+      "emissionTagSha256": "a2a66b286bf98dada101c2cd74197327a9808755ab9f3a59d90f8a93610aa82a"
     }
   },
   "verification": {

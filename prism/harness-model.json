@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.37",
+  "version": "0.7.38",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.37",
+      "version": "0.7.38",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -368,7 +368,7 @@
           "substitution": false,
           "output": "explicit-request-or-model-end",
           "onFailure": "refuse",
-          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Queue unresolved demand in arrival order.",
+          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider queued demand at progress and release boundaries.",
           "prefixAlignment": 256
         },
         "simd": {
@@ -784,7 +784,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:04b101376a7cec992b618deb6bd3f9a56d4832f03b343d76db99a1cff04d2989"
+        "patchKappa": "blake3:441162945c17eb6cecac2fa6bdf8b1ddac881a7e36a236e465e2f962c4808bd1"
       },
       "cost": {
         "scope": "per operation",
@@ -1359,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:db829bce89c11f848ce3afbdb931be9da408058a549abc049fb09bd8cc082433"
+  "modelKappa": "blake3:03bd0367960a3f15b36dc54e45338f25f0b4370d8010075cd56d5ddbc709e049"
 }

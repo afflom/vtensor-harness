@@ -12,7 +12,11 @@ test('sequence claims cover startup, ancestors and measured private workspace, e
     throw Object.assign(Error(),{code:'ENOENT'});
   },8);
   assert.deepEqual(budget,{threads:3,bytes:5000});
-  const root=()=>({live:1000,quote:3000}), held=new Set();
+  const root=()=>({live:1000,quote:3000,minimum:1000}), held=new Set();
+  // The minimum is inclusive. A positive but smaller graph grant stays queued.
+  assert.equal(quote({...budget,bytes:3999},root,held),undefined);
+  assert.equal(quote(budget,()=>({live:1000,quote:3000}),held),undefined);
+  assert.equal(quote({...budget,bytes:4000},root,held).graph,1000);
   const claim=quote(budget,root,held);
   assert.deepEqual(claim,{bytes:3000,graph:2000,workers:1});
   held.add(claim);
@@ -115,4 +119,20 @@ test('the first output seals a demand, and releasing the last reader aborts only
   y.abort();
   await assert.rejects(b,{name:'AbortError'});
   assert.ok(calls[1].aborted);
+});
+
+test('a progress boundary reconsiders capacity while the original owner remains active',async()=>{
+  let available=false,closed=false;
+  const pool=sequences({},()=>available?{ready:Promise.resolve({}),close(){closed=true;}}:undefined);
+  const signal=new AbortController().signal;
+  const long=await pool.acquire(signal);
+  const next=pool.acquire(signal);
+  assert.equal(pool.queued,1);
+  available=true;
+  pool.progress(long.state,{total:7,cache:0,processed:1});
+  const short=await next;
+  assert.equal(pool.status().sequences.length,2);
+  await short.release();
+  assert.ok(closed&&pool.busy);
+  await long.release();
 });

@@ -55,6 +55,11 @@ export function sequences(primary,extend){
     }
   }
   return {fault,root,
+    progress(state,counts){
+      state.progress=counts;
+      // A completed input batch is new evidence of physical demand.
+      if(waiting.size)pump();
+    },
     acquire(signal,key){
       signal.throwIfAborted();
       return new Promise((resolve,reject)=>{

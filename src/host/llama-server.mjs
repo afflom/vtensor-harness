@@ -73,13 +73,13 @@ export async function runServer(config, { signal, sdk, onReady }) {
   const evidence = new Set();
   const listening = new EventTarget();
   const log = createInterface({ input: child.stderr });
-  let started = false, graphBytes=0;
+  let started = false, graphBytes=0, minimum;
   function workingSet(){
     const status=readFileSync('/proc/'+child.pid+'/status','utf8');
     const fields=Object.fromEntries([...status.matchAll(/^(RssAnon|VmSwap):\s+(\d+) kB$/gm)].map(([,k,n])=>[k,Number(n)*1024]));
     const live=fields.RssAnon+fields.VmSwap;
     if(!Number.isSafeInteger(live)||live<=0)throw Error('Missing worker footprint');
-    return {live,quote:live+graphBytes};
+    return {live,quote:live+graphBytes,minimum};
   }
   const idle = new EventTarget();
   // Subscribe before sampling. A release between the query and the reply
@@ -125,6 +125,14 @@ export async function runServer(config, { signal, sdk, onReady }) {
     if (line.startsWith('PRISM_LEAVES ')) {
       try { sdk.providerLeaves(projections(JSON.parse(line.slice('PRISM_LEAVES '.length))),config.activation); }
       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
+      return;
+    }
+    if (line.startsWith('PRISM_MINIMUM ')) {
+      minimum=Number(line.slice('PRISM_MINIMUM '.length));
+      if(!Number.isSafeInteger(minimum)||minimum<=0){
+        stopped.abort(Error('Invalid minimum graph footprint'));
+        child.kill('SIGTERM');
+      }
       return;
     }
     if (line.startsWith('PRISM_PLAN ')) {

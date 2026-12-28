@@ -1,4 +1,25 @@
-# Prism v0.7.37 prerelease
+# Prism v0.7.38 prerelease
+
+## Admission under concurrent demand
+
+The v0.7.37 burst exposed a gap between a positive workspace grant and an executable one. The native provider now asks the graph allocator to quote one causal position before sizing the full physical batch. Each additional worker has to fit that minimum after current private pages and outstanding graph commitments are accounted for. An unresolved request stays in the queue. The provider revisits admission at prompt progress and release boundaries. This does not cap the logical context.
+
+The [upstream burst results](concurrent-protocol.json) cover the same 17 templates on a dedicated listener. Each run extended the upstream test deadline and used an unmodified client transport. Timing and available memory varied under load.
+
+| Observation | v0.7.37 | v0.7.38 |
+| --- | ---: | ---: |
+| Cases passing concurrently | 10 | 14 |
+| WebSocket cases passing | 3 / 7 | 7 / 7 |
+| Workspace exhaustion messages during startup | 10 | 0 |
+| HTTP client timeouts | 0 | 2 |
+
+Both packages refused image input. On v0.7.38 the tool and multi-turn HTTP cases timed out after 304 seconds. The last WebSocket case passed after 437 seconds. Run independently on the same build, tool calling passed in 188.66 seconds and multi-turn passed in 158.05 seconds. This leaves two concurrent timeouts and one unsupported modality. The admission fix prevents a known startup failure. It does not guarantee immediate capacity or interactive latency. Repeat with `PROTOCOL_BURST=1 bun tools/check-protocol.mjs "$UPSTREAM" http://127.0.0.1:18089 "$TEST_DEADLINE_MS"` while a dedicated listener is running. Run the same command without the environment variable and append `multi-turn tool-calling` for isolated checks.
+
+The [installed three-connection check](concurrent-protocol.json) admitted the 121-position Chat sequence and a shared deterministic evaluation for two additional clients. Each received the digit `7` with a separate response ID, 72 fresh input positions and no response replay. First text arrived after 55.62 seconds and both answers completed after 59.64 seconds. The original sequence had processed its 121 input positions and remained active until the driver cancelled it. These measurements were taken on the installed Linux service during other tests.
+
+The [coding comparison](verification.json) measured 25.51 seconds on Linux and 94.43 seconds in Chromium to return one token after 48 fresh positions. Ranked scores matched. The eight-token sample including one input position averaged 0.469 tokens/s on Linux and 0.351 tokens/s in Chromium. The browser reported 4,123,983,872 source bytes and 518,078,464 avoided source bytes from executable ranks on the coding prompt. The browser comparison used supplied local shards. Verifying the deployed files does not verify discovery, download or a completed conversation through the public site.
+
+## Historical v0.7.37 prerelease
 
 ## Three connections on one Linux provider
 

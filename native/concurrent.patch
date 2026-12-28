@@ -17,3 +17,14 @@
      return available;
  }
  static void prism_plan(uint64_t capacity, uint64_t graph, uint64_t work, unsigned batch) {
+@@ -926,6 +936,10 @@
+ #endif
+             return std::make_pair(bytes,scratch);
+         };
++        // Admission of another sequence needs the actual one-position graph
++        // footprint, including fixed tensors even when no tokens are cached.
++        const auto smallest = quote(1);
++        fprintf(stderr, "PRISM_MINIMUM %llu\n", (unsigned long long)(smallest.first + smallest.second));
+         auto selected = quote(n_tokens);
+         if (selected.first + selected.second > capacity) {
+             uint32_t lo = 0, hi = n_tokens;

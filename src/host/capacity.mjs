@@ -35,6 +35,9 @@ export function quote({threads,bytes},primary,held){
   const count=held.size+1;
   if(count>=threads)return;
   const root=primary();
+  // Admission must prove that even the smallest causal graph fits. A
+  // positive remainder does not imply that any work can execute in it.
+  if(!Number.isSafeInteger(root.minimum)||root.minimum<=0)return;
   let free=bytes-(root.quote-root.live);
   let next=root.quote;
   for(const entry of held){
@@ -43,5 +46,5 @@ export function quote({threads,bytes},primary,held){
     free-=other?Math.max(other.quote,entry.bytes)-other.live:entry.bytes;
   }
   const grant=Math.min(free,next);
-  if(grant>root.live)return {bytes:grant,graph:grant-root.live,workers:Math.floor(threads/(count+1))};
+  if(grant-root.live>=root.minimum)return {bytes:grant,graph:grant-root.live,workers:Math.floor(threads/(count+1))};
 }
