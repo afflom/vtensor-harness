@@ -5,7 +5,8 @@ import { address, debit } from './admission.mjs';
 
 export const paging = model.facets.desiredState.execution.paging;
 const indices = new WeakMap();
-import {tensorRole} from './qwen.mjs';
+import {bindPhysical} from './physical.mjs';
+import {tensorRole,routed} from './qwen.mjs';
 
 // GGUF offsets describe physical extents, including trailing alignment.
 // Only the header is read. GGML supplies the exact stride at execution.
@@ -18,6 +19,7 @@ export async function planPages(cached, gguf) {
   const names = new Set();
   const entries = new Map();
   let blocks;
+  const families=new Map();
   const remaining = new Map(cached.experts);
   const alignment = paging.workspaceAlignment;
   if (!Number.isSafeInteger(alignment) || alignment < 1) throw Error('Missing workspace alignment');
@@ -49,6 +51,18 @@ export async function planPages(cached, gguf) {
       if (kind==='expert' && cached.experts && !deferred) {
         if (!projection) throw Error('Unbound expert projection');
         entry.projection=projection;
+        if(blocks) {
+          const {family}=projection;
+          if(!families.has(family))families.set(family,routed.family());
+          const axes=dim+Uint32Array.BYTES_PER_ELEMENT;
+          const shape=Array.from({length:rank},(_,i)=>Number(raw.getBigUint64(axes+i*word,true)));
+          const format=raw.getUint32(axes+word*rank,true);
+          bindPhysical(families.get(family),projection,shape,format,
+            projection.ports?address({root:cached.root,shard,start,bytes}):undefined);
+          const [width,rows,count]=shape;
+          entry.projection={...projection,operand:{definition:routed.definition,
+            width,rows,units:count,format}};
+        }
       }
       if (cached.experts && kind === 'expert') {
         const proof = remaining.get(t.name);
@@ -82,6 +96,7 @@ export async function planPages(cached, gguf) {
       tensors++;
     }
   }
+  for(const family of families.values())family.finish();
   if (remaining.size) throw Error('Missing expert extent');
   const residentBytes = cached.size - indexedBytes + workspaceBytes + workerBytes;
   if (!Number.isSafeInteger(residentBytes) || residentBytes < workspaceBytes) throw new Error('Invalid resident weight plan');

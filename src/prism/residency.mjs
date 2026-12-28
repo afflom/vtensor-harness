@@ -76,7 +76,7 @@ export function retirements(candidates, required) {
 // regardless of how many views refer to it. No tensor has a slot count.
 export function residency(capacity=0) {
   const entries=new Set(),locks=new Set(),planned=new Set(),exhausted=new Set();
-  let invalidate,layout;
+  let invalidate,layout,describe;
   let used=0,peak=0,retired=0,decisions=0,heap;
   function release(p) {
     if (!entries.has(p)||p.pinned) throw Error('Live or unknown representation');
@@ -112,7 +112,9 @@ export function residency(capacity=0) {
     p.pinned=true;
     locks.add(p);
   }
+  const joins=[];
   function unlock() {
+    while(joins.length) joins.pop()();
     for(const p of locks) {
       if (p.block) layout.consumed(p.block);
       p.pinned=false;
@@ -143,6 +145,11 @@ export function residency(capacity=0) {
     return p;
   }
   return {
+    purchase(bytes,bid){
+      if(!natural(bytes)||!bytes)throw Error('Invalid representation size');
+      return layout.purchase(bytes,capacity,exhausted,bid);
+    },
+    afterRead(f){joins.push(f);},
     unpin(p){locks.delete(p);p.pinned=false;},
     exhaust(p){if (p.block) exhausted.add(p.block);},
     vacate(ptr){layout.release(ptr);},
@@ -175,7 +182,8 @@ export function residency(capacity=0) {
       makeRoom(0,limit);
       capacity=limit;
     },
-    stats:()=>({poolCapacityBytes:capacity,poolLiveBytes:used,poolPeakBytes:peak,
+    describe(f){describe=f;},
+    stats:()=>({...describe?.(),poolCapacityBytes:capacity,poolLiveBytes:used,poolPeakBytes:peak,
       poolRetiredBytes:retired,poolDecisions:decisions,...layout?.stats()})
   };
 }

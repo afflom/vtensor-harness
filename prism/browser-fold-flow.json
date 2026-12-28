@@ -1,7 +1,7 @@
 {
   "checkpoint": {
     "type": "uor.flow-run.v1",
-    "specVersion": "1.55.0",
+    "specVersion": "1.55.1",
     "admissionKernelVersion": "7.9.0",
     "flowId": "flow-default",
     "state": "Queued",
@@ -39,8 +39,8 @@
         "requires": [
           "worker"
         ],
-        "payloadKappa": "blake3:d6a829ef400e45ba6de0f6534ecff8c5cc2f60c3efd1b29c143949c96a48d554",
-        "idempotencyKey": "blake3:dba2b6be3bbe50a1878ceff7cc428573b5514480a495c4f0330b21c0745ea8d4",
+        "payloadKappa": "blake3:ba1889eb42edffb5c9535b6ee788c98e6f24789ab72c7b06c10cb9fcff150e2f",
+        "idempotencyKey": "blake3:74acfa7e12b72a97e6a859928a56402f6a216cb4234840f57e9aeed27f419989",
         "attempts": 0
       },
       {
@@ -297,19 +297,19 @@
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:777c90bc5029042da3a20d70999822d989bf5403427e1da3428da50dab99e304",
+    "checkpointKappa": "blake3:4c8a4c26273293e01403d1e6eb14ce99acf78cebe37b3fc8fcdfbaa5263d901b",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.55.0",
+      "specVersion": "1.55.1",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:777c90bc5029042da3a20d70999822d989bf5403427e1da3428da50dab99e304",
-      "outputBlake3": "blake3:777c90bc5029042da3a20d70999822d989bf5403427e1da3428da50dab99e304",
+      "sourceModelKappa": "blake3:4c8a4c26273293e01403d1e6eb14ce99acf78cebe37b3fc8fcdfbaa5263d901b",
+      "outputBlake3": "blake3:4c8a4c26273293e01403d1e6eb14ce99acf78cebe37b3fc8fcdfbaa5263d901b",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "583ddb92911b3320e2844f24b55bf13755c9c941b6c725749d1fcc3629fe1413"
+      "emissionTagSha256": "babf591afd11d70ab9751862fad79d2f9869bd18ddcb0ca2e120e06d622bec8b"
     }
   },
   "verification": {

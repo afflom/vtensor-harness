@@ -64,6 +64,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
   let transportPeakBytes=0;
   const memory = {graphExtraBytes:0,arenaBytes:0,verificationBytes:0,transportReservedBytes:0,graphFixedBytes:0,graphOutputBytes:0,
     runtimeBytes:0,runtimePeakBytes:0,wasmCommittedBytes:0,wasmTailBytes:0,poolReservedBytes:0,poolReservedPeakBytes:0,graphSamplerBytes:0,poolLiveBytes:0,poolPeakBytes:0,poolCapacityBytes:0,graphCapacityBytes:0,graphBytes:0,graphScratchBytes:0,graphBatch:0,kvFileBytes:0,kvResidentBytes:0,kvStoredBytes:0,kvReservedBytes:0};
+  const ranks={rankOffers:0,rankPublishes:0,rankHits:0,rankIncomplete:0,rankReads:0,rankClaimBytes:0,rankReleaseBytes:0,rankSourceBytesAvoided:0,rankPlanningMicros:0,observations:0,scored:0,adaptiveError:0,pooledError:0};
   const movement = { gathers: 0, gatheredBytes: 0, installedBytes:0, descriptorBytes:0, workerHits: 0, acceptedBytes: 0,
     waitMicros: 0, identifyMicros: 0, queueMicros: 0, addressHits: 0, forwardedBytes: 0 };
   const local = { localBytes:0, localRuns:0, leafReads:0, hashMicros:0, localMicros:0, localUniqueBytes:0,
@@ -76,7 +77,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
       reads: arena.metrics.l2Hits,
       stalls: credits.stats.backpressureEvents,
       reusedAddressBytes,
-      ...source, ...movement, ...local, ...cells, ...demand,
+      ...source,...ranks, ...movement, ...local, ...cells, ...demand,
       sourceBytes:source.sourceBytes + local.localBytes,
       ringRuns:source.sourceRuns,
       sourceRuns:source.sourceRuns + local.localRuns,
@@ -268,7 +269,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     return frames;
   }
 
-  function confirm({ role, operands, capacity, stride, count, views, residentBytes: retained, materialized, installedBytes, descriptorBytes }) {
+  function confirm({ role, operands, capacity, stride, count, views, residentBytes: retained, materialized, installedBytes, descriptorBytes, ranked }) {
     if (failed || !['expert','row'].includes(role) || !Number.isSafeInteger(count) || count < 1 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Number.isSafeInteger(count * stride) ||
         !Number.isSafeInteger(retained) || retained < 0 || !Number.isSafeInteger(capacity) || retained > capacity || !Array.isArray(views) || count < views.length ||
@@ -307,7 +308,7 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
     }
     if (!Number.isSafeInteger(installedBytes) || installedBytes<0 ||
         installedBytes%stride || installedBytes>loaded*stride ||
-        descriptorBytes!==count*Uint32Array.BYTES_PER_ELEMENT) {
+        descriptorBytes!==(ranked?2:1)*count*Uint32Array.BYTES_PER_ELEMENT) {
       failed=Error('Invalid executable weight accounting');
       throw failed;
     }
@@ -409,6 +410,10 @@ export async function createWeightReader(wasm, geometry = {}, budgets = {}, page
         sample.kvClaimBytes-sample.kvReleaseBytes !== sample.kvResidentBytes ||
         sample.graphBytes+sample.graphScratchBytes > sample.graphCapacityBytes ||
         sample.kvStoredBytes > sample.kvFileBytes || sample.kvStoredBytes > sample.kvReservedBytes) throw Error('Unreserved KV state');
+    for(const key in ranks){
+      if(!Number.isFinite(sample[key]) || sample[key]<ranks[key])throw Error('Invalid rank observation '+key);
+      ranks[key]=sample[key];
+    }
     residentBytes=sample.poolLiveBytes-sample.kvResidentBytes;
     for (const key in cells) cells[key] = sample[key];
     for (const key in memory) memory[key] = sample[key];

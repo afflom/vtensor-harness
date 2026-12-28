@@ -149,6 +149,12 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.pool.reserved_bytes':'poolReservedBytes','vtensor.pool.reserved_peak_bytes':'poolReservedPeakBytes',
         'vtensor.pool.allocations':'poolAllocations','vtensor.pool.reused_extents':'poolReuses',
         'vtensor.pool.planning_us':'poolPlanMicros',
+        'vtensor.rank.offers':'rankOffers','vtensor.rank.publications':'rankPublishes',
+        'vtensor.rank.incomplete':'rankIncomplete','vtensor.rank.hits':'rankHits',
+        'vtensor.rank.avoided_source_bytes':'rankSourceBytesAvoided','vtensor.rank.read_bytes':'rankReads',
+        'vtensor.rank.claim_bytes':'rankClaimBytes','vtensor.rank.release_bytes':'rankReleaseBytes',
+        'vtensor.rank.planning_us':'rankPlanningMicros',
+        'vtensor.rank.transitions':'observations','vtensor.rank.forecasts':'scored',
         ...Object.fromEntries(['first','within','cross'].flatMap(epoch=>
           ['Visit','Read','Verify','Install','Resident'].flatMap(action=>
             ['Bytes','Count'].map(unit=>[
@@ -173,6 +179,8 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         'vtensor.ring.wait_us': 'waitMicros', 'vtensor.storage.identify_us': 'identifyMicros',
         'vtensor.transport.queue_us': 'queueMicros'
       })) if (Number.isSafeInteger(stats[key])) span.setAttribute(name, stats[key]);
+      for (const key of ['adaptiveError','pooledError']) if(Number.isFinite(stats[key]))
+        span.setAttribute('vtensor.rank.'+key,stats[key]);
       span.setAttributes({ 'vtensor.ring.reads': reads, 'vtensor.ring.hits': hits,
         'vtensor.ring.backpressure': stalls, 'vtensor.storage.source_bytes': sourceBytes,
         'vtensor.ring.packed_tiles': packedTiles, 'vtensor.transport.reused_address_bytes': reusedAddressBytes,

@@ -131,15 +131,16 @@ extern "C" void prism_offer(size_t);
 // Alternate between the original matrix and a second one in reverse row order.
 static void check_visits(ggml_backend_t backend, ggml_type type, int cols,
                          const std::vector<uint8_t> & weights, const std::vector<float> & input,
-                         const std::vector<float> & expected, bool routed) {
+                         const std::vector<float> & expected, bool routed, bool fused = false) {
     constexpr int experts = 2;
     auto * ctx = ggml_init({ggml_graph_overhead()+(routed ? 5 : 3)*ggml_tensor_overhead(),nullptr,true});
     assert(ctx);
-    auto * w = ggml_new_tensor_3d(ctx, type, cols, rows, routed ? experts : 1);
+    const int height = fused ? rows*2 : rows;
+    auto * w = ggml_new_tensor_3d(ctx, type, cols, height, routed ? experts : 1);
     auto * x = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, cols, routed ? 1 : samples, routed ? samples : 1);
     auto * ids = routed ? ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 1, samples) : nullptr;
     auto * y = routed ? ggml_mul_mat_id(ctx, w, x, ids) : ggml_mul_mat(ctx, w, x);
-    prism_offer(weights.size());
+    prism_offer(w->nb[2]);
     if(routed) y->src[5]=prism_route(ctx,ids,w->ne[2]);
     auto * graph = ggml_new_graph(ctx);
     ggml_build_forward_expand(graph, y);
@@ -151,18 +152,25 @@ static void check_visits(ggml_backend_t backend, ggml_type type, int cols,
     if (routed) {
         for (int j = 0; j < samples; ++j) selected[j] = j % experts;
         ggml_backend_tensor_set(ids, selected, 0, sizeof(selected));
-        for (int i = 0; i < rows; ++i) {
-            ggml_backend_tensor_set(w, weights.data() + (rows-1-i)*w->nb[1],
-                                    weights.size() + i*w->nb[1], w->nb[1]);
+        // Each fused block stores gate and up consecutively. Reverse one
+        // leg per expert so exchanging the two roles cannot pass by alias.
+        for (int e = 0; e < experts; ++e) {
+            for (int i = 0; i < height; ++i) {
+                const int index = i % rows;
+                const int source = (e != i / rows) ? rows-1-index : index;
+                ggml_backend_tensor_set(w, weights.data() + source*w->nb[1],
+                                        e*w->nb[2] + i*w->nb[1], w->nb[1]);
+            }
         }
     }
     assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
-    std::vector<float> got(expected.size());
+    std::vector<float> got(height * samples);
     ggml_backend_tensor_get(y, got.data(), 0, ggml_nbytes(y));
     for (int j = 0; j < samples; ++j) {
-        for (int i = 0; i < rows; ++i) {
-            const int row = selected[j] ? rows-1-i : i;
-            assert(!memcmp(&got[j*rows+i], &expected[j*rows+row], sizeof(float)));
+        for (int i = 0; i < height; ++i) {
+            const int index = i % rows;
+            const int row = selected[j] != i / rows ? rows-1-index : index;
+            assert(!memcmp(&got[j*height+i], &expected[j*rows+row], sizeof(float)));
         }
     }
     ggml_backend_buffer_free(buffer);
@@ -194,6 +202,10 @@ int main() {
         }
         check_visits(backend, type, cols, weights, input, expected, false);
         check_visits(backend, type, cols, weights, input, expected, true);
+        if (type == GGML_TYPE_IQ3_S || type == GGML_TYPE_IQ3_XXS) {
+            check_visits(backend, type, cols, weights, input, expected, true, true);
+            std::fprintf(stderr, "verified %d fused projection words for %s\n", samples*rows*2, name.c_str());
+        }
     }
     recurrent(backend);
     preprocessing(backend);

@@ -39,7 +39,7 @@ The repository contains independently compiled models. The capability guest (`1c
 
 Retiring a physical view can leave its mathematical identity valid. A new use still needs an admitted backing representation. A different input can consume the same weight view while requiring fresh products and its own causal successor.
 
-The [portable executable view](products/continuity.rs) publishes signed coordinates during the first ordered contraction. It borrows only the provider's rank storage after publication. Each subsequent activation must present the exact view and current authority. The [measured experiment](acceptance.md#executable-weight-lifetimes) exercises that path in native AVX2 and Chromium SIMD128, with a no_std cross-build for Thumb. The sealed browser worker still executes its encoded views. The trial has no authority to change that worker's dispatch.
+The [portable executable view](products/continuity.rs) publishes signed coordinates during the first ordered contraction. It borrows only the provider's rank storage after publication. Each subsequent activation must present the exact view and current authority. The [measured experiment](acceptance.md#executable-weight-lifetimes) exercises that path in native AVX2 and Chromium SIMD128, with a no_std cross-build for Thumb. The [routed transformation](transform.md) now binds GGUF operands in the browser release. Its worker can publish a signed representation during evaluation and consume it under a later selection. The release records the actual dispatch counters separately from this experiment.
 
 ## Pricing an outcome
 

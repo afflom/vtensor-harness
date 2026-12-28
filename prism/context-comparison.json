@@ -1,10 +1,10 @@
 {
-  "modelKappa": "blake3:25d7c594129c1df717291e5af73766a96f79e04fca9457a12a1588778b162e60",
-  "wasmSha256": "7079da5a3c2057c2d999d98d0d1e7c678af323c00e02286417057c32cc95e04e",
-  "runtime": "blake3:fbd48ee0b63cbc5a99177a82d89fb649d203dbd7a6f60538e0fe6d1a1171a890",
+  "modelKappa": "blake3:7f59074000277cc03ecfdf9748d5d413a5fa8667a72962e1ed3a424c0fc24752",
+  "wasmSha256": "b3065735d4fc1e3e7fcf578feff05196d217ed36bd69c1e0db26a8dcbe8caa00",
+  "runtime": "blake3:5886b63df01a153e0a051ce16425aa7d4f8b468f2a2587cc579374a19b31118f",
   "paged": {
     "microBatch": 256,
-    "elapsedMs": 310444.1449999809,
+    "elapsedMs": 281906.1750000119,
     "usage": {
       "prompt": 257,
       "cached": 0,
@@ -13,7 +13,8 @@
       "remaining": 0
     },
     "kv": {
-      "poolPlanMicros": 899402,
+      "pooledError": 0,
+      "poolPlanMicros": 233686,
       "poolAllocations": 424,
       "poolReuses": 13687,
       "poolPressure": 0,
@@ -22,7 +23,7 @@
       "kvHits": 5200,
       "kvClaimBytes": 13107200,
       "kvReleaseBytes": 0,
-      "kvRestoreMicros": 1021977,
+      "kvRestoreMicros": 1348911,
       "kvReadBytes": 0,
       "kvWriteBytes": 0,
       "kvReusedBytes": 1357905920,
@@ -31,7 +32,7 @@
       "poolReservedPeakBytes": 1425014784,
       "poolLiveBytes": 1422311712,
       "poolPeakBytes": 1425014784,
-      "poolCapacityBytes": 1425564048,
+      "poolCapacityBytes": 1425538920,
       "kvFileBytes": 0,
       "kvResidentBytes": 13107200,
       "kvStoredBytes": 0,
@@ -98,7 +99,7 @@
   },
   "resident": {
     "microBatch": 512,
-    "elapsedMs": 256557.32499998808,
+    "elapsedMs": 263279.0649999976,
     "usage": {
       "prompt": 257,
       "cached": 0,
@@ -107,7 +108,8 @@
       "remaining": 0
     },
     "kv": {
-      "poolPlanMicros": 238112,
+      "pooledError": 0,
+      "poolPlanMicros": 156983,
       "poolAllocations": 413,
       "poolReuses": 13101,
       "poolPressure": 0,
@@ -116,7 +118,7 @@
       "kvHits": 5180,
       "kvClaimBytes": 13107200,
       "kvReleaseBytes": 0,
-      "kvRestoreMicros": 677043,
+      "kvRestoreMicros": 533636,
       "kvReadBytes": 0,
       "kvWriteBytes": 0,
       "kvReusedBytes": 1355284480,
@@ -125,7 +127,7 @@
       "poolReservedPeakBytes": 1368989984,
       "poolLiveBytes": 1365877024,
       "poolPeakBytes": 1368989984,
-      "poolCapacityBytes": 1373219112,
+      "poolCapacityBytes": 1373156256,
       "kvFileBytes": 0,
       "kvResidentBytes": 13107200,
       "kvStoredBytes": 0,

@@ -1,3 +1,4 @@
+import {executionViews} from './executable.mjs';
 import { receive, payloadReady, viewAddress } from './transport.mjs';
 export { receive, payloadReady };
 export { cellStore } from './cells.mjs';
@@ -87,14 +88,16 @@ export function tensorGather(read, confirm, pool) {
        (group.views.has(index) && group.views.get(index).prior!==prior))
       throw Error('Inconsistent routed projections');
     if(!group.views.has(index)) {
-      const view={group,index,prior,base,stride};
+      const view={group,index,prior,base,stride,operand:projection.operand};
       projections.set(tensor,view);
       group.views.set(index,view);
     }
   }
   const tensors = new Map(), sources = new Map(), payloads=new Map();
   let residentBytes = 0;
-  return async (name, base, offsets, stride, role, heap, dest, route) => {
+  const executable=executionViews(pool,delta=>{residentBytes+=delta;});
+  pool.describe(executable.stats);
+  return async (name, base, offsets, stride, role, heap, dest, route, ranks) => {
     if (!['expert','row'].includes(role) || !Number.isSafeInteger(base) || base < 0 ||
         !Number.isSafeInteger(stride) || stride < 1 || !Array.isArray(offsets) || !offsets.length ||
         !Number.isSafeInteger(dest) || dest < 0 || offsets.some(off =>
@@ -214,12 +217,17 @@ export function tensorGather(read, confirm, pool) {
           // An immutable proof survives retirement. It witnesses a prior
           // use of this address even when its executable interval is new.
           offer.restored=!!materialized && !materialized.verified.includes(payload);
-          p={ptr,offer,aliases};
+          p={ptr,offer,aliases,stride,remove(){
+            for (const [map,key] of aliases) map.delete(key);
+            payloads.delete(payload);
+            residentBytes-=p.offer.bytes;
+          }};
+          executable.install(stride);
           payloads.set(payload,p);
           residentBytes+=stride;
           installedBytes+=stride;
         }
-        if (p.offer.bytes!==stride) throw Error('Inconsistent weight extent');
+        if (p.stride!==stride || (p.sealed && !ranks)) throw Error('Inconsistent weight extent');
         p.aliases.push([prior,offset]);
         delete entry.bytes;
         entry.physical=p;
@@ -229,10 +237,11 @@ export function tensorGather(read, confirm, pool) {
       const target=heap();
       const refs=new Uint32Array(target.buffer,target.byteOffset+dest,offsets.length);
       for (const [i,offset] of offsets.entries()) refs[i]=selected.get(offset).physical.ptr;
+      executable.bind(view,route,ranks,selected,offsets,heap,base,stride,dest);
       if (placements.length) throw Error('Unused executable placement');
       const operands=offsets.map(offset=>selected.get(offset).payload);
       confirm({role,stride,operands,capacity:pool.stats().poolCapacityBytes,count:offsets.length,
-        views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,descriptorBytes:refs.byteLength});
+        views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,ranked:!!ranks,descriptorBytes:(ranks?2:1)*offsets.length*addressBytes});
     } finally {
       for (const ptr of placements) pool.vacate(ptr);
     }

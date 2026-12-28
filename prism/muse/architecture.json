@@ -1,0 +1,70 @@
+{
+  "repo": "meta-models/Muse-Glimmer-1.5-30B",
+  "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+  "tensors": 1436,
+  "parameters": 29776626688,
+  "definition": "blake3:3fa1ef1c20cf1174522bdffaba309787825b5868377041287290f3f33dcacd65",
+  "templates": [
+    {
+      "name": "patches",
+      "requires": [],
+      "definition": "blake3:16112a88586c60b8cb67deb1c6dfca50b1162194c8d3d10824d2f90c70e8e04d",
+      "operations": 4,
+      "ports": 4,
+      "instances": 1
+    },
+    {
+      "name": "vision",
+      "requires": [
+        "patches"
+      ],
+      "definition": "blake3:ce6cd2ca6c0cc5ee21bee3a714a7ea233debf9b5b1689c90e7b72dc10c4ad218",
+      "operations": 27,
+      "ports": 16,
+      "instances": 50
+    },
+    {
+      "name": "adapter",
+      "requires": [
+        "vision"
+      ],
+      "definition": "blake3:5b70ecda7d4195b9b8d359a81108a2d2be6a7b8f0b2f87ed7e21319fa6d8a6db",
+      "operations": 7,
+      "ports": 5,
+      "instances": 1
+    },
+    {
+      "name": "embedding",
+      "requires": [
+        "adapter"
+      ],
+      "definition": "blake3:125fca23856dd9f7203917c8b77a8cb1667f79473315da8146f1bdcbd9a29672",
+      "operations": 3,
+      "ports": 1,
+      "instances": 1
+    },
+    {
+      "name": "decoder",
+      "requires": [
+        "embedding"
+      ],
+      "definition": "blake3:ccbf3eafabe38c6467bae68f885939a708d5039790738972f4baa25edaee949e",
+      "operations": 31,
+      "ports": 12,
+      "instances": 52
+    },
+    {
+      "name": "readout",
+      "requires": [
+        "decoder"
+      ],
+      "definition": "blake3:7198d58de285ea2c755660eb8036ff06ea0db9f0226c1ec226bfd51df32e51c1",
+      "operations": 4,
+      "ports": 2,
+      "instances": 1
+    }
+  ],
+  "bindings": "blake3:24280828d8b339516c5dfa2f35058d0c1a7edaaa7c2f42b2f80f94bd348936b4",
+  "metadata": "blake3:916b5b609e4e1e832f21d3d23a056e60c110c27f506625f1ad9977e74f92225f",
+  "scope": "architecture and metadata only"
+}

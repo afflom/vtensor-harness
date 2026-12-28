@@ -219,12 +219,24 @@ for (const graphs of Object.values(executionCosts)) {
 }
 assert.ok(projections.some(p=>p.counts.promptProjections && p.counts.plansReused));
 assert.ok(projections.some(p=>p.counts.projections>p.counts.promptProjections));
+// A quick kernel result cannot stand in for exercising the bound worker.
+// The selected strategy depends on this host's prices. Account separately
+// for offers, writes and subsequent contractions on verified views.
+const execution = output.trial.receipt.costs;
+assert.ok(execution.observations > 0 && execution.scored > 0);
+assert.equal(execution.rankIncomplete,0);
+assert.ok(execution.rankPublishes <= execution.rankOffers);
+assert.equal(execution.rankHits > 0, execution.rankReads > 0);
+assert.equal(execution.rankHits > 0, execution.rankSourceBytesAvoided > 0);
+assert.ok(execution.poolLiveBytes <= execution.poolCapacityBytes);
 const report = {
+  execution,
+  workerSha256: createHash('sha256').update(readFileSync(join(build,'esm/index.js'))).digest('hex'),
   ...evidence,
   projections,
   executionCosts,
   coding,
-  control: trace,
+  control: { ...trace, browserScores: browserRows(output.trial) },
   vector,
   native: distribution(native.cold.completion_probabilities),
   browser: browserRows(output.cold),

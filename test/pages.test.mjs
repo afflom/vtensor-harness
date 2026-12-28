@@ -1,3 +1,4 @@
+import {publishedWorker} from '../tools/worker-identity.mjs';
 import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
 import { modelKappa } from '../src/prism/admission.mjs';
@@ -25,6 +26,10 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   const report = JSON.parse(readFileSync('prism/verification.json'));
   const activations = JSON.parse(readFileSync('prism/activations.json'));
   assert.equal(report.modelKappa,modelKappa);
+  const published=JSON.parse(readFileSync('prism/worker.json'));
+  assert.equal(published.modelKappa,modelKappa);
+  assert.equal(published.moduleSha256,report.workerSha256);
+  assert.equal(published.workerSha256,publishedWorker());
   assert.equal(activations.modelKappa,modelKappa);
   assert.equal(report.weights,product.root);
   const {native,browser}=report.providers;
@@ -88,7 +93,7 @@ test('the browser agrees with native prefill for a tokenized coding task',()=>{
 test('the active graph uses executable leaves without a second weight copy', () => {
   const {coding,cold,warm}=JSON.parse(readFileSync('prism/verification.json'));
   for (const c of [coding.costs,cold,warm]) {
-    assert.equal(c.descriptorBytes,(c.expert+c.row)*Uint32Array.BYTES_PER_ELEMENT);
+    assert.equal(c.descriptorBytes,(2*c.expert+c.row)*Uint32Array.BYTES_PER_ELEMENT);
     assert.ok(c.installedBytes<=c.sourceBytes);
     assert.equal(c.poolLiveBytes,c.kvResidentBytes+c.residentBytes);
     assert.ok(c.poolLiveBytes<=c.poolReservedBytes && c.poolReservedBytes<=c.poolCapacityBytes);

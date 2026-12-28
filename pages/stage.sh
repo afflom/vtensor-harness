@@ -24,3 +24,8 @@ cp "$upstream/llama.cpp/ui/apps/chat/LICENSE" "$repo/pages/licenses/llama-chat.t
 cp "$repo/node_modules/prism-code/LICENSE" "$repo/pages/licenses/prism-code.txt"
 cp "$repo/node_modules/@opentelemetry/api/LICENSE" "$repo/pages/licenses/opentelemetry.txt"
 cp "$repo/node_modules/hash-wasm/LICENSE" "$repo/pages/licenses/hash-wasm.txt"
+# Check the code inside the generated JS string before publishing evidence.
+upstream=$(realpath "$upstream")
+cd "$repo"
+worker=$(node tools/worker-identity.mjs "$upstream")
+printf '%s\n' "$worker" > prism/worker.json

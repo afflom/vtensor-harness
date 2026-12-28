@@ -1,3 +1,5 @@
+import definition from '../../prism/transform.json' with {type:'json'};
+import {lower} from './transform.mjs';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
 import manifest from '../../prism/qwen.json' with { type: 'json' };
 import layout from '../../prism/tensor-layout.json' with {type:'json'};
@@ -10,6 +12,10 @@ const { identity, execution, runtime } = graph.facets.desiredState;
 const {root,shards,size}=bindCheckpoint(manifest,identity.manifestKappa);
 if (!shards.every(s=>new URL(s.url).protocol==='https:'))throw Error('Unbound Qwen release');
 if (layout.root!==root||address(layout)!==execution.paging.layout)throw Error('Unbound tensor layout');
+export const routed=lower(definition);
+if(routed.definition!==execution.paging.transformation ||
+   routed.ports.length!==execution.paging.projections.length)
+  throw Error('Unbound routed transformation');
 export const tensorRole=tensorBindings(layout.layout);
 
 export const product = Object.freeze({

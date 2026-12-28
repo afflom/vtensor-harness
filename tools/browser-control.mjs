@@ -10,6 +10,7 @@ export function control(dir) {
   cpSync('src/prism',join(dir,'src/prism'),{recursive:true,force:false,errorOnExist:true});
   const undo=(name,...args)=>execFileSync('patch',['--batch','--fuzz=0','-R','-i',
     resolve('tools/browser-'+name+'.patch'),...args],{cwd:dir});
+  execFileSync('patch',['--batch','--fuzz=0','-R','-p1','-i',resolve('tools/rank-views.patch')],{cwd:dir});
   undo('extents','src/prism/placement.mjs');
   undo('resident','-p1');
 }

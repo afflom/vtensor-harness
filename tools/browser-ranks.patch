@@ -1,0 +1,221 @@
+--- base/activations/src/lib.rs
++++ trial/activations/src/lib.rs
+@@ -45,6 +45,7 @@
+ #[allow(dead_code, unused_attributes)]
+ #[path = "disclosed.rs"]
+ mod rows;
++mod ranks;
+ mod scores;
+
+ // Both the GGML planner and worker ask the same ABI for the exact
+--- base/cpp/wllama-patch.cpp
++++ trial/cpp/wllama-patch.cpp
+@@ -336,14 +336,17 @@
+   return count;
+ });
+
+-EM_ASYNC_JS(void, vtensor_pages, (const char *path, double base, double stride, const int32_t *ids, size_t count, double dest, const int64_t *counts, size_t experts), {
++extern "C" size_t prism_rank_bytes(void);
++extern "C" void prism_rank_price(ggml_type,size_t,size_t,size_t,double *);
++EM_ASYNC_JS(void, vtensor_pages, (const char *path, double base, double stride, const int32_t *ids, size_t count, double dest, const int64_t *counts, size_t experts, size_t slots, size_t rows, size_t width, int format, size_t rankBytes, const double *price), {
+   const name = _stripModelsPrefix(UTF8ToString(Number(path) >>> 0));
+   const indices = new Int32Array(getHeapU8().buffer, Number(ids) >>> 0, count);
+   const offsets = Array.from(indices, i => base + i * stride);
+   // Snapshot active routing multiplicities before JSPI can grow memory.
+   const visits = counts ? new BigInt64Array(getHeapU8().buffer, Number(counts) >>> 0, experts) : null;
+   const route = visits && Array.from(visits, Number);
+-  await readTensorViews(name, base, offsets, stride, counts ? "expert" : "row", dest, route);
++  const ranks = rankBytes ? {slots,rows,width,format,rankBytes,prices:Array.from(new Float64Array(getHeapU8().buffer,Number(price)>>>0,count*3))} : null;
++  await readTensorViews(name, base, offsets, stride, counts ? "expert" : "row", dest, route, ranks);
+ });
+
+ extern "C" void vtensor_gather(const ggml_tensor *t, void *dest, const void *ids, size_t step,
+@@ -366,9 +369,21 @@
+     }
+   }
+   GGML_ASSERT(!selected.empty());
++  const bool eligible=expert && (t->type==GGML_TYPE_IQ3_S || t->type==GGML_TYPE_IQ3_XXS);
++  size_t bytes=0;
++  std::vector<double> prices;
++  if(eligible){
++    const size_t blocks=t->nb[2]/ggml_type_size(t->type);
++    GGML_ASSERT(t->nb[2]%ggml_type_size(t->type)==0 && blocks<=(SIZE_MAX-sizeof(uint32_t))/prism_rank_bytes());
++    bytes=sizeof(uint32_t)+blocks*prism_rank_bytes();
++    prices.resize(selected.size()*3);
++    for(size_t i=0;i<selected.size();i++)
++      prism_rank_price(t->type,t->ne[0],static_cast<const int64_t *>(ids)[selected[i]],t->ne[1],prices.data()+3*i);
++  }
+   vtensor_pages(it->second.path.c_str(), it->second.offs, t->nb[expert ? 2 : 1],
+                 selected.data(), selected.size(), (uintptr_t) dest,
+-                expert ? static_cast<const int64_t *>(ids) : nullptr, limit);
++                expert ? static_cast<const int64_t *>(ids) : nullptr, limit,
++                count,t->ne[1],t->ne[0],t->type,bytes,prices.data());
+ }
+
+ static void moe_disk_get_tensor(ggml_backend_buffer_t, const ggml_tensor *tensor, void *data, size_t offset, size_t size)
+--- base/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
++++ trial/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1246,7 +1246,9 @@
+ extern void prism_quoted_tile(enum ggml_type, prism_row *, prism_row *, size_t, size_t, size_t,
+         const char *, size_t, const void * const *, size_t, size_t, float *, size_t);
+
+-static void prism_tile(const struct ggml_tensor * weight, const char * base,
++extern size_t prism_rank_bytes(void);
++extern void prism_rank_row(size_t,size_t,const void*,void*,const void * const *,size_t,size_t,float*,size_t);
++static void prism_tile(const struct ggml_tensor * weight, const char * base, char * ranks,
+         int64_t start, int64_t end, int64_t tile_rows, int64_t count,
+         const void * const * inputs, char * const * outputs, const struct ggml_tensor * dst) {
+     const enum ggml_type type = weight->type;
+@@ -1257,7 +1259,14 @@
+     float tile[count][tile_rows];
+     for (int64_t i = start; i < end; i += tile_rows) {
+         const int64_t rows = MIN(tile_rows, end - i);
+-        if (type==GGML_TYPE_IQ3_S || type==GGML_TYPE_IQ3_XXS) {
++        if (ranks) {
++            const size_t row_bytes=prism_rank_bytes()*(weight->nb[1]/stride);
++            for(int64_t r=0;r<rows;r++) {
++                const char * raw=base ? base+(i+r)*weight->nb[1] : NULL;
++                prism_rank_row(weight->ne[0],stride,raw,ranks+sizeof(uint32_t)+(i+r)*row_bytes,
++                    inputs,xstride,count,&tile[0][r],tile_rows);
++            }
++        } else if (type==GGML_TYPE_IQ3_S || type==GGML_TYPE_IQ3_XXS) {
+             prism_quoted_tile(type, prism_rows[type], type==GGML_TYPE_IQ3_S ? prism_lookup_s : prism_lookup_xxs,
+                     weight->ne[0], stride, weight->nb[1], base + i*weight->nb[1], rows,
+                     inputs, xstride, count, &tile[0][0], tile_rows);
+@@ -1334,7 +1343,7 @@
+                 inputs[j] = (const char *) wdata + offset + j*src1_col_stride;
+                 outputs[j] = (char *) dst->data + (i1 + j)*nb1 + i2*nb2 + i3*nb3;
+             }
+-            prism_tile(src0, base, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
++            prism_tile(src0, base, NULL, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
+             col += count;
+         }
+         return;
+@@ -1748,6 +1757,7 @@
+     const int64_t ir1_start,
+     const int64_t ir1_end,
+     const char * src0_cur,
++    char * ranks,
+     const struct mmid_row_mapping * matrix_rows,
+     const size_t row_size,
+     const bool src1_cont,
+@@ -1778,7 +1788,11 @@
+                 inputs[j] = (const char *) wdata + offset;
+                 outputs[j] = (char *) dst->data + row.i1*nb1 + row.i2*nb2;
+             }
+-            prism_tile(src0, src0_cur, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
++            // Only the first column range may publish. Concurrent readers
++            // on other ranges still use the immutable checkpoint slice.
++            char * view=(src0_cur && col!=0) ? NULL : ranks;
++            prism_tile(src0, src0_cur, view, ir0_start, ir0_end, blck_0, count, inputs, outputs, dst);
++            if (src0_cur && view && ir0_end>ir0_start) atomic_fetch_add_explicit((atomic_uint *)view,(unsigned)(ir0_end-ir0_start),memory_order_release);
+         }
+         return;
+     }
+@@ -2037,9 +2051,10 @@
+         }
+
+         const char * src0_cur;
++        char * ranks = NULL;
+         if (paged) {
+             // Each thread visits nonempty experts in index order.
+-            char * pages = (char *)params->wdata + params->wsize - GGML_PAD(sizeof(uintptr_t)*n_ids, GGML_CACHE_LINE);
++            char * pages = (char *)params->wdata + params->wsize - GGML_PAD(2*sizeof(uintptr_t)*n_ids, GGML_CACHE_LINE);
+             GGML_ASSERT(pages >= (char *)wdata_cur && ggml_is_contiguous(src0));
+             if (gathered == 0) {
+                 ggml_barrier(params->threadpool);
+@@ -2047,6 +2062,8 @@
+                 ggml_barrier(params->threadpool);
+             }
+             src0_cur = (const char *)((const uintptr_t *)pages)[gathered];
++            ranks = (char *)((const uintptr_t *)pages)[n_ids+gathered];
++            GGML_ASSERT(ranks || src0_cur);
+             gathered = (gathered + 1) % n_ids;
+         } else {
+             src0_cur = (const char *) src0->data + cur_a * nb02;
+@@ -2093,7 +2110,7 @@
+             ggml_compute_forward_mul_mat_id_one_chunk(
+                 dst, src0, src1, ids, cur_a,
+                 ir0_start, ir0_end, ir1_start, ir1_end,
+-                src0_cur, matrix_rows + offsets[cur_a], row_size, src1_cont, wdata
++                src0_cur, ranks, matrix_rows + offsets[cur_a], row_size, src1_cont, wdata
+             );
+
+             if (nth >= nchunk0 * nchunk1) {
+@@ -3424,7 +3441,7 @@
+         if (vtensor_paged(node->src[0])) {
+             GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID || node->op == GGML_OP_GET_ROWS);
+             // The worker supplies borrowed addresses, never a duplicate payload slab.
+-            size_t bytes = sizeof(uintptr_t);
++            size_t bytes = (node->op == GGML_OP_MUL_MAT_ID ? 2 : 1)*sizeof(uintptr_t);
+             const int64_t views = node->src[node->op == GGML_OP_MUL_MAT_ID ? 2 : 1]->ne[0];
+             GGML_ASSERT(views > 0 && bytes <= (SIZE_MAX - (GGML_CACHE_LINE - 1)) / views);
+             bytes *= views;
+--- base/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ trial/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -11,4 +11,6 @@
+ #include <vector>
+ #include <tuple>
++#include <mutex>
++#include <algorithm>
+ #include <map>
+ #include <emscripten/emscripten.h>
+@@ -32,4 +34,32 @@
+ using prism_row = void(size_t, size_t, const void *, const void * const *, size_t, size_t, float *, size_t);
+ extern "C" prism_row prism_compact_s, prism_compact_xxs;
++extern "C" size_t prism_rank_bytes(void);
++extern "C" void prism_rank_row(size_t,size_t,const void*,void*,const void * const *,size_t,size_t,float*,size_t);
++// Independent worker observations. Only intervals measured on the same
++// geometry are compared. No pointers or activation data enter this table.
++// One tile per worker and shape. A descheduled worker must not
++// multiply its wait by the number of rows in every future expert.
++struct rank_clock {
++    std::vector<double> prices;
++    double median=0;
++    void observe(double elapsed,size_t rows) {
++        double cost=elapsed/rows;
++        prices.insert(std::lower_bound(prices.begin(),prices.end(),cost),cost);
++        median=(prices[(prices.size()-1)/2]+prices[prices.size()/2])/2;
++    }
++};
++struct rank_sample { rank_clock encoded, publish, borrow; };
++using rank_key = std::tuple<ggml_type,size_t,size_t>;
++static std::map<rank_key,rank_sample> rank_prices;
++static std::mutex rank_lock;
++extern "C" void prism_rank_price(ggml_type type,size_t n,size_t count,size_t rows,double *out) {
++    std::lock_guard<std::mutex> held(rank_lock);
++    auto it=rank_prices.find({type,n,count});
++    if (it==rank_prices.end()) return;
++    auto &s=it->second;
++    out[0]=s.encoded.median*rows;
++    out[1]=s.publish.median*rows;
++    out[2]=s.borrow.median*rows;
++}
+ extern "C" void prism_quoted_tile(ggml_type type, prism_row * direct, prism_row * lookup,
+         size_t n, size_t stride, size_t row_bytes, const char * base, size_t rows,
+@@ -73,4 +103,25 @@
+     agree();
+     quotes.emplace(key, c < std::min(a,b) ? compact : (b < a ? lookup : direct));
++    // Time whole tiles in the same clock domain as the encoded paths.
++    // This scratch lives on the worker stack only during calibration.
++    const size_t bytes=prism_rank_bytes()*(row_bytes/stride);
++    auto rank=static_cast<char *>(__builtin_alloca(bytes*rows));
++    auto measure_rank=[&](bool publish) {
++        const double start=emscripten_get_now();
++        for(size_t r=0;r<rows;r++)
++            prism_rank_row(n,stride,publish ? base+r*row_bytes : nullptr,rank+r*bytes,inputs,xstride,count,check.data()+r,pitch);
++        const double elapsed=emscripten_get_now()-start;
++        agree();
++        return elapsed;
++    };
++    const double pub=measure_rank(true);
++    const double borrow=measure_rank(false);
++    {
++        std::lock_guard<std::mutex> held(rank_lock);
++        auto &s=rank_prices[{type,n,count}];
++        s.encoded.observe(std::min({a,b,c})/2,rows);
++        s.publish.observe(pub,rows);
++        s.borrow.observe(borrow,rows);
++    }
+     // The measured result is already the exact answer for this tile.
+ }

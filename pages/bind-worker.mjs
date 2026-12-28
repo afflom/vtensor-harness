@@ -34,5 +34,5 @@ writeFileSync(input, bound.replace(marker, () =>
 const prismCells = PrismFrame.cellStore(sample => postMessage({verb:'fs.kv_confirm', args:[sample]}));
 if (RUN_OPTIONS.prismMemory) prismCells.configure(RUN_OPTIONS.prismMemory);
 const gatherViews = PrismFrame.tensorGather(readFileBytes, proof => postMessage({verb:'fs.view_confirm', args:[proof]}), prismCells.pool);
-const readTensorViews = (name, base, offsets, stride, role, dest, route) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest, route);
+const readTensorViews = (name, base, offsets, stride, role, dest, route, ranks) => gatherViews(name, base, offsets, stride, role, getHeapU8, dest, route, ranks);
 `) + ';'));

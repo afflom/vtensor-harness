@@ -9,6 +9,8 @@ cp -R "$repo/pages/activations" ./activations
 cp "$repo/prism/products/"{rows.rs,consequence.rs,grid.bin,ops.rs,exponential.rs,scores.rs,disclosed.rs,symbols.rs,packed.rs,radix.rs} activations/src/
 patch --batch --fuzz=0 -p1 < "$repo/tools/browser-fold.patch"
 patch --batch --fuzz=0 -p1 < "$repo/tools/browser-factors.patch"
+patch --batch --fuzz=0 -p1 < "$repo/tools/browser-ranks.patch"
+cp "$repo/tools/browser-ranks.rs" activations/src/ranks.rs
 cd activations
 cp "$repo/tools/packed-simd.rs" src/simd.rs
 printf '\n#[path="packed.rs"] pub mod packed;\n#[path="simd.rs"] pub mod simd;\n' >> src/disclosed.rs

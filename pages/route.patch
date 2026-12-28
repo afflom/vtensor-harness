@@ -249,64 +249,66 @@
  
  #ifdef GGML_USE_CPU_HBM
  #    include "hbm.h"
---- orig/llama.cpp/src/llama-graph.cpp
-+++ mod/llama.cpp/src/llama-graph.cpp
-@@ -17,6 +17,10 @@
- #include "llama-memory-hybrid-iswa.h"
+--- before/llama.cpp/src/llama-graph.cpp
++++ after/llama.cpp/src/llama-graph.cpp
+@@ -18,4 +18,8 @@
  #include "llama-memory-recurrent.h"
- 
+
 +#include "ggml-cpu.h"
 +extern "C" void prism_offer(size_t);
 +extern "C" ggml_tensor * prism_route(ggml_context *, ggml_tensor *, int64_t);
 +
  #include <cassert>
  #include <cmath>
- #include <algorithm>
-@@ -2633,6 +2637,20 @@
-     // ids are the selected experts, for the biases and scales
+@@ -2634,8 +2638,31 @@
      auto build_experts = [&](ggml_tensor * cur, ggml_tensor * ids, ggml_tensor * mm_ids, bool cached) {
          ggml_tensor * up = nullptr;
-+        GGML_ASSERT(!mm_ids && !gate_up_exps && gate_exps);
-+        GGML_ASSERT(up_exps->ne[2]==gate_exps->ne[2] && down_exps->ne[2]==gate_exps->ne[2]);
-+        prism_offer(std::max({up_exps->nb[2],gate_exps->nb[2],down_exps->nb[2]}) * ids->ne[0]);
-+        auto * selection = prism_route(ctx0, ids, up_exps->ne[2]);
++        // A cached slot map may contain masked (-1) slots. This provider
++        // realizes total selections only. Layout is independent of selection.
++        GGML_ASSERT(!mm_ids && "Prism requires a total selection relation");
++        auto * first = gate_up_exps ? gate_up_exps : up_exps;
++        GGML_ASSERT(first && down_exps && first->ne[2] == down_exps->ne[2]);
++        const auto profile = ggml_get_type_traits_cpu(first->type)->vec_dot_type;
++        size_t extent = std::max(first->nb[2], down_exps->nb[2]);
++        if (gate_up_exps) {
++            GGML_ASSERT(gate_up_exps->ne[1] % 2 == 0);
++        } else if (gate_exps) {
++            GGML_ASSERT(gate_exps->ne[2] == first->ne[2]);
++            GGML_ASSERT(profile == ggml_get_type_traits_cpu(gate_exps->type)->vec_dot_type);
++            extent = std::max(extent, gate_exps->nb[2]);
++        }
++        GGML_ASSERT(ids->ne[0] > 0 && extent <= SIZE_MAX / ids->ne[0]);
++        prism_offer(extent * ids->ne[0]);
++        auto * selection = prism_route(ctx0, ids, first->ne[2]);
 +        auto bind = [&](ggml_tensor * node) {
 +            GGML_ASSERT(node->op == GGML_OP_MUL_MAT_ID && node->src[2]==ids && !node->src[5]);
 +            node->src[5] = selection;
 +            return node;
 +        };
-+        // Both legs consume the same encoded activation. Down is created
-+        // after the intermediate transform and therefore has its own input.
-+        const auto profile = ggml_get_type_traits_cpu(up_exps->type)->vec_dot_type;
-+        GGML_ASSERT(profile == ggml_get_type_traits_cpu(gate_exps->type)->vec_dot_type);
 +        auto * encoded = cur->type == profile ? cur : ggml_cast(ctx0, cur, profile);
- 
+
          if (gate_up_exps) {
              // merged gate_up path: one mul_mat_id, then split into gate and up views
-@@ -2651,7 +2669,7 @@
-             cb(up, "ffn_moe_up", il);
+-            ggml_tensor * gate_up = build_lora_mm_id(gate_up_exps, cur, ids, mm_ids, cached); // [n_ff*2, n_expert_used, n_tokens]
++            ggml_tensor * gate_up = bind(build_lora_mm_id(gate_up_exps, encoded, ids, mm_ids, cached)); // [n_ff*2, n_expert_used, n_tokens]
+             cb(gate_up, "ffn_moe_gate_up", il);
+
+@@ -2652,5 +2679,5 @@
          } else {
              // separate gate and up path
 -            up = build_lora_mm_id(up_exps, cur, ids, mm_ids, cached); // [n_ff, n_expert_used, n_tokens]
 +            up = bind(build_lora_mm_id(up_exps, encoded, ids, mm_ids, cached)); // [n_ff, n_expert_used, n_tokens]
              cb(up, "ffn_moe_up", il);
- 
-             if (up_exps_b) {
-@@ -2660,7 +2678,7 @@
-             }
- 
+
+@@ -2661,5 +2688,5 @@
+
              if (gate_exps) {
 -                cur = build_lora_mm_id(gate_exps, cur, ids, mm_ids, cached); // [n_ff, n_expert_used, n_tokens]
 +                cur = bind(build_lora_mm_id(gate_exps, encoded, ids, mm_ids, cached)); // [n_ff, n_expert_used, n_tokens]
                  cb(cur, "ffn_moe_gate", il);
              } else {
-                 cur = up;
-@@ -2770,7 +2788,7 @@
-             cur = amax_src1.res;
-         }
- 
+@@ -2772,3 +2799,3 @@
+
 -        ggml_tensor * experts = build_lora_mm_id(down_exps, cur, ids, mm_ids, cached); // [n_embd, n_expert_used, n_tokens]
 +        ggml_tensor * experts = bind(build_lora_mm_id(down_exps, cur, ids, mm_ids, cached)); // [n_embd, n_expert_used, n_tokens]
          cb(experts, "ffn_moe_down", il);
- 
-         if (amax_src1.scale_s) {

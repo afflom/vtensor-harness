@@ -22,6 +22,9 @@ export function patchSet() {
     entries[path] = kappa(readFileSync(path));
   }
   for (const path of [
+    'src/prism/transform.mjs','src/prism/physical.mjs','tools/import-layout.mjs','prism/transform.json','tools/check-qwen.mjs',
+    'src/prism/demand.mjs','src/prism/executable.mjs','tools/browser-ranks.patch','tools/browser-ranks.rs',
+    'pages/check-runtime.mjs','tools/check-rank-rows.rs','tools/check-rank-rows.sh',
     'pages/overlay.sh','tools/browser-fold.patch','tools/browser-factors.patch','tools/packed-simd.rs',
     'src/prism/schedule.mjs','src/prism/fulfillment.mjs','prism/fulfillment.json',
     'src/prism/intent.mjs','src/prism/application.mjs','src/prism/numerical.mjs',

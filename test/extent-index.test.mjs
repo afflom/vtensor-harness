@@ -14,6 +14,7 @@ async function load(name,refine) {
   const tree=join(dir,name);
   cpSync('src/prism',join(tree,'src/prism'),{recursive:true});
   for(const folder of ['prism','node_modules'])symlinkSync(resolve(folder),join(tree,folder));
+  execFileSync('patch',['-R','--batch','--fuzz=0','-p1','-i',resolve('tools/rank-views.patch')],{cwd:tree});
   if (!refine) execFileSync('patch',['-R','--batch','--fuzz=0','-i',resolve('tools/browser-extents.patch'),
     'src/prism/placement.mjs'],{cwd:tree});
   return (await import(pathToFileURL(join(tree,'src/prism/residency.mjs')))).residency;

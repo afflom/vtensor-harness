@@ -52,6 +52,23 @@ test('Prism binds the complete packaged worker and public API observations',()=>
   assert.ok(current.projections.some(p=>p.counts.hits && !p.counts.promptProjections));
 });
 
+test('the release records actual contraction decisions and independent numerical witnesses',()=>{
+  const {execution:c,control,workerSha256}=current;
+  assert.match(workerSha256,/^[0-9a-f]{64}$/);
+  assert.deepEqual(control.browserScores,control.scores);
+  assert.ok(c.observations>=c.scored && c.scored>0);
+  assert.ok(c.rankOffers>=c.rankPublishes && c.rankPublishes>=0);
+  assert.equal(c.rankIncomplete,0);
+  assert.equal(c.rankHits>0,c.rankReads>0);
+  assert.equal(c.rankHits>0,c.rankSourceBytesAvoided>0);
+  assert.ok(c.poolLiveBytes<=c.poolReservedBytes && c.poolReservedBytes<=c.poolCapacityBytes);
+  assert.ok(c.rankSourceBytesAvoided<=c.gatheredBytes);
+  const gate=JSON.parse(readFileSync('package.json')).scripts['prism:check'];
+  for(const step of ['tools/prove-ranks.sh','test/transform.test.mjs','test/muse.test.mjs','test/demand.test.mjs','test/rank-views.test.mjs'])
+    assert.ok(gate.includes(step));
+  assert.match(readFileSync('pages/build.sh','utf8'),/tools\/check-rank-rows\.sh/);
+});
+
 test('original routed and paired executables agree through their public APIs with cold prompts in both orders',()=>{
   const {requests:inputs,trials}=evidence;
   assert.equal(evidence.weights,current.weights);

@@ -45,6 +45,7 @@ patch --batch --fuzz=0 -p1 < "$repo/prism/cells.patch"
 patch --batch --fuzz=0 -p1 < "$repo/prism/workspace.patch"
 patch --batch --fuzz=0 -p1 < "$repo/prism/placement.patch"
 patch --batch --fuzz=0 -p1 < "$repo/pages/route.patch"
+bash "$repo/tools/check-rank-rows.sh"
 bash "$repo/pages/activations/build.sh"
 node "$repo/pages/geometry.mjs"
 emcc --version | grep -F '4.0.20' >/dev/null || { echo 'Use Emscripten 4.0.20' >&2; exit 1; }

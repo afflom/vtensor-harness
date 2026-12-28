@@ -147,7 +147,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
     indexWidth(widths,block);
     block.barrier=consumedBytes;
   }
-  let reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
+  let purchaseMicros=0,reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
   // Each free extent occurs once in the bucket for its current size.
   // Use the smallest sufficient size, then the earliest available extent.
   // Splits, joins and released regions update both indices together.
@@ -245,7 +245,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   // Zero-obligation releases are a minimum. A split route discloses its
   // exhausted operands. Prefer views without a witnessed return, then
   // compare the full order. Every pass respects pins and disclosed costs.
-  function resolve(size,exhausted) {
+  function resolve(size,exhausted,optional=false) {
     for(const candidates of [exhausted,cold,order]) {
       // A failed contiguous interval also rules out every suffix for
       // this pass. A different eligibility set requires a new proof.
@@ -288,6 +288,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
         }
       }
     }
+    if (optional) return null;
     // If every feasible interval has a cost, compare the contiguous runs.
     let best;
     for (const region of regions) {
@@ -343,13 +344,32 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   }
   return {
     prepare,release,
+    // A new representation competes for the very same intervals. Never
+    // speculate across a pin, a writeback or a disclosed future consumer.
+    purchase(size,limit,exhausted,bid) {
+      const start=performance.now();
+      try {
+        if(size>limit)return;
+        if (!bestHole(size) && size>room(limit)) {
+          const victims=resolve(size,exhausted,true);
+          if(!victims || !bid(victims))return;
+          retire(victims);
+        } else if(!bid([]))return;
+        return prepare(1,size,limit,exhausted)[0];
+      } finally {
+        // prepare() already counts its own interval.
+        purchaseMicros+=Math.ceil((performance.now()-start)*1000);
+      }
+    },
     consumed(block) {
       if (!block.offer.immutable) return;
       consumedBytes+=BigInt(block.size);
       // Reuse survives relocation via the source-generation proof. Only
       // competing installations age that evidence, never resident reads.
       if (!block.seen) installedBytes+=BigInt(block.size);
-      block.hot=block.seen || block.offer.restored===true;
+      const evidence=block.offer.forecast;
+      block.hot=evidence?.p!=null && evidence.p!==evidence.base ?
+        evidence.p>evidence.base : (block.seen || block.offer.restored===true);
       block.seen=true;
       block.stamp=installedBytes;
       detach(block);
@@ -394,7 +414,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
       }
       if (reserved>limit) throw Error('Insufficient residency for active dependencies');
     },
-    stats:()=>({poolReservedBytes:reserved,poolReservedPeakBytes:peak,poolAllocations:allocations,
+    stats:()=>({purchaseMicros,poolReservedBytes:reserved,poolReservedPeakBytes:peak,poolAllocations:allocations,
       poolReuses:reuses,poolPressure:pressure,poolPlanMicros:planMicros})
   };
 }

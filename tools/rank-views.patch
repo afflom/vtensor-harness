@@ -1,0 +1,173 @@
+--- base/src/prism/gather.mjs
++++ product/src/prism/gather.mjs
+@@ -1,3 +1,4 @@
++import {executionViews} from './executable.mjs';
+ import { receive, payloadReady, viewAddress } from './transport.mjs';
+ export { receive, payloadReady };
+ export { cellStore } from './cells.mjs';
+@@ -87,14 +88,16 @@
+        (group.views.has(index) && group.views.get(index).prior!==prior))
+       throw Error('Inconsistent routed projections');
+     if(!group.views.has(index)) {
+-      const view={group,index,prior,base,stride};
++      const view={group,index,prior,base,stride,operand:projection.operand};
+       projections.set(tensor,view);
+       group.views.set(index,view);
+     }
+   }
+   const tensors = new Map(), sources = new Map(), payloads=new Map();
+   let residentBytes = 0;
+-  return async (name, base, offsets, stride, role, heap, dest, route) => {
++  const executable=executionViews(pool,delta=>{residentBytes+=delta;});
++  pool.describe(executable.stats);
++  return async (name, base, offsets, stride, role, heap, dest, route, ranks) => {
+     if (!['expert','row'].includes(role) || !Number.isSafeInteger(base) || base < 0 ||
+         !Number.isSafeInteger(stride) || stride < 1 || !Array.isArray(offsets) || !offsets.length ||
+         !Number.isSafeInteger(dest) || dest < 0 || offsets.some(off =>
+@@ -214,12 +217,17 @@
+           // An immutable proof survives retirement. It witnesses a prior
+           // use of this address even when its executable interval is new.
+           offer.restored=!!materialized && !materialized.verified.includes(payload);
+-          p={ptr,offer,aliases};
++          p={ptr,offer,aliases,stride,remove(){
++            for (const [map,key] of aliases) map.delete(key);
++            payloads.delete(payload);
++            residentBytes-=p.offer.bytes;
++          }};
++          executable.install(stride);
+           payloads.set(payload,p);
+           residentBytes+=stride;
+           installedBytes+=stride;
+         }
+-        if (p.offer.bytes!==stride) throw Error('Inconsistent weight extent');
++        if (p.stride!==stride || (p.sealed && !ranks)) throw Error('Inconsistent weight extent');
+         p.aliases.push([prior,offset]);
+         delete entry.bytes;
+         entry.physical=p;
+@@ -229,10 +237,11 @@
+       const target=heap();
+       const refs=new Uint32Array(target.buffer,target.byteOffset+dest,offsets.length);
+       for (const [i,offset] of offsets.entries()) refs[i]=selected.get(offset).physical.ptr;
++      executable.bind(view,route,ranks,selected,offsets,heap,base,stride,dest);
+       if (placements.length) throw Error('Unused executable placement');
+       const operands=offsets.map(offset=>selected.get(offset).payload);
+       confirm({role,stride,operands,capacity:pool.stats().poolCapacityBytes,count:offsets.length,
+-        views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,descriptorBytes:refs.byteLength});
++        views:frames.map(f=>f.view),residentBytes,materialized,installedBytes,ranked:!!ranks,descriptorBytes:(ranks?2:1)*offsets.length*addressBytes});
+     } finally {
+       for (const ptr of placements) pool.vacate(ptr);
+     }
+--- base/src/prism/placement.mjs
++++ product/src/prism/placement.mjs
+@@ -147,7 +147,7 @@
+     indexWidth(widths,block);
+     block.barrier=consumedBytes;
+   }
+-  let reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
++  let purchaseMicros=0,reserved=0,peak=0,allocations=0,reuses=0,pressure=0,planMicros=0;
+   // Each free extent occurs once in the bucket for its current size.
+   // Use the smallest sufficient size, then the earliest available extent.
+   // Splits, joins and released regions update both indices together.
+@@ -245,7 +245,7 @@
+   // Zero-obligation releases are a minimum. A split route discloses its
+   // exhausted operands. Prefer views without a witnessed return, then
+   // compare the full order. Every pass respects pins and disclosed costs.
+-  function resolve(size,exhausted) {
++  function resolve(size,exhausted,optional=false) {
+     for(const candidates of [exhausted,cold,order]) {
+       // A failed contiguous interval also rules out every suffix for
+       // this pass. A different eligibility set requires a new proof.
+@@ -288,6 +288,7 @@
+         }
+       }
+     }
++    if (optional) return null;
+     // If every feasible interval has a cost, compare the contiguous runs.
+     let best;
+     for (const region of regions) {
+@@ -343,13 +344,32 @@
+   }
+   return {
+     prepare,release,
++    // A new representation competes for the very same intervals. Never
++    // speculate across a pin, a writeback or a disclosed future consumer.
++    purchase(size,limit,exhausted,bid) {
++      const start=performance.now();
++      try {
++        if(size>limit)return;
++        if (!bestHole(size) && size>room(limit)) {
++          const victims=resolve(size,exhausted,true);
++          if(!victims || !bid(victims))return;
++          retire(victims);
++        } else if(!bid([]))return;
++        return prepare(1,size,limit,exhausted)[0];
++      } finally {
++        // prepare() already counts its own interval.
++        purchaseMicros+=Math.ceil((performance.now()-start)*1000);
++      }
++    },
+     consumed(block) {
+       if (!block.offer.immutable) return;
+       consumedBytes+=BigInt(block.size);
+       // Reuse survives relocation via the source-generation proof. Only
+       // competing installations age that evidence, never resident reads.
+       if (!block.seen) installedBytes+=BigInt(block.size);
+-      block.hot=block.seen || block.offer.restored===true;
++      const evidence=block.offer.forecast;
++      block.hot=evidence?.p!=null && evidence.p!==evidence.base ?
++        evidence.p>evidence.base : (block.seen || block.offer.restored===true);
+       block.seen=true;
+       block.stamp=installedBytes;
+       detach(block);
+@@ -394,7 +414,7 @@
+       }
+       if (reserved>limit) throw Error('Insufficient residency for active dependencies');
+     },
+-    stats:()=>({poolReservedBytes:reserved,poolReservedPeakBytes:peak,poolAllocations:allocations,
++    stats:()=>({purchaseMicros,poolReservedBytes:reserved,poolReservedPeakBytes:peak,poolAllocations:allocations,
+       poolReuses:reuses,poolPressure:pressure,poolPlanMicros:planMicros})
+   };
+ }
+--- base/src/prism/residency.mjs
++++ product/src/prism/residency.mjs
+@@ -76,7 +76,7 @@
+ // regardless of how many views refer to it. No tensor has a slot count.
+ export function residency(capacity=0) {
+   const entries=new Set(),locks=new Set(),planned=new Set(),exhausted=new Set();
+-  let invalidate,layout;
++  let invalidate,layout,describe;
+   let used=0,peak=0,retired=0,decisions=0,heap;
+   function release(p) {
+     if (!entries.has(p)||p.pinned) throw Error('Live or unknown representation');
+@@ -112,7 +112,9 @@
+     p.pinned=true;
+     locks.add(p);
+   }
++  const joins=[];
+   function unlock() {
++    while(joins.length) joins.pop()();
+     for(const p of locks) {
+       if (p.block) layout.consumed(p.block);
+       p.pinned=false;
+@@ -143,6 +145,11 @@
+     return p;
+   }
+   return {
++    purchase(bytes,bid){
++      if(!natural(bytes)||!bytes)throw Error('Invalid representation size');
++      return layout.purchase(bytes,capacity,exhausted,bid);
++    },
++    afterRead(f){joins.push(f);},
+     unpin(p){locks.delete(p);p.pinned=false;},
+     exhaust(p){if (p.block) exhausted.add(p.block);},
+     vacate(ptr){layout.release(ptr);},
+@@ -175,7 +182,8 @@
+       makeRoom(0,limit);
+       capacity=limit;
+     },
+-    stats:()=>({poolCapacityBytes:capacity,poolLiveBytes:used,poolPeakBytes:peak,
++    describe(f){describe=f;},
++    stats:()=>({...describe?.(),poolCapacityBytes:capacity,poolLiveBytes:used,poolPeakBytes:peak,
+       poolRetiredBytes:retired,poolDecisions:decisions,...layout?.stats()})
+   };
+ }

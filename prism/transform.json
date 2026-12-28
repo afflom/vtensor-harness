@@ -1,0 +1,251 @@
+{
+  "axes": [
+    "input",
+    "intermediate",
+    "expert",
+    "selection"
+  ],
+  "domains": [
+    {
+      "kind": "number",
+      "semantics": "finite binary32"
+    },
+    {
+      "kind": "number",
+      "semantics": "IQ3 signed coordinates, odd factors and binary16 scales"
+    },
+    {
+      "kind": "index",
+      "semantics": "ordered selected indices"
+    }
+  ],
+  "codecs": [
+    {
+      "format": 18,
+      "domain": 1,
+      "encoding": "GGML IQ3_XXS"
+    },
+    {
+      "format": 21,
+      "domain": 1,
+      "encoding": "GGML IQ3_S"
+    }
+  ],
+  "inputs": [
+    {
+      "name": "activation",
+      "domain": 0,
+      "axes": [
+        0
+      ]
+    },
+    {
+      "name": "selection",
+      "domain": 2,
+      "axes": [
+        3
+      ]
+    },
+    {
+      "name": "mixture",
+      "domain": 0,
+      "axes": [
+        3
+      ]
+    }
+  ],
+  "weights": [
+    {
+      "name": "gate",
+      "domain": 1,
+      "axes": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "up",
+      "domain": 1,
+      "axes": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "down",
+      "domain": 1,
+      "axes": [
+        1,
+        0,
+        2
+      ]
+    }
+  ],
+  "operators": {
+    "dot": {
+      "inputs": [
+        1,
+        0
+      ],
+      "output": 0,
+      "relation": "reduce",
+      "semantics": "GGML Q8 activation, exact signed group dots and odd factors in i32, ordered binary32 scaled blocks then codec normalization",
+      "equivalences": [
+        "integer regrouping within proved bounds"
+      ],
+      "requires": [
+        "signed coefficients",
+        "ordered blocks"
+      ]
+    },
+    "sigmoid": {
+      "inputs": [
+        0
+      ],
+      "output": 0,
+      "relation": "pointwise",
+      "semantics": "vTensor binary32 logistic",
+      "equivalences": [],
+      "requires": [
+        "SIGMOID"
+      ]
+    },
+    "mul": {
+      "inputs": [
+        0,
+        0
+      ],
+      "output": 0,
+      "relation": "pointwise",
+      "semantics": "ordered IEEE binary32 multiplication",
+      "equivalences": [],
+      "requires": [
+        "binary32 product"
+      ]
+    },
+    "mix": {
+      "inputs": [
+        0,
+        0
+      ],
+      "output": 0,
+      "relation": "reduce",
+      "semantics": "ordered weighted binary32 sum over selected slots",
+      "equivalences": [],
+      "requires": [
+        "MIX"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "op": "dot",
+      "args": [
+        {
+          "weight": 0
+        },
+        {
+          "input": 0
+        }
+      ],
+      "select": {
+        "axis": 2,
+        "indices": 1
+      },
+      "reduce": [
+        0
+      ]
+    },
+    {
+      "op": "dot",
+      "args": [
+        {
+          "weight": 1
+        },
+        {
+          "input": 0
+        }
+      ],
+      "select": {
+        "axis": 2,
+        "indices": 1
+      },
+      "reduce": [
+        0
+      ]
+    },
+    {
+      "op": "sigmoid",
+      "args": [
+        {
+          "step": 0
+        }
+      ]
+    },
+    {
+      "op": "mul",
+      "args": [
+        {
+          "step": 0
+        },
+        {
+          "step": 2
+        }
+      ]
+    },
+    {
+      "op": "mul",
+      "args": [
+        {
+          "step": 3
+        },
+        {
+          "step": 1
+        }
+      ]
+    },
+    {
+      "op": "dot",
+      "args": [
+        {
+          "weight": 2
+        },
+        {
+          "step": 4
+        }
+      ],
+      "select": {
+        "axis": 2,
+        "indices": 1
+      },
+      "reduce": [
+        1
+      ]
+    },
+    {
+      "op": "mix",
+      "args": [
+        {
+          "step": 5
+        },
+        {
+          "input": 2
+        }
+      ],
+      "reduce": [
+        3
+      ]
+    }
+  ],
+  "layouts": {
+    "gate_up": {
+      "roles": [
+        "gate",
+        "up"
+      ],
+      "axis": 1
+    }
+  }
+}
