@@ -52,9 +52,13 @@ async function trial(base,spec,name,graph,wasm,reference,count){
     return x;
   });
   if(reference)execFileSync(reference,[name,String(count)],{cwd:dir,stdio:'inherit'});
-  const dot=contractRows(new WebAssembly.Instance(wasm).exports);
+  // Account for executable scale expansion and live workspaces. The
+  // retained-payload grant comes from the host, not checkpoint size.
+  const capacity=Math.min(process.availableMemory(),Uint32Array.of(-1)[0]);
+  const dot=contractRows(new WebAssembly.Instance(wasm).exports,capacity);
   const steps=[];
-  let prior,tokens;
+  let prior,tokens,routes;
+  const transport=[];
   const run=contract.probe(dot,(label,result)=>{
     assert.ok(!Object.hasOwn(tokens,label));
     const data=bytes(result);
@@ -67,16 +71,21 @@ async function trial(base,spec,name,graph,wasm,reference,count){
         throw Error(name+' position '+steps.length+' '+label+' ['+i+'] '+result[i]+' != '+v[i]);
       }
     }
+    const operation=graph.program.plan[graph.labels.indexOf(label)]?.key;
+    if(operation&&graph.program.plan.some(p=>p.select?.indices===operation))
+      routes.push([operation,Array.from(result)]);
     tokens[label]={words:result.length,kappa:kappa(data)};
   });
   try{
     for(const x of tests){
-      tokens={};
+      tokens={};routes=[];
       const {output,successor}=run(x,prior);
       assert.equal(successor.position,steps.length);
       assert.notEqual(successor.key,prior?.key);
-      steps.push({input:kappa(bytes(x)),predecessor:prior?.key??null,
+      steps.push({routes,input:kappa(bytes(x)),predecessor:prior?.key??null,
         activations:tokens,output:kappa(bytes(output)),successor:successor.key});
+      const {reads,bytes:transported,reused,avoidedBytes,products,inputBytes}=dot.stats();
+      transport.push({reads,bytes:transported,reused,avoidedBytes,products,inputBytes});
       prior=successor;
       console.error(name,'position',successor.position,steps.at(-1).output);
     }
@@ -84,7 +93,9 @@ async function trial(base,spec,name,graph,wasm,reference,count){
     // No history may be silently reused in a newly opened sequence.
     const cold=contract.probe(dot)(tests.at(-1));
     assert.notEqual(kappa(bytes(cold.output)),steps.at(-1).output);
-  }finally{inputs.clear();}
+  }finally{dot.close();inputs.clear();}
+  assert.equal(dot.stats().poolLiveBytes,0);
+  console.error(name,'transport',JSON.stringify({capacity,transport}));
   return {definition:graph.program.definition,binding:contract.binding,requirements:identity(contract.requirements),
     successors:graph.program.successors,operands:weights.length,steps};
 }

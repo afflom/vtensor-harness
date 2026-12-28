@@ -1,0 +1,96 @@
+{
+  "comparison": "blake3:d35cf786fdb8f6a1a8d1e242001f153d787cd591254e42f6845e2c9bf6aedcc1",
+  "provider": "blake3:f666067dc8e850f8c7f776f0607f28a909c83774aac6aabb758db4ab2af4c52e",
+  "module": "blake3:a9dcba11ef6a4b40f89b618bc063b70e8ffaca865ecb760f399fac2fa4ba5f02",
+  "scope": "Cumulative encoded operand requests at the local reader boundary after verification in memory. Excludes the cold sequence control, state, workspace, file IO and allocator overhead.",
+  "qwen": {
+    "capacity": 4294967295,
+    "transport": [
+      {
+        "reads": 42,
+        "bytes": 44421888,
+        "reused": 0,
+        "avoidedBytes": 0,
+        "products": 36,
+        "inputBytes": 167936
+      },
+      {
+        "reads": 63,
+        "bytes": 53883648,
+        "reused": 21,
+        "avoidedBytes": 34960128,
+        "products": 72,
+        "inputBytes": 335872
+      },
+      {
+        "reads": 87,
+        "bytes": 64697088,
+        "reused": 39,
+        "avoidedBytes": 68568576,
+        "products": 108,
+        "inputBytes": 503808
+      },
+      {
+        "reads": 108,
+        "bytes": 74158848,
+        "reused": 60,
+        "avoidedBytes": 103528704,
+        "products": 144,
+        "inputBytes": 671744
+      },
+      {
+        "reads": 123,
+        "bytes": 80917248,
+        "reused": 87,
+        "avoidedBytes": 141192192,
+        "products": 180,
+        "inputBytes": 839680
+      }
+    ]
+  },
+  "muse": {
+    "capacity": 4294967295,
+    "transport": [
+      {
+        "reads": 12,
+        "bytes": 967888896,
+        "reused": 0,
+        "avoidedBytes": 0,
+        "products": 8,
+        "inputBytes": 256000
+      },
+      {
+        "reads": 12,
+        "bytes": 967888896,
+        "reused": 12,
+        "avoidedBytes": 967888896,
+        "products": 16,
+        "inputBytes": 512000
+      },
+      {
+        "reads": 12,
+        "bytes": 967888896,
+        "reused": 24,
+        "avoidedBytes": 1935777792,
+        "products": 24,
+        "inputBytes": 768000
+      },
+      {
+        "reads": 12,
+        "bytes": 967888896,
+        "reused": 36,
+        "avoidedBytes": 2903666688,
+        "products": 32,
+        "inputBytes": 1024000
+      },
+      {
+        "reads": 12,
+        "bytes": 967888896,
+        "reused": 48,
+        "avoidedBytes": 3871555584,
+        "products": 40,
+        "inputBytes": 1280000
+      }
+    ]
+  }
+}

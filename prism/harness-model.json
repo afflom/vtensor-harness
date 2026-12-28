@@ -727,7 +727,7 @@
         },
         "decoderConformance": {
           "arithmetic": "coefficient-f32 / ordered f32 multiply then add / binary64 transcendentals rounded to f32",
-          "provider": "blake3:0aa60f6e66c166c39feddf4999720fca3f648317fdda493accc4f158a4ac9f61",
+          "provider": "blake3:a9dcba11ef6a4b40f89b618bc063b70e8ffaca865ecb760f399fac2fa4ba5f02",
           "reference": "blake3:02c7355721bdff70eb7f62746cb2c92c7983eda1e2214c726eadf39bc813225a",
           "transitions": [
             {
@@ -741,7 +741,18 @@
               "requirements": "blake3:a6d6ccb4e6a30727e1982c01dc65744327231c360d8572680c16f0a6cec0ed37"
             }
           ],
-          "scope": "Isolated first-layer transitions and successor comparisons. No generation permission or equivalence to quantized-activation kernels."
+          "text": {
+            "logits": {
+              "binding": "blake3:cdc62323dfae520829bb1cf80b0d1f90ab6889db686f80ce0a706dbd6b5462a0",
+              "requirements": "blake3:5d0e55e42bea97ad1e75555649b894d17a4c818184543bcd92fda75143375045"
+            },
+            "greedy": {
+              "binding": "blake3:56c991c1b7a11c4804c3c945246294c345a7f6cea7bd7d65fb875bb7333ca064",
+              "requirements": "blake3:0e1aa4589ddc2fa56ac8bfdf817c405d16b04dbc8f94cc439d86e58950f9b2a0"
+            }
+          },
+          "scope": "Compare checkpoint layer zero and continuation. Bind complete Muse text stages. Exercise reduced generation separately. No serving grant or equivalence to quantized-activation kernels.",
+          "continuity": "Bind immutable operand spans to addresses, codec, shape and active authority. Execute with measured grant and demand. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Retire dependent results on loss of authority."
         }
       },
       "observability": {
@@ -764,7 +775,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:e6f7f913b5524c0cf5983ad7884e3e4ebf4214a20c9bfa0216782f97ced8f384"
+        "patchKappa": "blake3:d96192cd1ee673e1c16bab66c44634e940adba2ba96419d2a4661fb523ef0a14"
       },
       "cost": {
         "scope": "per operation",
@@ -1320,5 +1331,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:68d59b979f963490cac54c13f194aa5e0db1b10acab419984c0198c789dd7b11"
+  "modelKappa": "blake3:c83007ecac309603e8da887a8aa7c30157fae2aed734c5aba2dcdff49b2909d4"
 }

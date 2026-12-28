@@ -32,7 +32,8 @@ function expression(){
     const step={op:key,args};
     if(out)step.output=out.map(axis);
     if(sum)step.reduce=sum.map(axis);
-    if(select)step.select={step:select.step,axis:axis('expert')};
+    if(select)step.select=select.input!==undefined?
+      {indices:select.input,axis:axis(select.axis)}:{step:select.step,axis:axis('expert')};
     if(write||prior)step.state=[(write??prior).input];
     if(write)successors.push({step:steps.length,input:write.input});
     labels.push(name);
@@ -143,5 +144,32 @@ export function qwenRecurrentDecoder(){
   const scalar=op('shared.gate','dot',[weight('ffn_gate_inp_shexp.weight','h'),f.mixed],{sum:['h']});
   const extra=mul('shared',shared,unary('shared.sigmoid','sigmoid',scalar));
   f.scatter(add('combined',reduced,extra));
+  return finish();
+}
+
+// Text boundaries are ordinary indexed programs. These names are only
+// adapter ports. Neither the row provider nor composition inspects them.
+export function museTextInput(){
+  const {input,weight,op,unary,finish}=expression();
+  const id=input('token',['item'],2);
+  const x=op('embedding','lookup',[weight('embed_tokens.weight','h','vocab')],
+    {select:{...id,axis:'vocab'},out:['h']});
+  unary('embedding.normalized','rms',x,{epsilon:'epsilon'});
+  return finish();
+}
+export function museReadout(){
+  const {input,weight,op,linear,unary,finish}=expression();
+  const x=input('hidden',['h']);
+  const y=op('final.norm','rms',[x,weight('model.language_model.norm.weight','h')],
+    {attrs:{epsilon:'epsilon',centered:true}});
+  const logits=linear('lm_head',y,'h','vocab');
+  const scaled=unary('scaled','scale',logits,{by:'multiplier'});
+  const soft=unary('softcap','divide',scaled,{by:'cap'});
+  unary('logits','scale',unary('bounded','tanh',soft),{by:'cap'});
+  return finish();
+}
+export function greedySelection(){
+  const {input,op,finish}=expression();
+  op('token','argmax',[input('logits',['vocab'])],{out:['item'],result:2});
   return finish();
 }

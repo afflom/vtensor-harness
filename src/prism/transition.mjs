@@ -1,13 +1,19 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {residency} from './residency.mjs';
+import {isLabel} from '../../node_modules/prism-code/src/uorc.mjs';
 import {identity} from './intent.mjs';
 import {arithmetic} from './decoders.mjs';
 import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
 
 function check(ok,message){if(!ok)throw Error(message);}
 const f=Math.fround;
-const vector=(n,fn)=>Float32Array.from({length:n},(_,i)=>fn(i));
+function vector(n,fn,target=new Float32Array(n)){
+  for(let i=0;i<n;i++)target[i]=fn(i);
+  return target;
+}
+const map=(x,fn,y)=>vector(x.length,i=>fn(x[i]),y);
 const product=xs=>xs.reduce((a,b)=>a*b,1);
 const sum=(n,term)=>{
   let s=0;
@@ -20,9 +26,76 @@ const maxWord=Uint32Array.of(-1)[0];
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const hash=x=>kappa(new Uint8Array(x.buffer,x.byteOffset,x.byteLength));
 
-export function contractRows(wasm) {
-  const {memory,row_bytes,prepare,input,project}=wasm;
-  return function dot(w,x,ids){
+// One account per execution provider. A grant covers the retained payloads.
+// The caller reserves linear-memory overhead, working space and causal state
+// separately. No slot count and no reservation per tensor or expert.
+export function contractRows(wasm,capacity) {
+  check(positive(capacity),'Missing provider grant');
+  const {memory,row_bytes,install,release,input,project}=wasm;
+  const pool=residency(capacity),entries=new Map(),keys=new WeakMap();
+  const descriptor=w=>identity({address:w.address,shape:w.shape,format:w.format,bytes:w.bytes});
+  const stats={reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0};
+  const history=new Map();
+  let tick=0,closed=false;
+  dot.disclose=(dependencies,start=true)=>{
+    if(start)pool.schedule();
+    for(const [i,w] of dependencies.entries()){
+      const current=entries.get(coordinate(w.operand)+'/'+w.index);
+      if(current)pool.demand(current.offer,i+1);
+    }
+  };
+  function coordinate(w){
+    if(!keys.has(w)){
+      check(isLabel(6,w.address),'Missing operand identity');
+      if(!Object.isFrozen(w)||!Object.isFrozen(w.shape))return descriptor(w);
+      keys.set(w,descriptor(w));
+    }
+    return keys.get(w);
+  }
+  function use(w,index,bytes,charge,prepare){
+    check(!closed,'Closed provider');
+    const key=coordinate(w)+'/'+index;
+    ++tick;
+    const resident=entries.get(key);
+    const distance=history.has(key)?tick-history.get(key):undefined;
+    history.set(key,tick);
+    if(resident){
+      resident.offer.next=undefined;
+      resident.distance=distance;
+      resident.last=tick;
+      pool.touch(resident.offer);
+      ++stats.reused;
+      stats.avoidedBytes+=bytes;
+      return resident;
+    }
+    const item={last:tick,distance};
+    const drop=()=>{
+      if(item.handle!==undefined)release(item.handle);
+      entries.delete(key);
+    };
+    item.offer=pool.claim(charge,()=>{
+      // Until reuse is observed the next visit is unknown. A measured
+      // interval prices retention, never the validity of the value.
+      const next=item.distance && Math.max(1,item.distance-(tick-item.last));
+      return {restore:item.micros,write:0,next};
+    },drop);
+    try {
+      const start=performance.now();
+      prepare(item);
+      item.micros=Math.ceil((performance.now()-start)*1000);
+      stats.installMicros+=item.micros;
+      stats.bytes+=bytes;
+      ++stats.reads;
+      entries.set(key,item);
+      return item;
+    } catch(e){
+      drop();
+      pool.unpin(item.offer);
+      pool.release(item.offer);
+      throw e;
+    }
+  }
+  function dot(w,x,ids,y){
     const [width,rows=1,units]=w.shape;
     const format=tag(w.format);
     check(w.shape.length<=3&&[width,rows].every(positive)&&width<=maxWord&&rows<=maxWord,
@@ -34,18 +107,83 @@ export function contractRows(wasm) {
     check(positive(count) && (!ids||new Set(ids).size===count&&
       ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<units)),'Invalid selected rows');
     check(x.length===width||x.length===width*count,'Invalid dot input');
-    const ptr=prepare(format,width,rows),start=input();
-    const y=new Float32Array(count*rows);
+    check(!closed,'Closed provider');
+    const start=input(width,rows)>>>0;
+    y??=new Float32Array(count*rows);
     for(let s=0;s<count;s++){
-      const block=w.read((ids?.[s]??0)*bytes,bytes);
-      check(block.length===bytes,'Short weight read');
-      new Uint8Array(memory.buffer,ptr,bytes).set(block);
-      const a=x.length===width?0:s*width;
-      new Float32Array(memory.buffer,start,width).set(x.subarray(a,a+width));
-      y.set(new Float32Array(memory.buffer,project(format),rows),s*rows);
+      const ordinal=ids?.[s]??0;
+      const item=use(w,ordinal,bytes,bytes,entry=>{
+        const block=w.read(ordinal*bytes,bytes);
+        check(block instanceof Uint8Array&&block.length===bytes,'Short weight read');
+        entry.handle=install(bytes)>>>0;
+        new Uint8Array(memory.buffer,entry.handle,bytes).set(block);
+      });
+      try{
+        if(!s||x.length!==width){
+          new Float32Array(memory.buffer,start,width).set(x.subarray(s*width,(s+1)*width));
+          stats.inputBytes+=width*Float32Array.BYTES_PER_ELEMENT;
+        }
+        const ptr=project(item.handle,format)>>>0;
+        y.set(new Float32Array(memory.buffer,ptr,rows),s*rows);
+        ++stats.products;
+      }finally{pool.unpin(item.offer);}
     }
     return y;
+  }
+  // Only dead, non-escaping intermediates enter the workspace. Alias
+  // intervals are extended through views by the lowering below.
+  const idle=new Map(),active=new Map();
+  dot.take=n=>{
+    const ready=idle.get(n);
+    let cell=ready?.values().next().value;
+    if(cell){
+      ready.delete(cell);
+      pool.touch(cell.offer);
+    }else{
+      const start=performance.now();
+      cell={};
+      cell.offer=pool.claim(n*Float32Array.BYTES_PER_ELEMENT,
+        ()=>({write:0,restore:cell.cost,next:cell.distance}),()=>{
+          const set=idle.get(n);
+          set?.delete(cell);
+          if(!set?.size)idle.delete(n);
+        });
+      cell.data=new Float32Array(n);
+      cell.cost=Math.ceil((performance.now()-start)*1000);
+    }
+    if(cell.previous!==undefined)cell.distance=Math.max(1,tick-cell.previous);
+    cell.previous=tick;
+    active.set(cell.data,cell);
+    return cell.data;
   };
+  dot.give=data=>{
+    const cell=active.get(data);
+    if(!cell)return;
+    active.delete(data);
+    pool.unpin(cell.offer);
+    if(!idle.has(data.length))idle.set(data.length,new Set());
+    idle.get(data.length).add(cell);
+  };
+  const borrowed=new Set();
+  dot.join=()=>{for(const offer of borrowed)pool.unpin(offer);borrowed.clear();};
+  dot.end=()=>{dot.join();for(const data of active.keys())dot.give(data);};
+  dot.constant=w=>{
+    const item=use(w,'constant',w.bytes,product(w.shape)*Float32Array.BYTES_PER_ELEMENT,
+      entry=>{entry.value=parameter(w);});
+    borrowed.add(item.offer);
+    return item.value;
+  };
+  dot.stats=()=>({...stats,...pool.stats(),linearBytes:memory.buffer.byteLength});
+  dot.resize=bytes=>pool.resize(bytes);
+  dot.close=()=>{
+    closed=true;
+    dot.end();
+    for(const item of entries.values()){item.offer.retire();pool.release(item.offer);}
+    for(const cells of idle.values())for(const cell of cells)pool.release(cell.offer);
+    idle.clear();history.clear();
+    pool.resize(0);
+  };
+  return Object.freeze(dot);
 }
 
 function parameter(w){
@@ -76,13 +214,29 @@ function strides(from,to,size){
 }
 
 const primitives={
-  dot:({dot,inputs:[w,x],selection})=>dot(w,x,selection),
+  lookup:({inputs:[w],selection,dot})=>{
+    const [width,rows]=w.shape;
+    check(selection?.length===1&&selection[0]<rows,'Invalid token');
+    const index=selection[0],bytes=w.bytes/rows;
+    check(positive(bytes),'Invalid table');
+    const start=index*bytes;
+    return dot.constant({address:identity({table:w.address,index}),shape:[width],format:w.format,bytes,
+      read:(offset,n)=>w.read(start+offset,n)});
+  },
+  argmax:({inputs:[x]})=>{
+    let best=0;
+    for(let i=1;i<x.length;i++)if(x[i]>x[best])best=i;
+    return Uint32Array.of(best);
+  },
+  divide:({inputs:[x],attrs,config})=>map(x,v=>v/f(config[attrs.by])),
+  tanh:({inputs:[x]})=>map(x,Math.tanh),
+  dot:({dot,inputs:[w,x],selection,target})=>dot(w,x,selection,target),
   add:c=>pointwise(c,(a,b)=>a+b),
   mul:c=>pointwise(c,(a,b)=>a*b),
-  sigmoid:({inputs:[x]})=>x.map(sigmoid),
-  double:({inputs:[x]})=>x.map(v=>v+v),
-  softplus:({inputs:[x]})=>x.map(v=>Math.max(v,0)+Math.log1p(Math.exp(-Math.abs(v)))),
-  scale:({inputs:[x],attrs,config})=>x.map(v=>v*f(config[attrs.by])),
+  sigmoid:({inputs:[x],target})=>map(x,sigmoid,target),
+  double:({inputs:[x],target})=>map(x,v=>v+v,target),
+  softplus:({inputs:[x],target})=>map(x,v=>Math.max(v,0)+Math.log1p(Math.exp(-Math.abs(v))),target),
+  scale:({inputs:[x],attrs,config,target})=>map(x,v=>v*f(config[attrs.by]),target),
   view:({inputs:[x]})=>x,
   slice:({inputs:[x],attrs,config,length})=>{
     const start=attrs.after.reduce((n,a)=>n+config[a],0);
@@ -93,8 +247,8 @@ const primitives={
   l2:c=>normalize(c,true),
   sum:c=>reduce(c,false),
   reduceWeighted:c=>reduce(c,true),
-  softmax:({inputs:[x],shape:[width]})=>{
-    const y=new Float32Array(x.length);
+  softmax:({inputs:[x],shape:[width],target})=>{
+    const y=target??new Float32Array(x.length);
     for(let offset=0;offset<x.length;offset+=width){
       let high=-Infinity;
       for(let j=0;j<width;j++)high=Math.max(high,x[offset+j]);
@@ -111,10 +265,10 @@ const primitives={
     const total=sum(ids.length,i=>x[ids[i]]);
     return vector(ids.length,i=>x[ids[i]]/total);
   },
-  rotary:({inputs:[x],position,config:{theta,d}})=>{
-    if(!theta)return x;
+  rotary:({inputs:[x],position,config:{theta,d},target})=>{
+    if(!theta)return map(x,v=>v,target);
     check(d%2===0,'Incomplete rotary pair');
-    const y=new Float32Array(x.length);
+    const y=target??new Float32Array(x.length);
     for(let j=0;j<d/2;j++){
       const angle=f(position*f(theta**(-2*j/d)));
       const c=f(Math.cos(angle)),s=f(Math.sin(angle));
@@ -127,13 +281,18 @@ const primitives={
   },
   // Store each KV row only once. Grouped heads borrow views of that row.
   append:({inputs:[key,value],prior,position,config:{window,visible}})=>{
-    const row={key,value,position};
-    // A window contains references to the visible rows only. Full attention
-    // can link to its predecessor without rebuilding the preceding prefix.
-    if(!window)return {...row,prior};
-    const rows=prior?prior.rows.slice(prior.rows.length-visible+1):[];
-    rows.push(row);
-    return {...row,rows};
+    // Path-copy only the changed slot. A previous branch still sees its
+    // original tree. The domain grows as needed, with no reserved rows.
+    const index=window?position%window:position;
+    let span=prior?.span??1,tree=prior?.tree;
+    while(index>=span){tree={left:tree};span*=2;}
+    function put(node,n,i){
+      if(n===1)return {key,value,position};
+      const half=n/2;
+      return i<half?{left:put(node?.left,half,i),right:node?.right}:
+        {left:node?.left,right:put(node?.right,half,i-half)};
+    }
+    return {key,value,position,span,tree:put(tree,span,index)};
   },
   keys:c=>visible(c,'key'),
   values:c=>visible(c,'value'),
@@ -154,12 +313,12 @@ const primitives={
     return y;
   },
   delta:({inputs:[k,v,g,b],prior,config:{heads,groups,d}})=>{
-    const y=prior.slice();
+    const y=new Float32Array(prior.length);
     for(let h=0;h<heads;h++){
       const decay=f(Math.exp(g[h])),base=(h%groups)*d;
       for(let i=h*d;i<(h+1)*d;i++){
         const offset=i*d;
-        for(let j=0;j<d;j++)y[offset+j]*=decay;
+        for(let j=0;j<d;j++)y[offset+j]=prior[offset+j]*decay;
         const error=f(v[i]-sum(d,j=>k[base+j]*y[offset+j]));
         const correction=f(b[h]*error);
         for(let j=0;j<d;j++)y[offset+j]+=f(k[base+j]*correction);
@@ -175,8 +334,8 @@ const primitives={
     });
   },
 };
-function normalize({inputs:[x,w],attrs,config,shape:[n]},l2){
-  const y=new Float32Array(x.length);
+function normalize({inputs:[x,w],attrs,config,shape:[n],target},l2){
+  const y=target??new Float32Array(x.length);
   const eps=config[attrs.epsilon];
   check(eps>0&&(!w||w.length===n),'Invalid normalization');
   for(let offset=0;offset<x.length;offset+=n){
@@ -189,30 +348,36 @@ function normalize({inputs:[x,w],attrs,config,shape:[n]},l2){
   }
   return y;
 }
-function visible({inputs:[node],config:{groups,heads,d,visible}},which){
-  const rows=new Array(visible);
-  for(let i=visible-1;i>=0;i--){
-    const row=node?.rows?node.rows[i]:node;
-    check(row&&row[which].length===d*groups,'Missing visible state');
-    rows[i]=row[which];
-    if(!node.rows)node=node.prior;
-  }
+function visible({inputs:[state],config:{groups,heads,d,visible,window}},which){
   return {count:visible,at(i,head){
+    const pos=state.position+1-visible+i;
+    let j=window?pos%window:pos,row=state.tree;
+    for(let n=state.span/2;n>=1;n/=2){
+      if(j<n)row=row.left;
+      else {row=row.right;j-=n;}
+    }
+    check(row.position===pos&&row[which].length===d*groups,'Missing visible state');
     const start=Math.floor(head*groups/heads)*d;
-    return rows[i].subarray(start,start+d);
+    return row[which].subarray(start,start+d);
   }};
 }
-function pointwise({inputs,indices,length},combine){
-  return vector(length,i=>combine(inputs[0][indices[0](i)],inputs[1][indices[1](i)]));
+function pointwise({inputs,indices,length,target},combine){
+  return vector(length,i=>combine(inputs[0][indices[0](i)],inputs[1][indices[1](i)]),target);
 }
-function reduce({length,inputs,indices,op,size},weighted){
+function reduce({length,inputs,indices,op,size,target},weighted){
   const n=product(op.reduction.map(size));
+  if(!ArrayBuffer.isView(inputs[0])){
+    const d=size(op.axes[0]),result=target?.fill(0)??new Float32Array(length);
+    for(let h=0;h<length/d;h++)for(let j=0;j<n;j++){
+      const row=inputs[0].at(j,h),coefficient=inputs[1][indices[1](h*d+j*length)];
+      for(let i=0;i<d;i++)result[h*d+i]+=f(row[i]*coefficient);
+    }
+    return result;
+  }
   return vector(length,i=>sum(n,j=>{
-    const k=i+j*length;
-    const a=inputs[0].at && !ArrayBuffer.isView(inputs[0]) ?
-      inputs[0].at(j,Math.floor(i/size(op.axes[0])))[i%size(op.axes[0])]:inputs[0][indices[0](k)];
+    const k=i+j*length,a=inputs[0][indices[0](k)];
     return weighted?a*inputs[1][indices[1](k)]:a;
-  }));
+  }),target);
 }
 
 export function bindTransition(description,parameters,operands){
@@ -229,6 +394,7 @@ export function bindTransition(description,parameters,operands){
   for(const p of program.ports){
     const w=operands.get(p.role);
     check(w&&w.shape.every((n,i)=>n===config[names[p.axes[i]]]),'Inconsistent parameter '+p.role);
+    check(positive(w.bytes),'Unbound parameter extent');
     family.bind(p.index,w.shape,w.format,{address:w.address,extents:w.shape,offset:w.shape.map(()=>0)});
     resources.set(p.key,Object.freeze({...w,shape:Object.freeze([...w.shape])}));
     dims.set(p.key,p.axes);
@@ -240,75 +406,224 @@ export function bindTransition(description,parameters,operands){
     const {primitive,attrs,arithmetic:profile}=JSON.parse(op.meaning);
     check(profile===arithmetic&&Object.hasOwn(primitives,primitive),'Unavailable arithmetic');
     const sources=op.sources.map(key=>dims.get(key));
+    for(const ref of dependencies)if(ref.port!==undefined&&primitive!=='dot'){
+      const w=resources.get(ref.port);
+      const width=w.format===0?Float32Array.BYTES_PER_ELEMENT:
+        w.format==='BF16'?Uint16Array.BYTES_PER_ELEMENT:undefined;
+      check(width&&w.bytes===width*product(w.shape),'Unsupported parameter encoding');
+    }
     dims.set(op.key,op.axes);
     return {op,primitive,attrs,sources,dependencies,selection,state,label:labels[i]};
   });
-  check(program.successors.length&&program.inputs.length===program.successors.length+1,'Incomplete transition');
-  check(config.heads%config.groups===0,'Inconsistent head grouping');
+  check(program.inputs.length===program.successors.length+1,'Incomplete transition');
+  if(config.heads!==undefined)check(positive(config.groups)&&positive(config.heads)&&
+    config.heads%config.groups===0,'Inconsistent head grouping');
   const requirements=family.requirements();
   const eligible=(providers,verify)=>family.eligible(providers,verify);
-  // Trial results are kept in this binding's closure. A predecessor from
-  // another model, layer, numerical configuration or sequence cannot enter.
-  function probe(dot,observe){
-    const states=new WeakMap();
-    function run(x,previous){
-      const last=previous===undefined?null:states.get(previous);
-      check(previous===undefined||last,'Unbound predecessor');
-      const position=last?last.position+1:0;
-      const visible=config.window?Math.min(position+1,config.window):position+1;
-      const env={...config,visible};
-      const size=i=>{const n=env[names[i]];check(positive(n),'Unbound axis');return n;};
-      check(x instanceof Float32Array&&x.length===product(program.inputs[0].axes.map(size))&&
-        x.every(Number.isFinite),'Invalid activation');
-      const args=program.inputs.map((a,i)=>{
-        if(!i)return x.slice();
-        if(last)return last.next.get(i);
-        const init=config.initial[i];
-        return init===null?null:new Float32Array(init);
-      });
-      const values=[],scales=new Map();
-      const resolve=ref=>{
-        if(ref.step!==undefined)return values[ref.step];
-        if(ref.input!==undefined)return args[ref.input];
-        const w=resources.get(ref.port);
-        if(!scales.has(ref.port))scales.set(ref.port,parameter(w));
-        return scales.get(ref.port);
-      };
-      for(const {op,primitive,attrs,sources,dependencies,selection,state,label} of executable){
-        const shape=op.axes.map(size),length=product(shape);
-        const indices=['add','mul','sum','reduceWeighted'].includes(primitive)?
-          sources.map(from=>strides(from,[...op.axes,...op.reduction],size)):null;
-        const inputs=dependencies.map((r,j)=>primitive==='dot'&&j===0?resources.get(r.port):resolve(r));
-        const result=primitives[primitive]({dot,inputs,indices,attrs,config:env,op,size,shape,length,position,
-          selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
-        if(ArrayBuffer.isView(result)){
-          check((op.kind==='state'||result.length===length)&&result.every(Number.isFinite),'Invalid result '+label);
-          observe?.(label,result.slice());
-        }
-        values.push(result);
-      }
-      const next=new Map(program.successors.map(({input,step})=>[input,values[step]]));
-      const outputs=[];
-      for(const [i,item] of next)if(item?.key){
-        observe?.('state.key',item.key.slice());observe?.('state.value',item.value.slice());
-        outputs.push([i,hash(item.key),hash(item.value)]);
-      }else outputs.push([i,hash(item)]);
-      const output=values.at(-1);
-      const key=identity({binding,position,predecessor:previous?.key??null,activation:hash(x),outputs,result:hash(output)});
-      const successor=Object.freeze({key,position});
-      states.set(successor,{position,next});
-      return {output:output.slice(),successor};
+  const dynamic=i=>names[i]==='visible';
+  const inputShape=program.inputs[0].axes.map(i=>config[names[i]]);
+  const outputShape=program.plan.at(-1).axes.map(i=>config[names[i]]);
+  check([...inputShape,...outputShape].every(positive),'Invalid interface axes');
+  const owners=[],until=[],escape=new Set(),releases=executable.map(()=>[]);
+  for(const [i,e] of executable.entries()){
+    const {primitive,dependencies,op}=e;
+    const alias=primitive==='slice'||primitive==='view';
+    const owner=alias?owners[dependencies[0].step]:i;
+    owners.push(owner);
+    until[i]=i;
+    for(const d of op.deps){
+      until[owners[d]]=i;
+      if(op.kind==='state'&&primitive==='append')escape.add(owners[d]);
     }
-    return run;
+    if(op.kind!=='number'||alias)escape.add(i);
+    e.dynamic=[...op.axes,...op.reduction,...e.sources.flat()].some(dynamic);
   }
-  // The verifier is external to the candidate. Scope its receipts to this
-  // exact binding and the executable bytes before instantiating any code.
-  function session(candidate,verify,observe){
-    const module=candidate.module.slice();
+  escape.add(owners.at(-1));
+  for(const [i,end] of until.entries())if(!escape.has(i))releases[end].push(i);
+  // Fuse an immediately consumed sigmoid into its product only when both
+  // operands have the same axes and the rounded sigmoid has no other use.
+  for(const [i,e] of executable.entries()){
+    const source=executable[i-1];
+    if(e.primitive!=='mul'||source?.primitive!=='sigmoid'||until[i-1]!==i||
+       escape.has(i-1)||e.dependencies.filter(d=>d.step===i-1).length!==1)continue;
+    if(!e.sources.every(s=>s.length===e.op.axes.length&&s.every((v,j)=>v===e.op.axes[j])))continue;
+    e.fused=i-1;
+  }
+  function geometry(e,size){
+    const {op,primitive,sources}=e;
+    const shape=op.axes.map(size),length=product(shape);
+    const indices=['add','mul','sum','reduceWeighted'].includes(primitive)?
+      sources.map(from=>strides(from,[...op.axes,...op.reduction],size)):null;
+    return {shape,length,indices};
+  }
+  for(const e of executable)if(!e.dynamic)e.geometry=geometry(e,i=>config[names[i]]);
+  // One ordinal records each selection, irrespective of how many siblings
+  // consume it. Input and successor addresses propagate through composition.
+  const selections=new Set(executable.flatMap(e=>e.selection?.step===undefined?[]:[e.selection.step]));
+  const routed=new Map();
+  for(const e of executable)if(e.selection?.step!==undefined){
+    if(!routed.has(e.selection.step))routed.set(e.selection.step,[]);
+    routed.get(e.selection.step).push(resources.get(e.dependencies[0].port));
+  }
+  function evaluate(dot,x,last,position,activation,observe){
+    const visible=config.window?Math.min(position+1,config.window):position+1;
+    const env={...config,visible};
+    const size=i=>{const n=env[names[i]];check(positive(n),'Unbound axis');return n;};
+    const args=program.inputs.map((a,i)=>{
+      if(!i)return x;
+      if(last)return last.next.get(i);
+      const init=config.initial[i];
+      return init===null?null:new Float32Array(init);
+    });
+    const values=[],routes=[];
+    const resolve=ref=>{
+      if(ref.step!==undefined)return values[ref.step];
+      if(ref.input!==undefined)return args[ref.input];
+      return dot.constant(resources.get(ref.port));
+    };
+    for(const [i,e] of executable.entries()){
+      const {op,primitive,attrs,dependencies,selection,state,label}=e;
+      const {shape,length,indices}=e.geometry??geometry(e,size);
+      const inputs=dependencies.map((r,j)=>j===0&&['dot','lookup'].includes(primitive)?
+        resources.get(r.port):resolve(r));
+      if(executable[i+1]?.fused===i){
+        values.push(inputs[0]);
+        continue;
+      }
+      const target=!escape.has(i)&&workspace.has(primitive)?dot.take(length):undefined;
+      let result;
+      if(e.fused!==undefined){
+        const source=executable[e.fused],which=dependencies.findIndex(d=>d.step===e.fused);
+        const trace=observe?new Float32Array(length):undefined;
+        result=vector(length,j=>{
+          const s=sigmoid(inputs[which][j]);
+          if(trace)trace[j]=s;
+          return s*inputs[1-which][j];
+        },target);
+        observe?.(source.label,trace);
+      }else result=primitives[primitive]({dot,inputs,indices,attrs,config:env,op,size,shape,length,position,target,
+        selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
+      if(ArrayBuffer.isView(result)){
+        check((op.kind==='state'||result.length===length)&&result.every(Number.isFinite),'Invalid result '+label);
+        observe?.(label,result.slice());
+      }
+      dot.join();
+      if(selections.has(i)){
+        const ids=Array.from(result);
+        routes.push([op.key,ids]);
+        dot.disclose(routed.get(i).flatMap(operand=>ids.map(index=>({operand,index}))),false);
+      }
+      values.push(result);
+      if(e.fused!==undefined)for(const free of releases[e.fused])dot.give(values[free]);
+      for(const free of releases[i])if(free!==e.fused)dot.give(values[free]);
+    }
+    const next=new Map(program.successors.map(({input,step})=>[input,values[step]]));
+    for(const item of next.values())if(item?.key){
+      observe?.('state.key',item.key.slice());observe?.('state.value',item.value.slice());
+    }
+    const key=identity({binding,position,predecessor:last?.key??null,activation,routes});
+    return {key,next,output:values.at(-1)};
+  }
+  const demand=executable.flatMap(e=>e.dependencies.flatMap(ref=>{
+    if(ref.port===undefined||e.selection)return [];
+    return [{operand:resources.get(ref.port),index:e.primitive==='dot'?0:'constant'}];
+  }));
+  const stage=Object.freeze({binding,requirements,eligible,
+    probe:(dot,observe)=>compose([stage]).probe(dot,observe),
+    session:(candidate,verify,observe,signal)=>compose([stage]).session(candidate,verify,observe,signal)});
+  stages.set(stage,{demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
+  return stage;
+}
+
+const workspace=new Set(['dot','add','mul','sigmoid','double','softplus','scale','rms','l2','sum',
+  'reduceWeighted','softmax','rotary']);
+const stages=new WeakMap();
+
+// The module and immutable representation account belong to the complete
+// graph. Addresses travel along edges without hashing internal activations.
+export function compose(sequence){
+  const chain=Array.from(sequence);
+  check(chain.length&&chain.every(s=>stages.has(s)),'Missing execution graph');
+  const plans=chain.map(s=>stages.get(s));
+  for(let i=1;i<plans.length;i++){
+    const a=plans[i-1],b=plans[i];
+    check(a.root.type===b.input.type&&a.outputShape.length===b.inputShape.length&&
+      a.outputShape.every((n,j)=>n===b.inputShape[j]),'Incompatible transition edge');
+  }
+  const binding=chain.length===1?chain[0].binding:identity({composition:chain.map(s=>s.binding)});
+  const requirements=Object.freeze([...new Map(chain.flatMap(s=>s.requirements.map(r=>[r.key,r]))).values()]);
+  const demand=plans.flatMap(p=>p.demand);
+  const domain=plans[0].input.kind=== 'index'?Uint32Array:Float32Array;
+  function probe(dot,observe,signal){
+    let states=new WeakMap(),roots=new Map(),busy=false,closed=false,hits=0;
+    // The caller owns live continuations. An index entry holds neither
+    // hidden states nor a strong reference to a completed continuation.
+    const cleanup=new FinalizationRegistry(({index,key,ref})=>{
+      if(index.get(key)===ref)index.delete(key);
+    });
+    function close(){
+      closed=true;
+      states=new WeakMap();
+      roots.clear();
+      if(!busy)dot.close();
+    }
+    if(signal){
+      check(!signal.aborted,'Revoked authorization');
+      signal.addEventListener('abort',close,{once:true});
+    }
+    function run(x,previous){
+      check(!closed&&!busy,'Inactive or occupied graph');
+      check(x instanceof domain&&x.length===product(plans[0].inputShape)&&x.every(Number.isFinite),
+        'Invalid activation');
+      const prior=previous===undefined?null:states.get(previous);
+      check(previous===undefined||prior,'Unbound predecessor');
+      const position=previous?previous.position+1:0;
+      check(Number.isSafeInteger(position),'Invalid position');
+      const index=prior?.children??roots;
+      let value=x.slice(),activation=hash(value);
+      const input=activation,hit=index.get(input)?.deref();
+      if(hit){
+        ++hits;
+        return {successor:hit,output:states.get(hit).output.slice()};
+      }
+      busy=true;
+      try{
+        dot.disclose(demand);
+        const layers=[];
+        for(const [i,p] of plans.entries()){
+          const step=p.evaluate(dot,value,prior?.layers[i],position,activation,observe);
+          check(!closed,'Revoked authorization');
+          layers.push({key:step.key,next:step.next});
+          value=step.output;
+          activation=identity({execution:step.key,result:p.root.key});
+        }
+        const key=layers.length===1?layers[0].key:identity({binding,position,
+          predecessor:previous?.key??null,steps:layers.map(s=>s.key)});
+        const successor=Object.freeze({key,position});
+        states.set(successor,{layers,children:new Map(),output:value});
+        const ref=new WeakRef(successor);
+        index.set(input,ref);
+        cleanup.register(successor,{index,key:input,ref});
+        return {output:value.slice(),successor};
+      }finally{busy=false;dot.end();if(closed)dot.close();}
+    }
+    run.close=close;
+    run.stats=()=>({...dot.stats(),hits});
+    run.address=(handle,stage,operation)=>{
+      const edge=states.get(handle)?.layers[stage],plan=plans[stage];
+      check(edge&&plan.operations.has(operation),'Unknown computation');
+      return identity({execution:edge.key,result:operation});
+    };
+    return Object.freeze(run);
+  }
+  function session(candidate,verify,observe,signal){
+    check(candidate.module instanceof Uint8Array,'Missing executable');
+    const module=new Uint8Array(candidate.module);
     const provider=identity({binding,arithmetic,wasm:kappa(module)});
-    check(candidate.provider===provider&&eligible([candidate],verify).length===1,
-      'Unverified transition provider');
-    return probe(contractRows(new WebAssembly.Instance(new WebAssembly.Module(module)).exports),observe);
+    check(signal instanceof AbortSignal&&!signal.aborted&&candidate.provider===provider&&
+      chain.every(s=>s.eligible([candidate],verify).length===1),'Unverified transition provider');
+    const wasm=new WebAssembly.Instance(new WebAssembly.Module(module)).exports;
+    return probe(contractRows(wasm,candidate.capacity),observe,signal);
   }
-  return Object.freeze({binding,requirements,eligible,probe,session});
+  return Object.freeze({binding,requirements,probe,session});
 }

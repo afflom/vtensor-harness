@@ -6,7 +6,7 @@ This is a policy developed for this harness. It draws on the distinction between
 
 ## Decoder transitions
 
-The [decoder comparison](decoder.md) records real Qwen and Muse layer operands, a shared row implementation and byte comparisons against independent continuation traces. The [production flow](production-flow.json) binds these artifacts to the application.
+The [decoder comparison](decoder.md) records real Qwen and Muse layer operands, a shared row implementation and byte comparisons against independent continuation traces. The [production flow](production-flow.json) binds these artifacts, [representation counters](decoder-residency.json) and the [text adapter](../src/prism/text.mjs) to the application.
 
 ## Routed transformations
 

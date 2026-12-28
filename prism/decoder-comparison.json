@@ -1,7 +1,7 @@
 {
   "arithmetic": "coefficient-f32 / ordered f32 multiply then add / binary64 transcendentals rounded to f32",
   "layer": 0,
-  "wasm": "blake3:0aa60f6e66c166c39feddf4999720fca3f648317fdda493accc4f158a4ac9f61",
+  "wasm": "blake3:a9dcba11ef6a4b40f89b618bc063b70e8ffaca865ecb760f399fac2fa4ba5f02",
   "reference": "blake3:02c7355721bdff70eb7f62746cb2c92c7983eda1e2214c726eadf39bc813225a",
   "qwen": {
     "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
@@ -20,6 +20,21 @@
     "operands": 21,
     "steps": [
       {
+        "routes": [
+          [
+            "blake3:b971de60b1af53562ab7568606816ad3ce929489d0006ebb0ed79acc3a2f5e88",
+            [
+              182,
+              59,
+              151,
+              135,
+              196,
+              33,
+              103,
+              132
+            ]
+          ]
+        ],
         "input": "blake3:048de716cd3a72d3a65fa8b8e9bf1f5e312f6206cb9b86a2373144ec9720e0ae",
         "predecessor": null,
         "activations": {
@@ -365,11 +380,26 @@
           }
         },
         "output": "blake3:ba5e3d8061240822e1ce4ac65ebfd277417299da8c958e01edb39a1fe4a13f7f",
-        "successor": "blake3:edbe2e9cd6b8eaa7773ed850f2683f3b76d9c3ef6e9e0733c1361e5f93b05ba2"
+        "successor": "blake3:d578b374a6813bac7600219b6d679e8d122c5eed383a317af4086c8a1075fdac"
       },
       {
+        "routes": [
+          [
+            "blake3:b971de60b1af53562ab7568606816ad3ce929489d0006ebb0ed79acc3a2f5e88",
+            [
+              9,
+              140,
+              242,
+              182,
+              52,
+              39,
+              204,
+              233
+            ]
+          ]
+        ],
         "input": "blake3:c3031e6af441575d398d62cee468fe7e1746df9b4abcc91352ee59a3e3ea7b63",
-        "predecessor": "blake3:edbe2e9cd6b8eaa7773ed850f2683f3b76d9c3ef6e9e0733c1361e5f93b05ba2",
+        "predecessor": "blake3:d578b374a6813bac7600219b6d679e8d122c5eed383a317af4086c8a1075fdac",
         "activations": {
           "hc_attn.normalized": {
             "words": 8192,
@@ -713,11 +743,26 @@
           }
         },
         "output": "blake3:ad7129b8d290724f09105b4ff2681693b6b3e795888ec831df7ac4f849f0e0ce",
-        "successor": "blake3:8f9d63e1c19beafee7781acd81e32a954072a970dbeb989423240bc25e51cf84"
+        "successor": "blake3:e67ddf746b189f046baea1adf1b4b53ba4b5368d0977f7bcc50423a0f5b945ad"
       },
       {
+        "routes": [
+          [
+            "blake3:b971de60b1af53562ab7568606816ad3ce929489d0006ebb0ed79acc3a2f5e88",
+            [
+              115,
+              153,
+              82,
+              213,
+              106,
+              58,
+              179,
+              156
+            ]
+          ]
+        ],
         "input": "blake3:2face758444cf4d85e808253cee0b852b514357a5ab18439268955ff5d5710a8",
-        "predecessor": "blake3:8f9d63e1c19beafee7781acd81e32a954072a970dbeb989423240bc25e51cf84",
+        "predecessor": "blake3:e67ddf746b189f046baea1adf1b4b53ba4b5368d0977f7bcc50423a0f5b945ad",
         "activations": {
           "hc_attn.normalized": {
             "words": 8192,
@@ -1061,11 +1106,26 @@
           }
         },
         "output": "blake3:d83fe771f290c1cd15f3dd2c5db628e9c1416bac40c2665a53ac82f566baa3b4",
-        "successor": "blake3:2b2dc28a1f96c8cd7c99980ea1c06a468b0a4820f4a8f3602851de35e7556694"
+        "successor": "blake3:78f2bd1502617580ae55b87f8a0a34239eabd2e9bb300a8d8681b175a83c5d08"
       },
       {
+        "routes": [
+          [
+            "blake3:b971de60b1af53562ab7568606816ad3ce929489d0006ebb0ed79acc3a2f5e88",
+            [
+              205,
+              148,
+              4,
+              161,
+              17,
+              223,
+              135,
+              241
+            ]
+          ]
+        ],
         "input": "blake3:9fd880b5dafe3554b5e13b458a273188b8d2dde63bdbb3c4a36f83d947a9a830",
-        "predecessor": "blake3:2b2dc28a1f96c8cd7c99980ea1c06a468b0a4820f4a8f3602851de35e7556694",
+        "predecessor": "blake3:78f2bd1502617580ae55b87f8a0a34239eabd2e9bb300a8d8681b175a83c5d08",
         "activations": {
           "hc_attn.normalized": {
             "words": 8192,
@@ -1409,11 +1469,26 @@
           }
         },
         "output": "blake3:d181df498bf51993d6e92b6e0048152bbd0c9ddd0aa9470f686c0a62e81d0008",
-        "successor": "blake3:1d60f166fcb4f84fb0ce63a6d1dbe4f10f5dfc87c4a38b30c1e588b3e8456e5f"
+        "successor": "blake3:fedcd38c54c76c4bff837cf7d8ae573f6aaab71a998fc38cf3ad8dc37e40c434"
       },
       {
+        "routes": [
+          [
+            "blake3:b971de60b1af53562ab7568606816ad3ce929489d0006ebb0ed79acc3a2f5e88",
+            [
+              151,
+              205,
+              157,
+              148,
+              51,
+              235,
+              209,
+              253
+            ]
+          ]
+        ],
         "input": "blake3:b84b3e801b65b910988abf557704a1d2cd6579228e2f0bab6ebc0135c9af1857",
-        "predecessor": "blake3:1d60f166fcb4f84fb0ce63a6d1dbe4f10f5dfc87c4a38b30c1e588b3e8456e5f",
+        "predecessor": "blake3:fedcd38c54c76c4bff837cf7d8ae573f6aaab71a998fc38cf3ad8dc37e40c434",
         "activations": {
           "hc_attn.normalized": {
             "words": 8192,
@@ -1757,7 +1832,7 @@
           }
         },
         "output": "blake3:5f71ef14ae18943a7d46b5e2556bb50dec3d0380dfdea4dbaed6ad64069d1910",
-        "successor": "blake3:e665262ed95cec6580830f141835ece0c221d43344316da62d195bcd2315d88f"
+        "successor": "blake3:75f161093f15f576e82849519671c8a07813854264b0725baee6797d3742a84d"
       }
     ]
   },
@@ -1774,6 +1849,7 @@
     "operands": 12,
     "steps": [
       {
+        "routes": [],
         "input": "blake3:1f9e59dbf6f30fd39a309198fd28d6c3563a2fdb7f838b190c410d6f61d63e18",
         "predecessor": null,
         "activations": {
@@ -1907,11 +1983,12 @@
           }
         },
         "output": "blake3:b55386707f3a7563f1c638bc1a9f911d0f26a6481afc642c69bb182c3cc6094f",
-        "successor": "blake3:de53975b5eb5feb5b15db977c7aa592e454e58997fb375060abbe1ecb013f79c"
+        "successor": "blake3:e6d74737edc1ca127898f3a6f57aa8a9287534954ba4b1ff02d0ab768346812b"
       },
       {
+        "routes": [],
         "input": "blake3:a32f0740862f6df1d6be884848f639159bbdc80b60f096b231fcddfb7ee42132",
-        "predecessor": "blake3:de53975b5eb5feb5b15db977c7aa592e454e58997fb375060abbe1ecb013f79c",
+        "predecessor": "blake3:e6d74737edc1ca127898f3a6f57aa8a9287534954ba4b1ff02d0ab768346812b",
         "activations": {
           "input_layernorm": {
             "words": 6656,
@@ -2043,11 +2120,12 @@
           }
         },
         "output": "blake3:76412b00443cf4c9218e74a70eb6d3e971c0736f6b6d9b3beafacfb827225d25",
-        "successor": "blake3:77cc2945d6d28e23e652a2d8412f06dea3b2a3061c32f0b246dd4c55784ec5c5"
+        "successor": "blake3:da24fe0210be33a71cdb49fbb67d30f95a546f0e3753ed4692953c36f906b924"
       },
       {
+        "routes": [],
         "input": "blake3:745f2ffcfe6cf90f9d39a3799ae1fe6632b18b7040a56f911f0a3003f3c83b0e",
-        "predecessor": "blake3:77cc2945d6d28e23e652a2d8412f06dea3b2a3061c32f0b246dd4c55784ec5c5",
+        "predecessor": "blake3:da24fe0210be33a71cdb49fbb67d30f95a546f0e3753ed4692953c36f906b924",
         "activations": {
           "input_layernorm": {
             "words": 6656,
@@ -2179,11 +2257,12 @@
           }
         },
         "output": "blake3:1a02ba264d8fb040dd9f49dfcc1308c0ce1b7a8a1cc156d513764237a73ccd21",
-        "successor": "blake3:1a6f413782b5ddc6e9923c42088b6d499f70f1c87caf3955466ab2ccbda1d367"
+        "successor": "blake3:dd86865968c980d925d430d53bd6794c1370982a06aa14425dd70cd57e9d2719"
       },
       {
+        "routes": [],
         "input": "blake3:a252446bf1243197d71e081502f9e69b30b8643afe353d16531558944c89bd2c",
-        "predecessor": "blake3:1a6f413782b5ddc6e9923c42088b6d499f70f1c87caf3955466ab2ccbda1d367",
+        "predecessor": "blake3:dd86865968c980d925d430d53bd6794c1370982a06aa14425dd70cd57e9d2719",
         "activations": {
           "input_layernorm": {
             "words": 6656,
@@ -2315,11 +2394,12 @@
           }
         },
         "output": "blake3:23c41907e621b2c4b91705bdad3afd5695cbb9c4dd05ccc44de6e5b8b47ef89c",
-        "successor": "blake3:fc02e76a6a3354fac7fa1af53e82b9fb90da8ac20c0439d80cc509bb600ce322"
+        "successor": "blake3:00814d2a6b2570a4d2f2e041755f7163e3bcff2783ef608f6c0bf81c28bd4b5d"
       },
       {
+        "routes": [],
         "input": "blake3:e2b6fc281ef32c5b8192c6f619a6bc7df8fde91784f2411ed8113ed1c8f29250",
-        "predecessor": "blake3:fc02e76a6a3354fac7fa1af53e82b9fb90da8ac20c0439d80cc509bb600ce322",
+        "predecessor": "blake3:00814d2a6b2570a4d2f2e041755f7163e3bcff2783ef608f6c0bf81c28bd4b5d",
         "activations": {
           "input_layernorm": {
             "words": 6656,
@@ -2451,7 +2531,7 @@
           }
         },
         "output": "blake3:02b8000c2ec847f3eb11780e4efa17e07c032f641d083e1ff92b77095325af2e",
-        "successor": "blake3:24196c02803f59219faac534fccb9427bc8ee8156ef1888e40590f42e2c76fbb"
+        "successor": "blake3:31fde9c724d0e3624142ddd12b5a89ee578b90147bd656462f3a195eca44ae6b"
       }
     ]
   }

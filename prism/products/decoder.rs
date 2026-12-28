@@ -90,40 +90,53 @@ mod weights {
     }
 }
 
-// One exclusive scratch per WebAssembly instance. All three spans are
-// derived from the row contract. No raw pointer is accepted from JS.
+// Only live, provider-owned extents are projectable. The host copies an
+// encoded representation once on admission, then borrows its handle.
+#[derive(Default)]
+struct Store {
+    weights: std::collections::BTreeMap<usize, Box<[u8]>>,
+    x: Vec<f32>,
+    y: Vec<f32>,
+}
 thread_local! {
-    static STORE:std::cell::RefCell<(Vec<u8>,Vec<f32>,Vec<f32>)>=Default::default();
+    static STORE: std::cell::RefCell<Store> = Default::default();
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn row_bytes(format: i32, width: usize) -> usize {
     weights::bytes(format, width).unwrap_or(0)
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn prepare(format: i32, width: usize, rows: usize) -> *mut u8 {
-    let n = weights::bytes(format, width)
-        .unwrap()
-        .checked_mul(rows)
-        .unwrap();
-    STORE.with_borrow_mut(|(w, x, y)| {
-        w.resize(n, 0);
-        x.resize(width, 0.);
-        y.resize(rows, 0.);
-        w.as_mut_ptr()
+pub extern "C" fn install(bytes: usize) -> usize {
+    assert!(bytes > 0);
+    STORE.with_borrow_mut(|s| {
+        let mut block = vec![0; bytes].into_boxed_slice();
+        let handle = block.as_mut_ptr() as usize;
+        assert!(s.weights.insert(handle, block).is_none());
+        handle
     })
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn input() -> *mut f32 {
-    STORE.with_borrow_mut(|(_, x, _)| x.as_mut_ptr())
+pub extern "C" fn release(handle: usize) {
+    STORE.with_borrow_mut(|s| assert!(s.weights.remove(&handle).is_some()));
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn project(format: i32) -> *const f32 {
-    STORE.with_borrow_mut(|(w, x, y)| {
-        let n = weights::bytes(format, x.len()).unwrap();
-        assert_eq!(y.len().checked_mul(n), Some(w.len()));
-        for (row, out) in w.chunks_exact(n).zip(y.iter_mut()) {
-            *out = weights::dot(format, row, x).expect("invalid coefficient or activation");
+pub extern "C" fn input(width: usize, rows: usize) -> *mut f32 {
+    assert!(width > 0 && rows > 0);
+    STORE.with_borrow_mut(|s| {
+        s.x.resize(width, 0.);
+        s.y.resize(rows, 0.);
+        s.x.as_mut_ptr()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn project(handle: usize, format: i32) -> *const f32 {
+    STORE.with_borrow_mut(|s| {
+        let w = &s.weights[&handle];
+        let n = weights::bytes(format, s.x.len()).unwrap();
+        assert_eq!(s.y.len().checked_mul(n), Some(w.len()));
+        for (row, out) in w.chunks_exact(n).zip(s.y.iter_mut()) {
+            *out = weights::dot(format, row, &s.x).expect("invalid coefficient or activation");
         }
-        y.as_ptr()
+        s.y.as_ptr()
     })
 }
