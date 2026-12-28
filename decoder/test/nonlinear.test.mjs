@@ -14,6 +14,7 @@ import native from '../prism/trunk-native.json' with {type:'json'};
 import report from '../prism/semantic-trunk.json' with {type:'json'};
 import profile from '../prism/trunk.json' with {type:'json'};
 import model from '../prism/harness-model.json' with {type:'json'};
+import reference from '../prism/trunk-model.json' with {type:'json'};
 
 const activation=readFileSync('dist/nonlinear.wasm');
 const capacity=process.availableMemory();
@@ -76,7 +77,11 @@ test('online attention replaces only its own score and probability rows',()=>{
 
 test('two independently replayed decoder layers bind the same nonlinear guest and different state',()=>{
   assert.equal(layers.control,identity(baseline));
-  assert.equal(layers.provider,model.facets.desiredState.runtime.native.providerSha256);
+  // Bind the archived measurement to the graph that produced it.
+  const {modelKappa,...source}=reference;
+  assert.equal(identity(source),modelKappa);
+  assert.equal(modelKappa,measured.modelKappa);
+  assert.equal(layers.provider,source.facets.desiredState.runtime.native.providerSha256);
   assert.equal(layers.activation,kappa(activation));
   assert.equal(layers.guest,digest('dist/direct-graph.wasm'));
   assert.equal(layers.guest,report.wasm);

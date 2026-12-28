@@ -16,7 +16,7 @@ import boundary from '../prism/provider-boundary.json' with {type:'json'};
 import measured from '../prism/trunk-reference.json' with {type:'json'};
 import native from '../prism/trunk-native.json' with {type:'json'};
 import cpu from '../prism/encoded-comparison.json' with {type:'json'};
-import model from '../prism/harness-model.json' with {type:'json'};
+import reference from '../prism/trunk-model.json' with {type:'json'};
 
 const activation=readFileSync('dist/activation-graph.wasm');
 const portable=readFileSync('dist/encoded-graph.wasm');
@@ -102,7 +102,11 @@ test('activation and packet spans are bounded and disjoint from their sources',(
 test('real checkpoint activation comparisons are scoped by graph, binary and arithmetic',()=>{
   assert.equal(layers.control,identity(baseline));
   assert.equal(layers.activation,kappa(activation));
-  assert.equal(layers.provider,model.facets.desiredState.runtime.native.providerSha256);
+  // Bind the archived measurement to the graph that produced it.
+  const {modelKappa,...source}=reference;
+  assert.equal(identity(source),modelKappa);
+  assert.equal(modelKappa,measured.modelKappa);
+  assert.equal(layers.provider,source.facets.desiredState.runtime.native.providerSha256);
   assert.equal(trunk.plugin,layers.provider);
   assert.equal(trunk.activation,layers.activation);
   assert.equal(trunk.control,identity(cpu));
