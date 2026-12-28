@@ -1,6 +1,7 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {normalized,counters} from './ordered-attention.mjs';
 import {occurrences,dependencies as edges,references,realize} from './realizations.mjs';
 import {operandArena} from './operand-link.mjs';
 import {operands as operandProofs} from './operand-proofs.mjs';
@@ -25,6 +26,7 @@ import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
 
 function check(ok,message){if(!ok)throw Error(message);}
 const f=Math.fround;
+const empty=new Float32Array(0);
 function vector(n,fn,target=new Float32Array(n)){
   for(let i=0;i<n;i++)target[i]=fn(i);
   return target;
@@ -459,6 +461,23 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     if(!idle.has(data.length))idle.set(data.length,new Set());
     idle.get(data.length).add(cell);
   };
+  let attention;
+  dot.attend=(inputs,y,kernels)=>{
+    attention??=counters();
+    if(kernels?.laws===nonlinearLaws)return kernels.attention(inputs,y,attention);
+    // A completed intermediate is already charged. Take the smallest
+    // idle view covering the demand or the largest useful partial view.
+    const {count,heads}=inputs[1],demand=heads*count;
+    let words=0;
+    for(const [size,ready] of idle)if(ready.size&&
+      (words<demand?size>words:size>=demand&&size<words))words=size;
+    const work=words?dot.take(words):empty;
+    try{
+      return normalized(inputs,y,work,(n,width)=>{
+        for(let j=0;j<n;j+=width)rows.probabilities(width,work,j,work,j);
+      },undefined,attention);
+    }finally{if(words)dot.give(work);}
+  };
   const borrowed=new Set();
   dot.join=()=>{for(const offer of borrowed)pool.unpin(offer);borrowed.clear();};
   const planes=planeProvider(pool);
@@ -476,7 +495,7 @@ export function rowProvider({memory,heap,unit=Uint8Array.BYTES_PER_ELEMENT,addre
     return item.value;
   };
   Object.defineProperty(dot,'contraction',{value:contraction});
-  dot.stats=()=>({...stats,planes:planes.stats(),mapping:mapping.stats(),payloads:payloads.stats(),history:historiesHere.stats(),...pool.stats(),linearBytes:memory.buffer.byteLength});
+  dot.stats=()=>({...stats,...(attention?{attention:{...attention}}:{}),planes:planes.stats(),mapping:mapping.stats(),payloads:payloads.stats(),history:historiesHere.stats(),...pool.stats(),linearBytes:memory.buffer.byteLength});
   dot.reserve=bytes=>{
     check(Number.isSafeInteger(bytes)&&bytes>=0&&bytes<grant,'Insufficient activation capacity');
     dot.resize(grant-bytes);
@@ -942,6 +961,8 @@ export function bindTransition(description,parameters,operands){
         values[e.readout]=update.output;
       }else if(e.projected){
         result=values[i];
+      }else if(e.combine==='normalized'){
+        result=dot.attend(inputs,target??new Float32Array(length),kernels);
       }else if(e.combine==='hyper'){
         result=kernels.hyper(inputs[0],inputs[1],env[attrs.by],target??new Float32Array(length));
       }else if(e.combine==='gateProduct'){

@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
+import {measureWindow} from './measure-normalized.mjs';
 import {trial} from './decoder-trial.mjs';
 import {decoderRuntime} from './decoder-runtime.mjs';
 import {activationGraph,nonlinearLaws} from '../src/prism/activation-graph.mjs';
@@ -60,6 +61,10 @@ for(const [name,build] of [['qwen',qwenRecurrentDecoder],['muse',museDecoder]]){
     const after=run.stats();
     assert.equal(after.products,before.products);
     assert.equal(after.reads,before.reads);
+    if(before.attention){
+      assert.deepEqual(before.attention,after.attention);
+      record.attention=before.attention;
+    }
     record.restored=restored.costs.readBytes;
     record.products=after.products-before.products;
     record.reads=after.reads-before.reads;
@@ -72,5 +77,9 @@ for(const [name,build] of [['qwen',qwenRecurrentDecoder],['muse',museDecoder]]){
   assert.equal(stats.hyper,expected.stats.hyper);
   assert.equal(stats.delta,expected.stats.delta);
   evidence[name]={...report,order:graph.labels,states,stats};
+  if(spec[name].config.window){
+    evidence[name].window=await measureWindow(join(folder,'layers',name,'reference'),
+      spec[name].config,report.steps,kernels,activation);
+  }
 }
 console.log(JSON.stringify(evidence,null,2));

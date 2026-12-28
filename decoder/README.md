@@ -17,6 +17,10 @@ The first three commands can run without model shards. Completion requires the c
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 
+## Check bounded attention
+
+The [attention measurements](prism/normalized-attention.md) compare complete score rows and streamed reductions on the same visible history. Run `node test/normalized-attention.test.mjs` to exercise both numerical contracts. The native layer comparison below reproduces the full window experiment.
+
 ## Check computation across alternate operation orders
 
 [Execution by dependency](prism/relations.md) documents the two real-weight layer comparisons and fresh state restoration at each position. Run `node test/relations.test.mjs` and `node test/recurrence.test.mjs` to check the release evidence and execute the small live fixtures. The native reproduction requires the separately prepared operands and reference provider.

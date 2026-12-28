@@ -1,6 +1,7 @@
 // A law belongs to the value graph. Physical spans, compiler versions and
 // binary receipts belong to the executable grant. Only affected operations
 // and their descendants change identity when a law changes.
+import {normalized} from './ordered-attention.mjs';
 import {residentState} from './recurrent-state.mjs';
 import model from '../../prism/harness-model.json' with {type:'json'};
 import {identity} from './intent.mjs';
@@ -64,10 +65,12 @@ export function activationGraph(bytes,capacity,laws=activationLaws){
   const phases=expanded&&typeof api.phase==='function';
   if(phases)stats.phase=0;
   const state=expanded?residentState(api,start,capacity,stats):null;
+  let scratch=0;
   function extent(words){
     const end=start+word*words;
     check(positive(words)&&Number.isSafeInteger(end)&&Math.ceil(end/page)*page<=capacity);
     state?.reserve(words);
+    scratch=Math.max(scratch,words);
     const extra=end-api.memory.buffer.byteLength;
     if(extra>0)api.memory.grow(Math.ceil(extra/page));
     return new Float32Array(api.memory.buffer,start,words);
@@ -127,6 +130,17 @@ export function activationGraph(bytes,capacity,laws=activationLaws){
         check(x.length===y.length);
         apply('softplus',[x],[[y,0]],x.length,x.length);
         return y;
+      },
+      attention(inputs,y,metrics){
+        // Scratch ends strictly before the first recurrent extent. Never
+        // let the borrowed view escape, even when memory grows later.
+        const work=new Float32Array(api.memory.buffer,start,scratch);
+        return normalized(inputs,y,work,(n,width)=>{
+          check(n<=scratch&&api.softmax(n,width));
+          stats.softmax+=n/width;
+          stats.writtenBytes+=n*word;
+          stats.readBytes+=n*word;
+        },graph.pivotWeight,metrics);
       },
       softmax(x,width,y=new Float32Array(x.length)){
         check(positive(width)&&x.length%width===0&&x.length===y.length);

@@ -1,5 +1,6 @@
 // Lower verified row operations by following value edges. Step ordinals
 // identify occurrences, never a relative offset or an execution pattern.
+import {contraction} from './ordered-attention.mjs';
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const valid=ok=>{if(!ok)throw Error('Unbound recurrent readout');};
 export function references(e){
@@ -56,6 +57,8 @@ export function realize(nodes,successors,laws,config){
   }
   if(laws)for(const e of nodes)if(e.primitive==='readout')valid(e.projected);
   for(const [i,e] of nodes.entries()){
+    const normalized=contraction(nodes,i,only);
+    if(normalized){physical[i]=normalized;continue;}
     if(!laws&&e.primitive==='mul'&&pointwise(e)){
       const side=e.dependencies.findIndex(r=>only(r,i)&&nodes[r.step].primitive==='sigmoid');
       if(side<0)continue;

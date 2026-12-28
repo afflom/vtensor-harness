@@ -7,7 +7,7 @@ import {museDecoder,qwenRecurrentDecoder} from '../src/prism/decoders.mjs';
 import {nonlinearLaws} from '../src/prism/activation-graph.mjs';
 import {runtime} from '../src/prism/decoder-admission.mjs';
 import {occurrences,realize} from '../src/prism/realizations.mjs';
-import {bindTransition,contractRows} from '../src/prism/transition.mjs';
+import {bindTransition,contractRows,observations} from '../src/prism/transition.mjs';
 import {relinearize,moves} from '../tools/relinearize.mjs';
 import expected from '../prism/planes-layers.json' with {type:'json'};
 import report from '../prism/relations.json' with {type:'json'};
@@ -74,7 +74,11 @@ test('a separated Muse gate borrows the correct inputs through repeated window w
   const project=new WebAssembly.Module(readFileSync('dist/decoder.wasm'));
   const open=(graph,observe)=>bindTransition(graph,cfg,operands).probe(
     contractRows(new WebAssembly.Instance(project).exports,process.availableMemory()),observe);
-  const original=open(desc,()=>{}),changed=open(variant);
+  const seen=[],expanded=[];
+  const original=open(desc,observations(['logits','probabilities','attention'],(label,y)=>{
+    if(label==='attention')expanded.push(y);
+  }));
+  const changed=open(variant,observations(['attention'],(_,y)=>seen.push(y)));
   let a,b;
   try{
     for(let i=0;i<=2*cfg.window;i++){
@@ -84,6 +88,10 @@ test('a separated Muse gate borrows the correct inputs through repeated window w
       if(a){original.release(a);changed.release(b);}
       a=first.successor;b=second.successor;
     }
+    assert.deepEqual(seen,expanded);
+    assert.equal(original.stats().attention,undefined);
+    assert.equal(changed.stats().attention.calls,seen.length);
+    assert.equal(changed.stats().attention.heads,seen.length*cfg.heads);
   }finally{original.close();changed.close();}
   assert.equal(changed.stats().poolLiveBytes,0);
 });

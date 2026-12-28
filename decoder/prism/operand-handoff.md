@@ -4,10 +4,10 @@ Run either command in the [download](../README.md) with the local Qwen checkpoin
 
 | Writer → reader | Rows | Admission (ms) | Link within admission (ms) | Restore (s) | Next position (s) | Release (ms) | Total (s) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Compiled → grouped](operand-handoff.json) | Retained | 43.5 | 6.2 | 0.812 | 3.730 | 1.8 | 4.600 |
-| Compiled → grouped | Empty | 53.4 | 10.9 | 0.901 | 5.392 | 2.0 | 6.359 |
-| [Grouped → compiled](operand-reverse.json) | Retained | 44.2 | 6.3 | 0.824 | 3.167 | 1.8 | 4.047 |
-| Grouped → compiled | Empty | 46.8 | 9.2 | 1.213 | 7.483 | 3.4 | 8.761 |
+| [Compiled → grouped](operand-handoff.json) | Retained | 35.4 | 5.7 | 0.680 | 3.107 | 1.9 | 3.834 |
+| Compiled → grouped | Empty | 43.9 | 8.3 | 0.962 | 6.321 | 1.9 | 7.339 |
+| [Grouped → compiled](operand-reverse.json) | Retained | 37.6 | 5.5 | 0.744 | 2.929 | 1.8 | 3.725 |
+| Grouped → compiled | Empty | 43.7 | 8.2 | 0.892 | 5.979 | 2.0 | 6.927 |
 
 Each restore consumed 66,341,945 bytes of state with zero checkpoint reads and zero projection products. The writer left 3,163,971,584 resident operand bytes. Retention reduced next-position checkpoint traffic from 2,250,774,432 to 130,007,040 bytes in both directions. Every reader performed 1,475 products, selected token 984 and matched the reference digest over all 248,320 scores and the successor address.
 

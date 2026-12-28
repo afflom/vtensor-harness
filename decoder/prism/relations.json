@@ -1,5 +1,5 @@
 {
-  "runtime": "blake3:4b92cf98a3b8de496263bf31716ab3c1081f60322d40e9108dd85e41c60b9418",
+  "runtime": "blake3:a135ffd584cde3a97db233f05115fda64fad89e309c8488d04e161e125fdfb89",
   "provider": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
   "control": "blake3:20cfc8ccaf69254f8da8f40318e970b363ac522300f5bc04c5ce90d257c3e5c7",
   "guest": "blake3:53a7d748d5337f87413bc7acab4f24460724cb88c9793528f95bf44e71c4356e",
@@ -2536,6 +2536,16 @@
         "address": "blake3:46b06f9e4ba28bb13aaa81f0719f9e760cb6e4be76f708a8cc672ea4e22698f4",
         "equivalent": "blake3:c96ff00ed1d9c2f220d759a70d6a7c613632143b0d344388d92805ab89dd51c4",
         "bytes": 30041,
+        "attention": {
+          "calls": 1,
+          "heads": 32,
+          "scoreProducts": 32,
+          "visits": 2,
+          "probabilities": 32,
+          "foldedHeads": 0,
+          "peakBorrowedBytes": 128,
+          "intermediateBytesAvoided": 256
+        },
         "restored": 1369,
         "products": 0,
         "reads": 0
@@ -2544,6 +2554,16 @@
         "address": "blake3:954d22675ab931519ba677a356110f64f9435bc3a64a1452f65e178048ef8dda",
         "equivalent": "blake3:072030dc0538b105e96c95b053adde741c26acba73e6e92ec196d6075f725926",
         "bytes": 30371,
+        "attention": {
+          "calls": 2,
+          "heads": 64,
+          "scoreProducts": 96,
+          "visits": 6,
+          "probabilities": 96,
+          "foldedHeads": 0,
+          "peakBorrowedBytes": 256,
+          "intermediateBytesAvoided": 768
+        },
         "restored": 1918,
         "products": 0,
         "reads": 0
@@ -2552,6 +2572,16 @@
         "address": "blake3:27cdfd37f5d1ac65bd1f8910fbb6333d596b22eb039ff1e6c7956668cd84d714",
         "equivalent": "blake3:28df41722276140727c2c2899c043c68be415bae8b53be56fb5979d1cb1dd8cd",
         "bytes": 30487,
+        "attention": {
+          "calls": 3,
+          "heads": 96,
+          "scoreProducts": 192,
+          "visits": 12,
+          "probabilities": 192,
+          "foldedHeads": 0,
+          "peakBorrowedBytes": 384,
+          "intermediateBytesAvoided": 1536
+        },
         "restored": 2443,
         "products": 0,
         "reads": 0
@@ -2560,6 +2590,16 @@
         "address": "blake3:cfc1bc35f03fe184cc51e7e74eb6b9f1c3a2ef9b7bf94a4dc40933dd79f0c95e",
         "equivalent": "blake3:9375282f37ba4c29a79adb3d0e4fb63a926a4ab2e51b5e97897329701f1981e4",
         "bytes": 30561,
+        "attention": {
+          "calls": 4,
+          "heads": 128,
+          "scoreProducts": 320,
+          "visits": 20,
+          "probabilities": 320,
+          "foldedHeads": 0,
+          "peakBorrowedBytes": 512,
+          "intermediateBytesAvoided": 2560
+        },
         "restored": 2736,
         "products": 0,
         "reads": 0
@@ -2568,6 +2608,16 @@
         "address": "blake3:5f53f5d5c2b798f5556bc65c3dcde3ad9f680398ee5ed9c25ce1a7887adabad5",
         "equivalent": "blake3:7bbde7954d46b2dddddbda56b7be6943fa35b7dc092ed516c221f0327ed52c0d",
         "bytes": 30603,
+        "attention": {
+          "calls": 5,
+          "heads": 160,
+          "scoreProducts": 480,
+          "visits": 30,
+          "probabilities": 480,
+          "foldedHeads": 0,
+          "peakBorrowedBytes": 640,
+          "intermediateBytesAvoided": 3840
+        },
         "restored": 3377,
         "products": 0,
         "reads": 0
@@ -2592,6 +2642,65 @@
       "importedStateBytes": 0,
       "zeroStateBytes": 0,
       "resident": 1245184
+    },
+    "window": {
+      "window": 2048,
+      "heads": 32,
+      "d": 128,
+      "groups": 2,
+      "rows": 5,
+      "materialized": 524288,
+      "result": "blake3:a43bb82d967006438f5f6139d4289e0268a890bfaf2acb7c687db9a9c4dec4dd",
+      "reserved": {
+        "calls": 1,
+        "heads": 32,
+        "scoreProducts": 65536,
+        "visits": 8192,
+        "probabilities": 65536,
+        "foldedHeads": 0,
+        "peakBorrowedBytes": 155648,
+        "intermediateBytesAvoided": 524288
+      },
+      "streamed": {
+        "calls": 1,
+        "heads": 32,
+        "scoreProducts": 196608,
+        "visits": 196608,
+        "probabilities": 65536,
+        "foldedHeads": 32,
+        "peakBorrowedBytes": 0,
+        "intermediateBytesAvoided": 524288
+      },
+      "spans": [
+        {
+          "name": "prism.attention.reserved",
+          "attributes": {
+            "prism.attention.calls": 1,
+            "prism.attention.heads": 32,
+            "prism.attention.scoreProducts": 65536,
+            "prism.attention.visits": 8192,
+            "prism.attention.probabilities": 65536,
+            "prism.attention.foldedHeads": 0,
+            "prism.attention.peakBorrowedBytes": 155648,
+            "prism.attention.intermediateBytesAvoided": 524288,
+            "vtensor.outcome": "ok"
+          }
+        },
+        {
+          "name": "prism.attention.streamed",
+          "attributes": {
+            "prism.attention.calls": 1,
+            "prism.attention.heads": 32,
+            "prism.attention.scoreProducts": 196608,
+            "prism.attention.visits": 196608,
+            "prism.attention.probabilities": 65536,
+            "prism.attention.foldedHeads": 32,
+            "prism.attention.peakBorrowedBytes": 0,
+            "prism.attention.intermediateBytesAvoided": 524288,
+            "vtensor.outcome": "ok"
+          }
+        }
+      ]
     }
   }
 }
