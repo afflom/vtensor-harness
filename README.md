@@ -1,36 +1,36 @@
-# Prism: Qwen Coder 4
+# Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.25/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.25/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.35/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.35/prism.sha256)
 
-[Prerelease v0.7.25](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.25) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.35](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.35) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.24 v0.7.25
+node tools/compare-releases.mjs v0.7.25 v0.7.35
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
 
-Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
+## Runtime and models
 
-## Prism and Prism Coder
+[Prism](prism/runtime.md) resolves computations against available operations, authorization, resource lifetimes and verification obligations. The [application contract](prism/harness-model.json) supplies the browser and Linux API with a shared identity and download target.
 
-[Prism](prism/runtime.md) resolves a declared computation against available operations, authorization, resource lifetimes and verification obligations. Prism Coder is the first application here. Its browser and Linux builds consume the same signed arithmetic definitions and checkpoint. The application still ships one model.
+These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. The runtime also supports independent architecture work such as the [Muse Glimmer import](prism/muse/README.md).
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.34/prism-qwen-decoder-0.7.34.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.34/prism-qwen-decoder-0.7.34.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.35/prism-decoder-0.7.35.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.35/prism-decoder-0.7.35.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-qwen-decoder-0.7.34.tar.gz.sha256
-tar -xzf prism-qwen-decoder-0.7.34.tar.gz
-cd prism-qwen-decoder
+sha256sum -c prism-decoder-0.7.35.tar.gz.sha256
+tar -xzf prism-decoder-0.7.35.tar.gz
+cd prism-decoder
 npm ci
 npm run verify
 printf 'def cube(x):\n    return' | npm run --silent complete -- --line
@@ -46,9 +46,11 @@ Open the page and choose **Download & start** once. Plan for 18.54 GB of local s
 
 The app uses the established Llama Chat UI and wllama. GGML executes the browser graph in CPU WASM. The vTensor bridge transfers fixed weights and requested per-layer embedding rows through a vRAM ring. The worker reads selected experts directly from the local checkpoint. The browser links the pinned vTensor activation interpreter and Verdant binary32 evaluators into its CPU module. Other graph operations run in the patched GGML browser backend. No WebGPU, alternate model, remote inference or compatibility runtime is selected.
 
-## Run prism-qwen-coder as a Linux service
+## Run Prism as a Linux service
 
-For an always-available local API, use the [systemd user service](native/systemd/prism-qwen-coder.service). It installs the executable from [GitHub Releases](https://github.com/afflom/vtensor-harness/releases) and checks for updates every five minutes. Use your normal account. The API listens on `127.0.0.1:8080`. Stop any foreground instance using that port first.
+For an always-available local API, use the [systemd user service](native/systemd/prism.service). It installs the executable from [GitHub Releases](https://github.com/afflom/vtensor-harness/releases) and checks for updates every five minutes. Use your normal account. The API listens on `127.0.0.1:8080`. Stop any foreground instance using that port first.
+
+If you already run an older version, [migrate it first](#upgrading-an-earlier-installation).
 
 You need Linux x86-64, a systemd user manager, Git, curl, Python 3.11 or later, glibc 2.38 and libstdc++ with GLIBCXX_3.4.32 or newer. Allow 18.54 GB for the checkpoint plus space for the executable, downloads and working memory. The installer verifies the runtime and acquires the model on first install. No local compilation or Node installation is needed.
 
@@ -61,16 +63,30 @@ loginctl enable-linger "$USER"
 
 If you already have the repository, run the last two commands from its root. Lingering lets the user manager start at boot and continue after logout. Your operating system may require administrator approval for that setting.
 
+### Upgrading an earlier installation
+
+The executable, service and API alias are now `prism`. The old updater only recognizes assets under the previous name. Before running the installer, wait for the old API to become idle. Disable its timer and service and reuse the existing model directory. From a checkout with the previous service tag available, run the following once if the destination is unused.
+
+```sh
+old=$(git show v0.7.25:package.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+test -n "$old" && test -d "$data/$old" && test ! -e "$data/prism" &&
+  systemctl --user disable --now "$old-update.timer" "$old.service" &&
+  mv -T -n "$data/$old" "$data/prism"
+```
+
+Run the installer above and update clients to use `prism`. OpenCode uses `prism/prism` for the provider and model. Start a new conversation after updating its configuration.
+
 ### Check readiness
 
 ```sh
-systemctl --user status prism-qwen-coder.service --no-pager
-journalctl --user -u prism-qwen-coder.service -n 30 --no-pager
+systemctl --user status prism.service --no-pager
+journalctl --user -u prism.service -n 30 --no-pager
 curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/v1/models
 ```
 
-Systemd can report an active process while the checkpoint is still being verified. Wait for the ready message and an HTTP 200 health response before sending requests. Check `context` and `trainedContext` for the full model window. The health response also reports `busy`, `queued` and `modelKappa`. Use `http://127.0.0.1:8080/v1` as your client’s base URL and `prism-qwen-coder` as its model.
+Systemd can report an active process while the checkpoint is still being verified. Wait for the ready message and an HTTP 200 health response before sending requests. Check `context` and `trainedContext` for the full model window. The health response also reports `busy`, `queued` and `modelKappa`. Use `http://127.0.0.1:8080/v1` as your client’s base URL and `prism` as its model.
 
 ### Use Prism in OpenCode
 
@@ -80,14 +96,14 @@ Run `node tools/opencode.mjs` in a checkout with dependencies installed. Merge t
 
 ```sh
 opencode reload
-opencode models | grep prism-qwen-coder
+opencode models | grep prism
 opencode debug agents | grep prism
 opencode run --title 'Python squares' 'Give the Python expression for the square of x.'
 ```
 
 Give the session a title when starting a new CLI conversation. In the [local OpenCode check](prism/acceptance.md), the untitled session sent an additional request before the first visible reply. A title let the local provider start on the user request immediately. The desktop GUI may behave differently.
 
-Open a **new chat** after reloading. An existing Build conversation can retain its agent and retry a cancelled request. Stop that request from the conversation before switching. Check for **prism** and **Prism: Qwen Coder 4** in the picker. The profile can suggest code and review text you supply. Build remains available for other models.
+Open a **new chat** after reloading. An existing Build conversation can retain its agent and retry a cancelled request. Stop that request from the conversation before switching. Check for **prism** and **Prism** in the picker. The profile can suggest code and review text you supply. Build remains available for other models.
 
 Both chat hosts request a direct answer when the client leaves reasoning unspecified. Explicit reasoning selections still apply. Progress and reasoning tokens are tracked separately from the first visible answer. There is no new output or context limit.
 
@@ -102,7 +118,7 @@ One active request owns the full context. `queued` counts waiting requests. For 
 
 Cancelling a waiting request removes it from the queue. Cancelling the active stream revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
 
-Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism-qwen-coder.service` after accounting for any pending requests.
+Check `providerState` before starting another job. `Running` means the worker owns a request. During `Draining` the service holds the queue until private processing and deferred counts both reach zero. `Ready` means the slot is available. If the worker cannot confirm release, health returns HTTP 503. Check the journal and restart the service with `systemctl --user restart prism.service` after accounting for any pending requests.
 
 The Linux runtime retains verified gate, up and down projections by expert. Gate and up can share a resolved plan across prompt positions. Down depends on their transformed output. A new route can borrow individual experts. The provider prices preparation on observed returns and updates the cost of another source read at each graph boundary. [Projection measurements](prism/lifetime.md) expose plan reuse, source hints, and prepared ranks via `vtensor.projection.count`, `vtensor.projection.duration`, and `vtensor.projection.volume`. The `vtensor.provider.memory` gauges separate the current grant, live rank bytes and peak payload. Borrowed source bytes measure logical spans served from existing ranks. Physical disk traffic requires host I/O measurements.
 
@@ -111,49 +127,49 @@ The native service sends phase durations and execution counts to OpenTelemetry a
 ### Updates and logs
 
 ```sh
-systemctl --user list-timers prism-qwen-coder-update.timer
-systemctl --user start prism-qwen-coder-update.service
-journalctl --user -u prism-qwen-coder-update.service -n 20 --no-pager
-"$HOME/.local/bin/prism-qwen-coder" --version
+systemctl --user list-timers prism-update.timer
+systemctl --user start prism-update.service
+journalctl --user -u prism-update.service -n 20 --no-pager
+"$HOME/.local/bin/prism" --version
 ```
 
 The second command checks immediately. The [updater](native/systemd/update.py) selects the highest published `vMAJOR.MINOR.PATCH` release with both assets, including prereleases. Drafts and incomplete uploads are excluded. It checks GitHub’s asset digests, the SHA-256 file, the binary version and the embedded runtime before replacing the installed file atomically. A failed check leaves the installed executable in place. It never downgrades. A busy API keeps serving the running version until an idle check. During the subsequent restart the API is unavailable while the new process verifies the model. Compare the health response’s model identity with `--version` to confirm activation.
 
-The timer updates the binary. To refresh the service files themselves, run `git pull --ff-only` and rerun the installer. Systemd restarts an unexpectedly exited process. The timer checks for a cancelled batch still occupying the private provider while the public queue is idle. It requests a graceful reload if the two disagree and the API remains idle. This check has no generation time limit. For a planned change, use `systemctl --user reload prism-qwen-coder.service` once idle. A manual stop stays stopped until the next start or login manager startup.
+The timer updates the binary. To refresh the service files themselves, run `git pull --ff-only` and rerun the installer. Systemd restarts an unexpectedly exited process. The timer checks for a cancelled batch still occupying the private provider while the public queue is idle. It requests a graceful reload if the two disagree and the API remains idle. This check has no generation time limit. For a planned change, use `systemctl --user reload prism.service` once idle. A manual stop stays stopped until the next start or login manager startup.
 
 ### Continue a conversation across updates
 
 Starting with v0.7.25, **reload** lets the installed user service transfer its last settled sequence to a compatible replacement worker. The updater already uses reload. To repeat the check, send a chat, wait until the queue is idle, run the following command, wait for the new process to report ready, and send a follow-up with the conversation history.
 
 ```sh
-systemctl --user reload prism-qwen-coder.service
+systemctl --user reload prism.service
 ```
 
-A service reload temporarily retains sensitive state, including token IDs and numerical history, under `$XDG_RUNTIME_DIR/prism-qwen-coder-handoff-PORT` with owner-only directory permissions. It is unencrypted. The handoff uses the same local user and service as the authority boundary. The API has no public slot or file endpoint. Keep it private. An unrelated prompt cannot select the snapshot by filename. The runtime verifies the worker, checkpoint, prior message prefix and stored payload before reuse. The worker then checks exact tokens. The transfer is removed after consumption, incompatibility, replacement, or normal service stop. The runtime directory can also be cleared on logout.
+A service reload temporarily retains sensitive state, including token IDs and numerical history, under `$XDG_RUNTIME_DIR/prism-handoff-PORT` with owner-only directory permissions. It is unencrypted. The handoff uses the same local user and service as the authority boundary. The API has no public slot or file endpoint. Keep it private. An unrelated prompt cannot select the snapshot by filename. The runtime verifies the worker, checkpoint, prior message prefix and stored payload before reuse. The worker then checks exact tokens. The transfer is removed after consumption, incompatibility, replacement, or normal service stop. The runtime directory can also be cleared on logout.
 
 A manual **stop**, a crash, a plain standalone invocation, and a browser tab refresh do not produce this service handoff. The first upgrade from an older version cannot recover a snapshot that version never wrote. See the [restart checks](prism/restart.md) for the independently addressed graph representation, the native worker encoding and the remaining constraints.
 
 ### Disable or remove the service
 
 ```sh
-systemctl --user disable --now prism-qwen-coder-update.timer
-systemctl --user stop prism-qwen-coder-update.service
-systemctl --user disable --now prism-qwen-coder.service
+systemctl --user disable --now prism-update.timer
+systemctl --user stop prism-update.service
+systemctl --user disable --now prism.service
 ```
 
-To uninstall after disabling, remove `~/.local/bin/prism-qwen-coder`, `~/.local/lib/prism-qwen-coder/update.py`, `~/.local/lib/prism-qwen-coder/release.json` and the three matching unit files under `~/.config/systemd/user/`. Run `systemctl --user daemon-reload`. The model cache is separate and can be kept for future use. Lingering is shared by all services for your account.
+To uninstall after disabling, remove `~/.local/bin/prism`, `~/.local/lib/prism/update.py`, `~/.local/lib/prism/release.json` and the three matching unit files under `~/.config/systemd/user/`. Run `systemctl --user daemon-reload`. The model cache is separate and can be kept for future use. Lingering is shared by all services for your account.
 
 ## Local inference API
 
-Download the executable and checksum together. On Linux x86-64 run
+Download the executable and checksum into the same directory outside the checkout. On Linux x86-64 run
 
 ```sh
-sha256sum -c prism-qwen-coder.sha256
-chmod +x prism-qwen-coder
-./prism-qwen-coder
+sha256sum -c prism.sha256
+chmod +x prism
+./prism
 ```
 
-The executable embeds the launcher, private llama.cpp host, vTensor provider and license notices. The published build requires glibc 2.38 and libstdc++ with GLIBCXX_3.4.32 or newer. No Node installation is needed. It downloads the two verified shards on first use under `$XDG_DATA_HOME/prism-qwen-coder`, or `~/.local/share/prism-qwen-coder` when unset. Interrupted downloads resume only with an exact range response. An existing file with a mismatched identity stops startup.
+The executable embeds the launcher, private llama.cpp host, vTensor provider and license notices. The published build requires glibc 2.38 and libstdc++ with GLIBCXX_3.4.32 or newer. No Node installation is needed. It downloads the two verified shards on first use under `$XDG_DATA_HOME/prism`, or `~/.local/share/prism` when unset. Interrupted downloads resume only with an exact range response. An existing file with a mismatched identity stops startup.
 
 Use `--port PORT` to choose another loopback port, `--verify` to acquire and verify the package and weights without starting inference, `--version` for the admitted graph identity, or `--licenses` for notices.
 
@@ -162,7 +178,7 @@ curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/v1/models
 curl -N http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"prism-qwen-coder","messages":[{"role":"user","content":"Explain this expression: a ?? b"}],"stream":true}'
+  -d '{"model":"prism","messages":[{"role":"user","content":"Explain this expression: a ?? b"}],"stream":true}'
 ```
 
 The OpenAI-compatible chat route accepts JSON and SSE. Omit the output limit for generation until model end or the context boundary. An explicit system or developer message takes precedence over the coding prompt. The host uses a private Unix socket. The API binds to loopback, has no login and must remain private. Only vTensor is packaged as a GGML compute provider.
@@ -266,11 +282,11 @@ The board API accepts `Operation::Rms` for one row, `Operation::Hyper` for a tok
 [Fresh chat measurements](prism/verification.md#fresh-chat) include the system prompt, template and sampling. The Linux diagnostic uses a new process for each host and excludes model startup. After building both targets, run the commands separately on an idle machine with the checkpoint installed. The browser argument is the prepared wllama directory.
 
 ```sh
-node tools/measure-fresh.mjs native .local/prism-qwen-coder prism/fresh-request.json
+node tools/measure-fresh.mjs native .local/prism prism/fresh-request.json
 node tools/measure-fresh.mjs browser "$WLLAMA_BUILD" prism/fresh-request.json
 ```
 
-For a scored native trial, run `node tools/measure-fresh.mjs native .local/prism-qwen-coder prism/fresh-double.json`. This records the executable hash, visible text and returned log probabilities alongside elapsed time, process CPU and physical storage reads. Repeat with the other binary on the same idle host. Compare the returned scores and text before interpreting timing differences.
+For a scored native trial, run `node tools/measure-fresh.mjs native .local/prism prism/fresh-double.json`. This records the executable hash, visible text and returned log probabilities alongside elapsed time, process CPU and physical storage reads. Repeat with the other binary on the same idle host. Compare the returned scores and text before interpreting timing differences.
 
 The [fresh browser comparison](prism/representation-comparison.json) includes the request, raw counters and both Wasm identities. The `postVisible` section counts complete gathered positions after the first visible event. Delivery of that event can lag the decoder.
 

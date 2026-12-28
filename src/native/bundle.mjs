@@ -14,7 +14,7 @@ export async function unpackRuntime(asset, expected, admitted) {
   const { graph, entries } = JSON.parse(new TextDecoder().decode(manifest));
   if (!equalKappa(graph, modelKappa) || entries.length !== files.length ||
       new Set(entries.map(e => e.path)).size !== entries.length) throw Error('Invalid native package');
-  const root = await mkdtemp(join(tmpdir(), 'prism-qwen-'));
+  const root = await mkdtemp(join(tmpdir(), 'prism-'));
   try {
     for (const [i, item] of entries.entries()) {
       if (!/^(bin|lib|host-lib)\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(item.path) ||

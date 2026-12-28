@@ -1,6 +1,6 @@
-# Prism Qwen Decoder
+# Prism
 
-This evaluation package includes a raw code completion CLI, a browser-target ES module and the numerical evidence for the portable graph. The [installed service](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.25) and the GitHub Pages chat have independent release evidence. Installing this package leaves the service unchanged.
+This evaluation package includes a raw code completion CLI, a browser-target ES module and the numerical evidence for the portable graph. The [installed service](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.35) and the GitHub Pages chat have independent release evidence. Installing this package leaves the service unchanged.
 
 ## Run the download
 
@@ -13,7 +13,7 @@ npm test
 printf 'def cube(x):\n    return' | npm run --silent complete -- --line
 ```
 
-The first three commands can run without model shards. Completion requires the checkpoint already installed by the [Linux service](https://github.com/afflom/vtensor-harness#run-prism-qwen-coder-as-a-linux-service). The reader uses the same content-addressed directory under `$XDG_DATA_HOME` or `~/.local/share`. The archive contains no model shards, credentials or saved conversations.
+The first three commands can run without model shards. Completion requires the checkpoint already installed by the [Linux service](https://github.com/afflom/vtensor-harness#run-prism-as-a-linux-service). The reader uses the same content-addressed directory under `$XDG_DATA_HOME` or `~/.local/share`. The archive contains no model shards, credentials or saved conversations.
 
 The CLI returns literal code. The line contract stops after a whole token containing a newline. Omit `--line` to run to a model termination token. To keep a conversation live use `npm run --silent complete -- --session --line` and send one JSON string per line with the full updated input. See [conversation semantics and timing](prism/dialogue.md).
 

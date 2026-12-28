@@ -1,6 +1,6 @@
 # Prism computational runtime
 
-Prism Coder supplies the application contract. The runtime computes identities and admits work without deciding eligibility from a model name, architecture or host label.
+The [application graph](harness-model.json) supplies the application contract. The runtime computes identities and admits work without deciding eligibility from a model name, architecture or host label.
 
 ## What runs today
 
@@ -11,7 +11,7 @@ Prism Coder supplies the application contract. The runtime computes identities a
 | [Placement pricing](../src/prism/schedule.mjs) | Calculate readiness from dependencies, resource lanes and their observed availability. Include verification and reclamation in the disclosed schedule. |
 | [Numerical settlement](../src/prism/numerical.mjs) | Check capacity, execution provenance, numerical evidence and predecessor state. Retain verified results under provider-local leases. |
 | [Answer settlement](../src/prism/fulfillment.mjs) | Keep a candidate provisional until generation ends and the declared verifier succeeds. |
-| [Prism Coder](../src/prism/qwen.mjs) | Supply the application identity, checkpoint, chat policy and tensor layout. Linux and Chromium execute Qwen through vTensor. |
+| [Checkpoint binding](../src/prism/qwen.mjs) | Supply the application identity, checkpoint, chat policy and tensor layout. Linux and Chromium execute Qwen through vTensor. |
 
 The [generation graph](harness-model.json) is a projection of the computation onto capability requirements. It describes the families of operations needed by Qwen. It does not flatten the full sequence of layers into thirteen numerical calls. Gate and up consume the same route and different weight coordinates. Down depends on their activation. The resolver checks the graph for each authorized generation binding and reuses the decision across requests. Real operator dispatch, dynamic shapes, recurrence and numerical execution remain in the admitted vTensor backend. Both hosts reject a missing requirement. Embedded arithmetic evidence and Console component evidence do not authorize a chat endpoint.
 

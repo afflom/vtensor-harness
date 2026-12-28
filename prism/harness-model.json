@@ -1,19 +1,19 @@
 {
-  "prism": "prism-qwen-coder",
-  "uri": "uor://afflom/prisms/prism-qwen-coder",
-  "title": "Prism: Qwen Coder 4",
-  "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.25",
+  "prism": "prism",
+  "uri": "uor://afflom/prisms/prism",
+  "title": "Prism",
+  "operator": "uor://afflom/prisms/prism/operator",
+  "version": "0.7.35",
   "facets": {
     "humanStakeholder": {
-      "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
+      "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
       "status": {
         "role": "status",
         "live": "polite"
       }
     },
     "machineStakeholder": {
-      "goal": "Serve one verified Qwen weight identity to local clients. Bind execution and account for transfers and work with Prism.",
+      "goal": "Serve the verified checkpoint to local clients. Bind execution and account for transfers and work with Prism.",
       "address": "blake3"
     },
     "concerns": [
@@ -57,7 +57,7 @@
         "Browser",
         "IndexedWeight",
         "NativeAPI",
-        "QwenModel",
+        "Checkpoint",
         "NextN"
       ],
       "processes": [
@@ -104,7 +104,7 @@
         },
         {
           "from": "Transfer",
-          "to": "QwenModel",
+          "to": "Checkpoint",
           "label": "verifies ordered model shards"
         },
         {
@@ -176,7 +176,7 @@
       ]
     },
     "authorization": {
-      "policy": "Only the admitted Qwen checkpoint. Local inference on both hosts. No provider substitution. Export OpenTelemetry only when configured.",
+      "policy": "Only the admitted checkpoint. Local inference on both hosts. No provider substitution. Export OpenTelemetry only when configured.",
       "gpuLayers": 0,
       "browserGrants": [
         {
@@ -259,11 +259,11 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.25",
+      "version": "0.7.35",
       "identity": {
-        "name": "prism-qwen-coder",
+        "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
-        "spec": "prism.qwen-coder.v1",
+        "spec": "prism.v1",
         "manifestKappa": "blake3:c17498b4858603a59ebe1d861e249f80a34d525132ada3b388b774713be731f7",
         "distribution": "https://github.com/afflom/vtensor-harness/releases/download/"
       },
@@ -490,7 +490,7 @@
           "execution": "One target execution. Bind roles during the ordered GGUF extent pass. Authenticate all shards. Only active blocks may consume expert views and worker credits. Keep one recurrent history and one live output row.",
           "reporting": "For a score request, retain the requested candidate ranks and the selected token. Compute the vocabulary normalizer once per live unsampled row using ordered binary64 accumulation of Verdant exponentials. Invalidate with that row. Preserve the same score bits under resampling and rank changes."
         },
-        "lifecycle": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+        "lifecycle": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
         "schedule": {
           "benchmark": "blake3:ecc8953ea93497766844b855f1480a893c74d4cb708d6600407bcaa7178c5e6f",
           "address": "Retain only compatible plans. Certify row extents and compare route dependencies before reuse.",
@@ -782,9 +782,9 @@
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
           "providerSha256": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
-          "artifact": "prism-qwen-coder"
+          "artifact": "prism"
         },
-        "patchKappa": "blake3:1bae9ff2b11d75392a57cff7713c29a92bae3bf55b895c0ad6664af5c5cf4700"
+        "patchKappa": "blake3:e4007458263aaa82c40c50dc3011be6f27664dd1f9a368f8b029bc796faf44d5"
       },
       "cost": {
         "scope": "per operation",
@@ -878,9 +878,9 @@
     },
     "api": {
       "transport": "https://prism.uor.foundation/mcp",
-      "uri": "uor://afflom/prisms/prism-qwen-coder",
+      "uri": "uor://afflom/prisms/prism",
       "browser": {
-        "uri": "uor://afflom/prisms/prism-qwen-coder/api/browser",
+        "uri": "uor://afflom/prisms/prism/api/browser",
         "profile": "browser-worker-v1",
         "operations": [
           "download",
@@ -1148,7 +1148,7 @@
         ]
       },
       "native": {
-        "uri": "uor://afflom/prisms/prism-qwen-coder/api/native",
+        "uri": "uor://afflom/prisms/prism/api/native",
         "os": "linux",
         "arch": "x64",
         "host": "127.0.0.1",
@@ -1307,7 +1307,7 @@
         ]
       },
       "embedded": {
-        "uri": "uor://afflom/prisms/prism-qwen-coder/api/embedded",
+        "uri": "uor://afflom/prisms/prism/api/embedded",
         "scope": "no_std block execution",
         "operations": [
           "capabilities",
@@ -1340,5 +1340,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:cca17fb5c10923ea4149de6ceb08422b9d508836451cc10bbefe6299649a5a1d"
+  "modelKappa": "blake3:e44734fc2225edd79508464550d404909c08fd4807a7e64f64f07b1dbf400275"
 }

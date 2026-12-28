@@ -37,7 +37,7 @@ export function observeReply(streaming, span, capture, onProgress) {
   function line(s) {
     if (!s.startsWith('data:')) return;
     const value = s.slice(5).trim();
-    if (done) throw Error('Unexpected data after Qwen stream');
+    if (done) throw Error('Unexpected data after inference stream');
     if (value === '[DONE]') {
       span.confirm();
       done = true;
@@ -75,7 +75,7 @@ export function observeReply(streaming, span, capture, onProgress) {
         rest += decoder.end();
         if (streaming) {
           line(rest);
-          if (!done) throw Error('Incomplete Qwen stream');
+          if (!done) throw Error('Incomplete inference stream');
         } else {
           span.chunk(JSON.parse(rest));
           span.confirm();
@@ -253,7 +253,7 @@ export function createAPI({ info, signal, send, activation, waitIdle, transfer }
       body.max_tokens = grant.maxTokens;
       if (body.stream) body.stream_options = { ...body.stream_options, include_usage: true };
       status = 502;
-      message = 'Qwen inference failed';
+      message = 'Prism inference failed';
       const retained=await transfer?.begin(body);
       scope.step('open');
       scope.step('dispatch');

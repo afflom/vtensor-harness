@@ -1,4 +1,5 @@
-# Local candidate based on the v0.7.25 prerelease build
+# Prism v0.7.35 prerelease
+
 
 The independent [numerical trials](numerical-continuity.md) measure the graph executor. The application trials below describe the staged native binary and the browser builds identified in each receipt. The graph executor has separate admission and persistence contracts.
 
@@ -6,17 +7,21 @@ The independent [numerical trials](numerical-continuity.md) measure the graph ex
 
 An additional staged API test asked for the length of `[3,7,3,7,7]` in Python. The initial answer of `5` was correct. The follow-up asked for the length after conversion to a set. The answer should be `2`. The [three executions](handoff-quality.json) each returned `3` with the same reported token-score digest. The restarted and uninterrupted executions each reused 89 positions and processed 25 fresh positions. Running all 114 positions from scratch produced the same error. This example fails the task even though continuation was faithful. It does not isolate a cause in the model, template or shared implementation.
 
+## Application identity
+
+The Pages title and installed web app name are **Prism**. The Linux executable, service and API alias use `prism`. The [application](harness-model.json) binds that identity separately from the [model manifest](qwen.json). Historical measurements retain the identifiers under which they ran.
+
 ## Continuation after restart
 
-The [standalone package trial](handoff.json) received `4` for the length of `[4,4,6,9]`. The response took 31.04 seconds after the first API became ready. A graceful reload saved 87 positions in 68,391,500 bytes. The replacement took 22.97 seconds to start. It restored the prefix and answered `3` for the length after conversion to a set in 15.53 seconds, including 25 newly evaluated positions. The top-score digest matched the [uninterrupted worker](worker-restart.json). Each process used the same release and a temporary user runtime directory.
+The [standalone package trial](handoff.json) received `4` for the length of `[4,4,6,9]`. The response took 34.26 seconds after the first API became ready. A graceful reload saved 87 positions in 68,391,500 bytes. The replacement took 23.61 seconds to start. It restored the prefix and answered `3` for the length after conversion to a set in 19.94 seconds, including 25 newly evaluated positions. The top-score digest matched the [uninterrupted worker](worker-restart.json). Each process used the same release and a temporary user runtime directory.
 
 The [separate Qwen graph](restart.json) restored 214 extents containing 66,322,388 bytes with zero weight reads and zero projections during restoration. It reproduced two subsequent causal keys and full vocabulary score digests. Read, verification and reconstruction took 1.11 seconds. Startup and source authentication for that process took 83.17 seconds. The [restart report](restart.md) explains the distinct representations, authorization and limitations.
 
 ## Structured output through the packaged binary
 
-The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 65.70 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 20 ms later with zero additional prefill or generation. The site build ran concurrently on this host.
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 37.12 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 276 ms later with zero additional prefill or generation. Other verification jobs ran concurrently on this host.
 
-Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
+Run `node tools/check-fulfillment.mjs .local/prism` to reproduce the test. It starts and stops a separate loopback process.
 
 ## Graph-derived capability trial
 
@@ -40,8 +45,8 @@ These are two actual CLI sessions on a shared host. They do not measure the desk
 Run the following with the local checkpoint, built executable and installed CLI. The test leaves existing OpenCode settings and the systemd service alone.
 
 ```sh
-node tools/check-opencode.mjs .local/prism-qwen-coder
-node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
+node tools/check-opencode.mjs .local/prism
+node tools/check-opencode.mjs .local/prism "JavaScript map"
 ```
 
 ## Complete Muse text path from v0.7.24
@@ -170,7 +175,7 @@ These checks used [the published build](https://github.com/afflom/vtensor-harnes
 
 | Criterion | Evidence | Verdict |
 | --- | --- | --- |
-| Fresh OpenCode conversation | A new OpenCode 2.0.18 session in the active project used the default agent and model. The saved assistant message identified agent `prism`, provider and model `prism-qwen-coder`, finish `stop`. It returned `x**2` after 151.24 s, with 296 input positions, zero cached and six output. | Passed via OpenCode CLI. Desktop GUI rendering unverified. |
+| Fresh OpenCode conversation | A new OpenCode 2.0.18 session in the active project used the default agent and model. The saved assistant message identified agent `prism`, provider and model `prism`, finish `stop`. It returned `x**2` after 151.24 s, with 296 input positions, zero cached and six output. | Passed via OpenCode CLI. Desktop GUI rendering unverified. |
 | Deployed Pages chat | The existing in-app browser profile initially served v0.6.1. After activating the update the download link showed v0.7.18. Normal discovery found the cached model and verified it. The chat rendered `x**2` and returned to Send. | Passed for a cached installation. Cold download untested. |
 | Sustained reasoning | Both hosts returned `35` with reasoning enabled, without an output limit set by the test. See below. | Passed for these requests. Extended stability unproven. |
 | Multi-turn reuse | The browser returned `x**3` on the follow-up. Its context gauge showed 109 positions including 21 fresh and six generated, leaving 82 cached. | Passed for the unchanged template. Changing reasoning mode on the third turn yielded zero cached positions. |

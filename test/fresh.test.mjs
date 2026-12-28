@@ -5,6 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { metrics } from '../tools/measure-fresh.mjs';
 
+// Compare archived requests under the API alias of their original release.
+function archivedRequest(fixture) {
+  assert.equal(fixture.model, product.id);
+  const {application}=JSON.parse(readFileSync('prism/schedule-identity.json'));
+  return {...fixture,model:new URL(application).pathname.split('/').at(-1)};
+}
+
 test('fresh measurement separates first text, decode steps, disk reads and browser materialization', () => {
   const probe = {
     firstMs: 200,
@@ -58,7 +65,7 @@ test('the basis comparison binds the same uncached task to its original releases
   assert.equal(current.metrics.promptTokens,evidence.native.after.metrics.promptTokens);
   assert.ok(current.metrics.totalMs>current.metrics.firstMs && current.metrics.decodeTokensPerSecond>0);
   assert.equal(evidence.weights,product.root);
-  assert.deepEqual(evidence.request,read('fresh-request'));
+  assert.deepEqual(evidence.request,archivedRequest(read('fresh-request')));
   assert.equal(evidence.request.cache_prompt,false);
   assert.ok(evidence.text.trim());
   for (const host of ['native','browser']) {
@@ -99,7 +106,7 @@ test('the streamed projection trials compare the same uncached request and answe
     current: { modelKappa: release.previousModel, sha256: release.previousExecutable },
   });
   assert.equal(trace.weights, product.root);
-  assert.deepEqual(trace.request, read('fresh-request'));
+  assert.deepEqual(trace.request, archivedRequest(read('fresh-request')));
   assert.equal(trace.request.cache_prompt, false);
   assert.equal(trace.text, baseline.text);
   assert.deepEqual(trace.samples.map(sample => sample.release), ['unicast', 'previous', 'unicast', 'current', 'previous']);
@@ -122,7 +129,7 @@ for (const [name, prompt, basisName, next] of [
   const basis = read(basisName);
   const {previous, current, request} = trace;
   assert.equal(trace.weights, product.root);
-  assert.deepEqual(request, read(prompt));
+  assert.deepEqual(request, archivedRequest(read(prompt)));
   assert.equal(request.cache_prompt, false);
   assert.ok(request.logprobs && request.stream && trace.text.trim());
   assert.equal(previous.modelKappa, basis.previousModel);

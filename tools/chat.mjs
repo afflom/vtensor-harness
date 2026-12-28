@@ -14,7 +14,7 @@ import { modelKappa, checkpointKappa } from '../src/prism/admission.mjs';
 
 const help = product.title + '\n' + product.id + ' [--port PORT] [--verify | --version | --licenses | --help]\n' +
   'Listens on ' + target.host + ':' + target.port + ' by default. The first launch downloads ' +
-  (product.size / 1e9).toFixed(2) + ' GB of Qwen weights into the local data directory.\n' +
+  (product.size / 1e9).toFixed(2) + ' GB of model weights into the local data directory.\n' +
   '--verify checks the sealed runtime and model files without starting the API.';
 
 async function main() {
@@ -49,7 +49,7 @@ async function main() {
     let last;
     const model = await prepareWeights(root, product, { signal, runtime, progress(pos, size) {
       const percent = Math.floor(pos * 100 / size);
-      if (percent !== last) console.error('Downloading Qwen shard ' + percent + '%');
+      if (percent !== last) console.error('Downloading model shard ' + percent + '%');
       last = percent;
     } }, sdk);
     facts.verifiedWeights = true;

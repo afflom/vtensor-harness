@@ -13,7 +13,10 @@ import { join } from 'node:path';
 test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime', () => {
   assert.ok(existsSync('.nojekyll'));
   const index = readFileSync('index.html', 'utf8');
-  assert.equal(JSON.parse(readFileSync('manifest.webmanifest')).name, product.title);
+  const manifest = JSON.parse(readFileSync('manifest.webmanifest'));
+  assert.equal(product.title, 'Prism');
+  assert.equal(manifest.name, product.title);
+  assert.equal(manifest.short_name, product.title);
   const matches = [...index.matchAll(/(?:href=|import\()["']([^"']+)/g)];
   assert.ok(matches.some(([, url]) => url.includes('/entry/start.')));
   for (const [, url] of matches) {

@@ -196,7 +196,7 @@ All 20 visible scores on the squares task and all 16 on the sorting task matched
 
 Linux read counters include read-ahead and omit page-cache hits. CPU time includes all threads in the sampled process tree. Neither figure measures elapsed time spent in one kernel. The [OpenCode conversations](acceptance.md) include client and extra request overhead separately.
 
-To reproduce, build the earlier executable at `d7ffc88` and keep a copy outside the build tree. Build the candidate with `VTENSOR_SRC=/path/to/vTensor bash native/build.sh`, then run `node tools/compare-routed.mjs CONTROL .local/prism-qwen-coder OUTPUT` with the earlier executable and an output path.
+To reproduce, build the earlier executable at `d7ffc88` and keep a copy outside the build tree. Build the candidate with `VTENSOR_SRC=/path/to/vTensor bash native/build.sh`, then run `node tools/compare-routed.mjs CONTROL .local/prism OUTPUT` with the earlier executable and an output path.
 
 ### Earlier gate and up package
 
@@ -773,7 +773,7 @@ The [additional embedding table](../src/prism/context.mjs) depends on neighborin
 
 ## Reproduce
 
-Run `npm run prism:check` to verify both Prism guests and compare the Rust table with the guest. Run `node tools/check-portable.mjs` with all listed Rust targets installed, then `python3 tools/check-arm.py` with Unicorn 2 and pyelftools. For a streaming measurement, use `node tools/measure-fresh.mjs native .local/prism-qwen-coder prism/fresh-request.json` on an otherwise idle machine.
+Run `npm run prism:check` to verify both Prism guests and compare the Rust table with the guest. Run `node tools/check-portable.mjs` with all listed Rust targets installed, then `python3 tools/check-arm.py` with Unicorn 2 and pyelftools. For a streaming measurement, use `node tools/measure-fresh.mjs native .local/prism prism/fresh-request.json` on an otherwise idle machine.
 
 Build the native executable as described in the [build instructions](../README.md#build-and-verification). Activate the pinned Emscripten environment and install the Playwright Chromium binary for the upstream chat build. Run `npm run pages:build -- --verify`. To include the synthetic browser check, set `PAGING_FIXTURE` to the pinned stories260K GGUF fixture. The optional fixture runs headless and closes its local server on completion.
 

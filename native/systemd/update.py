@@ -28,7 +28,9 @@ def version(tag):
 
 def identity(binary):
     result = subprocess.check_output([binary, "--version"], text=True)
-    _, number, model = result.strip().rsplit(" ", 2)
+    title, number, model = result.strip().rsplit(" ", 2)
+    if title.casefold() != binary.name or not re.fullmatch(r"blake3:[0-9a-f]{64}", model):
+        raise ValueError(f"Unexpected executable identity at {binary}")
     return version("v" + number), model
 
 

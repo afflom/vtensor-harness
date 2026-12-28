@@ -1,5 +1,5 @@
 {
-  "host": "blake3:4e71246d53dbf59a791f2f26b0930e5b428a8461076dbbf5c0dafd21463d5684",
+  "host": "blake3:1240c404a53c54896f0dfa54950bb9f64e93bed23fb5ef38a1fd80f20c708e97",
   "local": [
     "README.md",
     "dist/activation-graph.wasm",
@@ -476,9 +476,9 @@
     "native/specialize.patch",
     "native/striped.patch",
     "native/systemd/install.sh",
-    "native/systemd/prism-qwen-coder-update.service",
-    "native/systemd/prism-qwen-coder-update.timer",
-    "native/systemd/prism-qwen-coder.service",
+    "native/systemd/prism-update.service",
+    "native/systemd/prism-update.timer",
+    "native/systemd/prism.service",
     "native/systemd/update.py",
     "native/vector.mjs",
     "native/verdant.patch",
@@ -795,6 +795,7 @@
     "prism/row-runtime.json",
     "prism/runtime.md",
     "prism/schedule-comparison.json",
+    "prism/schedule-identity.json",
     "prism/scores.patch",
     "prism/semantic-restart.json",
     "prism/semantic-trunk.json",

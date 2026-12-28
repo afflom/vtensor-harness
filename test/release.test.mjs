@@ -19,6 +19,12 @@ test('every native, browser and shared runtime patch is bound to Prism', () => {
 });
 
 test('both build targets, npm metadata and download links select one release', () => {
+  assert.equal(product.id, 'prism');
+  assert.equal(graph.prism, product.id);
+  const units = 'native/systemd/' + product.id;
+  assert.ok(readFileSync(units+'.service','utf8').includes('ExecStart=%h/.local/bin/'+product.id+'\n'));
+  assert.ok(readFileSync(units+'-update.service','utf8').includes('/.local/lib/'+product.id+'/update.py'));
+  assert.ok(readFileSync(units+'-update.timer','utf8').includes('[Timer]'));
   for (const path of ['package.json','package-lock.json']) {
     const metadata = JSON.parse(readFileSync(path));
     assert.equal(metadata.name,product.id);
@@ -85,8 +91,21 @@ test('the admitted Atlas and row program are identical to the published sources'
   assert.equal(schedule.previous,lease.current);
   assert.notEqual(schedule.previous,schedule.current);
   assert.equal(schedule.weights,product.root);
-  assert.equal(schedule.lifecycle,guest.prismModel.modelKappa);
-  assert.equal(schedule.lifecycle,execution.lifecycle);
+  assert.equal(guest.prismModel.modelKappa,execution.lifecycle);
+  // Reconstruct the benchmark's original address from today's contract.
+  // Only the distribution names and URIs may differ from the measured guest.
+  const {modelKappa,...measured}=structuredClone(guest.prismModel);
+  const {title,prism,uri,application}=JSON.parse(readFileSync('prism/schedule-identity.json'));
+  Object.assign(measured,{title,prism,uri,operator:uri+'/operator'});
+  measured.facets.desiredState.identity.name=prism;
+  measured.facets.api.uri=uri;
+  for (const [host,contract] of Object.entries(measured.facets.api)) {
+    if (contract.uri) {
+      assert.equal(contract.uri,graph.uri+'/api/'+host);
+      contract.uri=application+'/api/'+host;
+    }
+  }
+  assert.equal(schedule.lifecycle,address(measured));
   assert.deepEqual(execution.schedule.measurements,guest.prismModel.facets.desiredState.cost);
   for (const phase of execution.schedule.measurements) assert.ok(schedule['vtensor.provider.duration'][phase]>=0);
   assert.ok(schedule['vtensor.provider.decisions'].reused>0);
@@ -123,7 +142,7 @@ test('the admitted Atlas and row program are identical to the published sources'
     assert.ok(s.lanes>s.fused+s.shared && s.fused+s.shared>0);
   }
   assert.equal(projection.weights,product.root);
-  assert.equal(projection.lifecycle,execution.lifecycle);
+  assert.equal(projection.lifecycle,schedule.lifecycle);
   assert.ok(projection.decisions.retained>0 && projection.decisions.encoded>0);
   assert.ok(projection.cancellations.length>1 && projection.cancellations.every(c=>c.releasedMs>0));
   const [initial,diverged,uncached]=projection.prefix;

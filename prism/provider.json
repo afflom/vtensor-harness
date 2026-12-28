@@ -1,9 +1,9 @@
 {
   "prismModel": {
-    "prism": "prism-qwen-provider",
-    "uri": "uor://afflom/prisms/prism-qwen-provider",
-    "title": "Prism Qwen provider lifecycle",
-    "operator": "uor://afflom/prisms/prism-qwen-provider/operator",
+    "prism": "prism-provider",
+    "uri": "uor://afflom/prisms/prism-provider",
+    "title": "Prism provider lifecycle",
+    "operator": "uor://afflom/prisms/prism-provider/operator",
     "version": "0.7.14",
     "facets": {
       "humanStakeholder": {
@@ -224,7 +224,7 @@
       "desiredState": {
         "version": "0.7.14",
         "identity": {
-          "name": "prism-qwen-provider"
+          "name": "prism-provider"
         },
         "lifetimes": {
           "Provider": "host activation",
@@ -321,9 +321,9 @@
       },
       "api": {
         "transport": "https://prism.uor.foundation/mcp",
-        "uri": "uor://afflom/prisms/prism-qwen-provider",
+        "uri": "uor://afflom/prisms/prism-provider",
         "browser": {
-          "uri": "uor://afflom/prisms/prism-qwen-coder/api/browser",
+          "uri": "uor://afflom/prisms/prism/api/browser",
           "profile": "browser-worker-v1",
           "operations": [
             "download",
@@ -578,7 +578,7 @@
           "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context."
         },
         "native": {
-          "uri": "uor://afflom/prisms/prism-qwen-coder/api/native",
+          "uri": "uor://afflom/prisms/prism/api/native",
           "os": "linux",
           "arch": "x64",
           "host": "127.0.0.1",
@@ -724,7 +724,7 @@
           ]
         },
         "embedded": {
-          "uri": "uor://afflom/prisms/prism-qwen-coder/api/embedded",
+          "uri": "uor://afflom/prisms/prism/api/embedded",
           "scope": "no_std block execution",
           "operations": [
             "capabilities",
@@ -757,7 +757,7 @@
       }
     },
     "facetBitmask": 4095,
-    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b"
+    "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310"
   },
   "validation": {
     "ok": true,
@@ -777,7 +777,7 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+    "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
     "templateGenerated": false,
     "validatedOriginalInput": true,
     "derivedIdentityDefaults": [],
@@ -785,8 +785,9 @@
   },
   "wasm": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-    "bytes": 620,
+    "blake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQYLBABBBAsEAEEGC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt1AgBBAAtHYmxha2UzOjk2ZGYxMzE5ZDEzOTQ2NjE4NmM2N2I0NmFiYzhiYjAzZDc0YzhlNThjMmZiNzMwZTAwZWYyM2FjNmMxNTYzMTAAQYABCyJ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLXByb3ZpZGVy",
+    "bytes": 615,
     "compiled": true,
     "conforms": true,
     "contentType": "application/wasm",
@@ -795,13 +796,13 @@
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8",
+      "specVersion": "1.56.0",
       "graphqlOp": "compilePrismWasm",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "target": "uor://afflom/prisms/prism-qwen-provider",
-      "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+      "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "target": "uor://afflom/prisms/prism-provider",
+      "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
     },
     "exports": [
       "memory",
@@ -818,12 +819,12 @@
     ],
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
+    "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
     "portableOpcodesOnly": true,
-    "prism": "prism-qwen-provider",
+    "prism": "prism-provider",
     "refused": false,
-    "sha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-    "specVersion": "1.52.8",
+    "sha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+    "specVersion": "1.56.0",
     "standard": "w3c.wasm-core-1.0",
     "status": 200,
     "umlEventIndex": {
@@ -846,8 +847,8 @@
       "Running": 3,
       "Draining": 4
     },
-    "uri": "uor://afflom/prisms/prism-qwen-provider",
-    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQYLBABBBAsEAEEGC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmJmOTYxMDQyZWI4ZGU1MzVlNzBmOTEyNzVjZWI4NjkyZTllYjFiMTQwMTU1OWZlZTAxYTdlN2Y5NjlmOTgyOWIAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLXF3ZW4tcHJvdmlkZXI=",
+    "uri": "uor://afflom/prisms/prism-provider",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQYLBABBBAsEAEEGC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt1AgBBAAtHYmxha2UzOjk2ZGYxMzE5ZDEzOTQ2NjE4NmM2N2I0NmFiYzhiYjAzZDc0YzhlNThjMmZiNzMwZTAwZWYyM2FjNmMxNTYzMTAAQYABCyJ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLXByb3ZpZGVy",
     "zeroForbiddenOpcodes": true
   },
   "runs": [
@@ -856,12 +857,12 @@
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -910,28 +911,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -980,28 +981,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1050,28 +1051,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1120,28 +1121,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1190,28 +1191,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1260,28 +1261,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1330,28 +1331,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1400,28 +1401,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1470,28 +1471,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1540,28 +1541,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1610,28 +1611,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1679,28 +1680,28 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     },
     {
       "kind": "PrismAppExecution",
       "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
       "runtime": "uor-containers-wasm-sandbox",
       "status": "executed",
-      "uri": "uor://afflom/prisms/prism-qwen-provider",
-      "prism": "prism-qwen-provider",
-      "modelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-      "wasmSha256": "b0e34dd8dce9aa14856d09a3efd087d65c04357558a4d97835e91a0f2e17bc13",
-      "wasmBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-      "wasmBytes": 620,
+      "uri": "uor://afflom/prisms/prism-provider",
+      "prism": "prism-provider",
+      "modelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+      "wasmSha256": "1a1a8734a325cdcf598b05dbd6e4195c42d97b97d01b58f32aa934eb23661fcf",
+      "wasmBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+      "wasmBytes": 615,
       "portableOpcodesOnly": true,
       "exports": [
         "memory",
@@ -1748,16 +1749,16 @@
         "origin": "graphql-api",
         "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
         "admissionKernelVersion": "7.9.0",
-        "specVersion": "1.52.8",
+        "specVersion": "1.56.0",
         "graphqlOp": "compilePrismWasm",
         "mediaType": "application/wasm",
-        "sourceModelKappa": "blake3:bf961042eb8de535e70f91275ceb8692e9eb1b1401559fee01a7e7f969f9829b",
-        "outputBlake3": "blake3:21b4db35501022fa8322c4bbb2a3b05ae9433186da383791c68f477941a41796",
-        "target": "uor://afflom/prisms/prism-qwen-provider",
-        "emissionTagSha256": "1e9365291a2037400506fd0eab439f6fea721c169f6fff5ca0f8d7cac013e3c9"
+        "sourceModelKappa": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+        "outputBlake3": "blake3:f3227067b9d32eb60add3143237887b8769ab3e022683a1209d539e032892303",
+        "target": "uor://afflom/prisms/prism-provider",
+        "emissionTagSha256": "a35d728febd43529a158b466a4a808a19f0dccca5c5ba20607021a8b079a50de"
       },
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.52.8"
+      "specVersion": "1.56.0"
     }
   ]
 }

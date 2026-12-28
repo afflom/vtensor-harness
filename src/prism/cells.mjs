@@ -10,9 +10,9 @@ const positive = n => Number.isSafeInteger(n) && n > 0;
 // application directory. Other workers hold their locks until the file closes.
 async function openScratch() {
   const root = await navigator.storage.getDirectory();
-  const dir = await root.getDirectoryHandle('prism-qwen-coder-kv', {create:true});
+  const dir = await root.getDirectoryHandle('prism-kv', {create:true});
   const name = crypto.randomUUID();
-  const lock = key => 'prism-qwen-coder-kv/' + key;
+  const lock = key => 'prism-kv/' + key;
   for await (const [key, entry] of dir.entries()) {
     if (entry.kind === 'file' && /^[a-f0-9-]+$/.test(key)) {
       await navigator.locks.request(lock(key), {ifAvailable:true}, async held => {

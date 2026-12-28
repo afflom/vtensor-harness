@@ -84,6 +84,8 @@ test('the isolated host keeps the entire model context and refuses competing plu
 
 test('the CLI names the shared release and refuses arbitrary model inputs', () => {
   const cli = (...args) => spawnSync(process.execPath,['tools/chat.mjs',...args],{encoding:'utf8'});
-  assert.match(cli('--version').stdout,/Prism: Qwen Coder 4 .*blake3:/);
+  const graph=JSON.parse(fs.readFileSync('prism/harness-model.json'));
+  assert.equal(cli('--version').stdout.trim(),`Prism ${graph.version} ${graph.modelKappa}`);
+  assert.match(cli('--help').stdout,/^Prism\nprism \[--port PORT\]/);
   assert.match(cli('--model','elsewhere.gguf').stderr,/Unknown option/);
 });

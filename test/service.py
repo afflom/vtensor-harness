@@ -9,7 +9,7 @@ from unittest.mock import patch
 spec = spec_from_file_location("updater", Path(__file__).parents[1] / "native/systemd/update.py")
 updater = module_from_spec(spec)
 spec.loader.exec_module(updater)
-name = "prism-qwen-coder"
+name = "prism"
 
 
 def asset(label, content):
@@ -21,6 +21,14 @@ class Service(unittest.TestCase):
         self.exe = b"test executable"
         self.checksum = (sha256(self.exe).hexdigest() + "  " + name + "\n").encode()
         self.assets = {name: asset(name, self.exe), name+".sha256": asset(name+".sha256", self.checksum)}
+
+    def test_executable_identity(self):
+        digest = "blake3:" + "a" * 64
+        with patch.object(updater.subprocess, "check_output") as run:
+            run.return_value = f"Prism 1.2.3 {digest}\n"
+            self.assertEqual(updater.identity(Path(name)), ((1, 2, 3), digest))
+            run.return_value = f"Other 1.2.3 {digest}\n"
+            self.assertRaises(ValueError, updater.identity, Path(name))
 
     def test_release_order(self):
         def release(tag, draft=False, missing=False):
@@ -47,18 +55,18 @@ class Service(unittest.TestCase):
             self.assertEqual(target.read_bytes(), b"original")
             verify.assert_not_called()
             self.exe = valid
-            verify.return_value = b'{"model":"prism-qwen-coder","modelKappa":"other"}'
+            verify.return_value = b'{"model":"prism","modelKappa":"other"}'
             self.assertRaises(ValueError, install)
             self.assertEqual(target.read_bytes(), b"original")
-            verify.return_value = b'{"model":"prism-qwen-coder","modelKappa":"fixture"}'
+            verify.return_value = b'{"model":"prism","modelKappa":"fixture"}'
             install()
             self.assertEqual(target.read_bytes(), valid)
 
     def test_reload_requires_an_idle_queue(self):
         config = dict(name=name, health="health", metrics="metrics")
-        idle = b'{"model":"prism-qwen-coder","busy":false,"queued":0}'
-        queued = b'{"model":"prism-qwen-coder","busy":false,"queued":1}'
-        active = b'{"model":"prism-qwen-coder","busy":true,"queued":0}'
+        idle = b'{"model":"prism","busy":false,"queued":0}'
+        queued = b'{"model":"prism","busy":false,"queued":1}'
+        active = b'{"model":"prism","busy":true,"queued":0}'
         work = 'llamacpp:requests_processing 1\n'
         for same, replies, reload in [
             (True, [b"0"], False),

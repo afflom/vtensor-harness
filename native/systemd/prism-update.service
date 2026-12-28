@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify and install the current Prism release
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/lib/prism/update.py
+NoNewPrivileges=yes
+UMask=0077

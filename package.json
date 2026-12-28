@@ -1,8 +1,8 @@
 {
-  "name": "prism-qwen-coder",
-  "version": "0.7.25",
+  "name": "prism",
+  "version": "0.7.35",
   "type": "module",
-  "description": "Prism: Qwen Coder 4 \u2022 browser chat and local inference API",
+  "description": "Prism \u2022 browser chat and local inference API",
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
     "@opentelemetry/exporter-metrics-otlp-http": "0.223.0",
@@ -28,10 +28,10 @@
     "trunk:check": "bash tools/check-trunk.sh",
     "decoder:check": "bash tools/check-decoder.sh",
     "prism:check": "bash tools/prove-ranks.sh && node --test test/provider-lifecycle.test.mjs test/browser-contract.test.mjs test/prism.test.mjs test/simd.test.mjs test/transform.test.mjs test/muse.test.mjs test/extent-reader.test.mjs test/decoder.test.mjs test/trunk.test.mjs test/return-index.test.mjs test/restart.test.mjs test/encoded.test.mjs test/demand.test.mjs test/rank-views.test.mjs test/release.test.mjs",
-    "start": ".local/prism-qwen-coder",
+    "start": ".local/prism",
     "pages:build": "bash pages/build.sh",
     "native:build": "bash native/build.sh",
-    "native:verify": ".local/prism-qwen-coder --verify",
+    "native:verify": ".local/prism --verify",
     "agent": "node tools/agent.mjs",
     "pack:fixture": "node tools/pack-gguf.mjs"
   },

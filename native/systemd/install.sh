@@ -2,7 +2,7 @@
 # Install the newest complete release from the distribution bound by the checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-name=prism-qwen-coder
+name=$(python3 -I -c 'import json; print(json.load(open("prism/harness-model.json"))["facets"]["desiredState"]["identity"]["name"])')
 dest="$HOME/.local/bin"
 lib="$HOME/.local/lib/$name"
 units="$HOME/.config/systemd/user"
@@ -25,6 +25,8 @@ if not binary.exists():
     tag, assets = updates.published(settings)
     updates.install(binary, settings["distribution"], tag, assets)
 else:
+    if binary.is_symlink() or not binary.is_file():
+        raise SystemExit(f"Expected a regular executable at {binary}")
     updates.identity(binary)
 (pathlib.Path(sys.argv[2])/"release.json").write_text(json.dumps(settings))
 PY
