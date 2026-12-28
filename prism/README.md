@@ -4,6 +4,10 @@ The [12-facet graph](harness-model.json) is the source of the local admission po
 
 This is a policy developed for this harness. It draws on the distinction between a value and a view in [UOR Reader, chapter 18](https://afflom.github.io/uor-reader/chapters/18/), the idempotent put in [holowhat's OPFS KappaStore](https://github.com/afflom/holowhat/blob/7df10ebb2cb7b7191e845ac1f90a1c30577ccd7a/crates/holospaces-web/src/opfs_store.rs), and [vRAM's separate accounting for backing charge and work](https://github.com/afflom/vRAM/blob/f3a121d091a827fc9e0d6b6cae25d840847ce90d/device/OPTIMIZER.md).
 
+## Computation across restarts
+
+The [continuation contract](restart.md) separates causal history, interchangeable successor state, the physical encoding and the lease authorizing consumption. The [API handoff](handoff.json), [worker comparison](worker-restart.json) and [addressed graph restart](restart.json) exercise different boundaries. Model startup and state recovery are reported separately.
+
 ## Decoder transitions
 
 The [Qwen text graph](trunk.md) binds embedding, conditional computation, all main layers and vocabulary readout. It has a separate receipt for greedy selection. The [encoded contraction profile](trunk.md#encoded-activation-contract) derives distinct execution obligations for activation encoding. [Cross-profile observations](trunk-native.json) preserve disagreements with the packaged implementation.

@@ -47,6 +47,8 @@ test('release comparison rejects mixed builds, cached prompt work and differing 
 test('graph trials use matching receipts, interval times and cumulative placement',()=>{
   const one={...base,graphs:new Map([['Dense',{receipt,costs}]])};
   const other=structuredClone(one), b=other.graphs.get('Dense');
+  assert.match(compare(one,other),/Identical existing measurements omitted/);
+  b.costs.steps[0].ms++;
   const report=compare(one,other);
   const seconds=costs.steps.reduce((s,x)=>s+x.ms,0)/1000;
   assert.ok(report.includes('elapsed (s) | '+seconds.toFixed(2)+' |'));

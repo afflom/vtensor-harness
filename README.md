@@ -1,14 +1,14 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.24/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.24/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.25/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.25/prism-qwen-coder.sha256)
 
-[Prerelease v0.7.24](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.24) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.25](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.25) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.23 v0.7.24
+node tools/compare-releases.mjs v0.7.24 v0.7.25
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -100,7 +100,19 @@ journalctl --user -u prism-qwen-coder-update.service -n 20 --no-pager
 
 The second command checks immediately. The [updater](native/systemd/update.py) selects the highest published `vMAJOR.MINOR.PATCH` release with both assets, including prereleases. Drafts and incomplete uploads are excluded. It checks GitHub’s asset digests, the SHA-256 file, the binary version and the embedded runtime before replacing the installed file atomically. A failed check leaves the installed executable in place. It never downgrades. A busy API keeps serving the running version until an idle check. During the subsequent restart the API is unavailable while the new process verifies the model. Compare the health response’s model identity with `--version` to confirm activation.
 
-The timer updates the binary. To refresh the service files themselves, run `git pull --ff-only` and rerun the installer. Systemd restarts an unexpectedly exited process. The timer checks for a cancelled batch still occupying the private provider while the public queue is idle. It requests a graceful reload if the two disagree and the API remains idle. This check has no generation time limit. For an intentional restart, wait for the queue to drain and run `systemctl --user restart prism-qwen-coder.service`. A manual stop stays stopped until the next start or login manager startup.
+The timer updates the binary. To refresh the service files themselves, run `git pull --ff-only` and rerun the installer. Systemd restarts an unexpectedly exited process. The timer checks for a cancelled batch still occupying the private provider while the public queue is idle. It requests a graceful reload if the two disagree and the API remains idle. This check has no generation time limit. For a planned change, use `systemctl --user reload prism-qwen-coder.service` once idle. A manual stop stays stopped until the next start or login manager startup.
+
+### Continue a conversation across updates
+
+Starting with v0.7.25, **reload** lets the installed user service transfer its last settled sequence to a compatible replacement worker. The updater already uses reload. To repeat the check, send a chat, wait until the queue is idle, run the following command, wait for the new process to report ready, and send a follow-up with the conversation history.
+
+```sh
+systemctl --user reload prism-qwen-coder.service
+```
+
+A service reload temporarily retains sensitive state, including token IDs and numerical history, under `$XDG_RUNTIME_DIR/prism-qwen-coder-handoff-PORT` with owner-only directory permissions. It is unencrypted. The handoff uses the same local user and service as the authority boundary. The API has no public slot or file endpoint. Keep it private. An unrelated prompt cannot select the snapshot by filename. The runtime verifies the worker, checkpoint, prior message prefix and stored payload before reuse. The worker then checks exact tokens. The transfer is removed after consumption, incompatibility, replacement, or normal service stop. The runtime directory can also be cleared on logout.
+
+A manual **stop**, a crash, a plain standalone invocation, and a browser tab refresh do not produce this service handoff. The first upgrade from an older version cannot recover a snapshot that version never wrote. See the [restart checks](prism/restart.md) for the independently addressed graph representation, the native worker encoding and the remaining constraints.
 
 ### Disable or remove the service
 

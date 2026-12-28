@@ -6,6 +6,7 @@ import { rm } from 'node:fs/promises';
 import { product } from '../src/prism/qwen.mjs';
 import { telemetry } from '../src/telemetry.mjs';
 import { createLaunch, runServer } from '../src/host/llama-server.mjs';
+import { handoff } from '../src/native/handoff.mjs';
 import { unpackRuntime } from '../src/native/bundle.mjs';
 import { prepareWeights } from '../src/native/cache.mjs';
 import { admit, serve, target } from '../src/native/api.mjs';
@@ -31,9 +32,9 @@ async function main() {
   const stop = () => controller.abort();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  let runtime;
+  let runtime,entries;
   try {
-    runtime = await sdk.run('native.unpack', () => unpackRuntime(getRawAsset('runtime'), PRISM_RUNTIME_KAPPA));
+    runtime = await sdk.run('native.unpack', () => unpackRuntime(getRawAsset('runtime'), PRISM_RUNTIME_KAPPA,files=>{entries=files;}));
     const facts = {
       explicitLaunch: isSea(), wasm: typeof WebAssembly.validate === 'function',
       nativePlatform: process.platform === target.os && process.arch === target.arch,
@@ -58,7 +59,8 @@ async function main() {
         runtime: PRISM_RUNTIME_KAPPA, weights: product.root, bytes: product.size }));
     }
     const config = createLaunch({ runtime, model, alias: product.id });
-    await runServer(config, { signal, sdk, onReady: backend => serve(backend, facts, sdk, Number(values.port)) });
+    const transfer=await handoff(config,entries,Number(values.port),sdk);
+    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer}, facts, sdk, Number(values.port)) });
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {

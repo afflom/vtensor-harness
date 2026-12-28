@@ -1,6 +1,7 @@
 // Ordered numerical realization for the decoder conformance trials.
 // Program order, operands, index substitution and state outputs come from
 // lower(). No branch in the evaluator dispatches on model or tensor name.
+import {continuation,selectRealization} from './continuation.mjs';
 import {residency} from './residency.mjs';
 import {isLabel} from '../../node_modules/prism-code/src/uorc.mjs';
 import {identity} from './intent.mjs';
@@ -791,7 +792,7 @@ export function bindTransition(description,parameters,operands){
       observe?.('state.key',item.key.slice());observe?.('state.value',item.value.slice());
     }
     const key=identity({binding,position,predecessor:last?.key??null,activation,routes});
-    return {key,next,output:values.at(-1)};
+    return {key,next,routes,output:values.at(-1)};
   }
   const demand=executable.flatMap(e=>e.dependencies.flatMap(ref=>{
     if(ref.port===undefined||e.selection)return [];
@@ -801,7 +802,7 @@ export function bindTransition(description,parameters,operands){
     probe:(dot,observe)=>compose([stage]).probe(dot,observe),
     session:(candidate,verify,observe,signal)=>compose([stage]).session(candidate,verify,observe,signal)});
   const contraction=executable.some(e=>e.primitive==='dot')?description.contraction:null;
-  stages.set(stage,{contraction,broadcasts,external,demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
+  stages.set(stage,{binding,slots:program.successors.map(s=>s.input),contraction,broadcasts,external,demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
   return stage;
 }
 
@@ -827,12 +828,23 @@ export function compose(sequence){
   const requirements=Object.freeze([...new Map(chain.flatMap(s=>s.requirements.map(r=>[r.key,r]))).values()]);
   const demand=plans.flatMap(p=>p.demand);
   const domain=plans[0].input.kind=== 'index'?Uint32Array:Float32Array;
-  function probe(dot,observe,signal){
+  function probe(dot,observe,signal){return execute(dot,observe,signal,false);}
+  function execute(dot,observe,signal,verified){
     check(plans.every(p=>p.contraction===null||p.contraction===dot.contraction),
       'Incompatible contraction profile');
     check(planners.has(dot),'Unknown row provider');
     const sharing=plans.map(p=>planners.get(dot)(p.broadcasts));
     let states=new WeakMap(),roots=new Map(),busy=false,closed=false,hits=0;
+    const archive=continuation(binding,plans.map(p=>p.slots),verified);
+    const shared=new Map();
+    let restored=new WeakMap();
+    let equivalentHits=0,restores=0;
+    const active=()=>check(!closed,'Inactive graph');
+    function remember(index,key,handle){
+      const ref=new WeakRef(handle);
+      index.set(key,ref);
+      cleanup.register(handle,{index,key,ref});
+    }
     // The caller owns live continuations. An index entry holds neither
     // hidden states nor a strong reference to a completed continuation.
     const cleanup=new FinalizationRegistry(({index,key,ref})=>{
@@ -841,12 +853,51 @@ export function compose(sequence){
     function close(){
       closed=true;
       states=new WeakMap();
-      roots.clear();
+      roots.clear();shared.clear();restored=new WeakMap();
       if(!busy)dot.close();
     }
     if(signal){
       check(!signal.aborted,'Revoked authorization');
       signal.addEventListener('abort',close,{once:true});
+    }
+    function publish(layers,output,input,position,previous,prior){
+      const predecessor=previous?.key??null;
+      const key=layers.length===1?layers[0].key:identity({binding,position,
+        predecessor,steps:layers.map(s=>s.key)});
+      const successor=Object.freeze({key,position});
+      states.set(successor,{layers,children:new Map(),output,input,predecessor,parents:prior?.layers.map(s=>s.key)??null,access:prior?.access});
+      remember(prior?.children??roots,input,successor);
+      if(prior?.shared)remember(prior.shared,input,successor);
+      return {output:output.slice(),successor};
+    }
+    // Equal complete input state permits the same arithmetic. Reconstruct
+    // provenance along the new path, including asymmetric routed operands.
+    function derive(layers,prior,position,input){
+      let activation=input;
+      return layers.map(({routes,next},i)=>{
+        const p=plans[i];
+        const incoming=p.external.length?identity({activation,input}):activation;
+        const key=identity({binding:p.binding,position,predecessor:prior?.layers[i].key??null,
+          activation:incoming,routes});
+        activation=identity({execution:key,result:p.root.key});
+        return {key,next,routes};
+      });
+    }
+    function predecessors(state){
+      return state.parents?{layers:state.parents.map(key=>({key}))}:null;
+    }
+    function share(state,scope,subject){
+      const equivalent=identity({scope,subject});
+      let children=shared.get(equivalent)?.deref();
+      if(!children){
+        children=new Map();
+        remember(shared,equivalent,children);
+      }
+      state.shared=children;
+      for(const [input,ref] of state.children){
+        const child=ref.deref();
+        if(child)remember(children,input,child);
+      }
     }
     function run(x,previous){
       check(!closed&&!busy,'Inactive or occupied graph');
@@ -859,9 +910,18 @@ export function compose(sequence){
       const index=prior?.children??roots;
       let value=x.slice(),activation=hash(value);
       const origin=value,input=activation,hit=index.get(input)?.deref();
+      if(prior?.access)exclusive(prior.access);
       if(hit){
         ++hits;
         return {successor:hit,output:states.get(hit).output.slice()};
+      }
+      const equal=prior?.shared?.get(input)?.deref();
+      if(equal){
+        const other=states.get(equal);
+        if(other.access)exclusive(other.access);
+        const layers=derive(other.layers,prior,position,input);
+        ++equivalentHits;
+        return publish(layers,other.output,input,position,previous,prior);
       }
       busy=true;
       try{
@@ -872,25 +932,92 @@ export function compose(sequence){
           const step=p.evaluate(dot,value,prior?.layers[i],position,incoming,
             observe&&((label,row)=>observe(label,row,i)),origin,sharing[i]);
           check(!closed,'Revoked authorization');
-          layers.push({key:step.key,next:step.next});
+          layers.push({key:step.key,next:step.next,routes:step.routes});
           value=step.output;
           activation=identity({execution:step.key,result:p.root.key});
         }
-        const key=layers.length===1?layers[0].key:identity({binding,position,
-          predecessor:previous?.key??null,steps:layers.map(s=>s.key)});
-        const successor=Object.freeze({key,position});
-        states.set(successor,{layers,children:new Map(),output:value});
-        const ref=new WeakRef(successor);
-        index.set(input,ref);
-        cleanup.register(successor,{index,key:input,ref});
-        return {output:value.slice(),successor};
+        prior?.access?.();
+        return publish(layers,value,input,position,previous,prior);
       }finally{busy=false;dot.end();if(closed)dot.close();}
     }
     run.close=close;
-    run.stats=()=>({...dot.stats(),hits});
+    function exclusive(action){
+      check(!closed&&!busy,'Inactive or occupied graph');
+      busy=true;
+      try{return action();}finally{busy=false;if(closed)dot.close();}
+    }
+    run.retain=(handle,lease)=>exclusive(()=>{
+      const state=states.get(handle);
+      check(state,'Unbound predecessor');
+      state.access?.();
+      const result=archive.retain(lease,active,handle,state);
+      share(state,lease.scope,result.equivalent);
+      return Object.freeze(result);
+    });
+    run.restore=(address,lease)=>exclusive(()=>{
+      // A restored capability is valid only under the lease which admitted
+      // that root. Never use a live hit to bypass the new caller's grant.
+      let byRoot=restored.get(lease);
+      if(!byRoot){byRoot=new Map();restored.set(lease,byRoot);}
+      const existing=byRoot.get(address)?.deref();
+      if(existing){
+        const state=states.get(existing);
+        state.access();
+        ++hits;
+        return {successor:existing,output:state.output.slice(),resident:true};
+      }
+      const state=archive.restore(lease,active,address);
+      state.access();
+      const {key,position,output,equivalent,payload,costs}=state;
+      check(ArrayBuffer.isView(output)&&output.length===product(plans.at(-1).outputShape),
+        'Invalid continuation output');
+      const expected=derive(state.layers,predecessors(state),position,state.input);
+      check(expected.every((layer,i)=>layer.key===state.layers[i].key),'Invalid continuation lineage');
+      const successor=Object.freeze({key,position});
+      state.children=new Map();
+      states.set(successor,state);
+      remember(byRoot,address,successor);
+      share(state,lease.scope,equivalent);
+      restores++;
+      return {successor,output:output.slice(),equivalent,payload,costs,resident:false};
+    });
+    // The application supplies measured schedules and an independently
+    // trusted causal key. A failed winner is never retried by another path.
+    run.resolve=(subject,offers)=>{
+      check(!busy&&!closed,'Inactive or occupied graph');
+      const options=[];
+      for(const choice of offers){
+        if(choice.subject!==subject)continue;
+        const {handle,lease,address,previous,activation,schedule,capacity}=choice;
+        if(handle){
+          const state=states.get(handle);
+          if(!state||handle.key!==subject)continue;
+          options.push({subject,schedule,capacity,enabled:()=>true,use:()=>{
+            state.access?.();++hits;
+            return {successor:handle,output:state.output.slice()};
+          }});
+        }else if(lease){
+          const request=Object.freeze({binding,scope:lease.scope,verified,action:'restore',subject:address});
+          options.push({subject,schedule,capacity:lease.capacity,
+            enabled:()=>!lease.signal.aborted&&lease.authorize(request)===true,
+            use:()=>run.restore(address,lease)});
+        }else if(activation instanceof domain){
+          options.push({subject,schedule,capacity,
+            enabled:()=>previous===undefined||states.has(previous),
+            use:()=>run(activation,previous)});
+        }
+      }
+      const {offer,costs}=exclusive(()=>selectRealization(subject,options));
+      const result=offer.use();
+      check(result.successor.key===subject,'Unexpected causal result');
+      return {...result,schedule:costs};
+    };
+    run.stats=()=>({...dot.stats(),hits,restores,equivalentHits});
     run.address=(handle,stage,operation)=>{
+      active();
       const edge=states.get(handle)?.layers[stage],plan=plans[stage];
       check(edge&&plan.operations.has(operation),'Unknown computation');
+      states.get(handle).access?.();
       return identity({execution:edge.key,result:operation});
     };
     return Object.freeze(run);
@@ -904,7 +1031,7 @@ export function compose(sequence){
     check(signal instanceof AbortSignal&&!signal.aborted&&candidate.provider===provider&&
       chain.every(s=>s.eligible([candidate],verify).length===1),'Unverified transition provider');
     const wasm=new WebAssembly.Instance(new WebAssembly.Module(module)).exports;
-    return probe(contractRows(wasm,candidate.capacity),observe,signal);
+    return execute(contractRows(wasm,candidate.capacity),observe,signal,true);
   }
   return Object.freeze({binding,requirements,probe,session});
 }

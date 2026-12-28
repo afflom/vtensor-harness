@@ -7,7 +7,7 @@ import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
 import { equalKappa } from '../prism/simd.mjs';
 import { modelKappa } from '../prism/admission.mjs';
 
-export async function unpackRuntime(asset, expected) {
+export async function unpackRuntime(asset, expected, admitted) {
   const bytes = gunzipSync(asset);
   if (formatOf(bytes) !== 6 || !equalKappa(kappa(bytes), expected)) throw Error('Native bundle mismatch');
   const [manifest, ...files] = readObjects(bytes);
@@ -23,6 +23,7 @@ export async function unpackRuntime(asset, expected) {
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, files[i], { mode: item.path.startsWith('bin/') ? 0o700 : 0o600, flag: 'wx' });
     }
+    admitted?.(entries);
     return root;
   } catch (error) {
     await rm(root, { recursive: true, force: true });

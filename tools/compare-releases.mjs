@@ -105,7 +105,7 @@ export function compare(before,after){
     '| --- | ---: | ---: |'];
   const serving=rows.splice(0);
   const names=new Set([...(before.graphs?.keys()??[]),...(after.graphs?.keys()??[])]);
-  const unmatched=[];
+  const unmatched=[],carried=[];
   for(const name of names){
     const x=before.graphs?.get(name),y=after.graphs?.get(name);
     const left=x&&trajectory(x),right=y&&trajectory(y);
@@ -113,6 +113,7 @@ export function compare(before,after){
       unmatched.push(name);
       continue;
     }
+    if(isDeepStrictEqual(x.costs,y.costs)){carried.push(name);continue;}
     const label=name+' ('+x.receipt.steps.length+' positions)';
     row(label+' elapsed (s)',left.seconds,right.seconds,2);
     row(label+' final grant (bytes)',left.grant,right.grant,0);
@@ -127,6 +128,7 @@ export function compare(before,after){
     ...(skipped.length?['','Omitted because the workload or result changed — '+skipped.join(', ')+'.']:[]),
     ...(rows.length?['',...header('Separate graph checks'),...rows,'',
       'Identical numerical receipts and measurement scope. Elapsed time includes comparison and excludes initial authentication and reference generation. Placement is part of elapsed time. These checks do not measure chat latency.']:[]),
+    ...(carried.length?['','Identical existing measurements omitted for '+carried.join(', ')+'.']:[]),
     ...(unmatched.length?['','No matching pair of graph receipts and scopes for '+unmatched.join(', ')+'.']:[])].join('\n');
 }
 

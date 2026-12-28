@@ -1,8 +1,14 @@
-# Prerelease v0.7.24
+# Prerelease v0.7.25
+
+## Continuation after restart
+
+The [standalone package trial](handoff.json) received `4` for the length of `[4,4,6,9]`. The response took 31.04 seconds after the first API became ready. A graceful reload saved 87 positions in 68,391,500 bytes. The replacement took 22.97 seconds to start. It restored the prefix and answered `3` for the length after conversion to a set in 15.53 seconds, including 25 newly evaluated positions. The top-score digest matched the [uninterrupted worker](worker-restart.json). Each process used the same release and a temporary user runtime directory.
+
+The [separate Qwen graph](restart.json) restored 214 extents containing 66,322,388 bytes with zero weight reads and zero projections during restoration. It reproduced two subsequent causal keys and full vocabulary score digests. Read, verification and reconstruction took 1.11 seconds. Startup and source authentication for that process took 83.17 seconds. The [restart report](restart.md) explains the distinct representations, authorization and limitations.
 
 ## Structured output through the packaged binary
 
-The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 50.18 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 26 ms later with zero additional prefill or generation. The site build ran concurrently on this host.
+The [isolated API and agent run](answer-trial.json) requested a JSON object containing the result of adding two and three. The first submission evaluated 49 fresh positions and generated seven tokens. The agent received `{"n": 5}` in 65.70 seconds from starting the request pipeline. It checked JSON-object fulfillment. The test independently checked the numerical answer. The second request, with a different task ID, returned the same verified receipt about 20 ms later with zero additional prefill or generation. The site build ran concurrently on this host.
 
 Run `node tools/check-fulfillment.mjs .local/prism-qwen-coder` to reproduce the test. It starts and stops a separate loopback process.
 
@@ -32,7 +38,9 @@ node tools/check-opencode.mjs .local/prism-qwen-coder
 node tools/check-opencode.mjs .local/prism-qwen-coder "JavaScript map"
 ```
 
-## Complete Muse text path
+## Complete Muse text path from v0.7.24
+
+The numerical comparison below is retained from the prior release. This revision reran the single-layer Muse comparison and reduced restart tests.
 
 [The full comparison](muse/README.md#recorded-run) used all twelve pinned shards. The 52-layer graph matched all 33,661,635 recorded words across three positions, including the causal successors and vocabulary scores. Across all three positions, placement took 70.42 seconds compared with 710.13 in v0.7.23. Total evaluation time was 556.42 seconds compared with 1410.57 previously. The numerical receipts are identical. These are single observations on a shared host. Loading, source authentication and reference generation are excluded. This path remains experimental.
 
@@ -42,9 +50,9 @@ The [five-position trial](trunk.md) used the original checkpoint. It started wit
 
 The [cumulative operand counters](trunk-residency.json) recorded 11,253,872,160 requested bytes. Resident views supplied 8,225,826,816 bytes (73.1%). Of the 3,028,045,344 newly read bytes, 3,021,234,176 went directly into admitted WASM matrix storage. No matrix bytes were staged through a second heap buffer. Constants and decoded row lookups still incur their own reads. These figures exclude source authentication, activation movement and state storage.
 
-The observed five evaluations took 124.14 seconds in total, including per-position verification against files produced by the separate oracle. Other work ran concurrently. This does not measure user-visible response time. The [packaged runtime](trunk-native.json) agreed on the first four greedy choices for identical prefixes. At the fifth position it selected token 25 while the ordered WASM and C++ evaluations selected 198. A [controlled change](trunk.md#isolating-the-numerical-difference) to encoded CPU dot products recovered all five native choices. Rounding the inputs alone preserved the original choices. Differences in reported log probabilities remain.
+The observed five evaluations took 174.65 seconds in total, including per-position verification against files produced by the separate oracle. Other work ran concurrently. This does not measure user-visible response time. The [packaged runtime](trunk-native.json) agreed on the first four greedy choices for identical prefixes. At the fifth position it selected token 25 while the ordered WASM and C++ evaluations selected 198. A [controlled change](trunk.md#isolating-the-numerical-difference) to encoded CPU dot products recovered all five native choices. Rounding the inputs alone preserved the original choices. Differences in reported log probabilities remain.
 
-The [encoded execution](encoded-residency.json) matched its reference at all 875 observations, including continuation and readout. Reusing 955 of 4,575 activation encodings avoided 3,482,880 bytes of preparation writes. It took 17.20 seconds for the five positions on the sealed build. An earlier development run took 24.24 seconds with identical numerical results and activation counts. The sealed encoded provider had 8,277,020,672 bytes of capacity versus 4,292,078,415 for ordered WASM. These trials differ in arithmetic, host load and grant. Both encoded evaluations use the same GGML row kernels. Neither timing establishes a speedup in the deployed chat or API.
+The [encoded execution](encoded-residency.json) matched its reference at all 875 observations, including continuation and readout. Reusing 955 of 4,575 activation encodings avoided 3,482,880 bytes of preparation writes. It took 23.14 seconds for the five positions. The encoded provider had 11,894,886,400 bytes of capacity versus 4,292,078,415 for ordered WASM. These trials differ in arithmetic, host load and grant. Both encoded evaluations use the same GGML row kernels. Neither timing establishes a speedup in the deployed chat or API.
 
 ## Continuous graph trial
 
@@ -65,16 +73,16 @@ The [diagnostic comparison](lease-trial.json) used a local checkpoint with two e
 
 ## Routed transformation in the packaged runtime
 
-The [cross-host trial](verification.json) used application `1ccc2942…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
+The [cross-host trial](verification.json) used application `cca17fb5…` and Chromium WASM `b3065735…`. The [worker receipt](worker.json) binds the JavaScript inside the staged bundle. Both hosts agreed on all returned scores for the continuation and coding prompt. These tests used local checkpoint files in headless Chromium. They do not test public discovery, OpenCode GUI streaming or an embedded target.
 
 | Operation | Linux | Chromium | Browser publications | Browser prepared hits |
 | --- | ---: | ---: | ---: | ---: |
-| One-position prompt, eight generated tokens | 13.26 s | 11.79 s | 1,860 | 4,661 |
-| 48-position coding prompt, one generated token | 18.06 s | 32.90 s | 14 | 1,225 |
+| One-position prompt, eight generated tokens | 7.70 s | 13.64 s | 1,919 | 5,012 |
+| 48-position coding prompt, one generated token | 17.24 s | 35.46 s | 14 | 1,334 |
 
-The continuation consumed 2,672,803,840 signed-view bytes in place of 1,951,326,208 encoded operand bytes. It also read 848,076,800 bytes from local storage. These counters measure distinct events. The provider published 1,860 of 2,373 priced offers with no incomplete publication.
+The continuation consumed 2,874,081,280 signed-view bytes in place of 2,109,472,768 encoded operand bytes. It also read 851,230,720 bytes from local storage. These counters measure distinct events. The provider published 1,919 of 2,281 priced offers with no incomplete publication.
 
-For the coding prompt the pool reported a peak of 1,323,099,800 bytes and a grant of 1,373,257,908 bytes. The native provider reported 1,653 hits from 11,067 references and 54 prompt publications. Chromium read 4,123,295,744 bytes locally, including 410,722,304 repeat bytes across requests. First encounters accounted for 3,712,573,440 bytes. These trials used the production Qwen runtime on a shared host. The separate graph executor did not serve these requests.
+For the coding prompt the pool reported a peak of 1,324,886,304 bytes and a grant of 1,373,257,680 bytes. The native provider reported 1,693 hits from 11,067 references and 449 prompt publications. Chromium read 4,131,274,752 bytes locally, including 418,701,312 repeat bytes across requests. First encounters accounted for 3,712,573,440 bytes. These trials used the production Qwen runtime on a shared host. The separate graph executor did not serve these requests.
 
 ## Previous settlement build
 
@@ -113,7 +121,7 @@ node tools/measure-continuity.mjs "$WLLAMA" .local/continuity
 
 ## Browser fixture
 
-The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 106.49 and 125.20 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
+The [fresh local comparison](verification.json) passed cancellation and recovery on Linux and checked the same coding distribution, eight-token generation and shorter reuse cases in Chromium. The [context comparison](context-comparison.json) measured 257 uncached positions. Physical batch widths of 256 and 512 agreed on the ordered prediction and top scores. They took 120.00 and 109.37 seconds respectively on the shared host. Both runs reported zero KV reads and writes to backing storage. This tests the first extent transition only. Neither forced eviction of causal state nor a full-context generation was exercised. The [lifetime audit](lifetime.json) leaves peak physical memory unknown.
 
 The [browser trial](representation-comparison.json) uses local immutable checkpoint files. It does not cover the public download path. The [activation-first trial](consequences.json) runs a separately compiled route. Neither is evidence of a completed deployed conversation.
 

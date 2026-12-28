@@ -118,7 +118,7 @@ export function answerHistory(context) {
   };
 }
 
-export function createAPI({ info, signal, send, activation, waitIdle }, facts, sdk) {
+export function createAPI({ info, signal, send, activation, waitIdle, transfer }, facts, sdk) {
   if (typeof waitIdle !== 'function') throw Error('Missing native idle barrier');
   const provider = graph.facets.desiredState.execution.nativeGraph;
   const providerKappa = checkHost(activation,provider,product.root);
@@ -146,10 +146,11 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       signal.addEventListener('abort',cancel,{once:true});
     });
   }
+  let drained;
   function release() {
     progress = null;
     const next = pending.values().next().value;
-    if (!next) active = false;
+    if (!next) {active = false;drained?.();}
     else { pending.delete(next); next(); }
   }
   const server = createServer({requestTimeout: 0}, async (req, res) => {
@@ -253,6 +254,7 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       if (body.stream) body.stream_options = { ...body.stream_options, include_usage: true };
       status = 502;
       message = 'Qwen inference failed';
+      const retained=await transfer?.begin(body);
       scope.step('open');
       scope.step('dispatch');
       executing = true;
@@ -276,6 +278,7 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       }), res, { signal: abort });
       await drain('ok');
       const receipt = op.end();
+      if(receipt.reason==='stop'&&!abort.aborted)retained?.();
       if (capture?.visible && receipt.reason === 'stop' && !abort.aborted) {
         const bytes = await compress(Buffer.concat(capture));
         if (!abort.aborted) answers.set(job.input, {receipt, type, bytes});
@@ -290,6 +293,7 @@ export function createAPI({ info, signal, send, activation, waitIdle }, facts, s
       if (granted) release();
     }
   });
+  server.join=()=>active?new Promise(done=>{drained=done;}):Promise.resolve();
   return server;
 }
 
@@ -301,16 +305,22 @@ export async function serve(backend, facts, sdk, port) {
   const server = createAPI(backend, evidence, sdk);
   // A service update drains accepted work before systemd starts the new
   // executable. An explicit stop or a provider failure still cancels it.
-  const drain = () => server.close();
+  let reload=false,bound=false;
+  const drain = () => {reload=true;server.close();};
   try {
     server.listen(port, host);
     await once(server, 'listening', { signal });
+    await backend.transfer?.bind(backend);
+    bound=true;
     console.error(product.title + ' ready at http://' + host + ':' + server.address().port + '/v1');
     process.on('SIGUSR2', drain);
     if (!signal.aborted) await once(server, 'close', { signal });
+    await server.join();
+    await backend.transfer?.close(reload);
   } finally {
     process.off('SIGUSR2', drain);
     server.close();
     server.closeAllConnections();
+    if(bound&&signal.aborted)await backend.transfer?.close(false);
   }
 }

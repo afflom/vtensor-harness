@@ -1,7 +1,7 @@
 {
   "checkpoint": {
     "type": "uor.flow-run.v1",
-    "specVersion": "1.55.2",
+    "specVersion": "1.55.3",
     "admissionKernelVersion": "7.9.0",
     "flowId": "flow-default",
     "state": "Queued",
@@ -275,8 +275,8 @@
           "release",
           "cpu"
         ],
-        "payloadKappa": "blake3:1d48beb0a01ddb6b46be4638d11699b7a5954a83a0e55ddc30c923ef3e178dac",
-        "idempotencyKey": "blake3:519ca6cd7a490f5ea51c63d99827d5c5c5ea81a6ff74bf0402f5a813f75ab9dc",
+        "payloadKappa": "blake3:efb95a74324e281f33392c7fc3ac8b06d1d32acdc2bec79ef07ed4985836d854",
+        "idempotencyKey": "blake3:a48ba464e06292fec4d6f445aaff0c17ddaff2927cb0b7238a29be7b658ce1bd",
         "attempts": 0
       },
       {
@@ -359,19 +359,19 @@
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:03b87dbef791321320fdf6b3b29c6ca9815a6a99217f69c30c2bcc4d02796217",
+    "checkpointKappa": "blake3:49294d570bff16e63dfc8f93dc56331190b4d4e2f4653b021fdd42d6a43e23e9",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.55.2",
+      "specVersion": "1.55.3",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:03b87dbef791321320fdf6b3b29c6ca9815a6a99217f69c30c2bcc4d02796217",
-      "outputBlake3": "blake3:03b87dbef791321320fdf6b3b29c6ca9815a6a99217f69c30c2bcc4d02796217",
+      "sourceModelKappa": "blake3:49294d570bff16e63dfc8f93dc56331190b4d4e2f4653b021fdd42d6a43e23e9",
+      "outputBlake3": "blake3:49294d570bff16e63dfc8f93dc56331190b4d4e2f4653b021fdd42d6a43e23e9",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "648e447c97384fd2b5421fcde68a7df1da4a0676ae9fcbe7a055bd3e58d26af3"
+      "emissionTagSha256": "331ee4493c84b1e320163e92e6399dbcf49912cd77781bcb0c7e1979457de1a5"
     }
   },
   "verification": {

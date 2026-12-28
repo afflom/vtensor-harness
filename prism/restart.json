@@ -1,0 +1,87 @@
+{
+  "comparison": "blake3:67a08d8b5a2365657ee56d894afc5dd6762b5441909276fc64bbee4abce663c5",
+  "scope": "blake3:53a1aa9b3d028770c7201375dfae114f744dea71796ab8c96e13efff0eaf04ef",
+  "before": {
+    "steps": [
+      {
+        "input": 248045,
+        "token": 25,
+        "predecessor": null,
+        "successor": "blake3:2a82c8de99d82c31c406d6e6a7161e3f4a3b84565537502638e069b35a8d0bf3",
+        "scores": "blake3:c7aa655691959639d1af97258572bc618cda9f07bc53feebe8d866a022f77498"
+      },
+      {
+        "input": 8678,
+        "token": 271,
+        "predecessor": "blake3:2a82c8de99d82c31c406d6e6a7161e3f4a3b84565537502638e069b35a8d0bf3",
+        "successor": "blake3:e594f1f25d7967df55c4e19f655e106fe5b0a0a94c8689f0896f824240bc1df6",
+        "scores": "blake3:f7db0cf459d4b9bfa1e3ad6306758f7ea02bf44e9b3359d4f003d2b3e6965d7b"
+      },
+      {
+        "input": 198,
+        "token": 6065,
+        "predecessor": "blake3:e594f1f25d7967df55c4e19f655e106fe5b0a0a94c8689f0896f824240bc1df6",
+        "successor": "blake3:8bb802ddb545b6a4ad46a9596ad8f64db6de0950dafa706b1ad230324c8942ff",
+        "scores": "blake3:071f00374e45199d15e448a1374bfebcd861d0c9aa35909f755041e9bc76237c"
+      }
+    ],
+    "retained": {
+      "address": "blake3:cbc3b044d3906be1ac9076a1c0c7434080cb760a27e6a0cc1b56be7012714d6f",
+      "equivalent": "blake3:dea2064a1ffaa7961434725ff9f7aae30ea8faa00904046eb3aa82572fc97cb5",
+      "costs": {
+        "readBytes": 0,
+        "writtenBytes": 66322388,
+        "reusedBytes": 0,
+        "reads": 0,
+        "writes": 214,
+        "verifyMicros": 671602,
+        "readMicros": 0,
+        "writeMicros": 1072303,
+        "elapsedMicros": 2015207
+      }
+    },
+    "reads": 2857,
+    "products": 4425,
+    "startupMs": 83589.79206200001,
+    "elapsedMs": 44153.65931799999
+  },
+  "after": {
+    "steps": [
+      {
+        "input": 6065,
+        "token": 3296,
+        "predecessor": "blake3:8bb802ddb545b6a4ad46a9596ad8f64db6de0950dafa706b1ad230324c8942ff",
+        "successor": "blake3:7effe46d37c83f457daad3dc8fcc2c56f41e4f1732bd5831d01763db23f20179",
+        "scores": "blake3:c79ef5ad7fdc90528a84dc933343348cfeb640baa0ea4c1bd8bb8a25bf69ceb4"
+      },
+      {
+        "input": 3296,
+        "token": 25,
+        "predecessor": "blake3:7effe46d37c83f457daad3dc8fcc2c56f41e4f1732bd5831d01763db23f20179",
+        "successor": "blake3:82212a28e6345fc6f11340cd9c3ed2642a376badcded714a8aad2bae435d5311",
+        "scores": "blake3:c2e3614b053acc8eeaa7007c1189d89428d05a0626111d9f3aa50e56727676c9"
+      }
+    ],
+    "restored": {
+      "reads": 0,
+      "products": 0,
+      "equivalent": "blake3:dea2064a1ffaa7961434725ff9f7aae30ea8faa00904046eb3aa82572fc97cb5",
+      "bytes": 66286608,
+      "costs": {
+        "readBytes": 66322388,
+        "writtenBytes": 0,
+        "reusedBytes": 0,
+        "reads": 214,
+        "writes": 0,
+        "verifyMicros": 586704,
+        "readMicros": 168939,
+        "writeMicros": 0,
+        "elapsedMicros": 1113401
+      }
+    },
+    "reads": 2303,
+    "products": 2950,
+    "startupMs": 83166.51499,
+    "elapsedMs": 10190.19808300001
+  }
+}

@@ -210,6 +210,9 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         span.setAttributes({ 'prism.provider.kappa':providerKappa, 'prism.provider.target':target,
           'vtensor.cpu.available':available, 'vtensor.cpu.workers':workers });
       },
+      continuation(positions,bytes) {
+        span.setAttributes({'vtensor.continuation.positions':positions,'vtensor.continuation.bytes':bytes});
+      },
       contextSize(declared, info) {
         span.setAttributes({ 'vtensor.context.declared': declared, 'vtensor.context.trained': info.n_ctx_train,
           'vtensor.context.slot': info.n_ctx, 'vtensor.batch.logical': info.n_batch, 'vtensor.batch.physical': info.n_ubatch });

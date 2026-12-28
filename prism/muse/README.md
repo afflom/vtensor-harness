@@ -33,6 +33,8 @@ The [reader](../../tools/extent-reader.mjs) also supports independently framed s
 Both evaluations start with the configured beginning-of-sequence token. Each feeds its own greedy prediction and causal state back twice. The check compares intermediate activations, KV updates, every vocabulary score and the predicted tokens. Repeating an identical live transition must return the same successor without further operand reads or projections. Closing the source must release the managed payloads and prevent further evaluation.
 ### Recorded run
 
+These are v0.7.24 measurements. The [restart tests](../restart.md) use separate fixtures.
+
 The [receipt](comparison.json) covers 627 text operands across 52 layers. All 5,019 observations (33,661,635 words) matched the independent ordered reference. The 809 remaining tensors belong to the structural import only. The [residency counters](residency.json) are cumulative. This table reports differences between successive samples.
 
 | Input ID | Prediction | Words compared | Elapsed (s) | Placement (s) | Operand preparation (s) | Source bytes avoided |
