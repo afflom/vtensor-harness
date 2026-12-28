@@ -49,6 +49,7 @@ export function patchSet() {
   // comparison. Bind every stage, including tool-side patches and builders.
   for (const path of [
     'native/build.sh','native/assemble.sh','native/resolve-vector.mjs','native/check-vector.rs',
+    'native/check-mean.rs','prism/products/weighted.rs',
     'native/share.rs','src/host/teams.mjs','native/packed.rs','native/recall.rs','prism/products/eligibility.rs','prism/products/packed.rs',
     'prism/products/exposure.rs','prism/products/radix.rs','prism/products/service.rs',
     'tools/down.patch','tools/priced-probes.patch','tools/positions.patch','tools/packed.patch',

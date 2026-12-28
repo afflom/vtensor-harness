@@ -72,25 +72,40 @@ pub(super) unsafe fn fold<const HIGH: bool>(
                 let w = _mm256_permute4x64_epi64::<0b11_01_10_00>(_mm256_shuffle_epi8(v, parity));
                 *slot = (w, _mm256_set1_epi16(factor));
             }
-            for (y, x) in row.iter_mut().zip(inputs) {
-                let a = &x[k];
-                let mut total = _mm256_setzero_si256();
-                for ((w, factor), lanes) in groups.iter().zip(&a.codes) {
-                    // Exactly one group. abs(-128) is an unsigned 128.
-                    let v = unsafe { _mm256_loadu_si256(lanes.as_ptr().cast()) };
-                    let pair = _mm256_maddubs_epi16(_mm256_abs_epi8(v), _mm256_sign_epi8(*w, v));
-                    total = _mm256_add_epi32(total, _mm256_madd_epi16(pair, *factor));
-                }
-                let mut sums = [0i32; size_of::<__m256i>() / size_of::<i32>()];
-                unsafe {
-                    _mm256_storeu_si256(sums.as_mut_ptr().cast(), total);
-                }
-                *y += (block.scale * a.scale) * (sums.into_iter().sum::<i32>() as f32);
-            }
+            unsafe { apply(&groups, block.scale, k, inputs, row) };
         }
         for y in row {
             *y = grid.normalize(*y)?;
         }
     }
     (stream.len() == 0 && stream.remainder().is_empty()).then_some(())
+}
+
+// Both admitted encodings yield one borrowed coefficient view per block.
+// Only input-dependent terms remain below this join. Complete integer
+// reductions before applying either scale in the original block order.
+#[inline]
+#[target_feature(enable = "avx2")]
+pub(super) unsafe fn apply(
+    groups: &[(__m256i, __m256i); SUMS],
+    scale: f32,
+    k: usize,
+    inputs: &[&[Operand]],
+    row: &mut [f32],
+) {
+    for (y, x) in row.iter_mut().zip(inputs) {
+        let a = &x[k];
+        let mut total = _mm256_setzero_si256();
+        for ((w, factor), lanes) in groups.iter().zip(&a.codes) {
+            // Exactly one group. abs(-128) is an unsigned 128.
+            let v = unsafe { _mm256_loadu_si256(lanes.as_ptr().cast()) };
+            let pair = _mm256_maddubs_epi16(_mm256_abs_epi8(v), _mm256_sign_epi8(*w, v));
+            total = _mm256_add_epi32(total, _mm256_madd_epi16(pair, *factor));
+        }
+        let mut sums = [0i32; size_of::<__m256i>() / size_of::<i32>()];
+        unsafe {
+            _mm256_storeu_si256(sums.as_mut_ptr().cast(), total);
+        }
+        *y += (scale * a.scale) * (sums.into_iter().sum::<i32>() as f32);
+    }
 }

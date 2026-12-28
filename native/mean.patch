@@ -1,0 +1,61 @@
+--- a/src/linear/weighted_mean.rs
++++ b/src/linear/weighted_mean.rs
+@@ -1,6 +1,9 @@
+ //! Online softmax-weighted means of streams of binary32 rows.
+ 
+-use super::{evaluate_f32_scalar, exponential_f32, TensorComputeError};
++use super::{exponential_f32, TensorComputeError};
++
++#[path = "weighted.rs"]
++mod weighted;
+ 
+ fn failure() -> TensorComputeError {
+     TensorComputeError::InvalidKernelSpecification {
+@@ -13,7 +16,6 @@
+     maximum: f32,
+     mass: f32,
+     sums: Vec<f32>,
+-    scratch: Vec<f32>,
+ }
+ 
+ impl WeightedMeanF32 {
+@@ -23,7 +25,6 @@
+             maximum: f32::NEG_INFINITY,
+             mass: 0.0,
+             sums: vec![0.0; width],
+-            scratch: vec![0.0; width],
+         }
+     }
+ 
+@@ -50,16 +51,12 @@
+             float(word)
+         };
+         let mass = combine(self.mass, 1.0)?;
++        // All fallible work is complete. Each coordinate depends only on
++        // its own prior value. No second accumulator or partial commit.
+         if let Some(row) = row {
+-            for ((next, &prior), &sample) in self.scratch.iter_mut().zip(&self.sums).zip(row) {
+-                *next = combine(prior, sample)?;
+-            }
+-            std::mem::swap(&mut self.sums, &mut self.scratch);
++            weighted::blend(&mut self.sums, row, raised, weight);
+         } else if raised {
+-            for (next, &prior) in self.scratch.iter_mut().zip(&self.sums) {
+-                *next = evaluate_f32_scalar(crate::scalars::two_u64(), prior, weight)?;
+-            }
+-            std::mem::swap(&mut self.sums, &mut self.scratch);
++            weighted::scale(&mut self.sums, weight);
+         }
+         self.maximum = maximum;
+         self.mass = mass;
+@@ -79,9 +76,7 @@
+         let scale = u32::try_from(inverse)
+             .map(f32::from_bits)
+             .map_err(|_| failure())?;
+-        for value in &mut self.sums {
+-            *value = evaluate_f32_scalar(crate::scalars::two_u64(), *value, scale)?;
+-        }
++        weighted::scale(&mut self.sums, scale);
+         Ok(self.sums)
+     }
+ }

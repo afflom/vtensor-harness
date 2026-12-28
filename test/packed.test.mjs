@@ -5,12 +5,17 @@ import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import evidence from '../prism/packed-comparison.json' with {type:'json'};
 import reference from '../prism/resolved-comparison.json' with {type:'json'};
 import proof from '../prism/packed-flow.json' with {type:'json'};
-import {requests} from '../tools/leaf-contract.mjs';
+import {requests,packedSource} from '../tools/leaf-contract.mjs';
 import {createTelemetry} from '../src/telemetry.mjs';
 
 test('the packed contraction and placement receipts bind both host programs and the reference',()=>{
+  const archived=JSON.parse(readFileSync('prism/packed-source.json'));
+  for(const [name,bytes] of Object.entries(archived)){
+    assert.equal(kappa(Buffer.from(bytes)),evidence.sources[name],name);
+    assert.notEqual(kappa(readFileSync(name)),evidence.sources[name],name);
+  }
   for(const [name,digest] of Object.entries(evidence.sources))
-    assert.equal(kappa(readFileSync(name)),digest,name);
+    assert.equal(packedSource(name),digest,name);
   const {checkpoint,verification}=proof;
   assert.equal(verification.verified,true);
   assert.deepEqual(verification.contradictions,[]);

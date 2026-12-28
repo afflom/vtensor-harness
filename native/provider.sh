@@ -92,6 +92,8 @@ fs.writeFileSync(file, result);
 NODE
 patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/verdant.patch"
 patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/encoding.patch"
+patch --batch --fuzz=0 -d ../verdant/crates/verdant-tensor -p1 < "$repo/native/mean.patch"
+cp "$repo/prism/products/weighted.rs" ../verdant/crates/verdant-tensor/src/linear/
 printf 'paths = ["grouped", "../verdant/crates/verdant-tensor"]\n' > .cargo/specialize.toml
 cargo --config .cargo/specialize.toml build --locked --release -p vtensor-backend --message-format=json-render-diagnostics > artifacts.jsonl
 # Identify the reference implementation used by this exact build, even when
@@ -114,6 +116,16 @@ rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
 rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
   --extern "verdant_tensor=$reference" "$repo/prism/products/reference.rs" -o "$root/check-rows"
 "$root/check-rows"
+# Use the upstream accumulator as the oracle, independently of the lowering.
+cp "$tensor/src/linear/weighted_mean.rs" "$root/original.rs"
+cp "$repo/native/check-mean.rs" "$repo/prism/products/weighted.rs" "$root/"
+rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
+  --extern "verdant_tensor=$reference" \
+  --extern "verdant_weighted_pivot=$(artifact verdant_weighted_pivot)" \
+  --extern "verdant_weighted_blend=$(artifact verdant_weighted_blend)" \
+  --extern "verdant_weighted_reciprocal=$(artifact verdant_weighted_reciprocal)" \
+  "$root/check-mean.rs" -o "$root/check-mean"
+"$root/check-mean"
 # Keep the reference programs independent of the production lowering.
 cp "$repo/native/check-projection.rs" "$root/"
 cp "$tensor/src/linear/grouped.rs" "$root/original-grouped.rs"

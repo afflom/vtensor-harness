@@ -64,7 +64,12 @@ const steps=[
   ['prefill',file('prism/prefill.json'),['control']],
   ['fork-trial',file('tools/check-fork-restart.mjs'),['worker']],
   ['fork-restart',file('prism/fork-restart.json'),['fork-trial']],
-  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart','prefill']],
+  ['row-contract',file('prism/row-flow.json'),['coordinates','host']],
+  ['row-check',file('test/row-flow.test.mjs'),['row-contract']],
+  ['mean-trial',file('tools/measure-mean.rs'),['row-contract']],
+  ['row-trial',file('tools/check-row.mjs'),['worker','row-contract']],
+  ['rows',file('prism/ordered-row-trial.json'),['row-check','mean-trial','row-trial']],
+  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart','prefill','rows']],
 ].map(([id,payloadKappa,requires])=>({id,payloadKappa,requires}));
 export const request={action:'create',initialCredits:graph.facets.desiredState.flowControl.initialCredits,steps};
 if(import.meta.main)console.log(JSON.stringify(request));

@@ -50,6 +50,23 @@ fn check(grid: Grid, blocks: usize, rows: usize, width: usize) {
         .publish(&raw, &mut prepared, &inputs, &mut expected)
         .unwrap();
     let mut out = vec![0.; expected.len()];
+    // Publishing and consuming a retained view must agree with the
+    // separately staged original kernel, including actual multi-input rows.
+    let mut published = vec![Block::EMPTY; rows * blocks];
+    kernel
+        .publish(&raw, &mut published, &inputs, &mut out)
+        .unwrap();
+    assert!(out
+        .iter()
+        .zip(&expected)
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
+    reference
+        .fold(prior::View::Resident(&published), &inputs, 0, &mut out)
+        .unwrap();
+    assert!(out
+        .iter()
+        .zip(&expected)
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
     let mut samples = [0; 3];
     for mode in [0, 1, 2, 2, 1, 0] {
         let begin = Instant::now();

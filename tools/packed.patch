@@ -3,7 +3,7 @@
 @@ -5,4 +5,6 @@
  };
  use std::arch::x86_64::*;
-+#[path="packed.rs"]
++#[path = "packed.rs"]
 +mod packed;
  const _: () = {
      assert!(PACKED == size_of::<__m128i>() && RANKS == PACKED);
@@ -18,11 +18,65 @@
 -                    out,
 -                ),
 +                View::Encoded(w) => {
-+                    let raw=w.get(begin.checked_mul(bytes)?..end.checked_mul(bytes)?)?;
++                    let raw = w.get(begin.checked_mul(bytes)?..end.checked_mul(bytes)?)?;
 +                    match self.grid {
-+                        Grid::Indexed => packed::fold::<false>(raw,inputs,out),
-+                        Grid::Explicit => packed::fold::<true>(raw,inputs,out),
++                        Grid::Indexed => packed::fold::<false>(raw, inputs, out),
++                        Grid::Explicit => packed::fold::<true>(raw, inputs, out),
 +                    }
 +                }
              }
          }
+@@ -111,8 +113,18 @@
+                     &local
+                 };
+-                for (y, x) in row.iter_mut().zip(inputs) {
++                if let [x] = inputs {
++                    // No sharing edge. Consume each register immediately.
+                     let a = &x[k];
+-                    let n = unsafe { dot(&self.alphabet, w, a) };
+-                    *y += (w.scale * a.scale) * (n as f32);
++                    row[0] += (w.scale * a.scale) * (unsafe { dot(&self.alphabet, w, a) } as f32);
++                } else {
++                    // SAFETY: the admitted block holds exactly SUMS complete
++                    // rank groups. The temporary view expires after its join.
++                    unsafe {
++                        let table = _mm256_broadcastsi128_si256(_mm_loadu_si128(
++                            self.alphabet.as_ptr().cast(),
++                        ));
++                        let groups = core::array::from_fn(|i| expand(table, w, i));
++                        packed::apply(&groups, w.scale, k, inputs, row);
++                    }
+                 }
+                 j += 1;
+@@ -135,13 +147,8 @@
+         let mut total = _mm256_setzero_si256();
+         for i in 0..SUMS {
+-            let lo = _mm_loadu_si128(w.ranks[i].as_ptr().cast());
+-            let hi = _mm_srli_epi16::<4>(lo);
+-            let ranks = _mm256_set_m128i(hi, lo);
+-            let mask = _mm256_set1_epi8((RANKS - 1) as i8);
+-            let values = _mm256_shuffle_epi8(table, _mm256_and_si256(ranks, mask));
++            let (values, factor) = expand(table, w, i);
+             let codes = _mm256_loadu_si256(x.codes[i].as_ptr().cast());
+             let signed = _mm256_sign_epi8(values, codes);
+             let pairs = _mm256_maddubs_epi16(_mm256_abs_epi8(codes), signed);
+-            let factor = _mm256_set1_epi16(i16::from(w.factors[i]));
+             total = _mm256_add_epi32(total, _mm256_madd_epi16(pairs, factor));
+         }
+@@ -151,2 +158,16 @@
+     }
+ }
++
++#[inline]
++#[target_feature(enable = "avx2")]
++unsafe fn expand(table: __m256i, w: &Block, i: usize) -> (__m256i, __m256i) {
++    unsafe {
++        let lo = _mm_loadu_si128(w.ranks[i].as_ptr().cast());
++        let hi = _mm_srli_epi16::<4>(lo);
++        let ranks = _mm256_set_m128i(hi, lo);
++        let mask = _mm256_set1_epi8((RANKS - 1) as i8);
++        let values = _mm256_shuffle_epi8(table, _mm256_and_si256(ranks, mask));
++        let factor = _mm256_set1_epi16(i16::from(w.factors[i]));
++        (values, factor)
++    }
++}

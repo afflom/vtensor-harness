@@ -1,3 +1,62 @@
+# Prism v0.7.43 prerelease
+
+## Sharing work within native attention and routed projections
+
+[The numerical fixture](../tools/check-row.mjs) asks which of 26 samples has the largest mass. It supplies the same 179 input positions to both Linux workers, disables prompt reuse and requests one token for the comparison. Both returned **F**, the correct sample. All five reported token scores matched.
+
+| [Measured work](ordered-row-trial.json) | v0.7.42 | v0.7.43 |
+| --- | ---: | ---: |
+| Fresh prompt processing | 114.41 s | 85.39 s |
+| Call through the first output token, including settlement | 114.49 s | 85.45 s |
+| Independent weighted mean, 8,192 observations of width 256 | 121.86 ms | 3.71 ms |
+
+The first two rows are one run per package on the same host while another client was active. Load varied. The 25.4% shorter time is an observation with no estimate of variance. Neither worker was fast enough for interactive use. The test excludes server startup and gives no sustained generation rate or browser timing. The one-token setting belongs to the test.
+
+The last row compares [the pinned Verdant accumulator and its lowering](../tools/measure-mean.rs) within one process, in reference, candidate, candidate, reference order. It reports average thread CPU time. Output words matched. This isolates the reduction and excludes attention selection, score products, weight reads and delivery.
+
+### What the native provider shares
+
+Each visible attention key contributes a score and one value row. The [lowering](../native/mean.patch) retains the generated pivot, exponential, mass and reciprocal. All coordinates share the same choice of which term to scale. [Apply that choice once per row](products/weighted.rs), round the product and addition separately and update each independent coordinate in place. An observation with no value row can still change the normalization. The row width is checked before the update. The accumulator no longer holds a second value row.
+
+For a retained IQ3 block with multiple consumers, the [AVX2 implementation](../tools/packed.patch) reconstructs each signed coefficient group once. Both stored and directly encoded weights enter the [same integer reduction](../native/packed.rs). Each activation retains its own signs and scale, and each output follows its original block order. The temporary view expires after those consumers finish. A singleton can consume registers immediately. This covers activations within a projection. Workers in different processes still execute their own contractions.
+
+The [Console receipt](row-flow.json) checks how these dependencies join. Numerical checks run separately during `bash native/assemble.sh`. The [mean comparison](../native/check-mean.rs) checked 448,557 coordinate visits, including exceptional words, signed zeros, changing maxima, contributions without a value row and invalid widths. The [projection comparison](../tools/check-packed.rs) covered 3,145,728 one-hot outputs across both grids, plus raw, published and resident rows at several widths. None of these checks authorizes sharing state between unrelated conversations.
+
+### Causal reuse
+
+The [first-change fixture](prefill.json) used the same tool definition across two questions. It evaluated 157 positions in 88.36 s for the original, then reused 146 and evaluated 11 in 12.77 s. The cache-disabled control processed all 157 in 53.60 s. A new worker read the saved state and evaluated those same 11 positions in 3.57 s, excluding restore time. The changed-question score digests matched in all three conditions. The fixture aligns a test batch with the user turn. It does not establish the same reuse for every template.
+
+The [nine-position restart fixture](fork-restart.json) reused eight positions after restart. With reuse enabled, evaluating the last position took 3.20 s. A fresh evaluation took 7.77 s. The top-five scores matched.
+
+### Service and browser checks
+
+The [Linux service reload](handoff.json) answered the first question in 53.62 s after startup. The replacement took 38.79 s to start and 30.87 s to answer the follow-up. It reused 87 positions and evaluated 25 new ones. The separate [worker restart](worker-restart.json) reproduced the uninterrupted answer and scores.
+
+The [48-position JavaScript fixture](verification.json) showed a different timing result. The following numbers cover one generated token. Both hosts returned token 71093 and exactly the same five scores as [the earlier release](https://github.com/afflom/vtensor-harness/blob/v0.7.42/prism/verification.json).
+
+| Host | v0.7.42 published | v0.7.43 under concurrent load |
+| --- | ---: | ---: |
+| Linux | 14.90 s | 35.21 s |
+| Local Chromium | 31.13 s | 92.51 s |
+
+The new timings include contention with an 8,727-position client request. The earlier release measurements were taken separately. These are different host conditions. Neither comparison establishes a universal speedup. The Chromium worker read 3,712,573,440 bytes of first encounters and 407,289,856 bytes of returning operands. Its tracker reported 6.56 s hashing. Reader byte counts do not measure physical disk I/O.
+
+The native changes do not alter the WASM numerical kernel. The local Chromium fixture supplies the installed checkpoint to isolate execution. It does not qualify model discovery, download and response completion on the public Pages site. Sustained full-context reasoning and unrestricted Codex and OpenCode tool sessions remain unqualified.
+
+The [browser context experiment](context-comparison.json) evaluated 257 positions in two layouts. Growing from 256 cells took 224.22 s and starting at 512 took 214.10 s. Predictions matched. The managed pools held 1,422,311,712 of 1,425,538,920 bytes and 1,365,877,024 of 1,373,156,160 bytes. Neither run read or wrote a KV backing file. The observations describe one boundary and exclude unmanaged browser memory.
+
+The [separate decoder comparison](trunk-native.json) reproduced all five native rows from v0.7.42. The experimental coefficient decoder agreed on four choices and predicted 198 where the native worker selected 25 on the fifth. These executors have not established interchangeability. In the [replacement trial](replacement.json), a resident hit needed zero bytes read or verified. After eviction, restoration preserved verification but required reading 3,604,480 bytes.
+
+The [two-worker experiment](teams.json) recorded grants of 6 + 6 threads and then 12 for the remaining worker. The two outputs matched their independent controls. Concurrent elapsed times were 48.48 s and 13.22 s. Sequential controls on those already active workers took 16.82 s and 1.58 s. The runs have different residency and contention, and demonstrate progress without establishing acceleration.
+
+### Protocol and comparison evidence
+
+The [structured agent](answer-trial.json) returned the requested JSON integer 5 after 40.84 s and reused the verified result in another 66 ms. [Two streaming clients](stream-sharing.json) shared one computation and received 18 after 36.08 s to first visible output and 42.10 s to completion. In a [three-connection test](concurrent.json), two clients both received 7 while a third request remained active. The driver cancelled the outstanding test request and verified that the service drained. Peak sampled proportional memory was 9.54 GB. The service recorded 523,037 major faults.
+
+The [Responses tool round trip](protocol-checks.json) took 207.45 s. The first function arguments arrived at 158.69 s. The client measured the UTF-8 length of `café`. After the result was supplied, the service reused 255 positions, evaluated 14 new ones and returned 5. These direct client experiments do not establish interactive performance in either coding harness.
+
+The [continuity comparison](continuity.json) verified 163,840 output words across 156 views on Linux and Chromium. Its digest matches v0.7.42. The bare-metal target was compiled without a hardware timing run. The [historical packed comparison](packed-comparison.json) retains its original source digests. [Three archived source texts](packed-source.json) preserve the inputs that changed after that trial and are never executed by the provider.
+
 # Prism v0.7.42 prerelease
 
 ## Reuse on the first change of user input
