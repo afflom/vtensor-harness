@@ -50,6 +50,45 @@ def snapshot(group):
                 pssBytes=sum(r['pssBytes'] for r in records), service=accounting(group))
 
 
+def concurrent(group, origin, interval):
+    """Bracket one complete client trial, including process startup and cancellation."""
+    first = snapshot(group)
+    started = time.monotonic()
+    peaks = dict(peakPssBytes=first['pssBytes'], peakChargedBytes=first['service']['chargedBytes'],
+                 peakAnonBytes=first['service']['anonBytes'])
+    departed = first['departedDuringSample']
+    samples = 1
+    with subprocess.Popen(['node', 'tools/check-concurrent.mjs', origin],
+                          stdout=subprocess.PIPE, text=True) as client:
+        try:
+            while True:
+                try:
+                    output, _ = client.communicate(timeout=interval)
+                except subprocess.TimeoutExpired:
+                    output = None
+                current = snapshot(group)
+                samples += 1
+                departed += current['departedDuringSample']
+                peaks['peakPssBytes'] = max(peaks['peakPssBytes'], current['pssBytes'])
+                for label, field in [('peakChargedBytes', 'chargedBytes'), ('peakAnonBytes', 'anonBytes')]:
+                    peaks[label] = max(peaks[label], current['service'][field])
+                if output is not None:
+                    break
+        finally:
+            if client.poll() is None:
+                client.terminate()
+        if client.returncode:
+            raise subprocess.CalledProcessError(client.returncode, client.args)
+    result = json.loads(output)
+    delta = {name: current['service'][name] - first['service'][name]
+             for name in ('cpuMicros', 'majorFaults')}
+    result['observed'] = dict(listener='isolated systemd service', samples=samples,
+                              coverage='Before client launch through idle. Sampled peaks are lower bounds.',
+                              wallSeconds=time.monotonic() - started, departedDuringSample=departed,
+                              **peaks, **delta)
+    return result
+
+
 if __name__ == '__main__':
     interval = float(sys.argv[1])
     model = json.loads((Path(__file__).resolve().parents[1] / 'prism/harness-model.json').read_text())
@@ -58,7 +97,8 @@ if __name__ == '__main__':
     port = api['port']
     # An isolated qualification unit can run beside a live installation.
     # Attribute its worker charges only to the unit listening on that port.
-    if len(sys.argv) == 4:
+    trial = len(sys.argv) == 5 and sys.argv[4] == '--concurrent'
+    if trial or len(sys.argv) == 4:
         service, port = sys.argv[2], int(sys.argv[3])
         if not service.endswith('.service') or service.startswith('-') or '/' in service:
             raise ValueError('Expected a service unit name')
@@ -74,6 +114,9 @@ if __name__ == '__main__':
     if not control.startswith('/') or control == '/':
         raise RuntimeError('Missing service accounting domain')
     group = Path('/sys/fs/cgroup') / control[1:]
+    if trial:
+        print(json.dumps(concurrent(group, f"http://{api['host']}:{port}", interval), indent=2))
+        sys.exit(0)
     while True:
         with urlopen(url) as response:
             state = json.load(response)

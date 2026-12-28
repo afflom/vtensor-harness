@@ -82,3 +82,19 @@ test('compare a concurrent group only with identical peer inputs, ranks and nume
   candidate.teams.overlap[0].timings.cache_n++;
   assert.throws(()=>compare(prior,candidate));
 });
+
+test('a first-turn branch comparison separates saved work and refuses stale evidence',async()=>{
+  const {default:prefill}=await import('../prism/prefill.json',{with:{type:'json'}});
+  const {default:worker}=await import('../prism/worker-restart.json',{with:{type:'json'}});
+  const current={...base,worker,prefill};
+  const other=structuredClone(current);
+  other.prefill.divergent.ms++;
+  assert.match(compare(current,other),/Changed turn evaluated positions/);
+  other.prefill.original.scores+='x';
+  assert.doesNotMatch(compare(current,other),/Changed turn evaluated positions/);
+  other.prefill.resumed.scores+='x';
+  assert.throws(()=>compare(current,other));
+  const stale=structuredClone(current);
+  stale.prefill.runtime+='x';
+  assert.throws(()=>compare(current,stale));
+});

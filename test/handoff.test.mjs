@@ -142,3 +142,37 @@ test('the packaged recurrent fork survives process replacement under a different
     assert.ok(m.quote>=m.fixed+m.mapped);
   }
 });
+
+test('the first authorized prefill serves a different tool-enabled turn, live and after restart',async()=>{
+  const {default:trial}=await import('../prism/prefill.json',{with:{type:'json'}});
+  const {default:prior}=await import('../prism/prefill-v0.7.41.json',{with:{type:'json'}});
+  const {default:worker}=await import('../prism/fork-restart.json',{with:{type:'json'}});
+  for(const key of ['modelKappa','runtime','weights'])assert.equal(trial[key],worker[key]);
+  assert.equal(prior.weights,trial.weights);
+  assert.equal(prior.boundary,trial.boundary);
+  assert.equal(prior.save.branches,0);
+  assert.equal(trial.disabledBranches,0);
+  const {boundary,save,restore,control}=trial;
+  assert.ok(boundary>0&&boundary<trial.original.fresh);
+  assert.equal(trial.original.cached,0);
+  assert.equal(control.cached,0);
+  assert.ok(save.branches>0&&save.branch_bytes>0);
+  assert.equal(save.n_saved,trial.original.fresh);
+  assert.equal(restore.n_restored,save.n_saved);
+  assert.equal(restore.n_read,save.n_written);
+  assert.equal(restore.branches,save.branches);
+  assert.equal(restore.branch_bytes,save.branch_bytes);
+  for(const key of ['original','divergent','resumed','control']){
+    const before=prior[key],after=trial[key];
+    assert.equal(before.cached,0);
+    assert.equal(after.fresh+after.cached,before.fresh);
+    assert.equal(after.scores,before.scores);
+    assert.ok(after.ms>0&&before.ms>0);
+  }
+  for(const row of [trial.divergent,trial.resumed]){
+    assert.equal(row.cached,boundary);
+    assert.ok(row.fresh>0);
+    assert.equal(row.fresh+row.cached,control.fresh);
+    assert.equal(row.scores,control.scores);
+  }
+});

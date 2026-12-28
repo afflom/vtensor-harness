@@ -1,3 +1,46 @@
+# Prism v0.7.42 prerelease
+
+## Reuse on the first change of user input
+
+The Linux worker previously needed to see two prompts diverge before it could preserve their shared recurrent state. It can now save a prefix on the first prompt at a boundary the scheduler has already evaluated. No client configuration, artificial prefix or extra decode split is required.
+
+The [worker change](../native/prefill.patch) considers the batch containing a user turn, or the terminal batch when message spans are unavailable. The earlier positions must already have executed. The worker uses synchronized prefill timing, observed checkpoint costs and current host and cgroup headroom. The first eligible observation measures checkpoint construction. Restoration time becomes available only after a restore. A message boundary proposes a place to save state. The original authority, template, exact token comparison and position checks still govern reuse. Disabling the prompt cache leaves zero branch checkpoints in the test. A prompt that fits in one fresh batch has no preceding cut to preserve.
+
+### Measured scope
+
+The [fixture](../tools/check-prefill.mjs) tokenizes the installed chat template with a system instruction and a function definition. It aligns the **test worker** batch to the user boundary and samples one token. It saves state before the second question arrives, then compares that changed question live, with caching disabled and in a replacement worker. The test does not execute a tool. It compares the top five reported choices and log probabilities. It cannot certify all logits, open-ended answer quality or default OpenCode performance.
+
+| Worker prefill | [v0.7.41](prefill-v0.7.41.json) | [v0.7.42](prefill.json) | Newly evaluated positions, before → after |
+| --- | ---: | ---: | ---: |
+| Initial input | 35.13 s | 45.82 s | 157 → 157 |
+| First changed question | 32.43 s | 3.78 s | 157 → 11 |
+| Changed question after restart | 46.61 s | 4.08 s | 157 → 11 |
+| Cache disabled | 34.88 s | 32.94 s | 157 → 157 |
+
+The worker reused 146 positions in both changed-question runs. The first input was slower in this sample. These single observations include varying host load. They exclude process startup and slot file transfer. The saved slot grew from 70,187,140 to 136,346,540 bytes. The extra 66,159,400 bytes contain the recurrent checkpoint and its metadata. The [existing divergence test](fork-restart.json) also recovered eight of nine positions after restart.
+
+Run `node tools/check-prefill.mjs` with the built native bundle and installed checkpoint. Compare published observations with `node tools/compare-releases.mjs v0.7.41 v0.7.42`. The earlier control was collected with the v0.7.41 bundle for this release.
+
+## Fresh work and integration
+
+The [48-position probe](verification.json) took 14.90 s on Linux and 31.13 s in Chromium. Generation in a separate eight-token probe reached 1.147 and 0.741 tokens per second respectively. Both probes used the same checkpoint. The Chromium coding probe read 4,093,673,472 local bytes. Chromium tests supply local model files and do not exercise public model discovery.
+
+The [context check](context-comparison.json) matched the reported predictions for 257 positions with two physical layouts. It took 100.48 s with a 256-position microbatch and 93.97 s with 512. Both used the local fixture.
+
+| Linux API observation | Result |
+| --- | --- |
+| [Service reload](handoff.json) | The first answer took 29.31 s after startup. The follow-up took 12.09 s after a separate 20.08 s startup, reusing 87 positions and evaluating 25. |
+| [Structured answer](answer-trial.json) | The arithmetic request returned the verified value 5 in 19.84 s. Replaying its receipt cost an additional 8.94 ms. |
+| [Live subscribers](stream-sharing.json) | Chat and Responses shared one fresh 81-position sequence. Both received 18, with first text at 17.60 s. |
+| [Concurrent requests](concurrent.json) | Two readers received 7 after 99.82 and 99.80 s to first text under load. The other 121-position request was cancelled. |
+| [Function call](protocol-checks.json) | A client measured the UTF-8 byte length of `café`. The complete round trip took 125.90 s and answered 5. The first leg evaluated 229 fresh positions. The return leg reused 255 and evaluated 14. |
+
+A preliminary concurrent run delivered first text in 41.18 s but omitted service accounting. The table uses the repeat with measurement from before client launch through idle. The [observer](../tools/observe-service.py) recorded 85 samples in 108.84 s, 290.41 CPU-seconds and 853,628 major page faults. Sampled peaks reached 9.54 GB of proportional resident memory, 10.65 GB of cgroup charges and 1.26 GB of anonymous charges. These measures overlap. They do not establish a memory bound. Reproduce on a dedicated service with `python3 tools/observe-service.py 1 "$unit" "$port" --concurrent`.
+
+The first [independent activation check](teams.json) could not admit simultaneous execution. The same check later obtained two teams of six workers under the live capacity grant. Their ranked predictions matched isolated evaluation. The two concurrent requests took 45.74 s and 10.62 s. In isolation they took 29.59 s and 6.66 s. Other host demand varied. This demonstrates progress under contention and does not establish faster arithmetic.
+
+The native change does not address the cost of an unfamiliar prompt, reduce the number of distinct matrix products, or establish sustained full-context stability. Full tool-enabled Codex and OpenCode acceptance is outstanding. An earlier protocol check or a short fixture is insufficient evidence for either client.
+
 # Prism v0.7.41 prerelease
 
 ## Sharing during prompt evaluation

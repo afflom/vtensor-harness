@@ -53,12 +53,18 @@ const steps=[
   ['sharing',file('prism/stream-sharing.json'),['sharing-trial']],
   ['memory',file('native/occupancy.patch'),['application']],
   ['capacity',file('src/host/capacity.mjs'),['memory']],
-  ['branches',file('native/continuation.patch'),['capacity']],
+  ['divergence',file('native/branch.patch'),['capacity']],
+  ['branches',file('native/continuation.patch'),['divergence']],
+  ['disclosed',file('native/prefill.patch'),['branches','conversation','telemetry']],
   ['handoff',file('src/native/handoff.mjs'),['branches','conversation']],
   ['handoff-check',file('test/handoff.test.mjs'),['handoff']],
-  ['fork-trial',file('tools/check-fork-restart.mjs'),['handoff-check']],
+  ['worker',file('tools/fork-worker.mjs'),['disclosed','handoff-check']],
+  ['prefill-test',file('tools/check-prefill.mjs'),['worker']],
+  ['control',file('prism/prefill-v0.7.41.json'),['prefill-test']],
+  ['prefill',file('prism/prefill.json'),['control']],
+  ['fork-trial',file('tools/check-fork-restart.mjs'),['worker']],
   ['fork-restart',file('prism/fork-restart.json'),['fork-trial']],
-  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart']],
+  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart','prefill']],
 ].map(([id,payloadKappa,requires])=>({id,payloadKappa,requires}));
 export const request={action:'create',initialCredits:graph.facets.desiredState.flowControl.initialCredits,steps};
 if(import.meta.main)console.log(JSON.stringify(request));

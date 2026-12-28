@@ -1,0 +1,41 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -4591,6 +4591,38 @@
+ 
+                     // note: we create the checkpoint before calling llama_decode(), so the current batch is not
+                     //       yet processed and therefore it is not part of the checkpoint.
++                    // A disclosed user turn (or the terminal suffix of an unsegmented
++                    // input) can start a different causal history. Preserve the last
++                    // already executed cut before it. Do not split a fresh decode or
++                    // infer token equality from a message boundary.
++                    const auto & forks = slot.prompt.checkpoints;
++                    const int64_t previous = forks.empty() ? 0 : forks.back()->n_tokens;
++                    const bool eligible = !do_checkpoint && !slot.branch_at && n_tokens_cur > 0 &&
++                        slot.task->params.cache_prompt && !slot.task->is_stateless() &&
++                        slot.task->type == SERVER_TASK_TYPE_COMPLETION && ctx_dft == nullptr &&
++                        slot.can_split() && !input_tokens.has_mtmd && pos_min >= 0 &&
++                        n_tokens_start > previous && uint64_t(n_tokens_start) > slot.stats.n_prompt_cached &&
++                        pos_max == n_tokens_start - 1 &&
++                        (llama_model_is_recurrent(model_tgt) || llama_model_is_hybrid(model_tgt));
++                    if (eligible) {
++                        const bool disclosed = last_user_pos < 0
++                            ? slot.prompt.n_tokens() == slot.task->n_tokens()
++                            : std::any_of(spans.spans.begin(), spans.spans.end(), [&](const auto & span) {
++                                return span.role == COMMON_CHAT_ROLE_USER &&
++                                    span.pos >= size_t(n_tokens_start) && span.pos < size_t(slot.prompt.n_tokens());
++                            });
++                        if (disclosed) {
++                            // Price only completed prefill. A first observation measures
++                            // materialization under the same revocable capacity grant.
++                            if (n_prompt_queued) {
++                                llama_synchronize(ctx_tgt);
++                                metrics_flush_prompt();
++                            }
++                            const double saved_us = (n_tokens_start - previous) * prompt_us;
++                            do_checkpoint = saved_us > 0 && (checkpoint_us == 0 ||
++                                saved_us > checkpoint_us + restore_us);
++                        }
++                    }
+                     if (slot.branch_at && n_tokens_start == slot.branch_at && pos_max + 1 == slot.branch_at) {
+                         slot.branch_at = 0;
+                         do_checkpoint = true;

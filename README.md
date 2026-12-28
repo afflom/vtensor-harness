@@ -1,14 +1,14 @@
 # Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.41/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.41/prism.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.42/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.42/prism.sha256)
 
-[Prerelease v0.7.41](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.41) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.42](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.42) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.25 v0.7.41
+node tools/compare-releases.mjs v0.7.25 v0.7.42
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -21,15 +21,15 @@ These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.41/prism-decoder-0.7.41.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.41/prism-decoder-0.7.41.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.42/prism-decoder-0.7.42.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.42/prism-decoder-0.7.42.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-decoder-0.7.41.tar.gz.sha256
-tar -xzf prism-decoder-0.7.41.tar.gz
+sha256sum -c prism-decoder-0.7.42.tar.gz.sha256
+tar -xzf prism-decoder-0.7.42.tar.gz
 cd prism-decoder
 npm ci
 npm run verify
@@ -90,7 +90,7 @@ Systemd can report an active process while the checkpoint is still being verifie
 
 ### Codex
 
-**Compatibility in v0.7.41**. Prism accepts streamed WebSocket requests and checks proposed function arguments against their declared schemas. The harness retains control of tool execution. Hosted web search is still unavailable, so clients that require it cannot complete requests. Keep the full tool inventory and permission policy intact when testing.
+**Compatibility in v0.7.42**. Prism accepts streamed WebSocket requests and checks proposed function arguments against their declared schemas. The harness retains control of tool execution. Hosted web search is still unavailable, so clients that require it cannot complete requests. Keep the full tool inventory and permission policy intact when testing.
 
 **Earlier v0.7.39 client trial**. The full client test did not complete. Prism accepts function tools and namespaced functions. Codex also sent hosted web search and a WebSocket streaming flag that this release refuses. See [protocol results](prism/acceptance.md). Keep the client's tool inventory and permission policy intact when testing.
 
@@ -244,7 +244,7 @@ curl -N http://127.0.0.1:8080/v1/responses \
 
 Stored history is encrypted under a private user-runtime key and bound to the checkpoint, authorization header, project and organization. Keep the same headers when resuming. This scopes records on a trusted local machine. It does not authenticate callers to the API. The user service keeps explicitly stored history across compatible process replacements until deletion or loss of the user runtime directory. Foreground storage lasts for the process. Ordinary Chat requests create no response files.
 
-Native inference can also retain a partial recurrent checkpoint at a witnessed divergence in the token stream. It prices the unevaluated prefix against measured preparation and restoration times and checks live host and cgroup headroom before publication. The worker validates the token prefix again before restoring it. The browser and portable decoder price delayed expert returns, occupancy, competing demand and restoration independently from arithmetic. See [release evidence](prism/acceptance.md) for measured scope.
+With prompt caching allowed, native inference can preserve the recurrent state at an already evaluated batch boundary before a user turn. When no message spans are available, the last boundary before the terminal input batch is eligible. This does not change the first evaluation order or split a short prompt. The state belongs to the exact authorized token prefix. A later divergence can also establish a more precise checkpoint. It prices the unevaluated prefix against measured preparation and restoration times and checks live host and cgroup headroom before publication. The worker validates the token prefix again before restoring it. The browser and portable decoder price delayed expert returns, occupancy, competing demand and restoration independently from arithmetic. See [release evidence](prism/acceptance.md) for measured scope.
 
 ## Repository agents
 

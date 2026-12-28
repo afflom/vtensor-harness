@@ -5,7 +5,7 @@ import {identity} from '../src/prism/intent.mjs';
 import {existsSync,readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 
-function release(ref){
+function release(ref,reference){
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
   const commit=ref&&git('rev-parse','--verify','--end-of-options',ref+'^{commit}').trim();
   const read=path=>JSON.parse(commit?git('show',commit+':'+path):readFileSync(path));
@@ -19,7 +19,15 @@ function release(ref){
     if(exists(costs))graphs.set(name,{receipt:read(result),costs:read(costs)});
   }
   const teams=exists('prism/teams.json')?read('prism/teams.json'):undefined;
-  return {version,graphs,teams,model:read('prism/harness-model.json').modelKappa,
+  const worker=exists('prism/worker-restart.json')?read('prism/worker-restart.json'):undefined;
+  const prefill=exists('prism/prefill.json')?read('prism/prefill.json'):undefined;
+  // A newer fixture can measure an earlier release. Bind the control to
+  // the actual earlier bundle before displaying any retrospective result.
+  if(prefill&&reference&&!reference.prefill&&/^\d+\.\d+\.\d+$/.test(reference.version)){
+    const path='prism/prefill-v'+reference.version+'.json';
+    if(exists(path))reference.prefill=read(path);
+  }
+  return {version,graphs,teams,worker,prefill,model:read('prism/harness-model.json').modelKappa,
     trial:read('prism/verification.json'),answer:read('prism/answer-trial.json')};
 }
 
@@ -138,6 +146,38 @@ export function compare(before,after){
     }
   }else if(leftGroup||rightGroup)skipped.push('concurrency cohort');
   const concurrent=rows.splice(0);
+  // Cached prefix positions, incremental worker time and snapshot transfer
+  // are separate quantities. Never label this diagnostic as fresh latency.
+  function fork({prefill:p,model,worker,trial}){
+    if(!p)return;
+    assert.equal(p.modelKappa,model);
+    assert.equal(p.weights,trial.weights);
+    assert.equal(p.runtime,worker.runtime);
+    assert.equal(worker.modelKappa,model);
+    assert.equal(p.save.n_written,p.restore.n_read);
+    assert.equal(p.save.branch_bytes,p.restore.branch_bytes);
+    assert.equal(p.original.cached,0);
+    assert.equal(p.control.cached,0);
+    assert.ok(p.boundary>0&&p.boundary<p.original.fresh);
+    for(const run of [p.divergent,p.resumed]){
+      assert.equal(run.scores,p.control.scores);
+      assert.equal(run.fresh+run.cached,p.control.fresh);
+      assert.ok(run.cached>=0&&run.fresh>0);
+    }
+    return [p.boundary,p.original.fresh,p.original.scores,p.control.fresh,p.control.scores];
+  }
+  const x=before.prefill,y=after.prefill;
+  if(x&&y){
+    if(!isDeepStrictEqual(fork(before),fork(after)))skipped.push('tool prefill fixture');
+    else if(!isDeepStrictEqual(x,y)){
+      for(const [k,label] of [['original','Initial'],['divergent','Changed turn'],['resumed','After restart'],['control','Cache disabled']]){
+        row(label+' prefill (s)',x[k].ms/1000,y[k].ms/1000,2);
+        row(label+' evaluated positions',x[k].fresh,y[k].fresh,0);
+      }
+      row('Additional branch bytes',x.save.branch_bytes,y.save.branch_bytes,0);
+    }
+  }
+  const branches=rows.splice(0);
   const names=new Set([...(before.graphs?.keys()??[]),...(after.graphs?.keys()??[])]);
   const unmatched=[],carried=[];
   for(const name of names){
@@ -159,6 +199,8 @@ export function compare(before,after){
   }
   return [...header('Observation'),...serving,'',
     'Single runs on a shared host. Inputs had no cached prompt positions. Host load, resident weights and previous requests can differ. Chromium used local checkpoint files. Timings do not establish a speedup or regression.',
+    ...(branches.length?['',...header('Tool template fixture'),...branches,'',
+      'One output token per run. The test aligns a batch to the user turn. Worker prefill excludes service startup and slot file transfer.']:[]),
     ...(concurrent.length?['',...header('Linux concurrency'),...concurrent,'',
       'Every input and ranked output matched in both schedules. Individual elapsed times include admission. The requests overlap, so their durations cannot be added to obtain wall time.']:[]),
     ...(skipped.length?['','Omitted unmatched or unchanged observations for '+skipped.join(', ')+'.']:[]),
@@ -171,5 +213,6 @@ export function compare(before,after){
 if(import.meta.main){
   const [from,to,...extra]=process.argv.slice(2);
   assert.ok(from&&!extra.length,'Usage: node tools/compare-releases.mjs BASE_REF [CANDIDATE_REF]');
-  console.log(compare(release(from),release(to)));
+  const baseline=release(from);
+  console.log(compare(baseline,release(to,baseline)));
 }
