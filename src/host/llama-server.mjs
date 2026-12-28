@@ -1,5 +1,6 @@
 import { projectionStream } from './projections.mjs';
 import { isDeepStrictEqual } from 'node:util';
+import { teamChannel,shareTeams } from './teams.mjs';
 import { capacity,quote } from './capacity.mjs';
 import { unlink } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
@@ -22,7 +23,7 @@ export function createLaunch({ runtime, model, alias, workers, socket='inference
       throw Error('Expected an isolated vTensor runtime');
     }
   }
-  const activation = nativeHost(availableParallelism(),workers);
+  const activation = nativeHost(availableParallelism(),workers ?? capacity().threads);
   const width = String(activation.workers);
   const socketPath = join(runtime, socket);
   return {
@@ -60,16 +61,26 @@ async function inspect(socket, path, signal) {
 
 export async function runServer(config, { signal, sdk, onReady }) {
   signal.throwIfAborted();
-  const child = spawn(config.server, config.args, {
-    detached: true, cwd: config.cwd, env: config.env, stdio: ['ignore', 'ignore', 'pipe']
-  });
+  const path=config.socketPath+'.cpu';
+  const team=await teamChannel(path,config.activation.workers,
+    (width,ms)=>sdk.providerTeam(width,ms,config.activation));
+  let child;
+  try{
+    signal.throwIfAborted();
+    child = spawn(config.server, config.args, {
+      detached:true,cwd:config.cwd,env:{...config.env,PRISM_TEAM_SOCKET:path},stdio:['ignore','ignore','pipe']
+    });
+  }catch(error){team.close(error);throw error;}
   const stopped = new AbortController();
   const closed = new Promise(resolve => {
     child.once('error', resolve);
     child.once('close', (code, reason) => resolve(Error('vTensor stopped (' + (reason ?? code) + ')')));
   });
-  closed.then(error => stopped.abort(error));
+  closed.then(error => {team.close(error);stopped.abort(error);});
   const lifetime = AbortSignal.any([signal, stopped.signal]);
+  const revoke=()=>team.close(lifetime.reason);
+  lifetime.addEventListener('abort',revoke,{once:true});
+  if(lifetime.aborted)revoke();
   const evidence = new Set();
   const listening = new EventTarget();
   const log = createInterface({ input: child.stderr });
@@ -81,30 +92,18 @@ export async function runServer(config, { signal, sdk, onReady }) {
     if(!Number.isSafeInteger(live)||live<=0)throw Error('Missing worker footprint');
     return {live,quote:live+graphBytes,minimum};
   }
-  const idle = new EventTarget();
-  // Subscribe before sampling. A release between the query and the reply
-  // must wake this waiter too. A closed client cannot cancel reclamation.
+  // Only the private queue can establish that a cancelled operation has
+  // joined. Its metrics task is deferred until release. No diagnostic stream
+  // or client connection participates in this ownership boundary.
   async function waitIdle() {
-    for (;;) {
-      lifetime.throwIfAborted();
-      const notice = Promise.withResolvers();
-      idle.addEventListener('idle', notice.resolve);
-      const stop = () => notice.resolve();
-      lifetime.addEventListener('abort',stop);
-      try {
-        const response = await exchange(config.socketPath,'/metrics',null,lifetime);
-        let body = '';
-        for await (const chunk of response) body += chunk;
-        const counts = [...body.matchAll(/^llamacpp:requests_(processing|deferred) (\d+)$/gm)];
-        if (response.statusCode !== 200 || new Set(counts.map(m=>m[1])).size !== 2)
-          throw Error('Missing vTensor idle evidence');
-        if (counts.every(m=>Number(m[2]) === 0)) return;
-        await notice.promise;
-      } finally {
-        idle.removeEventListener('idle',notice.resolve);
-        lifetime.removeEventListener('abort',stop);
-      }
-    }
+    const response = await exchange(config.socketPath, '/metrics?prism=idle', null, lifetime);
+    let body = '';
+    for await (const chunk of response) body += chunk;
+    const counts = [...body.matchAll(/^llamacpp:requests_(processing|deferred) (\d+)$/gm)];
+    if (response.statusCode !== 200 || new Set(counts.map(m=>m[1])).size !== 2 ||
+        counts.some(m=>Number(m[2]) !== 0))
+      throw Error('Missing vTensor idle evidence');
+    observeMemory();
   }
   // Sample kernel charges at ownership boundaries. RSS and peak RSS
   // already include resident mapped pages. Do not add graph estimates.
@@ -148,7 +147,6 @@ export async function runServer(config, { signal, sdk, onReady }) {
       observeMemory();
       return;
     }
-    if (line==='PRISM_IDLE') { observeMemory(); idle.dispatchEvent(new Event('idle')); return; }
     if (line.startsWith('PRISM_COST ')) {
       try { sdk.providerCosts(JSON.parse(line.slice('PRISM_COST '.length)),config.activation); }
       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
@@ -173,6 +171,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
       if (health.status !== 'ok' || data?.length !== 1 || data[0].id !== config.alias) {
         throw Error('Unexpected native inference identity');
       }
+      await team.resize(config.activation.workers);
       op.provider(config.activation);
         op.contextSize(data[0].meta.n_ctx_train,data[0].meta);
       const props=await inspect(config.socketPath,'/props',lifetime);
@@ -184,7 +183,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         structured_outputs:true};
       return {info:{...data[0],capabilities},defaults};
     });
-    await onReady({ info, defaults, workingSet, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, defaults, team, workingSet, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal])) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
@@ -206,10 +205,16 @@ export async function runServer(config, { signal, sdk, onReady }) {
 export function extensions(primary,launch,sdk){
   const held=new Set();
   let serial=0;
-  return request=>{
-    const entry=quote(capacity(),primary.workingSet,held);
+  const resources=()=>{
+    const host=capacity();
+    host.threads=Math.min(host.threads,primary.activation.workers);
+    return host;
+  };
+  const claim=shareTeams(()=>resources().threads);
+  function extend(request){
+    const entry=quote(resources(),primary.workingSet,held);
     if(!entry)return;
-    const config=createLaunch({...launch,workers:entry.workers,socket:'lane-'+(++serial)+'.sock'});
+    const config=createLaunch({...launch,workers:primary.activation.workers,socket:'lane-'+(++serial)+'.sock'});
     config.env.PRISM_GRAPH_BYTES=String(entry.graph);
     const started=Promise.withResolvers(),done=Promise.withResolvers();
     const boot=new AbortController();
@@ -232,5 +237,6 @@ export function extensions(primary,launch,sdk){
       held.delete(entry);
       try{await unlink(config.socketPath);}catch(error){if(error.code!=='ENOENT')throw error;}
     }};
-  };
+  }
+  return Object.assign(extend,{claim});
 }

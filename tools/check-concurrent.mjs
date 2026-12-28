@@ -50,10 +50,15 @@ try{
   do{await wait(100);ready=await health();}while(!ready.progress);
   const launched=performance.now()-before;
   const pair=Promise.all([short(),short()]);
+  const teams=[];
   let peak=0,done=false;
   pair.then(()=>done=true,()=>done=true);
   while(!done){
     const current=await health();
+    const grants=current.sequences.map(s=>s.workers);
+    assert.ok(grants.every(n=>Number.isSafeInteger(n)&&n>=0));
+    assert.ok(grants.reduce((a,b)=>a+b,0)<=current.workers);
+    if(JSON.stringify(grants)!==JSON.stringify(teams.at(-1)))teams.push(grants);
     if(current.sequences.length>peak){
       peak=current.sequences.length;
       console.error(JSON.stringify(current.sequences));
@@ -63,6 +68,7 @@ try{
   const [a,b]=await pair;
   assert.notEqual(a.id,b.id);
   assert.equal(peak,2);
+  assert.ok(teams.some(t=>t.length===peak&&t.every(n=>n>0)));
   assert.deepEqual(a.usage,b.usage);
   const still=await health();
   assert.ok(still.busy&&still.progress?.total===ready.progress.total);
@@ -70,7 +76,7 @@ try{
   const initial=await long;
   assert.equal(initial,'cancelled');
   while((await health()).busy)await wait(100);
-  console.log(JSON.stringify({modelKappa,weights:product.root,launched,peak,
+  console.log(JSON.stringify({modelKappa,weights:product.root,launched,peak,teams,
     connections:3,initial,original:ready.progress,atSecondCompletion:still.progress,
     clients:[a,b].map(({id,...sample})=>sample),separateResponses:true},null,2));
 }finally{controller.abort();await long;}

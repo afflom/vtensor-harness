@@ -47,11 +47,13 @@ test('the verifier reservation matches the actual pinned module memory',()=>{
   assert.deepEqual(measured,read('verifier'));
 });
 
-test('OpenCode defaults choose the dedicated text agent and local provider together', () => {
+test('OpenCode defaults choose the tool-capable agent and local provider together', () => {
   const config = JSON.parse(execFileSync(process.execPath,['tools/opencode.mjs']));
   const agent = config.agents[config.default_agent];
   assert.equal(agent.model,config.model);
   assert.equal(agent.mode,'primary');
+  assert.deepEqual(Object.keys(config.agents),[config.default_agent]);
+  assert.deepEqual(agent.permissions,[{action:'*',resource:'*',effect:'ask'}]);
   assert.equal(config.model,product.id+'/'+product.id);
   assert.equal(config.providers[product.id].models[product.id].capabilities.tools,true);
 });
@@ -157,4 +159,21 @@ test('fresh streamed answers distinguish first-use work, restored weights and di
     assert.ok(c.withinResidentBytes>0 && c.withinReadBytes>0);
     assert.equal(c.poolPressure,0);
   }
+});
+
+test('the Codex profile leaves client tools and authorization to the host',()=>{
+  const probe = 'data:text/javascript,'+encodeURIComponent(`
+    globalThis.fetch=async()=>Response.json(${JSON.stringify({
+      id:product.id,meta:{n_ctx:product.context},
+      capabilities:{tools:true,reasoning:[],input:['text']}
+    })});`);
+  const generate=mode=>execFileSync(process.execPath,
+    ['--import',probe,'tools/codex.mjs',mode],{encoding:'utf8'});
+  const {models:[model]}=JSON.parse(generate('catalog'));
+  assert.equal(model.shell_type,'unified_exec');
+  assert.equal(model.context_window,product.context);
+  assert.ok(Array.isArray(model.experimental_supported_tools));
+  const profile=generate('profile');
+  assert.match(profile,/wire_api = "responses"/);
+  assert.doesNotMatch(profile,/disabled|\[features\]|\[mcp_servers\.|approval_policy|sandbox_mode/);
 });

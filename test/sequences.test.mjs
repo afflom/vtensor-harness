@@ -18,11 +18,11 @@ test('sequence claims cover startup, ancestors and measured private workspace, e
   assert.equal(quote(budget,()=>({live:1000,quote:3000}),held),undefined);
   assert.equal(quote({...budget,bytes:4000},root,held).graph,1000);
   const claim=quote(budget,root,held);
-  assert.deepEqual(claim,{bytes:3000,graph:2000,workers:1});
+  assert.deepEqual(claim,{bytes:3000,graph:2000});
   held.add(claim);
   assert.equal(quote(budget,root,held),undefined);
   claim.measure=()=>({live:2000,quote:3000});
-  assert.deepEqual(quote(budget,root,held),{bytes:2000,graph:1000,workers:1});
+  assert.deepEqual(quote(budget,root,held),{bytes:2000,graph:1000});
   assert.equal(quote({...budget,threads:2},root,held),undefined);
 });
 

@@ -137,7 +137,7 @@ export function patchSet() {
     'tools/decoder-operands.mjs','tools/decoder-reference.cpp','tools/decoder-trial.mjs',
     'tools/build-decoder.sh','tools/check-decoder.sh','tools/import-muse.mjs','dist/decoder.wasm',
     'prism/decoder-operands.json','prism/decoder-comparison.json',
-    'src/prism/transform.mjs','src/prism/physical.mjs','tools/import-layout.mjs','prism/transform.json','tools/check-qwen.mjs',
+    'src/prism/transform.mjs','src/prism/physical.mjs','tools/import-layout.mjs','prism/transform.json','tools/check-qwen.mjs','tools/check-cancellation.mjs',
     'src/prism/demand.mjs','src/prism/executable.mjs','tools/browser-ranks.patch','tools/browser-ranks.rs',
     'pages/check-runtime.mjs','tools/check-rank-rows.rs','tools/check-rank-rows.sh',
     'pages/overlay.sh','tools/browser-fold.patch','tools/browser-factors.patch','tools/packed-simd.rs',
@@ -150,7 +150,7 @@ export function patchSet() {
   // comparison. Bind every stage, including tool-side patches and builders.
   for (const path of [
     'native/build.sh','native/assemble.sh','native/resolve-vector.mjs','native/check-vector.rs',
-    'native/packed.rs','native/recall.rs','prism/products/eligibility.rs','prism/products/packed.rs',
+    'native/share.rs','src/host/teams.mjs','native/packed.rs','native/recall.rs','prism/products/eligibility.rs','prism/products/packed.rs',
     'prism/products/exposure.rs','prism/products/radix.rs','prism/products/service.rs',
     'tools/down.patch','tools/priced-probes.patch','tools/positions.patch','tools/packed.patch',
     'tools/exposure.patch','tools/radix.patch','tools/service.patch','tools/check-packed.rs',

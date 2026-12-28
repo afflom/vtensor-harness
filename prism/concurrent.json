@@ -1,8 +1,25 @@
 {
-  "modelKappa": "blake3:db829bce89c11f848ce3afbdb931be9da408058a549abc049fb09bd8cc082433",
+  "modelKappa": "blake3:48cc3156cc5cee40fb832a7b1ff9d97dcdf3e7babd4c4381ddb7073f6ef45593",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-  "launched": 113.11165700000004,
+  "launched": 108.98413800000003,
   "peak": 2,
+  "teams": [
+    [
+      12
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      6,
+      6
+    ],
+    [
+      12,
+      0
+    ]
+  ],
   "connections": 3,
   "initial": "cancelled",
   "original": {
@@ -13,13 +30,13 @@
   "atSecondCompletion": {
     "total": 121,
     "cache": 0,
-    "processed": 121
+    "processed": 0
   },
   "clients": [
     {
       "answer": "7",
-      "firstMs": 166285.958079,
-      "elapsedMs": 170644.28672600002,
+      "firstMs": 57514.863366,
+      "elapsedMs": 61768.191766,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -34,8 +51,8 @@
     },
     {
       "answer": "7",
-      "firstMs": 166282.93793800002,
-      "elapsedMs": 170642.645912,
+      "firstMs": 57514.507927,
+      "elapsedMs": 61771.142569,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -49,5 +66,15 @@
       }
     }
   ],
-  "separateResponses": true
+  "separateResponses": true,
+  "observed": {
+    "samples": 56,
+    "wallSeconds": 64.29968166351318,
+    "cpuMicros": 282063323,
+    "majorFaults": 684658,
+    "peakChargedBytes": 3419824128,
+    "peakAnonBytes": 687726592,
+    "peakPssBytes": 4233918464,
+    "departedDuringSample": 0
+  }
 }

@@ -32,12 +32,22 @@ export function sequences(primary,extend){
       running.add(slot);
       async function drop(){
         if(slot.lane)slot.lane.progress=null;
-        try{await lease?.close();}finally{release(slot);}
+        try{
+          const surrender=slot.surrender;
+          slot.surrender=undefined;
+          try{await surrender?.();}
+          catch(error){fault.abort(error);}
+          finally{await lease?.close();}
+        }finally{release(slot);}
       }
       async function assign(){
         if(lease)slot.lane=lane(await lease.ready);
         task.signal.throwIfAborted();
         const state=slot.lane;
+        if(extend?.claim){
+          slot.surrender=await extend.claim(state.backend.team);
+          task.signal.throwIfAborted();
+        }
         task.resolve({state,release:drop,
           async finish(outcome){
             const {scope,backend}=state;
@@ -75,7 +85,9 @@ export function sequences(primary,extend){
     get busy(){return running.size>0;},
     get queued(){return waiting.size;},
     status(){
-      const sequences=Array.from(running,({lane})=>lane?{state:lane.scope.state,progress:lane.progress}:{state:'Starting',progress:null});
+      const sequences=Array.from(running,({lane,surrender})=>lane?{
+        state:lane.scope.state,progress:lane.progress,workers:surrender?lane.backend.team.width:0
+      }:{state:'Starting',progress:null,workers:0});
       const active=sequences.find(s=>s.state!=='Starting');
       return {busy:this.busy,queued:this.queued,progress:active?.progress??null,
         providerState:active?.state??root.scope.state,sequences};

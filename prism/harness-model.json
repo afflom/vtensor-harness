@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.38",
+  "version": "0.7.39",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.38",
+      "version": "0.7.39",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -368,7 +368,7 @@
           "substitution": false,
           "output": "explicit-request-or-model-end",
           "onFailure": "refuse",
-          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider queued demand at progress and release boundaries.",
+          "concurrentPolicy": "Resolve identical deterministic, authorized text demands before first output once. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider queued demand at progress and release boundaries. Share the provider CPU grant across ready independent evaluations. Join running operations before transferring a reduced grant and preserve numerical order through each change. Return a cancelled grant only when the private provider queue certifies no active or deferred tasks.",
           "prefixAlignment": 256
         },
         "simd": {
@@ -563,7 +563,7 @@
               "down"
             ],
             "recurrence": "Resolve immutable key and query factors once per transition. Decay precedes correction and update precedes score. Round the exact signed reduction once. Release factors after every row has consumed them.",
-            "backend": "blake3:e36e1e873b6b5a2856622a3ba5f6ddae1b48a6127d91a79f8a3eb7e37aeeb675",
+            "backend": "blake3:b6ec6e4b422cf35ff536d6d26ba49cef3f8ed061246d334780f1586021fdd5e4",
             "delivery": {
               "control": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
               "baseline": "blake3:389ed34a157c63aadfbe911088eefdcd1947dafca3da83b3a643b4918972b22d",
@@ -780,11 +780,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "f6cd66ee87567bc812f5ac5c815499b6dbef1ef68988553eab5187f8b6a408fa",
+          "providerSha256": "8c922d8b40468ae7eafe7db43178e3a2db57313b412f3bc28160e56737bcd613",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:441162945c17eb6cecac2fa6bdf8b1ddac881a7e36a236e465e2f962c4808bd1"
+        "patchKappa": "blake3:5cc4c0c36d126a5934f6090105e8065be179d84daa855026c4882fecd5335d4c"
       },
       "cost": {
         "scope": "per operation",
@@ -1359,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:03bd0367960a3f15b36dc54e45338f25f0b4370d8010075cd56d5ddbc709e049"
+  "modelKappa": "blake3:48cc3156cc5cee40fb832a7b1ff9d97dcdf3e7babd4c4381ddb7073f6ef45593"
 }

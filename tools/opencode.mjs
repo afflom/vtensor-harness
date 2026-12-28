@@ -25,7 +25,7 @@ const config = {
   },
   agents: {
     prism: {
-      mode: 'primary', permissions: [{action:'*',resource:'*',effect:'deny'}],
+      mode: 'primary', permissions: [{action:'*',resource:'*',effect:'ask'}],
       model: id + '/' + id, system: systemPrompt, description: title
     }
   }

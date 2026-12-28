@@ -46,5 +46,5 @@ export function quote({threads,bytes},primary,held){
     free-=other?Math.max(other.quote,entry.bytes)-other.live:entry.bytes;
   }
   const grant=Math.min(free,next);
-  if(grant-root.live>=root.minimum)return {bytes:grant,graph:grant-root.live,workers:Math.floor(threads/(count+1))};
+  if(grant-root.live>=root.minimum)return {bytes:grant,graph:grant-root.live};
 }

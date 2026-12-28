@@ -76,7 +76,7 @@ async function nativeProbe() {
         }
         const sample = () => run({ n_predict: trial.max_tokens, cache_prompt: trial.cache_prompt });
         const cold = await run();
-        console.log('Cancelled native batches',await checkCancellation({send,signal}));
+        console.log('Cancelled native batches',await checkCancellation({send,signal,waitIdle}));
         // A resumed warm slot must expose precisely the original cold scores.
         const recovered = await run();
         assert.deepEqual(recovered.completion_probabilities,cold.completion_probabilities);

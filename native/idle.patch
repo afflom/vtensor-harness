@@ -23,11 +23,38 @@
      }
  
      std::vector<common_adapter_lora_info> lora;
-@@ -701,6 +705,7 @@
-             reset();
+@@ -3125,6 +3125,16 @@
+                             n_processing_slots++;
+                         }
+                     }
++                    // A private reclamation request follows the live graph.
++                    // A yield may inspect state but cannot release its owner.
++                    // Revisit on the queue thread, then on actual slot release.
++                    if (task.metrics_wait_idle && n_processing_slots) {
++                        if (is_yielding) {
++                            return false;
++                        }
++                        queue_tasks.defer(std::move(task));
++                        break;
++                    }
+                     SRV_DBG("n_processing_slots = %d\n", n_processing_slots);
  
-             callback_on_release(id);
-+            std::fputs("PRISM_IDLE\n", stderr);
-         }
-     }
+                     auto res = std::make_unique<server_task_result_metrics>();
+@@ -5821,6 +5831,7 @@
+             // request slots data using task queue
+             {
+                 server_task task(SERVER_TASK_TYPE_METRICS);
++                task.metrics_wait_idle = req.get_param("prism") == "idle";
+                 task.id = res->rd.get_new_id();
+                 // the gauges are averaged over the window between two scrapes
+                 task.metrics_reset_bucket = true;
+--- a/llama.cpp/tools/server/server-task.h
++++ b/llama.cpp/tools/server/server-task.h
+@@ -203,6 +203,7 @@
  
+     // used by SERVER_TASK_TYPE_METRICS
+     bool metrics_reset_bucket = false;
++    bool metrics_wait_idle = false;
+ 
+     // used by SERVER_TASK_TYPE_DECISION
+     // where to read the model output of each option, exactly one of the two lists is used

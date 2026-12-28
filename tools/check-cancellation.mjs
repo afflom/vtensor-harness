@@ -5,7 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { product } from '../src/prism/qwen.mjs';
 import { target } from '../src/native/api.mjs';
 
-export async function checkCancellation({send, signal}) {
+export async function checkCancellation({send, signal, waitIdle}) {
   async function slot() {
     const response = await send('/slots', null, signal);
     assert.equal(response.statusCode, 200);
@@ -38,10 +38,15 @@ export async function checkCancellation({send, signal}) {
       });
       const start = performance.now();
       stop.abort();
-      while ((await slot()).is_processing) {
-        assert.ok(performance.now()-start < 30000,'cancelled graph still executing');
-        await wait(100,undefined,{signal});
-      }
+      // Exercise the production reclamation path itself. Sampling slots
+      // until one looks idle can mask a lost release in the controller.
+      const watchdog = new AbortController();
+      try {
+        await Promise.race([waitIdle(),wait(30000,undefined,{signal:watchdog.signal}).then(()=>{
+          throw Error('Cancelled graph still held');
+        })]);
+      } finally { watchdog.abort(); }
+      assert.equal((await slot()).is_processing,false);
       results.push({trial,batch:active.n_prompt_tokens,releasedMs:performance.now()-start});
     } finally {
       stop.abort();

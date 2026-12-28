@@ -1,4 +1,39 @@
-# Prism v0.7.38 prerelease
+# Prism v0.7.39 prerelease
+
+## Sharing numerical threads across ready sequences
+
+The [packaged worker trial](teams.json) submitted a 48-position coding prompt and an independent single-position input together. Both used fresh evaluation with prompt caching disabled. Each request was then evaluated separately on the same runtime. Each output address covers the content and all five reported alternatives per generated position. The addresses matched for each pair.
+
+| Input positions | Generated positions | Concurrent elapsed | Isolated elapsed |
+| ---: | ---: | ---: | ---: |
+| 48 | 5 | 42.70 s | 51.71 s |
+| 1 | 2 | 8.41 s | 4.91 s |
+
+The primary worker had 12 numerical threads during startup of the second sequence. Each received six during overlap. The longer request regained all 12 after the short request. The longest reduction acknowledgement took 979 ms. Expansion took 0.59 ms. The timing includes acquisition through the last response byte and excludes lease cleanup. Other work ran on the host and the isolated pass followed the concurrent pass. Both ran with reusable immutable operands. This trial demonstrates concurrent progress and score agreement. It does not demonstrate higher throughput or a reduction in weight traversals across workers.
+
+Repeat with `node tools/check-teams.mjs` in a built checkout with the verified checkpoint, runtime archive and enough provider capacity to admit both graphs. The driver refuses a serial run. Its limits on output length and number of scores specify only the comparison fixtures.
+
+## Service and protocol checks
+
+During qualification an earlier build stranded a cancelled graph in `Draining` even though both private request gauges were zero. The revised [native queue](../native/idle.patch) defers the controller’s reclamation task until the worker has joined the graph and released its slot. The [controller](../src/host/llama-server.mjs) checks both counts on the reply. It no longer relies on diagnostic line delivery. The [cancellation driver](../tools/check-cancellation.mjs) now exercises that same path, including a second admission. Two cancelled 2,048-position batches released in 0.92 and 1.38 seconds in the packaged test.
+
+The [installed service check](concurrent.json) started a 121-position Chat request, then attached two authorized clients to one identical deterministic Responses demand. Each received `7` with a separate response ID. All 72 input positions were fresh. They shared the live evaluation before output, with no stored answer replay. First text arrived after 57.51 seconds and both completed by 61.78 seconds. The long request was still in prefill. After cancellation the service returned to `Ready` with no remaining leases. Concurrent browser and reference tests affected these timings.
+
+The [service observer](../tools/observe-service.py) recorded 282.06 CPU-seconds over 64.30 elapsed seconds and 684,658 major page faults. The 56 samples peaked at 4.23 GB of proportional resident memory, 3.42 GB charged to the cgroup and 0.69 GB of anonymous charges. These measures overlap. Sampling can miss transient peaks. File-backed weights may be charged outside the service. Faults alone do not establish the number of physical bytes read. Use `node tools/check-concurrent.mjs http://127.0.0.1:8080` on an idle service and run `python3 tools/observe-service.py 1` during execution.
+
+Tool-enabled OpenCode and Codex use the same provider. The OpenCode generator preserves the complete function inventory with approval required. Codex’s catalog exposes the unified shell and the generated profile inherits the client’s tool settings. The full OpenCode request used 8,891 positions. At the time of this report it had not produced an answer. An unmodified Codex client sent a WebSocket request with `stream: true` and included a hosted `web_search` tool. This release refuses that WebSocket shape and does not implement hosted web search. The client timed out on WebSocket and received a tool validation error over HTTP. A tool-enabled Codex round trip has not passed. Results from reduced configurations in historical trials do not count toward full-client acceptance.
+
+The [upstream burst](concurrent-protocol.json) ran 17 cases together on a dedicated loopback listener. See `queueBurst` for this release. `teamBurst` records the earlier build that stalled during the separate installed cancellation case. Thirteen passed, including all seven WebSocket cases. The text model refused image input. System prompt, tool calling and multi-turn HTTP requests timed out after approximately 304 seconds each. The last WebSocket recovery completed after 520.39 seconds. No workspace exhaustion was logged. v0.7.38 passed 14 of the 17 cases. The runs carried different concurrent loads, including browser tests and a separate OpenCode session during this run. These results leave an unresolved cost in heavy concurrency.
+
+The native worker reserves its entire graph quote against available memory and estimates private demand for another worker from the primary's live anonymous and swapped pages. Its live footprint can include pages already committed to the graph. With no attribution to prove how much of that quote has materialized, admission can be overly conservative. The scheduler currently splits numerical threads evenly among admitted workers. It does not preempt a lone sequence if a second graph cannot fit.
+
+## Inference checks
+
+[Restarting the native worker](worker-restart.json) restored all 87 saved positions and evaluated 25 fresh positions. Independent services and browser trials were active during qualification. The GGML base library changed its build ID and embedded source revision. The [rebuilt library](queue-dot.json) and [pinned reference](dot-profile.json) preserve separate byte identities. Their five-position encoded and round-trip traces matched exactly. This is evidence for those samples only. Run `bash tools/check-dot.sh "$WLLAMA"` against the current build. Pass the directory containing the pinned reference libraries as a second argument to reproduce the older arithmetic contract. Compare both `encoded` and `roundtrip` in full.
+
+The [coding comparison](verification.json) measured 29.16 seconds on Linux and 98.84 seconds in Chromium for one token after 48 fresh positions. The eight-token trial with one fresh input position reported generation at 0.429 tokens/s and 0.186 tokens/s respectively, excluding prefill. Chromium reported 4,107,955,888 source bytes and 488,005,632 avoided source bytes from executable ranks for the coding prompt. [The context check](context-comparison.json) compared 257 fresh positions across two initial allocations and preserved the ranked result. The browser checks used local shards. They do not test public model discovery or long-duration reasoning.
+
+## Historical v0.7.38 prerelease
 
 ## Admission under concurrent demand
 
@@ -17,13 +52,13 @@ Both packages refused image input. On v0.7.38 the tool and multi-turn HTTP cases
 
 The [installed three-connection check](concurrent-protocol.json) admitted the 121-position Chat sequence and a shared deterministic evaluation for two additional clients. Each received the digit `7` with a separate response ID, 72 fresh input positions and no response replay. First text arrived after 55.62 seconds and both answers completed after 59.64 seconds. The original sequence had processed its 121 input positions and remained active until the driver cancelled it. These measurements were taken on the installed Linux service during other tests.
 
-The [coding comparison](verification.json) measured 25.51 seconds on Linux and 94.43 seconds in Chromium to return one token after 48 fresh positions. Ranked scores matched. The eight-token sample including one input position averaged 0.469 tokens/s on Linux and 0.351 tokens/s in Chromium. The browser reported 4,123,983,872 source bytes and 518,078,464 avoided source bytes from executable ranks on the coding prompt. The browser comparison used supplied local shards. Verifying the deployed files does not verify discovery, download or a completed conversation through the public site.
+The [coding comparison](https://github.com/afflom/vtensor-harness/blob/v0.7.38/prism/verification.json) measured 25.51 seconds on Linux and 94.43 seconds in Chromium to return one token after 48 fresh positions. Ranked scores matched. The eight-token sample including one input position averaged 0.469 tokens/s on Linux and 0.351 tokens/s in Chromium. The browser reported 4,123,983,872 source bytes and 518,078,464 avoided source bytes from executable ranks on the coding prompt. The browser comparison used supplied local shards. Verifying the deployed files does not verify discovery, download or a completed conversation through the public site.
 
 ## Historical v0.7.37 prerelease
 
 ## Three connections on one Linux provider
 
-The [overlap trial](concurrent.json) started a 121-position Chat task. During its prefill, two clients under the same authority submitted identical deterministic Responses requests. The provider admitted two sequences and delivered the digit `7` with distinct response IDs to both short clients. Their input had 72 fresh positions and zero cached positions. They joined the same live computation before output. The first visible text took 166.28 and 166.29 seconds, with completion at 170.64 seconds. A separate service was evaluating a large Codex request on this host.
+The [overlap trial](https://github.com/afflom/vtensor-harness/blob/v0.7.37/prism/concurrent.json) started a 121-position Chat task. During its prefill, two clients under the same authority submitted identical deterministic Responses requests. The provider admitted two sequences and delivered the digit `7` with distinct response IDs to both short clients. Their input had 72 fresh positions and zero cached positions. They joined the same live computation before output. The first visible text took 166.28 and 166.29 seconds, with completion at 170.64 seconds. A separate service was evaluating a large Codex request on this host.
 
 At delivery, the long task had finished prefill and was still active. The driver then cancelled that test task and checked that the provider drained. The trial establishes overlapping execution and independent delivery. It does not establish a latency improvement over sequential execution. Each process maps the same verified immutable checkpoint. Separate workers still run their own matrix contractions, prepare private coefficient representations and retain separate causal states. No cross-process SIMD traversal saving was measured.
 

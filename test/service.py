@@ -9,6 +9,9 @@ from unittest.mock import patch
 spec = spec_from_file_location("updater", Path(__file__).parents[1] / "native/systemd/update.py")
 updater = module_from_spec(spec)
 spec.loader.exec_module(updater)
+spec = spec_from_file_location("observer", Path(__file__).parents[1] / "tools/observe-service.py")
+observer = module_from_spec(spec)
+spec.loader.exec_module(observer)
 name = "prism"
 
 
@@ -21,6 +24,25 @@ class Service(unittest.TestCase):
         self.exe = b"test executable"
         self.checksum = (sha256(self.exe).hexdigest() + "  " + name + "\n").encode()
         self.assets = {name: asset(name, self.exe), name+".sha256": asset(name+".sha256", self.checksum)}
+
+    def test_accounting_retains_departed_workers_without_double_counting_shared_pages(self):
+        with TemporaryDirectory() as tmp:
+            group = Path(tmp)
+            (group / "cgroup.procs").write_text("11\n12\n13\n")
+            (group / "cpu.stat").write_text("usage_usec 9000000\n")
+            (group / "memory.current").write_text("37000\n")
+            (group / "memory.stat").write_text("anon 2000\nfile 30000\npgmajfault 7\n")
+            samples = [dict(pssBytes=8000, VmRSS=17000), ProcessLookupError(),
+                       dict(pssBytes=9000, VmRSS=17000)]
+            with patch.object(observer, "sample", side_effect=samples):
+                state = observer.snapshot(group)
+            self.assertEqual(state["departedDuringSample"], 1)
+            self.assertEqual(state["pssBytes"], 17000)
+            self.assertEqual(state["service"]["cpuMicros"], 9000000)
+            self.assertEqual(state["service"]["chargedBytes"], 37000)
+            self.assertEqual(state["service"]["majorFaults"], 7)
+            with patch.object(observer, "sample", side_effect=PermissionError()):
+                self.assertRaises(PermissionError, observer.snapshot, group)
 
     def test_executable_identity(self):
         digest = "blake3:" + "a" * 64

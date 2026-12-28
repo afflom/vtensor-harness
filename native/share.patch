@@ -1,0 +1,52 @@
+--- a/runner.rs
++++ b/runner.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "lifecycle.rs"]
+ mod lifecycle;
++#[path = "share.rs"]
++mod share;
+ #[path = "schedule.rs"]
+ mod schedule; #[path="leaves.rs"] mod leaves;
+ use std::time::Instant;
+@@ -476,6 +478,7 @@
+ }
+ 
+ unsafe extern "C" fn backend_new(device: Dev, _: *const c_char) -> BackendPtr {
++    if !share::bind() { return null_mut(); }
+     Box::into_raw(Box::new(Backend {
+         guid: state().guid.get(),
+         iface: backend_interface!(),
+@@ -2453,8 +2456,10 @@
+                 plans.push((tensor, plan));
+             }
+         }
+-        let execution = threadpool::execution(backend, has_callbacks)?;
+-        let mut lease = execution.owner.enter()?;
++        let mut execution = threadpool::execution(backend, has_callbacks)?;
++        let maximum = execution.threads;
++        let owner = execution.owner.clone();
++        let mut lease = owner.enter()?;
+         execution.owner.workspace.lock().map_err(BackendError::invalid)?.retain(&plans);
+         let mut callback_width = 1;
+         if has_callbacks {
+@@ -2480,6 +2485,10 @@
+                     return Ok(GGML_STATUS_ABORTED);
+                 }
+             }
++            // Each plan synchronously joins its disjoint slices. Changes in
++            // physical width never alter row order or a live callback team.
++            let (_lease, width) = share::borrow().ok_or(BackendError::InvalidTensor)?;
++            execution.threads = maximum.min(width);
+             let costs=&execution.owner.costs;
+             let mapped = maps::supports(&*tensor);
+             let activation = matches!((*tensor).op, declarations::GGML_OP_RMS_NORM | declarations::GGML_OP_DSV4_HC_PRE);
+@@ -2499,7 +2508,7 @@
+                 _ if mapped => maps::execute(&execution, &*tensor),
+                 _ if activation =>
+                     execute_activation(&execution,&*tensor),
+-                Callback(callback) => callback.invoke(tensor, callback_width, &execution),
++                Callback(callback) => callback.invoke(tensor, callback_width.min(execution.threads), &execution),
+                 Standard(plan @ GraphPlan::C3(..)) => execute_matrix(&execution, &*tensor, plan),
+                 Standard(plan @ GraphPlan::C4(..)) => execute_copy(&*tensor, plan),
+                 Standard(plan @ (GraphPlan::C10(..) | GraphPlan::C11(..))) => {

@@ -17,16 +17,16 @@ const catalog=posix.join(homedir(),'.local/share/codex-'+id,id+'-model.json');
 const profile=[
   'model = '+JSON.stringify(id),'model_provider = '+JSON.stringify(id),
   'model_context_window = '+context,'model_catalog_json = '+JSON.stringify(catalog),
-  'web_search = "disabled"','','[model_providers.'+id+']',
+  '','[model_providers.'+id+']',
   'name = '+JSON.stringify(title),'base_url = '+JSON.stringify(url),
   'wire_api = "responses"','requires_openai_auth = false',
   'supports_websockets = '+target.protocols.transports.includes('websocket')
 ].join('\n');
 const spec={slug:id,display_name:title,description:'Local Prism inference via vTensor',
-  shell_type:'disabled',visibility:'list',supported_in_api:true,support_verbosity:false,
+  shell_type:'unified_exec',visibility:'list',supported_in_api:true,support_verbosity:false,
   priority:1,supported_reasoning_levels:model.capabilities.reasoning.map(effort=>({effort,description:effort})),
   base_instructions:product.systemPrompt,input_modalities:model.capabilities.input,
-  context_window:context,max_context_window:context,supports_search_tool:false,
+  context_window:context,max_context_window:context,
   experimental_supported_tools:[],truncation_policy:{mode:'tokens',limit:context}};
 if(process.argv[2]==='profile')console.log(profile);
 else if(process.argv[2]==='catalog')console.log(JSON.stringify({models:[spec]},null,2));

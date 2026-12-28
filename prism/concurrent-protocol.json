@@ -313,5 +313,257 @@
       }
     ],
     "separateResponses": true
+  },
+  "teamBurst": {
+    "revision": "dce9ddb91921427c2ba06901c7dfaf0cc7056799",
+    "modelKappa": "blake3:33eb3d0e062de064e2c5b48cb479430f7f4e695ee9af6a4f2ca243d8c54934be",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "timeoutMs": 2147483647,
+    "groups": 1,
+    "cases": [
+      {
+        "id": "basic-response",
+        "status": "passed",
+        "duration": 97898,
+        "errors": []
+      },
+      {
+        "id": "assistant-phase",
+        "status": "passed",
+        "duration": 94218,
+        "errors": []
+      },
+      {
+        "id": "response-output-phase-schema",
+        "status": "passed",
+        "duration": 0,
+        "errors": []
+      },
+      {
+        "id": "streaming-response",
+        "status": "passed",
+        "duration": 174490,
+        "errors": [],
+        "streamEvents": 22
+      },
+      {
+        "id": "websocket-response",
+        "status": "passed",
+        "duration": 243141,
+        "errors": [],
+        "streamEvents": 17
+      },
+      {
+        "id": "websocket-sequential-responses",
+        "status": "passed",
+        "duration": 382734,
+        "errors": [],
+        "streamEvents": 18
+      },
+      {
+        "id": "websocket-continuation",
+        "status": "passed",
+        "duration": 394924,
+        "errors": [],
+        "streamEvents": 20
+      },
+      {
+        "id": "websocket-reconnect-store-false-recovery",
+        "status": "passed",
+        "duration": 453788,
+        "errors": [],
+        "streamEvents": 117
+      },
+      {
+        "id": "websocket-previous-response-not-found",
+        "status": "passed",
+        "duration": 131,
+        "errors": [],
+        "streamEvents": 1
+      },
+      {
+        "id": "websocket-failed-continuation-evicts-cache",
+        "status": "passed",
+        "duration": 365683,
+        "errors": [],
+        "streamEvents": 22
+      },
+      {
+        "id": "websocket-compact-new-chain",
+        "status": "passed",
+        "duration": 379017,
+        "errors": [],
+        "streamEvents": 10
+      },
+      {
+        "id": "system-prompt",
+        "status": "failed",
+        "duration": 304060,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "tool-calling",
+        "status": "failed",
+        "duration": 304060,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "image-input",
+        "status": "failed",
+        "duration": 114,
+        "errors": [
+          "HTTP 400: [object Object]"
+        ]
+      },
+      {
+        "id": "multi-turn",
+        "status": "failed",
+        "duration": 304060,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "compact-response",
+        "status": "passed",
+        "duration": 130,
+        "errors": []
+      },
+      {
+        "id": "compact-missing-model",
+        "status": "passed",
+        "duration": 117
+      }
+    ]
+  },
+  "queueBurst": {
+    "revision": "dce9ddb91921427c2ba06901c7dfaf0cc7056799",
+    "modelKappa": "blake3:48cc3156cc5cee40fb832a7b1ff9d97dcdf3e7babd4c4381ddb7073f6ef45593",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "timeoutMs": 2147483647,
+    "groups": 1,
+    "cases": [
+      {
+        "id": "basic-response",
+        "status": "passed",
+        "duration": 87017,
+        "errors": []
+      },
+      {
+        "id": "assistant-phase",
+        "status": "passed",
+        "duration": 193582,
+        "errors": []
+      },
+      {
+        "id": "response-output-phase-schema",
+        "status": "passed",
+        "duration": 0,
+        "errors": []
+      },
+      {
+        "id": "streaming-response",
+        "status": "passed",
+        "duration": 305457,
+        "errors": [],
+        "streamEvents": 38
+      },
+      {
+        "id": "websocket-response",
+        "status": "passed",
+        "duration": 359288,
+        "errors": [],
+        "streamEvents": 16
+      },
+      {
+        "id": "websocket-sequential-responses",
+        "status": "passed",
+        "duration": 476270,
+        "errors": [],
+        "streamEvents": 18
+      },
+      {
+        "id": "websocket-continuation",
+        "status": "passed",
+        "duration": 500726,
+        "errors": [],
+        "streamEvents": 20
+      },
+      {
+        "id": "websocket-reconnect-store-false-recovery",
+        "status": "passed",
+        "duration": 520392,
+        "errors": [],
+        "streamEvents": 29
+      },
+      {
+        "id": "websocket-previous-response-not-found",
+        "status": "passed",
+        "duration": 127,
+        "errors": [],
+        "streamEvents": 1
+      },
+      {
+        "id": "websocket-failed-continuation-evicts-cache",
+        "status": "passed",
+        "duration": 438529,
+        "errors": [],
+        "streamEvents": 12
+      },
+      {
+        "id": "websocket-compact-new-chain",
+        "status": "passed",
+        "duration": 467822,
+        "errors": [],
+        "streamEvents": 10
+      },
+      {
+        "id": "system-prompt",
+        "status": "failed",
+        "duration": 303922,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "tool-calling",
+        "status": "failed",
+        "duration": 303922,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "image-input",
+        "status": "failed",
+        "duration": 113,
+        "errors": [
+          "HTTP 400: [object Object]"
+        ]
+      },
+      {
+        "id": "multi-turn",
+        "status": "failed",
+        "duration": 303921,
+        "errors": [
+          "The operation timed out."
+        ]
+      },
+      {
+        "id": "compact-response",
+        "status": "passed",
+        "duration": 133,
+        "errors": []
+      },
+      {
+        "id": "compact-missing-model",
+        "status": "passed",
+        "duration": 114
+      }
+    ]
   }
 }

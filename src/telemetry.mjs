@@ -56,6 +56,15 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const meters = new MeterProvider({ resource, readers });
   const tracer = traces.getTracer(service);
   const meter = meters.getMeter(service);
+  const grants=meter.createHistogram('vtensor.provider.team.width',{unit:'{thread}'});
+  const resizing=meter.createHistogram('vtensor.provider.team.transition',{unit:'s'});
+  function providerTeam(width,ms,activation){
+    if(!Number.isSafeInteger(width)||width<1||width>activation.workers||!Number.isFinite(ms)||ms<0)
+      throw Error('Invalid provider team receipt');
+    const labels={'prism.provider.kappa':activation.providerKappa};
+    grants.record(width,labels);
+    resizing.record(ms/1000,labels);
+  }
   const footprint = meter.createGauge('vtensor.provider.memory',{unit:'By'});
   function providerMemory(sample,activation) {
     for (const [kind,value] of Object.entries(sample)) {
@@ -346,7 +355,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, providerCosts, providerLeaves, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+    begin, run, providerTeam, providerCosts, providerLeaves, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

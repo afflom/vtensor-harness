@@ -7,7 +7,7 @@
 +cd "$(dirname "$0")/../.."
  binding=$(node -p "require('./prism/harness-model.json').facets.desiredState.runtime.native.vTensor")
  base=$PWD/.local/build
-@@ -36,13 +36,24 @@
+@@ -36,13 +36,26 @@
  node tools/emit-lifecycle.mjs | cmp - "$src/lifecycle.rs"
  node prism/products/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" > "$src/vector.rs"
 -node native/vector.mjs "$src/runner.rs" "$tree/generated/typed/packages/rust-core/vtensor_vector_swiglu/src/lib.rs" >> "$src/vector.rs"
@@ -32,9 +32,11 @@
 +source tools/stage-exposure.sh
 +source tools/stage-radix.sh
 +source tools/stage-service.sh
++cp native/share.rs "$src/"
++patch --batch --fuzz=0 -d "$src" -p1 < native/share.patch
  export CARGO_TARGET_DIR=$base/provider
  export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup"
-@@ -107,4 +118,9 @@
+@@ -107,4 +120,9 @@
    console.log(libraries[0]);' "$1"
  }
 +library=$(artifact vtensor_vector_swiglu)
@@ -44,7 +46,7 @@
 +"$base/compare"
  reference=$(artifact verdant_tensor)
  rustc --edition 2021 -O -Cpanic=abort -L "dependency=$(dirname "$reference")" \
-@@ -121,5 +137,5 @@
+@@ -121,5 +139,5 @@
  mkdir "$root/original" "$root/lowered"
  cp "$repo/prism/products/"{ops,exponential}.rs "$root/original/"
 -cp "$src/"{ops,exponential}.rs "$root/lowered/"

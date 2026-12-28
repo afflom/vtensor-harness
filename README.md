@@ -1,14 +1,14 @@
 # Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.38/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.38/prism.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.39/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.39/prism.sha256)
 
-[Prerelease v0.7.38](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.38) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.39](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.39) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.25 v0.7.38
+node tools/compare-releases.mjs v0.7.25 v0.7.39
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -21,15 +21,15 @@ These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.38/prism-decoder-0.7.38.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.38/prism-decoder-0.7.38.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.39/prism-decoder-0.7.39.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.39/prism-decoder-0.7.39.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-decoder-0.7.38.tar.gz.sha256
-tar -xzf prism-decoder-0.7.38.tar.gz
+sha256sum -c prism-decoder-0.7.39.tar.gz.sha256
+tar -xzf prism-decoder-0.7.39.tar.gz
 cd prism-decoder
 npm ci
 npm run verify
@@ -90,6 +90,8 @@ Systemd can report an active process while the checkpoint is still being verifie
 
 ### Codex
 
+**Compatibility status for v0.7.39**. The full client test did not complete. Prism accepts function tools and namespaced functions. Codex also sent hosted web search and a WebSocket streaming flag that this release refuses. See [protocol results](prism/acceptance.md). Keep the client's tool inventory and permission policy intact when testing.
+
 Prism serves the Responses API directly. The client and Prism use the same loopback address as Chat Completions. Start the service first. In a checkout with dependencies installed, these commands create a dedicated profile and model catalog. The shell refuses to overwrite existing files. If the profile already exists, merge the generated values into that profile and keep the existing permissions, provider entries and feature settings.
 
 ```sh
@@ -101,13 +103,13 @@ mkdir -p ~/.local/share/codex-prism ~/.codex
 codex exec -p prism 'Give a Python expression for the square of x.'
 ```
 
-Use `codex -p prism` for the interactive client. The generator checks the running service and reads its context length, modalities and reasoning levels. The example catalog grants no shell. The client controls whether a proposed tool may execute. Codex sends its environment, instructions and tool schemas even for short prompts. Check `/health` for the actual prompt size. A running service can take minutes to process a fresh repository context.
+Use `codex -p prism` for the interactive client. The generator checks the running service and reads its context length, modalities and reasoning levels. The catalog uses Codex’s unified shell interface. The client retains its sandbox and approval policy. The generated profile leaves skill, app, plugin and MCP choices to the host. Codex sends its environment, instructions and tool schemas even for short prompts. Check `/health` for the actual prompt size. A running service can take minutes to process a fresh repository context.
 
 After a successful direct turn, an installation with the old local adapter can retire its dedicated socket and service using `systemctl --user disable --now codex-prism.socket` followed by `systemctl --user stop codex-prism.service`. Preserve the model catalog referenced by the profile. The updater manages only the Prism executable.
 
 ### Use Prism in OpenCode
 
-Start the service and wait for its [health check](#check-readiness). OpenCode selects the agent and model separately. The **prism** agent uses the local model with a text-only system prompt. Build can include thousands of positions of tool descriptions even for a greeting.
+Start the service and wait for its [health check](#check-readiness). OpenCode selects the agent and model separately. The **prism** agent uses the same local provider and accepts function tools. The generated configuration asks for authorization before running a tool. Preserve any existing permission rules when merging. OpenCode can send the complete tool inventory even for a greeting. On our host a one-line request carried 8,890 positions. Inspect `progress.total` and `progress.cache` in `/health` to distinguish full input from fresh evaluation.
 
 Run `node tools/opencode.mjs` in a checkout with dependencies installed. Merge the printed entries into `~/.config/opencode/opencode.jsonc`, preserving other providers and agents. The top-level `default_agent` and `model` entries set Prism as the default for new chats. The helper reads the window, model, prompt, capabilities and local API address from the harness.
 
@@ -120,7 +122,7 @@ opencode run --title 'Python squares' 'Give the Python expression for the square
 
 Give the session a title when starting a new CLI conversation. In the [local OpenCode check](prism/acceptance.md), the untitled session sent an additional request before the first visible reply. A title let the local provider start on the user request immediately. The desktop GUI may behave differently.
 
-Open a **new chat** after reloading. An existing Build conversation can retain its agent and retry a cancelled request. Stop that request from the conversation before switching. Check for **prism** and **Prism** in the picker. The profile can suggest code and review text you supply. Build remains available for other models.
+Open a **new chat** after reloading. An existing Build conversation can retain its agent and retry a cancelled request. Stop that request from the conversation before switching. Check for **prism** and **Prism** in the picker. OpenCode executes authorized tools and supplies their results on the next turn.
 
 Both chat hosts request a direct answer when the client leaves reasoning unspecified. Explicit reasoning selections still apply. Progress and reasoning tokens are tracked separately from the first visible answer. There is no new output or context limit.
 
@@ -134,6 +136,10 @@ curl -fsS http://127.0.0.1:8080/metrics
 The native provider gives each independent sequence a full model window. `sequences` lists active evaluations and their progress. `queued` counts demands waiting for capacity. The first worker preserves its live history. While it is busy, Prism can admit additional workers on private sockets using the verified runtime and the same memory-mapped weights. The OS shares file-backed pages. Each worker owns its own KV, recurrent state, prepared coefficient buffers and cancellation barrier.
 
 The scheduler checks CPU availability, cgroup limits, available host memory, outstanding workspace reservations and observed private memory before admitting another worker. It passes the available workspace grant to the native graph allocator, which computes a physical microbatch that fits. An additional worker exits after the evaluation. A constrained provider can still queue clients.
+
+The provider divides its compute threads across ready sequences. A worker acknowledges a smaller grant only after its current operation has finished. Extra threads become available for the next operation when another sequence exits. The top-level `workers` field of `/health` describes the pool. Each entry in `sequences` reports its assigned `workers`, with zero during startup and release. OpenTelemetry records widths in `vtensor.provider.team.width` and handoff time in `vtensor.provider.team.transition`. These grants apply to numerical execution. They exclude idle threads, HTTP handlers and the control channel.
+
+During a request, run `python3 tools/observe-service.py 1` from a checkout to sample the Linux user service once a second until idle. The interval controls observation only. `service.cpuMicros` includes temporary workers even after exit. `service.chargedBytes` measures memory charged to the service cgroup. `pssBytes` apportions shared mapped pages among their users. These memory figures overlap and should be compared separately. `departedDuringSample` flags partial process snapshots. Per-process I/O counters cover only workers present at sampling time.
 
 For Responses requests with explicit zero temperature and no tools, clients with the same authority and identical lowered model input can join an active evaluation until its first output. Each receives its own response ID, validation, storage decision and delivery. Disconnecting one reader preserves the computation for the others. The standalone Pages application runs on its browser provider and does not submit requests to the local service.
 
