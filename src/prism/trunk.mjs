@@ -7,7 +7,7 @@ import {qwenTextInput,qwenReadout,qwenRecurrentDecoder,qwenAttentionDecoder,
 
 function requireThat(ok,reason){if(!ok)throw Error(reason);}
 const valid=n=>Number.isSafeInteger(n)&&n>0;
-export function bindQwenText({parameters:p,operands},read){
+export function bindQwenText({parameters:p,operands},read,contraction){
   const {h,streams,lo,epsilon,expert,slot,ff,shared,kernel,heads,groups,d,inner,
     layers,predictions,recurrent,compression,attention,embedding}=p;
   const lengths=[h,streams,lo,expert,slot,ff,shared,kernel,heads,groups,d,inner,layers];
@@ -34,7 +34,7 @@ export function bindQwenText({parameters:p,operands},read){
   requireThat(valid(vocab),'Missing vocabulary');
   const layout=[],programs=new Map();
   function bind(build,config,prefix='',aliases={}){
-    if(!programs.has(build))programs.set(build,build());
+    if(!programs.has(build))programs.set(build,build().specialize(contraction));
     const graph=programs.get(build);
     const weights=new Map();
     for(const port of graph.program.ports){

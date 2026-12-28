@@ -2,8 +2,9 @@
 // unoccupied intervals coalesce. Borrowers never move, including at growth.
 export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   // Leaves in barrier order. Each internal node holds the largest contiguous
-  // span that might be released from any descendant. Cost and pin decisions
-  // are always live. Only geometric impossibility can skip a subtree.
+  // span starting at a possible zero-obligation offer. A finite return
+  // distance excludes a zero-cost tie even when restoration is free.
+  // Quotes for other offers and for priced intervals remain live.
   function candidatesBySpan() {
     const leaves=new Map(),blocked=new Map();
     let root;
@@ -52,7 +53,8 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
       if (!n) return;
       const b=n.block;
       const end=n.stop?n.stop.ptr:b.region.ptr+b.region.size;
-      n.span=end-(holes.has(b.left)?b.left.ptr:b.ptr);
+      n.span=b.offer.next!==undefined || b.offer.revisit ? 0 :
+        end-(holes.has(b.left)?b.left.ptr:b.ptr);
       for (let p=n.parent;p;p=p.parent) {
         const span=Math.max(p.left.span,p.right.span);
         if (p.span===span) break;
@@ -60,11 +62,15 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
       }
     }
     function* ordered(n,size) {
-      if (!n || n.span<size) return;
-      if (n.block) yield n.block;
-      else {
-        yield* ordered(n.left,size);
-        yield* ordered(n.right,size);
+      // Follow parent links. Each leaf is yielded only once, independent
+      // of tree depth. The tree is stable until the plan is committed.
+      while(n){
+        if(n.span>=size){
+          if(!n.block){n=n.left;continue;}
+          yield n.block;
+        }
+        while(n.parent && n.parent.right===n)n=n.parent;
+        n=n.parent?.right;
       }
     }
     return {
@@ -90,7 +96,7 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
         replace(p,p.left===n?p.right:p.left);
         balance(p.parent);
       },
-      leftChanged(b) { refresh(leaves.get(b)); },
+      refreshBlock(b) { refresh(leaves.get(b)); },
       // A warm neighbor ends the cold interval for every preceding
       // candidate in this run. No guessed reuse distance is involved.
       stopAt(offers,stop) {
@@ -194,8 +200,8 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
     }
     insert(current);
     // Only the right neighbor can gain bytes from a growing hole.
-    order.leftChanged(current.right);
-    cold.leftChanged(current.right);
+    order.refreshBlock(current.right);
+    cold.refreshBlock(current.right);
   }
   // A byte-addressed source can leave an unaligned suffix. The alignment
   // belongs to the new consumer, not the source that created the hole.
@@ -233,8 +239,8 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
       insert(rest);
     }
     const neighbor=holes.has(block.right)?block.right.right:block.right;
-    order.leftChanged(neighbor);
-    cold.leftChanged(neighbor);
+    order.refreshBlock(neighbor);
+    cold.refreshBlock(neighbor);
     leases.set(block.ptr,block);
     return block.ptr;
   }
@@ -310,29 +316,71 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
       }
     }
     if (optional) return null;
-    // If every feasible interval has a cost, compare the contiguous runs.
-    let best;
-    for (const region of regions) {
-      if (region.size<size) continue;
-      for (let start=region.first;start;start=start.right) {
-        let cost=empty,n=0;
-        const victims=[];
-        for(let b=start;b;b=b.right) {
-          if (!holes.has(b)) {
-            if (!b.offer || b.offer.pinned) break;
-            cost=add(cost,quote(b.offer));
-            victims.push(b.offer);
+    // Positive-cost runs. Every nonnegative interval has a shortest
+    // sufficient prefix. Its right edge never moves backwards when the
+    // left edge advances. Two stacks share the ordered segment reductions
+    // between those prefixes. Each offer is quoted once in this pass.
+    const front=[],back=[];
+    let best,first,after;
+    for(const region of regions){
+      if(region.size<size)continue;
+      let start=region.first,end=start,bytes=0,total=empty;
+      front.length=back.length=0;
+      while(start){
+        if(bytes<size){
+          if(!end)break;
+          if(!holes.has(end)&&(!end.offer||end.offer.pinned)){
+            // No run can cross an uncommitted or pinned interval.
+            start=end=end.right;
+            front.length=back.length=bytes=0;
+            total=empty;
+            continue;
           }
-          n+=b.size;
-          if (n<size) continue;
-          if (!best || compare(cost,best.cost)<0) best={cost,victims};
-          if (!compare(cost,empty)) return victims;
-          break;
+          const value=holes.has(end)?empty:quote(end.offer);
+          if(start===end&&end.size>=size){
+            // A sufficient leaf is already its own reduction.
+            if(!best||compare(value,best)<0){
+              best=value;
+              first=start;
+              after=end.right;
+              if(!compare(value,empty))break;
+            }
+            start=end=end.right;
+            continue;
+          }
+          back.push(value);
+          total=back.length===1?value:add(total,value);
+          bytes+=end.size;
+          end=end.right;
+          continue;
         }
+        const cost=!front.length?total:!back.length?front.at(-1):add(front.at(-1),total);
+        if(!best||compare(cost,best)<0){
+          best=cost;
+          first=start;
+          after=end;
+          if(!compare(cost,empty))break;
+        }
+        if(front.length)front.pop();
+        else{
+          // Discard the oldest element. The remaining suffixes become
+          // the front of the queue, with their original order preserved.
+          while(back.length>1){
+            const value=back.pop();
+            front.push(front.length?add(value,front.at(-1)):value);
+          }
+          back.length=0;
+          total=empty;
+        }
+        bytes-=start.size;
+        start=start.right;
       }
+      if(best&&!compare(best,empty))break;
     }
-    if (!best) throw Error('Insufficient contiguous residency for active dependencies');
-    return best.victims;
+    if(!best)throw Error('Insufficient contiguous residency for active dependencies');
+    const victims=[];
+    for(let b=first;b!==after;b=b.right)if(!holes.has(b))victims.push(b.offer);
+    return victims;
   }
   function prepare(count,size,limit,exhausted) {
     if (![count,size,count*size].every(n=>Number.isSafeInteger(n)&&n>0) || count*size>limit)
@@ -365,6 +413,10 @@ export function placement(allocate,free,tail,retire,compare,quote,add,empty) {
   }
   return {
     prepare,release,
+    demandChanged(block) {
+      cold.refreshBlock(block);
+      order.refreshBlock(block);
+    },
     // A new representation competes for the very same intervals. Never
     // speculate across a pin, a writeback or a disclosed future consumer.
     purchase(size,limit,exhausted,bid,alignment) {

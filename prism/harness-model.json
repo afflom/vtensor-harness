@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism-qwen-coder",
   "title": "Prism: Qwen Coder 4",
   "operator": "uor://afflom/prisms/prism-qwen-coder/operator",
-  "version": "0.7.23",
+  "version": "0.7.24",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with one local Qwen model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.23",
+      "version": "0.7.24",
       "identity": {
         "name": "prism-qwen-coder",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -726,6 +726,7 @@
           }
         },
         "decoderConformance": {
+          "encoded": "blake3:67a08d8b5a2365657ee56d894afc5dd6762b5441909276fc64bbee4abce663c5",
           "qwenText": {
             "source": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
             "logits": "blake3:3bd5a67234502e1e49c4008ccb70caf126cbad130e899267a34ec44cadbf1283",
@@ -759,8 +760,8 @@
               "requirements": "blake3:0e1aa4589ddc2fa56ac8bfdf817c405d16b04dbc8f94cc439d86e58950f9b2a0"
             }
           },
-          "scope": "Require complete ordered coefficient trajectories for Qwen and Muse from embedding through greedy continuation. Check independent observations and KV or recurrent successors against authenticated operands. These trials confer no serving grant or equivalence to quantized activation kernels.",
-          "continuity": "Bind immutable operand spans to addresses, codec, shape and active authority. Resolve physical row intervals and active scratch under one grant. Consume resident contributions before filling gaps. Preserve ordered reductions and row positions across retirement. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Retire dependent results on loss of authority."
+          "scope": "Require a distinct mathematical contract for each activation representation and reduction. Verify the encoded CPU trajectory against the independent reference without conferring serving authority. Require complete ordered coefficient trajectories for Qwen and Muse from embedding through greedy continuation. Check independent observations and KV or recurrent successors against authenticated operands. These trials confer no serving grant or equivalence to quantized activation kernels.",
+          "continuity": "Share an activation only for an identical dependency, activation codec, geometry and live lease. A finite return excludes a cost-free interval. Fold overlapping paid intervals in order with live pricing. Bind immutable operand spans to addresses, codec, shape and active authority. Resolve physical row intervals and active scratch under one grant. Consume resident contributions before filling gaps. Preserve ordered reductions and row positions across retirement. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Retire dependent results on loss of authority."
         }
       },
       "observability": {
@@ -783,7 +784,7 @@
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism-qwen-coder"
         },
-        "patchKappa": "blake3:64282b820c564aac7d3e7c65e39800362eac72d58463dd1abb8a318a8b24918c"
+        "patchKappa": "blake3:e682d5396fbb16c222b804aa480207b1d059bfac088da406864bbcf300589e08"
       },
       "cost": {
         "scope": "per operation",
@@ -1339,5 +1340,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:0b8cb0fcb80e6393f039f45f4174f6643e496f799552e726eb201ecaa08e3d1a"
+  "modelKappa": "blake3:1ccc29421147b3016a279a1c95350eaa41dfa41605fbce6273442774372a5f74"
 }

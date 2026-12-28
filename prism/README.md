@@ -6,7 +6,7 @@ This is a policy developed for this harness. It draws on the distinction between
 
 ## Decoder transitions
 
-The [Qwen text graph](trunk.md) binds embedding, conditional computation, all main layers and vocabulary readout. It has a separate receipt for greedy selection. [Cross-profile observations](trunk-native.json) preserve disagreements with the packaged implementation.
+The [Qwen text graph](trunk.md) binds embedding, conditional computation, all main layers and vocabulary readout. It has a separate receipt for greedy selection. The [encoded contraction profile](trunk.md#encoded-activation-contract) derives distinct execution obligations for activation encoding. [Cross-profile observations](trunk-native.json) preserve disagreements with the packaged implementation.
 
 The [Muse text graph](muse/README.md#complete-text-comparison) exercises the same provider with dense BF16 operands, sliding and full attention, persistent KV state and an independent vocabulary projection. The [row placement rules](decoder.md#execution-and-storage) allow the checkpoint to exceed the WASM address range.
 

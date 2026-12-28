@@ -230,10 +230,14 @@ test('two reduced dense layers carry token identity, KV and selection through ge
   const [a,b,c]=[...run];
   assert.deepEqual([a.token,b.token,c.token],[1,0,1]);
   assert.equal(reads,Object.keys(tensors).length+1);
-  const {products}=execute.stats();
+  const {products,activations,activationHits}=execute.stats();
+  assert.ok(activationHits>0);
+  assert.equal(products,activations+activationHits);
+  assert.ok(execute.stats().activationBytesAvoided>0);
   const repeat=execute(Uint32Array.of(1),a.successor);
   assert.equal(repeat.successor,b.successor);
   assert.equal(execute.stats().products,products);
+  assert.equal(execute.stats().activations,activations);
   const alternate=execute(Uint32Array.of(0),a.successor);
   assert.notEqual(alternate.successor.key,b.successor.key);
   assert.notEqual(execute(Uint32Array.of(1),alternate.successor).successor.key,c.successor.key);

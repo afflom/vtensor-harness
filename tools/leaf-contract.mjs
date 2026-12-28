@@ -245,6 +245,13 @@ const production = run([
   ['text-fixture',source('tools/trunk-fixture.mjs'),['trunk-import']],
   ['dot-trial',source('tools/dot-profile.mjs'),['dot-build','text-fixture','profiles']],
   ['dot-results',file('dot-profile.json'),['dot-trial']],
+  ['cpu-rows',source('tools/encoded-rows.cpp'),['dot-definition']],
+  ['cpu-build',source('tools/build-encoded.sh'),['cpu-rows','dot-adapter']],
+  ['cpu-provider',source('tools/encoded-provider.mjs'),['cpu-build','substrate']],
+  ['cpu-trajectory',source('tools/encoded-trajectory.mjs'),['cpu-provider','text-probe']],
+  ['cpu-result',file('encoded-comparison.json'),['cpu-trajectory']],
+  ['cpu-cost',file('encoded-residency.json'),['cpu-result']],
+  ['cpu-test',source('test/encoded.test.mjs'),['cpu-cost','dot-results']],
   ['text-residency',file('trunk-residency.json'),['text-continuation','text-probe']],
   ['memory',file('lifetime.json'),['agreement','profiles','text-residency']],
   ['boundary',file('context-comparison.json'),['agreement']],
@@ -266,7 +273,7 @@ const production = run([
   ['browser-guest',source('test/pages.test.mjs'),['agreement','scheduling']],
   ['agent',source('tools/check-fulfillment.mjs'),['pipeline']],
   ['answer',file('answer-trial.json'),['agent']],
-  ['acceptance',source('test/production.test.mjs'),['turns','answers','boundary','overlap','memory','trial','answer','browser-guest','dot-results','dense-verification']],
+  ['acceptance',source('test/production.test.mjs'),['turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
 ]);
 export const requests = { leaves, conversation, packaged, resolved, packed, radix, production };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));

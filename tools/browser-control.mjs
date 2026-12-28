@@ -6,9 +6,14 @@ import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 
+export function beforeReturnIndex(dir) {
+  execFileSync('patch',['--batch','--fuzz=0','-R','-p1','-i',resolve('tools/return-index.patch')],{cwd:dir});
+}
+
 // The transport and residency receipts addressed the provider just before
 // mapped rows. Reconstruct those bytes before unwinding the older views.
 export function beforeMapping(dir) {
+  beforeReturnIndex(dir);
   execFileSync('patch',['--batch','--fuzz=0','-R','-p1','-i',resolve('tools/mapped-rows.patch')],{cwd:dir});
   return kappa(readFileSync(join(dir,'src/prism/residency.mjs')));
 }

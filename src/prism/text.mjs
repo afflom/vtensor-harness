@@ -4,7 +4,7 @@ import {compose,bindTransition} from './transition.mjs';
 import {museDecoder,museTextInput,museReadout,greedySelection} from './decoders.mjs';
 import {identity} from './intent.mjs';
 
-export function bindMuseText(archive,read){
+export function bindMuseText(archive,read,contraction){
   const t=archive.config.text_config;
   if(typeof read!=='function'||t.layer_types.length!==t.num_hidden_layers||
      t.layer_rope_theta.length!==t.num_hidden_layers)throw Error('Incomplete text schedule');
@@ -28,14 +28,14 @@ export function bindMuseText(archive,read){
     head_dim:d,rms_norm_eps:epsilon,intermediate_size:ff}=t;
   const scalar={initial:[null],item:1,vocab};
   const first=bind(museTextInput(),prefix,{...scalar,h,epsilon});
-  const decoder=museDecoder();
+  const decoder=museDecoder().specialize(contraction);
   const layers=t.layer_types.map((kind,i)=>{
     if(!['sliding_attention','full_attention'].includes(kind))throw Error('Unknown visibility policy');
     return bind(decoder,prefix+'layers.'+i+'.',{initial:[null,null],h,q:heads*d,k:groups*d,
       heads,groups,ff,d,epsilon,postEpsilon:t.post_norm_eps,queryScale:t.qk_scale_factor,
       theta:t.layer_rope_theta[i],window:kind==='sliding_attention'?t.sliding_window:null});
   });
-  const final=bind(museReadout(),'',{initial:[null],h,vocab,epsilon,
+  const final=bind(museReadout().specialize(contraction),'',{initial:[null],h,vocab,epsilon,
     multiplier:t.output_multiplier,cap:t.final_logit_softcapping});
   const text=[first,...layers,final];
   const logits=compose(text);

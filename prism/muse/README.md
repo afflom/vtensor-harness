@@ -37,10 +37,10 @@ The [receipt](comparison.json) covers 627 text operands across 52 layers. All 5,
 
 | Input ID | Prediction | Words compared | Elapsed (s) | Placement (s) | Operand preparation (s) | Source bytes avoided |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200000 | 15 | 11,217,217 | 185.48 | 1.33 | 134.38 | 0 |
-| 15 | 220 | 11,220,545 | 559.22 | 320.50 | 176.20 | 23,176,192 |
-| 220 | 703 | 11,223,873 | 665.88 | 388.29 | 203.75 | 2,073,867,264 |
+| 200000 | 15 | 11,217,217 | 173.82 | 0.95 | 128.29 | 0 |
+| 15 | 220 | 11,220,545 | 192.95 | 32.23 | 129.34 | 412,622,848 |
+| 220 | 703 | 11,223,873 | 189.65 | 37.24 | 118.76 | 2,464,777,216 |
 
-The run used one raw shard and eleven framed shards. After authentication, the provider read 156,962,693,120 logical source bytes with 128,197,414,149 bytes of backing reads. The latter count includes compressed data and excludes OS cache effects. The graph served 2,097,043,456 encoded bytes from resident representations. Matrix transport used the admitted WASM destination directly. Frame decompression and diagnostic outputs still require separate memory.
+The run used one raw shard and eleven framed shards. After authentication, the provider read 156,182,336,512 logical source bytes with 127,798,032,735 bytes of backing reads. The latter count includes compressed data and excludes OS cache effects. The graph served 2,877,400,064 encoded bytes from resident representations. Matrix transport used the admitted WASM destination directly. Frame decompression and diagnostic outputs still require separate memory.
 
-Managed payload peaked at 4,292,066,899 bytes within a 4,292,078,415-byte grant. WASM linear memory reached 4 GiB. Neither number bounds total process memory. Elapsed times include comparisons and exclude initial authentication and reference generation. Placement time alone accounted for more than half of each continuation. This execution demonstrates numerical continuity under pressure and remains too slow for interactive use.
+Managed payload peaked at 4,292,027,127 bytes within a 4,292,078,415-byte grant. WASM linear memory reached 4,294,967,296 bytes. Neither number bounds total process memory. Elapsed times include comparisons. Across all three positions, placement took 70.42 seconds compared with 710.13 in v0.7.23. Total evaluation time was 556.42 seconds compared with 1410.57 previously. The numerical receipts are identical. These are single observations on a shared host. Loading, source authentication and reference generation are excluded. This path remains experimental.

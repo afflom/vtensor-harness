@@ -59,11 +59,18 @@ function expression(){
     const y=mul(up+'.gated',v,linear(up,x,'h',ff,select));
     return linear(down,y,ff,'h',select);
   }
-  function compile(){return lower({axes,inputs,weights,operators,steps,domains,codecs,successors});}
   function finish(){
-    const program=compile();
-    // The diagnostic labels have no role in execution or identity.
-    return {program,axes,declared:weights,compile:()=>program,labels};
+    const compile=ops=>lower({axes,inputs,weights,operators:ops,steps,domains,codecs,successors});
+    // Change the arithmetic of contraction nodes before lowering. Pointwise
+    // and state laws keep their identities. Dependent edges are re-derived.
+    function specialize(contraction=arithmetic){
+      let resolved;
+      const build=()=>resolved??=compile(contraction===arithmetic?operators:Object.fromEntries(
+        Object.entries(operators).map(([key,op])=>[key,op.semantics.primitive!=='dot'?op:
+          {...op,semantics:{...op.semantics,arithmetic:contraction},requires:[contraction]}])));
+      return {get program(){return build();},axes,declared:weights,compile:build,labels,contraction,specialize};
+    }
+    return specialize();
   }
   return {input,weight,op,unary,linear,mul,add,mlp,finish};
 }

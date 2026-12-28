@@ -1,17 +1,17 @@
 # Prism: Qwen Coder 4
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.23/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.23/prism-qwen-coder.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.24/prism-qwen-coder) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.24/prism-qwen-coder.sha256)
 
-[Prerelease v0.7.23](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.23) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.24](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.24) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
-Compare two published versions from a checkout with both tags available.
+Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.22 v0.7.23
+node tools/compare-releases.mjs v0.7.23 v0.7.24
 ```
 
-The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. These are individual observations under varying load.
+The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
 
 Both applications use the same [Qwen release manifest](prism/qwen.json), coding instructions and [Prism model](prism/harness-model.json). **Prism: Qwen Coder 4** is the application name. Its checkpoint is [Qwen4-35B-A3B, QMint QM-IQ3_S-1bitPLE](https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/tree/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE) with a coding prompt. There is no separate Coder fine-tune in this release.
 
@@ -262,7 +262,7 @@ The preview serves the app at `http://127.0.0.1:8787/` and the synthetic streami
 
 * **Prism** — A release change starts with the manifest and model, then requires a fresh MCP validation, WASM emission, replay vectors and verified flow. `tools/identify-qwen.mjs` takes a manifest and shard directory, verifies the publisher checksums and calculates the ordered root. Build the browser catalog with `node tools/index-experts.mjs SHARD_DIRECTORY PATH_TO_CHECK_GGUF_MJS` using the GGUF reader built by the overlay. Its JSON goes to stdout and the catalog κ goes to stderr. `node pages/geometry.mjs --inspect`, run with the patched browser sources as the working directory and the script path resolved from this repository, reports the two provider alignments. A change to any of these inputs requires a new Prism emission.
 * **Routed computation** — The [parameterized transformation](prism/transform.md) is part of the release. `npm run prism:check` verifies the coefficient domain, shape bindings, demand history and publication lifetime. The Pages build also executes the SIMD128 row check before linking. The release comparison records the worker and binary digests, expert decisions, memory and native/browser scores in [verification.json](prism/verification.json). Keep the generated site, Prism proofs and matching native package on the same application identity.
-* **Qwen text graph** — The [ordered coefficient comparison](prism/trunk.md) executes all 40 main layers, causal continuation and vocabulary readout on the Qwen checkpoint. Run `npm run trunk:check -- PATH_TO_PREPARED_WLLAMA` with the native GGML build and checkpoint in place. The [production comparison](prism/trunk-native.json) records where the numerical profiles differ.
+* **Qwen text graph** — The [ordered coefficient comparison](prism/trunk.md) executes all 40 main layers, causal continuation and vocabulary readout on the Qwen checkpoint. Run `npm run trunk:check -- PATH_TO_PREPARED_WLLAMA` with the native GGML build and checkpoint in place. Run `npm run encoded:check -- PATH_TO_PREPARED_WLLAMA NODE_INCLUDE` on Linux for the [encoded CPU comparison](prism/trunk.md#encoded-activation-contract). Both profiles run through the same graph. The [production comparison](prism/trunk-native.json) records the API's predictions.
 * **Independent dense import** — `node tools/import-muse.mjs` lowers the [pinned Muse Glimmer architecture](prism/muse/README.md) from public metadata using the same indexed language. The [decoder comparison](prism/decoder.md) checks a Muse layer and a recurrent Qwen layer against an independent reference with real weights. Run `npm run decoder:check -- PATH_TO_PREPARED_WLLAMA SHARD_DIRECTORY` for that comparison. Run `npm run muse:check -- SHARD_DIRECTORY` for the [complete 52-layer text comparison](prism/muse/README.md#complete-text-comparison), including vocabulary scores and greedy continuation. No Muse weights are bundled or served.
 * **Portable kernels** — Install Rust with the wasm32-unknown-unknown target and run `npm run build:wasm`. The source revisions and digests are in [tools/kernels.lock](tools/kernels.lock). Changed identities require fresh admission.
 * **Browser** — Set `VTENSOR_SRC` to a vTensor checkout and install its pinned Rust toolchain with the wasm32-unknown-unknown target. Install Emscripten 4.0.20, CMake, rsync and the standard Unix build tools. Run `npm run pages:build`. Set `PAGING_FIXTURE` to ggml-org/models tinyllamas/stories260K.gguf to run the independent CPU equivalence check in a browser. It compares paged and resident output across KV growth.

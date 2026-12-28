@@ -1,0 +1,108 @@
+{
+  "profile": "blake3:684c3713d38f38633354e3ae8a5d35a48be14738eccebb7119e96ad4f0dfab2f",
+  "binding": "blake3:a9ce7f49a11eae0f58e79041e93f9a0a6b91ee1ae3770e21fbb5ffe98f2f065b",
+  "contraction": "blake3:685a4e74752c7aeadb3eb9d154f0aa41bd27c71b67c51ac5ad8c0a5d924e3273",
+  "semantics": {
+    "activation": "ggml vec_dot_type from_float or binary32 identity",
+    "reduction": "ggml CPU vec_dot per encoded row with nrc=1",
+    "libraries": {
+      "ggml-cpu": "blake3:2df62c8d7f291a6a2687d478fe4212f482052d51eccf08d437ff2e3f3bb601ee",
+      "ggml-base": "blake3:af49cc2f6cf9141d34ebb78ca3df72189feb4bda780e940e81bb2aae38c009dc"
+    }
+  },
+  "reference": "blake3:5c67c2a321416f97b27c1c296c50ba22e8ac0df00ffd3451e8237ce57e87a80c",
+  "adapter": "blake3:ba2d5269bfebd65dad35e388943307c1da34ac37faf091b368af0d91ff5172ff",
+  "codecs": [
+    [
+      0,
+      0
+    ],
+    [
+      8,
+      8
+    ],
+    [
+      12,
+      15
+    ],
+    [
+      13,
+      15
+    ],
+    [
+      14,
+      15
+    ],
+    [
+      18,
+      15
+    ],
+    [
+      21,
+      15
+    ],
+    [
+      30,
+      30
+    ]
+  ],
+  "requests": 4575,
+  "rowProducts": 13052040,
+  "tokens": [
+    248045,
+    8678,
+    198
+  ],
+  "steps": [
+    {
+      "input": 248045,
+      "token": 25,
+      "predecessor": null,
+      "successor": "blake3:2a82c8de99d82c31c406d6e6a7161e3f4a3b84565537502638e069b35a8d0bf3",
+      "observations": 175,
+      "words": 17068891,
+      "trace": "blake3:999af5636d809aa7ec3da56af915b1d573c79d713456074d5be327547cbe6a77",
+      "scores": "blake3:c7aa655691959639d1af97258572bc618cda9f07bc53feebe8d866a022f77498"
+    },
+    {
+      "input": 8678,
+      "token": 271,
+      "predecessor": "blake3:2a82c8de99d82c31c406d6e6a7161e3f4a3b84565537502638e069b35a8d0bf3",
+      "successor": "blake3:e594f1f25d7967df55c4e19f655e106fe5b0a0a94c8689f0896f824240bc1df6",
+      "observations": 175,
+      "words": 17068901,
+      "trace": "blake3:5b3d035cd120552cf8589e004c04256de7cf8b245c5c9d73eecdde47fcfd551c",
+      "scores": "blake3:f7db0cf459d4b9bfa1e3ad6306758f7ea02bf44e9b3359d4f003d2b3e6965d7b"
+    },
+    {
+      "input": 198,
+      "token": 6065,
+      "predecessor": "blake3:e594f1f25d7967df55c4e19f655e106fe5b0a0a94c8689f0896f824240bc1df6",
+      "successor": "blake3:8bb802ddb545b6a4ad46a9596ad8f64db6de0950dafa706b1ad230324c8942ff",
+      "observations": 175,
+      "words": 17068911,
+      "trace": "blake3:6a90879def648a3faddeabb5132990675ac44f527e961604594bb7e49a19f7ac",
+      "scores": "blake3:071f00374e45199d15e448a1374bfebcd861d0c9aa35909f755041e9bc76237c"
+    },
+    {
+      "input": 6065,
+      "token": 3296,
+      "predecessor": "blake3:8bb802ddb545b6a4ad46a9596ad8f64db6de0950dafa706b1ad230324c8942ff",
+      "successor": "blake3:7effe46d37c83f457daad3dc8fcc2c56f41e4f1732bd5831d01763db23f20179",
+      "observations": 175,
+      "words": 17068921,
+      "trace": "blake3:b376530a5fd15573087a34b0e5ea66908342237ec4b8eab3ea14dd847461d27c",
+      "scores": "blake3:c79ef5ad7fdc90528a84dc933343348cfeb640baa0ea4c1bd8bb8a25bf69ceb4"
+    },
+    {
+      "input": 3296,
+      "token": 25,
+      "predecessor": "blake3:7effe46d37c83f457daad3dc8fcc2c56f41e4f1732bd5831d01763db23f20179",
+      "successor": "blake3:82212a28e6345fc6f11340cd9c3ed2642a376badcded714a8aad2bae435d5311",
+      "observations": 175,
+      "words": 17068931,
+      "trace": "blake3:7364373fd5f171fe6318e5d9913a069c354235a39ee372a3a22d2b42c32215e3",
+      "scores": "blake3:c2e3614b053acc8eeaa7007c1189d89428d05a0626111d9f3aa50e56727676c9"
+    }
+  ]
+}

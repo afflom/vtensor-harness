@@ -149,7 +149,10 @@ test('direct matrix fills and packaged predictions refer to the same checkpoint 
   const get=file=>JSON.parse(readFileSync('prism/'+file+'.json'));
   const trial=get('trunk-comparison'),observed=get('trunk-residency'),native=get('trunk-native');
   const key=identity(trial);
-  const dot=get('dot-profile');
+  const dot=get('dot-profile'),encoded=get('encoded-comparison');
+  assert.deepEqual(encoded.semantics.libraries,dot.libraries);
+  assert.deepEqual(encoded.steps.map(({input,token,scores})=>({input,token,scores})),
+    dot.encoded.map(({input,token,scores})=>({input,token,scores})));
   assert.equal(dot.comparison,key);
   assert.equal(dot.serving,identity(native));
   assert.deepEqual(dot.roundtrip.map(x=>x.input),trial.steps.map(x=>x.input));

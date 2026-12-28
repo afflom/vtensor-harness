@@ -15,7 +15,14 @@
 +        const auto out=product(weights.at(path),x.data()+(x.size()==n?0:e*n),ids.empty()?0:ids[e]);
 +        copy(out.begin(),out.end(),result.begin()+e*rows);
      }
-@@ -301,3 +298,7 @@
+@@ -189,5 +186,4 @@
+         auto shared=mlp(x,"ffn_gate_shexp","ffn_up_shexp","ffn_down_shexp");
+-        V gate=coeff("ffn_gate_inp_shexp.weight");
+-        V s={inner_product(x.begin(),x.end(),gate.begin(),0.f)};
++        V s=matrix("ffn_gate_inp_shexp",x);
+         auto gain=save("shared.sigmoid",sig(save("shared.gate",s)));
+         auto extra=save("shared",mul(shared,gain));
+@@ -203,3 +199,7 @@
      assert(ctx);
 -    if(string(argv[1])=="trunk"){
 +    ggml_cpu_init();

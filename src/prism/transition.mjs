@@ -28,32 +28,53 @@ const hash=x=>kappa(new Uint8Array(x.buffer,x.byteOffset,x.byteLength));
 
 // One account covers the retained payloads, row scratch and borrowed
 // workspaces. Causal state and caller-owned results live outside this heap.
-const mapped=new WeakSet();
+const mapped=new WeakSet(),planners=new WeakMap();
 export function contractRows(wasm,capacity) {
-  check(positive(capacity),'Missing provider grant');
   const {memory,row_bytes,project,__heap_base}=wasm;
+  const heap=__heap_base.value>>>0;
+  const page=1<<16; // WebAssembly page, in bytes.
+  const word=Float32Array.BYTES_PER_ELEMENT;
+  return rowProvider({memory,heap,addressable:maxWord-heap,contraction:arithmetic,
+    grow:extra=>memory.grow(Math.ceil(extra/page)),
+    layout(format,width){
+      check(width<=maxWord,'Invalid wasm32 matrix');
+      return {codec:arithmetic,stride:row_bytes(format,width)>>>0,input:width*word,output:word,
+        alignment:word,weightAlignment:1,maxSpan:maxWord>>>1,
+        encode:(start,x)=>new Float32Array(memory.buffer,start,width).set(x),
+        contract(at,n,start,y,index){
+          const result=project(at,format,width,n,start)>>>0;
+          y.set(new Float32Array(memory.buffer,result,n),index);
+        }};
+    }
+  },capacity);
+}
+
+// Providers supply physical layout, activation encoding and the reduction.
+// Rows, selection, residency and leases follow the same causal schedule.
+export function rowProvider({memory,heap,addressable,contraction,grow,layout},capacity) {
+  check(positive(capacity)&&positive(heap)&&positive(addressable)&&positive(heap+addressable),
+    'Missing provider grant');
   check(!mapped.has(memory),'Executable memory already bound');
-  const heap=__heap_base.value>>>0,addressable=maxWord-heap;
   capacity=Math.min(capacity,addressable);
   const pool=residency(capacity),entries=new Map(),keys=new WeakMap();
   pool.map(heap,addressable,()=>new Uint8Array(memory.buffer));
   mapped.add(memory);
-  const page=1<<16; // WebAssembly page, in bytes.
   function place(size){
     pool.makeRoom(size);
     const ptr=pool.acquire(size);
     const extra=ptr+size-memory.buffer.byteLength;
     try{
-      if(extra>0)memory.grow(Math.ceil(extra/page));
+      if(extra>0)grow(extra);
       return ptr;
     }catch(error){pool.vacate(ptr);throw error;}
   }
   const descriptor=w=>identity({address:w.address,shape:w.shape,format:w.format,bytes:w.bytes});
-  const stats={reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0,directBytes:0,stagedBytes:0};
+  const stats={activations:0,activationHits:0,activationBytesAvoided:0,reads:0,bytes:0,reused:0,avoidedBytes:0,installMicros:0,products:0,inputBytes:0,directBytes:0,stagedBytes:0};
   // Each physical interval belongs to one logical ordinal. A change in
   // grant or transfer geometry never invalidates an already resident row.
   const history=new Map(),intervals=new Map();
   let tick=0,closed=false;
+  const clock=()=>tick;
   dot.disclose=(dependencies,start=true)=>{
     if(start)pool.schedule();
     for(const [i,w] of dependencies.entries()){
@@ -76,18 +97,16 @@ export function contractRows(wasm,capacity) {
     const key=coordinate(w)+'/'+index;
     ++tick;
     const resident=entries.get(key);
-    const distance=history.has(key)?tick-history.get(key):undefined;
+    const previous=history.get(key);
     history.set(key,tick);
     if(resident){
-      resident.offer.next=undefined;
-      resident.distance=distance;
-      resident.last=tick;
+      pool.observe(resident.offer,previous,clock);
       pool.touch(resident.offer);
       ++stats.reused;
       stats.avoidedBytes+=bytes;
       return resident;
     }
-    const item={last:tick,distance};
+    const item={};
     const drop=()=>{
       if(item.handle!==undefined)pool.vacate(item.handle);
       entries.delete(key);
@@ -97,14 +116,10 @@ export function contractRows(wasm,capacity) {
         if(!group?.size)intervals.delete(span.base);
       }
     };
-    if(index!=='constant')item.handle=place(bytes);
+    if(index!=='constant')item.handle=place(charge);
     try{
-      item.offer=pool.claim(charge,()=>{
-        // Until reuse is observed the next visit is unknown. A measured
-        // interval prices retention, never the validity of the value.
-        const next=item.distance && Math.max(1,item.distance-(tick-item.last));
-        return {restore:item.micros,write:0,next};
-      },drop,item.handle,true);
+      item.offer=pool.claim(charge,()=>({restore:item.micros,write:0}),drop,item.handle,true);
+      if(previous!==undefined)pool.observe(item.offer,previous,clock);
       const start=performance.now();
       prepare(item);
       item.micros=Math.ceil((performance.now()-start)*1000);
@@ -136,52 +151,111 @@ export function contractRows(wasm,capacity) {
     }
     for(let i=cursor;i<rows;i+=batch)yield [i,Math.min(i+batch,rows)];
   }
-  function dot(w,x,ids,y){
+  // The graph discloses each broadcast activation and its subsequent
+  // consumers once, when binding this provider. The codec comes from the
+  // executable. Weight location, expert and output width are irrelevant.
+  const admitted=new WeakSet();
+  planners.set(dot,requests=>{
+    const bySource=new Map(),plan=new Map();
+    for(const {i,source,w} of requests){
+      const width=w.shape[0];
+      const {input,alignment,codec}=layout(tag(w.format),width);
+      check(codec!==undefined,'Undeclared activation codec');
+      const key=JSON.stringify([source,codec,width,input,alignment]);
+      const prior=bySource.get(key);
+      const use={i,group:prior?.group??{}};
+      if(prior){
+        admitted.add(prior);admitted.add(use);
+        prior.next=i-prior.i;
+        plan.set(prior.i,prior);
+        plan.set(i,use);
+      }
+      bySource.set(key,use);
+    }
+    return plan;
+  });
+  const saved=new Map();
+  function drop(cell){
+    pool.unpin(cell.offer);
+    cell.offer.retire();
+    pool.release(cell.offer);
+  }
+  function dot(w,x,ids,y,demand){
     const [width,rows=1,units]=w.shape;
     const format=tag(w.format);
-    check(w.shape.length<=3&&[width,rows].every(positive)&&width<=maxWord&&rows<=maxWord,
-      'Invalid wasm32 matrix');
+    check(w.shape.length<=3&&[width,rows].every(positive),'Invalid encoded matrix');
     check((units===undefined)===(ids==null),'Missing or spurious selection');
-    const stride=row_bytes(format,width)>>>0,bytes=stride*rows;
+    const {stride,input,output,alignment,weightAlignment,maxSpan,encode,contract}=layout(format,width);
+    check([stride,input,alignment,weightAlignment,maxSpan].every(positive)&&
+      Number.isSafeInteger(output)&&output>=0,'Invalid matrix layout');
+    const bytes=stride*rows;
     check(positive(bytes)&&positive(w.bytes)&&bytes===w.bytes/(units??1),'Invalid encoded matrix span');
     const count=ids?.length??1;
     check(positive(count) && (!ids||new Set(ids).size===count&&
       ids.every(i=>Number.isSafeInteger(i)&&i>=0&&i<units)),'Invalid selected rows');
     check(x.length===width||x.length===width*count,'Invalid dot input');
     check(!closed,'Closed provider');
-    // Rust slices cannot exceed isize::MAX. The remaining grant also
-    // excludes workspaces and constants locked by this operation.
+    // Respect the kernel's span limit and both alignment obligations.
+    // Workspaces and borrowed constants remain pinned for this operation.
     let room=capacity;
     for(const cell of active.values())room-=cell.offer.bytes;
     for(const offer of borrowed)room-=offer.bytes;
-    const word=Float32Array.BYTES_PER_ELEMENT,align=word-1;
+    const overhead=input+alignment-1,pad=weightAlignment-1;
     const extent=w.extent??bytes;
     check(positive(extent),'Invalid provider extent');
-    const limit=Math.min(room-width*word-align,maxWord>>>1);
-    const batch=Math.min(rows,Math.floor(limit/(stride+word)),
+    const batch=Math.min(rows,Math.floor((room-overhead-pad)/(stride+output)),
+      Math.floor(maxSpan/stride),
       Math.max(1,Math.floor(extent/stride)));
     check(batch>0,'Insufficient residency for an encoded row');
     y??=new Float32Array(count*rows);
-    const scratch=(width+batch)*word+align;
-    const ptr=place(scratch),start=Math.ceil(ptr/word)*word;
-    let lease;
+    const scratch=overhead+batch*output;
+    if(demand!==undefined)check(admitted.has(demand)&&x.length===width,'Invalid activation lease');
+    const group=demand?.group;
+    let cell=saved.get(group);
+    if(cell&&cell.bytes!==scratch){
+      // The ordered guest writes rows immediately after the activation.
+      // Its output reservation must still be valid for this consumer.
+      drop(cell);
+      cell=undefined;
+    }
+    const hit=!!cell;
+    if(hit){
+      pool.touch(cell.offer);
+      pool.consume(cell.offer);
+      ++stats.activationHits;
+      stats.activationBytesAvoided+=input;
+    }else{
+      const ptr=place(scratch);
+      cell={bytes:scratch,micros:0,start:Math.ceil(ptr/alignment)*alignment};
+      try{
+        cell.offer=pool.claim(scratch,()=>({write:0,restore:cell.micros}),()=>{
+          saved.delete(group);
+          pool.vacate(ptr);
+        },ptr);
+      }catch(error){pool.vacate(ptr);throw error;}
+    }
+    const {start}=cell;
+    let complete=false;
     try{
-      lease=pool.claim(scratch,()=>({write:0,restore:0}),()=>pool.vacate(ptr),ptr);
       for(let s=0;s<count;s++){
         const ordinal=ids?.[s]??0;
         const base=coordinate(w)+'/'+ordinal;
         // Row outputs are independent. Consume present intervals before
         // any miss can retire them. Position and inner-product order stay fixed.
-        if(!s||x.length!==width){
-          new Float32Array(memory.buffer,start,width).set(x.subarray(s*width,(s+1)*width));
-          stats.inputBytes+=width*word;
+        if(!hit&&(!s||x.length!==width)){
+          const begin=demand?performance.now():0;
+          encode(start,x.subarray(s*width,(s+1)*width));
+          if(demand)cell.micros=Math.ceil((performance.now()-begin)*1000);
+          ++stats.activations;
+          stats.inputBytes+=width*x.BYTES_PER_ELEMENT;
         }
         for(const [first,end] of schedule(base,rows,batch)){
           const length=end-first,size=length*stride;
           const span=length===rows?undefined:{base,start:first,end};
           const key=span?ordinal+'/'+first+'-'+end:ordinal;
-          const item=use(w,key,size,size,entry=>{
-            const dst=new Uint8Array(memory.buffer,entry.handle,size);
+          const item=use(w,key,size,size+pad,entry=>{
+            entry.at=Math.ceil(entry.handle/weightAlignment)*weightAlignment;
+            const dst=new Uint8Array(memory.buffer,entry.at,size);
             const block=w.read(ordinal*bytes+first*stride,size,dst);
             check(block instanceof Uint8Array&&block.byteLength===size,'Short weight read');
             if(block.buffer===dst.buffer&&block.byteOffset===dst.byteOffset)stats.directBytes+=size;
@@ -191,16 +265,19 @@ export function contractRows(wasm,capacity) {
             // A surviving extent may be larger than today's output grant.
             for(let i=0;i<length;i+=batch){
               const n=Math.min(length-i,batch);
-              const result=project(item.handle+i*stride,format,width,n,start)>>>0;
-              y.set(new Float32Array(memory.buffer,result,n),s*rows+first+i);
+              contract(item.at+i*stride,n,start,y,s*rows+first+i);
             }
           }finally{pool.unpin(item.offer);}
         }
         ++stats.products;
       }
+      complete=true;
     }finally{
-      pool.vacate(ptr);
-      if(lease){pool.unpin(lease);pool.release(lease);}
+      if(complete&&demand?.next){
+        saved.set(group,cell);
+        pool.unpin(cell.offer);
+        pool.demand(cell.offer,demand.next);
+      }else drop(cell);
     }
     return y;
   }
@@ -240,13 +317,18 @@ export function contractRows(wasm,capacity) {
   };
   const borrowed=new Set();
   dot.join=()=>{for(const offer of borrowed)pool.unpin(offer);borrowed.clear();};
-  dot.end=()=>{dot.join();for(const data of active.keys())dot.give(data);};
+  dot.end=()=>{
+    dot.join();
+    for(const cell of saved.values())drop(cell);
+    for(const data of active.keys())dot.give(data);
+  };
   dot.constant=w=>{
     const item=use(w,'constant',w.bytes,product(w.shape)*Float32Array.BYTES_PER_ELEMENT,
       entry=>{entry.value=parameter(w);});
     borrowed.add(item.offer);
     return item.value;
   };
+  dot.contraction=contraction;
   dot.stats=()=>({...stats,...pool.stats(),linearBytes:memory.buffer.byteLength});
   dot.resize=bytes=>{const limit=Math.min(bytes,addressable);pool.resize(limit);capacity=limit;};
   dot.close=()=>{
@@ -412,7 +494,7 @@ const primitives={
   },
   divide:({inputs:[x],attrs,config})=>map(x,v=>v/f(config[attrs.by])),
   tanh:({inputs:[x]})=>map(x,Math.tanh),
-  dot:({dot,inputs:[w,x],selection,target})=>dot(w,x,selection,target),
+  dot:({dot,inputs:[w,x],selection,target,demand})=>dot(w,x,selection,target,demand),
   add:c=>pointwise(c,(a,b)=>a+b),
   mul:c=>pointwise(c,(a,b)=>a*b),
   sigmoid:({inputs:[x],target})=>map(x,sigmoid,target),
@@ -576,7 +658,9 @@ export function bindTransition(description,parameters,operands){
     weights:family.finish().map(w=>[w.physical.address,w.shape,w.format])});
   const executable=plan.map(({op,dependencies,selection,state},i)=>{
     const {primitive,attrs,arithmetic:profile}=JSON.parse(op.meaning);
-    check(profile===arithmetic&&Object.hasOwn(primitives,primitive),'Unavailable arithmetic');
+    const expected=primitive==='dot'?description.contraction:arithmetic;
+    check((profile===arithmetic||isLabel(6,profile))&&profile===expected&&
+      Object.hasOwn(primitives,primitive),'Unavailable arithmetic');
     const sources=op.sources.map(key=>dims.get(key));
     if(primitive==='dot'){
       const w=resources.get(dependencies[0].port);
@@ -641,7 +725,13 @@ export function bindTransition(description,parameters,operands){
     if(!routed.has(e.selection.step))routed.set(e.selection.step,[]);
     routed.get(e.selection.step).push(resources.get(e.dependencies[0].port));
   }
-  function evaluate(dot,x,last,position,activation,observe,origin){
+  const broadcasts=executable.flatMap(({op,primitive,sources,dependencies},i)=>{
+    if(primitive!=='dot')return [];
+    const w=resources.get(dependencies[0].port);
+    if(product(sources[1].map(j=>config[names[j]]))!==w.shape[0])return [];
+    return [{i,source:op.sources[1],w}];
+  });
+  function evaluate(dot,x,last,position,activation,observe,origin,sharing){
     const count=position+1;
     const visible=config.pool?Math.min(count-count%config.pool,config.top)+count%config.pool:
       config.window?Math.min(count,config.window):count;
@@ -680,7 +770,7 @@ export function bindTransition(description,parameters,operands){
           return s*inputs[1-which][j];
         },target);
         observe?.(source.label,trace);
-      }else result=primitives[primitive]({dot,inputs,indices,attrs,config:env,op,size,shape,length,position,target,
+      }else result=primitives[primitive]({dot,inputs,indices,attrs,config:env,op,size,shape,length,position,target,demand:sharing.get(i),
         selection:selection&&resolve(selection),prior:state.length?resolve(state[0]):undefined});
       if(ArrayBuffer.isView(result)){
         check((op.kind==='state'||result.length===length)&&result.every(Number.isFinite),'Invalid result '+label);
@@ -710,7 +800,8 @@ export function bindTransition(description,parameters,operands){
   const stage=Object.freeze({binding,requirements,eligible,
     probe:(dot,observe)=>compose([stage]).probe(dot,observe),
     session:(candidate,verify,observe,signal)=>compose([stage]).session(candidate,verify,observe,signal)});
-  stages.set(stage,{external,demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
+  const contraction=executable.some(e=>e.primitive==='dot')?description.contraction:null;
+  stages.set(stage,{contraction,broadcasts,external,demand,operations:new Set(program.plan.map(op=>op.key)),evaluate,inputShape,outputShape,input:program.inputs[0],root:program.plan.at(-1)});
   return stage;
 }
 
@@ -737,6 +828,10 @@ export function compose(sequence){
   const demand=plans.flatMap(p=>p.demand);
   const domain=plans[0].input.kind=== 'index'?Uint32Array:Float32Array;
   function probe(dot,observe,signal){
+    check(plans.every(p=>p.contraction===null||p.contraction===dot.contraction),
+      'Incompatible contraction profile');
+    check(planners.has(dot),'Unknown row provider');
+    const sharing=plans.map(p=>planners.get(dot)(p.broadcasts));
     let states=new WeakMap(),roots=new Map(),busy=false,closed=false,hits=0;
     // The caller owns live continuations. An index entry holds neither
     // hidden states nor a strong reference to a completed continuation.
@@ -775,7 +870,7 @@ export function compose(sequence){
         for(const [i,p] of plans.entries()){
           const incoming=p.external.length?identity({activation,input}):activation;
           const step=p.evaluate(dot,value,prior?.layers[i],position,incoming,
-            observe&&((label,row)=>observe(label,row,i)),origin);
+            observe&&((label,row)=>observe(label,row,i)),origin,sharing[i]);
           check(!closed,'Revoked authorization');
           layers.push({key:step.key,next:step.next});
           value=step.output;
@@ -801,6 +896,8 @@ export function compose(sequence){
     return Object.freeze(run);
   }
   function session(candidate,verify,observe,signal){
+    check(plans.every(p=>p.contraction===null||p.contraction===arithmetic),
+      'Incompatible contraction profile');
     check(candidate.module instanceof Uint8Array,'Missing executable');
     const module=new Uint8Array(candidate.module);
     const provider=identity({binding,arithmetic,wasm:kappa(module)});

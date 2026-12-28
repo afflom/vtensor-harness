@@ -13,7 +13,7 @@ const compare = (a,b) => a.unknown-b.unknown || a.micros-b.micros ||
 // An unmeasured transfer is an independent obligation, never a time estimate.
 export function quote(p) {
   const {restore,write,next}=p.measure ? p.measure() : p;
-  const distance=Math.min(next??Infinity,p.next??Infinity);
+  const distance=Math.min(next??Infinity,p.next??Infinity,p.revisit?.()??Infinity);
   const reload=distance===Infinity ? 0 : restore;
   if (![write,reload].every(v=>v===null||natural(v)) ||
       (distance!==Infinity && (!natural(distance)||!distance))) throw Error('Invalid residency quote');
@@ -125,13 +125,35 @@ export function residency(capacity=0) {
     exhausted.clear();
     invalidate?.();
     invalidate=onChange;
-    for(const p of planned) p.next=undefined;
+    for(const p of planned){
+      p.next=undefined;
+      if(p.block&&!p.revisit)layout.demandChanged(p.block);
+    }
     planned.clear();
+  }
+  function consume(p){
+    if(!planned.delete(p))return;
+    p.next=undefined;
+    if(p.block&&!p.revisit)layout.demandChanged(p.block);
   }
   function demand(p,distance) {
     if (!entries.has(p)||!natural(distance)||!distance) throw Error('Invalid dependency distance');
+    const first=p.next===undefined;
     p.next=Math.min(p.next??Infinity,distance);
+    if(first&&p.block&&!p.revisit)layout.demandChanged(p.block);
     planned.add(p);
+  }
+  // Observation consumes a disclosed use. The previous visit establishes
+  // an interval, never a future dependency or a right to reuse a result.
+  function observe(p,previous,clock) {
+    const now=clock();
+    if(!entries.has(p)||!natural(previous)||!natural(now)||previous>=now)
+      throw Error('Invalid residency observation');
+    const interval=now-previous;
+    p.next=undefined;
+    planned.delete(p);
+    p.revisit=()=>Math.max(1,interval-(clock()-now));
+    if(p.block)layout.demandChanged(p.block);
   }
   function claim(bytes,measure,retire,ptr,immutable=false) {
     if (!natural(bytes)||!bytes||typeof measure!=='function') throw Error('Invalid representation');
@@ -154,7 +176,7 @@ export function residency(capacity=0) {
     unpin(p){locks.delete(p);p.pinned=false;},
     exhaust(p){if (p.block) exhausted.add(p.block);},
     vacate(ptr){layout.release(ptr);},
-    prepare,acquire,makeRoom,touch,unlock,release,claim,schedule,demand,
+    prepare,acquire,makeRoom,touch,unlock,release,claim,schedule,demand,observe,consume,
     // A mapped region reserves logical addresses only. Live offers, not
     // the size of the address space, count against the physical grant.
     map(ptr,size,view){

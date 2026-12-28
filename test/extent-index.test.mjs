@@ -1,3 +1,4 @@
+import {residency as current} from '../src/prism/residency.mjs';
 import {beforeMapping} from '../tools/browser-control.mjs';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -91,7 +92,9 @@ function replay(residency) {
 
 test('the span tree preserves each placement and retirement across the entire recorded route',()=>{
   assert.equal(trace.weights,catalog.root);
-  assert.deepEqual(replay(indexed),replay(base));
+  const expected=replay(base);
+  assert.deepEqual(replay(indexed),expected);
+  assert.deepEqual(replay(current),expected);
 });
 test('a retired blocker reopens earlier cold spans without consuming the next warm view',()=>{
   function run(residency) {
@@ -114,6 +117,7 @@ test('a retired blocker reopens earlier cold spans without consuming the next wa
   }
   assert.deepEqual(run(base),[13,1]);
   assert.deepEqual(run(indexed),[13,1]);
+  assert.deepEqual(run(current),[13,1]);
 });
 
 test('placement changes remain identical through splits, pins, repricing and turnover',()=>{
@@ -151,5 +155,9 @@ test('placement changes remain identical through splits, pins, repricing and tur
     assert.equal(pool.stats().poolLiveBytes,0);
     return trace;
   }
-  for(const seed of [0,1,2,3])assert.deepEqual(run(indexed,seed),run(base,seed));
+  for(const seed of [0,1,2,3]){
+    const expected=run(base,seed);
+    assert.deepEqual(run(indexed,seed),expected);
+    assert.deepEqual(run(current,seed),expected);
+  }
 });

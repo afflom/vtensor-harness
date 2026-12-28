@@ -6,6 +6,10 @@ import trial from '../prism/verification.json' with {type:'json'};
 import answer from '../prism/answer-trial.json' with {type:'json'};
 import metadata from '../package.json' with {type:'json'};
 
+import receipt from '../prism/muse/comparison.json' with {type:'json'};
+import costs from '../prism/muse/residency.json' with {type:'json'};
+import {identity} from '../src/prism/intent.mjs';
+
 const base={version:metadata.version,model:graph.modelKappa,trial,answer};
 
 test('release comparison reports fresh work and excludes unlike requests or score traces',()=>{
@@ -38,4 +42,23 @@ test('release comparison rejects mixed builds, cached prompt work and differing 
     mutate(other);
     assert.throws(()=>compare(base,other));
   }
+});
+
+test('graph trials use matching receipts, interval times and cumulative placement',()=>{
+  const one={...base,graphs:new Map([['Dense',{receipt,costs}]])};
+  const other=structuredClone(one), b=other.graphs.get('Dense');
+  const report=compare(one,other);
+  const seconds=costs.steps.reduce((s,x)=>s+x.ms,0)/1000;
+  assert.ok(report.includes('elapsed (s) | '+seconds.toFixed(2)+' |'));
+  assert.ok(report.includes('placement (s) | '+(costs.steps.at(-1).poolPlanMicros/1e6).toFixed(2)+' |'));
+  assert.doesNotMatch(compare(base,other),/Separate graph checks/);
+  b.costs.scope+='changed';
+  assert.doesNotMatch(compare(one,other),/Separate graph checks/);
+  b.costs.scope=costs.scope;
+  b.receipt.steps.pop();
+  assert.throws(()=>compare(one,other),/Unrelated trajectory/);
+  b.costs.comparison=identity(b.receipt);
+  assert.throws(()=>compare(one,other));
+  b.costs.steps.pop();
+  assert.doesNotMatch(compare(one,other),/Separate graph checks/);
 });
