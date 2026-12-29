@@ -33,8 +33,8 @@ test('Prism binds the complete packaged worker and public API observations',()=>
   assert.equal(pagesControl.modelKappa,shared.control.modelKappa);
   assert.equal(pagesControl.weights,shared.control.weights);
   assert.equal(pagesControl.driver,kappa(readFileSync('tools/check-chat.mjs')));
-  assert.ok(pagesControl.downloadOrigin.downloadAndStartMs>0&&pagesControl.readyMs>0);
-  assert.notEqual(pagesControl.downloadOrigin.release,pagesControl.release);
+  assert.ok(pagesControl.downloadAndStartMs>0&&pagesControl.readyMs>0);
+  assert.ok(pagesControl.buildURL.endsWith('/v'+pagesControl.release+'/prism'));
   const pair=JSON.parse(readFileSync('prism/worker-pair.json'));
   const arms=[shared.control.modelKappa,graph.modelKappa];
   assert.deepEqual(pair.map(r=>r.trial.modelKappa),[...arms,...arms.reverse()]);

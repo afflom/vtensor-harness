@@ -167,6 +167,8 @@ test('a cancelled queued chat and an interrupted stream release the full context
     info:{id:product.id,meta:{n_ctx:product.context,n_ctx_train:product.context}},
     activation:nativeHost(2), signal:lifetime.signal,
     async send(path,body,signal) {
+      if(path==='/slots')return Object.assign([Buffer.from('[{"id":7}]')],{statusCode:200});
+      if(path==='/slots/7?action=erase')return Object.assign([Buffer.from('{"id_slot":7,"n_erased":0}')],{statusCode:200});
       calls.push(body);
       if (calls.length === 1) {
         entered.resolve();

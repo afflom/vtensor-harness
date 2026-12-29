@@ -53,6 +53,15 @@ function service(t,forks={branches:0,branch_bytes:0}){
 const start={messages:[{role:'user',content:'initial'}]};
 const next={messages:[...start.messages,{role:'assistant',content:'response'},{role:'user',content:'continue'}]};
 
+test('retirement invalidates the old handoff before a new claim can settle',async t=>{
+  const {open,calls}=service(t);
+  const {store}=await open();
+  (await store.begin(start))();
+  store.invalidate();
+  await store.close(true);
+  assert.deepEqual(calls,[]);
+});
+
 test('native handoff requires settlement, reload, private service scope and matching history',async t=>{
   const {open,calls,spans}=service(t);
   assert.equal(await handoff({},[],1,{},{}),undefined);
@@ -143,6 +152,27 @@ test('the packaged recurrent fork survives process replacement under a different
   }
 });
 
+test('two authorities start cold independently and retain their own exact continuations',async()=>{
+  const {default:{control,candidate}}=await import('../prism/authority-trial.json',{with:{type:'json'}});
+  const {default:trial}=await import('../prism/worker-restart.json',{with:{type:'json'}});
+  const {default:pair}=await import('../prism/ordered-row-trial.json',{with:{type:'json'}});
+  assert.equal(control.modelKappa,pair.reference.modelKappa);
+  assert.equal(candidate.modelKappa,pair.candidate.modelKappa);
+  assert.equal(candidate.modelKappa,trial.modelKappa);
+  assert.equal(control.input,candidate.input);
+  for(const build of [control,candidate]){
+    assert.equal(build.weights,trial.weights);
+    for(const {initial,continuation} of [build.original,build.replacement]){
+      assert.equal(initial.cached,0);
+      assert.ok(continuation.cached>0);
+      for(const [sample,oracle] of [[initial,trial.first],[continuation,trial.control]]){
+        assert.ok(sample.elapsedMs>0);
+        for(const key of ['answer','scores','fresh','cached','generated'])assert.equal(sample[key],oracle[key]);
+      }
+    }
+  }
+});
+
 test('the first authorized prefill serves a different tool-enabled turn, live and after restart',async()=>{
   const {default:trial}=await import('../prism/prefill.json',{with:{type:'json'}});
   const {default:prior}=await import('../prism/prefill-v0.7.41.json',{with:{type:'json'}});
@@ -151,6 +181,8 @@ test('the first authorized prefill serves a different tool-enabled turn, live an
   assert.equal(prior.weights,trial.weights);
   assert.equal(prior.boundary,trial.boundary);
   assert.equal(prior.save.branches,0);
+  assert.equal(trial.retirementWithoutStorage,true);
+  assert.equal(trial.retired,trial.control.fresh);
   assert.equal(trial.disabledBranches,0);
   const {boundary,save,restore,control}=trial;
   assert.ok(boundary>0&&boundary<trial.original.fresh);

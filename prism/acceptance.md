@@ -1,3 +1,34 @@
+# Prism v0.7.46 prerelease
+
+## Independent checkpoint consent
+
+The native API previously passed `cache_prompt=false` on an authority change. That disabled creation of the incoming caller's branch checkpoints. The worker now clears the previous tokens, recurrent and attention state, live frontier and checkpoints through its private queue. Dispatch requires the correct slot and a valid retirement count. A worker without filesystem privileges can erase its own state. The queue still refuses file saving on such a worker. OpenTelemetry records the elapsed retirement span and number of positions without logging credentials or prompt text.
+
+### Two callers on the public API
+
+[Each binary](authority-trial.json) answered a list-length question and a follow-up about unique elements, first for one caller and then for another. Both started cold with 86 fresh positions, then reused 87 and evaluated 25. Both releases returned `4` and `3` with the same score digests as the [worker](worker-restart.json). Exact continuation already worked in this control on v0.7.45.
+
+### Changed turn with tools
+
+The [branch trial](prefill.json) used a physical test batch aligned to the model’s formatted user boundary. A request with retention disabled produced zero branches. The queue retired its 157 positions. The next caller started with zero cached positions and retained one checkpoint. Changing the question reused 146 positions and processed 11. The top five scores matched the independent cold question and the result after restart. Prompt evaluation took 81.46 seconds cold, 5.01 seconds live and 7.49 seconds after restore. This fixture isolates checkpoint eligibility. Production chooses its own batch geometry.
+
+### Fresh input under contention
+
+The [paired workers](worker-pair.json) evaluated 179 uncached positions in alternating order. All four selected the correct letter with identical top-five score digests. The installed service was also processing a long input.
+
+| Build | Elapsed runs | Mean | Mean user CPU | Mean major faults |
+| --- | --- | --- | --- | --- |
+| v0.7.45 | 86.26 s, 74.75 s | 80.51 s | 226.21 s | 365,769 |
+| v0.7.46 | 88.00 s, 81.22 s | 84.61 s | 225.49 s | 740,089 |
+
+The candidate took 5.1% longer on average in this small sample. The runs establish numerical agreement. They do not establish a reduction in cold latency.
+
+### Full-client baseline
+
+The deployed v0.7.45 [browser](protocol-checks.json) downloaded and started in 899.05 seconds. With the verified checkpoint already stored, reopening took 24.86 seconds. The square and cube questions produced first text in 57.16 and 18.12 seconds, completing in 69.09 and 31.10 seconds respectively.
+
+Full OpenCode on v0.7.45 took 30 minutes 34 seconds to answer the first Python expression request. Its follow-up reported zero cached positions. The API and aligned branch tests above do not establish a fix for that full-client case.
+
 # Prism v0.7.45 prerelease
 
 ## Fresh prompt evaluation

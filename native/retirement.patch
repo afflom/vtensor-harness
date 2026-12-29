@@ -1,0 +1,14 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -5952,3 +5952,5 @@
+         auto res = create_response();
+-        if (params.slot_save_path.empty()) {
++        // Queue-owned retirement is independent of file save/restore authority.
++        const std::string action = req.get_param("action");
++        if (action != "erase" && params.slot_save_path.empty()) {
+             res->error(format_error_response("This server does not support slots action. Start it with `--slot-save-path`", ERROR_TYPE_NOT_SUPPORTED));
+@@ -5966,4 +5968,2 @@
+         }
+-
+-        std::string action = req.get_param("action");
+ 

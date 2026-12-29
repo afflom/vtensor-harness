@@ -21,12 +21,22 @@ const tool={type:'function',name:'read',parameters:{type:'object',properties:{a:
 const frame=(delta,finish_reason=null)=>({choices:[{index:0,finish_reason,delta}]});
 const usage={choices:[],usage:{prompt_tokens:7,completion_tokens:2,total_tokens:9,
   prompt_tokens_details:{cached_tokens:3}}};
-async function fixture(t,reply){
+async function fixture(t,reply,erase=id=>({id_slot:id,n_erased:7})){
   const sdk=createTelemetry({serviceName:product.id}), stop=new AbortController();
-  const calls=[];
+  const calls=[],retirements=[];
   const api=createAPI({info:{id:product.id,meta:{n_ctx:product.context}},defaults,
     signal:stop.signal,activation:nativeHost(1),async waitIdle(){},
     async send(path,body,signal){
+      if(path.startsWith('/slots')){
+        const id=7;
+        const listing=path==='/slots';
+        if(!listing){
+          assert.equal(path,'/slots/'+id+'?action=erase');
+          assert.deepEqual(body,{});
+          retirements.push(calls.length);
+        }
+        return Object.assign([Buffer.from(JSON.stringify(listing?[{id}]:erase(id)))],{statusCode:200});
+      }
       assert.equal(path,target.routes.chat);
       calls.push(body);
       const parts=await reply(body,signal);
@@ -40,7 +50,7 @@ async function fixture(t,reply){
   const url=origin+target.routes.responses;
   const post=(body,tail='',authorization='test')=>fetch(url+tail,{method:'POST',headers:{
     'content-type':'application/json',authorization},body:JSON.stringify(body)});
-  return {calls,url,post,origin,sdk};
+  return {calls,url,post,origin,sdk,retirements};
 }
 
 test('instructions, ordered calls and tool results bind the conversation independently of physical storage',async t=>{
@@ -214,7 +224,9 @@ test('Chat validates terminal proposals before publishing JSON and reports just 
   let pending;
   const api=createAPI({info:{id:product.id,meta:{n_ctx:product.context}},defaults,
     signal:stop.signal,activation:nativeHost(1),async waitIdle(){},
-    async send(){
+    async send(path){
+      if(path==='/slots')return Object.assign([Buffer.from('[{"id":7}]')],{statusCode:200});
+      if(path==='/slots/7?action=erase')return Object.assign([Buffer.from('{"id_slot":7,"n_erased":0}')],{statusCode:200});
       const raw=Buffer.from(JSON.stringify({choices:[pending],usage:usage.usage}));
       return Object.assign(Readable.from([raw]),{statusCode:200,headers:{'content-type':'application/json'}});
     }},evidence,sdk);
@@ -254,13 +266,41 @@ test('Chat validates terminal proposals before publishing JSON and reports just 
 });
 
 test('a live sequence can reuse only the last confirmed authority',async t=>{
-  const {post,calls}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  const {post,calls,retirements,sdk}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
   for(const owner of ['first','first','other','other','first']){
     const r=await post(request,'',owner);
     assert.equal(r.status,200);
     await r.json();
   }
-  assert.deepEqual(calls.map(body=>body.cache_prompt!==false),[true,true,false,true,false]);
+  const {spans}=await sdk.snapshot();
+  const retired=spans.filter(s=>s.name==='prism.continuation.retire');
+  assert.deepEqual(retired.map(s=>s.attributes['vtensor.continuation.positions']),[7,7]);
+  assert.deepEqual(retirements,[2,4]);
+  assert.ok(calls.every(body=>body.cache_prompt!==false));
+});
+
+test('an incoming cache refusal is preserved and never publishes a successor',async t=>{
+  const {origin,calls,retirements}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  for(const [authorization,cache_prompt] of [['a',true],['b',false],['b',true],['b',true]]){
+    const result=await fetch(origin+target.routes.chat,{method:'POST',headers:{'content-type':'application/json',authorization},
+      body:JSON.stringify({model:product.id,stream:true,cache_prompt,messages:[{role:'user',content:'next'}]})});
+    assert.match(await result.text(),/DONE/);
+  }
+  assert.deepEqual(calls.map(body=>body.cache_prompt),[true,false,true,true]);
+  assert.deepEqual(retirements,[1,2]);
+});
+
+test('an unconfirmed erase fences both authorities until the queue proves retirement',async t=>{
+  let attempts=0;
+  const {post,calls,retirements}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage],
+    id=>[ {id_slot:id+1,n_erased:1}, {id_slot:id,n_erased:-1}, {id_slot:id,n_erased:0} ][attempts++]);
+  for(const [owner,ok] of [['a',true],['b',false],['a',false],['b',true],['b',true]]){
+    const result=await post(request,'',owner);
+    assert.equal(result.ok,ok);
+    await result.text();
+  }
+  assert.equal(calls.length,3);
+  assert.deepEqual(retirements,[1,1,1]);
 });
 
 test('Chat and Responses deliveries compose over one equivalent in-flight computation',async t=>{
@@ -335,10 +375,11 @@ test('shared tool proposals bind independent call IDs, verifiers and stored succ
 });
 
 test('end-user and cache partitions also scope live operand reuse',async t=>{
-  const {post,calls}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  const {post,calls,retirements}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
   for(const partition of [{user:'a'},{user:'a'},{user:'b'},{safety_identifier:'b'},{prompt_cache_key:'b'},{}])
     assert.equal((await post({...request,...partition})).status,200);
-  assert.deepEqual(calls.map(b=>b.cache_prompt!==false),[true,true,false,false,false,false]);
+  assert.deepEqual(retirements,[2,3,4,5]);
+  assert.ok(calls.every(body=>body.cache_prompt!==false));
 });
 
 test('a shared malformed proposal cannot settle or persist for either subscriber',async t=>{

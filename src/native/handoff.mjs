@@ -29,6 +29,33 @@ async function privateDirectory(path){
   requireState(info.isDirectory()&&info.uid===process.getuid()&&!(info.mode&0o077));
 }
 
+// The exclusive sequence lease spans both queue operations. Use the
+// worker lifetime so a disconnected client cannot interrupt retirement.
+async function slotAction(backend,action,body){
+  async function call(path,body){
+    const response=await backend.send(path,body,backend.signal);
+    const chunks=[];
+    for await(const data of response)chunks.push(data);
+    requireState(response.statusCode===200);
+    await backend.waitIdle();
+    return JSON.parse(Buffer.concat(chunks));
+  }
+  const slots=await call('/slots',null);
+  requireState(slots.length===1&&Number.isSafeInteger(slots[0].id)&&slots[0].id>=0);
+  const id=slots[0].id;
+  const result=await call('/slots/'+id+'?action='+action,body);
+  return {id,result};
+}
+
+export async function retire(backend,sdk){
+  backend.transfer?.invalidate();
+  await sdk.run('prism.continuation.retire',async span=>{
+    const {id,result}=await slotAction(backend,'erase',{});
+    requireState(result.id_slot===id&&Number.isSafeInteger(result.n_erased)&&result.n_erased>=0);
+    span.continuation(result.n_erased,0);
+  });
+}
+
 // Bind the admitted numerical worker and its libraries independently of
 // the enclosing application version and packaging. Changed binaries require
 // new compatibility evidence before they may consume the old encoding.
@@ -60,19 +87,7 @@ export async function handoff(config,entries,port,sdk,env=process.env){
     for await(const chunk of createReadStream(payload))verifier.update(chunk);
     return {bytes:file.size,kappa:verifier.finish()};
   }
-  async function call(path,body){
-    const response=await backend.send(path,body,backend.signal);
-    const chunks=[];
-    for await(const data of response)chunks.push(data);
-    requireState(response.statusCode===200);
-    await backend.waitIdle();
-    return JSON.parse(Buffer.concat(chunks));
-  }
-  async function transfer(action){
-    const slots=await call('/slots',null);
-    requireState(slots.length===1&&Number.isSafeInteger(slots[0].id));
-    return call('/slots/'+slots[0].id+'?action='+action,{filename:name});
-  }
+  const transfer=async action=>(await slotAction(backend,action,{filename:name})).result;
   return {
     store:await serviceStore(dir),
     async bind(provider){
@@ -87,6 +102,7 @@ export async function handoff(config,entries,port,sdk,env=process.env){
         ready.resolve(true);
       }finally{ready.resolve(false);}
     },
+    invalidate(){current=undefined;},
     async begin(body,context=disclose(body,binding)){
       requireState(await ready.promise);
       current=undefined;

@@ -18,11 +18,12 @@ export async function withForkWorkers(probe){
   const runtime=await unpackRuntime(payload,trial.runtime);
   const sdk=createTelemetry();
   let store,sequence=0;
-  async function worker(test,batch){
+  async function worker(test,batch,{storage=true}={}){
     const launch=createLaunch({runtime,model:filenames[0],alias:product.id,socket:'fork-'+(++sequence)+'.sock'});
     if(batch!==undefined)launch.args.push('--batch-size',String(batch));
-    launch.args.push('--slot-save-path',store+'/');
-    await runServer(launch,{signal,sdk,async onReady({send,waitIdle,workingSet}){
+    if(storage)launch.args.push('--slot-save-path',store+'/');
+    await runServer(launch,{signal,sdk,async onReady(backend){
+      const {send,waitIdle,workingSet}=backend;
       async function call(route,body){
         const res=await send(route,body,signal);
         const parts=[];
@@ -34,7 +35,7 @@ export async function withForkWorkers(probe){
       }
       const [slot]=await call('/slots',null);
       const state=(action,filename='branch.bin')=>call('/slots/'+slot.id+'?action='+action,{filename});
-      await test({call,state,id_slot:slot.id,workingSet});
+      await test({call,state,id_slot:slot.id,workingSet,backend,sdk});
     }});
   }
   try{

@@ -13,6 +13,7 @@ import { product } from '../prism/qwen.mjs';
 import { authority } from './session.mjs';
 import { conversations } from '../prism/conversation.mjs';
 import { shareDemand } from './demand.mjs';
+import { retire } from './handoff.mjs';
 import { sequences } from './sequences.mjs';
 import { lifecycle } from '../prism/execution.mjs';
 import { checkHost } from '../prism/provider.mjs';
@@ -158,7 +159,10 @@ export function createAPI(backend, facts, sdk) {
     // Until this operation settles, an interrupted dispatch might still
     // leave any earlier state in the worker. Do not confer its authority.
     resident.set(state,{});
-    if(previous&&previous.owner!==context.owner)body.cache_prompt=false;
+    // Prior authority gates reads. The new caller's independent consent
+    // governs checkpoint creation and successor publication.
+    if(previous&&previous.owner!==context.owner)await retire(state.backend,sdk);
+    abort.throwIfAborted();
     const retain=await transfer?.begin(body,context);
     abort.throwIfAborted();
     scope.step('open');

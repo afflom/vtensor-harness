@@ -1,18 +1,37 @@
 {
-  "modelKappa": "blake3:99238a0ec2d5b66b4e9d524c7bad8ecd266226d35e4b4a0fcd1b60985eb2beb9",
+  "modelKappa": "blake3:c211ec337c8e77002cce323c40a7e00fa59af2d2734002c4e89dee8f2476f35b",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-  "runtime": "blake3:ecfdd5be21f7372b44f1ac915f4bbb1bae82318c2d6b4836a857e4e4a1e38cdb",
+  "runtime": "blake3:052f146e6611cdabd94472e7b2250034f8e69f0f7d7e35464be19103ee32e70d",
+  "retirementWithoutStorage": true,
   "boundary": 146,
+  "control": {
+    "cached": 0,
+    "fresh": 157,
+    "ms": 81460.392,
+    "scores": "blake3:0a413f912019f4f39412c846cb7afa305a5a4622d8e3d457ed330fd24932c3b5",
+    "memory": {
+      "live": 415879168,
+      "quote": 1156546560,
+      "minimum": 708435648,
+      "fixed": 353460224,
+      "workspace": 62418944,
+      "backing": 0,
+      "mapped": 803086336,
+      "swap": 0
+    }
+  },
+  "disabledBranches": 0,
+  "retired": 157,
   "original": {
     "cached": 0,
     "fresh": 157,
-    "ms": 77197.47,
+    "ms": 55704.789,
     "scores": "blake3:8af5d22d8dd872b5bd7384575a8e6c0d06f433adcae1a5375e7db189ee02d951",
     "memory": {
-      "live": 446148608,
-      "quote": 1186816000,
+      "live": 448937984,
+      "quote": 1189605376,
       "minimum": 708435648,
-      "fixed": 383729664,
+      "fixed": 386519040,
       "workspace": 62418944,
       "backing": 0,
       "mapped": 803086336,
@@ -27,42 +46,25 @@
     "branch_bytes": 66159400,
     "branches": 1,
     "timings": {
-      "save_ms": 57.215
+      "save_ms": 41.017
     }
   },
   "divergent": {
     "cached": 146,
     "fresh": 11,
-    "ms": 10253.643,
+    "ms": 5008.869,
     "scores": "blake3:0a413f912019f4f39412c846cb7afa305a5a4622d8e3d457ed330fd24932c3b5",
     "memory": {
-      "live": 1282023424,
-      "quote": 2022690816,
+      "live": 1352970240,
+      "quote": 2093637632,
       "minimum": 708435648,
-      "fixed": 1219604480,
+      "fixed": 1290551296,
       "workspace": 62418944,
       "backing": 0,
       "mapped": 803086336,
       "swap": 0
     }
   },
-  "control": {
-    "cached": 0,
-    "fresh": 157,
-    "ms": 87715.149,
-    "scores": "blake3:0a413f912019f4f39412c846cb7afa305a5a4622d8e3d457ed330fd24932c3b5",
-    "memory": {
-      "live": 1222090752,
-      "quote": 1962758144,
-      "minimum": 708435648,
-      "fixed": 1159671808,
-      "workspace": 62418944,
-      "backing": 0,
-      "mapped": 803086336,
-      "swap": 0
-    }
-  },
-  "disabledBranches": 0,
   "restore": {
     "id_slot": 0,
     "filename": "branch.bin",
@@ -71,19 +73,19 @@
     "branch_bytes": 66159400,
     "branches": 1,
     "timings": {
-      "restore_ms": 436.822
+      "restore_ms": 71.166
     }
   },
   "resumed": {
     "cached": 146,
     "fresh": 11,
-    "ms": 17115.858,
+    "ms": 7486.212,
     "scores": "blake3:0a413f912019f4f39412c846cb7afa305a5a4622d8e3d457ed330fd24932c3b5",
     "memory": {
-      "live": 377389056,
-      "quote": 1151696896,
+      "live": 377384960,
+      "quote": 1151692800,
       "minimum": 708435648,
-      "fixed": 348610560,
+      "fixed": 348606464,
       "workspace": 28778496,
       "backing": 0,
       "mapped": 803086336,
