@@ -62,3 +62,23 @@ test('equivalence ignores named control order and preserves every nested program
   assert.equal(left.demand,same.demand);
   assert.notEqual(left.demand,other.demand);
 });
+
+test('instruction and tool reuse survives changed history without implying token reuse',()=>{
+  const admit=conversations(root);
+  const a=admit(prompt,owner);
+  const follow=structuredClone(prompt);
+  follow.messages[1].content='new request';
+  const b=admit(follow,owner,a);
+  assert.equal(b.common,1);
+  assert.ok(b.sameTemplate);
+  for(const name of ['instructions','tools']){
+    assert.ok(b.segments[name].bytes>0);
+    assert.equal(b.segments[name].shared,b.segments[name].bytes);
+  }
+  assert.equal(b.segments.history.shared,0);
+  assert.equal(b.segments.history.bytes,b.prepared);
+  assert.equal(admit({...follow,chat_template_kwargs:{enable_thinking:true}},owner,b).common,0);
+  const other=admit(follow,'different',b);
+  assert.equal(other.common,0);
+  assert.equal(other.segments.instructions.shared,0);
+});

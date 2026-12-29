@@ -23,6 +23,12 @@ export function sequences(primary,extend){
   }
   function pump(){
     for(const task of waiting){
+      // A dependent successor arriving after terminal verification must
+      // not start cold while its own predecessor is still being published.
+      // Siblings and unrelated requests remain eligible.
+      if(task.context&&[...running].some(({publishing,context})=>publishing&&context&&
+          context.messages.length<task.context.messages.length&&
+          task.context.ancestor(context.messages.length)===context.head.key))continue;
       if(task.key!==undefined&&[...running].some(slot=>slot.key===task.key))continue;
       let lease;
       if([...running].some(s=>s.lane===root)){
@@ -31,17 +37,42 @@ export function sequences(primary,extend){
         if(!lease)break;
       }
       task.withdraw();
-      const slot={key:task.key,lane:lease?undefined:root};
+      const slot={key:task.key,context:task.context,lane:lease?undefined:root};
+      // One counter per live lease. Graph receipts may precede an entire
+      // prompt batch, and never authorize crediting token positions.
+      const started=performance.now();
+      let last=started;
+      const work={graphs:0,operatorNs:0,waitNs:0,compiled:0,reused:0};
+      function complete({detail}){
+        if(detail?.work){
+          last=performance.now();
+          work.graphs++;
+          work.waitNs+=detail.synchronization;
+          work.operatorNs+=Object.values(detail.work).reduce((a,b)=>a+b,0)-detail.synchronization;
+          work.compiled+=detail.compiled??0;
+          work.reused+=detail.reused??0;
+        }
+        reconsider();
+      }
+      slot.measure=()=>{
+        const now=performance.now();
+        return {...work,elapsedMs:now-started,quietMs:now-last};
+      };
       running.add(slot);
       async function drop(){
         if(slot.lane){
-          slot.lane.backend.graphs?.removeEventListener('complete',reconsider);
+          slot.lane.backend.graphs?.removeEventListener('complete',complete);
           slot.lane.progress=null;
         }
         try{
           const surrender=slot.surrender;
           slot.surrender=undefined;
-          try{await surrender?.();}
+          try{
+            await surrender?.();
+            // A temporary worker may exit only after its settled claim has
+            // been offered to the provider. Interrupted work has no claim.
+            if(lease)await slot.lane?.backend.transfer?.park();
+          }
           catch(error){fault.abort(error);}
           finally{await lease?.close();}
         }finally{release(slot);}
@@ -54,11 +85,12 @@ export function sequences(primary,extend){
           slot.surrender=await extend.claim(state.backend.team);
           task.signal.throwIfAborted();
         }
-        state.backend.graphs?.addEventListener('complete',reconsider);
+        state.backend.graphs?.addEventListener('complete',complete);
         task.resolve({state,release:drop,
+          publishing(){slot.publishing=true;},
           async finish(outcome){
             const {scope,backend}=state;
-            if(outcome==='ok'){scope.step('confirm');scope.step('finish');}
+            if(outcome==='ok'){slot.publishing=true;scope.step('confirm');scope.step('finish');}
             else scope.step(outcome==='cancelled'?'revoke':'reject');
             try{await backend.waitIdle();scope.step('idle');}
             catch(error){
@@ -76,11 +108,11 @@ export function sequences(primary,extend){
       state.progress=counts;
       reconsider();
     },
-    acquire(signal,key){
+    acquire(signal,key,context){
       signal.throwIfAborted();
       return new Promise((resolve,reject)=>{
         const cancel=()=>task.reject(signal.reason);
-        const task={signal,key,resolve,
+        const task={signal,key,context,resolve,
           withdraw(){waiting.delete(task);signal.removeEventListener('abort',cancel);},
           reject(error){task.withdraw();reject(error);}};
         waiting.add(task);
@@ -91,7 +123,11 @@ export function sequences(primary,extend){
     get busy(){return running.size>0;},
     get queued(){return waiting.size;},
     status(){
-      const sequences=Array.from(running,({lane,surrender})=>lane?{
+      const sequences=Array.from(running,({lane,surrender,measure,context})=>lane?{
+        input:context&&{commonMessages:context.common,sameTemplate:context.sameTemplate,
+          segments:context.segments,hashedBytes:context.hashed,preparedBytes:context.prepared,
+          sharedBytes:context.reused,resolutionMicros:context.resolutionMicros},
+        computation:measure(),
         state:lane.scope.state,progress:lane.progress,workers:surrender?lane.backend.team.width:0
       }:{state:'Starting',progress:null,workers:0});
       const active=sequences.find(s=>s.state!=='Starting');

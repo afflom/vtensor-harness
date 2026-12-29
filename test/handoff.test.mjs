@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readdirSync,readFileSync} from 'node:fs';
 import {handoff} from '../src/native/handoff.mjs';
 import {product} from '../src/prism/qwen.mjs';
 import {identity} from '../src/prism/intent.mjs';
@@ -26,8 +26,9 @@ function service(t,forks={branches:0,branch_bytes:0}){
   const unit=join(root,product.id);
   mkdirSync(unit,{mode:0o700});
   const env={XDG_RUNTIME_DIR:root,RUNTIME_DIRECTORY:unit};
-  const calls=[],spans=[];
-  const sdk={run:(name,task)=>task({continuation:(n,b)=>spans.push({name,n,b})})};
+  const calls=[],spans=[],restored=[];
+  let tokens=[1,2,3,4,5],requested=[1,2,3,4,5,6];
+  const sdk={run:(name,task)=>task({placement(){},continuation:(n,b)=>spans.push({name,n,b})})};
   async function open(worker='a'){
     const config={args:[]};
     const store=await handoff(config,[{path:'bin/llama-server',kappa:identity(worker)}],1,sdk,env);
@@ -36,19 +37,26 @@ function service(t,forks={branches:0,branch_bytes:0}){
       signal:new AbortController().signal,waitIdle:async()=>{},
       async send(path,body){
         let sample=[{id:7}];
-        if(body){
+        if(path==='/slots?prism=extent')sample=[{id:7,tokens,cuts:forks.branches?[2]:[],bytes:7}];
+        if(path==='/apply-template')sample={prompt:'synthetic'};
+        else if(path==='/tokenize')sample={tokens:requested};
+        else if(body){
           const action=path.split('=').at(-1);calls.push(action);
           if(action==='save'){
             writeFileSync(join(dir,body.filename),'payload');
-            sample={n_saved:5,n_written:7,...forks};
-          }else sample={n_restored:5,n_read:7,...forks};
+            sample={n_saved:tokens.length,n_written:7,...forks};
+          }else {
+            const record=JSON.parse(readFileSync(join(dir,body.filename.replace(/\.bin$/,'.json')),'utf8'));
+            restored.push(record.positions);
+            sample={n_restored:record.positions,n_read:7,...forks};
+          }
         }
         return Object.assign([Buffer.from(JSON.stringify(sample))],{statusCode:200});
       },
     });
     return {store,dir};
   }
-  return {open,calls,spans};
+  return {open,calls,spans,restored,state(value){tokens=value;},request(value){requested=value;}};
 }
 const start={messages:[{role:'user',content:'initial'}]};
 const next={messages:[...start.messages,{role:'assistant',content:'response'},{role:'user',content:'continue'}]};
@@ -78,10 +86,12 @@ test('native handoff requires settlement, reload, private service scope and matc
   await second.store.begin({messages:[{role:'user',content:'different'},...next.messages]});
   await second.store.begin({...next,cache_prompt:false});
   assert.deepEqual(calls,['save']);
-  await second.store.begin(next);
+  (await second.store.begin(next))();
   await second.store.begin(next);
   assert.deepEqual(calls,['save','restore']);
   assert.deepEqual(spans.map(s=>[s.n,s.b]),[[5,7],[5,7]]);
+  assert.equal(readdirSync(second.dir).length,2);
+  await second.store.close(false);
   assert.deepEqual(readdirSync(second.dir),[]);
 });
 
@@ -91,7 +101,7 @@ test('changed payload is refused before the worker reads it, and incompatible wo
   (await first.store.begin(start))();
   await first.store.close(true);
   const second=await open();
-  writeFileSync(join(second.dir,'continuation.bin'),'mutated');
+  writeFileSync(join(second.dir,readdirSync(second.dir).find(f=>f.endsWith('.bin'))),'mutated');
   await assert.rejects(second.store.begin(next),/Invalid native/);
   assert.deepEqual(calls,['save']);
   const third=await open('changed');
@@ -173,6 +183,22 @@ test('two authorities start cold independently and retain their own exact contin
   }
 });
 
+test('a terminated temporary worker leaves an executable successor for an independent worker',async()=>{
+  const {default:lanes}=await import('../prism/lane-recovery.json',{with:{type:'json'}});
+  const {default:worker}=await import('../prism/worker-restart.json',{with:{type:'json'}});
+  for(const field of ['modelKappa','weights','runtime'])assert.equal(lanes[field],worker[field]);
+  const [retained,restored]=lanes.transfers;
+  assert.equal(retained.name,'prism.continuation.retain');
+  assert.equal(restored.name,'prism.continuation.restore');
+  assert.equal(retained.bytes,restored.bytes);
+  assert.equal(retained.positions,lanes.next.cached);
+  assert.ok(retained.bytes>0&&lanes.next.cached>0);
+  for(const [actual,reference] of [[lanes.first,worker.first],[lanes.next,worker.control]]){
+    for(const key of ['answer','scores','fresh','cached','generated'])assert.equal(actual[key],reference[key]);
+    assert.ok(actual.graphs>0&&actual.elapsedMs>=actual.resolvedMs);
+  }
+});
+
 test('the first authorized prefill serves a different tool-enabled turn, live and after restart',async()=>{
   const {default:trial}=await import('../prism/prefill.json',{with:{type:'json'}});
   const {default:prior}=await import('../prism/prefill-v0.7.41.json',{with:{type:'json'}});
@@ -207,4 +233,25 @@ test('the first authorized prefill serves a different tool-enabled turn, live an
     assert.equal(row.fresh+row.cached,control.fresh);
     assert.equal(row.scores,control.scores);
   }
+});
+
+test('select the longest authorized exact coordinate across multiple retired workers',async t=>{
+  const {open,state,request,restored,calls}=service(t);
+  const {store}=await open();
+  const suffix={messages:[...next.messages,{role:'assistant',content:'result'},{role:'user',content:'third'}]};
+  state([1,2]);
+  (await store.begin(start))();
+  await store.park();
+  (await store.begin(next))();
+  state([1,2,3,4,5]);
+  await store.park();
+  const other=await open();
+  request([1,2,3,4,5,6]);
+  await other.store.begin(suffix);
+  request([1,2,9,4,5,6]);
+  await other.store.begin(suffix);
+  request([0,2,3,4,5,6]);
+  await other.store.begin(suffix);
+  assert.deepEqual(restored,[2,5,2]);
+  assert.deepEqual(calls,['save','restore','save','restore','restore']);
 });

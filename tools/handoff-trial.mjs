@@ -28,7 +28,7 @@ const host='http://'+target.host+':'+port;
 const messages=[{role:'user',content:'Python, what is len([4,4,6,9])? Reply with the digit alone.'}];
 const evidence={modelKappa,weights:product.root,executableSha256:createHash('sha256').update(readFileSync(binary)).digest('hex')};
 async function chat(reload){
-  mkdirSync(unit,{mode:0o700});
+  mkdirSync(unit,{mode:0o700,recursive:true});
   const started=performance.now();
   const proc=spawn(binary,['--port',String(port)],{env,stdio:['ignore','ignore','pipe']});
   const exited=once(proc,'exit');
@@ -62,15 +62,18 @@ async function chat(reload){
   }finally{
     proc.kill(reload&&ok?'SIGUSR2':'SIGTERM');
     const [code]=await exited;
-    rmSync(unit,{recursive:true,force:true});
+    // RuntimeDirectoryPreserve=restart retains the private directory
+    // across a managed restart. The test root is removed after the trial.
     if(ok)assert.equal(code,0);
   }
 }
 try{
   evidence.first=await chat(true);
-  const handoff=join(dir,product.id+'-handoff-'+port);
-  const {receipt,key}=JSON.parse(readFileSync(join(handoff,'receipt')));
-  assert.equal(identity(receipt),key);
+  const handoff=join(unit,'sequences-'+port);
+  const files=readdirSync(handoff).filter(name=>name.startsWith('state-')&&name.endsWith('.json'));
+  assert.equal(files.length,1);
+  const receipt=JSON.parse(readFileSync(join(handoff,files[0])));
+  assert.equal(files[0],'state-'+identity(receipt).split(':')[1]+'.json');
   const admitted={messages:structuredClone(messages)};
   prepareChat(admitted);
   // Reconstruct independently from the actual bytes. The same messages

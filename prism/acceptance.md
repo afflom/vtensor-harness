@@ -1,3 +1,34 @@
+# Prism v0.7.47 prerelease
+
+## Retaining settled sequences across workers
+
+A private provider directory now holds addressed native sequences, their recurrent checkpoints and the exact token-prefix coordinates those checkpoints can restore. A temporary worker offers its sequence before exit. The primary can publish on displacement or graceful reload. Publication requires a successful, cache-authorized evaluation. Eligibility checks include caller scope, model, template, worker representation and prefix. Restore verifies the serialized payload before the private worker opens it. A successful restore leaves the checkpoint available for another compatible branch.
+
+| Measured case | Reused positions | Newly evaluated | Measured time |
+| --- | ---: | ---: | ---: |
+| [Temporary worker exited, replacement follow-up](lane-recovery.json) | 87 | 25 | 20.00 s request |
+| [Independent API restart, follow-up](handoff.json) | 87 | 25 | 19.78 s request |
+| [Unseen tool-enabled branch](prefill.json) | 0 | 157 | 89.72 s prefill |
+| [Same branch from a restored checkpoint](prefill.json) | 146 | 11 | 6.78 s prefill |
+
+The temporary worker published 68,391,500 bytes. Resolving its successor took 183 ms inside the reported time. Restart startup took another 39.79 s in the API trial. Scores matched [uninterrupted execution](worker-restart.json). [Independent callers](authority-trial.json) started cold and reused their own history. These are fixture observations. The tool-enabled branch uses the worker protocol directly.
+
+## Capacity and progress
+
+For required graph workspace, the provider now accounts for estimated clean inactive file pages under each cgroup limit separately, bounded by host availability. It continues charging optional rank preparation against physical usage. In the [overlap trial](teams.json), the provider split twelve threads six each and returned the same score digests as isolated execution. The two requests took 14.77 s and 5.28 s concurrently and 12.23 s and 1.70 s individually. This establishes admission and numerical isolation. Each worker still performs its own contractions for different activations.
+
+Each active sequence exposes completed graphs, operator and synchronization time, compiled and reused schedules, and time since a graph receipt. Input counters separate tools, instructions and history. Matching serialized bytes and schedules do not count as evaluated positions. A single long graph can still leave these counters unchanged.
+
+### Public API under contention
+
+In a loaded service, an independent request stayed queued for 109 graph receipts. The isolated trial was stopped. A [fresh listener](concurrent.json) later admitted both workers under the same 10,639,601,664-byte cgroup limit with more host memory available. Two simultaneous consumers received separate Responses IDs and the answer `7`. After cancellation of the primary and exit of the temporary worker, the surviving provider answered `8`, reused 73 of 97 positions and reached first visible text in 5.44 seconds. The sampled peak group charge was 9.68 GB. The trial does not establish progress under sustained memory pressure.
+
+In the separate [tool trial](protocol-checks.json), two coincident requests shared one proposal evaluation. The API rejected a crossed call ID. The valid tool-result turn reused 255 positions, processed 14 new positions and returned `5`. Round trip time was 200.92 seconds. This is a protocol fixture. It does not measure an OpenCode session.
+
+## Fresh input
+
+The [paired comparison](worker-pair.json) evaluated 179 fresh positions in both orders with equal first-token scores. v0.7.46 took 80.91 and 87.41 seconds. v0.7.47 took 90.23 and 97.42 seconds, **11.5% slower on average**. Background load and page faults varied. Two observations per version cannot isolate the cause. The continuity work does not establish faster evaluation of new inputs.
+
 # Prism v0.7.46 prerelease
 
 ## Independent checkpoint consent

@@ -1,51 +1,5 @@
 {
   "control": {
-    "modelKappa": "blake3:99238a0ec2d5b66b4e9d524c7bad8ecd266226d35e4b4a0fcd1b60985eb2beb9",
-    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-    "replay": false,
-    "proposalsMs": 179647.844219,
-    "overlap": {
-      "sequences": 1,
-      "queued": 0
-    },
-    "independentCalls": true,
-    "crossedCallStatus": 400,
-    "roundTripMs": 190860.68257,
-    "observations": [
-      {
-        "firstArgumentMs": 136282.411459,
-        "cached": 0,
-        "fresh": 229,
-        "generated": 27,
-        "elapsedMs": 179644.386233,
-        "items": [
-          "function_call"
-        ]
-      },
-      {
-        "firstArgumentMs": 136276.333729,
-        "cached": 0,
-        "fresh": 229,
-        "generated": 27,
-        "elapsedMs": 179640.569729,
-        "items": [
-          "function_call"
-        ]
-      },
-      {
-        "firstVisibleMs": 8935.122225,
-        "cached": 255,
-        "fresh": 14,
-        "generated": 2,
-        "elapsedMs": 11190.19278099999,
-        "items": [
-          "message"
-        ],
-        "answer": "5"
-      }
-    ]
-  },
-  "candidate": {
     "modelKappa": "blake3:c211ec337c8e77002cce323c40a7e00fa59af2d2734002c4e89dee8f2476f35b",
     "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
     "replay": false,
@@ -84,6 +38,52 @@
         "fresh": 14,
         "generated": 2,
         "elapsedMs": 9554.99853099999,
+        "items": [
+          "message"
+        ],
+        "answer": "5"
+      }
+    ]
+  },
+  "candidate": {
+    "modelKappa": "blake3:3846ca964131a61968c98377557af0e967337d99e9f84b842789bb9f6206924a",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "replay": false,
+    "proposalsMs": 183821.262744,
+    "overlap": {
+      "sequences": 1,
+      "queued": 0
+    },
+    "independentCalls": true,
+    "crossedCallStatus": 400,
+    "roundTripMs": 200916.69829300002,
+    "observations": [
+      {
+        "firstArgumentMs": 125366.331414,
+        "cached": 0,
+        "fresh": 229,
+        "generated": 27,
+        "elapsedMs": 183811.74106899998,
+        "items": [
+          "function_call"
+        ]
+      },
+      {
+        "firstArgumentMs": 125367.20544800001,
+        "cached": 0,
+        "fresh": 229,
+        "generated": 27,
+        "elapsedMs": 183820.055288,
+        "items": [
+          "function_call"
+        ]
+      },
+      {
+        "firstVisibleMs": 15442.601458999998,
+        "cached": 255,
+        "fresh": 14,
+        "generated": 2,
+        "elapsedMs": 17053.791362999997,
         "items": [
           "message"
         ],

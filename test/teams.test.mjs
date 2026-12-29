@@ -174,6 +174,11 @@ test('the installed listener serves independent readers during another active re
     assert.equal(reader.usage.input_tokens_details.cached_tokens,0);
     assert.ok(reader.firstMs>0&&reader.firstMs<=reader.elapsedMs);
   }
+  const {successor}=clients;
+  assert.equal(successor.answer.trim(),'8');
+  assert.ok(successor.firstMs>0&&successor.firstMs<=successor.elapsedMs);
+  const cached=successor.usage.input_tokens_details.cached_tokens;
+  assert.ok(cached>=clients.clients[0].usage.input_tokens&&cached<successor.usage.input_tokens);
   const {samples,cpuMicros,peakPssBytes,peakChargedBytes,peakAnonBytes}=clients.observed;
   assert.ok(samples>1&&cpuMicros>0&&peakPssBytes>0&&peakChargedBytes>0&&peakAnonBytes>0);
 });

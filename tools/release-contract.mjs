@@ -32,6 +32,7 @@ export function patchSet() {
     'prism/encoded-comparison.json',
     'src/prism/continuation.mjs','src/native/handoff.mjs','src/native/bundle.mjs','tools/checkpoint-directory.mjs','tools/restart-trial.mjs',
     'tools/check-restart.sh','tools/worker-restart.mjs','tools/handoff-trial.mjs',
+    'tools/check-lanes.mjs','native/systemd/prism.service',
     'src/prism/decoders.mjs','src/prism/transition.mjs','src/prism/text.mjs','prism/products/decoder.rs',
     'tools/decoder-operands.mjs','tools/decoder-reference.cpp','tools/decoder-trial.mjs',
     'tools/build-decoder.sh','tools/check-decoder.sh','tools/import-muse.mjs','dist/decoder.wasm',

@@ -161,7 +161,10 @@ export function createAPI(backend, facts, sdk) {
     resident.set(state,{});
     // Prior authority gates reads. The new caller's independent consent
     // governs checkpoint creation and successor publication.
-    if(previous&&previous.owner!==context.owner)await retire(state.backend,sdk);
+    if(previous&&previous.owner!==context.owner){
+      if(previous.owner)await transfer?.park();
+      await retire(state.backend,sdk);
+    }
     abort.throwIfAborted();
     const retain=await transfer?.begin(body,context);
     abort.throwIfAborted();
@@ -175,7 +178,7 @@ export function createAPI(backend, facts, sdk) {
   async function execute(body,signal,stream,{job,started,queued}){
     const abort=AbortSignal.any([signal,fault.signal]);
     const context=job.operands;
-    const {state,finish,release}=await pool.acquire(abort);
+    const {state,finish,release,publishing}=await pool.acquire(abort,undefined,context);
     let op=sdk.begin('gen_ai.inference'),executing=false;
     try{
       abort.throwIfAborted();
@@ -193,7 +196,7 @@ export function createAPI(backend, facts, sdk) {
       const observer={
         ping: stream.ping,
         chunk(frame){op.chunk(frame);stream.chunk(frame);},
-        confirm(){op.confirm();stream.confirm();}
+        confirm(){op.confirm();publishing();stream.confirm();}
       };
       const sink=new Writable({write(_,encoding,cb){
         const ready=stream.flush();
@@ -335,7 +338,7 @@ export function createAPI(backend, facts, sdk) {
       // Check again when a waiting job gets the sequence. An earlier
       // caller may have settled this exact input while the job waited.
       if (!agent || !answers.has(scoped)) {
-        lease=await pool.acquire(abort,scoped);
+        lease=await pool.acquire(abort,scoped,context);
       }
       abort.throwIfAborted();
       op.queue?.(queued-preparing,performance.now()-queued);

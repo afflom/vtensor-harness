@@ -1,14 +1,14 @@
 # Prism
 
-[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.46/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.46/prism.sha256)
+[Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.47/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.47/prism.sha256)
 
-[Prerelease v0.7.46](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.46) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
+[Prerelease v0.7.47](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.47) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
 
 ```sh
 git fetch origin --tags
-node tools/compare-releases.mjs v0.7.25 v0.7.46
+node tools/compare-releases.mjs v0.7.25 v0.7.47
 ```
 
 The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omit the second tag to check the working tree before release. It checks the checkpoint, package and application identities within each build, excludes cached prompts and omits comparisons where the workload or answer changed. Separate graph measurements require matching numerical receipts and measurement scope. Elapsed times include verification of outputs. These are individual observations under varying load.
@@ -17,7 +17,7 @@ The [comparison](tools/compare-releases.mjs) reads recorded trials from Git. Omi
 
 When a caller changes, the native provider asks the private worker to retire the previous sequence and checks its receipt before dispatch. A failed or interrupted operation also requires confirmation before reuse. The incoming caller controls its own checkpoint consent. A matching identity alone never authorizes a prefix match. The worker compares the actual template tokens and verifies the usable numerical state.
 
-After a credential, project, organization, end user or prompt-cache partition changes, expect a fresh first request. Subsequent compatible turns may reuse the new caller’s prefix. The [two-caller trial](prism/authority-trial.json) covers ordinary continuations. The [branch trial](prism/prefill.json) tests an aligned prefix with tool definitions and a changed user turn. See [measurement conditions](prism/acceptance.md) before comparing timings.
+Each caller starts with its own history. When a caller returns, Prism can restore a compatible checkpoint from its earlier work. A change of credential, project, organization, end user or prompt-cache partition prevents reuse across that boundary. The [two-caller trial](prism/authority-trial.json) checks isolation. The [worker replacement trial](prism/lane-recovery.json) checks restoration. The [branch trial](prism/prefill.json) covers a shared prefix with tools and a changed user turn.
 
 ## Runtime and models
 
@@ -27,15 +27,15 @@ These builds currently ship one [checkpoint manifest](prism/qwen.json) for [Qwen
 
 ## Evaluate the portable decoder
 
-[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.46/prism-decoder-0.7.46.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.46/prism-decoder-0.7.46.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
+[Download the decoder](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.47/prism-decoder-0.7.47.tar.gz) · [Checksum](https://github.com/afflom/vtensor-harness/releases/download/decoder-v0.7.47/prism-decoder-0.7.47.tar.gz.sha256) · [Evidence and setup](decoder/README.md)
 
 The decoder release contains a raw text CLI and a browser-target module. It uses the same local Qwen shards as the service. Service updates follow the Linux releases. The decoder has its own verified dependency graph and download. Its multi-turn tests run under Node. The [signed projection guest](decoder/prism/rank-projection.md) adapts to measured demand and shares prepared weight views between compatible executions. The [selection schedule](decoder/prism/attention.md) skips unused index queries and preserves pooled history. The [attention measurements](decoder/prism/normalized-attention.md) cover shared workspace, output lifetimes and exact rounding. The [layer comparison](decoder/prism/relations.md) covers Qwen and Muse under alternate execution orders. The [operand handoff experiment](decoder/prism/operand-handoff.md) measures continuation across different projection programs.
 
 With both download files in the current directory, run
 
 ```sh
-sha256sum -c prism-decoder-0.7.46.tar.gz.sha256
-tar -xzf prism-decoder-0.7.46.tar.gz
+sha256sum -c prism-decoder-0.7.47.tar.gz.sha256
+tar -xzf prism-decoder-0.7.47.tar.gz
 cd prism-decoder
 npm ci
 npm run verify
@@ -96,7 +96,7 @@ Systemd can report an active process while the checkpoint is still being verifie
 
 ### Codex
 
-**Compatibility in v0.7.46**. Prism accepts streamed WebSocket requests and checks proposed function arguments against their declared schemas. The harness retains control of tool execution. Hosted web search is still unavailable, so clients that require it cannot complete requests. Keep the full tool inventory and permission policy intact when testing.
+**Compatibility in v0.7.47**. Prism accepts streamed WebSocket requests and checks proposed function arguments against their declared schemas. The harness retains control of tool execution. Hosted web search is still unavailable, so clients that require it cannot complete requests. Keep the full tool inventory and permission policy intact when testing.
 
 The unmodified Codex client requested hosted web search in the v0.7.44 [client trial](prism/acceptance.md). Prism rejected the unsupported tool before generation. A successful function round trip through the Responses API covers a narrower case.
 
@@ -143,7 +143,7 @@ curl -fsS http://127.0.0.1:8080/metrics
 
 The native provider gives each independent sequence a full model window. `sequences` lists active evaluations and their progress. `queued` counts demands waiting for capacity. The first worker preserves its live history. While it is busy, Prism can admit additional workers on private sockets using the verified runtime and the same memory-mapped weights. The OS shares file-backed pages. Each worker owns its own KV, recurrent state, prepared coefficient buffers and cancellation barrier.
 
-The scheduler checks CPU availability, cgroup limits, available host memory, outstanding workspace reservations and observed private memory before admitting another worker. It passes the available workspace grant to the native graph allocator, which computes a physical microbatch that fits. An additional worker exits after the evaluation. A constrained provider can still queue clients.
+The scheduler checks CPU availability, cgroup limits, available host memory, outstanding workspace reservations and observed private memory before admitting another worker. For required workspace it estimates reclaimable clean inactive file pages separately in each constrained cgroup, keeping the estimate within host availability. Optional prepared ranks still use the full cgroup charge. It passes the available workspace grant to the native graph allocator, which computes a physical microbatch that fits. Before an additional worker exits, it offers its settled sequence to the provider. The primary worker offers its state before displacement. The provider prices retention by measured evaluation time per allocated block when available space is scarce. An interrupted evaluation cannot publish a successor. A constrained provider can still queue clients.
 
 The provider divides its compute threads across ready sequences. A worker acknowledges a smaller grant only after its current operation has finished. Extra threads become available for the next operation when another sequence exits. The top-level `workers` field of `/health` describes the pool. Each entry in `sequences` reports its assigned `workers`, with zero during startup and release. OpenTelemetry records widths in `vtensor.provider.team.width` and handoff time in `vtensor.provider.team.transition`. These grants apply to numerical execution. They exclude idle threads, HTTP handlers and the control channel.
 
@@ -151,7 +151,7 @@ During a request, run `python3 tools/observe-service.py 1` from a checkout to sa
 
 For Responses requests with explicit zero temperature and no tools, clients with the same authority and identical lowered model input can join an active evaluation until its first output. Each receives its own response ID, validation, storage decision and delivery. Disconnecting one reader preserves the computation for the others. The standalone Pages application runs on its browser provider and does not submit requests to the local service.
 
-For the first running sequence, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
+For the first running sequence, `progress` reports the provider’s total, cached and processed prompt positions at batch boundaries. It is null before the first progress frame and after release. A long batch can leave the counts unchanged while computation continues. Check each active sequence’s `computation.graphs` and `quietMs` for completed graph work and the time since the latest receipt. A single long graph can leave both the token and graph counters unchanged. `operatorNs` and `waitNs` aggregate worker time separately. Use `elapsedMs` for wall time. `compiled` and `reused` count schedules. The `input` field separates instruction, tool and history bytes and reports template and message overlap. Shared bytes describe protocol preparation. Only `progress.cache` or the final usage counters establish numerical reuse. Progress frames contain no generated text. OpenTelemetry records progress separately from the first visible text.
 
 Cancelling a waiting request removes it from the queue. Cancelling the last active reader revokes its computation at a tensor operation boundary. The worker clears incomplete recurrent state and cached keys, values and logits before reusing the slot. Avoid submitting the same request repeatedly while it is working.
 
@@ -176,15 +176,15 @@ The timer updates the binary. To refresh the service files themselves, run `git 
 
 ### Continue a conversation across updates
 
-Starting with v0.7.25, **reload** lets the installed user service transfer its last settled sequence to a compatible replacement worker. The updater already uses reload. To repeat the check, send a chat, wait until the queue is idle, run the following command, wait for the new process to report ready, and send a follow-up with the conversation history.
+For v0.7.47, rerun the installer once to update the systemd unit on existing installations. The binary updater alone cannot install the new restart behavior. A graceful reload or managed restart lets the service offer settled sequences to compatible replacement workers. Send a chat, wait for idle, run the following command, wait for readiness and send a follow-up including the conversation history.
 
 ```sh
 systemctl --user reload prism.service
 ```
 
-A service reload temporarily retains sensitive state, including token IDs and numerical history, under `$XDG_RUNTIME_DIR/prism-handoff-PORT` with owner-only directory permissions. It is unencrypted. The handoff uses the same local user and service as the authority boundary. The API has no public slot or file endpoint. Keep it private. An unrelated prompt cannot select the snapshot by filename. The runtime verifies the worker, checkpoint, prior message prefix and stored payload before reuse. The worker then checks exact tokens. The transfer is removed after consumption, incompatibility, replacement, or normal service stop. The runtime directory can also be cleared on logout.
+The service keeps sensitive, unencrypted token IDs and numerical history under `$XDG_RUNTIME_DIR/prism/sequences-PORT` with owner-only directory permissions. Keep this directory private. The API exposes no slot or file endpoint. Prism checks the caller, template, model, runtime, payload digest and exact token prefix. It compares eligible saved boundaries with the live sequence and prefers the longest usable prefix. Stored Responses histories have a separate lifecycle under `$XDG_RUNTIME_DIR/prism-handoff-PORT/responses`.
 
-A manual **stop**, a crash, a plain standalone invocation, and a browser tab refresh do not produce this service handoff. The first upgrade from an older version cannot recover a snapshot that version never wrote. See the [restart checks](prism/restart.md) for the independently addressed graph representation, the native worker encoding and the remaining constraints.
+A normal service stop clears the sequence directory. A crash can lose work still in a worker. The foreground CLI shares sequences only within its process lifetime. A browser tab runs separately. Incompatible snapshots, including legacy single-slot transfers, cannot be restored. See the [restart checks](prism/restart.md) for the native encoding and separate graph representation.
 
 ### Disable or remove the service
 

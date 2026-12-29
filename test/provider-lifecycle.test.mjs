@@ -47,6 +47,7 @@ test('provider phase costs and plan counts use separate OpenTelemetry instrument
   assert.equal(metric('duration').length,Object.keys(costs).length);
   assert.ok(metric('duration').every(p=>p.value===1e-6));
   assert.deepEqual(metric('decisions').map(p=>p.value).sort(),[2,3,4,5,6,7,8,9]);
+  assert.equal(metric('graphs')[0].value,1);
   assert.equal(metric('operator.duration').length,operators.length);
   assert.equal(metric('synchronization.duration').length,waits.length);
   assert.equal(metric('quote.cpu')[0].value,1e-7);

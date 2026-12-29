@@ -183,7 +183,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         sdk.providerCosts(receipt,config.activation);
         // Reconsider placement on complete graph receipts even when the
         // protocol buffers output or the client requested no progress.
-        if(receipt.work)graphs.dispatchEvent(new Event('complete'));
+        if(receipt.work)graphs.dispatchEvent(new CustomEvent('complete',{detail:receipt}));
       }
       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
       return;
@@ -237,7 +237,8 @@ export async function runServer(config, { signal, sdk, onReady }) {
 
 // Concurrent requests borrow the verified runtime and file mappings.
 // Each reservation covers startup through child exit, including aborts.
-// Private sockets never inherit the primary worker's slot-save authority.
+// The registry grants each admitted child its own queue binding. No
+// caller can provide a file path or request a slot action.
 export function extensions(primary,launch,sdk){
   const held=new Set();
   let serial=0;
@@ -251,6 +252,7 @@ export function extensions(primary,launch,sdk){
     const entry=quote(resources(),primary.workingSet,held);
     if(!entry)return;
     const config=createLaunch({...launch,workers:primary.activation.workers,socket:'lane-'+(++serial)+'.sock'});
+    const transfer=primary.transfer?.attach(config);
     config.env.PRISM_GRAPH_BYTES=String(entry.graph);
     const started=Promise.withResolvers(),done=Promise.withResolvers();
     const boot=new AbortController();
@@ -262,6 +264,8 @@ export function extensions(primary,launch,sdk){
       const contract=({info:{id,architecture,meta,capabilities},defaults})=>({id,architecture,meta,capabilities,defaults});
       if(!isDeepStrictEqual(contract(child),contract(primary)))
         throw Error('Incompatible sequence provider');
+      await transfer?.bind(child);
+      child.transfer=transfer;
       entry.measure=child.workingSet;
       started.resolve(child);
       await done.promise;

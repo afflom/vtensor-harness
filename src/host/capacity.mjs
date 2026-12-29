@@ -19,10 +19,24 @@ export function capacity(read=path=>readFileSync(path,'utf8'),threads=availableP
       }
       const cpu=field('cpu.max')?.split(/\s+/);
       if(cpu&&cpu[0]!=='max')threads=Math.min(threads,Math.ceil(Number(cpu[0])/Number(cpu[1])));
-      for(const name of ['memory.high','memory.max']){
-        const limit=field(name);
-        if(limit!==undefined&&limit!=='max')
-          bytes=Math.min(bytes,Math.max(0,Number(limit)-Number(field('memory.current'))));
+      const limits=['memory.high','memory.max'].map(field).filter(v=>v!==undefined&&v!=='max');
+      if(limits.length){
+        const number=v=>{
+          if(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v)))throw Error('Invalid cgroup evidence');
+          return Number(v);
+        };
+        const bound=Math.min(...limits.map(number));
+        // Verification can populate the cgroup's file cache before the
+        // first request arrives. Only clean, inactive file pages can be
+        // displaced for a required workspace. Optional rank retention uses
+        // its own stricter physical charge. Never add to host MemAvailable.
+        const stats=new Map(field('memory.stat').split('\n').map(line=>line.split(/\s+/)));
+        const count=name=>number(stats.get(name));
+        const file=count('file')-count('shmem');
+        const idle=Math.min(count('inactive_file'),file)-count('file_dirty')-count('file_writeback');
+        const used=number(field('memory.current'));
+        const charged=Math.max(0,used-Math.max(0,idle));
+        bytes=Math.min(bytes,Math.max(0,bound-charged));
       }
       if(dir===root)break;
     }

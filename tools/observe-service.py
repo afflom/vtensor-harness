@@ -122,7 +122,8 @@ if __name__ == '__main__':
             state = json.load(response)
         print(json.dumps(dict(time=time.time(), modelKappa=state['modelKappa'], state=state['providerState'],
                               queued=state['queued'], progress=state['progress'], workers=state['workers'],
-                              grants=[s['workers'] for s in state['sequences']], **snapshot(group))), flush=True)
+                              grants=[s['workers'] for s in state['sequences']], sequences=state['sequences'],
+                              **snapshot(group))), flush=True)
         if not state['busy']:
             break
         time.sleep(interval)

@@ -1,0 +1,41 @@
+--- a/llama.cpp/tools/server/server-task.h
++++ b/llama.cpp/tools/server/server-task.h
+@@ -206,3 +206,4 @@
+     bool metrics_wait_idle = false;
+-
++    bool prism_extent = false;
++
+     // used by SERVER_TASK_TYPE_DECISION
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -3166,2 +3166,25 @@
+-                        slots_data.push_back(slot.to_json(slots_debug == 0));
++                        if (task.prism_extent && !slot.is_processing() && !slot.prompt.tokens.empty() &&
++                                !slot.prompt.tokens.has_mtmd && !ctx_dft) {
++                            // Quote the serializer in the worker queue. The in-memory state
++                            // includes its magic and sequence ID. The file replaces those
++                            // fields with the magic and version, followed by the packed count.
++                            const auto state = llama_state_seq_get_size(ctx_tgt, slot.id);
++                            const auto packed = slot.prompt.tokens.serialize().size();
++                            size_t bytes = state - sizeof(llama_seq_id) + sizeof(uint32_t) + sizeof(uint32_t) + packed;
++                            json cuts = json::array();
++                            if (!slot.prompt.checkpoints.empty()) {
++                                bytes += sizeof(SLOT_CKPT_MAGIC) + sizeof(SLOT_CKPT_VERSION) + sizeof(uint32_t);
++                            }
++                            for (const auto & fork : slot.prompt.checkpoints) {
++                                cuts.push_back(fork->n_tokens);
++                                bytes += sizeof(fork->n_tokens) + sizeof(fork->pos_min) + sizeof(fork->pos_max);
++                                for (const auto n : {fork->data_tgt.size(), fork->data_dft.size(), fork->data_spec.size()}) {
++                                    bytes += sizeof(uint64_t) + n;
++                                }
++                            }
++                            slots_data.push_back(json{{"id",slot.id},{"tokens",slot.prompt.tokens.get_tokens()},
++                                {"cuts",cuts},{"bytes",state ? bytes : 0}});
++                        } else {
++                            slots_data.push_back(slot.to_json(slots_debug == 0));
++                        }
+                     }
+@@ -5918,2 +5941,3 @@
+             server_task task(SERVER_TASK_TYPE_SLOT_GET);
++            task.prism_extent = req.get_param("prism") == "extent";
+             task.id = res->rd.get_new_id();

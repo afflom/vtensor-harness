@@ -92,6 +92,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   const choices=meter.createCounter('vtensor.provider.decisions',{unit:'{decision}'});
   const phases = new Set(['address','projection','contraction','materialization','synchronization','restoration','reclamation']);
   const decisions = new Set(['compiled','reused','fused','shared','substituted','selections','borrowed','encoded','retained','lanes','quoted']);
+  const graphCount=meter.createCounter('vtensor.provider.graphs',{unit:'{graph}'});
   const operatorTime=meter.createCounter('vtensor.provider.operator.duration',{unit:'s'});
   const joinTime=meter.createCounter('vtensor.provider.synchronization.duration',{unit:'s'});
   const quoteTime=meter.createCounter('vtensor.provider.quote.cpu',{unit:'s'});
@@ -113,6 +114,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
           !keys.every(key=>Object.hasOwn(work,key)&&valid(work[key])) ||
           waits.reduce((sum,key)=>sum+work[key],0)!==sample.synchronization)
         throw Error('Invalid vTensor work partition');
+      graphCount.add(1,labels);
       quoteTime.add(quoteCpu/1e9,labels);
       for(const key of operators)
         operatorTime.add(work[key]/1e9,{...labels,'prism.operator':key});
@@ -223,7 +225,14 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         span.setAttributes({ 'prism.provider.kappa':providerKappa, 'prism.provider.target':target,
           'vtensor.cpu.available':available, 'vtensor.cpu.workers':workers });
       },
-      operands({messages,tools,prepared,reused,hashed,resolutionMicros}) {
+      operands({messages,tools,prepared,reused,hashed,resolutionMicros,segments,common,sameTemplate}) {
+        if(segments){
+          span.setAttributes({'prism.input.common_messages':common,'prism.input.same_template':sameTemplate});
+          for(const [kind,part] of Object.entries(segments)){
+            span.setAttributes({['prism.input.'+kind+'.bytes']:part.bytes,
+              ['prism.input.'+kind+'.shared_bytes']:part.shared});
+          }
+        }
         span.setAttributes({'prism.input.messages':messages.length,'prism.input.tools':tools.length,
           'prism.input.hashed_bytes':hashed,'prism.input.resolution_us':resolutionMicros,
           'prism.input.prepared_bytes':prepared,'prism.input.shared_bytes':reused});
@@ -231,6 +240,10 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
       queue(preparation,wait) {
         span.setAttributes({'vtensor.protocol.prepare_seconds':preparation/1000,
           'vtensor.protocol.queue_seconds':wait/1000});
+      },
+      placement(reason,positions) {
+        span.setAttributes({'vtensor.continuation.placement':reason,
+          'vtensor.continuation.eligible_positions':positions});
       },
       continuation(positions,bytes,forks) {
         if(forks)span.setAttributes({'vtensor.continuation.branches':forks.branches,

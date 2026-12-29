@@ -6,6 +6,7 @@ import {sequences} from '../src/native/sequences.mjs';
 test('sequence claims cover startup, ancestors and measured private workspace, excluding mapped weights',()=>{
   const table={'/proc/meminfo':'MemAvailable: 9 kB\n','/proc/self/cgroup':'0::/a/b\n',
     '/sys/fs/cgroup/a/memory.high':'8000','/sys/fs/cgroup/a/memory.current':'3000',
+    '/sys/fs/cgroup/a/memory.stat':'file 0\nshmem 0\ninactive_file 0\nfile_dirty 0\nfile_writeback 0',
     '/sys/fs/cgroup/a/b/cpu.max':'300 100'};
   const budget=capacity(path=>{
     if(path in table)return table[path];
@@ -24,6 +25,33 @@ test('sequence claims cover startup, ancestors and measured private workspace, e
   claim.measure=()=>({live:2000,quote:3000});
   assert.deepEqual(quote(budget,root,held),{bytes:2000,graph:1000});
   assert.equal(quote({...budget,threads:2},root,held),undefined);
+});
+
+test('credit clean inactive files once per ancestor and never exceed host availability',()=>{
+  const limits={
+    '/proc/meminfo':'MemAvailable: 9 kB\n','/proc/self/cgroup':'0::/a/b\n',
+    'a/memory.max':'12000','a/memory.current':'9000',
+    'a/memory.stat':'file 8000\nshmem 3000\ninactive_file 6000\nfile_dirty 400\nfile_writeback 100',
+    'a/b/memory.high':'9000','a/b/memory.max':'9500','a/b/memory.current':'9000',
+    'a/b/memory.stat':'file 8500\nshmem 0\ninactive_file 8000\nfile_dirty 0\nfile_writeback 0'
+  };
+  function bytes(){
+    return capacity(path=>{
+      const key=path.replace('/sys/fs/cgroup/','');
+      if(key in limits)return limits[key];
+      throw Object.assign(Error(),{code:'ENOENT'});
+    },8).bytes;
+  }
+  assert.equal(bytes(),7500);
+  limits['a/b/memory.stat']=limits['a/b/memory.stat'].replace('inactive_file 8000','inactive_file 0');
+  assert.equal(bytes(),0);
+  limits['a/b/memory.current']='0';
+  limits['a/memory.current']='0';
+  assert.equal(bytes(),9000);
+  limits['a/b/memory.high']='max';
+  assert.equal(bytes(),9*1024);
+  limits['a/b/memory.stat']='file 7000';
+  assert.throws(bytes,/cgroup evidence/);
 });
 
 test('independent work settles before a blocked sequence and cancellation reclaims only its own lease',async()=>{
@@ -240,4 +268,53 @@ test('generation settlement can release capacity without a visible delta or anot
   await peer.release();
   await active.release();
   await pool.join();
+});
+
+test('a retiring worker joins an exact successor while unrelated demands still progress',async()=>{
+  const parked=Promise.withResolvers(),commit=Promise.withResolvers();
+  let closed=0;
+  const child={transfer:{park(){parked.resolve();return commit.promise;}}};
+  const pool=sequences({},()=>({ready:Promise.resolve(child),close(){closed++;}}));
+  const signal=new AbortController().signal;
+  const primary=await pool.acquire(signal);
+  const history={messages:[{}],head:{key:'verified'}};
+  const previous=await pool.acquire(signal,undefined,history);
+  previous.publishing();
+  const retiring=previous.release();
+  await parked.promise;
+  const successor=pool.acquire(signal,undefined,{messages:[{},{}],ancestor:()=>history.head.key});
+  assert.equal(pool.queued,1);
+  const other=await pool.acquire(signal,undefined,{messages:[{},{}],ancestor:()=> 'other'});
+  assert.equal(pool.queued,1);
+  assert.equal(closed,0);
+  commit.resolve();
+  await retiring;
+  const next=await successor;
+  assert.equal(closed,1);
+  await Promise.all([next.release(),other.release(),primary.release()]);
+  await pool.join();
+});
+
+test('graph work remains visible during an unfinished batch and does not cross lease boundaries',async()=>{
+  const graphs=new EventTarget(),signal=new AbortController().signal;
+  const pool=sequences({graphs});
+  const lease=await pool.acquire(signal);
+  const batch={total:8551,processed:0,cache:0};
+  pool.progress(lease.state,batch);
+  const detail={work:{dense:22,tail:5},synchronization:5,compiled:4,reused:3};
+  graphs.dispatchEvent(new CustomEvent('complete',{detail}));
+  graphs.dispatchEvent(new CustomEvent('complete',{detail}));
+  const {progress,sequences:[{computation}]}=pool.status();
+  assert.deepEqual(progress,batch);
+  assert.equal(computation.graphs,2);
+  assert.equal(computation.operatorNs,44);
+  assert.equal(computation.waitNs,10);
+  assert.equal(computation.compiled,8);
+  assert.equal(computation.reused,6);
+  assert.ok(computation.quietMs<=computation.elapsedMs);
+  await lease.release();
+  graphs.dispatchEvent(new CustomEvent('complete',{detail}));
+  const fresh=await pool.acquire(signal);
+  assert.equal(pool.status().sequences[0].computation.graphs,0);
+  await fresh.release();
 });

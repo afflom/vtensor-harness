@@ -1,7 +1,7 @@
 {
-  "modelKappa": "blake3:c211ec337c8e77002cce323c40a7e00fa59af2d2734002c4e89dee8f2476f35b",
+  "modelKappa": "blake3:3846ca964131a61968c98377557af0e967337d99e9f84b842789bb9f6206924a",
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-  "launched": 108.41469499999994,
+  "launched": 105.85998300000006,
   "peak": 2,
   "teams": [
     [
@@ -20,6 +20,22 @@
       0
     ]
   ],
+  "successor": {
+    "answer": "8",
+    "firstMs": 5438.186879000001,
+    "elapsedMs": 6217.957340000001,
+    "usage": {
+      "input_tokens": 97,
+      "output_tokens": 2,
+      "total_tokens": 99,
+      "input_tokens_details": {
+        "cached_tokens": 73
+      },
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    }
+  },
   "connections": 3,
   "initial": "cancelled",
   "original": {
@@ -35,8 +51,8 @@
   "clients": [
     {
       "answer": "7",
-      "firstMs": 28592.188661,
-      "elapsedMs": 30307.976324,
+      "firstMs": 36629.613971,
+      "elapsedMs": 38387.560946,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -51,8 +67,8 @@
     },
     {
       "answer": "7",
-      "firstMs": 28591.771280999998,
-      "elapsedMs": 30308.799532999998,
+      "firstMs": 36629.310854999996,
+      "elapsedMs": 38388.278718999994,
       "usage": {
         "input_tokens": 72,
         "output_tokens": 2,
@@ -69,14 +85,14 @@
   "separateResponses": true,
   "observed": {
     "listener": "isolated systemd service",
-    "samples": 26,
+    "samples": 41,
     "coverage": "Before client launch through idle. Sampled peaks are lower bounds.",
-    "wallSeconds": 32.01439438702073,
+    "wallSeconds": 45.988019705051556,
     "departedDuringSample": 0,
-    "peakPssBytes": 9475729408,
-    "peakChargedBytes": 6775844864,
-    "peakAnonBytes": 1200685056,
-    "cpuMicros": 201551008,
-    "majorFaults": 496114
+    "peakPssBytes": 9969852416,
+    "peakChargedBytes": 9677000704,
+    "peakAnonBytes": 810659840,
+    "cpuMicros": 268241590,
+    "majorFaults": 997757
   }
 }

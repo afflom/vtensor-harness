@@ -8,7 +8,11 @@ ExecStart=%h/.local/bin/prism
 ExecReload=/bin/kill -USR2 $MAINPID
 Restart=always
 RestartSec=10s
+# Finish the private queue handoff before systemd replaces the worker.
+KillMode=mixed
+KillSignal=SIGUSR2
 RuntimeDirectory=prism
+RuntimeDirectoryPreserve=restart
 RuntimeDirectoryMode=0700
 Environment=TMPDIR=%t/prism
 NoNewPrivileges=yes

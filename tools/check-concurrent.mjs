@@ -21,10 +21,11 @@ const body={model:product.id,stream:true,temperature:0,messages:[{role:'user',
 const long=fetch(route(target.routes.chat),{method:'POST',body:JSON.stringify(body),headers,
   signal:controller.signal}).then(async r=>{assert.equal(r.status,200);await r.text();return 'ended';})
   .catch(error=>{if(controller.signal.aborted)return 'cancelled';throw error;});
-async function short(){
+async function short(previous_response_id){
   const begin=performance.now();
   const r=await fetch(route(target.routes.responses),{method:'POST',headers,
-    body:JSON.stringify({model:product.id,temperature:0,stream:true,input:'Return only the digit 7.'})});
+    body:JSON.stringify({model:product.id,temperature:0,stream:true,store:true,previous_response_id,
+      input:previous_response_id?'Add one to that number. Reply with just the digit.':'Return only the digit 7.'})});
   assert.equal(r.status,200);
   let data='',firstMs,answer='',id,usage;
   for await(const chunk of r.body.pipeThrough(new TextDecoderStream())){
@@ -42,7 +43,7 @@ async function short(){
     }
   }
   assert.ok(id&&usage);
-  assert.equal(answer.trim(),'7');
+  assert.equal(answer.trim(),previous_response_id?'8':'7');
   return {id,answer,firstMs,elapsedMs:performance.now()-begin,usage};
 }
 try{
@@ -76,7 +77,13 @@ try{
   const initial=await long;
   assert.equal(initial,'cancelled');
   while((await health()).busy)await wait(100);
-  console.log(JSON.stringify({modelKappa,weights:product.root,launched,peak,teams,
+  // The primary has discarded its cancelled computation. The only source
+  // of an exact prefix is the temporary worker, which has already exited.
+  const {id,...successor}=await short(a.id);
+  assert.notEqual(id,a.id);
+  assert.ok(successor.usage.input_tokens_details.cached_tokens>=a.usage.input_tokens);
+  while((await health()).busy)await wait(100);
+  console.log(JSON.stringify({modelKappa,weights:product.root,launched,peak,teams,successor,
     connections:3,initial,original:ready.progress,atSecondCompletion:still.progress,
     clients:[a,b].map(({id,...sample})=>sample),separateResponses:true},null,2));
 }finally{controller.abort();await long;}

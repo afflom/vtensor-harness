@@ -64,8 +64,20 @@ export function conversations(weights) {
         references.set(value,{owner,op});
       return op;
     }
-    const tools=body.tools?.map(operand)??[];
-    const messages=body.messages?.map(operand)??[];
+    // Count protocol operands independently from numerically reused tokens.
+    // A shared schema can be useful even when a preceding message changed.
+    const segments={};
+    function segment(kind,value){
+      const before=reused;
+      const op=operand(value);
+      const part=segments[kind]??={bytes:0,shared:0};
+      part.bytes+=op.length;
+      part.shared+=reused-before;
+      return op;
+    }
+    const tools=body.tools?.map(t=>segment('tools',t))??[];
+    const messages=body.messages?.map(m=>segment(
+      m.role==='system'||m.role==='developer'?'instructions':'history',m))??[];
     const template=identity({owner,weights,tools:tools.map(x=>x.key),
       options:body.chat_template_kwargs??null,choice:body.tool_choice??null,
       parallel:body.parallel_tool_calls??null,effort:body.reasoning_effort??null});
@@ -83,7 +95,12 @@ export function conversations(weights) {
     const named=Object.keys(controls).sort().map(key=>[key,controls[key]]);
     const demand=identity({head:head.key,controls:JSON.stringify(named),
       messages:input!==undefined,tools:definitions===undefined?'absent':definitions===null?'null':'array'});
+    let common=0;
+    const sameTemplate=resident?.template===template;
+    if(sameTemplate)while(common<ancestry.length&&ancestry[common].key===resident.ancestor(common+1))common++;
+    for(const part of Object.values(segments))Object.freeze(part);
     const context=Object.freeze({owner,template,head,demand,prepared,reused,hashed,
+      common,sameTemplate,segments:Object.freeze(segments),
       resolutionMicros:Math.ceil((performance.now()-started)*1000),
       tools:Object.freeze(tools),messages:Object.freeze(messages),
       ancestor:length=>ancestry[length-1]?.key});

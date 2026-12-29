@@ -63,7 +63,7 @@ async function main() {
     const config = createLaunch(launch);
     const transfer=await handoff(config,entries,Number(values.port),sdk);
     const store=transfer?.store??await serviceStore(runtime);
-    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer,store,extend:extensions(backend,launch,sdk)}, facts, sdk, Number(values.port)) });
+    await runServer(config, { signal, sdk, onReady: backend => serve({...backend,transfer,store,extend:extensions({...backend,transfer},launch,sdk)}, facts, sdk, Number(values.port)) });
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {
