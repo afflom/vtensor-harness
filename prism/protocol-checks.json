@@ -158,44 +158,44 @@
     }
   },
   "toolRoundTrip": {
-    "modelKappa": "blake3:1aa1540d370af5e129ccf7841403548891c545e9d6d779e3f68dd683260f0979",
+    "modelKappa": "blake3:99238a0ec2d5b66b4e9d524c7bad8ecd266226d35e4b4a0fcd1b60985eb2beb9",
     "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
     "replay": false,
-    "proposalsMs": 78299.216206,
+    "proposalsMs": 179647.844219,
     "overlap": {
       "sequences": 1,
       "queued": 0
     },
     "independentCalls": true,
     "crossedCallStatus": 400,
-    "roundTripMs": 83715.684276,
+    "roundTripMs": 190860.68257,
     "observations": [
       {
-        "firstArgumentMs": 61929.214592000004,
+        "firstArgumentMs": 136282.411459,
         "cached": 0,
         "fresh": 229,
         "generated": 27,
-        "elapsedMs": 78296.367478,
+        "elapsedMs": 179644.386233,
         "items": [
           "function_call"
         ]
       },
       {
-        "firstArgumentMs": 61926.954677999995,
+        "firstArgumentMs": 136276.333729,
         "cached": 0,
         "fresh": 229,
         "generated": 27,
-        "elapsedMs": 78295.995306,
+        "elapsedMs": 179640.569729,
         "items": [
           "function_call"
         ]
       },
       {
-        "firstVisibleMs": 4726.303603000008,
+        "firstVisibleMs": 8935.122225,
         "cached": 255,
         "fresh": 14,
         "generated": 2,
-        "elapsedMs": 5404.479443999997,
+        "elapsedMs": 11190.19278099999,
         "items": [
           "message"
         ],
@@ -255,32 +255,36 @@
   },
   "pagesControl": {
     "origin": "https://afflom.github.io/vtensor-harness/",
-    "buildURL": "https://github.com/afflom/vtensor-harness/releases/download/v0.7.43/prism",
-    "modelKappa": "blake3:24b261e227d1274ff46123b9966ec32676a0d2e18fec97afd19c821a07076579",
+    "modelKappa": "blake3:1aa1540d370af5e129ccf7841403548891c545e9d6d779e3f68dd683260f0979",
     "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
     "driver": "blake3:ab3f60a86910cd38b92d1af06c8f26776a66e98a9a06d4bfeef54735b95488cc",
-    "downloadAndStartMs": 772012.030514,
-    "release": "0.7.43",
-    "readyMs": 53286.140589,
+    "release": "0.7.44",
+    "readyMs": 23528.993758,
     "turns": [
       {
         "prompt": "Reply with just the Python expression for the square of x.",
-        "firstVisibleMs": 109802.625385,
-        "elapsedMs": 128045.37798500001,
+        "firstVisibleMs": 55599.051735,
+        "elapsedMs": 62991.276165999996,
         "prefill": 77,
-        "generated": 5,
-        "contextUsed": 82,
+        "generated": 7,
+        "contextUsed": 84,
         "reused": 0
       },
       {
         "prompt": "Now the cube of x. Same format.",
-        "firstVisibleMs": 48190.282223999995,
-        "elapsedMs": 57205.29512299999,
+        "firstVisibleMs": 19128.21243,
+        "elapsedMs": 25519.721011999995,
         "prefill": 21,
-        "generated": 5,
-        "contextUsed": 107,
-        "reused": 81
+        "generated": 7,
+        "contextUsed": 111,
+        "reused": 83
       }
-    ]
+    ],
+    "buildURL": "https://github.com/afflom/vtensor-harness/releases/download/v0.7.44/prism",
+    "downloadOrigin": {
+      "release": "0.7.43",
+      "buildURL": "https://github.com/afflom/vtensor-harness/releases/download/v0.7.43/prism",
+      "downloadAndStartMs": 772012.030514
+    }
   }
 }

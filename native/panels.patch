@@ -1,0 +1,231 @@
+--- a/schedule.rs
++++ b/schedule.rs
+@@ -183,6 +183,7 @@
+     descriptor: usize,
+     bytes: std::ops::Range<usize>,
+     inputs: Vec<u64>,
++    blocks: Option<usize>,
+ }
+ 
+ impl Workspace {
+@@ -219,7 +220,7 @@
+         indices: Option<&TensorInput>,
+         weights: &TensorInput,
+         costs: &Costs,
+-        source: &Tensor, deferred: bool,
++        source: &Tensor, deferred: bool, blocks: Option<usize>,
+     ) -> Result<(&Schedule, &mut Vec<f32>, &mut Vec<f32>, &mut [Vec<B>], bool)> {
+         let RowProductPlan::C0(_, bytes, rows, _, _, visits, outputs, _, _, stride, ..) = *plan;
+         let height = usize::try_from(rows).map_err(BackendError::overflow)?;
+@@ -402,7 +403,7 @@
+             let start = graph_tensor_region(source, span)? as usize;
+             let bytes = start..start.checked_add(span).ok_or(BackendError::Overflow)?;
+             reuse = self.active.get(&key).is_some_and(|e| {
+-                e.descriptor == descriptor && e.bytes == bytes && e.inputs == schedule.addresses
++                e.descriptor == descriptor && e.bytes == bytes && e.inputs == schedule.addresses && e.blocks == blocks
+             });
+             if !reuse {
+                 self.active.insert(
+@@ -411,6 +412,7 @@
+                         descriptor,
+                         bytes,
+                         inputs: schedule.addresses.clone(),
++                        blocks,
+                     },
+                 );
+             }
+@@ -427,7 +429,7 @@
+             .or_insert_with(|| Box::new(Vec::<Vec<B>>::new()))
+             .downcast_mut::<Vec<Vec<B>>>()
+             .ok_or(BackendError::InvalidTensor)?;
+-        let active = schedule.addresses.len();
++        let active = blocks.filter(|_| schedule.addresses.len() > 1).unwrap_or(schedule.addresses.len());
+         if pool.len() < active {
+             pool.try_reserve(active - pool.len())?;
+             pool.resize_with(active, Vec::new);
+--- a/runner.rs
++++ b/runner.rs
+@@ -4,6 +4,8 @@
+ mod lifecycle;
+ #[path = "share.rs"]
+ mod share;
++#[path = "panels.rs"]
++mod panels;
+ #[path = "schedule.rs"]
+ mod schedule; #[path="leaves.rs"] mod leaves;
+ use std::time::Instant;
+@@ -1262,25 +1264,34 @@
+     use linear::GroupedWeightEncoding::{AffineFour, AffineFive, SignedSix};
+     let RowProductPlan::C0(inner, weight_bytes, .., precision, kind, ref arithmetic) = plan;
+     macro_rules! packed {
++        (@order) => { None };
++        (@order $lanes:expr) => { Some($lanes) };
+         ($encode:expr, $read:expr, $dot:expr) => {
+-            packed!(@lanes $encode, $read, |w, inputs, slots, output, _scratch| {
++            packed!(@lanes [] $encode, $read, |w, inputs, slots, output, _scratch| {
+                 for (&slot, value) in slots.iter().zip(output) {
+                     *value = ($dot)(w, &inputs[slot])?;
+                 }
+                 Ok(())
+             })
+         };
+-        (@lanes $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident, $acc:ident $(,$quote:ident)?| $body:block) => {
++        (@lanes [$($lanes:expr)?] $encode:expr, $read:expr, |$w:ident, $inputs:ident, $slots:ident, $output:ident, $acc:ident $(,$quote:ident)?| $body:block) => {
+             execute_block_rows(
+                 execution,
+                 0,
+                 tensor,
+                 plan,
+-                |input, at, prepared| {
+-                    prepared.clear();
++                packed!(@order $($lanes)?),
++                |input, at, selected, prepared| {
+                     let mut lanes = [0.0; _];
+                     let stride = input.block_stride(lanes.len())?;
+-                    let row = input.blocks(at, input.ne[0] as usize)?;
++                    let (at, span) = match selected {
++                        Some(k) => {
++                            let offset = k.checked_mul(stride).ok_or(BackendError::Overflow)?;
++                            (at.checked_add(offset as u64).ok_or(BackendError::Overflow)?, stride)
++                        }
++                        None => (at, input.block_stride(input.ne[0] as usize)?),
++                    };
++                    let row = input.region(at, span)?;
+                     for (i, block) in row.chunks_exact(stride).enumerate() {
+                         prepared.push(if input.block_lanes == 1 {
+                             input.decode(at + (i * stride) as u64, &mut lanes)?;
+@@ -1309,7 +1320,8 @@
+                 inner,
+                 tensor,
+                 plan,
+-                |input, at, prepared| {
++                None,
++                |input, at, _, prepared| {
+                     prepared.resize(inner as usize, 0.0);
+                     input.decode(at, prepared)?;
+                     round_activations(prepared, precision)
+@@ -1326,7 +1338,7 @@
+         None => match packed_weight(kind).ok_or(BackendError::InvalidTensor)? {
+             PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind @
+                 (linear::CodebookEncoding::FourLaneIndexedSigns | linear::CodebookEncoding::FourLaneExplicitSigns))) => packed!(
+-                @lanes linear::encode_grouped_q8_block, grouped_activation,
++                @lanes [] linear::encode_grouped_q8_block, grouped_activation,
+                 |w, inputs, slots, output, _scratch,quote| {
+                     let format = match kind {
+                         linear::CodebookEncoding::FourLaneIndexedSigns => rows::Grid::Indexed,
+@@ -1341,27 +1353,21 @@
+             ),
+             PackedWeight::Symmetric(_) if kind == declarations::GGML_TYPE_Q8_0 as u64 ||
+                 kind == declarations::GGML_TYPE_IQ4_NL as u64 => packed!(
+-                @lanes |lanes| prepared_q8(linear::encode_symmetric_q8_block(lanes)?),
++                @lanes [rows::Q8_WIDTH] |lanes| prepared_q8(linear::encode_symmetric_q8_block(lanes)?),
+                 |bytes| prepared_q8(symmetric_activation(bytes)?),
+                 |w, inputs, slots, output, _scratch| {
+                     let nonlinear=kind==declarations::GGML_TYPE_IQ4_NL as u64;
+                     let width=if nonlinear {rows::IQ4_BYTES} else {rows::Q8_BYTES};
+-                    require_tensor(!w.is_empty() && w.len().is_multiple_of(width) &&
+-                        slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
+                     output.fill(0.0);
+-                    for (index,block) in w.chunks_exact(width).enumerate() {
+-                        let weight=if nonlinear {rows::Q8::nonlinear(block)} else {rows::Q8::prepare(block)}
+-                            .ok_or(BackendError::InvalidTensor)?;
+-                        for (&slot,y) in slots.iter().zip(output.iter_mut()){
+-                            let x=&inputs[slot][index];
+-                            *y += weight.product(x.0, &x.1);
+-                        }
+-                    }
++                    panels::contract(w, width, inputs, slots, output,
++                        |block| if nonlinear {rows::Q8::nonlinear(block)} else {rows::Q8::prepare(block)},
++                        |y, weight, x| *y += weight.product(x.0, &x.1))
++                        .ok_or(BackendError::InvalidTensor)?;
+                     require_tensor(output.iter().all(|x|x.is_finite()))
+                 }
+             ),
+             PackedWeight::Grouped(linear::GroupedWeightEncoding::Codebook(kind)) => packed!(
+-                @lanes linear::encode_grouped_q8_block,
++                @lanes [] linear::encode_grouped_q8_block,
+                 grouped_activation,
+                 |w, inputs, slots, output, _scratch| {
+                     linear::dot_codebook_rows(w, kind, inputs, slots, output, exact_codebook_product)?;
+@@ -1369,7 +1375,7 @@
+                 }
+             ),
+             PackedWeight::Grouped(format @ (AffineFour | AffineFive | SignedSix)) => packed!(
+-                @lanes |lanes| linear::encode_grouped_q8_block(lanes).map(dense_activation),
++                @lanes [rows::LANES] |lanes| linear::encode_grouped_q8_block(lanes).map(dense_activation),
+                 |bytes| grouped_activation(bytes).map(dense_activation),
+                 |w, inputs, slots, output, scratch| {
+                     let encoding = match format {
+@@ -1382,16 +1388,9 @@
+                     scratch.clear();
+                     scratch.try_reserve(slots.len())?;
+                     scratch.resize(slots.len(), rows::Accumulator::default());
+-                    let width = encoding.bytes();
+-                    require_tensor(w.len().is_multiple_of(width) && !w.is_empty() &&
+-                        slots.iter().all(|&i| inputs[i].len() == w.len()/width))?;
+-                    for (index, block) in w.chunks_exact(width).enumerate() {
+-                        let weight = rows::Block::prepare(encoding, block).ok_or(BackendError::InvalidTensor)?;
+-                        for (sum, &slot) in scratch.iter_mut().zip(slots) {
+-                            let x = &inputs[slot][index];
+-                            sum.apply(&weight, x);
+-                        }
+-                    }
++                    panels::contract(w, encoding.bytes(), inputs, slots, scratch,
++                        |block| rows::Block::prepare(encoding, block),
++                        rows::Accumulator::apply).ok_or(BackendError::InvalidTensor)?;
+                     for (dest, sum) in output.iter_mut().zip(scratch.iter()) {
+                         *dest = sum.finish().ok_or(BackendError::InvalidTensor)?;
+                     }
+@@ -1418,7 +1417,8 @@
+     scratch_width: u64,
+     tensor: &Tensor,
+     plan: RowProductPlan,
+-    prepare: impl Fn(&TensorInput, u64, &mut Vec<Block>) -> Result<(), BackendError> + Sync,
++    block_lanes: Option<usize>,
++    prepare: impl Fn(&TensorInput, u64, Option<usize>, &mut Vec<Block>) -> Result<(), BackendError> + Sync,
+     dot: impl Fn(
+             &TensorInput,
+             u64,
+@@ -1445,21 +1445,38 @@
+         let name=src.name.iter().take_while(|&&v|v!=0).map(|&v|v as u8).collect::<Vec<_>>();
+         (name.ends_with(b".ffn_gate_exps.weight") || name.ends_with(b".ffn_up_exps.weight") || name.ends_with(b".ffn_down_exps.weight")).then_some(name)
+     } else {None};
+-    let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(&plan,indices.as_ref(),&weights,costs,source,leaf_name.is_some())?;
++    let panels = block_lanes.map(|lanes| {
++        let width = usize::try_from(activations.ne[0]).map_err(BackendError::overflow)?;
++        require_tensor(width > 0 && width.is_multiple_of(lanes) && (width/lanes) as u64 == blocks)?;
++        Ok::<_,BackendError>(width / lanes)
++    }).transpose()?;
++    let (schedule,results,column,mut prepared,reuse)=storage.bind::<Block>(
++        &plan,indices.as_ref(),&weights,costs,source,leaf_name.is_some(),panels)?;
+     let height=usize::try_from(rows).map_err(BackendError::overflow)?;
+     let addresses=&schedule.addresses;
+     let groups=&schedule.groups;
+     let distinct=&schedule.distinct;
+     if !reuse {
+-    let capacity=usize::try_from(blocks).map_err(BackendError::overflow)?;
+-    for row in prepared.iter_mut(){row.clear();row.try_reserve(capacity)?;}
++    let grouped = panels.is_some() && addresses.len() > 1;
++    let capacity = if grouped {addresses.len()}
++        else {usize::try_from(blocks).map_err(BackendError::overflow)?};
++    for row in prepared.iter_mut(){row.clear();row.try_reserve_exact(capacity)?;}
+     schedule::charge(&costs.address,start);
+     let start=Instant::now();
+     // C1/C4 establish the immutable input addresses before the team
+     // encodes them. Routed visits to the same input share a single slot.
+     execution.fill(&mut prepared, |start, batch| {
+         for (i, row) in batch.iter_mut().enumerate() {
+-            prepare(&activations, addresses[start + i], row)?;
++            if grouped {
++                // Each worker owns whole block coordinates. Publish into the
++                // final representation once, without a transposition buffer.
++                for &at in addresses {
++                    prepare(&activations, at, Some(start + i), row)?;
++                }
++                require_tensor(row.len() == addresses.len())?;
++            } else {
++                prepare(&activations, addresses[start + i], None, row)?;
++            }
+         }
+         Ok(())
+     })?;

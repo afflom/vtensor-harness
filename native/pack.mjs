@@ -29,6 +29,9 @@ for (const name of ['libllama-server-impl.so','libllama-common.so.1','libllama.s
   objects.set('host-lib/' + name, readFileSync(join(bin, name)));
 }
 const entries = [...objects].map(([path, data]) => ({ path, kappa: kappa(data) }));
+if (entries.find(e=>e.path==='lib/libvtensor_backend.so')?.kappa !==
+    graph.facets.desiredState.execution.schedule.routed.backend)
+  throw Error('Provider differs from the production flow');
 const manifest = Buffer.from(canonicalJson({ graph: modelKappa, entries }));
 const bundle = writeObjects([manifest, ...objects.values()], 6);
 const seal = kappa(bundle);

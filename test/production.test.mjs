@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {assess} from '../tools/opencode-report.mjs';
+import {next,limit} from '../tools/flow-parts.mjs';
 import {requests} from '../tools/leaf-contract.mjs';
 import graph from '../prism/harness-model.json' with {type:'json'};
 import proof from '../prism/production-flow.json' with {type:'json'};
@@ -18,17 +19,49 @@ import agent from '../prism/opencode-titled.json' with {type:'json'};
 import baseline from '../prism/package-comparison.json' with {type:'json'};
 
 test('Prism binds the complete packaged worker and public API observations',()=>{
-  const {checkpoint,verification}=proof;
-  assert.equal(verification.verified,true);
-  assert.deepEqual(verification.contradictions,[]);
-  assert.equal(checkpoint.credits,requests.production.initialCredits);
-  assert.deepEqual(checkpoint.steps.map(({id,payloadKappa,requires})=>({id,payloadKappa,requires})),requests.production.steps);
+  const receipts=[...proof.prior,proof];
+  const bound=limit(proof.capacity);
+  assert.equal(next(requests.production,receipts,bound),null);
+  assert.ok(next(requests.production,proof.prior,bound));
+  assert.throws(()=>next(requests.production,receipts.toReversed(),bound));
+  const changed=structuredClone(requests.production);
+  const consumer=changed.steps.findLast(s=>s.requires.includes('paired-workers'));
+  consumer.requires=consumer.requires.filter(id=>id!=='paired-workers');
+  assert.throws(()=>next(changed,receipts,bound));
   const shared=JSON.parse(readFileSync('prism/tool-sharing.json'));
   const {toolRoundTrip,pagesControl}=JSON.parse(readFileSync('prism/protocol-checks.json'));
   assert.equal(pagesControl.modelKappa,shared.control.modelKappa);
   assert.equal(pagesControl.weights,shared.control.weights);
   assert.equal(pagesControl.driver,kappa(readFileSync('tools/check-chat.mjs')));
-  assert.ok(pagesControl.downloadAndStartMs>0&&pagesControl.readyMs>0);
+  assert.ok(pagesControl.downloadOrigin.downloadAndStartMs>0&&pagesControl.readyMs>0);
+  assert.notEqual(pagesControl.downloadOrigin.release,pagesControl.release);
+  const pair=JSON.parse(readFileSync('prism/worker-pair.json'));
+  const arms=[shared.control.modelKappa,graph.modelKappa];
+  assert.deepEqual(pair.map(r=>r.trial.modelKappa),[...arms,...arms.reverse()]);
+  const recorded=JSON.parse(readFileSync('prism/ordered-row-trial.json'));
+  for(const {trial,process:cost} of pair){
+    const control=trial.modelKappa===graph.modelKappa?recorded.candidate:recorded.reference;
+    for(const field of ['weights','runtime','fresh','request','scores','first','expected'])
+      assert.equal(trial[field],control[field],field);
+    assert.equal(trial.cached,0);
+    assert.equal(trial.correctFirst,true);
+    assert.ok(trial.elapsedMs>0&&cost.elapsedNs>=trial.elapsedMs*1e6);
+    assert.ok(cost.userSeconds>0&&cost.maxRssKiB>0);
+    assert.ok(Object.values(cost).every(n=>Number.isFinite(n)&&n>=0));
+  }
+  const panels=JSON.parse(readFileSync('prism/panel-trial.json'));
+  assert.equal(panels.backend,graph.facets.desiredState.execution.schedule.routed.backend);
+  assert.equal(panels.driver,kappa(readFileSync('native/check-panels.rs')));
+  assert.equal(panels.reducer,kappa(readFileSync('native/panels.rs')));
+  assert.deepEqual(panels.order,['slot','block','block','slot']);
+  for(const name of ['Q4_K','Q5_K','Q6_K','Q8_0','IQ4_NL']){
+    const runs=panels.cases.filter(r=>r.codec===name);
+    assert.ok(runs.some(r=>r.positions===1)&&runs.some(r=>r.positions>1));
+    for(const r of runs){
+      assert.equal(r.wallNs.length,panels.order.length);
+      assert.ok(r.wallNs.every(ns=>Number.isSafeInteger(ns)&&ns>0));
+    }
+  }
   const [initial,follow]=pagesControl.turns;
   assert.equal(initial.reused,0);
   assert.ok(follow.reused>0&&follow.contextUsed>initial.contextUsed);

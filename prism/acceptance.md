@@ -1,3 +1,68 @@
+# Prism v0.7.45 prerelease
+
+## Fresh prompt evaluation
+
+A fully tool-enabled OpenCode request against v0.7.44 disclosed 8,551 uncached positions. The first boundary exposed 11 positions, followed by a 2,048-position graph. A 120-second user-space CPU profile of the serving library during this request sampled 81,052 instruction locations. The grouped K projection accounted for 19,303 samples and Q8 plus nonlinear IQ4 for 10,827. Recurrent execution accounted for 13,013 samples, tensor decoding for 8,218 and the exponential routine for 6,718. The profile describes one interval on this host. CPU fractions exclude time asleep waiting for data.
+
+The [provider](../native/panels.patch) places a distinct activation at each addressed block coordinate while it encodes the input. A [contraction](../native/panels.rs) reads one weight block and consumes the corresponding input coordinates. A contiguous selection borrows its slice. Sparse selections retain their exact slot addresses. The unit activation axis collapses to a single operand. The schedule checks source identity, extent, ordered addresses and layout before reuse. An overlapping write or graph completion releases the evidence. No copy of a transposed matrix is needed.
+
+The [build check](../native/check-panels.rs) compared 128 output rows per case, each with 2,048 coefficients. It constructed input views and completed the ordered reductions in slot, block, block, slot order. Every output matched bit for bit. The additional selection tests used reordered and repeated addresses. They also checked rejection of missing blocks, invalid slots and incorrect output spans.
+
+| Codec | Slot order, 2,048 inputs | Block order, 2,048 inputs |
+| --- | ---: | ---: |
+| Q4_K | 162.22 ms | 97.90 ms |
+| Q5_K | 548.37 ms | 267.88 ms |
+| Q6_K | 351.93 ms | 193.99 ms |
+| Q8_0 | 223.81 ms | 133.82 ms |
+| IQ4_NL | 225.03 ms | 148.53 ms |
+
+The [raw observations](panel-trial.json) include two runs per order with concurrent host activity and substantial variance. Single-input grouped K took 3–9% longer. These fixture times include creating deterministic inputs and reading weights already in memory. They exclude checkpoint loading, the actual tokenizer, quantizing model activations, attention and delivery.
+
+The release now binds the numerical library's UOR address to the production graph during packaging and startup. The v0.7.44 binary matched its SHA-256 and bundle manifest, while the workflow used an earlier backend address. The [admission test](../test/provider-identity.test.mjs) constructs independently sealed bundles with a missing or different provider and requires rejection.
+
+### Fresh packaged-worker comparison
+
+The [one-token test](ordered-row-trial.json) evaluated 179 uncached positions and answered **F**, with identical top-five scores. The first candidate observation took 100.74 s while OpenCode was processing a large prompt. A previous v0.7.44 observation took 57.80 s under a different workload.
+
+For a closer comparison, the [paired driver](../tools/compare-workers.py) evaluated both builds on this host, then repeated them in reverse order. Both large service requests were active. Other host activity included an independent test suite during the first control. Every worker started fresh. The model, request, answer and reported top-five scores matched in all four [observations](worker-pair.json).
+
+| Native release | Request time, first run | Second run | Mean request time | Mean user CPU | Mean major faults |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v0.7.44 | 129.63 s | 104.53 s | 117.08 s | 257.85 s | 865,623 |
+| v0.7.45 | 108.34 s | 95.85 s | 102.09 s | 225.86 s | 866,066 |
+
+Mean elapsed time fell 12.8% and user CPU time fell 12.4%. Major faults were almost unchanged. The CPU and fault counts cover the driver and the workers it reaped, including setup. The request timer starts after worker admission. These are two observations per build under contention. They cannot establish a general speedup for a complete conversation.
+
+To repeat with two trusted local source trees, prepare each build and its matching host bundle, then run `python3 tools/compare-workers.py /path/to/earlier /path/to/later`. The driver executes each tree's own numerical fixture. It requires the same input, weights, fresh position count, answer and ranked scores. It reports Linux process counters separately from inference time.
+
+### Verification across checkpoints
+
+The service and decoder use the [same composition rule](../tools/flow-parts.mjs). The [production receipt](production-flow.json) contains the Console's capacity response, the preceding checkpoint and the terminal checkpoint. An import commits to the previous receipt, logical offset and each cross-checkpoint producer and consumer. Reconstructing the plan verifies all 138 logical steps. The [regression test](../test/production.test.mjs) rejects reordered receipts and a changed dependency across the boundary.
+
+### Service and conversation checks
+
+A [changed user turn](prefill.json) reused 146 of 157 prompt positions. Computing the 11 changed positions took 10.25 s with the live worker and 17.12 s after restoration. Recomputing all 157 positions took 87.72 s. All three delivered identical top-five scores. This fixture aligns a physical batch to the turn boundary. A separate [service restart](handoff.json) restored 87 positions from 68,391,500 bytes. Startup took 41.67 s. The 25-position follow-up took 25.41 s and returned the same answer and scores as the live worker.
+
+In the [tool trial](tool-sharing.json), two clients obtained independently bound function proposals through one numerical sequence. A crossed call ID was refused. The correct result returned to the original conversation produced **5**. The full exchange took 190.86 s under load. The [Chat and Responses clients](stream-sharing.json) shared one fresh computation and returned **18**. First visible text took 50.71 s.
+
+The [three-client test](concurrent.json) admitted two active numerical sequences. Both short clients received **7** before cancellation of the longer request and the service returned to idle. First text took 61.15 s. Peak sampled proportional memory was 10.65 GB. The isolated service incurred 378,312 major page faults. The installed v0.7.44 worker was handling two other large requests. The tool round trips, sharing and cancellation checks exercise the local API. They do not establish usable latency for a full coding harness.
+
+### Browser and client scope
+
+The [deployed v0.7.44 control](protocol-checks.json) opened the public site in Chromium using storage populated by the v0.7.43 site's own download. Readiness took 23.53 s. The Python square expression appeared after 55.60 s and completed at 62.99 s. The cube follow-up appeared after 19.13 s and completed at 25.52 s. Both answers passed the expression checks. The displayed counts imply 83 reused positions on the second turn.
+
+The new block layout executes in the native backend. The browser gets the updated application binding and Linux download. The [numerical comparison](verification.json) uses local checkpoint files in Chromium. It measures a different path from the deployed browser control.
+
+Linux took 36.40 s for 48 prompt positions and one generated token. Chromium took 95.91 s. Their ranked scores matched. The eight-token control measured 0.330 and 0.130 tokens/s respectively under concurrent service demand. The [257-position context test](context-comparison.json) matched ranked predictions across the allocation boundary and stayed within the measured grants. It does not establish sustained stability at the full logical context.
+
+The separate [coefficient decoder comparison](trunk-native.json) still differs from native on one of five top choices. Its [portable restart](../decoder/prism/linked-text.json) checks continuation within its own numerical domain. Neither the browser nor portable test establishes interchangeability of numerical domains.
+
+### Unmodified coding clients on v0.7.44
+
+A fresh, tool-enabled OpenCode CLI run requested a Python expression for the square of x. It returned `x ** 2` and exited successfully after **79 minutes 1 second** (00:34:08 to 01:53:09 UTC on 29 December 2026). The installed worker reported 8,551 positions and no cached prefix. The run overlapped candidate qualification and another 8,728-position request. It establishes one correct answer through the CLI. It does not measure first visible text in the GUI or v0.7.45 performance.
+
+The unmodified Codex client requested hosted web search. Admission failed with HTTP 400 before generation. Prism has no verified hosted search realization. The client tool inventory and approval policy stayed intact.
+
 # Prism v0.7.44 prerelease
 
 ## Sharing a proposal while preserving independent actions

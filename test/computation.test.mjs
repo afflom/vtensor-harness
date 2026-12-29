@@ -135,7 +135,7 @@ test('the Console dependency checkpoint covers the numerical comparison and both
   assert.notEqual(control.modelKappa,candidate.modelKappa);
   assert.equal(candidate.weights,control.weights);
   assert.deepEqual(candidate.overlap,{sequences:1,queued:0});
-  assert.equal(control.overlap.sequences+control.overlap.queued,2);
+  assert.deepEqual(control.overlap,{sequences:1,queued:0});
   const [first]=control.observations;
   for(const run of [control,candidate]){
     assert.equal(run.replay,false);

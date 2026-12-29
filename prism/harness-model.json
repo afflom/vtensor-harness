@@ -3,7 +3,7 @@
   "uri": "uor://afflom/prisms/prism",
   "title": "Prism",
   "operator": "uor://afflom/prisms/prism/operator",
-  "version": "0.7.44",
+  "version": "0.7.45",
   "facets": {
     "humanStakeholder": {
       "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
@@ -259,7 +259,7 @@
       "darkCanvas": "oklch(0.135 0.010 258)"
     },
     "desiredState": {
-      "version": "0.7.44",
+      "version": "0.7.45",
       "identity": {
         "name": "prism",
         "abiVersion": "uor.wasm-host.abi.v3",
@@ -530,7 +530,7 @@
             "accounting": "Each completed numerical node contributes to one operator. Synchronization is a nested interval. Partition it into dispatch, unfinished worker tail and completion settlement. Count completed fused, shared and substituted rows by selected execution strategy, activation lanes separately. Quote CPU is thread time. Projection covers encoding, materialization covers scatter. Do not add nested times to node durations or equate logical transfers with physical disk reads. Classify mapped operations and normalization or hyper-connection plans as activations before testing storage plans, in dispatch order."
           },
           "denseBenchmark": "blake3:05cf7ddaf6c71d086d7540501173033a7a17fecd0edc2df6bd5d1479704f217a",
-          "dense": "Bind grouped K input preparation to the graph source, provider and encoding type. Reuse signed lane pairs and group sums over addressed rows. Project each Q4_K, Q5_K or Q6_K block into its eight exact integer sums with the original affine correction and ordered binary32 fold. Reject malformed scales. Keep the portable reference independent.",
+          "dense": "Bind grouped K input preparation to the graph source, provider and encoding type. Reuse signed lane pairs and group sums over addressed rows. Project each Q4_K, Q5_K or Q6_K block into its eight exact integer sums with the original affine correction and ordered binary32 fold. Reject malformed scales. Keep the portable reference independent. For Q8_0, IQ4_NL and grouped K, resolve each distinct input once per ordered reduction block. Write directly to shared block coordinates. A single activation needs only one contiguous operand. Preserve slot selection and each consumer's independent reduction.",
           "previousProvider": "0e6d524657aedcb6e100a09f9e39a611a2248f02d93922ad5bc676326d789bc7",
           "dependencies": "One causal selection per routed operation. Bind exact ordered coordinates through the projections. Gate and up use one Q8_K activation. Preserve the nonlinearity before down. Preserve consumer order and release spans at the last valid use. Protect declared later operands across all known sibling projections. No inferred route for future activations.",
           "routed": {
@@ -563,7 +563,7 @@
               "down"
             ],
             "recurrence": "Resolve immutable key and query factors once per transition. Decay precedes correction and update precedes score. Round the exact signed reduction once. Release factors after every row has consumed them.",
-            "backend": "blake3:b6ec6e4b422cf35ff536d6d26ba49cef3f8ed061246d334780f1586021fdd5e4",
+            "backend": "blake3:9216ef6d6afd1e2ab8cc8cfee12dc298afd6d39282c9261828db469701cad3e0",
             "delivery": {
               "control": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
               "baseline": "blake3:389ed34a157c63aadfbe911088eefdcd1947dafca3da83b3a643b4918972b22d",
@@ -780,11 +780,11 @@
         "native": {
           "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
           "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
-          "providerSha256": "641da5f4a0bd6ab0977dc5160f8beb026ecb5dfd9e29e52615141dd59275c3ea",
+          "providerSha256": "c18d394ed2bda2ab7acdfb5ecd57513f20a60b6024373794d42bc1f950491e2b",
           "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
           "artifact": "prism"
         },
-        "patchKappa": "blake3:59760e464774e5f8d090617ee4bbd43b539e9fc46e167f99707657657531b420"
+        "patchKappa": "blake3:41b3ac02052daabc6413868d70484d88ec42ce842d2978011cf595ee34942cba"
       },
       "cost": {
         "scope": "per operation",
@@ -1359,5 +1359,5 @@
     }
   },
   "facetBitmask": 4095,
-  "modelKappa": "blake3:1aa1540d370af5e129ccf7841403548891c545e9d6d779e3f68dd683260f0979"
+  "modelKappa": "blake3:99238a0ec2d5b66b4e9d524c7bad8ecd266226d35e4b4a0fcd1b60985eb2beb9"
 }

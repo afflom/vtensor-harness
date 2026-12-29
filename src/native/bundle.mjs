@@ -6,6 +6,7 @@ import { readObjects, formatOf } from '../../node_modules/prism-code/src/uorc.mj
 import { kappa } from '../../node_modules/prism-code/src/blake3.mjs';
 import { equalKappa } from '../prism/simd.mjs';
 import { modelKappa } from '../prism/admission.mjs';
+import model from '../../prism/harness-model.json' with {type:'json'};
 
 export async function unpackRuntime(asset, expected, admitted) {
   const bytes = gunzipSync(asset);
@@ -14,6 +15,11 @@ export async function unpackRuntime(asset, expected, admitted) {
   const { graph, entries } = JSON.parse(new TextDecoder().decode(manifest));
   if (!equalKappa(graph, modelKappa) || entries.length !== files.length ||
       new Set(entries.map(e => e.path)).size !== entries.length) throw Error('Invalid native package');
+  // Bind the worker to the same addressed operand as the production flow.
+  // The per-object verification below already hashes every payload once.
+  const provider = entries.find(e => e.path === 'lib/libvtensor_backend.so');
+  if (!provider || !equalKappa(provider.kappa, model.facets.desiredState.execution.schedule.routed.backend))
+    throw Error('Unbound vTensor provider');
   const root = await mkdtemp(join(tmpdir(), 'prism-'));
   try {
     for (const [i, item] of entries.entries()) {
