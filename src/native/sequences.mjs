@@ -18,6 +18,9 @@ export function sequences(primary,extend){
     pump();
     if(!running.size){for(const join of joins)join();joins.clear();}
   }
+  function reconsider(){
+    if(waiting.size)pump();
+  }
   function pump(){
     for(const task of waiting){
       if(task.key!==undefined&&[...running].some(slot=>slot.key===task.key))continue;
@@ -31,7 +34,10 @@ export function sequences(primary,extend){
       const slot={key:task.key,lane:lease?undefined:root};
       running.add(slot);
       async function drop(){
-        if(slot.lane)slot.lane.progress=null;
+        if(slot.lane){
+          slot.lane.backend.graphs?.removeEventListener('complete',reconsider);
+          slot.lane.progress=null;
+        }
         try{
           const surrender=slot.surrender;
           slot.surrender=undefined;
@@ -48,6 +54,7 @@ export function sequences(primary,extend){
           slot.surrender=await extend.claim(state.backend.team);
           task.signal.throwIfAborted();
         }
+        state.backend.graphs?.addEventListener('complete',reconsider);
         task.resolve({state,release:drop,
           async finish(outcome){
             const {scope,backend}=state;
@@ -67,8 +74,7 @@ export function sequences(primary,extend){
   return {fault,root,
     progress(state,counts){
       state.progress=counts;
-      // A completed input batch is new evidence of physical demand.
-      if(waiting.size)pump();
+      reconsider();
     },
     acquire(signal,key){
       signal.throwIfAborted();

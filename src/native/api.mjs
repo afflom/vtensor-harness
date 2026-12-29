@@ -6,7 +6,7 @@ import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { StringDecoder } from 'node:string_decoder';
 import graph from '../../prism/harness-model.json' with { type: 'json' };
-import { nativeDecision, modelKappa } from '../prism/admission.mjs';
+import { address, nativeDecision, modelKappa } from '../prism/admission.mjs';
 import { responses } from './responses.mjs';
 import { chatContract, declaration, RequestError } from './contracts.mjs';
 import { product } from '../prism/qwen.mjs';
@@ -126,9 +126,13 @@ export function createAPI(backend, facts, sdk) {
   const pool=sequences(backend,extend);
   // Bind the mathematical input once to the provider. Each demand owns
   // an independent verifier, including while a physical worker is starting.
+  // A credential can represent several end users. A narrower declared
+  // audience also partitions the slot cache and the encrypted handoff.
+  const audience=(body,owner)=>body.safety_identifier==null&&body.user==null&&body.prompt_cache_key==null
+    ?owner:address({owner,safety:body.safety_identifier??null,user:body.user??null,partition:body.prompt_cache_key??null});
   const prepare=(body,owner)=>sequenceGrants(product.root,undefined,provider,activation)
     .prepare(body,info.meta.n_ctx,undefined,declaration(body),
-      request=>disclose(request,owner,resident.get(pool.root)));
+      request=>disclose(request,audience(request,owner),resident.get(pool.root)));
   const {fault}=pool;
   // This provider owns the verified output streams for its lifetime.
   // Arbitrary API calls never populate or consume the agent history.
@@ -205,7 +209,12 @@ export function createAPI(backend, facts, sdk) {
   }
   const local=req=>[host,'localhost'].includes(req.headers.host?.split(':')[0])&&
     (!req.headers.origin||req.headers.origin==='http://'+req.headers.host);
-  const demand=shareDemand(execute,()=>sdk.begin('prism.demand.join').end('ok'));
+  const demand=shareDemand(execute,({job,started,queued})=>{
+    const op=sdk.begin('prism.demand.join');
+    op.operands(job.operands);
+    op.queue(queued-started,performance.now()-queued);
+    return op;
+  });
   function resolve(body,abort,stream,owner){
     const started=performance.now();
     body.return_progress??=true;

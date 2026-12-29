@@ -184,3 +184,60 @@ test('late prefill consumers inherit only the latest progress, never a partial r
   done.resolve();
   await Promise.all([first,second,third]);
 });
+
+test('unverified sampler programs never borrow a greedy sequence',async()=>{
+  const gate=Promise.withResolvers(),signal=new AbortController().signal;
+  const run=shareDemand(()=>gate.promise,()=>assert.fail('joined unverified demand'));
+  const tasks=[];
+  for(const change of [{samplers:['top_k']},{dynatemp_range:1},{mirostat:1},{unknown:true}]){
+    const request={temperature:0,...change};
+    tasks.push(run(request,signal,{},'a'),run(request,signal,{},'a'));
+  }
+  gate.resolve();
+  await Promise.all(tasks);
+});
+
+test('a cancelled subscriber cannot leave a live peer waiting on its transport',async()=>{
+  const gate=Promise.withResolvers(),blocked=Promise.withResolvers();
+  const run=shareDemand(async(body,signal,stream)=>{
+    await gate.promise;
+    await stream.flush();
+    signal.throwIfAborted();
+    stream.chunk({choices:[{delta:{content:'done'}}]});
+  },()=>{});
+  const slow=new AbortController(),other=new AbortController();
+  const a=run({temperature:0},slow.signal,{flush(){blocked.resolve();return new Promise(()=>{});}},'a');
+  let value;
+  const b=run({temperature:0},other.signal,{flush(){},chunk(f){value=f.choices[0].delta.content;}},'a');
+  gate.resolve();
+  await blocked.promise;
+  slow.abort();
+  await assert.rejects(a,{name:'AbortError'});
+  await b;
+  assert.equal(value,'done');
+});
+
+test('generation settlement can release capacity without a visible delta or another input',async()=>{
+  const graphs=new EventTarget(),signal=new AbortController().signal;
+  let quotes=0,available=false;
+  const pool=sequences({graphs},()=>{
+    quotes++;
+    if(available)return {ready:Promise.resolve({}),close(){}};
+  });
+  const active=await pool.acquire(signal);
+  pool.progress(active.state,{total:5,processed:5,cache:0});
+  const waiting=pool.acquire(signal);
+  graphs.dispatchEvent(new Event('complete'));
+  assert.equal(pool.queued,1);
+  available=true;
+  graphs.dispatchEvent(new Event('complete'));
+  assert.equal(pool.queued,0);
+  const peer=await waiting;
+  assert.equal(pool.status().sequences.length,2);
+  assert.equal(quotes,3);
+  graphs.dispatchEvent(new Event('complete'));
+  assert.equal(quotes,3);
+  await peer.release();
+  await active.release();
+  await pool.join();
+});

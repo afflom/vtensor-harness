@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compare} from '../tools/compare-releases.mjs';
@@ -97,4 +98,18 @@ test('a first-turn branch comparison separates saved work and refuses stale evid
   const stale=structuredClone(current);
   stale.prefill.runtime+='x';
   assert.throws(()=>compare(current,stale));
+});
+
+test('paired proposals require both application identities, matching work and separate call authority',()=>{
+  const proposals=JSON.parse(readFileSync('prism/tool-sharing.json'));
+  const left=structuredClone(base),right=structuredClone(base);
+  right.proposals=proposals;
+  assert.doesNotMatch(compare(left,right),/Concurrent function requests/);
+  left.model=left.trial.modelKappa=left.answer.modelKappa=left.answer.runs[0].modelKappa=proposals.control.modelKappa;
+  assert.match(compare(left,right),/Concurrent function requests/);
+  proposals.candidate.observations[0].cached++;
+  assert.throws(()=>compare(left,right));
+  proposals.candidate.observations[0].cached--;
+  proposals.candidate.independentCalls=false;
+  assert.throws(()=>compare(left,right));
 });

@@ -27,7 +27,8 @@ function release(ref,reference){
     const path='prism/prefill-v'+reference.version+'.json';
     if(exists(path))reference.prefill=read(path);
   }
-  return {version,graphs,teams,worker,prefill,model:read('prism/harness-model.json').modelKappa,
+  const proposals=exists('prism/tool-sharing.json')?read('prism/tool-sharing.json'):undefined;
+  return {version,graphs,teams,worker,prefill,proposals,model:read('prism/harness-model.json').modelKappa,
     trial:read('prism/verification.json'),answer:read('prism/answer-trial.json')};
 }
 
@@ -146,6 +147,30 @@ export function compare(before,after){
     }
   }else if(leftGroup||rightGroup)skipped.push('concurrency cohort');
   const concurrent=rows.splice(0);
+  // A retrospective pair is comparable only for the two measured application
+  // identities. A subscriber's logical token bill is not another evaluation.
+  if(after.proposals?.control?.modelKappa===before.model&&
+     after.proposals.candidate?.modelKappa===after.model){
+    const {control,candidate}=after.proposals;
+    for(const [run,release] of [[control,before],[candidate,after]]){
+      assert.equal(run.weights,release.trial.weights);
+      assert.equal(run.replay,false);
+      assert.equal(run.independentCalls,true);
+      assert.equal(run.crossedCallStatus,400);
+      assert.ok(run.overlap.sequences>0&&run.overlap.queued===0);
+      assert.equal(run.observations.length,control.observations.length);
+      assert.ok(run.proposalsMs>0&&run.roundTripMs>=run.proposalsMs);
+      for(const [i,obs] of run.observations.entries()){
+        const ref=control.observations[i];
+        assert.ok(same(obs,ref,['items','answer','fresh','cached','generated']));
+        if(obs.items.includes('function_call'))assert.equal(obs.cached,0);
+      }
+    }
+    row('Concurrent numerical sequences',control.overlap.sequences,candidate.overlap.sequences,0);
+    row('Both independent proposals (s)',control.proposalsMs/1000,candidate.proposalsMs/1000,2);
+    row('Through one verified client result (s)',control.roundTripMs/1000,candidate.roundTripMs/1000,2);
+  }
+  const proposals=rows.splice(0);
   // Cached prefix positions, incremental worker time and snapshot transfer
   // are separate quantities. Never label this diagnostic as fresh latency.
   function fork({prefill:p,model,worker,trial}){
@@ -199,6 +224,8 @@ export function compare(before,after){
   }
   return [...header('Observation'),...serving,'',
     'Single runs on a shared host. Inputs had no cached prompt positions. Host load, resident weights and previous requests can differ. Chromium used local checkpoint files. Timings do not establish a speedup or regression.',
+    ...(proposals.length?['',...header('Concurrent function requests'),...proposals,'',
+      'Both clients received independent call IDs. The client tested a crossed result, then returned one local UTF-8 byte count. The follow-up reused prompt state.']:[]),
     ...(branches.length?['',...header('Tool template fixture'),...branches,'',
       'One output token per run. The test aligns a batch to the user turn. Worker prefill excludes service startup and slot file transfer.']:[]),
     ...(concurrent.length?['',...header('Linux concurrency'),...concurrent,'',

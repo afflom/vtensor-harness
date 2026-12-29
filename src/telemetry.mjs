@@ -269,6 +269,14 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
         if (ended || !reserved) throw Error('Unexpected execution event');
         span.addEvent('prism.' + event);
       },
+      shared({calls,fulfillment,verificationMicros,avoidedPrefill,avoidedGeneration}) {
+        // A logical subscriber has a verification cost but no numerical grant.
+        span.setAttributes({'prism.execution.shared':true,'prism.delivery.calls':calls});
+        if(fulfillment)span.setAttributes({'prism.answer.scope':fulfillment.scope,
+          'prism.answer.state':fulfillment.state,'prism.answer.verification.us':verificationMicros});
+        if(avoidedPrefill!==undefined)span.setAttribute('prism.shared.prefill_tokens',avoidedPrefill);
+        if(avoidedGeneration!==undefined)span.setAttribute('prism.shared.generated_tokens',avoidedGeneration);
+      },
       replay(receipt) {
         if (ended || reserved) throw Error('Unexpected replay');
         span.setAttributes({'prism.execution.reused':true, 'prism.execution.receipt':receipt.kappa,

@@ -130,6 +130,30 @@ test('the Console dependency checkpoint covers the numerical comparison and both
   assert.deepEqual([sharing.sequences,sharing.queued,sharing.answer.trim()],[1,0,String(31-13)]);
   assert.ok(sharing.input>0&&sharing.generated>0);
   assert.ok(0<=sharing.observedMs&&sharing.observedMs<=sharing.visibleMs&&sharing.visibleMs<=sharing.totalMs);
+  const {control,candidate}=JSON.parse(readFileSync('prism/tool-sharing.json'));
+  assert.equal(candidate.modelKappa,sharing.modelKappa);
+  assert.notEqual(control.modelKappa,candidate.modelKappa);
+  assert.equal(candidate.weights,control.weights);
+  assert.deepEqual(candidate.overlap,{sequences:1,queued:0});
+  assert.equal(control.overlap.sequences+control.overlap.queued,2);
+  const [first]=control.observations;
+  for(const run of [control,candidate]){
+    assert.equal(run.replay,false);
+    assert.equal(run.crossedCallStatus,400);
+    assert.equal(run.independentCalls,true);
+    assert.equal(run.observations.length,3);
+    for(const item of run.observations.slice(0,2)){
+      assert.deepEqual(item.items,['function_call']);
+      assert.equal(item.cached,0);
+      assert.equal(item.generated,first.generated);
+      assert.equal(item.fresh,first.fresh);
+      assert.ok(item.firstArgumentMs>0&&item.firstArgumentMs<=item.elapsedMs);
+    }
+    const reply=run.observations.at(-1);
+    assert.equal(reply.answer.trim(),String(Buffer.byteLength('café')));
+    assert.ok(reply.firstVisibleMs>0&&reply.firstVisibleMs<=reply.elapsedMs);
+    assert.ok(run.roundTripMs>=run.proposalsMs&&run.proposalsMs>0);
+  }
   const fold=read('fold');
   assert.equal(fold.modelKappa,tensorContract.modelKappa);
   assert.ok(fold.contributions>fold.blocks && fold.blocks===fold.orderedPrefixChecks);

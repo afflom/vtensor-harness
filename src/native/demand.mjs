@@ -1,3 +1,6 @@
+import {id} from './output.mjs';
+import {declaration} from './contracts.mjs';
+import {answer} from '../prism/fulfillment.mjs';
 import {address} from '../prism/admission.mjs';
 
 // A live demand owns the numerical lease. A connection owns only its
@@ -15,11 +18,70 @@ function progressOnly(frame){
     Object.keys(d).every(k=>k==='role'||k==='content');
 }
 
+// These are the controls of the admitted greedy Chat wire contract. Unknown
+// extensions (including a replacement sampler chain) have no such proof.
+// They retain their own sequence and pass through unchanged.
+const greedyFields=new Set([
+  'model','messages','stream','stream_options','return_progress','temperature',
+  'top_p','frequency_penalty','presence_penalty','seed','n','max_tokens',
+  'max_completion_tokens','n_predict','chat_template_kwargs','reasoning_effort',
+  'tools','tool_choice','parallel_tool_calls','response_format','cache_prompt',
+  'stop','logprobs','top_logprobs','logit_bias','safety_identifier','user','prompt_cache_key'
+]);
+function shareable(body){
+  return body.temperature===0 && Object.keys(body).every(k=>greedyFields.has(k)) &&
+    (!body.tools?.length||body.tool_choice==='none'||declaration(body)!==undefined);
+}
+
+// A physical proposal is not a callable effect. Bind the same proposal to
+// fresh identifiers in each additional history. Retain the bijection across
+// split deltas. Never repair missing, changed or duplicated upstream IDs.
+function subscription(body,stream){
+  const contract=declaration(body);
+  const verifier=contract?answer(contract):undefined;
+  const calls=new Map();
+  let avoidedPrefill,avoidedGeneration;
+  function local(call){
+    if(!call.id)return call;
+    if(!calls.has(call.id))calls.set(call.id,id('call'));
+    return {...call,id:calls.get(call.id)};
+  }
+  return {
+    ping:()=>stream.ping(),
+    flush:()=>stream.flush(),
+    confirm:()=>stream.confirm(),
+    chunk(frame){
+      const choice=frame.choices?.[0];
+      let data=choice?.delta;
+      if(data?.tool_calls?.length){
+        data={...data,tool_calls:data.tool_calls.map(local)};
+        frame={...frame,choices:[{...choice,delta:data}]};
+      }
+      if(choice&&verifier){
+        verifier.append(data?.content,data);
+        if(choice.finish_reason!=null)verifier.complete(choice.finish_reason);
+      }
+      if(frame.usage){
+        const {prompt_tokens,completion_tokens,prompt_tokens_details}=frame.usage;
+        if(prompt_tokens_details?.cached_tokens!=null)
+          avoidedPrefill=prompt_tokens-prompt_tokens_details.cached_tokens;
+        avoidedGeneration=completion_tokens;
+      }
+      stream.chunk(frame);
+    },
+    settle(ok){
+      return {calls:calls.size,fulfillment:verifier?.finish(ok),
+        verificationMicros:verifier?.verificationMicros,
+        ...(ok?{avoidedPrefill,avoidedGeneration}:{})};
+    }
+  };
+}
+
 export function shareDemand(evaluate,observe){
   const ready=new Map();
   return function resolve(body,signal,stream,authority,context){
     signal.throwIfAborted();
-    if(body.temperature!==0||(body.tools?.length&&body.tool_choice!=='none'))return evaluate(body,signal,stream,context);
+    if(!shareable(body))return evaluate(body,signal,stream,context);
     const key=context?address({authority,demand:context.demand}):address({authority,body});
     let group=ready.get(key);
     const first=!group;
@@ -30,9 +92,34 @@ export function shareDemand(evaluate,observe){
     }
     const {members,controller,seal}=group;
     const result=Promise.withResolvers();
-    const member={stream,finish(error){
+    const delivery=first?stream:subscription(body,stream);
+    let observation;
+    let draining;
+    const member={stream:delivery,async flush(){
+      if(!members.has(member))return;
+      try{
+        const pending=delivery.flush();
+        if(!pending)return;
+        // Each write owns a revocable dependency. A cancelled consumer
+        // need not drain a socket before another can receive more output.
+        const barrier=Promise.withResolvers();
+        draining=barrier.resolve;
+        Promise.resolve(pending).then(barrier.resolve,barrier.reject);
+        if(!members.has(member))draining();
+        await barrier.promise;
+      }catch(error){member.finish(error);}
+      finally{draining=undefined;}
+    },finish(error){
       signal.removeEventListener('abort',cancel);
       if(!members.delete(member))return;
+      draining?.();
+      if(!first){
+        try{
+          const receipt=delivery.settle(!error);
+          observation?.shared?.(receipt);
+        }catch(e){error??=e;}
+        finally{observation?.end?.(error?(signal.aborted?'cancelled':'error'):'ok');}
+      }
       if(error)result.reject(error);
       else result.resolve();
     }};
@@ -59,10 +146,7 @@ export function shareDemand(evaluate,observe){
         },
         confirm(){seal();each('confirm');},
         async flush(){
-          await Promise.all([...members].map(async client=>{
-            try{await client.stream.flush();}
-            catch(error){client.finish(error);}
-          }));
+          await Promise.all(Array.from(members,client=>client.flush()));
           if(!members.size){seal();controller.abort();}
         }
       };
@@ -70,8 +154,8 @@ export function shareDemand(evaluate,observe){
       evaluate(body,controller.signal,fanout,context).then(()=>end(),end);
     }else {
       try{
-        if(group.latest)stream.chunk(group.latest);
-        observe();
+        observation=observe(context);
+        if(group.latest)delivery.chunk(group.latest);
       }catch(error){member.finish(error);}
     }
     return result.promise;

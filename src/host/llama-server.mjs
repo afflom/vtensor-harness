@@ -113,6 +113,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
   if(lifetime.aborted)revoke();
   const evidence = new Set();
   const listening = new EventTarget();
+  const graphs = new EventTarget();
   const log = createInterface({ input: child.stderr });
   let started = false, graphBytes=0, minimum;
   function workingSet(){
@@ -177,7 +178,13 @@ export async function runServer(config, { signal, sdk, onReady }) {
       return;
     }
     if (line.startsWith('PRISM_COST ')) {
-      try { sdk.providerCosts(JSON.parse(line.slice('PRISM_COST '.length)),config.activation); }
+      try {
+        const receipt=JSON.parse(line.slice('PRISM_COST '.length));
+        sdk.providerCosts(receipt,config.activation);
+        // Reconsider placement on complete graph receipts even when the
+        // protocol buffers output or the client requested no progress.
+        if(receipt.work)graphs.dispatchEvent(new Event('complete'));
+      }
       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
       return;
     }
@@ -212,7 +219,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         structured_outputs:true};
       return {info:{...data[0],capabilities},defaults};
     });
-    await onReady({ info, defaults, team, workingSet, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, defaults, team, workingSet, graphs, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal, context) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal]),context) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;

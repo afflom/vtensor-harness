@@ -10,9 +10,13 @@ import {createTelemetry} from '../src/telemetry.mjs';
 
 test('the packed contraction and placement receipts bind both host programs and the reference',()=>{
   const archived=JSON.parse(readFileSync('prism/packed-source.json'));
+  // The historical flow pins its instrumentation separately from the
+  // numerical source manifest. Both must retain the original bytes.
+  const instrumentation=proof.checkpoint.steps.find(step=>step.id==='receipt').payloadKappa;
+  const bindings={...evidence.sources,'src/telemetry.mjs':instrumentation};
   for(const [name,bytes] of Object.entries(archived)){
-    assert.equal(kappa(Buffer.from(bytes)),evidence.sources[name],name);
-    assert.notEqual(kappa(readFileSync(name)),evidence.sources[name],name);
+    assert.equal(kappa(Buffer.from(bytes)),bindings[name],name);
+    assert.notEqual(kappa(readFileSync(name)),bindings[name],name);
   }
   for(const [name,digest] of Object.entries(evidence.sources))
     assert.equal(packedSource(name),digest,name);

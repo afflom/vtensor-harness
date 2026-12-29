@@ -51,6 +51,8 @@ const steps=[
   ['responses',file('test/responses.test.mjs'),['obligations','chat-api','isolation']],
   ['sharing-trial',file('tools/check-stream-sharing.mjs'),['responses','operands']],
   ['sharing',file('prism/stream-sharing.json'),['sharing-trial']],
+  ['proposal-trial',file('tools/check-responses.mjs'),['responses','operands','delivery']],
+  ['proposals',file('prism/tool-sharing.json'),['proposal-trial']],
   ['memory',file('native/occupancy.patch'),['application']],
   ['capacity',file('src/host/capacity.mjs'),['memory']],
   ['divergence',file('native/branch.patch'),['capacity']],
@@ -69,7 +71,7 @@ const steps=[
   ['mean-trial',file('tools/measure-mean.rs'),['row-contract']],
   ['row-trial',file('tools/check-row.mjs'),['worker','row-contract']],
   ['rows',file('prism/ordered-row-trial.json'),['row-check','mean-trial','row-trial']],
-  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','fork-restart','prefill','rows']],
+  ['check',file('test/computation.test.mjs'),['receipt','sequence','words','sharing','proposals','fork-restart','prefill','rows']],
 ].map(([id,payloadKappa,requires])=>({id,payloadKappa,requires}));
 export const request={action:'create',initialCredits:graph.facets.desiredState.flowControl.initialCredits,steps};
 if(import.meta.main)console.log(JSON.stringify(request));

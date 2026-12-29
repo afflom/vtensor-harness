@@ -1,3 +1,48 @@
+# Prism v0.7.44 prerelease
+
+## Sharing a proposal while preserving independent actions
+
+Two Responses clients submitted the same question with the same required function, `byte_length`, and a common authority. Each requested the UTF-8 length of `café`. Both started with an empty prompt cache. The [driver](../tools/check-responses.mjs) compared the arguments and checked that the response, item and call identifiers were distinct. It submitted the second call ID to the first continuation and required a 400 rejection. The client then measured the bytes locally and returned that result to the matching first conversation. Both releases answered **5**. No tool ran inside the provider.
+
+| [Observed work](tool-sharing.json) | v0.7.43 | v0.7.44 |
+| --- | ---: | ---: |
+| Active numerical sequences during the pair | 2 | 1 |
+| Fresh positions per logical proposal | 229 | 229 |
+| Generated positions per logical proposal | 27 | 27 |
+| First argument received by both clients | 108.66 s | 61.93 s |
+| Both proposals complete | 131.19 s | 78.30 s |
+| Through one complete tool round trip | 137.66 s | 83.72 s |
+| Follow-up positions reused / newly evaluated | 255 / 14 | 255 / 14 |
+
+One run per application on a shared Linux host. The installed control and isolated candidate were measured at different times, after startup. Other work included local build activity. The 39.2% reduction in observed round-trip time describes this pair only. The two logical usage records on the candidate refer to a single physical execution. The [subscriber trace](../src/telemetry.mjs) records verification, delivered calls and shared positions without adding another numerical grant or recording request contents.
+
+The [resolver](../src/native/demand.mjs) requires the same authority, end-user partition, ordered operands, tools, template, controls and admitted greedy sampling semantics. A progress-only frame can be replaced. A generated token or proposal closes the join. Each subscriber owns a call binding, a verifier, a delivery stream and its cancellation. A disconnected subscriber releases its outstanding transport dependency. Results, approvals and execution remain with the individual harness. Stochastic requests and unfamiliar controls stay independent.
+
+A competing allocation can prevent admission even when another sequence is ready. During qualification a waiting request remained queued past the end of prefill as the running request generated. [Completed vTensor graph receipts](../src/host/llama-server.mjs) now cause the [scheduler](../src/native/sequences.mjs) to obtain a new quote when work is waiting. This includes periods without visible protocol output. No timer or fixed batch boundary is required. [Regression tests](../test/sequences.test.mjs) exercise refusal, subsequent capacity release, reader cancellation and grant return. [Protocol tests](../test/responses.test.mjs) check divergence after the same proposal and rejection of malformed or cross-bound results.
+
+The [three-client qualification](concurrent.json) ran while the browser bundle was being rebuilt. Both short requests returned `7` before the longer one finished. The scheduler went from one 12-thread lease to two 6-thread leases. First visible text took 97.02 s. Peak sampled proportional memory was 9.06 GB and the service experienced 2,441,518 major faults. These measurements expose substantial memory contention. After both short replies the driver cancelled the longer test request and verified idle state.
+
+The [fresh numerical fixture](ordered-row-trial.json) returned `F` after 179 uncached input positions. The top-five scores for the one generated token matched. The reference is the published v0.7.43 observation and the new run took 57.80 s. Both use the same numerical code. Host load differed. The isolated weighted-mean comparison is retained from v0.7.43.
+
+The [restart trial](prefill.json) reused 146 of 157 positions when the question changed. Eleven new positions took 3.74 s on the live worker and 4.10 s after restoration, excluding state transfer. The cache-disabled computation took 29.47 s. The ranked scores matched. This fixture aligns a batch to the user turn. A separate [full service handoff](handoff.json) restored 87 positions from 68,391,500 bytes. The new service took 25.02 s to start and another 20.25 s for the 25-position follow-up.
+
+### Public Pages control and numerical comparison
+
+The [deployed v0.7.43 control](protocol-checks.json) was opened in a fresh headless Chromium profile. Download & start fetched the two model files through the site. Initial readiness took 772 s, including download. After closing and reopening Chromium, [the chat test](../tools/check-chat.mjs) measured 53.29 s until ready. It used browser storage without local checkpoint injection.
+
+| Request | First visible answer | Complete | Fresh positions | Reused positions |
+| --- | ---: | ---: | ---: | ---: |
+| Python square expression | 109.80 s | 128.05 s | 77 | 0 |
+| Cube follow-up | 48.19 s | 57.21 s | 21 | 81 |
+
+Both answers passed the expression checks. Reuse is inferred from the exact displayed context count and the input and output counts. The browser ran alongside another context test. These timings describe the published control before release of this candidate.
+
+The [v0.7.44 numerical test](verification.json) separately used the installed checkpoint for both hosts. The same 48 input positions and one output took 30.16 s on Linux and 30.34 s in Chromium. An eight-token control measured 0.786 and 0.684 tokens/s respectively. The ranked scores agreed. These short trials do not establish sustained throughput or full-context stability.
+
+### Scope
+
+This pair establishes reuse of a whole equivalent computation. Different prompts still execute their own projections in separate workers. A fresh request still pays for its entire unresolved prompt. No general acceleration for unrelated activations or full coding sessions follows from this measurement.
+
 # Prism v0.7.43 prerelease
 
 ## Sharing work within native attention and routed projections

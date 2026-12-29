@@ -175,6 +175,12 @@ export function lower(request,prior,expand){
   const messages=history(request.input,prior,expand);
   const body={model:product.id,messages:request.instructions==null?messages.slice():
     [{role:'system',content:request.instructions},...messages],stream:true,stream_options:{include_usage:true}};
+  for(const field of ['safety_identifier','user','prompt_cache_key']){
+    if(request[field]!=null){
+      check(typeof request[field]==='string',field);
+      body[field]=request[field];
+    }
+  }
   for(const field of ['temperature','top_p','presence_penalty','frequency_penalty','parallel_tool_calls','seed']){
     if(request[field]!=null)body[field]=request[field];
   }

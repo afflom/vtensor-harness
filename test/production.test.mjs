@@ -10,6 +10,7 @@ import routedBuild from '../prism/routed-verification.json' with {type:'json'};
 import current from '../prism/verification.json' with {type:'json'};
 import evidence from '../prism/production-comparison.json' with {type:'json'};
 import answer from '../prism/answer-trial.json' with {type:'json'};
+import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
 import {identity} from '../src/prism/intent.mjs';
 import runtimeTrial from '../prism/opencode-runtime.json' with {type:'json'};
 import untitled from '../prism/opencode.json' with {type:'json'};
@@ -22,6 +23,21 @@ test('Prism binds the complete packaged worker and public API observations',()=>
   assert.deepEqual(verification.contradictions,[]);
   assert.equal(checkpoint.credits,requests.production.initialCredits);
   assert.deepEqual(checkpoint.steps.map(({id,payloadKappa,requires})=>({id,payloadKappa,requires})),requests.production.steps);
+  const shared=JSON.parse(readFileSync('prism/tool-sharing.json'));
+  const {toolRoundTrip,pagesControl}=JSON.parse(readFileSync('prism/protocol-checks.json'));
+  assert.equal(pagesControl.modelKappa,shared.control.modelKappa);
+  assert.equal(pagesControl.weights,shared.control.weights);
+  assert.equal(pagesControl.driver,kappa(readFileSync('tools/check-chat.mjs')));
+  assert.ok(pagesControl.downloadAndStartMs>0&&pagesControl.readyMs>0);
+  const [initial,follow]=pagesControl.turns;
+  assert.equal(initial.reused,0);
+  assert.ok(follow.reused>0&&follow.contextUsed>initial.contextUsed);
+  for(const turn of pagesControl.turns){
+    assert.ok(turn.firstVisibleMs>0&&turn.firstVisibleMs<=turn.elapsedMs);
+    assert.equal(turn.contextUsed,turn.reused+turn.prefill+turn.generated);
+  }
+  assert.deepEqual(toolRoundTrip,shared.candidate);
+  assert.equal(toolRoundTrip.modelKappa,graph.modelKappa);
   const {runtime,execution:{schedule:{routed}}}=graph.facets.desiredState;
   assert.notEqual(runtime.native.providerSha256,routed.paired.providerSha256);
   assert.notEqual(runtime.patchKappa,routed.paired.patchKappa);

@@ -40,7 +40,7 @@ async function fixture(t,reply){
   const url=origin+target.routes.responses;
   const post=(body,tail='',authorization='test')=>fetch(url+tail,{method:'POST',headers:{
     'content-type':'application/json',authorization},body:JSON.stringify(body)});
-  return {calls,url,post,origin};
+  return {calls,url,post,origin,sdk};
 }
 
 test('instructions, ordered calls and tool results bind the conversation independently of physical storage',async t=>{
@@ -283,4 +283,100 @@ test('Chat and Responses deliveries compose over one equivalent in-flight comput
   assert.equal(calls.length,1);
   assert.equal(state.queued,0);
   assert.doesNotMatch(a,/"id":"worker"/);
+});
+
+test('shared tool proposals bind independent call IDs, verifiers and stored successors',async t=>{
+  const ready=Promise.withResolvers(),gate=Promise.withResolvers();
+  const {post,origin,calls,sdk}=await fixture(t,async body=>{
+    if(body.messages.at(-1).role==='tool')
+      return [frame({content:body.messages.at(-1).content}),frame({},'stop'),usage];
+    ready.resolve();
+    await gate.promise;
+    return [
+      frame({tool_calls:[{index:0,id:'physical',function:{name:'read',arguments:'{"a":'}}]}),
+      frame({tool_calls:[{index:0,id:'physical',function:{arguments:'1}'}}]}),
+      frame({},'tool_calls'),usage
+    ];
+  });
+  t.after(()=>gate.resolve());
+  const ask=()=>post({...request,stream:true,store:true,temperature:0,tools:[tool],tool_choice:'required'});
+  const a=await ask();
+  await ready.promise;
+  const b=await ask();
+  const status=await (await fetch(origin+target.routes.health)).json();
+  gate.resolve();
+  assert.equal(status.queued,0);
+  const read=async r=>JSON.parse((await r.text()).trim().split('\n').at(-1).slice(6)).response;
+  const [x,y]=await Promise.all([read(a),read(b)]);
+  assert.equal(calls.length,1);
+  assert.notEqual(x.id,y.id);
+  const [p,q]=[x,y].map(r=>r.output[0]);
+  assert.equal(p.arguments,q.arguments);
+  assert.equal(p.arguments,'{"a":1}');
+  assert.notEqual(p.call_id,q.call_id);
+  assert.notEqual(p.id,q.id);
+  const spans=(await sdk.snapshot()).spans;
+  assert.equal(spans.filter(s=>s.name==='gen_ai.inference').length,1);
+  const receipt=spans.find(s=>s.name==='prism.demand.join').attributes;
+  assert.equal(receipt['prism.delivery.calls'],1);
+  assert.equal(receipt['prism.answer.state'],'Settled');
+  assert.equal(receipt['prism.shared.prefill_tokens'],4);
+  assert.equal(receipt['prism.shared.generated_tokens'],2);
+  assert.doesNotMatch(JSON.stringify(spans),/physical|Calculate|call_/);
+  const next=(r,call,output)=>post({model:product.id,previous_response_id:r.id,
+    input:[{type:'function_call_output',call_id:call.call_id,output}]});
+  assert.equal((await next(x,q,'crossed')).status,400);
+  assert.equal(calls.length,1);
+  for(const [r,call,value] of [[x,p,'left'],[y,q,'right']]){
+    const result=await (await next(r,call,value)).json();
+    assert.equal(result.output[0].content[0].text,value);
+    assert.equal(calls.at(-1).messages.at(-2).tool_calls[0].id,call.call_id);
+  }
+});
+
+test('end-user and cache partitions also scope live operand reuse',async t=>{
+  const {post,calls}=await fixture(t,()=>[frame({content:'ok'}),frame({},'stop'),usage]);
+  for(const partition of [{user:'a'},{user:'a'},{user:'b'},{safety_identifier:'b'},{prompt_cache_key:'b'},{}])
+    assert.equal((await post({...request,...partition})).status,200);
+  assert.deepEqual(calls.map(b=>b.cache_prompt!==false),[true,true,false,false,false,false]);
+});
+
+test('a shared malformed proposal cannot settle or persist for either subscriber',async t=>{
+  const gate=Promise.withResolvers();
+  const {post,calls,url}=await fixture(t,async()=>{
+    await gate.promise;
+    return [
+      frame({tool_calls:[{index:0,id:'upstream',function:{name:'read',arguments:'{"a":false}'}}]}),
+      frame({},'tool_calls'),usage
+    ];
+  });
+  t.after(()=>gate.resolve());
+  const ask=()=>post({...request,stream:true,store:true,temperature:0,tools:[tool],tool_choice:'required'});
+  const a=await ask(),b=await ask();
+  gate.resolve();
+  for(const r of [a,b]){
+    const events=(await r.text()).split('\n').filter(s=>s.startsWith('data: ')).map(s=>JSON.parse(s.slice(6)));
+    assert.equal(events.at(-1).type,'response.failed');
+    assert.equal(events.some(e=>e.type==='response.completed'),false);
+    const key=events[0].response.id;
+    assert.equal((await fetch(url+'/'+key,{headers:{authorization:'test'}})).status,404);
+  }
+  assert.equal(calls.length,1);
+});
+
+test('a change in proposed effects or safety identity cannot join a live sequence',async t=>{
+  const gate=Promise.withResolvers();
+  const {post,calls,origin}=await fixture(t,async()=>{
+    await gate.promise;
+    return [frame({content:'ok'}),frame({},'stop'),usage];
+  });
+  t.after(()=>gate.resolve());
+  const ask=change=>post({...request,stream:true,temperature:0,tools:[tool],...change});
+  const replies=await Promise.all([ask({}),ask({tools:[{...tool,name:'other'}]}),
+    ask({safety_identifier:'different'}),ask({tool_choice:'none'})]);
+  const status=await (await fetch(origin+target.routes.health)).json();
+  gate.resolve();
+  assert.equal(status.queued,replies.length-1);
+  await Promise.all(replies.map(r=>r.text()));
+  assert.equal(calls.length,replies.length);
 });
