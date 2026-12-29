@@ -1,0 +1,41 @@
+"""Run direct-vs-SDK float-bit checks in the x86-64 provider."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib,json,os,struct,subprocess,sys
+base=Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(base/'system'))
+from media import Image
+
+deps=base/'target/release/deps'
+with TemporaryDirectory() as temp:
+    temp=Path(temp)
+    cases=temp/'rows'
+    graph=json.loads((base/'.local/system/graph.json').read_text())
+    leaves=(base/'.local/system/image.pages').read_bytes()
+    with Image(sys.argv[1],(base/'checks/volume.sha256').read_text().strip()) as vol,cases.open('wb') as data:
+        page=vol.info['page']
+        at=vol.info['leaves']
+        if vol.elf[at:at+len(leaves)]!=leaves:raise ValueError('different digest table')
+        widths=[]
+        for a,n,f,w,r,c,pitch in graph['bindings'].values():
+            if f not in (8,12,13,14,18,21):continue
+            stride=n//(r*c)
+            widths.append(w)
+            for off in sorted({a,a+(c-1)*pitch+(r-1)*stride}):
+                start=off//page
+                length=(off+stride-1)//page+1-start
+                raw=os.pread(vol.fd,length*page,vol.base+start*page)
+                for j in range(length):
+                    if hashlib.sha256(raw[j*page:(j+1)*page]).digest()!=leaves[(start+j)*32:(start+j+1)*32]:
+                        raise ValueError('bad coefficient page')
+                data.write(struct.pack('<III',f,w,stride))
+                data.write(raw[off%page:off%page+stride])
+    width=temp/'width.rs'
+    width.write_text(str(max(widths)))
+    print(len(widths),'tensors, signed row fixture SHA256',hashlib.sha256(cases.read_bytes()).hexdigest(),flush=True)
+    lib,=deps.glob('libprism_products-*.rlib')
+    exe=temp/'exact.elf'
+    env=dict(os.environ,PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
+    cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
+    subprocess.run(cmd,cwd=base,env=env,check=True)
+    subprocess.run([exe],check=True)

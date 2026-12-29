@@ -1,0 +1,17 @@
+firmware 10f43c731f4fb7633ca1eb052c1c8a84deef67f8c8ad0e75d5660affff183ad3
+boot f5ef7515f2d4680e723afd64029a51c7c091f8897da8c510582ca1cb845cba89 18551603200
+TEAM cpus 1 stack_bytes 48772752
+Prism blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c tensors 912 vocab 248320
+image blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf coefficients 18532219392
+SURFACE 55036a7f9a05c0680a11b9d5cac68d5416a497944a5d2f86aff019fd712bbc51 workers 1
+disk 0 sectors 36233600
+disk 1 sectors 55260079
+ADMITTED 1dd4bc6f855e7efe16eadd83dfd5f0fad62a587bbd08ae45fb325872b5057c16 ticks_per_second 62500000
+FAIL assertion `left == right` failed: different provider
+qemu-system-aarch64: terminating on signal 15 from pid 6 (python3)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "bare-metal/context/../../../outputs/prism-provider/verified/prism-board-chat.pyz/__main__.py", line 38, in <module>
+  File "bare-metal/context/../../../outputs/prism-provider/verified/prism-board-chat.pyz/boot.py", line 67, in serve
+RuntimeError: guest refused execution

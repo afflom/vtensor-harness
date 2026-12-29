@@ -1,0 +1,270 @@
+{
+  "provider_page_bytes": 65536,
+  "totals": {
+    "control": {
+      "fills": 435040,
+      "logical": 159119611520,
+      "blocks": 1944736032,
+      "provider_bytes": 28510781440
+    },
+    "serial": {
+      "fills": 210518,
+      "logical": 75018754400,
+      "blocks": 909719832,
+      "provider_bytes": 13796507648
+    },
+    "grouped": {
+      "fills": 172010,
+      "logical": 17699870768,
+      "blocks": 908469528,
+      "provider_bytes": 11272847360
+    },
+    "resident": {
+      "fills": 140391,
+      "logical": 17699870768,
+      "blocks": 908469528,
+      "provider_bytes": 9200664576
+    }
+  },
+  "projection_bytes": {
+    "per_use": 75011899392,
+    "grouped": 17693024256
+  },
+  "plan": "blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf",
+  "pages": 37584,
+  "scores_per_prediction": 248320,
+  "runs": {
+    "control": [
+      {
+        "work": {
+          "fills": 311859,
+          "logical": 116941363904,
+          "blocks": 1432375216
+        },
+        "question": "6*7? Just the number.",
+        "reply": "42",
+        "reused": 0,
+        "input_positions": 60,
+        "first_position": 0,
+        "last_position": 61,
+        "prediction_digests": [
+          "blake3:919e92316352d4b6abf27582ec84d97bece8eec47f7194d8f50d076a08ebdeb4",
+          "blake3:57e2af17748a2d90737ff6582714f9174bb74a34d44c5130008a7d7e1e7ef908",
+          "blake3:c4b1abc8c546e7ca704ea3b7bed907bb56accb966f33b06451444a364db414a0"
+        ],
+        "prediction_ids": [
+          19,
+          17,
+          248046
+        ],
+        "ttft": 462.16,
+        "elapsed": 483.74
+      },
+      {
+        "work": {
+          "fills": 123181,
+          "logical": 42178247616,
+          "blocks": 512360816
+        },
+        "question": "Add 8. Just the number.",
+        "reply": "50",
+        "reused": 62,
+        "input_positions": 20,
+        "first_position": 62,
+        "last_position": 83,
+        "prediction_digests": [
+          "blake3:4bd5c20358103cf556b910cf3ebc5d72a50b2379a9d96c0a4fb201b86789def7",
+          "blake3:68a82fee7c7c60544980b315ec72dd326f366039dc53492fe49092e5a957480c",
+          "blake3:9ea6feef8e2ad37f807527cdaa103d4205e87cf82718165502ae18c2aa27b6ae"
+        ],
+        "prediction_ids": [
+          20,
+          15,
+          248046
+        ],
+        "ttft": 131.52,
+        "elapsed": 152.51
+      }
+    ],
+    "serial": [
+      {
+        "work": {
+          "fills": 105788,
+          "logical": 32840506784,
+          "blocks": 397359016
+        },
+        "question": "6*7? Just the number.",
+        "reply": "42",
+        "reused": 45,
+        "input_positions": 15,
+        "first_position": 45,
+        "last_position": 61,
+        "prediction_digests": [
+          "blake3:919e92316352d4b6abf27582ec84d97bece8eec47f7194d8f50d076a08ebdeb4",
+          "blake3:57e2af17748a2d90737ff6582714f9174bb74a34d44c5130008a7d7e1e7ef908",
+          "blake3:c4b1abc8c546e7ca704ea3b7bed907bb56accb966f33b06451444a364db414a0"
+        ],
+        "prediction_ids": [
+          19,
+          17,
+          248046
+        ],
+        "ttft": 119.78,
+        "elapsed": 140.57
+      },
+      {
+        "work": {
+          "fills": 104730,
+          "logical": 42178247616,
+          "blocks": 512360816
+        },
+        "question": "Add 8. Just the number.",
+        "reply": "50",
+        "reused": 62,
+        "input_positions": 20,
+        "first_position": 62,
+        "last_position": 83,
+        "prediction_digests": [
+          "blake3:4bd5c20358103cf556b910cf3ebc5d72a50b2379a9d96c0a4fb201b86789def7",
+          "blake3:68a82fee7c7c60544980b315ec72dd326f366039dc53492fe49092e5a957480c",
+          "blake3:9ea6feef8e2ad37f807527cdaa103d4205e87cf82718165502ae18c2aa27b6ae"
+        ],
+        "prediction_ids": [
+          20,
+          15,
+          248046
+        ],
+        "ttft": 91.25,
+        "elapsed": 110.16
+      }
+    ],
+    "grouped": [
+      {
+        "work": {
+          "fills": 97980,
+          "logical": 8644770080,
+          "blocks": 397181864,
+          "demands": 24863,
+          "distinct_products": 24859,
+          "streams": 9036,
+          "unshared_bytes": 32833683456,
+          "streamed_bytes": 8637947904,
+          "distinct_pages": 68675
+        },
+        "question": "6*7? Just the number.",
+        "reply": "42",
+        "reused": 45,
+        "input_positions": 15,
+        "first_position": 45,
+        "last_position": 61,
+        "prediction_digests": [
+          "blake3:919e92316352d4b6abf27582ec84d97bece8eec47f7194d8f50d076a08ebdeb4",
+          "blake3:57e2af17748a2d90737ff6582714f9174bb74a34d44c5130008a7d7e1e7ef908",
+          "blake3:c4b1abc8c546e7ca704ea3b7bed907bb56accb966f33b06451444a364db414a0"
+        ],
+        "prediction_ids": [
+          19,
+          17,
+          248046
+        ],
+        "ttft": 59.61,
+        "elapsed": 77.38
+      },
+      {
+        "work": {
+          "fills": 74030,
+          "logical": 9055100688,
+          "blocks": 511287664,
+          "demands": 32173,
+          "distinct_products": 32147,
+          "streams": 10029,
+          "unshared_bytes": 42178215936,
+          "streamed_bytes": 9055076352,
+          "distinct_pages": 74950
+        },
+        "question": "Add 8. Just the number.",
+        "reply": "50",
+        "reused": 62,
+        "input_positions": 20,
+        "first_position": 62,
+        "last_position": 83,
+        "prediction_digests": [
+          "blake3:4bd5c20358103cf556b910cf3ebc5d72a50b2379a9d96c0a4fb201b86789def7",
+          "blake3:68a82fee7c7c60544980b315ec72dd326f366039dc53492fe49092e5a957480c",
+          "blake3:9ea6feef8e2ad37f807527cdaa103d4205e87cf82718165502ae18c2aa27b6ae"
+        ],
+        "prediction_ids": [
+          20,
+          15,
+          248046
+        ],
+        "ttft": 51.89,
+        "elapsed": 70.37
+      }
+    ],
+    "resident": [
+      {
+        "work": {
+          "fills": 83002,
+          "logical": 8644770080,
+          "blocks": 397181864,
+          "demands": 24863,
+          "distinct_products": 24859,
+          "streams": 9036,
+          "unshared_bytes": 32833683456,
+          "streamed_bytes": 8637947904,
+          "distinct_pages": 68675
+        },
+        "question": "6*7? Just the number.",
+        "reply": "42",
+        "reused": 45,
+        "input_positions": 15,
+        "first_position": 45,
+        "last_position": 61,
+        "prediction_digests": [
+          "blake3:919e92316352d4b6abf27582ec84d97bece8eec47f7194d8f50d076a08ebdeb4",
+          "blake3:57e2af17748a2d90737ff6582714f9174bb74a34d44c5130008a7d7e1e7ef908",
+          "blake3:c4b1abc8c546e7ca704ea3b7bed907bb56accb966f33b06451444a364db414a0"
+        ],
+        "prediction_ids": [
+          19,
+          17,
+          248046
+        ],
+        "ttft": 78.45,
+        "elapsed": 93.35
+      },
+      {
+        "work": {
+          "fills": 57389,
+          "logical": 9055100688,
+          "blocks": 511287664,
+          "demands": 32173,
+          "distinct_products": 32147,
+          "streams": 10029,
+          "unshared_bytes": 42178215936,
+          "streamed_bytes": 9055076352,
+          "distinct_pages": 74950
+        },
+        "question": "Add 8. Just the number.",
+        "reply": "50",
+        "reused": 62,
+        "input_positions": 20,
+        "first_position": 62,
+        "last_position": 83,
+        "prediction_digests": [
+          "blake3:4bd5c20358103cf556b910cf3ebc5d72a50b2379a9d96c0a4fb201b86789def7",
+          "blake3:68a82fee7c7c60544980b315ec72dd326f366039dc53492fe49092e5a957480c",
+          "blake3:9ea6feef8e2ad37f807527cdaa103d4205e87cf82718165502ae18c2aa27b6ae"
+        ],
+        "prediction_ids": [
+          20,
+          15,
+          248046
+        ],
+        "ttft": 77.27,
+        "elapsed": 97.22
+      }
+    ]
+  }
+}

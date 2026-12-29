@@ -1,0 +1,152 @@
+//! A work item has one owner and any number of ordered uses. No hashing,
+//! approximate equality or pointer identity is involved in the partition.
+use alloc::{collections::BTreeMap, vec::Vec};
+use core::cmp::Ordering;
+
+#[derive(Copy, Clone)]
+pub struct Exact<'a>(pub &'a [f32]);
+impl Ord for Exact<'_> {
+    fn cmp(&self, rhs: &Self) -> Ordering {
+        self.0
+            .iter()
+            .zip(rhs.0)
+            .map(|(x, y)| x.total_cmp(y))
+            .find(|o| *o != Ordering::Equal)
+            .unwrap_or_else(|| self.0.len().cmp(&rhs.0.len()))
+    }
+}
+impl PartialOrd for Exact<'_> {
+    fn partial_cmp(&self, rhs: &Self) -> Option<Ordering> {
+        Some(self.cmp(rhs))
+    }
+}
+impl PartialEq for Exact<'_> {
+    fn eq(&self, rhs: &Self) -> bool {
+        self.cmp(rhs) == Ordering::Equal
+    }
+}
+impl Eq for Exact<'_> {}
+
+pub struct Partition {
+    pub owners: Vec<usize>,
+    uses: Vec<usize>,
+    last: Vec<usize>,
+    counts: Vec<usize>,
+}
+impl Partition {
+    pub fn multiplicity(&self, owner: usize) -> usize {
+        self.counts[owner]
+    }
+    pub fn new<K: Ord>(keys: impl IntoIterator<Item = K>) -> Self {
+        let mut index = BTreeMap::new();
+        let mut owners = Vec::new();
+        let mut last = Vec::new();
+        let mut counts = Vec::new();
+        let mut uses = Vec::new();
+        for (i, key) in keys.into_iter().enumerate() {
+            let j = *index.entry(key).or_insert_with(|| {
+                owners.push(i);
+                last.push(i);
+                counts.push(0);
+                owners.len() - 1
+            });
+            last[j] = i;
+            counts[j] += 1;
+            uses.push(j);
+        }
+        Self {
+            owners,
+            uses,
+            last,
+            counts,
+        }
+    }
+    pub fn expand<T: Clone + Default>(self, mut results: Vec<T>) -> Vec<T> {
+        assert_eq!(self.owners.len(), results.len());
+        if results.len() == self.uses.len() {
+            return results;
+        }
+        self.uses
+            .into_iter()
+            .enumerate()
+            .map(|(i, j)| {
+                if i == self.last[j] {
+                    core::mem::take(&mut results[j])
+                } else {
+                    results[j].clone()
+                }
+            })
+            .collect()
+    }
+}
+
+// Transpose the routing relation once. A destination is (position, rank).
+// A second application of the same expert at one position is invalid.
+pub struct Routes {
+    groups: BTreeMap<usize, Vec<(usize, usize)>>,
+    shape: Vec<usize>,
+}
+impl Routes {
+    pub fn new(selections: &[Vec<usize>], experts: usize) -> Self {
+        let mut groups: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
+        for (position, ids) in selections.iter().enumerate() {
+            for (rank, &expert) in ids.iter().enumerate() {
+                assert!(expert < experts, "unknown expert");
+                let group = groups.entry(expert).or_default();
+                assert!(
+                    group.last().is_none_or(|&(i, _)| i != position),
+                    "duplicate expert"
+                );
+                group.push((position, rank));
+            }
+        }
+        Self {
+            groups,
+            shape: selections.iter().map(Vec::len).collect(),
+        }
+    }
+    pub fn apply<T>(
+        self,
+        mut compute: impl FnMut(usize, &[(usize, usize)]) -> Vec<T>,
+    ) -> Vec<Vec<T>> {
+        let mut slots: Vec<Vec<Option<T>>> = self
+            .shape
+            .into_iter()
+            .map(|n| (0..n).map(|_| None).collect())
+            .collect();
+        for (expert, uses) in self.groups {
+            let values = compute(expert, &uses);
+            assert_eq!(values.len(), uses.len(), "incomplete contraction");
+            for ((i, j), value) in uses.into_iter().zip(values) {
+                assert!(slots[i][j].replace(value).is_none(), "double assignment");
+            }
+        }
+        slots
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .map(|v| v.expect("missing contribution"))
+                    .collect()
+            })
+            .collect()
+    }
+}
+
+// Compiled operand spans are disjoint within one verified volume. Claims
+// expire together when a causal frontier closes. A new generated token
+// depends on that frontier's readout, so it cannot be admitted early.
+#[derive(Default)]
+pub struct Claims {
+    seen: alloc::collections::BTreeSet<usize>,
+}
+impl Claims {
+    pub fn claim(&mut self, base: usize) {
+        assert!(
+            self.seen.insert(base),
+            "duplicate coefficient stream in frontier"
+        )
+    }
+    pub fn len(&self) -> usize {
+        self.seen.len()
+    }
+}

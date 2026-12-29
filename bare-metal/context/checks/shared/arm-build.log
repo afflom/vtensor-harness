@@ -1,0 +1,31 @@
+blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf blake3:1dd4bc6f855e7efe16eadd83dfd5f0fad62a587bbd08ae45fb325872b5057c16 55 lifecycle checks
+verified 36 compiled inputs
+Verified operand coverage (912, 32277, 18532219392)
+bound 912 weights and 43 typed ports
+   Compiling prism-full v0.1.0 (bare-metal/context)
+warning: associated function `new` is never used
+  --> src/chat.rs:36:12
+   |
+29 | impl Chat {
+   | --------- associated function in this implementation
+...
+36 |     pub fn new() -> Self {
+   |            ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `HEADER` is never used
+ --> src/chat_binding.rs:7:11
+  |
+7 | pub const HEADER:usize=19333120;
+  |           ^^^^^^
+
+warning: constant `VOLUME` is never used
+ --> src/chat_binding.rs:8:11
+  |
+8 | pub const VOLUME:[u8;32]=[245, 239, 117, 21, 242, 212, 104, 14, 114, 58, 253, 100, 2, 154, 81, 199, 192, 145, 248, 137, 125, 168, 197...
+  |           ^^^^^^
+
+warning: `prism-full` (bin "prism-image") generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 23.59s
+boot SHA-256 10f43c731f4fb7633ca1eb052c1c8a84deef67f8c8ad0e75d5660affff183ad3 volume bytes 18550226944

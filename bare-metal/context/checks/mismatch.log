@@ -1,0 +1,7 @@
+history 2565 positions, 512 active complete groups, one pending tail, 5 index tiles, 263 writes, 392 reads
+
+thread 'main' (72) panicked at tests/../src/context.rs:83:9:
+assertion `left == right` failed: context identity mismatch
+  left: [128, 81, 194, 155, 236, 89, 203, 85, 17, 242, 193, 133, 236, 113, 166, 74, 39, 47, 218, 248, 165, 96, 41, 212, 216, 14, 41, 14, 127, 24, 139, 79]
+ right: [39, 243, 243, 62, 205, 233, 91, 190, 220, 104, 45, 196, 193, 156, 100, 110, 205, 214, 107, 192, 151, 5, 179, 185, 27, 187, 211, 143, 119, 81, 239, 170]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

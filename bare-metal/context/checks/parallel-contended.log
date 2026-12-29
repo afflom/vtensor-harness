@@ -1,0 +1,42 @@
+firmware e3e2d187b3334719650abf94f6a2edc6e6653d8175446b2178010e0a3ba0fe3f
+boot f5ef7515f2d4680e723afd64029a51c7c091f8897da8c510582ca1cb845cba89 18551603200
+TEAM cpus 6 stack_bytes 8128928
+Prism blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c tensors 912 vocab 248320
+image blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf coefficients 18532219392
+SURFACE e284364d3f27b31bd6ea050d7c31ff52033591957ad25e0ce855852e76505e2d workers 6
+disk 0 sectors 36233600
+disk 1 sectors 61104680
+ADMITTED c0a3413834d7408328354b53b9db35ca8baa296ddc8d87f6dff0b84dab26ca11 ticks_per_second 62500000
+CONTEXT declared 1048576 batch 2692 archive_bytes 31285596160
+PREFIX 0 positions
+Prism board ready. PREFIX 0 positions
+READY Ready
+boot_seconds 0.405314
+frontier 0..2 stages 40 claims 2045 fills 32742
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 68.502227
+TEXT [32, 105]
+TEAM joined 6 worker_batches 32366
+END length
+CONTRACTIONS demands 2927 distinct 2927 streams 2014 unshared_bytes 4091904000 streamed_bytes 2456199168 fills 38146 distinct_pages 38146
+SHARING evaluated 48118352 prepared 27366696 avoided 20751656 borrowed_bytes 2452805720 stitched_bytes 3393448
+WORK rms_hyper_delta [4868, 161, 1920] packets 1365 consumers 2927 blocks 48118352 parameters_reused 144
+TRANSPORT logical 2462995776 fills 38146 same 1712 prior 1 previous 0 capacity 33274
+COVER distinct 38146 parameter_only 30 overflow 3891
+FORMAT 0 rows 20560 blocks 20560 ticks 22092924
+FORMAT 8 rows 279168 blocks 28065792 ticks 86763937
+FORMAT 12 rows 737280 blocks 5898240 ticks 178393745
+FORMAT 13 rows 494080 blocks 2969600 ticks 119896491
+FORMAT 14 rows 1433600 blocks 3276800 ticks 128017258
+FORMAT 18 rows 524288 blocks 4194304 ticks 134220590
+FORMAT 21 rows 1441792 blocks 3670016 ticks 168754921
+FORMAT 30 rows 23040 blocks 23040 ticks 22957568
+STREAM blocks 48118352 ticks 861097434
+WORKSPACE transient_pages 22
+EXTENTS reads 3251 verified 38146 direct_bytes 2242969600 transient_bytes 256966656 resident_pages 33274
+TIME ticks 4281992802 io 1659424819 verify 1180443286
+SETTLED 1 Ready
+READY Ready
+HISTORY reads 0 writes 0 received 0 sent 0 end 0
+DONE requests 1 state Cold
+qemu-system-aarch64: terminating on signal 15 from pid 10 (python3)

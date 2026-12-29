@@ -1,0 +1,30 @@
+{
+  "source": "Qwen4-35B-A3B",
+  "architecture": "qwen4exp",
+  "context": 1048576,
+  "geometry": {
+    "block_count": 41,
+    "context_length": 1048576,
+    "expert_count": 256,
+    "expert_used_count": 8,
+    "embedding_length": 2048
+  },
+  "systemPrompt": "You are a coding assistant. Help the user write, understand, debug and test code. Follow the conventions of their project. State important assumptions and distinguish suggested tests from tests you ran.",
+  "tools": false,
+  "thinking": true,
+  "root": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "shards": [
+    {
+      "url": "https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/resolve/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE/Qwen4-35B-A3B-QM-IQ3_S-1bitPLE-00001-of-00002.gguf",
+      "sha256": "f57df6375d82c4607ddd2ff8ce778849e74fdf74ec1717522860800f18e04fab",
+      "bytes": 15663161472,
+      "kappa": "blake3:412640109077b68e5f5aeb26ffdfabbe536f649672abbeb439cc1d706633f56e"
+    },
+    {
+      "url": "https://huggingface.co/qmint-ai/Qwen4-35B-A3B-GGUF/resolve/31042fdb397e7edf2b49b8b0c43090049da62250/QM-IQ3_S-1bitPLE/Qwen4-35B-A3B-QM-IQ3_S-1bitPLE-00002-of-00002.gguf",
+      "sha256": "7a6c7e6af0144161432a4b368edf4d366f5991f8ed586af75895af66e928f17e",
+      "bytes": 2880064704,
+      "kappa": "blake3:6e916a6c48ebf72517f1094faf37aca37fe5bd9d92f15479ffa210f8b9d6c7e7"
+    }
+  ]
+}

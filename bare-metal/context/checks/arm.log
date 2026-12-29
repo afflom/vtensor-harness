@@ -1,0 +1,60 @@
+blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf blake3:1c86a404b42724857a9dd5d5442b43de54de3c90d39a3fc884eb6d3e1c74b635 55 lifecycle checks
+verified 36 compiled inputs
+Verified operand coverage (912, 32277, 18532219392)
+bound 912 weights and 43 typed ports
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling zerocopy v0.8.64
+   Compiling cfg-if v1.0.5
+   Compiling libm v0.2.16
+   Compiling cpufeatures v0.3.1
+   Compiling arrayref v0.3.9
+   Compiling arrayvec v0.7.9
+   Compiling constant_time_eq v0.3.1
+   Compiling cc v1.14.0
+   Compiling hybrid-array v0.4.15
+   Compiling blake3 v1.8.2
+   Compiling syn v2.0.119
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling zerocopy-derive v0.8.64
+   Compiling half v2.7.1
+   Compiling prism-full v0.1.0 (bare-metal/context)
+warning: function `pinned` is never used
+   --> src/virt.rs:219:8
+    |
+219 | pub fn pinned(slot: usize, bytes: usize, call: impl FnOnce(*const u8)) {
+    |        ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+  --> src/chat.rs:36:12
+   |
+29 | impl Chat {
+   | --------- associated function in this implementation
+...
+36 |     pub fn new() -> Self {
+   |            ^^^
+
+warning: constant `HEADER` is never used
+ --> src/chat_binding.rs:7:11
+  |
+7 | pub const HEADER:usize=19333120;
+  |           ^^^^^^
+
+warning: constant `VOLUME` is never used
+ --> src/chat_binding.rs:8:11
+  |
+8 | pub const VOLUME:[u8;32]=[245, 239, 117, 21, 242, 212, 104, 14, 114, 58, 253, 100, 2, 154, 81, 199, 192, 145, 248, 137, 125, 168, 197...
+  |           ^^^^^^
+
+warning: `prism-full` (bin "prism-image") generated 4 warnings
+    Finished `release` profile [optimized] target(s) in 1m 51s
+boot SHA-256 e1750d7b5dfce58a56c93a10b394b6eefd55da9723701cefa7334caaeea06eda volume bytes 18550161408

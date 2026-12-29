@@ -1,0 +1,132 @@
+//! Direct AArch64 contractions. Integer reassociation is restricted to a
+//! block (and to each ordered residue for K). Float order matches the SDK.
+use core::arch::{aarch64::*, asm};
+use prism_products::{layout::*, Encoding, Grid, LANES, PARTS, Q8_BYTES, Q8_WIDTH, SUMS};
+
+const V: usize = size_of::<int8x16_t>();
+const H: usize = size_of::<int16x8_t>() / size_of::<i16>();
+const _: () = {
+    assert!(cfg!(target_feature = "dotprod") && cfg!(target_endian = "little"));
+    assert!(Q8_WIDTH == 2 * V && GROUP_SIZE == 2 * V && H == SUMS);
+    assert!(LANES == GROUP_SIZE * SUMS && PARTS * V == LANES && VECTOR * VECTOR == V);
+    // Each K subtotal contains at most four signed 6-bit times 8-bit products.
+    assert!(
+        GROUP_SIZE / H * (1 << (FACTOR_BITS - 1)) * (-(i8::MIN as i32)) as usize
+            <= i16::MAX as usize
+    );
+    // Even allowing arbitrary signed grid magnitudes, integer sums fit.
+    assert!(
+        LANES as i64 * i8::MIN as i64 * i8::MIN as i64 * (2 * MASK as i64 + 1) <= i32::MAX as i64
+    );
+    assert!(
+        (LANES / H) as i64 * (1i64 << (FACTOR_BITS - 1)) * i8::MIN as i64 * i8::MIN as i64
+            <= i32::MAX as i64
+    );
+};
+pub type Group = (f32, [i8; LANES], [i16; PARTS]);
+pub type Packet = (f32, [i8; Q8_WIDTH]);
+
+// SDOT is part of this board's CPU contract. The stdarch wrapper is
+// unstable on the pinned toolchain, so use the architectural instruction.
+#[inline(always)]
+unsafe fn dot(mut sum: int32x4_t, w: int8x16_t, x: int8x16_t) -> int32x4_t {
+    asm!("sdot {s:v}.4s, {w:v}.16b, {x:v}.16b",s=inout(vreg)sum,w=in(vreg)w,x=in(vreg)x,options(pure,nomem,nostack));
+    sum
+}
+#[inline(always)]
+fn load(x: &[i8]) -> int8x16_t {
+    assert!(x.len() >= V);
+    unsafe { vld1q_s8(x.as_ptr()) }
+}
+#[inline(always)]
+fn bytes(x: &[u8]) -> uint8x16_t {
+    assert!(x.len() >= V);
+    unsafe { vld1q_u8(x.as_ptr()) }
+}
+#[inline(always)]
+unsafe fn paired(w: uint8x16_t, x: &[i8]) -> int16x8_t {
+    let a = vreinterpretq_s8_u8(w);
+    let b = load(x);
+    vmlal_high_s8(vmull_s8(vget_low_s8(a), vget_low_s8(b)), a, b)
+}
+#[inline(always)]
+unsafe fn add(lo: &mut int32x4_t, hi: &mut int32x4_t, x: int16x8_t, s: i16) {
+    *lo = vmlal_n_s16(*lo, vget_low_s16(x), s);
+    *hi = vmlal_high_n_s16(*hi, x, s);
+}
+#[inline(always)]
+unsafe fn nibble(w: uint8x16_t, upper: bool) -> uint8x16_t {
+    if upper {
+        vshrq_n_u8::<{ NIB as i32 }>(w)
+    } else {
+        vandq_u8(w, vdupq_n_u8(MASK))
+    }
+}
+
+type Pair = [int8x16_t; 2];
+#[inline(always)]
+fn pair(w: &[u8]) -> Pair {
+    unsafe {
+        [
+            vreinterpretq_s8_u8(bytes(w)),
+            vreinterpretq_s8_u8(bytes(&w[V..])),
+        ]
+    }
+}
+#[inline(always)]
+fn product(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
+    unsafe {
+        let a = dot(vdupq_n_s32(0), w[0], load(x));
+        vaddvq_s32(dot(a, w[1], load(&x[V..])))
+    }
+}
+#[inline(always)]
+fn affine_bits<const KIND: u32>(low: &[u8], plane: &[u8], i: usize, g: usize) -> int8x16_t {
+    unsafe {
+        let mut w = nibble(bytes(low), g % 2 != 0);
+        if KIND == 13 {
+            let set = vtstq_u8(bytes(&plane[i..]), vdupq_n_u8(1 << g));
+            w = vorrq_u8(w, vandq_u8(set, vdupq_n_u8(1 << NIB)));
+        }
+        vreinterpretq_s8_u8(w)
+    }
+}
+#[inline(always)]
+fn six_bits(low: &[u8], high: &[u8], plane: usize) -> int8x16_t {
+    const BITS: usize = FACTOR_BITS - NIB;
+    unsafe {
+        let l = nibble(bytes(low), plane / 2 != 0);
+        let h = vshlq_u8(bytes(high), vdupq_n_s8(-((plane * BITS) as i8)));
+        let upper = vshlq_n_u8::<{ NIB as i32 }>(vandq_u8(h, vdupq_n_u8((1 << BITS) - 1)));
+        vreinterpretq_s8_u8(vsubq_u8(
+            vorrq_u8(l, upper),
+            vdupq_n_u8(1 << (FACTOR_BITS - 1)),
+        ))
+    }
+}
+#[inline(always)]
+fn residues<const KIND: u32>(
+    weights: &[Pair; SUMS],
+    factors: &[[i16; 2]; SUMS],
+    x: &[i8; LANES],
+) -> [i32; SUMS] {
+    unsafe {
+        let mut lo = vdupq_n_s32(0);
+        let mut hi = lo;
+        for g in 0..SUMS {
+            let a = paired(vreinterpretq_u8_s8(weights[g][0]), &x[g * GROUP_SIZE..]);
+            let b = paired(vreinterpretq_u8_s8(weights[g][1]), &x[g * GROUP_SIZE + V..]);
+            if KIND == 14 {
+                add(&mut lo, &mut hi, a, factors[g][0]);
+                add(&mut lo, &mut hi, b, factors[g][1]);
+            } else {
+                add(&mut lo, &mut hi, vaddq_s16(a, b), factors[g][0]);
+            }
+        }
+        let mut partial = [0i32; SUMS];
+        vst1q_s32(partial.as_mut_ptr(), lo);
+        vst1q_s32(partial.as_mut_ptr().add(H / 2), hi);
+        partial
+    }
+}
+include!("coefficients.rs");

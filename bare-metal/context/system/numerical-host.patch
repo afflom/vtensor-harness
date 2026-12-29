@@ -1,0 +1,58 @@
+--- provider.rs
++++ provider.rs
+@@ -1,6 +1,6 @@
+ //! Single host boundary for a board or firmware integration. The host owns
+ //! the admitted storage map, I/O, scheduler, BLAKE3 implementation and spans.
+-#[path = "cells.rs"]
++#[path = "../products/cells.rs"]
+ pub mod cells;
+ #[path = "lifecycle.rs"]
+ mod lifecycle;
+@@ -233,10 +233,12 @@
+     H::kappa(&bytes)
+ }
+ 
+-pub trait Host {
++pub trait NumericalHost {
+     fn settle_operation(&mut self, provider: Kappa, work: Work, ok: bool);
+     fn capabilities(&self) -> Activation;
+     fn kappa(bytes: &[u8]) -> Kappa;
++}
++pub trait Host: NumericalHost {
+     // Resolve the exact admitted block in the named checkpoint. The address
+     // map must also authorize the requested profile and offset.
+     fn resolve(&mut self, root: Kappa, view: View) -> Option<&[u8]>;
+@@ -277,13 +279,13 @@
+             }
+     }
+ }
+-pub struct Provider<H: Host> {
++pub struct Provider<H: NumericalHost> {
+     host: H,
+     activation: Activation,
+     id: Kappa,
+     state: State,
+ }
+-impl<H: Host> Provider<H> {
++impl<H: NumericalHost> Provider<H> {
+     pub fn activate(host: H, admitted: Kappa) -> Option<Self> {
+         let activation = host.capabilities();
+         let id = H::kappa(&activation.encode()?);
+@@ -310,6 +312,8 @@
+         self.state.step(Event::Idle)?;
+         result
+     }
++}
++impl<H: Host> Provider<H> {
+     fn resolve(&mut self, view: View, bytes: &mut usize) -> Option<Projection> {
+         if self.host.capabilities() != self.activation {
+             return None;
+@@ -394,6 +398,8 @@
+         self.host.settle(self.id, view, bytes, result.is_some());
+         self.release(result)
+     }
++}
++impl<H: NumericalHost> Provider<H> {
+     pub fn compute(&mut self, operation: Operation<'_>) -> Option<()> {
+         self.start()?;
+         let work = operation.work();

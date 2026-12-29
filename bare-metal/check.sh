@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/context"
+export PYTHONDONTWRITEBYTECODE=1
+if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then
+    echo 'usage: bash bare-metal/check.sh [--laws]' >&2
+    exit 2
+fi
+# Keep generated inputs, compiled proofs and logs out of an active build.
+export HARNESS="$(realpath ../..)"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/context"
+cp -R ../inputs "$tmp/"
+cp -R checks system tests src lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
+cd "$tmp/context"
+python3 system/prepare.py
+python3 tests/verify.py | cmp - checks/verification.json
+python3 tests/exchange.py | cmp - checks/exchange.json
+python3 tests/sharing.py | cmp - checks/shared/results.json
+echo "Layout and three recorded result sets match"
+if (( $# )); then
+    bash system/laws.sh
+fi

@@ -1,0 +1,38 @@
+[package]
+name = "prism-full"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+blake3 = {version = "=1.8.2", default-features = false, features=["pure"]}
+sha2 = { version = "=0.11.1", default-features = false }
+libm = "=0.2.16"
+half = { version = "=2.7.1", default-features=false }
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+opt-level = 3
+
+[lib]
+name = "prism_products"
+path = "src/sdk.rs"
+
+[features]
+system-image=[]
+
+[[bin]]
+name="prism-image"
+path="src/image.rs"
+required-features=["system-image"]
+test=false
+bench=false
+
+[[bin]]
+name="prism-chat"
+path="src/direct.rs"
+[[bin]]
+name="prism-prefix"
+path="src/prefix.rs"

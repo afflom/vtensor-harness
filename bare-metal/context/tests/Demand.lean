@@ -1,0 +1,189 @@
+import Std
+
+/- A finite schedule for one causal frontier. K can be an admitted weight
+   extent or a pair (extent, exact activation). Uses can repeat, and their
+   order is observable. Equality and evaluation must respect the key. -/
+namespace Prism
+variable {K V : Type} [DecidableEq K]
+
+def intern (seen : List K) (key : K) : List K :=
+  if key ∈ seen then seen else seen ++ [key]
+
+def owners (xs : List K) := xs.foldl intern []
+
+theorem cover (xs seen : List K) (k : K) :
+    k ∈ xs.foldl intern seen ↔ k ∈ seen ∨ k ∈ xs := by
+  induction xs generalizing seen with
+  | nil => simp
+  | cons a xs ih =>
+    rw [List.foldl_cons, ih]
+    by_cases h : a ∈ seen
+    · simp only [intern, if_pos h, List.mem_cons]
+      constructor
+      · exact fun t => t.imp_right Or.inr
+      · rintro (t | rfl | t)
+        · exact Or.inl t
+        · exact Or.inl h
+        · exact Or.inr t
+    · simp [intern, h, or_assoc]
+
+theorem exact_owners (xs : List K) (k : K) : k ∈ owners xs ↔ k ∈ xs := by
+  simp [owners,cover]
+
+theorem unique_fold (xs seen : List K) (hs : seen.Nodup) :
+    (xs.foldl intern seen).Nodup := by
+  induction xs generalizing seen with
+  | nil => exact hs
+  | cons a xs ih =>
+    rw [List.foldl_cons]
+    apply ih
+    unfold intern
+    split
+    · exact hs
+    · rename_i h
+      apply List.pairwise_append.mpr
+      refine ⟨hs, by simp, ?_⟩
+      intro x hx y hy eq
+      obtain rfl := List.mem_singleton.mp hy
+      exact h (eq ▸ hx)
+
+theorem unique (xs : List K) : (owners xs).Nodup :=
+  unique_fold xs [] (by simp)
+
+theorem lower_bound (xs ys : List K) (h : xs.Nodup)
+    (complete : ∀ k ∈ xs, k ∈ ys) : xs.length ≤ ys.length := by
+  induction xs generalizing ys with
+  | nil => simp
+  | cons a xs ih =>
+    obtain ⟨absent,rest⟩ := List.nodup_cons.mp h
+    have present : a ∈ ys := complete a (by simp)
+    have smaller := ih (ys.erase a) rest (by
+      intro k hk
+      have ne : k ≠ a := by intro e; subst k; contradiction
+      exact (List.mem_erase_of_ne ne).mpr (complete k (by simp [hk])))
+    rw [List.length_erase_of_mem present] at smaller
+    have pos := List.length_pos_of_mem present
+    simp only [List.length_cons]
+    omega
+
+theorem minimal (xs ys : List K) (complete : ∀ k ∈ xs, k ∈ ys) :
+    (owners xs).length ≤ ys.length :=
+  lower_bound _ _ (unique xs) (fun k hk => complete k ((exact_owners xs k).mp hk))
+
+def resolve (eval : K → V) (keys : List K) (k : K) : Option V :=
+  (keys.map (fun x => (x, eval x))).lookup k
+
+theorem resolve_mem (eval : K → V) (keys : List K) (k : K) (hk : k ∈ keys) :
+    resolve eval keys k = some (eval k) := by
+  induction keys with
+  | nil => contradiction
+  | cons a keys ih =>
+    by_cases eq : k = a
+    · subst a; simp [resolve]
+    · have rest := ih ((List.mem_cons.mp hk).resolve_left eq)
+      have no : (k == a) = false := by simp [eq]
+      simpa [resolve, List.lookup_cons, no] using rest
+
+theorem ordered (eval : K → V) (xs : List K) :
+    xs.map (resolve eval (owners xs)) = xs.map (fun x => some (eval x)) := by
+  apply List.map_congr_left
+  intro x h
+  exact resolve_mem eval _ x ((exact_owners xs x).mpr h)
+
+-- In particular the reduction can be non-associative and order-sensitive.
+theorem same_reduction {S : Type} (step : S → Option V → S) (init : S)
+    (eval : K → V) (xs : List K) :
+    (xs.map (resolve eval (owners xs))).foldl step init =
+      (xs.map (fun x => some (eval x))).foldl step init := by
+  rw [ordered]
+
+#print axioms unique
+#print axioms minimal
+#print axioms same_reduction
+end Prism
+
+namespace Context
+/- A complete, immutable group has a payload and a location. A resumed
+   archive has passed identity verification. A damaged extent is rejected
+   before it can enter this model. The incomplete tail stays outside it. -/
+variable {V : Type}
+inductive Location where
+  | active
+  | archived
+  | restored
+  deriving DecidableEq
+
+structure Group (α : Type) where
+  value : α
+  location : Location
+
+def move (g : Group V) (wanted : Bool) : Group V :=
+  match g.location, wanted with
+  | .active, true => g
+  | .archived, true => ⟨g.value, .restored⟩
+  | .restored, true => g
+  | _, false => ⟨g.value, .archived⟩
+
+def needsWrite (g : Group V) (wanted : Bool) : Bool :=
+  decide (g.location = .active) && !wanted
+
+theorem residency (g : Group V) (wanted : Bool) :
+    (move g wanted).value = g.value ∧
+    ((move g wanted).location ≠ .archived ↔ wanted = true) := by
+  rcases g with ⟨v, l⟩
+  cases l <;> cases wanted <;> simp [move]
+
+theorem stays_sealed (g : Group V) (closed : g.location ≠ .active)
+    (decisions : List Bool) :
+    (decisions.foldl move g).location ≠ .active := by
+  induction decisions generalizing g with
+  | nil => exact closed
+  | cons b bs ih =>
+    rw [List.foldl_cons]
+    apply ih
+    rcases g with ⟨v,l⟩
+    cases l <;> cases b <;> simp_all [move]
+
+theorem no_rewrite (g : Group V) (decisions : List Bool) (b : Bool) :
+    needsWrite (decisions.foldl move (move g false)) b = false := by
+  have closed : (move g false).location ≠ .active := by
+    rcases g with ⟨v,l⟩
+    cases l <;> simp [move]
+  simp [needsWrite, stays_sealed _ closed decisions]
+
+theorem selected_order {K S : Type} (history : K → Group V) (wanted : K → Bool)
+    (ids : List K) (init : S) (step : S → V → S) :
+    ((ids.map (fun k => (move (history k) (wanted k)).value)).foldl step init) =
+    ((ids.map (fun k => (history k).value)).foldl step init) := by
+  have same : ids.map (fun k => (move (history k) (wanted k)).value) =
+      ids.map (fun k => (history k).value) :=
+    List.map_congr_left (fun _ _ => (residency _ _).1)
+  rw [same]
+
+#print axioms residency
+#print axioms no_rewrite
+#print axioms selected_order
+end Context
+
+namespace Prism
+
+/- One preparation per block and a separate ordered fold per activation.
+   A block key includes its coordinate, so a packet can select exactly
+   the codes and scales at that coordinate. No commutativity, associativity,
+   or approximation property of the floating-point step is assumed. -/
+theorem shared_preparation {Block Coeff Packet Sum : Type}
+    (prepare : Block → Coeff) (step : Packet → Sum → Coeff → Sum)
+    (blocks : List Block) (requests : List (Packet × Sum)) :
+    blocks.foldl (fun states b =>
+      let w := prepare b
+      states.map (fun q => (q.1, step q.1 q.2 w))) requests =
+    requests.map (fun q =>
+      (q.1, blocks.foldl (fun s b => step q.1 s (prepare b)) q.2)) := by
+  induction blocks generalizing requests with
+  | nil => simp
+  | cons b bs ih =>
+    rw [List.foldl_cons, ih, List.map_map]
+    rfl
+
+#print axioms shared_preparation
+end Prism

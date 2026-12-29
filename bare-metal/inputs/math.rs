@@ -1,0 +1,13 @@
+#[allow(dead_code, unused_attributes)] #[path="softplus.rs"] mod softplus;
+#[allow(dead_code, unused_attributes)] #[path="circular_prepare.rs"] mod circular_prepare;
+#[allow(dead_code, unused_attributes)] #[path="circular_reduce.rs"] mod circular_reduce;
+#[allow(dead_code, unused_attributes)] #[path="circular_square.rs"] mod circular_square;
+#[allow(dead_code, unused_attributes)] #[path="circular_magnitudes.rs"] mod circular_magnitudes;
+#[allow(dead_code, unused_attributes)] #[path="circular_orient.rs"] mod circular_orient;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_prepare.rs"] mod reference_log_prepare;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_segment.rs"] mod reference_log_segment;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_power.rs"] mod reference_log_power;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_center.rs"] mod reference_log_center;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_offset.rs"] mod reference_log_offset;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_coefficient.rs"] mod reference_log_coefficient;
+#[allow(dead_code, unused_attributes)] #[path="reference_log_instruction.rs"] mod reference_log_instruction;

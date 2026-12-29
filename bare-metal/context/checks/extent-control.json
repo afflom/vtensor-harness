@@ -1,0 +1,156 @@
+{
+  "provider": "ed2bae27e531ca1979e5ba6bcebe5be939d5a3d903dbf2ce6600c7735e968fb9",
+  "firmware": "d07faed4d2a5e97d69e105051e3243b9ec36b09537fb0659f48315d04f6f4046",
+  "packed_cases": 4400,
+  "prior_host": [
+    {
+      "reads": 83002
+    },
+    {
+      "reads": 57389
+    }
+  ],
+  "direct_only_host": [
+    {
+      "reads": 49326,
+      "verified_pages": 83033
+    },
+    {
+      "reads": 57248,
+      "verified_pages": 57248
+    }
+  ],
+  "prior_guest": {
+    "firmware": "4ebac8f7bd1fca78f0b53661cb2c50b399aa35120f57d71526850d49aaae7f7d",
+    "first_seconds": 97.701406,
+    "reads": 38146,
+    "stitched_bytes": 80261642,
+    "timing_seconds": {
+      "transport": 6.759445008,
+      "verification": 38.860380704,
+      "projection": 38.4141576,
+      "remaining": 13.669758112
+    }
+  },
+  "guest": {
+    "timing_seconds": {
+      "transport": 9.346719104,
+      "verification": 41.234163776,
+      "projection": 39.238713088,
+      "remaining": 5.137660896
+    },
+    "prompt": "hi!",
+    "positions": 2,
+    "boot_seconds": 0.407961,
+    "first_seconds": 94.955251,
+    "predictions": [
+      {
+        "position": 1,
+        "token": 585,
+        "scores": 248320,
+        "digest": "blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211"
+      }
+    ],
+    "work": {
+      "products": 48118352,
+      "preparations": 27366696,
+      "repeated_preparations_avoided": 20751656,
+      "streamed_bytes": 2456199168,
+      "borrowed_bytes": 2452855000,
+      "stitched_bytes": 3344168,
+      "reads": 3230,
+      "verified_pages": 38146,
+      "direct_install_bytes": 2242969600,
+      "transient_bytes": 256966656,
+      "resident_pages": 33271,
+      "transient_pages": 25,
+      "page_fills": 38146,
+      "distinct_pages": 38146
+    }
+  },
+  "host": {
+    "turn_seconds": [
+      {
+        "first_text": 43.31,
+        "elapsed": 56.12
+      },
+      {
+        "first_text": 31.61,
+        "elapsed": 40.37
+      }
+    ],
+    "predictions": [
+      {
+        "position": 59,
+        "token": 19,
+        "scores": 248320,
+        "digest": "blake3:919e92316352d4b6abf27582ec84d97bece8eec47f7194d8f50d076a08ebdeb4"
+      },
+      {
+        "position": 60,
+        "token": 17,
+        "scores": 248320,
+        "digest": "blake3:57e2af17748a2d90737ff6582714f9174bb74a34d44c5130008a7d7e1e7ef908"
+      },
+      {
+        "position": 61,
+        "token": 248046,
+        "scores": 248320,
+        "digest": "blake3:c4b1abc8c546e7ca704ea3b7bed907bb56accb966f33b06451444a364db414a0"
+      },
+      {
+        "position": 81,
+        "token": 20,
+        "scores": 248320,
+        "digest": "blake3:4bd5c20358103cf556b910cf3ebc5d72a50b2379a9d96c0a4fb201b86789def7"
+      },
+      {
+        "position": 82,
+        "token": 15,
+        "scores": 248320,
+        "digest": "blake3:68a82fee7c7c60544980b315ec72dd326f366039dc53492fe49092e5a957480c"
+      },
+      {
+        "position": 83,
+        "token": 248046,
+        "scores": 248320,
+        "digest": "blake3:9ea6feef8e2ad37f807527cdaa103d4205e87cf82718165502ae18c2aa27b6ae"
+      }
+    ],
+    "work": [
+      {
+        "products": 397181864,
+        "preparations": 94363512,
+        "repeated_preparations_avoided": 302818352,
+        "streamed_bytes": 8637947904,
+        "borrowed_bytes": 8552112282,
+        "stitched_bytes": 85835622,
+        "reads": 32517,
+        "verified_pages": 83072,
+        "direct_install_bytes": 3624206336,
+        "transient_bytes": 1820000256,
+        "resident_pages": 37545,
+        "transient_pages": 39
+      },
+      {
+        "products": 511287664,
+        "preparations": 98430840,
+        "repeated_preparations_avoided": 412856824,
+        "streamed_bytes": 9055076352,
+        "borrowed_bytes": 8965798514,
+        "stitched_bytes": 89277838,
+        "reads": 22428,
+        "verified_pages": 57308,
+        "direct_install_bytes": 710344704,
+        "transient_bytes": 3045392384,
+        "resident_pages": 37545,
+        "transient_pages": 39
+      }
+    ],
+    "answers": [
+      "42",
+      "50"
+    ]
+  },
+  "checkpoint": "Exact prefix round trip: 45 positions, 67153183 bytes, 40 layers. Admission ed2bae27e531ca1979e5ba6bcebe5be939d5a3d903dbf2ce6600c7735e968fb9"
+}

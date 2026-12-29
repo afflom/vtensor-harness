@@ -1,0 +1,38 @@
+blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf blake3:1dd4bc6f855e7efe16eadd83dfd5f0fad62a587bbd08ae45fb325872b5057c16 55 lifecycle checks
+verified 36 compiled inputs
+Verified operand coverage (912, 32277, 18532219392)
+bound 912 weights and 43 typed ports
+    Blocking waiting for file lock on build directory
+   Compiling prism-full v0.1.0 (bare-metal/context)
+warning: method `open_head` is never used
+  --> src/context.rs:92:12
+   |
+27 | impl Archive {
+   | ------------ method in this implementation
+...
+92 |     pub fn open_head(&mut self, address: Address, length: usize) -> Vec<u8> {
+   |            ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `device_capacity` is never used
+   --> src/context.rs:254:12
+    |
+253 | impl Archive {
+    | ------------ method in this implementation
+254 |     pub fn device_capacity(&self) -> usize {
+    |            ^^^^^^^^^^^^^^^
+
+warning: associated items `compile` and `serialize` are never used
+   --> src/decode.rs:655:12
+    |
+654 | impl Sequence {
+    | ------------- associated items in this implementation
+655 |     pub fn compile(db: &mut Store, life: &mut lifecycle::State) -> Self {
+    |            ^^^^^^^
+...
+669 |     pub fn serialize(&self) -> Vec<u8> {
+    |            ^^^^^^^^^
+
+warning: `prism-full` (bin "prism-chat") generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 44.48s

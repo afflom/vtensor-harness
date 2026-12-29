@@ -1,0 +1,42 @@
+# Prism on AArch64 bare metal
+
+This is the source for the QEMU `virt` board experiment. The Rust guest runs the Qwen4-35B-A3B model from the [pinned checkpoint](context/checkpoint.json). It verifies weight pages, computes dense and routed projections on independent rows, and owns the conversation state. Linux runs QEMU and supplies the block devices and serial connection. The [firmware notes](context/README.md) describe the numerical checks, timing variation and current limits.
+
+This target is separate from the browser and Linux API releases. It has been tested in emulation. The CPU count is part of the provider identity, so a saved conversation requires the same execution width and provider build. Live resizing and migration remain open.
+
+## Check the recorded runs without weights
+
+From the repository root, use Python 3.10 or newer and Bash.
+
+```bash
+bash bare-metal/check.sh
+```
+
+The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker.
+
+## Build and boot from local model shards
+
+Use Linux x86-64 with AVX2, Bash, Python 3.10+, GNU patch, Node 22.15+ and Rust with the `aarch64-unknown-none` target. Install the repository's pinned Node dependencies and fetch the locked Cargo dependencies before building offline. QEMU must provide `qemu-system-aarch64` on PATH with multithreaded TCG, the virt machine, GICv3 and PSCI over HVC. The launcher reads Linux CPU affinity and sysfs topology.
+
+Place both GGUF files named in [checkpoint.json](context/checkpoint.json) in the same directory and set `PRISM_SHARDS` to its absolute path. The builder verifies file lengths, shard hashes, tokenizer tables and per-page digests. It creates a new image of approximately 18.55 GB in addition to the existing input shards and build products. Use a new output directory outside the repository.
+
+```bash
+npm ci
+cargo fetch --locked --manifest-path bare-metal/context/Cargo.toml
+export PRISM_SHARDS=/absolute/path/to/shards
+export BOARD_OUT=/absolute/path/to/new-output-directory
+bash bare-metal/context/system/fresh.sh "$BOARD_OUT"
+python3 "$BOARD_OUT/prism-board-chat.pyz" --ram 2349 --trace --raw --tokens 1 'hi!' /quit
+python3 "$BOARD_OUT/prism-board-chat.pyz" --ram 2349 --session "$BOARD_OUT/chat.ctx"
+```
+
+The RAM value repeats the published experiment. For a raw completion the expected prediction and full score digest are in [vm.log](context/checks/shared/vm.log). For chat, use a private directory and enter `/quit` to save. Keep the disk and launcher together. Model weights, page directories, generated tokenizer binaries, the compiled system prefix and private sessions stay local.
+
+## Source layout
+
+- [Boot and UART](src/boot.rs), [guest entry](context/src/image.rs) and [CPU scheduling](context/src/team.rs)
+- [Storage and verification](context/src/resident.rs), [residency pricing](context/src/arena.rs) and [row dispatch](context/src/projection.rs)
+- [Checkpoint records](context/src/session.rs) and [history](context/src/context.rs)
+- [Prism Console emission](context/system/console.json), [input digests](context/checks/generated.json) and [proofs](context/tests/Demand.lean)
+
+The inputs directory preserves board-specific generated numerical sources, the operand manifest, and reference metadata for checking the recorded build. Shared sources come from [the harness provider](../prism/products/). The full build re-emits the executable bindings and lifecycle from the validated inputs.

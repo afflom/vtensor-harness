@@ -1,0 +1,50 @@
+Lean (version 4.32.1, x86_64-unknown-linux-gnu, commit f054605aea4b840552cca2e725580bffd1e1b704, Release)
+'Prism.unique' depends on axioms: [propext, Quot.sound]
+'Prism.minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prism.same_reduction' depends on axioms: [propext, Quot.sound]
+'Context.residency' depends on axioms: [propext]
+'Context.no_rewrite' depends on axioms: [propext]
+'Context.selected_order' depends on axioms: [propext, Quot.sound]
+'Prism.shared_preparation' depends on axioms: [propext, Quot.sound]
+replaying Demand
+
+running 7 tests
+test bad_selection - should panic ... ok
+test double_stream - should panic ... ok
+test equality_preserves_all_bits ... ok
+test missing_expert - should panic ... ok
+test no_empty_results - should panic ... ok
+test no_rank_reassociation ... ok
+test partition_is_exact ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 8 tests
+test extent_is_invisible_until_publication_and_stops_at_a_hit ... ok
+test repeated_input_does_not_reset_the_page_directory ... ok
+test transient_lease_never_aliases_a_live_or_reclaimed_slot ... ok
+test shrinking_guest_never_uses_reclaimed_slots ... ok
+test verification_savings_change_the_extent_choice ... ok
+test victim_cannot_be_read_while_replaced ... ok
+test measured_width_matches_exhaustive_pricing ... ok
+test stationary_capacity_agrees_with_exhaustive_ranking ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 2 tests
+test refuse_truncated_extent - should panic ... ok
+test every_boundary_including_rows_larger_than_a_page ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+
+running 2 tests
+test partial_ranking_preserves_ties_and_causal_order ... ok
+test repeated_partition_with_many_ties_matches_full_sort ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+Verified (912, 32277, 18532219392)
+Refused incorrect length, missing region, alias and invalid expert pitch

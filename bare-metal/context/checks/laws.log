@@ -1,0 +1,30 @@
+Lean (version 4.32.1, x86_64-unknown-linux-gnu, commit f054605aea4b840552cca2e725580bffd1e1b704, Release)
+'Prism.unique' depends on axioms: [propext, Quot.sound]
+'Prism.minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prism.same_reduction' depends on axioms: [propext, Quot.sound]
+'Context.residency' depends on axioms: [propext]
+'Context.no_rewrite' depends on axioms: [propext]
+'Context.selected_order' depends on axioms: [propext, Quot.sound]
+replaying Demand
+
+running 7 tests
+test bad_selection - should panic ... ok
+test equality_preserves_all_bits ... ok
+test no_empty_results - should panic ... ok
+test double_stream - should panic ... ok
+test missing_expert - should panic ... ok
+test no_rank_reassociation ... ok
+test partition_is_exact ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+
+running 3 tests
+test repeated_input_does_not_reset_the_page_directory ... ok
+test shrinking_guest_never_uses_reclaimed_slots ... ok
+test stationary_capacity_agrees_with_exhaustive_ranking ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+Verified (912, 32277, 18532219392)
+Refused incorrect length, missing region, alias and invalid expert pitch
