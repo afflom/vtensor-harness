@@ -12,13 +12,29 @@ import {patchSet} from './release-contract.mjs';
 
 const read=name=>JSON.parse(readFileSync(name));
 const hash=value=>kappa(Buffer.from(canonicalJson(value)));
+// The reference decoder may have been compiled under a different application
+// release. Native observations must name the application in the host graph.
+export function serviceModel(service=read('prism/production-flow.json')){
+  const records=[...(service.prior??[]),service];
+  const applications=[];
+  for(const {checkpoint,verification} of records){
+    flowAddress(checkpoint);
+    assert.equal(verification.verified,true);
+    assert.deepEqual(verification.contradictions,[]);
+    applications.push(...checkpoint.steps.filter(step=>step.id==='application'));
+  }
+  assert.equal(applications.length,1);
+  const [{payloadKappa,requires}]=applications;
+  assert.deepEqual(requires,[]);
+  assert.equal(payloadKappa,read('prism/verification.json').modelKappa);
+  return payloadKappa;
+}
 export function request(){
   const inputs=read('distribution.json');
   const service=read('prism/production-flow.json');
   const browser=read('prism/linked-text.json').portable.bundle;
   const parent=flowAddress(service.checkpoint);
-  assert.equal(service.verification.verified,true);
-  assert.deepEqual(service.verification.contradictions,[]);
+  serviceModel(service);
   assert.equal(inputs.host,parent);
   const files=Object.fromEntries(inputs.paths.map(name=>[name,kappa(readFileSync(name))]));
   assert.equal(files['dist/portable-text.mjs'],browser);

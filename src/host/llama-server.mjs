@@ -89,6 +89,39 @@ async function inspect(socket, path, signal) {
   return JSON.parse(Buffer.concat(chunks).toString());
 }
 
+// Linux reports per-process totals across the worker's threads. Read only
+// on lease boundaries and when a consumer asks for health. Never infer a
+// completed token or a contraction from CPU or I/O activity.
+export function workerActivity(stat,io){
+  // proc_pid_stat fields are ABI positions. Field 2 may contain spaces
+  // and parentheses. Field 3 begins immediately after the final delimiter.
+  const columns=stat.slice(stat.lastIndexOf(')')+1).trim().split(/\s+/);
+  const field=number=>Number(columns[number-3]);
+  const bytes=new Map(io.trim().split('\n').map(line=>line.split(/:\s+/)));
+  const values={userTicks:field(14),systemTicks:field(15),majorFaults:field(12),
+    readBytes:Number(bytes.get('read_bytes')),writtenBytes:Number(bytes.get('write_bytes'))};
+  if(!stat.includes(')')||Object.values(values).some(v=>!Number.isSafeInteger(v)||v<0))
+    throw Error('Invalid worker activity counters');
+  return values;
+}
+
+export function activityLease(sample,charge){
+  const start=sample();
+  let prior=start;
+  return ()=>{
+    const now=sample(),delta={},total={};
+    for(const key of Object.keys(start)){
+      const value=now[key];
+      if(!Number.isSafeInteger(value)||value<prior[key])throw Error('Worker activity discontinuity');
+      delta[key]=value-prior[key];
+      total[key]=value-start[key];
+    }
+    charge(delta);
+    prior=now;
+    return total;
+  };
+}
+
 export async function runServer(config, { signal, sdk, onReady }) {
   signal.throwIfAborted();
   const path=config.socketPath+'.cpu';
@@ -116,6 +149,11 @@ export async function runServer(config, { signal, sdk, onReady }) {
   const graphs = new EventTarget();
   const log = createInterface({ input: child.stderr });
   let started = false, graphBytes=0, minimum;
+  function activity(){
+    const path='/proc/'+child.pid;
+    return activityLease(()=>workerActivity(readFileSync(path+'/stat','utf8'),readFileSync(path+'/io','utf8')),
+      delta=>sdk.providerActivity?.(delta,config.activation));
+  }
   function workingSet(){
     const sample=measureWorkspace(readFileSync('/proc/'+child.pid+'/smaps','utf8'),graphBytes,minimum);
     sdk.providerMemory?.({workspaceResident:sample.workspace,workspaceSwapped:sample.backing,
@@ -219,7 +257,7 @@ export async function runServer(config, { signal, sdk, onReady }) {
         structured_outputs:true};
       return {info:{...data[0],capabilities},defaults};
     });
-    await onReady({ info, defaults, team, workingSet, graphs, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+    await onReady({ info, defaults, team, workingSet, graphs, activity, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
       send: (path, body, requestSignal, context) => exchange(config.socketPath, path, body,
         AbortSignal.any([lifetime, requestSignal]),context) });
     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;

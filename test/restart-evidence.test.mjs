@@ -28,6 +28,10 @@ test('independent Qwen processes restore the complete prefix without weight read
 
 test('the package reload and private worker restart reproduce uninterrupted follow-up scores and prompt reuse',()=>{
   assert.equal(api.executableSha256,trial.executableSha256);
+  assert.equal(api.stream.first.terminal,'[DONE]');
+  assert.deepEqual(api.stream.saved.cuts,api.saved.cuts);
+  assert.equal(api.stream.first.answer,api.first.answer);
+  assert.equal(api.stream.next.cached,api.stream.saved.positions);
   for(const evidence of [api,worker]){
     assert.equal(evidence.weights,product.root);
     assert.equal(evidence.modelKappa,model.modelKappa);
@@ -40,7 +44,7 @@ test('the package reload and private worker restart reproduce uninterrupted foll
   assert.ok(api.saved.bytes>0&&api.saved.positions>0);
   assert.equal(api.saved.bytes,worker.saved.n_written);
   assert.equal(api.saved.positions,worker.saved.n_saved);
-  for(const result of [worker.control,worker.continuation,api.next]){
+  for(const result of [worker.control,worker.continuation,api.next,api.stream.next]){
     assert.equal(result.answer,'3');
     assert.equal(result.scores,worker.control.scores);
     assert.equal(result.cached,api.saved.positions);

@@ -301,13 +301,17 @@ export function createAPI(backend, facts, sdk) {
             pending.catch(()=>{});
           }
         };
+        // The private terminal marker verifies the upstream stream.
+        // Sending it here would let a client detach before the worker
+        // joined, cancelling its own otherwise valid continuation.
+        let confirmed=false;
         const client={
           ping:()=>send(': keep-alive\n\n'),
           chunk(frame){
             const payload=Object.hasOwn(frame,'id')?{...frame,id}:frame;
             send('data: '+JSON.stringify(payload)+'\n\n');
           },
-          confirm(){send('data: [DONE]\n\n');},
+          confirm(){confirmed=true;},
           flush(){const ready=pending;pending=undefined;return ready;}
         };
         try{
@@ -315,7 +319,8 @@ export function createAPI(backend, facts, sdk) {
           status=502;
           message='Prism inference failed';
           await resolution;
-          if(!res.writableEnded)res.end();
+          if(!confirmed)throw Error('Missing terminal evidence');
+          if(!res.writableEnded)res.end('data: [DONE]\n\n');
           op.end();
         }catch(error){
           if(error instanceof RequestError&&!res.headersSent){

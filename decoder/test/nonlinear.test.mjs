@@ -13,7 +13,7 @@ import measured from '../prism/trunk-reference.json' with {type:'json'};
 import native from '../prism/trunk-native.json' with {type:'json'};
 import report from '../prism/semantic-trunk.json' with {type:'json'};
 import profile from '../prism/trunk.json' with {type:'json'};
-import model from '../prism/harness-model.json' with {type:'json'};
+import {serviceModel} from '../tools/distribution.mjs';
 import reference from '../prism/trunk-model.json' with {type:'json'};
 
 const activation=readFileSync('dist/nonlinear.wasm');
@@ -106,7 +106,7 @@ test('complete text trajectory covers every declared layer and every vocabulary 
   // The measured projection belongs to its original release. Check every
   // numerical field against the current service, including log probabilities.
   assert.equal(report.native,identity(measured));
-  assert.deepEqual(native,{...measured,modelKappa:model.modelKappa,
+  assert.deepEqual(native,{...measured,modelKappa:serviceModel(),
     executableSha256:JSON.parse(readFileSync('prism/verification.json')).executableSha256});
   assert.equal(report.contraction,encodedArithmetic);
   assert.equal(report.wasm,digest('dist/direct-graph.wasm'));

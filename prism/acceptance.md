@@ -1,3 +1,21 @@
+# Prism v0.7.48 prerelease
+
+## OpenCode and streamed Chat
+
+A client can close its connection as soon as it sees `[DONE]`. Prism now sends that marker after the worker confirms idle and offers the authorized continuation for reuse. Text continues to stream during generation. The client still controls tool permissions.
+
+The [OpenCode transport test](opencode-transport.json) ran two turns with all 12 tools against the production Chat protocol and a simulated numerical worker. The second request extended the same message prefix. Both turns reached idle and retained a claim. This test measures protocol ordering only.
+
+The [packaged streaming trial](handoff.json) used real inference. After restart the follow-up reused 87 positions and evaluated 25 new ones. Its score digest matched the uninterrupted worker. The checkpoint occupied 68,391,500 bytes. The test covers a short sequence.
+
+The Linux [health response](../README.md#track-a-long-request) now shows CPU ticks, major faults and storage traffic before the first complete graph. OpenTelemetry records changes over the same worker lease.
+
+## Fresh input
+
+The [paired 179-position comparison](worker-pair.json) preserved first-token scores. Mean elapsed time was 108.42 seconds on v0.7.47 and 117.74 seconds on this candidate. The candidate was 8.6% slower in this sample. The change addresses lost continuations. Long uncached prompts and large tool arguments can still take tens of minutes.
+
+See the [qualification workflow](qualification.md) for the scope of the checks and the distinction between client protocol fixtures and numerical measurements.
+
 # Prism v0.7.47 prerelease
 
 ## Retaining settled sequences across workers

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {identity} from '../src/prism/intent.mjs';
 import {product} from '../src/prism/qwen.mjs';
-import model from '../prism/harness-model.json' with {type:'json'};
+import {serviceModel} from '../tools/distribution.mjs';
 import cpu from '../prism/encoded-comparison.json' with {type:'json'};
 import layers from '../prism/decoder-comparison.json' with {type:'json'};
 import extents from '../prism/extent-restart.json' with {type:'json'};
@@ -86,7 +86,7 @@ test('the package reload and private worker restart reproduce uninterrupted foll
   assert.equal(api.executableSha256,trial.executableSha256);
   for(const evidence of [api,worker]){
     assert.equal(evidence.weights,product.root);
-    assert.equal(evidence.modelKappa,model.modelKappa);
+    assert.equal(evidence.modelKappa,serviceModel());
     assert.equal(evidence.first.cached,0);
     assert.equal(evidence.first.answer,'4');
     assert.equal(evidence.first.scores,worker.first.scores);

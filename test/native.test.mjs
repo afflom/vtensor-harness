@@ -288,3 +288,41 @@ test('streamed prefill reports counts only and releases them with the active job
   assert.equal(event.attributes['vtensor.compute.processed_positions'],progress.processed);
   assert.ok(!JSON.stringify(spans).includes('private'));
 });
+
+test('Chat publishes DONE only after the private idle barrier and verified successor claim', async t=>{
+  const events=[];
+  const sdk=createTelemetry({serviceName:product.id});
+  const controller=new AbortController();
+  const api=createAPI({
+    signal:controller.signal,activation:nativeHost(1),info:{meta:{n_ctx:product.context}},
+    transfer:{begin:async()=>()=>events.push('retain')},
+    async waitIdle(){events.push('idle');},
+    async send(){
+      const frame={choices:[{delta:{content:'ok'},finish_reason:'stop'}],
+        usage:{prompt_tokens:8,completion_tokens:1,total_tokens:9}};
+      const bytes='data: '+JSON.stringify(frame)+'\n\ndata: [DONE]\n\n';
+      return Object.assign(Readable.from([Buffer.from(bytes)]),{statusCode:200});
+    }
+  },evidence,sdk);
+  t.after(async()=>{controller.abort();api.close();api.closeAllConnections();await sdk.shutdown();});
+  // Record writes at the server boundary. TCP buffering cannot make an
+  // early terminal notification appear safe to a reader that disconnects.
+  api.prependListener('request',(_,res)=>{
+    for(const method of ['write','end']){
+      const send=res[method];
+      res[method]=function(chunk,...args){
+        if(String(chunk).includes('[DONE]'))events.push('done');
+        else if(String(chunk).includes('content'))events.push('text');
+        return send.call(this,chunk,...args);
+      };
+    }
+  });
+  api.listen(0,target.host);
+  await once(api,'listening');
+  const url='http://'+target.host+':'+api.address().port+target.routes.chat;
+  const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({model:product.id,stream:true,messages:[{role:'user',content:'test'}]})});
+  assert.match(await r.text(),/ok[\s\S]*\[DONE\]/);
+  assert.deepEqual(events,['text','idle','retain','done']);
+});
+

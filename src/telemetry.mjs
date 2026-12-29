@@ -68,6 +68,20 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
     grants.record(width,labels);
     resizing.record(ms/1000,labels);
   }
+  const activityTicks=meter.createCounter('vtensor.worker.cpu',{unit:'{tick}'});
+  const activityBytes=meter.createCounter('vtensor.worker.io',{unit:'By'});
+  const activityFaults=meter.createCounter('vtensor.worker.major_faults',{unit:'{fault}'});
+  function providerActivity(delta,activation){
+    const labels={'prism.provider.kappa':activation.providerKappa};
+    const {userTicks,systemTicks,majorFaults,readBytes,writtenBytes}=delta;
+    if(![userTicks,systemTicks,majorFaults,readBytes,writtenBytes].every(n=>Number.isSafeInteger(n)&&n>=0))
+      throw Error('Invalid worker activity receipt');
+    activityTicks.add(userTicks,{...labels,'cpu.mode':'user'});
+    activityTicks.add(systemTicks,{...labels,'cpu.mode':'system'});
+    activityBytes.add(readBytes,{...labels,'io.direction':'read'});
+    activityBytes.add(writtenBytes,{...labels,'io.direction':'write'});
+    activityFaults.add(majorFaults,labels);
+  }
   const footprint = meter.createGauge('vtensor.provider.memory',{unit:'By'});
   function providerMemory(sample,activation) {
     for (const [kind,value] of Object.entries(sample)) {
@@ -386,7 +400,7 @@ export function createTelemetry({ serviceName, endpoint, historySize } = {}) {
   }
 
   return {
-    begin, run, providerTeam, providerCosts, providerLeaves, providerMemory, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+    begin, run, providerTeam, providerCosts, providerLeaves, providerMemory, providerActivity, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
     async snapshot() {
       const { resourceMetrics } = await local.collect();
       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };

@@ -1,39 +1,113 @@
 [
   {
     "trial": {
-      "modelKappa": "blake3:c211ec337c8e77002cce323c40a7e00fa59af2d2734002c4e89dee8f2476f35b",
+      "modelKappa": "blake3:3846ca964131a61968c98377557af0e967337d99e9f84b842789bb9f6206924a",
       "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-      "runtime": "blake3:052f146e6611cdabd94472e7b2250034f8e69f0f7d7e35464be19103ee32e70d",
+      "runtime": "blake3:2581569390e4291dcdfe3ada422f8be12bfcf3d6a96abaead4fa9644cde709cc",
       "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
       "fresh": 179,
       "cached": 0,
-      "prefillMs": 80910.115,
-      "elapsedMs": 80966.467106,
+      "prefillMs": 100631.431,
+      "elapsedMs": 100696.389543,
       "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
       "first": "F",
       "expected": "F",
       "correctFirst": true,
       "memory": {
-        "live": 430243840,
-        "quote": 8150261760,
+        "live": 430129152,
+        "quote": 8085807104,
         "minimum": 708435648,
-        "fixed": 314916864,
-        "workspace": 115326976,
+        "fixed": 314900480,
+        "workspace": 115228672,
         "backing": 0,
-        "mapped": 7835344896,
+        "mapped": 7770906624,
         "swap": 0
       }
     },
     "process": {
-      "elapsedNs": 85438288044,
-      "userSeconds": 219.054129,
-      "systemSeconds": 12.90485,
-      "majorFaults": 644473,
-      "maxRssKiB": 5770408,
-      "inputBlocks": 7434072,
+      "elapsedNs": 105011542347,
+      "userSeconds": 225.672278,
+      "systemSeconds": 16.927051,
+      "majorFaults": 837329,
+      "maxRssKiB": 8219184,
+      "inputBlocks": 10493288,
+      "outputBlocks": 66744,
+      "voluntarySwitches": 882882,
+      "involuntarySwitches": 207891
+    }
+  },
+  {
+    "trial": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "runtime": "blake3:7853ca9e4831a0eca5438675e94ddad117347bc33aa699e554758fa6ac456c65",
+      "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
+      "fresh": 179,
+      "cached": 0,
+      "prefillMs": 107922.041,
+      "elapsedMs": 107982.22740999999,
+      "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
+      "first": "F",
+      "expected": "F",
+      "correctFirst": true,
+      "memory": {
+        "live": 415113216,
+        "quote": 2663305216,
+        "minimum": 708435648,
+        "fixed": 315699200,
+        "workspace": 99414016,
+        "backing": 0,
+        "mapped": 2347606016,
+        "swap": 0
+      }
+    },
+    "process": {
+      "elapsedNs": 111819325037,
+      "userSeconds": 227.358061,
+      "systemSeconds": 6.394032,
+      "majorFaults": 167485,
+      "maxRssKiB": 6246052,
+      "inputBlocks": 1953544,
       "outputBlocks": 66752,
-      "voluntarySwitches": 688478,
-      "involuntarySwitches": 188578
+      "voluntarySwitches": 211191,
+      "involuntarySwitches": 179289
+    }
+  },
+  {
+    "trial": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "runtime": "blake3:7853ca9e4831a0eca5438675e94ddad117347bc33aa699e554758fa6ac456c65",
+      "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
+      "fresh": 179,
+      "cached": 0,
+      "prefillMs": 127430.968,
+      "elapsedMs": 127490.21434399999,
+      "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
+      "first": "F",
+      "expected": "F",
+      "correctFirst": true,
+      "memory": {
+        "live": 426958848,
+        "quote": 3593764864,
+        "minimum": 708435648,
+        "fixed": 315478016,
+        "workspace": 111480832,
+        "backing": 0,
+        "mapped": 3278286848,
+        "swap": 0
+      }
+    },
+    "process": {
+      "elapsedNs": 132451090687,
+      "userSeconds": 237.340186,
+      "systemSeconds": 21.162813,
+      "majorFaults": 934962,
+      "maxRssKiB": 4686076,
+      "inputBlocks": 10842544,
+      "outputBlocks": 66752,
+      "voluntarySwitches": 977695,
+      "involuntarySwitches": 254979
     }
   },
   {
@@ -44,107 +118,33 @@
       "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
       "fresh": 179,
       "cached": 0,
-      "prefillMs": 90229.431,
-      "elapsedMs": 90301.94875400001,
+      "prefillMs": 116075.746,
+      "elapsedMs": 116150.047351,
       "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
       "first": "F",
       "expected": "F",
       "correctFirst": true,
       "memory": {
-        "live": 429305856,
-        "quote": 7747940352,
+        "live": 425066496,
+        "quote": 5477986304,
         "minimum": 708435648,
-        "fixed": 314388480,
-        "workspace": 114917376,
+        "fixed": 314941440,
+        "workspace": 110125056,
         "backing": 0,
-        "mapped": 7433551872,
+        "mapped": 5163044864,
         "swap": 0
       }
     },
     "process": {
-      "elapsedNs": 94067282390,
-      "userSeconds": 220.265225,
-      "systemSeconds": 17.140302,
-      "majorFaults": 789544,
-      "maxRssKiB": 7287148,
-      "inputBlocks": 10509520,
+      "elapsedNs": 121279551654,
+      "userSeconds": 234.574233,
+      "systemSeconds": 24.966752,
+      "majorFaults": 1067276,
+      "maxRssKiB": 7485792,
+      "inputBlocks": 13892088,
       "outputBlocks": 66752,
-      "voluntarySwitches": 837875,
-      "involuntarySwitches": 197529
-    }
-  },
-  {
-    "trial": {
-      "modelKappa": "blake3:3846ca964131a61968c98377557af0e967337d99e9f84b842789bb9f6206924a",
-      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-      "runtime": "blake3:2581569390e4291dcdfe3ada422f8be12bfcf3d6a96abaead4fa9644cde709cc",
-      "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
-      "fresh": 179,
-      "cached": 0,
-      "prefillMs": 97418.372,
-      "elapsedMs": 97476.508971,
-      "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
-      "first": "F",
-      "expected": "F",
-      "correctFirst": true,
-      "memory": {
-        "live": 419328000,
-        "quote": 4503867392,
-        "minimum": 708435648,
-        "fixed": 314982400,
-        "workspace": 104345600,
-        "backing": 0,
-        "mapped": 4188884992,
-        "swap": 0
-      }
-    },
-    "process": {
-      "elapsedNs": 101983264663,
-      "userSeconds": 224.522421,
-      "systemSeconds": 15.542653,
-      "majorFaults": 755398,
-      "maxRssKiB": 5226540,
-      "inputBlocks": 8762016,
-      "outputBlocks": 66752,
-      "voluntarySwitches": 798680,
-      "involuntarySwitches": 216701
-    }
-  },
-  {
-    "trial": {
-      "modelKappa": "blake3:c211ec337c8e77002cce323c40a7e00fa59af2d2734002c4e89dee8f2476f35b",
-      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
-      "runtime": "blake3:052f146e6611cdabd94472e7b2250034f8e69f0f7d7e35464be19103ee32e70d",
-      "request": "blake3:d92c8de50e78adaf78ab0e8701ba2973d7d67ed76405569fa2936d1467ea084a",
-      "fresh": 179,
-      "cached": 0,
-      "prefillMs": 87407.689,
-      "elapsedMs": 87470.73640200001,
-      "scores": "blake3:b5b52d425592b1622534210c216c5f46342ab7b9d9708f6d3abeb1aaeedc3517",
-      "first": "F",
-      "expected": "F",
-      "correctFirst": true,
-      "memory": {
-        "live": 427458560,
-        "quote": 6163726336,
-        "minimum": 708435648,
-        "fixed": 314601472,
-        "workspace": 112857088,
-        "backing": 0,
-        "mapped": 5849124864,
-        "swap": 0
-      }
-    },
-    "process": {
-      "elapsedNs": 91478678180,
-      "userSeconds": 222.68048,
-      "systemSeconds": 14.494,
-      "majorFaults": 683873,
-      "maxRssKiB": 7547652,
-      "inputBlocks": 7967272,
-      "outputBlocks": 66752,
-      "voluntarySwitches": 728255,
-      "involuntarySwitches": 196316
+      "voluntarySwitches": 1115952,
+      "involuntarySwitches": 241369
     }
   }
 ]

@@ -318,3 +318,32 @@ test('graph work remains visible during an unfinished batch and does not cross l
   assert.equal(pool.status().sequences[0].computation.graphs,0);
   await fresh.release();
 });
+
+test('live process activity advances before the first graph without charging repeated observations',async()=>{
+  const {workerActivity,activityLease}=await import('../src/host/llama-server.mjs');
+  // Linux proc_pid_stat comm may contain delimiters.
+  const read=(ticks,bytes)=>workerActivity('123 (worker ) name) R 1 2 3 4 5 6 7 8 9 10 '+ticks+' 12',
+    'read_bytes: '+bytes+'\nwrite_bytes: 101\n');
+  assert.deepEqual(read(11,100),{userTicks:11,systemTicks:12,majorFaults:9,readBytes:100,writtenBytes:101});
+  assert.throws(()=>workerActivity('', ''));
+  let current=read(11,100);
+  const receipts=[];
+  const pool=sequences({activity:()=>activityLease(()=>current,delta=>receipts.push(delta))});
+  const signal=new AbortController().signal;
+  const lease=await pool.acquire(signal);
+  pool.progress(lease.state,{total:512,cache:0,processed:0});
+  current=read(15,1000);
+  for(const {sequences:[{progress,computation}]} of [pool.status(),pool.status()]){
+    assert.equal(progress.processed,0);
+    assert.equal(computation.graphs,0);
+    assert.equal(computation.activity.userTicks,4);
+    assert.equal(computation.activity.readBytes,900);
+  }
+  current=read(17,1010);
+  await lease.release();
+  assert.equal(receipts.reduce((sum,d)=>sum+d.userTicks,0),6);
+  assert.equal(receipts.reduce((sum,d)=>sum+d.readBytes,0),910);
+  const next=await pool.acquire(signal);
+  assert.equal(pool.status().sequences[0].computation.activity.userTicks,0);
+  await next.release();
+});

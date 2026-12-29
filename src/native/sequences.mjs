@@ -56,7 +56,8 @@ export function sequences(primary,extend){
       }
       slot.measure=()=>{
         const now=performance.now();
-        return {...work,elapsedMs:now-started,quietMs:now-last};
+        const activity=slot.lane?.backend.signal?.aborted?undefined:slot.activity?.();
+        return {...work,elapsedMs:now-started,quietMs:now-last,activity};
       };
       running.add(slot);
       async function drop(){
@@ -72,6 +73,8 @@ export function sequences(primary,extend){
             // A temporary worker may exit only after its settled claim has
             // been offered to the provider. Interrupted work has no claim.
             if(lease)await slot.lane?.backend.transfer?.park();
+            if(!slot.lane?.backend.signal?.aborted)slot.activity?.();
+            slot.activity=undefined;
           }
           catch(error){fault.abort(error);}
           finally{await lease?.close();}
@@ -85,6 +88,7 @@ export function sequences(primary,extend){
           slot.surrender=await extend.claim(state.backend.team);
           task.signal.throwIfAborted();
         }
+        slot.activity=state.backend.activity?.();
         state.backend.graphs?.addEventListener('complete',complete);
         task.resolve({state,release:drop,
           publishing(){slot.publishing=true;},

@@ -114,3 +114,18 @@ test('model probes and generation report separate page charges, including cancel
   assert.equal(attributes['vtensor.kv.resident_bytes'],2200);
   assert.equal(attributes['vtensor.kv.claim_bytes']-attributes['vtensor.kv.release_bytes'],2200);
 });
+
+test('worker activity uses separate kernel counters and never credits evaluated positions',async t=>{
+  const sdk=createTelemetry();
+  t.after(()=>sdk.shutdown());
+  const delta={userTicks:17,systemTicks:5,majorFaults:3,readBytes:144,writtenBytes:42};
+  const host={providerKappa:'fixture'};
+  sdk.providerActivity(delta,host);
+  assert.throws(()=>sdk.providerActivity({...delta,userTicks:-1},host));
+  const {metrics}=await sdk.snapshot();
+  const points=name=>metrics.find(m=>m.descriptor.name===name).dataPoints.map(p=>p.value).sort((a,b)=>a-b);
+  assert.deepEqual(points('vtensor.worker.cpu'),[5,17]);
+  assert.deepEqual(points('vtensor.worker.io'),[42,144]);
+  assert.deepEqual(points('vtensor.worker.major_faults'),[3]);
+  assert.ok(!metrics.some(m=>m.descriptor.name==='gen_ai.client.token.usage'));
+});
