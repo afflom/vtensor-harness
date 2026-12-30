@@ -1,9 +1,9 @@
 """Read the firmware's saved state independently and reconstruct the admitted prefix."""
 from pathlib import Path
-import sys,struct
+import sys,struct,re
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'system'))
-from volume import FOOTER,MAGIC
+from volume import FOOTER,MAGIC,aligned
 import json
 spec=json.loads((root/'.local/operands.json').read_text())['parameters']
 stages=json.loads((root/'.local/system/stages.json').read_text())
@@ -28,12 +28,17 @@ class Reader:
         return packed(n)+self.take(n*unit)
     def end(self):need(not self.b)
 
-def check(path):
+def check(path,trace=None):
     disk=path.read_bytes()
     tag,off,n,_=FOOTER.unpack(disk[-FOOTER.size:])
     need(tag==MAGIC)
+    received=aligned(n)
     head=Reader(disk[off:off+n])
     admission=head.take(32).hex()
+    receipt=json.loads((root/'.local/system/continuation.json').read_text())
+    need('blake3:'+admission==receipt['continuation'])
+    producer=head.take(32).hex()
+    need('blake3:'+producer==receipt['surfaceId'])
     out=bytearray((root/'.local/system/root').read_bytes())
     ids=head.vec(8)
     out.extend(ids)
@@ -41,6 +46,7 @@ def check(path):
     need(head.word()==0)
     for stage in stages:
         length=head.word()
+        received+=aligned(length)
         addr=head.addr()
         s=Reader(disk[addr:addr+length])
         out.extend(s.vec(4))
@@ -67,6 +73,9 @@ def check(path):
         s.end()
     head.end()
     need(out==(root/'.local/prefix.bin').read_bytes())
+    if trace:
+        need(re.findall(r'^HISTORY reads (\d+) writes 0 received (\d+) sent 0 ', trace.read_text(), re.M)
+             ==[(str(len(stages)+1),str(received))])
     print('Exact prefix round trip:',positions,'positions,',len(out),'bytes,',len(stages),'layers. Admission',admission)
 
-if __name__=='__main__':check(Path(sys.argv[1]))
+if __name__=='__main__':check(*map(Path,sys.argv[1:]))

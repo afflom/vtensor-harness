@@ -112,6 +112,7 @@ fn main() {
     let group = COMPRESSION[layer];
     let selected = ATTENTION_TOP / group;
     check_index(layer, selected);
+    check_observation(layer, group);
     check_deferred(layer, group, selected, true);
     check_deferred(layer, group, selected, false);
     full_horizon(layer, group, selected);
@@ -216,4 +217,37 @@ fn full_horizon(layer: usize, group: usize, keep: usize) {
         "Selection-only test, {} positions, {} scored groups, {} retained candidates",
         CONTEXT, n, keep
     );
+}
+
+fn check_observation(layer: usize, group: usize) {
+    let mut disk = Archive::new();
+    let mut history = History::default();
+    for pos in 0..group * 3 + 1 {
+        history.push(group, &[f(pos); KV], &[-f(pos); KV]);
+    }
+    history.select(&mut disk, layer, group, &[]);
+    let writes = disk.stats.writes;
+    assert_eq!(disk.stats.reads, 0);
+    let scan = |h: &mut History, d: &mut Archive, complete| {
+        let mut observed = Vec::new();
+        h.observe(d, layer, group, complete, |k, v| {
+            observed.push((k[0].to_bits(), v[0].to_bits()))
+        });
+        let expected: Vec<_> = (0..h.count)
+            .filter(|i| complete || i / group == 1 || i / group == 3)
+            .map(|i| (f(i).to_bits(), (-f(i)).to_bits()))
+            .collect();
+        assert_eq!(observed, expected);
+    };
+    virt::FREE.set(0);
+    scan(&mut history, &mut disk, true);
+    assert_eq!((disk.stats.reads, history.live.len()), (3, 1));
+    history.select(&mut disk, layer, group, &[1]);
+    scan(&mut history, &mut disk, false);
+    assert_eq!(disk.stats.reads, 4);
+    virt::FREE.set(usize::MAX / PAGE);
+    scan(&mut history, &mut disk, true);
+    scan(&mut history, &mut disk, true);
+    assert_eq!((disk.stats.reads, disk.stats.writes), (6, writes));
+    virt::FREE.set(0);
 }

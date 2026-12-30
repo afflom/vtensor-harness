@@ -425,3 +425,41 @@ for(const edit of [
 }
 console.log('Verified protocol paths, refusal edges and terminal ownership');
 if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);
+
+import {codec,stateIdentity} from '../system/continuity.mjs';
+const archive=boardCompiler.admit(JSON.parse(fs.readFileSync('checks/indexed/decoder.json')));
+assert.equal(archive.modelKappa,JSON.parse(fs.readFileSync('checks/indexed/provider.json')).decoder);
+const wire=definition.execution.continuation;
+for(const edit of [
+  w=>delete w.records.sequence,
+  w=>w.records.layer[1]=w.records.layer[0],
+  w=>w.records.authority[0][1]='word',
+  w=>w.types.vector=['sequence','float'],
+  w=>w.types.rows=['sequence','finite32'],
+  w=>w.wordBits/=2,
+  w=>w.endian='big'
+]) {
+  const bad=structuredClone(wire);
+  edit(bad);
+  assert.throws(()=>codec(bad));
+}
+const digest=label=>kappa(Buffer.from(label));
+const bindings={model:contract.modelKappa,weights:digest('weights'),program:definition.execution,
+  authority:{grants:['read']},artifacts:{kernel:digest('kernel')}};
+const identify=b=>stateIdentity(b,kappa,canonicalJson);
+const origin=identify(bindings);
+for(const [compatible,edit] of [
+  [true,b=>b.program.implementation=digest('other producer')],
+  [true,b=>b.program.runtime.platform=digest('other platform')],
+  [false,b=>b.model=digest('other model')],
+  [false,b=>b.weights=digest('other weights')],
+  [false,b=>b.program.continuation.records.layer.reverse()],
+  [false,b=>b.program.runtime.changes.Attention.row.reverse()],
+  [false,b=>b.authority.grants.push('write')],
+  [false,b=>b.artifacts.kernel=digest('other law')]
+]) {
+  const altered=structuredClone(bindings);
+  edit(altered);
+  assert.equal(identify(altered)===origin,compatible);
+}
+console.log('Checked record domains, causal dependencies, authority and producer independence');

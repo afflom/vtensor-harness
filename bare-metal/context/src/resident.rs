@@ -813,14 +813,13 @@ pub fn identity() -> Kappa {
     value
 }
 
-// The numerical surface, model and weight identities are invariant under
-// placement. Provider admission separately checks the actual CPU width.
+// A producer identifies this activation's executable surface. The state
+// contract is the independently compiled closure of portable dependencies.
 #[cfg(target_os = "none")]
 pub fn contract() -> Kappa {
-    let mut h = blake3::Hasher::new();
-    h.update(b"prism/continuation/v1");
-    for field in [MODEL_ID, WEIGHT_ID, SURFACE_ID] {
-        h.update(&field);
-    }
-    *h.finalize().as_bytes()
+    CONTINUATION_ID
+}
+#[cfg(target_os = "none")]
+pub fn producer() -> Kappa {
+    SURFACE_ID
 }

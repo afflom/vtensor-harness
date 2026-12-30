@@ -13,5 +13,5 @@ with tempfile.TemporaryDirectory() as tmp:
     Path(sys.argv[3]).write_text(test.stderr)
     if not test.returncode or 'context identity mismatch' not in test.stderr or 'READY Ready' in test.stderr or damaged.read_bytes()!=data:
         raise RuntimeError(test.stderr)
-    print('Corrupt KV extent refused before Ready. Original file preserved.')
+    print('Corrupt first layer extent refused before Ready. Original file preserved.')
 PY

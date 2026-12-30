@@ -1,3 +1,4 @@
+import {codec} from './continuity.mjs';
 import {machine} from './machine.mjs';
 // A graph address identifies the required computation. A provider address
 // identifies the exact executable sources admitted to realize that graph.
@@ -26,6 +27,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const files={
+    checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+

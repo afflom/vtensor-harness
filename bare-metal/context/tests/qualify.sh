@@ -27,7 +27,7 @@ for name in save resume; do
     python3 "$candidate" --trace --ram "$(cat checks/ram.mib)" --session "$session" \
         "${args[@]}" /quit >"$d/$name.out" 2>"$d/$name.log"
 done
-python3 tests/checkpoint.py "$session"
+python3 tests/checkpoint.py "$session" "$d/resume.log"
 bash tests/reject.sh "$candidate" "$session" "$d/corrupt.log"
 python3 tests/continuity.py "$d"
 python3 tests/pressure.py "$d"

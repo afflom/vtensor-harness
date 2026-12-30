@@ -20,7 +20,7 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     node tests/contract.mjs --stage
     bash system/build.sh
 )
-for file in .local/system/*.rs image/{identity,kernel.elf,layout.json}; do
+for file in .local/system/*.rs .local/system/continuation.json image/{identity,kernel.elf,layout.json}; do
     cmp "$file" "$tmp/context/$file"
 done
 echo "Matched emitted Rust, linked AArch64 firmware, descriptor and layout"

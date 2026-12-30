@@ -11,6 +11,9 @@ import continuity
 
 base = Path(__file__).resolve().parents[1]
 data = Path(sys.argv[1])
+archive = data if sys.argv[2:] == ['--archive'] else None
+if archive and archive.resolve().parent != base/'checks':
+    raise ValueError('archives require independently tracked release pins')
 
 
 def read(tag):
@@ -28,14 +31,14 @@ def require(condition, message):
 
 
 with redirect_stdout(sys.stderr):
-    continuity.validate(read('board'))
+    continuity.validate(read('board'), archive=archive)
     subprocess.run([sys.executable, '-B', base/'tests/pressure.py', data, '--check-only'],
                    stdout=sys.stderr, check=True)
     reference = continuation.inspect(data,'previous')
     for folder in (data,data/'reverse'):
         for tag in ('candidate','previous'):
             require(continuation.inspect(folder,tag)==reference,'continuation changed')
-pins = json.loads((base/'checks/provider.json').read_text())
+pins = json.loads(((archive or base/'checks')/'provider.json').read_text())
 identity = one(r'firmware (\w+)',read('board'))
 for tag in ('board','pressure','candidate','save','resume','corrupt','reverse/candidate'):
     trace = read(tag)
@@ -48,8 +51,13 @@ saved = int(one(r'PREFIX (\d+) positions',read('save')))
 require(saved == int(one(r'RESUMED (\d+) positions',read('resume'))) > 0, 'restore failed')
 require('DONE requests 0 state Cold' in read('resume'), 'unclean resume')
 require(one(r'CONTRACT (\w+)',read('save'))==one(r'CONTRACT (\w+)',read('resume')), 'changed state contract')
-require(one(r'HISTORY reads \d+ writes \d+ received \d+ sent (\d+)',read('save')) ==
-        one(r'HISTORY reads \d+ writes 0 received (\d+) sent 0',read('resume')), 'checkpoint byte mismatch')
+sent = int(one(r'HISTORY reads \d+ writes \d+ received \d+ sent (\d+)',read('save')))
+received = int(one(r'HISTORY reads \d+ writes 0 received (\d+) sent 0',read('resume')))
+if 'PRODUCER ' in read('resume'):
+    require(one(r'PRODUCER (\w+)',read('resume')) == one(r'SURFACE (\w+)',read('save')), 'unknown origin')
+    require(0 < received < sent, 'unexpected full history read')
+else:
+    require(archive and received == sent, 'checkpoint byte mismatch')
 
 
 def metrics(trace):

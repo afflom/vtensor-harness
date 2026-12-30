@@ -140,10 +140,10 @@ for event in run(Path('/tmp/prism-linear.elf'), 128, b'', [(2, payload)]):
 
 The expected result is `VALUES [1, 2]`. The host and model must agree on the frame grammar. The supplied launcher is sequential and expects the model to consume its input before emitting a large response.
 
-## Qwen checkpoint compatibility
+## Checkpoint compatibility
 
-`ARITHMETIC` identifies the admitted arithmetic model. `EQUATIONS` identifies the packet and reduction programs. The generated Rust and its compiler participate in `SURFACE`. Use a new session after updating this firmware. A previous firmware's checkpoint has a different continuation identity even when both versions produce equal scores.
+The [typed continuation contract](context/system/continuity.mjs) generates the record encoder and decoder together. `SURFACE` identifies the running build. `PRODUCER` records which build wrote a restored checkpoint. `CONTRACT` binds the numerical and causal program, wire format, model, addressed operands, authority and implementation evidence in `.local/system/continuation.json`. These identities serve different purposes. A replacement provider must pass fresh admission. Changing only a launcher or worker count need not invalidate verified numerical state. A changed grant, trusted guest implementation, wire or numerical dependency changes the contract. Older checkpoints without producer metadata require their original firmware.
 
-`ADMITTED` records the physical provider including available CPU count. `CONTRACT` binds the model, addressed weight plan and compiled numerical surface under the versioned continuation domain. A new provider must pass its own admission and verify the checkpoint contract and extents. CPU count may change between boots. Existing checkpoints from the earlier width-bound format require their original build. The contract still pins the compiled surface, so a source change requires a new compatibility decision. This test exercises a restart, not live migration.
+On startup the guest restores ordered tokens, pending continuation, recurrent state, incomplete tails and the directory of sealed extents. Complete KV groups retain their addresses. Their contents are checked on first demand, including during a dense traversal. A sparse observation resolves its selected groups. A damaged deferred group fails at consumption. Successful startup alone does not attest to every deferred byte. The checkpoint digest checks integrity relative to the supplied root. Keep the session and its root under trusted storage ownership.
 
 Benchmarks in the original [firmware notes](context/README.md#measured-results) describe the earlier build. Compare scores, measured component times and workload before attributing differences to scheduling.

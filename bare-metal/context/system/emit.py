@@ -60,7 +60,7 @@ for i,body in enumerate(schedule(params,link)):
 require(params['layers'],set(map(symbol,link['readout']+link['input'])))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE)).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text)).encode())
 runs=json.loads((plan/"shared.json").read_text())
 # Each entry maps a logical byte interval to the packed payload, excluding
 # its identity page. The same page union is used by both providers.

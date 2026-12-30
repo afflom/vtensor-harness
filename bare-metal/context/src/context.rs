@@ -170,6 +170,51 @@ impl History {
             self.stored[id] = Some(db.put("kv", layer, id, bytes));
         }
     }
+    fn fetch(&self, db: &mut Archive, layer: usize, id: usize, group: usize) -> Vec<f16> {
+        let addr = self.stored[id].expect("missing context group");
+        let bytes = db.get("kv", layer, id, addr, group * ROW * size_of::<f16>());
+        bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| f16::from_le_bytes(*b))
+            .collect()
+    }
+    // Selection has resolved the sparse domain already. A complete traversal
+    // may still contain archived groups after restoration. Borrow in causal
+    // order and keep only what the shared provider can admit.
+    pub fn observe(
+        &mut self,
+        db: &mut Archive,
+        layer: usize,
+        group: usize,
+        complete: bool,
+        mut apply: impl FnMut(&[f16], &[f16]),
+    ) {
+        if !complete || self.live.len() == self.stored.len() {
+            for (k, v) in self.rows() {
+                apply(k, v)
+            }
+            return;
+        }
+        for id in 0..self.stored.len() {
+            let mut fetched = None;
+            let rows = if let Some(rows) = self.live.get(&id) {
+                rows
+            } else {
+                fetched.insert(self.fetch(db, layer, id, group))
+            };
+            for row in rows.chunks_exact(ROW) {
+                let (k, v) = row.split_at(KV);
+                apply(k, v);
+            }
+            if let Some(rows) = fetched {
+                if db.keep_tile() {
+                    self.live.insert(id, rows);
+                }
+            }
+        }
+    }
     pub fn select(&mut self, db: &mut Archive, layer: usize, group: usize, desired: &[usize]) {
         let complete = self.count / group;
         assert!(
@@ -187,14 +232,7 @@ impl History {
         }
         for &id in desired {
             if !self.live.contains_key(&id) {
-                let addr = self.stored[id].expect("missing context group");
-                let bytes = db.get("kv", layer, id, addr, group * ROW * size_of::<f16>());
-                let data = bytes
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|b| f16::from_le_bytes(*b))
-                    .collect();
+                let data = self.fetch(db, layer, id, group);
                 self.live.insert(id, data);
             }
         }

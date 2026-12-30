@@ -1,6 +1,7 @@
 """Check an absolute completion, its extension, reset and divergence in one VM."""
 from pathlib import Path
 import argparse
+from hashlib import sha256
 import json
 import re
 import subprocess
@@ -9,23 +10,26 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify_projection(trace):
+def verify_projection(trace, *, archive=None):
+    pins = json.loads(((archive or ROOT/'checks')/'provider.json').read_text())
+    record = ((archive or ROOT/'system')/'decoder.json').read_bytes()
+    if sha256(record).hexdigest() != pins['decoderRecord']:
+        raise ValueError('unbound decoder admission')
     admission = json.loads((ROOT/'system/console.json').read_text())['admission']
     plan = admission['prismModel']['facets']['desiredState']['execution']['projection']
     domain = plan['domain']
     decoder, = re.findall(r'^DECODER (blake3:\S+)$',trace,re.M)
-    if decoder != json.loads((ROOT/'checks/provider.json').read_text())['decoder']:
+    if decoder != pins['decoder']:
         raise ValueError('unbound decoder program')
-    program = json.loads((ROOT/'system/decoder.json').read_text())['admission']
+    program = json.loads(record)['admission']
     platform, = re.findall(r'^PLATFORM (blake3:\S+)$', trace, re.M)
-    pins = json.loads((ROOT/'checks/provider.json').read_text())
     if platform != pins['platform'] or platform != program['prismModel']['facets']['desiredState']['execution']['runtime']['platform']:
         raise ValueError('unbound platform')
     rank, = re.findall(r'^RANK (blake3:\S+)$',trace,re.M)
     if program['modelKappa'] != decoder or rank != program['prismModel']['facets']['desiredState']['execution']['relations']['rank']:
         raise ValueError('unbound ranking program')
     arithmetic, = re.findall(r'^ARITHMETIC (blake3:\S+)$',trace,re.M)
-    if arithmetic != json.loads((ROOT/'checks/provider.json').read_text())['arithmetic']:
+    if arithmetic != pins['arithmetic']:
         raise ValueError('unbound scalar arithmetic')
     model, = re.findall(r'^Prism (blake3:\S+) ', trace, re.M)
     equations, = re.findall(r'^EQUATIONS activation (\S+) reduction (\S+)$', trace, re.M)
@@ -97,9 +101,9 @@ def check_delivery_contract():
         raise AssertionError(('invalid delivery accepted',plan))
 
 
-def validate(trace):
+def validate(trace, *, archive=None):
     check_delivery_contract()
-    methods, affine_methods = verify_projection(trace)
+    methods, affine_methods = verify_projection(trace, archive=archive)
     if 'DONE requests 11 state Cold' not in trace or 'FAIL' in trace or 'REJECT' in trace:
         raise ValueError('incomplete ownership run')
     parts = re.split(r'^CONTINUATION reused ', trace, flags=re.M)[1:]

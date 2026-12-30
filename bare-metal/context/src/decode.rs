@@ -478,7 +478,8 @@ impl Layer<'_, '_> {
             let factor = scale(d);
             // Visit each live row once, preserving every head's original
             // sequence of rounded updates without building a position list.
-            for (k, v) in s.kv.rows() {
+            let complete = group == 0 || s.pool.len() <= ATTENTION_TOP / group;
+            s.kv.observe(&mut self.0.db.archive, self.1.unwrap(), group.max(1), complete, |k, v| {
                 for h in 0..ATTENTION_HEADS {
                     let start = h * ATTENTION_GROUPS / ATTENTION_HEADS * d;
                     let a = &q[h * d..][..d];
@@ -506,7 +507,7 @@ impl Layer<'_, '_> {
                     masses[h] = law::mass(mass, prior, new);
                     mapped::attention(row, prior, value, new);
                 }
-            }
+            });
             for (h, (row, mass)) in y.chunks_exact_mut(d).zip(masses).enumerate() {
                 mapped::readout(row, mass, &gate[h * d..][..d]);
             }
