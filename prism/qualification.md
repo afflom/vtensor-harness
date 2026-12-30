@@ -27,3 +27,9 @@ A recorded result from a different build remains control evidence. Never change 
 ## Independent decoder releases
 
 The decoder's portable program imports its own application model, flow and emission from `decoder/prism/`. These three inputs are selected by `decoder/distribution.json`. They remain bound to the measured browser program until a newly measured decoder replaces it. The assembly checks the executable digest. The native restart and logit tests derive the current service identity from the unique application root in its production receipts and check it against the numerical trial. The package commits to both identities.
+
+## Workspace admission
+
+The teams stage checks that the primary grant leaves room for the independently required peer before evaluating either fixture. It records the provider sample, allocator plan, actual thread assignments, graph counts and per-lease I/O. Qualification recomputes the admission decision when reusing a result and checks the independent outputs against isolated execution. A missing grant or a failed activation stops qualification.
+
+The [allocator comparison](workspace-trial/README.md) records an example where correct numerical output and shorter elapsed times concealed lost concurrency. Replay its Console receipts with `node tools/workspace/report.mjs`. The comparison uses an experimental library in an isolated directory. The teams stage always tests the actual prepared runtime.

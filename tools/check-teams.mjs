@@ -6,6 +6,8 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {rm} from 'node:fs/promises';
 import {createLaunch,runServer,extensions} from '../src/host/llama-server.mjs';
+import {capacity} from '../src/host/capacity.mjs';
+import {admission,checkTeams} from './workspace/admission.mjs';
 import {sequences} from '../src/native/sequences.mjs';
 import {unpackRuntime} from '../src/native/bundle.mjs';
 import {createTelemetry} from '../src/telemetry.mjs';
@@ -23,7 +25,16 @@ const {coding}=JSON.parse(readFileSync('prism/verification.json'));
 const fixtures=[{prompt:coding.prompt,n_predict:5},{prompt:[0],n_predict:2}];
 const sdk=createTelemetry();
 const events=[],snapshots=[],start=performance.now();
-const trace={...sdk,providerTeam(width,ms,activation){
+const plans=new Map(),activity=new Map();
+const trace={...sdk,providerMemory(sample,activation){
+  sdk.providerMemory(sample,activation);
+  if(sample.capacity!==undefined)plans.set(activation,sample);
+},providerActivity(delta,activation){
+  sdk.providerActivity(delta,activation);
+  const totals=activity.get(activation)??{};
+  for(const [key,n] of Object.entries(delta))totals[key]=(totals[key]??0)+n;
+  activity.set(activation,totals);
+},providerTeam(width,ms,activation){
   sdk.providerTeam(width,ms,activation);
   events.push({at:performance.now()-start,width,ms});
 }};
@@ -32,6 +43,11 @@ try{
   await runServer(createLaunch(launch),{signal,sdk:trace,async onReady(primary){
     const pool=sequences(primary,extensions(primary,launch,trace));
     const maximum=primary.activation.workers;
+    // This trial requires simultaneous initial admission. Fail before
+    // evaluating either fixture if the primary already excludes its peer.
+    const host=capacity();
+    host.threads=Math.min(host.threads,maximum);
+    const workspace=admission(host,primary.workingSet(),plans.get(primary.activation));
     function observe(){
       const widths=pool.status().sequences.map(s=>s.workers);
       assert.ok(widths.reduce((a,b)=>a+b,0)<=maximum);
@@ -41,10 +57,13 @@ try{
       const before=performance.now();
       const lease=await pool.acquire(signal);
       const {backend,scope}=lease.state;
-      observe();
-      scope.step('open');scope.step('dispatch');
+      const row={graphs:0};
+      const record=()=>row.graphs++;
       let completed=false;
       try{
+        observe();
+        scope.step('open');scope.step('dispatch');
+        backend.graphs.addEventListener('complete',record);
         const body={...fixture,temperature:0,n_probs:5,cache_prompt:false,post_sampling_probs:false};
         const response=await backend.send('/completion',body,signal);
         const buffers=[];
@@ -56,10 +75,16 @@ try{
         assert.equal(scores.length,fixture.n_predict);
         assert.ok(scores.every(item=>item.top_logprobs.length===body.n_probs));
         completed=true;
-        return {input:address(body),output:address({content,scores}),timings,elapsedMs:performance.now()-before};
+        return Object.assign(row,{input:address(body),output:address({content,scores}),timings,elapsedMs:performance.now()-before});
       }finally{
+        backend.graphs.removeEventListener('complete',record);
         try{await lease.finish(completed?'ok':'error');}
-        finally{await lease.release();observe();}
+        finally{
+          await lease.release();
+          row.activity=activity.get(backend.activation);
+          activity.delete(backend.activation);
+          observe();
+        }
       }
     }
     const pair=await Promise.allSettled(fixtures.map(evaluate));
@@ -69,12 +94,10 @@ try{
       'Provider lacked capacity for simultaneous execution');
     const isolated=[];
     for(const fixture of fixtures)isolated.push(await evaluate(fixture));
-    for(const [i,row] of isolated.entries()){
-      assert.equal(row.input,overlap[i].input);
-      assert.equal(row.output,overlap[i].output);
-    }
     await pool.join();
     assert.ok(!pool.busy&&!pool.queued);
-    console.log(JSON.stringify({...verified,maximum,snapshots,events,overlap,isolated},null,2));
+    const trial={...verified,maximum,snapshots,events,overlap,isolated,workspace};
+    checkTeams(trial);
+    console.log(JSON.stringify(trial,null,2));
   }});
 }finally{await sdk.shutdown();await rm(runtime,{recursive:true,force:true});}

@@ -1,0 +1,242 @@
+{
+  "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "runtime": "blake3:7853ca9e4831a0eca5438675e94ddad117347bc33aa699e554758fa6ac456c65",
+  "context": 1048576,
+  "width": 48,
+  "inquiryMs": 708.4599290000006,
+  "grant": 738726976,
+  "plans": [
+    {
+      "capacity": 6558474240,
+      "graph": 738726976
+    },
+    {
+      "capacity": 738726976,
+      "graph": 738726976
+    },
+    {
+      "capacity": 738729984,
+      "graph": 738726976
+    }
+  ],
+  "host": {
+    "bytes": 7718690816,
+    "threads": 12
+  },
+  "initial": {
+    "live": 191336448,
+    "quote": 930066432,
+    "minimum": 708435648,
+    "fixed": 191336448,
+    "workspace": 0,
+    "backing": 0,
+    "mapped": 738729984,
+    "swap": 0
+  },
+  "peer": {
+    "bytes": 930066432,
+    "graph": 738729984
+  },
+  "snapshots": [
+    [
+      12,
+      0
+    ],
+    [
+      6,
+      6
+    ]
+  ],
+  "elapsedMs": 16859.152412999996,
+  "results": [
+    {
+      "input": "blake3:ec50f83973db9a3b951afc23fa73d329f678ea8594d0f0f6a4d03f5b97d7ef39",
+      "scores": [
+        [
+          71093,
+          [
+            [
+              71093,
+              -0.7958219647407532
+            ],
+            [
+              2,
+              -0.8778055310249329
+            ],
+            [
+              550,
+              -3.4438321590423584
+            ],
+            [
+              332,
+              -3.6616151332855225
+            ],
+            [
+              760,
+              -4.030517578125
+            ]
+          ]
+        ]
+      ],
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 48,
+        "prompt_ms": 16653.209,
+        "prompt_per_token_ms": 346.94185416666664,
+        "prompt_per_second": 2.8823273640533786,
+        "predicted_n": 1,
+        "predicted_ms": 0.001,
+        "predicted_per_token_ms": 0,
+        "predicted_per_second": 0
+      },
+      "deliveredMs": 16725.856032999996,
+      "graphs": [
+        {
+          "work": {
+            "routed": 6478828057,
+            "dense": 2908170890,
+            "matrix": 695725326,
+            "transfer": 531495100,
+            "recurrent": 2705299548,
+            "attention": 333337410,
+            "activation": 2692207554,
+            "other": 289721702,
+            "dispatch": 997761987,
+            "tail": 1746273309,
+            "settle": 48985240
+          },
+          "lanes": 3937792,
+          "quoted": 163,
+          "quoteCpu": 184643134,
+          "address": 38210482,
+          "projection": 272076660,
+          "contraction": 8751183414,
+          "materialization": 323607594,
+          "synchronization": 2793020536,
+          "reclamation": 320,
+          "encoded": 33472,
+          "retained": 4706,
+          "compiled": 101,
+          "reused": 512,
+          "selections": 40,
+          "borrowed": 80,
+          "substituted": 0,
+          "fused": 0,
+          "shared": 198656
+        }
+      ],
+      "memory": {
+        "live": 315420672,
+        "quote": 1024495616,
+        "minimum": 708435648,
+        "fixed": 285765632,
+        "workspace": 29655040,
+        "backing": 0,
+        "mapped": 738729984,
+        "swap": 0
+      },
+      "activity": {
+        "userTicks": 5435,
+        "systemTicks": 651,
+        "majorFaults": 429926,
+        "readBytes": 2562252800,
+        "writtenBytes": 0
+      }
+    },
+    {
+      "input": "blake3:7839f1fbe11cdd13b9d908679f089b6e24cb098b6d4edce67b8ca7546ba4c35d",
+      "scores": [
+        [
+          49276,
+          [
+            [
+              49276,
+              -0.2909242510795593
+            ],
+            [
+              1249,
+              -3.0151710510253906
+            ],
+            [
+              2861,
+              -3.4391634464263916
+            ],
+            [
+              198,
+              -3.807813882827759
+            ],
+            [
+              1244,
+              -4.883257865905762
+            ]
+          ]
+        ]
+      ],
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1,
+        "prompt_ms": 2671.622,
+        "prompt_per_token_ms": 2671.622,
+        "prompt_per_second": 0.37430444875809527,
+        "predicted_n": 1,
+        "predicted_ms": 0.001,
+        "predicted_per_token_ms": 0,
+        "predicted_per_second": 0
+      },
+      "deliveredMs": 3750.676787999997,
+      "graphs": [
+        {
+          "work": {
+            "routed": 1238284938,
+            "dense": 681669102,
+            "matrix": 131897046,
+            "transfer": 95725763,
+            "recurrent": 156646153,
+            "attention": 9558890,
+            "activation": 337956621,
+            "other": 7485715,
+            "dispatch": 333896144,
+            "tail": 474969174,
+            "settle": 50317570
+          },
+          "lanes": 3072,
+          "quoted": 3,
+          "quoteCpu": 348832,
+          "address": 4499448,
+          "projection": 18354152,
+          "contraction": 1893674592,
+          "materialization": 2137989,
+          "synchronization": 859182888,
+          "reclamation": 217,
+          "encoded": 713,
+          "retained": 100,
+          "compiled": 95,
+          "reused": 518,
+          "selections": 40,
+          "borrowed": 80,
+          "substituted": 0,
+          "fused": 0,
+          "shared": 3072
+        }
+      ],
+      "memory": {
+        "live": 294240256,
+        "quote": 1014312960,
+        "minimum": 708435648,
+        "fixed": 275582976,
+        "workspace": 18657280,
+        "backing": 0,
+        "mapped": 738729984,
+        "swap": 0
+      },
+      "activity": {
+        "userTicks": 314,
+        "systemTicks": 76,
+        "majorFaults": 32556,
+        "readBytes": 193609728,
+        "writtenBytes": 0
+      }
+    }
+  ]
+}

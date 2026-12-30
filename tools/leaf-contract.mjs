@@ -306,7 +306,7 @@ const production = run([
   ['responses',source('test/responses.test.mjs'),['service','contract']],
   ['concurrency-test',source('test/sequences.test.mjs'),['responses','backend']],
   ['team-handoff',digest({tests:source('test/teams.test.mjs'),driver:source('tools/check-teams.mjs'),
-    results:file('teams.json')}),['concurrency-test','adaptations']],
+    admission:source('tools/workspace/admission.mjs'),results:file('teams.json')}),['concurrency-test','adaptations']],
   ['concurrency-driver',source('tools/check-concurrent.mjs'),['team-handoff']],
   ['concurrent-clients',file('concurrent.json'),['concurrency-driver']],
   ['contraction-family',source('prism/products/concurrent.rs'),['concurrency-test','backend']],

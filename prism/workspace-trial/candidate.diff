@@ -1,0 +1,89 @@
+--- a/native/concurrent.patch
++++ b/native/concurrent.patch
+@@ -1,9 +1,70 @@
+ --- a/llama.cpp/src/llama-context.cpp
+ +++ b/llama.cpp/src/llama-context.cpp
+-@@ -52,6 +52,16 @@
++@@ -22,6 +22,27 @@
++ #include <fstream>
++ #include <sstream>
++ #include <cstdio>
+++#include <cerrno>
+++// Mirror src/host/capacity.mjs at reservation time. A clean inactive file
+++// page is displaceable within this cgroup, never additional host capacity.
+++static uint64_t prism_headroom(uint64_t limit, uint64_t used, std::istream & stats) {
+++    uint64_t file=0, shmem=0, inactive=0, dirty=0, writeback=0;
+++    bool f=false, s=false, i=false, d=false, w=false;
+++    std::string name;
+++    uint64_t value;
+++    while (stats >> name >> value) {
+++        if (name=="file") { file=value; f=true; }
+++        else if (name=="shmem") { shmem=value; s=true; }
+++        else if (name=="inactive_file") { inactive=value; i=true; }
+++        else if (name=="file_dirty") { dirty=value; d=true; }
+++        else if (name=="file_writeback") { writeback=value; w=true; }
+++    }
+++    if (!(f && s && i && d && w)) throw std::runtime_error("Missing Prism memory composition");
+++    auto sub=[](uint64_t a,uint64_t b){return a-std::min(a,b);};
+++    const uint64_t idle=std::min(inactive,sub(file,shmem));
+++    return sub(limit,sub(used,sub(sub(idle,dirty),writeback)));
+++}
+++
++ static uint64_t prism_available() {
++     std::ifstream mem("/proc/meminfo");
++     std::string line;
++@@ -42,15 +63,44 @@
++         std::string path = line.substr(3);
++         while (!path.empty()) {
++             const std::string root = "/sys/fs/cgroup"+path;
++-            uint64_t max, used;
++-            if (std::ifstream(root+"/memory.max") >> max) {
++-                if (!(std::ifstream(root+"/memory.current") >> used)) throw std::runtime_error("Missing group charge");
++-                available = std::min(available, used >= max ? uint64_t(0) : max-used);
+++            uint64_t limit=UINT64_MAX;
+++            bool bounded=false;
+++            for (const char * kind : {"/memory.max","/memory.high"}) {
+++                std::ifstream stream(root+kind);
+++                if (!stream) {
+++                    if (errno==ENOENT) continue;
+++                    throw std::runtime_error("Unavailable Prism memory limit");
+++                }
+++                std::string text;
+++                if (!(stream>>text)) throw std::runtime_error("Missing Prism memory limit");
+++                if (text=="max") continue;
+++                uint64_t value;
+++                std::istringstream number(text);
+++                if (text.front()=='-' || !(number>>value) || !number.eof())
+++                    throw std::runtime_error("Invalid Prism memory limit");
+++                limit=std::min(limit,value);
+++                bounded=true;
+++            }
+++            if (bounded) {
+++                uint64_t used;
+++                std::ifstream stats(root+"/memory.stat");
+++                if (!(std::ifstream(root+"/memory.current")>>used)) throw std::runtime_error("Missing group charge");
+++                available=std::min(available,prism_headroom(limit,used,stats));
++             }
++             if (path == "/") break;
++             path = path.substr(0, path.rfind('/'));
+              if (path.empty()) path = "/";
+          }
+-     }
+++    }
+ +    // A concurrent sequence shares the active provider's physical budget.
+ +    // The private launcher reserves its grant before spawning this worker.
+ +    // Use the same graph allocator search, never divide the logical context.
+@@ -13,11 +74,10 @@
+ +        if (!(text >> grant) || !text.eof() || !grant || *raw == '-')
+ +            throw std::runtime_error("Invalid Prism workspace grant");
+ +        available = std::min(available, grant);
+-+    }
++     }
+      return available;
+  }
+- static void prism_plan(uint64_t capacity, uint64_t graph, uint64_t work, unsigned batch) {
+-@@ -926,6 +936,10 @@
++@@ -926,6 +976,10 @@
+  #endif
+              return std::make_pair(bytes,scratch);
+          };

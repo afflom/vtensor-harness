@@ -9,6 +9,7 @@ import {randomUUID} from 'node:crypto';
 import {digest,qualify} from './qualification.mjs';
 import {check,issue,writeRecord} from './qualify-flows.mjs';
 import {measureListener,priorPages} from './qualify-api.mjs';
+import {checkTeams} from './workspace/admission.mjs';
 import {patchSet} from './release-contract.mjs';
 import {verifyModule} from './worker-identity.mjs';
 import {modelKappa} from '../src/prism/admission.mjs';
@@ -242,7 +243,11 @@ if(import.meta.main&&process.argv[2]==='seal'){
         belongs(data);
         writeRecord(path('teams'),data);
       },
-      validate(){belongs(read(path('teams')));}
+      validate(){
+        const trial=read(path('teams'));
+        belongs(trial);
+        checkTeams(trial);
+      }
     }},options);
   }else{
     assert.equal(phase,'listener');
