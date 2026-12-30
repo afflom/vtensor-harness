@@ -7,7 +7,7 @@ import {compiler,replay} from '../system/contract.mjs';
 
 const harness = resolve(process.env.HARNESS || '../..');
 const {canonicalJson} = await import(pathToFileURL(resolve(harness,'node_modules/prism-code/src/archive.mjs')));
-const {admit,kappa,linkArithmetic}=await compiler(harness);
+const {admit,kappa,linkArithmetic,linkDecoder}=await compiler(harness);
 const evidence=JSON.parse(fs.readFileSync('system/console.json'));
 const sdk=fs.readFileSync('../inputs/products/lifecycle.rs','utf8');
 const contract=admit(evidence);
@@ -68,9 +68,12 @@ rejectProjection('permuted wire methods',p=>{
   [p.binding.Q4_K,p.binding.Q6_K]=[p.binding.Q6_K,p.binding.Q4_K];
 });
 
-import {link} from '../system/operators.mjs';
+import {link as bind,decoderABI} from '../system/operators.mjs';
 import {lower} from '../system/workloads.mjs';
-import {providers} from '../system/operators.mjs';
+import {providers as common} from '../system/operators.mjs';
+const {relations}=domain;
+const providers={...common,decoder:decoderABI(relations)};
+const link=(models,provider,entries)=>bind(models,provider,entries,providers);
 const models=contract.execution.workloads;
 const qwen=link(models,'decoder',['stage','expert']);
 assert.deepEqual(qwen.get('state_only').calls,['prepare_attention','advance_state']);
@@ -121,7 +124,8 @@ assert.throws(()=>link(models,'decoder',['stage','stage']),/ambiguous observatio
 
 // Validate the caller's type contract even when an alternative graph is
 // internally consistent and every action is available.
-import {decoderPrograms, frameProgram} from '../system/operators.mjs';
+const decoderPrograms=m=>decodeGraph(m,relations);
+import {decoderPrograms as decodeGraph, frameProgram} from '../system/operators.mjs';
 function refuseBinding(reason,run,pattern) {
   assert.throws(run,pattern,reason);
   console.log('Refused',reason);
@@ -152,7 +156,8 @@ console.log('Verified stable dependency ordering and model-independent Rust bind
 
 // Logical rights come from live result edges. The same advance_state kernel
 // has different rights under the two observations, even on a cache hit.
-import {emitDecoder} from '../system/operators.mjs';
+const emitDecoder=(p,r)=>emitGraph(p,r,relations);
+import {emitDecoder as emitGraph} from '../system/operators.mjs';
 const rights=(entry,op)=>qwen.get(entry).accesses.find(a=>a.op===op).reads;
 const state=rights('state_only','advance_state');
 const output=rights('stage_output','advance_state');
@@ -165,7 +170,7 @@ assert.doesNotMatch(qwen.get('state_only').source,/Port::(?:hc_ffn|ffn_|attn_q[,
 assert.doesNotMatch(qwen.get('stage_output').source,/_exps\b/);
 assert.ok(rights('expert_output','paired_projection').includes('ffn_down_exps'));
 assert.deepEqual(rights('expert_output','down_projection'),[]);
-const roles=[...fs.readFileSync('src/ports.rs','utf8').matchAll(/^\s+(\w+),$/gm)].map(m=>m[1]);
+const roles=relations.ports;
 const rust=emitDecoder(qwen,roles);
 assert.match(rust,/WorkingSet::new/);
 assert.equal(emitDecoder(decoderPrograms(permuted),roles),rust);
@@ -187,7 +192,8 @@ console.log('Verified nested expert coverage without duplicated role charges');
 
 // The same data geometry can describe a constant, a gather or a sparse
 // consumer. Co-resident pages are sealed exactly once, in physical order.
-import {sharedRuns} from '../system/operators.mjs';
+const sharedRuns=(p,b,n)=>runs(p,b,n,relations);
+import {sharedRuns as runs} from '../system/operators.mjs';
 const cover=[
   ['ssm_conv1d',33,16,1,0],['token_embd',64,16,1,0],
   ['attn_q_norm',16,16,1,0],['ssm_dt_bias',31,2,1,0],
@@ -241,3 +247,54 @@ for(const edit of [
 }
 assert.throws(()=>reductions({}));
 console.log('Verified arithmetic binding, ordered ports, precision, completeness and effect scope',linked.id);
+
+import {relationships} from '../system/relations.mjs';
+import {realize,providerIdentity,writePrograms} from '../system/realize.mjs';
+import {maps,routing} from '../system/numerics.mjs';
+const receipt=JSON.parse(fs.readFileSync('system/decoder.json'));
+const compiled=linkDecoder(contract,linked,receipt);
+assert.equal(compiled.files.workloads,rust);
+const definition=(await runtimeCompiler(harness)).admit(receipt);
+const root=providerIdentity(kappa);
+assert.throws(()=>realize(contract,linked,definition,domain,null),/unauthorized implementation/);
+for(const edit of [
+  x=>x.relations.layout.variants.indexed.reverse(),
+  x=>x.relations.reads.updated.push('attn_q'),
+  x=>x.relations.rank=null,
+  x=>x.relations.ports.pop(),
+  x=>x.relations.definitions.input.operations++,
+  x=>x.arithmetic=null,
+  x=>x.provider=null,
+]) {
+  const changed=structuredClone(definition);
+  edit(changed.execution);
+  assert.throws(()=>realize(contract,linked,changed,domain,root));
+}
+for(const edit of [
+  p=>p.indexed.plan.find(n=>n.select).select.indices=p.indexed.plan[0].key,
+  p=>p.recurrent.ports[0].uses[0].key='unknown',
+  p=>p.attention.plan.at(-1).deps.push(p.attention.plan.length),
+  p=>p.condition.ports[0].uses=[],
+]) {
+  const plans=JSON.parse(JSON.stringify(domain.plans));
+  edit(plans);
+  assert.throws(()=>relationships(plans,domain.rank,()=>null));
+}
+assert.throws(()=>routing(definition.execution.routing.slice(1)));
+assert.throws(()=>routing(definition.execution.routing.slice(0,-1)));
+const rows=definition.execution.maps;
+assert.equal(maps(rows,linked.execution),compiled.files.maps);
+for(const invalid of [
+  [['row'],['gate',0,2]],
+  [['row'],['gate',0,0]],
+  [['row'],['sum',0,1]],
+  [['row'],['pool',0]],
+  [['word'],['pool',0,1]],
+  [['row'],['unknown',0,1]],
+])assert.throws(()=>maps({example:invalid},linked.execution));
+const reversed=structuredClone(rows);
+reversed.branch[1]=['pool',['pool',0,1],2];
+assert.notEqual(maps(reversed,linked.execution),compiled.files.maps);
+console.log('Verified ordered row programs, views, arity and scalar precision');
+if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);
+console.log('Verified decoder plans, storage order, rights, rank and provider',compiled.id);

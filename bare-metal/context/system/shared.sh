@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 dest="$(realpath "$1")"
 run=checks/shared
+cp .local/system/activation.rs "$run/activation.rs"
 for name in answers.txt live.log checkpoint.log save.log resume.log corrupt.log admission.log; do
     cp "checks/$name" "$run/$name"
 done

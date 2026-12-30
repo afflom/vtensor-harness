@@ -154,3 +154,114 @@ export function arithmetic(board,graph) {
   }
   return source.join('\n')+'\n';
 }
+
+// Sparse index reduction uses separate binary32 products and ordered
+// additions. Its standalone consumer does not need the decoder SDK.
+export function sparse(terms) {
+  assert.deepEqual(Object.keys(terms).sort(),['coordinate','head']);
+  return method('coordinate',{total:scalar,x:scalar,y:scalar},scalar,terms.coordinate)+'\n'+
+    method('head',{total:scalar,dot:scalar,factor:scalar},scalar,terms.head)+'\n';
+}
+
+// Compile map, reduction and gather edges to an owned score buffer and
+// one compact selection. Each read must name an already available register.
+export function routing(program) {
+  const inPlace=new Set(program.filter(([,op])=>['route','product','normalize'].includes(op)).map(([, ,from])=>from));
+  const source=['#[inline] fn route(mut scores:V,count:usize)->(Vec<usize>,V){'];
+  const kinds=new Map([['scores','rows']]);
+  const combine={maximum:['f32::NEG_INFINITY','f32'],sum:['-0.0_f64','f64']};
+  const unaryResult={inverse_mass:'f32',selected_mass:'f32'};
+  const row=(key,type)=>assert.equal(kinds.get(key),type,'unbound routing input');
+  for(const [name,op,...args] of program) {
+    assert.match(name,/^[a-z][a-z0-9_]*$/);
+    assert.ok(!kinds.has(name),'duplicate routing output');
+    const [from,k]=args;
+    assert.equal(args.length, ['route','product','normalize','gather'].includes(op)?2:1);
+    const give=(kind,value)=>{
+      kinds.set(name,kind);
+      source.push('let '+(inPlace.has(name)?'mut ':'')+name+'='+value+';');
+    };
+    if(Object.hasOwn(combine,op)) {
+      row(from,'rows');
+      const [seed,type]=combine[op];
+      give(type,from+'.iter().copied().fold('+seed+',law::'+op+')');
+    } else if(Object.hasOwn(unaryResult,op)) {
+      row(from,'f64');
+      give(unaryResult[op],'law::'+op+'('+from+')');
+    } else if(['route','product','normalize'].includes(op)) {
+      row(from,'rows');row(k,'f32');
+      kinds.delete(from);
+      source.push('for v in '+from+'.iter_mut(){*v=law::'+op+'(*v,'+k+');}');
+      give('rows',from);
+    } else if(op==='top') {
+      row(from,'rows');
+      give('indices','selection::ranked(&'+from+',count)');
+    } else if(op==='gather') {
+      row(from,'rows');row(k,'indices');
+      kinds.delete(from);
+      give('rows',k+'.iter().map(|&i|'+from+'[i]).collect::<V>()');
+    } else throw Error('unbound routing operation');
+  }
+  row('ids','indices');row('gains','rows');
+  source.push('(ids,gains)}');
+  return source.join('\n')+'\n';
+}
+
+// A map has one linear output. Input zero is its value before the update.
+// Other operands are immutable views. A column carries (data, pitch, index).
+// Only calls independent of the observation coordinate can be hoisted.
+export function maps(program,{functions,wide,wideResults}) {
+  const types=new Map([['row','&[f32]'],['half','&[half::f16]'],
+    ['column','(&[f32],usize,usize)'],['scalar','f32']]);
+  const sources=['#[deny(dead_code)] mod mapped { use super::law;'];
+  for(const [name,entry] of Object.entries(program)) {
+    assert.match(name,/^[a-z][a-z_]*$/);
+    assert.ok(Array.isArray(entry) && entry.length===2);
+    const [kinds,term]=entry;
+    const operands=[{text:'*cell',constant:false}],args=['out:&mut [f32]'],before=[];
+    for(const kind of kinds) {
+      const id='p'+operands.length;
+      assert.ok(types.has(kind),'unknown operand view');
+      args.push(id+':'+types.get(kind));
+      if(kind==='scalar')operands.push({text:id,constant:true});
+      else if(kind==='column') {
+        before.push('let (data_'+id+',pitch_'+id+',index_'+id+')='+id+';',
+          'assert!(index_'+id+'<pitch_'+id+');',
+          'assert_eq!(out.len().checked_mul(pitch_'+id+'),Some(data_'+id+'.len()));');
+        operands.push({text:'data_'+id+'[i*pitch_'+id+'+index_'+id+']',constant:false});
+      } else {
+        before.push('assert_eq!(out.len(),'+id+'.len());');
+        operands.push({text:id+'[i]'+(kind==='half'?'.to_f32()':''),constant:false});
+      }
+    }
+    const used=new Set(),invariants=new Map();
+    function lower(node) {
+      if(Number.isSafeInteger(node)) {
+        assert.ok(node>=0 && node<operands.length,'unbound map input');
+        used.add(node);
+        return operands[node];
+      }
+      assert.ok(Array.isArray(node));
+      const [op,...args]=node;
+      assert.ok(typeof op==='string'&&Object.hasOwn(functions,op));
+      assert.ok(!Object.hasOwn(wide,op)&&!wideResults.includes(op),'wide map input');
+      assert.equal(args.length,functions[op].ports.length,'map arity');
+      const values=args.map(lower);
+      const text='law::'+op+'('+values.map(v=>v.text).join(',')+')';
+      if(values.some(v=>!v.constant))return {text,constant:false};
+      if(!invariants.has(text)) {
+        const id='fixed'+invariants.size;
+        invariants.set(text,id);
+        before.push('let '+id+'='+text+';');
+      }
+      return {text:invariants.get(text),constant:true};
+    }
+    const result=lower(term);
+    assert.equal(used.size,operands.length,'unused map port');
+    const loop=operands.slice(1).every(p=>p.constant)?
+      'for cell in out':'for (i,cell) in out.iter_mut().enumerate()';
+    sources.push('#[inline] pub fn '+name+'('+args.join(',')+'){',
+      ...before,loop+'{*cell='+result.text+';}}');
+  }
+  return sources.join('\n')+'\n}\n';
+}

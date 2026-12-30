@@ -23,7 +23,7 @@ for name, digest in json.loads((base/'checks/generated.json').read_text()).items
     (out / name).parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(source, out / name)
 
-for name in ('operands.json', 'system/stages.json', 'system/activation.rs'):
+for name in ('operands.json', 'system/stages.json'):
     shutil.copyfile(sources / name, out / name)
 graph = layout()
 audit(graph, json.loads((out/'operands.json').read_text())['operands'])

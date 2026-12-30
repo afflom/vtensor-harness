@@ -569,7 +569,90 @@ fn check_numerical_program() {
     }
     println!("Verified packet rounding, signed ties, finite inputs and ordered reductions");
 }
+#[allow(dead_code)]
+#[path = "../src/selection.rs"]
+mod selection;
+type V = Vec<f32>;
+include!("../.local/system/routes.rs");
+#[allow(unused_parens)]
+mod score {
+    include!("../.local/system/score.rs");
+}
+
+include!("../.local/system/maps.rs");
+
+fn check_maps() {
+    use half::f16;
+    let sigmoid = |v| prism_products::ops::sigmoid(v).unwrap();
+    let x: [f32; 4] = [-0.0, 16777216.0, -1.0, 0.25];
+    let y = [2.0, -16777216.0, 1.0 + f32::EPSILON, -2.0];
+    let z = [0.5, 1.0, 1.0 - f32::EPSILON, 3.0];
+    let weights = [1.0, z[0], 2.0, z[1], 3.0, z[2], 4.0, z[3]];
+    let half = z.map(f16::from_f32);
+    let check = |run: &dyn Fn(&mut [f32]), reference: &dyn Fn(usize) -> f32| {
+        let mut out = x;
+        run(&mut out);
+        for (i, v) in out.iter().enumerate() {
+            assert_eq!(v.to_bits(), reference(i).to_bits());
+        }
+    };
+    check(&|a| mapped::divide(a, 3.0), &|i| x[i] / 3.0);
+    check(&|a| mapped::weight(a, &y), &|i| x[i] * y[i]);
+    check(&|a| mapped::scale_row(a, 0.5), &|i| x[i] * 0.5);
+    check(&|a| mapped::tap(a, &y, (&weights, 2, 1)), &|i| x[i] + y[i] * z[i]);
+    check(&|a| mapped::injection(a, &y, 1.0), &|i| x[i] + (2.0 * sigmoid(1.0)) * y[i]);
+    check(&|a| mapped::branch(a, &y, &z), &|i| x[i] + (y[i] + z[i]));
+    check(&|a| mapped::delta(a, &z), &|i| x[i] * sigmoid(z[i]));
+    check(&|a| mapped::pool(a, &y), &|i| x[i] + y[i]);
+    check(&|a| mapped::attention(a, 0.5, &half, 0.75),
+          &|i| x[i] * 0.5 + half[i].to_f32() * 0.75);
+    check(&|a| mapped::readout(a, 3.0, &z), &|i| (x[i] * (1.0 / 3.0)) * sigmoid(z[i]));
+    check(&|a| mapped::mixture(a, &y, -0.5), &|i| x[i] + y[i] * -0.5);
+    println!("Verified scalar, row, half and strided column programs bit for bit");
+}
+
+fn check_routing() {
+    for logits in [
+        vec![0.0, -0.0, 0.0],
+        vec![1.0, 2.0, 2.0, -1.0, 0.0],
+        vec![-128.0, 16.0, 0.0, 15.0, 1.0, -4.0, 15.0],
+        vec![1.0, 1.0 + f32::EPSILON, 1.0 - f32::EPSILON],
+    ] {
+        let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let expected = logits.iter().position(|&v| v == max).unwrap();
+        assert_eq!(selection::winner(&logits), expected);
+        let mut p: V = logits.iter()
+            .map(|v| prism_products::ops::exponential(*v - max).unwrap())
+            .collect();
+        let reciprocal = (1.0 / p.iter().map(|&v| v as f64).sum::<f64>()) as f32;
+        for v in &mut p {
+            *v *= reciprocal;
+        }
+        let mut order: Vec<_> = (0..p.len()).collect();
+        order.sort_by(|&a, &b| p[b].partial_cmp(&p[a]).unwrap());
+        for count in 1..=p.len() {
+            let (ids, gains) = route(logits.clone(), count);
+            assert_eq!(ids, &order[..count]);
+            let mass = ids.iter().map(|&i| p[i] as f64).sum::<f64>() as f32;
+            let divisor = mass.max(half::f16::MIN_POSITIVE.to_f32());
+            assert_eq!(gains.len(), count);
+            for (&id, gain) in ids.iter().zip(gains) {
+                assert_eq!(gain.to_bits(), (p[id] / divisor).to_bits());
+            }
+        }
+    }
+    let x = 1.0 + f32::EPSILON;
+    let y = 1.0 - f32::EPSILON;
+    assert_ne!(x.mul_add(y, -1.0), 0.0);
+    assert_eq!(score::coordinate(-1.0, x, y).to_bits(), 0);
+    assert_eq!(score::head(-1.0, x, y).to_bits(), 0);
+    assert_eq!(score::head(2.0, -1.0, 3.0), 2.0);
+    println!("Verified ranked routing, gains, ties, rectification and rounding");
+}
+
 fn main() {
+    check_maps();
+    check_routing();
     check_numerical_program();
     check_projection();
     iq3::sweep::<false>();

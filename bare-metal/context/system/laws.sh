@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p target/proof
+mkdir -p target/proof .local/system
+node tests/contract.mjs --stage
 lean --version
 lean -DwarningAsError=true -R tests -o target/proof/Demand.olean tests/Demand.lean >checks/proof.log
 cat checks/proof.log

@@ -1,29 +1,37 @@
+import {compileLanguage} from './language.mjs';
 // Link only the verified projection. The generic SDK source retains its
 // original provenance. Its complete behavior must match this board model.
-import {decoderPrograms,emitDecoder,footprint,sharedRuns} from './operators.mjs';
+import assert from 'node:assert/strict';
+import {writePrograms} from './realize.mjs';
+import {footprint,sharedRuns} from './operators.mjs';
 import fs from 'node:fs';
 import {compiler,replay} from './contract.mjs';
-const {admit,linkArithmetic,kappa,substrateKappa} = await compiler(process.argv[2]);
+const {admit,linkArithmetic,linkDecoder,kappa,substrateKappa} = await compiler(process.argv[2]);
 const {console:evidence,source,ports,bindings,page}=JSON.parse(await new Response(process.stdin).text());
 const graph=admit(JSON.parse(evidence));
 replay(graph,source);
 const {modelKappa,states,events}=graph;
 const dir='.local/system/';
 const numerical=linkArithmetic(graph,JSON.parse(fs.readFileSync('system/arithmetic.json')));
+const decoder=linkDecoder(graph,numerical,JSON.parse(fs.readFileSync('system/decoder.json')));
+const {programs,relations}=decoder;
+assert.deepEqual(ports,relations.ports);
+decoder.files.language=compileLanguage(decoder.grammar,decoder.language);
+writePrograms(dir,decoder);
+console.log('Admitted decoder',decoder.id, 'implementation', relations.ports.length, 'ports');
 console.log('Admitted arithmetic',numerical.id);
 fs.writeFileSync(dir+'arithmetic.rs',numerical.source);
 fs.writeFileSync(dir+'lifecycle.rs',source);
 fs.writeFileSync(dir+'dispatch.rs',graph.dispatch+
+  'pub const DECODER:&str="'+decoder.id+'";\n'+
   'pub const ARITHMETIC:&str="'+numerical.id+'";\n');
-const programs=decoderPrograms(graph.execution.workloads);
-fs.writeFileSync(dir+'shared.json',JSON.stringify(sharedRuns(programs,bindings,page)));
-fs.writeFileSync(dir+'workloads.rs',emitDecoder(programs,ports));
+fs.writeFileSync(dir+'shared.json',JSON.stringify(sharedRuns(programs,bindings,page,relations)));
 fs.writeFileSync(dir+'regions.json',JSON.stringify(Object.fromEntries(
   [...programs.keys()].map(key=>[key,footprint(programs,key)]))));
 for (const [key,p] of programs) console.log('Demand',key,p.calls.join(' '));
 const digest=(paths)=>kappa(Buffer.from(JSON.stringify(paths.map(path=>[path,kappa(fs.readFileSync(path))]))));
 const root=digest([dir+'graph.json',dir+'image.pages',dir+'stages.json']);
-const binding=digest(['system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/workloads.mjs',dir+'workloads.rs',dir+'regions.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'ops.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
+const binding=digest(['system/decoder.json','system/relations.mjs','system/realize.mjs',...Object.keys(decoder.files).map(name=>dir+name+'.rs'),'system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/workloads.mjs',dir+'regions.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'ops.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
 const surfaceId=kappa(Buffer.from(JSON.stringify([binding,substrateKappa,kappa(Buffer.from(evidence))])));
 const fields=[modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
 // Activation::encode appends available and active workers as LE u32s.

@@ -76,7 +76,10 @@ impl Step {
                         (raw.len(), keys.len(), corrections.len(), decays.len()),
                         (2 * GROUPS * D + INNER, GROUPS * D, INNER, HEADS)
                     );
-                    assert_eq!(binding(CHECK_DELTA, Some(i), Port::ssm_conv1d).n, KERNEL);
+                    assert_eq!(
+                        binding(CHECK_DELTA, Some(i), INPUT_RECURRENCE_KERNEL).n,
+                        KERNEL
+                    );
                 }
                 Change::Attention { row, index } => {
                     assert!(!recurrent);

@@ -34,7 +34,7 @@ fn nl(c: char) -> bool {
 fn boundary(s: &[char]) -> usize {
     let mut i = 1;
     if s[0] == '\'' {
-        let contractions = ["s", "t", "re", "ve", "m", "ll", "d"];
+        let contractions = language::CONTRACTIONS;
         let mut prefix = alloc::string::String::new();
         for (j, &c) in s.iter().enumerate().skip(1) {
             let cp = c as u32;
@@ -138,15 +138,18 @@ fn segment(x: &[u8], result: &mut Vec<usize>) {
     result.extend(ids.into_iter().filter(|&i| i != usize::MAX))
 }
 pub fn encode(text: &str) -> Vec<usize> {
+    let mut ids = Vec::new();
+    extend(text, &mut ids);
+    ids
+}
+pub fn extend(text: &str, ids: &mut Vec<usize>) {
     let chars: Vec<_> = text.chars().collect();
     let (mut start, mut byte) = (0, 0);
-    let mut ids = Vec::new();
     while start < chars.len() {
         let n = boundary(&chars[start..]);
         let size: usize = chars[start..start + n].iter().map(|c| c.len_utf8()).sum();
-        segment(&text.as_bytes()[byte..byte + size], &mut ids);
+        segment(&text.as_bytes()[byte..byte + size], ids);
         byte += size;
         start += n
     }
-    ids
 }

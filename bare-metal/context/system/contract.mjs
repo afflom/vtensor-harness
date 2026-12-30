@@ -1,3 +1,4 @@
+import {providerIdentity,realize} from './realize.mjs';
 import {arithmetic} from './numerics.mjs';
 import {resolveProjection,lowerProjection} from './projections.mjs';
 // Verify a Console admission and its executable projection before linking.
@@ -137,11 +138,15 @@ export async function compiler(harness) {
   const runtime=await runtimeCompiler(harness);
   const projection=await resolveProjection(harness);
   const pins=JSON.parse(readFileSync(new URL('../checks/provider.json',import.meta.url)));
-  return {...runtime,linkArithmetic(board,evidence) {
+  return {...runtime,linkDecoder(board,arithmetic,evidence) {
+    const graph=runtime.admit(evidence);
+    assert.equal(graph.modelKappa,pins.decoder,'unreleased decoder');
+    return realize(board,arithmetic,graph,projection,providerIdentity(runtime.kappa));
+  },linkArithmetic(board,evidence) {
     const graph=runtime.admit(evidence);
     assert.equal(graph.modelKappa,pins.arithmetic,'unreleased arithmetic');
     assert.equal(graph.execution.constants.minimum,projection.minimum,'conditioning law mismatch');
-    return {id:graph.modelKappa,source:arithmetic(board,graph)};
+    return {id:graph.modelKappa,source:arithmetic(board,graph),execution:graph.execution};
   },admit(evidence) {
     const graph=runtime.admit(evidence);
     const dispatch=lowerProjection(graph.execution.projection,projection);

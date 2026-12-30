@@ -2,7 +2,7 @@
 from plan import *
 from index import harness
 from model import admitted_provider
-import subprocess,re
+import subprocess
 os.chdir(base)
 validate()
 evidence,projection=admitted_provider()
@@ -22,7 +22,8 @@ text+=['pub const MODEL:&str="'+console['admission']['modelKappa']+'";',
        None,
        'pub const WEIGHT_BYTES:usize='+str(graph['bytes'])+';',
        'pub static DIGESTS:&[u8]=include_bytes!("image.pages");']
-ports=re.findall(r'^\s+(\w+),$',(base/'src/ports.rs').read_text(),re.M)
+relation=decoder()
+ports=relation['ports']
 params=json.loads((out/'operands.json').read_text())['parameters']
 slots=[[0]*len(ports) for _ in range(params['layers']+1)]
 weights=[]
@@ -34,7 +35,7 @@ for name,(off,nbytes,fmt,width,rows,count,pitch) in graph['bindings'].items():
     else:label=name;layer=params['layers']
     weights.append(f'Weight{{disk:0,off:{off},len:{nbytes},fmt:{fmt},n:{width},rows:{rows},count:{count},pitch:{pitch}}}')
     if layer>=params['layers']-params['predictions'] and layer<params['layers']:continue
-    port=ports.index(label.removesuffix('.weight').replace('.','_'))
+    port=ports.index(symbol(label))
     if slots[layer][port]:raise ValueError('aliased operand '+name)
     slots[layer][port]=len(weights)
     bindings.append((ports[port],off,nbytes,count,pitch))
@@ -48,18 +49,15 @@ link_adapters()
 def require(i,roles):
     have={p for p,idx in zip(ports,slots[i]) if idx}
     if have!=roles:raise ValueError((i,roles-have,have-roles))
-def prefix(*names):return {x for x in ports if x.startswith(names)}
+link=relation['layout']
 stages=[]
-for i in range(params['layers']-params['predictions']):
-    recurrent=params['recurrent'][i]
-    ple=i in params['embedding']['layers']
-    roles=prefix('ffn_','hc_')
-    if ple:roles|=prefix('ple_')
-    roles|=(prefix('ssm_')|{'attn_qkv_gate'}) if recurrent else (prefix('attn_')-{'attn_qkv_gate'})
-    if params['compression'][i]:roles|=prefix('indexer_')
+for i,body in enumerate(schedule(params,link)):
+    if i>=params['layers']-params['predictions']:break
+    roles=set(map(symbol,names(body)))
     require(i,roles)
-    stages.append(dict(layer=i,conditional=ple,recurrent=recurrent,ports=sorted(roles)))
-require(params['layers'],prefix('output','token_embd','per_layer_token_embd'))
+    stages.append(dict(layer=i,conditional=i in params['embedding']['layers'],
+                       recurrent=params['recurrent'][i],ports=sorted(roles)))
+require(params['layers'],set(map(symbol,link['readout']+link['input'])))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 subprocess.run(['node','system/emit.mjs',harness],check=True,
                input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE)).encode())

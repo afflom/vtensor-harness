@@ -1,9 +1,10 @@
+import {relationships} from './relations.mjs';
 // Resolve the decoder's published packet equations with the harness's
 // canonical identity implementation. The decoder is vendored without its
 // own copy of the harness. Keep module resolution local to this build.
 import {reductions} from './numerics.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,cpSync,mkdirSync,copyFileSync,symlinkSync,rmSync} from 'node:fs';
+import {appendFileSync,readdirSync,mkdtempSync,readFileSync,cpSync,mkdirSync,copyFileSync,symlinkSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -15,12 +16,19 @@ export async function resolveProjection(harness) {
   try {
     const src=join(dir,'src/prism'), tools=join(dir,'tools');
     cpSync(join(decoder,'src/prism'),src,{recursive:true});
-    symlinkSync(join(root,'prism'),join(dir,'prism'));
+    const catalog=join(dir,'prism');
+    mkdirSync(catalog);
+    for(const name of readdirSync(join(root,'prism')))
+      if(name!=='byte-domain.json')symlinkSync(join(root,'prism',name),join(catalog,name));
+    copyFileSync(join(decoder,'prism/byte-domain.json'),join(catalog,'byte-domain.json'));
+    // Only the temporary module exposes its compiler and lexical domain.
+    appendFileSync(join(src,'lexicon.mjs'),'\nexport {executable};\n');
+    appendFileSync(join(src,'segmentation.mjs'),'\nexport {contractions};\n');
     symlinkSync(join(root,'node_modules'),join(dir,'node_modules'));
     for(const name of ['intent.mjs','transform.mjs','residency.mjs'])
       symlinkSync(join(root,'src/prism',name),join(src,name));
     mkdirSync(tools);
-    for(const name of ['derive-packing.mjs','derive-contractions.mjs'])
+    for(const name of ['derive-packing.mjs','derive-contractions.mjs','derive-rank.mjs'])
       copyFileSync(join(decoder,'tools',name),join(tools,name));
     const {dispatch,lowerPacket}=await load(join(tools,'derive-packing.mjs'));
     const {packetPlan}=await load(join(src,'activation-packets.mjs'));
@@ -49,12 +57,27 @@ export async function resolveProjection(harness) {
     // each equation keyed by its content address, never by traversal order.
     const packets=new Map([...groups].map(([id,g])=>[id,lowerPacket(g.equation)]));
     const reduced=reductions(programs);
-    const {tokenConditioning}=await load(join(src,'decoders.mjs'));
-    const roots=tokenConditioning().program.plan.map(p=>JSON.parse(p.meaning))
+    const d=await load(join(src,'decoders.mjs'));
+    const plans={input:d.qwenTextInput().program,condition:d.tokenConditioning().program,
+      recurrent:d.qwenRecurrentDecoder().program,attention:d.qwenAttentionDecoder(false).program,
+      indexed:d.qwenAttentionDecoder(true).program,readout:d.qwenReadout().program,
+      winner:d.greedySelection().program};
+    const {lowerRank}=await load(join(tools,'derive-rank.mjs'));
+    const rank=lowerRank();
+    assert.equal(rank.rust,readFileSync(join(decoder,'prism/products/rank.rs'),'utf8'),'unreleased rank');
+    const relations=relationships(plans,rank,identity);
+    const lex=read(join(decoder,'prism/lexicon.json'));
+    const {executable}=await load(join(src,'lexicon.mjs'));
+    const {partition,contractions}=await load(join(src,'segmentation.mjs'));
+    assert.equal(partition,lex.partition,'wrong token partition');
+    relations.lexical={partition,binding:lex.binding,lexicon:identity(lex),
+      executable:identity(readFileSync(join(decoder,'src/prism/lexicon.mjs'),'utf8'))};
+    const language={lex,executable,contractions:[...contractions]};
+    const roots=plans.condition.plan.map(p=>JSON.parse(p.meaning))
       .filter(m=>m.primitive==='signedRootGate');
     assert.equal(roots.length,1,'ambiguous conditioning law');
     assert.equal(roots[0].attrs.width,'h');
-    return {binding,packets,reduced,minimum:roots[0].attrs.minimum,domain:{
+    return {binding,packets,reduced,relations,plans,rank,language,minimum:roots[0].attrs.minimum,domain:{
       provider:model('provider'),settlement:model('fulfillment'),
       activation:subject,reduction:reductionIdentity,
       consumers:Object.fromEntries([...consumers].map(([name,packet])=>

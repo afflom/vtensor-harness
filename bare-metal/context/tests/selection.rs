@@ -62,18 +62,16 @@ fn query_range_is_exact_intersection_with_observed_suffix() {
 fn streaming_retains_only_winners_for_all_input_orders() {
     for width in [0, 1, 3, 31, 511] {
         for direction in [-1., 0., 1.] {
-            let mut w = selection::Winners::new(width);
             let mut reference = Vec::new();
             for i in 0..65537 {
                 let v = i as f32 * direction;
-                w.offer(v);
-                assert_eq!(w.retained(), width.min(i + 1));
                 reference.push((i, v));
             }
+            let ids = selection::causal(reference.iter().map(|v| v.1), reference.len(), width);
             reference.sort_unstable_by(|(i, a), (j, b)| b.partial_cmp(a).unwrap().then(i.cmp(j)));
             let mut expected = reference[..width].iter().map(|v| v.0).collect::<Vec<_>>();
             expected.sort_unstable();
-            assert_eq!(w.causal(reference.len()), expected);
+            assert_eq!(ids, expected);
         }
     }
 }
@@ -81,5 +79,11 @@ fn streaming_retains_only_winners_for_all_input_orders() {
 #[test]
 #[should_panic]
 fn invalid_score_never_enters_the_frontier() {
-    selection::Winners::new(1).offer(f32::NAN);
+    selection::causal(core::iter::once(f32::NAN), 1, 1);
+}
+
+#[test]
+#[should_panic]
+fn short_stream_cannot_settle() {
+    selection::causal([1., 2.].into_iter(), 3, 1);
 }

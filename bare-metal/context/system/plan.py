@@ -25,7 +25,37 @@ def link_adapters():
             target.write_bytes(linked.stdout)
 
 
-EXPERT_ROLES=('gate','up','down')
+def decoder():
+    # The offline layout reader requires the exact admitted record. The
+    # firmware linker additionally regenerates it from the addressed DAGs.
+    pins=json.loads((base/'checks/provider.json').read_text())
+    data=(base/'system/decoder.json').read_bytes()
+    if hashlib.sha256(data).hexdigest()!=pins['decoderRecord']:
+        raise ValueError('unbound decoder record')
+    model=json.loads(data)['admission']['prismModel']
+    if model['modelKappa']!=pins['decoder']:
+        raise ValueError('unbound decoder identity')
+    return model['facets']['desiredState']['execution']['relations']
+
+def schedule(p, link):
+    count=p['layers']
+    if len(p['compression'])!=count or len(p['recurrent'])!=count or not 0<=p['predictions']<count:
+        raise ValueError('inconsistent checkpoint topology')
+    conditioned=set(p['embedding']['layers'])
+    if not conditioned.issubset(range(count)) or len(conditioned)!=len(p['embedding']['layers']):
+        raise ValueError('invalid conditioning placement')
+    for i,(memory,pool) in enumerate(zip(p['recurrent'],p['compression'],strict=True)):
+        if type(memory) is not bool or type(pool) is not int or pool<0 or (memory and pool):
+            raise ValueError('invalid state transition')
+        kind='recurrent' if memory else 'indexed' if pool else 'attention'
+        body=link['variants'][kind]
+        yield (link['condition']+body if i in conditioned else body)
+
+def names(items):
+    return [name for item in items for name in (item if isinstance(item,list) else [item])]
+
+def symbol(name):
+    return name.removesuffix('.weight').replace('.','_')
 
 def layout():
     g=json.loads((out/'operands.json').read_text())
@@ -57,38 +87,42 @@ def layout():
         w=tensors[name]
         bind(name,cursor,0)
         emit(w,0,w['bytes'])
-    def layer(i):
-        prefix=f'blk.{i}.'
-        local=[n for n in tensors if n.startswith(prefix)]
-        def group(names):
-            for name in names.split():
-                key=prefix+name
-                if key not in tensors:key+='.weight'
-                if key in tensors:tensor(key)
-        group('ple_key ple_norm_key ple_norm_query ple_value ple_norm_conv ple_conv1d')
-        group('hc_attn_norm hc_attn_down_inject hc_attn_up')
-        group('attn_qkv_gate ssm_beta_alpha ssm_dt.bias ssm_a ssm_conv1d ssm_norm ssm_out')
-        group('attn_q attn_q_norm attn_k attn_k_norm attn_v indexer.k_proj indexer.k_norm indexer.q_proj indexer.q_norm attn_output')
-        group('hc_ffn_norm hc_ffn_down_inject hc_ffn_up ffn_gate_inp')
-        # One selected address resolves the gate, up and down spans in order.
-        names=[prefix+'ffn_'+role+'_exps.weight' for role in EXPERT_ROLES]
+    # A selected product family owns a single strided record. All
+    # constituents share the selector and retain their graph order.
+    def family(keys):
+        cardinalities={tensors[k]['shape'][-1] for k in keys}
+        if cardinalities!={p['expert']} or not p['expert']:
+            raise ValueError('inconsistent routed family')
         widths=[]
-        for key in names:
-            w=tensors[key]
-            if w['shape'][2]!=p['expert'] or w['bytes']%p['expert']:raise ValueError(key)
-            widths.append(w['bytes']//p['expert'])
-        for j,key in enumerate(names):bind(key,cursor+sum(widths[:j]),sum(widths))
-        for e in range(p['expert']):
-            for key,width in zip(names,widths):emit(tensors[key],e*width,width)
-        group('ffn_gate_inp_shexp ffn_gate_shexp ffn_up_shexp ffn_down_shexp')
-        for n in sorted(set(local)-links.keys()):
-            if i<p['layers']-p['predictions']:raise ValueError('unbound trunk '+n)
-            tensor(n)
-    tensor('token_embd.weight')
-    tensor('per_layer_token_embd.weight')
-    for i in range(p['layers']-p['predictions']):layer(i)
-    for role in ['output_hc_norm','output_hc_down','output_hc_up','output']:tensor(role+'.weight')
-    for i in range(p['layers']-p['predictions'],p['layers']):layer(i)
+        for key in keys:
+            width,tail=divmod(tensors[key]['bytes'],p['expert'])
+            if tail or not width:raise ValueError(key)
+            widths.append(width)
+        pitch=sum(widths)
+        address=cursor
+        for key,width in zip(keys,widths,strict=True):
+            bind(key,address,pitch)
+            address+=width
+        for ordinal in range(p['expert']):
+            for key,width in zip(keys,widths,strict=True):
+                emit(tensors[key],ordinal*width,width)
+    link=decoder()['layout']
+    for name in link['input']:tensor(name)
+    end=p['layers']-p['predictions']
+    for i,body in enumerate(schedule(p,link)):
+        if i==end:
+            for name in link['readout']:tensor(name)
+        prefix=f'blk.{i}.'
+        for item in body:
+            if isinstance(item,list):family([prefix+label for label in item])
+            else:tensor(prefix+item)
+        # Preserve unrequested predictor data in the immutable volume.
+        # The trunk receives no capability to read those private operands.
+        if i>=end:
+            for name in sorted(n for n in tensors if n.startswith(prefix) and n not in links):
+                tensor(name)
+    if end==p['layers']:
+        for name in link['readout']:tensor(name)
     if set(links)!=set(tensors) or cursor!=sum(w['bytes'] for w in tensors.values()):
         raise ValueError('incomplete coverage')
     return dict(sources=sources,bytes=cursor,page=PAGE,regions=regions,bindings=links)
@@ -106,7 +140,7 @@ def compile_pages():
             if f.stat().st_size!=s['bytes']:raise ValueError('segment size')
             segments.append(stack.enter_context(f.open('rb')))
         directories=[(out/f'{i}.pages').read_bytes() for i in range(len(segments))]
-        @lru_cache(maxsize=len(segments)+len(EXPERT_ROLES))
+        @lru_cache(maxsize=len(segments)+len(decoder()["groups"]["routed"]))
         def checked(d,j):
             b=os.pread(segments[d].fileno(),PAGE,j*PAGE)
             if hashlib.sha256(b).digest()!=directories[d][j*32:j*32+32]:raise ValueError((d,j))

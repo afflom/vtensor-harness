@@ -16,6 +16,8 @@ use prism_products::{ops, provider::Operation};
 #[allow(unused_parens)]
 #[path = "../.local/system/arithmetic.rs"]
 mod law;
+include!("../.local/system/routes.rs");
+include!("../.local/system/maps.rs");
 use crate::vtensor_vector_swiglu;
 use law::gain as sig;
 use prism_products::dispatch::reduce;
@@ -46,43 +48,42 @@ fn scale(n: usize) -> f32 {
 }
 fn norm(x: &[f32], n: usize, w: &[f32], l2: bool, db: &mut Store) -> V {
     assert_eq!(x.len() % n, 0);
-    assert!(w.len() == n || w.len() == x.len() || w.is_empty());
+    assert!(l2 || w.len() == n || w.len() == x.len());
+    let epsilon = if l2 {
+        law::normalize(EPSILON, n as f32)
+    } else {
+        EPSILON
+    };
+    let gain = l2.then(|| law::unit_norm(n as f32));
     let mut y = vec![0.; x.len()];
     for (j, row) in x.chunks_exact(n).enumerate() {
         let dest = &mut y[j * n..][..n];
         db.engine
             .compute(Operation::Rms {
                 input: row,
-                epsilon: if l2 {
-                    law::normalize(EPSILON, n as f32)
-                } else {
-                    EPSILON
-                },
+                epsilon,
                 output: dest,
             })
             .unwrap();
-        for (i, v) in dest.iter_mut().enumerate() {
-            let factor = if l2 {
-                law::unit_norm(n as f32)
-            } else {
-                w[(j * n + i) % w.len()]
-            };
-            *v = law::product(*v, factor);
+        if let Some(factor) = gain {
+            mapped::scale_row(dest, factor);
+        } else {
+            let offset = if w.len() == n { 0 } else { j * n };
+            mapped::weight(dest, &w[offset..][..n]);
         }
     }
     y
 }
 fn conv(history: &mut Vec<V>, raw: V, w: &[f32], stride: usize) -> V {
     let width = raw.len();
+    assert!(width > 0 && !w.is_empty() && w.len() % width == 0);
     let taps = w.len() / width;
     history.push(raw);
     let mut out = vec![0.; width];
     for j in 0..taps {
         let lag = (taps - j - 1) * stride;
         if lag < history.len() {
-            for (i, &v) in history[history.len() - lag - 1].iter().enumerate() {
-                out[i] = law::accumulate(out[i], v, w[i * taps + j])
-            }
+            mapped::tap(&mut out, &history[history.len() - lag - 1], (w, taps, j));
         }
     }
     if history.len() > (taps - 1) * stride {
@@ -94,10 +95,7 @@ fn conv(history: &mut Vec<V>, raw: V, w: &[f32], stride: usize) -> V {
 fn scatter(x: &mut [f32], y: &[f32], g: &[f32]) {
     assert_eq!(x.len(), y.len() * g.len());
     for (row, &a) in x.chunks_mut(y.len()).zip(g) {
-        let factor = law::inject(a);
-        for (v, &b) in row.iter_mut().zip(y) {
-            *v = law::accumulate(*v, factor, b)
-        }
+        mapped::injection(row, y, a);
     }
 }
 
@@ -161,9 +159,7 @@ impl Layer<'_, '_> {
         let mut low = self.mat(down, &normalized);
         let mut injections = Vec::with_capacity(x.len());
         for row in &mut low {
-            for v in row.iter_mut() {
-                *v = law::normalize(*v, STREAMS as f32)
-            }
+            mapped::divide(row, STREAMS as f32);
             injections.push(row.split_off(LO));
             activate(row, None);
         }
@@ -190,7 +186,7 @@ impl Layer<'_, '_> {
         (ys, injections)
     }
     fn condition(&mut self, xs: &mut [V], tokens: &[usize], state: &mut State) {
-        let table = binding(self.2, None, Port::per_layer_token_embd);
+        let table = binding(self.2, None, INPUT_LOOKUP);
         let mut indices = Vec::new();
         for last in tokens.len() - xs.len()..tokens.len() {
             let tokens = &tokens[..=last];
@@ -218,10 +214,23 @@ impl Layer<'_, '_> {
             .collect();
         assert_eq!(embeddings.len(), xs.len());
         let inputs = packets(&embeddings);
-        let [keys, values] = self.together([Port::ple_key, Port::ple_value], &refs(&inputs));
+        let [keys, values] =
+            self.together([INPUT_CONDITION_KEY, INPUT_CONDITION_VALUE], &refs(&inputs));
         for (pos, ((x, key), value)) in xs.iter_mut().zip(keys).zip(values).enumerate() {
-            let k = norm(&key, H, &self.param(Port::ple_norm_key), false, self.0.db);
-            let q = norm(x, H, &self.param(Port::ple_norm_query), false, self.0.db);
+            let k = norm(
+                &key,
+                H,
+                &self.param(INPUT_CONDITION_KEY_NORM),
+                false,
+                self.0.db,
+            );
+            let q = norm(
+                x,
+                H,
+                &self.param(INPUT_CONDITION_QUERY_NORM),
+                false,
+                self.0.db,
+            );
             let mut y = V::with_capacity(x.len());
             for (a, b) in k.chunks_exact(H).zip(q.chunks_exact(H)) {
                 let s = law::product(
@@ -235,33 +244,37 @@ impl Layer<'_, '_> {
                 let beta = law::conditioning(s);
                 y.extend(value.iter().map(|&v| law::product(v, beta)))
             }
-            let a = norm(&y, H, &self.param(Port::ple_norm_conv), false, self.0.db);
+            let a = norm(
+                &y,
+                H,
+                &self.param(INPUT_CONDITION_BRANCH_NORM),
+                false,
+                self.0.db,
+            );
             if let Some(step) = self.0.capture.get_mut(pos) {
                 step.conditioning.push(a.clone());
             }
             let branch = conv(
                 &mut state.ple,
                 a,
-                &self.param(Port::ple_conv1d),
+                &self.param(INPUT_CONDITION_KERNEL),
                 EMBEDDING_NGRAM,
             );
-            for i in 0..x.len() {
-                x[i] = law::pool(x[i], law::pool(y[i], branch[i]))
-            }
+            mapped::branch(x, &y, &branch);
         }
     }
     fn recurrent(&mut self, xs: &[V], s: &mut State, skip: usize) -> Vec<V> {
         let p = packets(xs);
-        let [raw, gates] = self.together([Port::attn_qkv_gate, Port::ssm_beta_alpha], &refs(&p));
+        let [raw, gates] = self.together([INPUT_CHANNELS, INPUT_GATES], &refs(&p));
         let mut results = Vec::with_capacity(xs.len() - skip);
         for (i, (mut raw, gates)) in raw.into_iter().zip(gates).enumerate() {
             let band = GROUPS * D;
             let z = raw.split_off(band * 2 + INNER);
 
-            let bias = self.param(Port::ssm_dt_bias);
-            let a = self.param(Port::ssm_a);
+            let bias = self.param(INPUT_BIAS);
+            let a = self.param(INPUT_DECAY);
             let snapshot = self.0.capture.get(i).map(|_| raw.clone());
-            let c = conv(&mut s.history, raw, &self.param(Port::ssm_conv1d), 1);
+            let c = conv(&mut s.history, raw, &self.param(INPUT_RECURRENCE_KERNEL), 1);
             let qk = norm(&c[..band * 2], D, &[], true, self.0.db);
             let v = &c[band * 2..];
             // Empty memory is the decoder's proof of the additive identity.
@@ -336,17 +349,14 @@ impl Layer<'_, '_> {
                 });
             }
             let Some(out) = out else { continue };
-            let mut y = norm(&out, D, &self.param(Port::ssm_norm), false, self.0.db);
-            for (v, g) in y.iter_mut().zip(z) {
-                *v = law::gate(*v, g)
-            }
-
+            let mut y = norm(&out, D, &self.param(INPUT_STATE_NORM), false, self.0.db);
+            mapped::delta(&mut y, &z);
             results.push(y);
         }
         if results.is_empty() {
             return results;
         }
-        self.mat(Port::ssm_out, &results)
+        self.mat(INPUT_STATE_OUTPUT, &results)
     }
     fn visible(&mut self, raw: &[f32], query: Option<V>, s: &mut State, pos: usize, observe: bool) {
         let layer = self.1.unwrap();
@@ -356,17 +366,13 @@ impl Layer<'_, '_> {
         }
         let keep = ATTENTION_TOP / group;
         s.partial.resize(ATTENTION_IDX, 0.);
-        for (v, &r) in s.partial.iter_mut().zip(raw) {
-            *v = law::pool(*v, r)
-        }
+        mapped::pool(&mut s.partial, raw);
         if (pos + 1) % group == 0 {
-            for v in &mut s.partial {
-                *v = law::normalize(*v, group as f32)
-            }
+            mapped::divide(&mut s.partial, group as f32);
             let mut pooled = norm(
                 &s.partial,
                 ATTENTION_IDX,
-                &self.param(Port::indexer_k_norm),
+                &self.param(INPUT_POOL_NORM),
                 false,
                 self.0.db,
             );
@@ -386,7 +392,7 @@ impl Layer<'_, '_> {
             let mut q = norm(
                 &query.expect("unplanned index query"),
                 ATTENTION_IDX,
-                &self.param(Port::indexer_q_norm),
+                &self.param(INPUT_QUERY_POOL_NORM),
                 false,
                 self.0.db,
             );
@@ -410,20 +416,20 @@ impl Layer<'_, '_> {
         let src = refs(&p);
         // K and V belong to history. Q only serves live output positions.
         let [raw, keys, values] = if skip == 0 {
-            self.together([Port::attn_q, Port::attn_k, Port::attn_v], &src)
+            self.together([INPUT_QUERY_DOT, INPUT_KEY_DOT, INPUT_VALUE_DOT], &src)
         } else {
             let raw = if skip == src.len() {
                 Vec::new()
             } else {
-                self.project(Port::attn_q, &src[skip..])
+                self.project(INPUT_QUERY_DOT, &src[skip..])
             };
-            let [keys, values] = self.together([Port::attn_k, Port::attn_v], &src);
+            let [keys, values] = self.together([INPUT_KEY_DOT, INPUT_VALUE_DOT], &src);
             [raw, keys, values]
         };
         let mut output_queries = raw.into_iter();
         let group = COMPRESSION[self.1.unwrap()];
         let mut index_keys = if group != 0 {
-            self.project(Port::indexer_k_proj, &src)
+            self.project(INPUT_POOL_KEY, &src)
         } else {
             Vec::new()
         }
@@ -432,14 +438,14 @@ impl Layer<'_, '_> {
         let mut queries = if sparse == src.len() {
             Vec::new()
         } else {
-            self.project(Port::indexer_q_proj, &src[sparse..])
+            self.project(INPUT_QUERY_POOL, &src[sparse..])
         }
         .into_iter();
         assert_eq!(first, s.kv.count);
         let mut results = Vec::with_capacity(xs.len() - skip);
         for (offset, (key, value)) in keys.into_iter().zip(values).enumerate() {
             let pos = first + offset;
-            let mut k = norm(&key, d, &self.param(Port::attn_k_norm), false, self.0.db);
+            let mut k = norm(&key, d, &self.param(INPUT_KEY_NORM), false, self.0.db);
             rotate(&mut k, d, pos);
             s.kv.push(
                 group.max(1),
@@ -470,7 +476,7 @@ impl Layer<'_, '_> {
                 query.extend_from_slice(&pair[..d]);
                 gate.extend_from_slice(&pair[d..])
             }
-            let mut q = norm(&query, d, &self.param(Port::attn_q_norm), false, self.0.db);
+            let mut q = norm(&query, d, &self.param(INPUT_QUERY_NORM), false, self.0.db);
             rotate(&mut q, d, pos);
             let mut y = vec![0.; q.len()];
             let mut pivots = [f32::NEG_INFINITY; ATTENTION_HEADS];
@@ -504,15 +510,11 @@ impl Layer<'_, '_> {
                         (1., w)
                     };
                     masses[h] = law::mass(mass, prior, new);
-                    for (v, b) in row.iter_mut().zip(value) {
-                        *v = law::attend(*v, prior, b.to_f32(), new)
-                    }
+                    mapped::attention(row, prior, value, new);
                 }
             }
             for (h, (row, mass)) in y.chunks_exact_mut(d).zip(masses).enumerate() {
-                for (i, v) in row.iter_mut().enumerate() {
-                    *v = law::attention_output(*v, mass, gate[h * d + i])
-                }
+                mapped::readout(row, mass, &gate[h * d..][..d]);
             }
 
             results.push(y);
@@ -522,7 +524,7 @@ impl Layer<'_, '_> {
         if results.is_empty() {
             return results;
         }
-        self.mat(Port::attn_output, &results)
+        self.mat(INPUT_ATTENTION_OUTPUT, &results)
     }
     fn expert_plan(&mut self, ports: [Port; 3], selection: demand::Selection) -> [Operand; 3] {
         // The mixture cache has already resolved every hit. No private
@@ -585,34 +587,13 @@ impl Layer<'_, '_> {
         )
     }
     fn mixture(&mut self, inputs: &[&Packet<'_>]) -> Vec<V> {
-        let routing = self.project(Port::ffn_gate_inp, inputs);
-        let mut selections = Vec::with_capacity(inputs.len());
-        let mut gains = Vec::with_capacity(inputs.len());
-        for mut scores in routing {
-            let max = scores.iter().copied().fold(f32::NEG_INFINITY, law::maximum);
-            for v in &mut scores {
-                *v = law::route(*v, max)
-            }
-            let factor = law::inverse_mass(scores.iter().copied().fold(-0.0, law::sum));
-            for v in &mut scores {
-                *v = law::product(*v, factor)
-            }
-            let ids = selection::ranked(&scores, SLOT);
-            let total = law::selected_mass(ids.iter().map(|&id| scores[id]).fold(-0.0, law::sum));
-
-            gains.push(
-                ids.iter()
-                    .map(|&id| law::normalize(scores[id], total))
-                    .collect::<V>(),
-            );
-            selections.push(ids);
-        }
-        let routes = demand::Routes::new(&selections, EXPERT).prepare(|expert| {
-            self.expert_plan(
-                [Port::ffn_gate_exps, Port::ffn_up_exps, Port::ffn_down_exps],
-                expert,
-            )
-        });
+        let routing = self.project(TERMS_PORTS[0], inputs);
+        let (selections, gains): (Vec<_>, Vec<_>) = routing
+            .into_iter()
+            .map(|scores| route(scores, SLOT))
+            .unzip();
+        let routes = demand::Routes::new(&selections, EXPERT)
+            .prepare(|expert| self.expert_plan(ROUTED_PORTS, expert));
         #[cfg(target_os = "none")]
         self.0
             .db
@@ -623,15 +604,8 @@ impl Layer<'_, '_> {
         });
         #[cfg(target_os = "none")]
         self.0.db.end_schedule();
-        let gate = self.project(Port::ffn_gate_inp_shexp, inputs);
-        let plan = self.expert_plan(
-            [
-                Port::ffn_gate_shexp,
-                Port::ffn_up_shexp,
-                Port::ffn_down_shexp,
-            ],
-            demand::Selection::DENSE,
-        );
+        let gate = self.project(TERMS_PORTS[1], inputs);
+        let plan = self.expert_plan(DENSE_PORTS, demand::Selection::DENSE);
         let shared = expert_output!(self, (inputs, plan));
         terms
             .into_iter()
@@ -644,9 +618,7 @@ impl Layer<'_, '_> {
                     .zip(gains)
                     .chain(core::iter::once((last, sig(g[0]))))
                 {
-                    for (v, a) in y.iter_mut().zip(term) {
-                        *v = law::accumulate(*v, a, gain)
-                    }
+                    mapped::mixture(&mut y, &term, gain);
                 }
                 y
             })
@@ -675,14 +647,7 @@ impl Layer<'_, '_> {
         if STAGES[self.1.unwrap()].1 {
             self.condition(frame.hidden, frame.history, frame.state)
         }
-        let (x, gates) = self.mix(
-            frame.hidden,
-            [
-                Port::hc_attn_norm,
-                Port::hc_attn_down_inject,
-                Port::hc_attn_up,
-            ],
-        );
+        let (x, gates) = self.mix(frame.hidden, ATTENTION_PORTS);
         (frame, x, gates)
     }
     fn advance_state<'a>(&mut self, frame: StageFrame<'a>, x: Vec<V>) -> (StageFrame<'a>, Vec<V>) {
@@ -716,10 +681,7 @@ impl Layer<'_, '_> {
         hidden
     }
     fn prepare_feed<'a>(&mut self, hidden: &'a mut [V]) -> (&'a mut [V], Vec<V>, Vec<V>) {
-        let (x, gates) = self.mix(
-            hidden,
-            [Port::hc_ffn_norm, Port::hc_ffn_down_inject, Port::hc_ffn_up],
-        );
+        let (x, gates) = self.mix(hidden, FEED_PORTS);
         (hidden, x, gates)
     }
     fn apply_feed(&mut self, hidden: &mut [V], ys: Vec<V>, gates: Vec<V>) {
@@ -773,7 +735,7 @@ impl Sequence {
         f.reserve = per_position.saturating_mul(self.history.len() - first);
         f.db.position = first;
         let mut hidden = f.table(
-            binding(EMBED, None, Port::token_embd),
+            binding(EMBED, None, INPUT_EMBEDDING),
             &self.history[first..],
         );
         for h in &mut hidden {
@@ -971,14 +933,7 @@ impl Sequence {
                     first = pos;
                     continue;
                 };
-                let (mut mixed, _) = Layer(&mut f, None, HEAD).mix(
-                    &[hidden],
-                    [
-                        Port::output_hc_norm,
-                        Port::output_hc_down,
-                        Port::output_hc_up,
-                    ],
-                );
+                let (mut mixed, _) = Layer(&mut f, None, HEAD).mix(&[hidden], HEAD_PORTS);
                 self.readout = Some(mixed.pop().unwrap());
             } else {
                 assert!(pending.is_empty() && pos > 0);
@@ -1011,7 +966,7 @@ impl Sequence {
     ) -> Option<usize> {
         // Resolve the observed numerical result against the exact encoded
         // activation. A miss evaluates the entire vocabulary in row order.
-        let w = binding(PREDICT, None, Port::output);
+        let w = binding(PREDICT, None, INPUT_VOCABULARY);
         let packet = Packet::new(readout);
         let [op] = f.plan([w], demand::Selection::DENSE, [Some(&[&packet])]);
         let key = packet.key(w.fmt, &mut f.db.receipt);
@@ -1027,8 +982,7 @@ impl Sequence {
                 |f, inputs| {
                     let logits = f.evaluate(op, inputs).pop().unwrap();
                     let start = ticks();
-                    let winner =
-                        (1..logits.len()).fold(0, |a, b| if logits[b] > logits[a] { b } else { a });
+                    let winner = selection::winner(&logits);
                     // SAFETY: both admitted targets are little endian. f32 has no
                     // padding and the slice is immutable for the entire hash.
                     #[cfg(target_endian = "little")]

@@ -69,7 +69,7 @@ fn check_index(layer: usize, selected: usize) {
     }
     let scan = |p: &mut Index, d: &mut Archive| {
         let mut seen = 0;
-        p.visit(d, layer, |row| {
+        p.project(d, layer, <[f32]>::to_vec).for_each(|row| {
             assert_eq!(row.len(), ATTENTION_IDX);
             assert!(row
                 .iter()
@@ -132,7 +132,7 @@ fn main() {
         }
     }
     let mut scores = Vec::new();
-    pool.visit(&mut disk, layer, |v| scores.push(v[0] as usize));
+    scores.extend(pool.project(&mut disk, layer, |v| v[0] as usize));
     assert_eq!(scores, (0..total).collect::<Vec<_>>());
     assert_eq!(disk.stats.index_fetches, pool.tiles.len());
     let first: Vec<_> = (0..selected).collect();
@@ -209,11 +209,8 @@ fn check_deferred(layer: usize, group: usize, keep: usize, resident: bool) {
 
 fn full_horizon(layer: usize, group: usize, keep: usize) {
     let n = CONTEXT / group;
-    let mut winners = selection::Winners::new(keep);
-    for i in 0..n {
-        winners.offer(i as f32);
-    }
-    assert_eq!(winners.causal(n), (n - keep..n).collect::<Vec<_>>());
+    let ids = selection::causal((0..n).map(|i| i as f32), n, keep);
+    assert_eq!(ids, (n - keep..n).collect::<Vec<_>>());
     assert_eq!(COMPRESSION[layer], group);
     println!(
         "Selection-only test, {} positions, {} scored groups, {} retained candidates",

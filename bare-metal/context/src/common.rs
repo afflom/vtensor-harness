@@ -8,7 +8,11 @@ mod demand;
 mod reuse;
 mod paths;
 mod chat;
+#[allow(dead_code)]
 mod chat_binding;
+#[allow(dead_code)]
+#[path = "../.local/system/language.rs"]
+mod language;
 mod decode;
 
 mod lex;

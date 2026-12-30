@@ -1,26 +1,10 @@
 //! Conversation state advances only through actual evaluated positions.
 use super::*;
-use chat_binding::*;
+use crate::language;
 use decode::Sequence;
 
 pub fn start() -> Vec<usize> {
-    let mut ids = vec![OPEN];
-    ids.extend(lex::encode("system\n"));
-    ids.extend(lex::encode(SYSTEM));
-    ids.push(CLOSE);
-    ids.extend(lex::encode("\n"));
-    ids.push(OPEN);
-    ids.extend(lex::encode("user\n"));
-    ids
-}
-pub fn turn(text: &str) -> Vec<usize> {
-    let mut ids = lex::encode(text);
-    ids.push(CLOSE);
-    ids.extend(lex::encode("\n"));
-    ids.push(OPEN);
-    ids.extend(lex::encode("assistant\n"));
-    ids.extend([THINK, END_THINK]);
-    ids
+    language::START.to_vec()
 }
 pub struct Chat {
     pub sequence: Sequence,
@@ -52,7 +36,8 @@ impl Chat {
             return Err("empty message");
         }
         let mut ids = self.pending.clone();
-        ids.extend(turn(text));
+        lex::extend(text, &mut ids);
+        ids.extend_from_slice(language::REPLY);
         let prior = self.sequence.history.len();
         let left = CONTEXT
             .checked_sub(prior + ids.len())
@@ -66,10 +51,7 @@ impl Chat {
         let pending = self.sequence.infer(db, &ids, count, life, emit);
         self.pending.clear();
         self.pending.extend(pending);
-        self.pending.push(CLOSE);
-        self.pending.extend(lex::encode("\n"));
-        self.pending.push(OPEN);
-        self.pending.extend(lex::encode("user\n"));
+        self.pending.extend_from_slice(language::NEXT);
         Ok((prior, ids.len(), pending.is_none()))
     }
 }

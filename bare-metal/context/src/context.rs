@@ -2,6 +2,10 @@
 //! active KV groups, live causal state and incomplete tail are mandatory.
 use super::*;
 use alloc::collections::BTreeMap;
+#[allow(unused_parens)]
+mod score {
+    include!("../.local/system/score.rs");
+}
 use half::f16;
 pub const SECTOR: usize = 512;
 pub const KV: usize = ATTENTION_GROUPS * ATTENTION_D;
@@ -274,56 +278,69 @@ impl Index {
             return;
         };
         assert!(!q.is_empty() && q.len() % ATTENTION_IDX == 0);
-        let mut winners = selection::Winners::new(keep);
-        self.visit(db, layer, |k| {
-            winners.offer(
-                q.chunks_exact(ATTENTION_IDX)
-                    .map(|query| {
-                        query.iter().zip(k).map(|(a, b)| a * b).sum::<f32>().max(0.) * factor
-                    })
-                    .sum(),
-            );
+        let count = self.len();
+        let scores = self.project(db, layer, |k| {
+            q.chunks_exact(ATTENTION_IDX).fold(0.0, |total, query| {
+                assert_eq!(query.len(), k.len());
+                let dot = query
+                    .iter()
+                    .zip(k)
+                    .fold(0.0, |a, (&x, &y)| score::coordinate(a, x, y));
+                score::head(total, dot, factor)
+            })
         });
-        let ids = winners.causal(self.len());
+        let ids = selection::causal(scores, count, keep);
         history.select(db, layer, group, &ids);
     }
-    pub fn visit(&mut self, db: &mut Archive, layer: usize, mut eval: impl FnMut(&[f32])) {
-        for (id, tile) in self.tiles.iter_mut().enumerate() {
-            if tile.rows.is_empty() {
-                db.stats.index_fetches += 1;
-                let bytes = db.get(
-                    "index",
-                    layer,
-                    id,
-                    tile.address.unwrap(),
-                    TILE * ATTENTION_IDX * size_of::<f32>(),
-                );
-                if !db.keep_tile() {
-                    let mut key = [0.; ATTENTION_IDX];
-                    for row in bytes.chunks_exact(size_of_val(&key)) {
-                        for (x, b) in key.iter_mut().zip(row.as_chunks::<4>().0) {
-                            *x = f32::from_le_bytes(*b);
-                        }
-                        eval(&key);
+    // The rank program pulls each score directly from its physical view.
+    // A nonresident tile owns its bytes only until the iterator advances.
+    pub fn project<'a, T: 'a>(
+        &'a mut self,
+        db: &'a mut Archive,
+        layer: usize,
+        eval: impl Fn(&[f32]) -> T + Copy + 'a,
+    ) -> impl Iterator<Item = T> + 'a {
+        let tiles = self
+            .tiles
+            .iter_mut()
+            .enumerate()
+            .flat_map(move |(id, tile)| {
+                let mut temporary = None;
+                if tile.rows.is_empty() {
+                    db.stats.index_fetches += 1;
+                    let bytes = db.get(
+                        "index",
+                        layer,
+                        id,
+                        tile.address.unwrap(),
+                        TILE * ATTENTION_IDX * size_of::<f32>(),
+                    );
+                    if db.keep_tile() {
+                        tile.rows = bytes
+                            .as_chunks::<{ size_of::<f32>() }>()
+                            .0
+                            .iter()
+                            .map(|b| f32::from_le_bytes(*b))
+                            .collect();
+                    } else {
+                        temporary = Some(bytes);
                     }
-                    continue;
+                } else {
+                    db.stats.index_resident += 1;
                 }
-                tile.rows = bytes
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .map(|b| f32::from_le_bytes(*b))
-                    .collect();
-            } else {
-                db.stats.index_resident += 1;
-            }
-            for key in tile.rows.chunks_exact(ATTENTION_IDX) {
-                eval(key);
-            }
-        }
-        for key in &self.tail {
-            eval(key)
-        }
+                (0..TILE).map(move |slot| {
+                    let first = slot * ATTENTION_IDX;
+                    if let Some(bytes) = &temporary {
+                        let words = bytes.as_chunks::<{ size_of::<f32>() }>().0;
+                        let key: [f32; ATTENTION_IDX] =
+                            core::array::from_fn(|i| f32::from_le_bytes(words[first + i]));
+                        eval(&key)
+                    } else {
+                        eval(&tile.rows[first..][..ATTENTION_IDX])
+                    }
+                })
+            });
+        tiles.chain(self.tail.iter().map(move |key| eval(key)))
     }
 }
 

@@ -9,21 +9,6 @@ const pure=(...args)=>({args,returns:['integer'],pure:true,fallible:true});
 // names in the graph, layer number, logical offsets and the transport layout.
 // A scoped receiver lives for one call. The compiler builds its set at link time.
 const decoder={
-  reads:{
-    attentionInput:[],attentionGates:[],residual:[],target:[],feedGates:[],
-    unit:[],activated:[],batch:[],
-    prepared:['per_layer_token_embd','ple_key','ple_value','ple_norm_key','ple_norm_query',
-      'ple_norm_conv','ple_conv1d','hc_attn_norm','hc_attn_down_inject','hc_attn_up'],
-    updated:['attn_qkv_gate','ssm_beta_alpha','ssm_dt_bias','ssm_a','ssm_conv1d',
-      'attn_k','attn_k_norm','attn_v','indexer_k_proj','indexer_k_norm'],
-    attentionValues:['ssm_norm','ssm_out','attn_q','attn_q_norm','attn_output',
-      'indexer_q_proj','indexer_q_norm'],
-    feedInput:['hc_ffn_norm','hc_ffn_down_inject','hc_ffn_up'],
-    terms:['ffn_gate_inp','ffn_gate_inp_shexp'],
-    gate:['ffn_gate_exps','ffn_gate_shexp'],
-    up:['ffn_up_exps','ffn_up_shexp'],
-    operand:['ffn_down_exps','ffn_down_shexp']
-  },
   receiver(reads) {
     const ports=reads.map(p=>'Port::'+p).join(',');
     return 'Layer(($host).0,($host).1,const { &WorkingSet::new(&['+ports+']) })';
@@ -56,11 +41,20 @@ const signal={
     multiply:pure('integer','integer'),subtract:pure('integer','integer')
   }
 };
-export const providers={decoder,signal};
+export const providers={signal};
+export function decoderABI(relations) {
+  const results=new Set(Object.values(decoder.operations).flatMap(op=>op.returns));
+  const reads=Object.fromEntries([...results].map(k=>[k,[]]));
+  for(const [type,roles] of Object.entries(relations.reads)) {
+    assert.ok(results.has(type),'unbound result edge');
+    reads[type]=roles;
+  }
+  return {...decoder,reads};
+}
 
-export function link(models, provider, selections) {
-  assert.ok(Object.hasOwn(providers,provider),'unknown provider');
-  const abi=providers[provider], programs=new Map();
+export function link(models, provider, selections, registry=providers) {
+  assert.ok(Object.hasOwn(registry,provider),'unknown provider');
+  const abi=registry[provider], programs=new Map();
   for(const name of selections) {
     assert.ok(Object.hasOwn(models,name),'unbound workload');
     const plans=lower(models[name],abi);
@@ -86,15 +80,10 @@ export function link(models, provider, selections) {
 function emit(symbol,plan) {
   return 'macro_rules! '+symbol+plan.source;
 }
-export function decoderPrograms(models) {
-  return link(models,'decoder',Object.keys(decoder.entries));
+export function decoderPrograms(models,relations) {
+  const abi=decoderABI(relations);
+  return link(models,'decoder',Object.keys(abi.entries),{decoder:abi});
 }
-// These boundaries are owned by the session and transition codecs. They
-// never enter the graph as global grants to a stage or expert.
-const boundaries={
-  EMBED:['token_embd'], HEAD:['output_hc_norm','output_hc_down','output_hc_up'],
-  PREDICT:['output'], RESTORE:['indexer_k_norm'], CHECK_DELTA:['ssm_conv1d']
-};
 // The outer mixture owns the nested expert demand. Bind the same rights
 // for address planning and for execution before consulting any storage.
 export function footprint(programs,entry) {
@@ -109,9 +98,8 @@ export function footprint(programs,entry) {
 // Selection is a property of a consumer, not a tensor's shape or encoding.
 // The index key normalizer runs only when a group closes. Query operands
 // enter only after sparse selection starts. Expert offsets are strided.
-const conditional=new Set([...boundaries.EMBED,'per_layer_token_embd',
-  'indexer_k_norm','indexer_q_proj','indexer_q_norm']);
-export function sharedRuns(programs,bindings,page) {
+export function sharedRuns(programs,bindings,page,relations) {
+  const {boundaries}=relations, conditional=new Set(relations.conditional);
   assert.ok(Number.isSafeInteger(page) && page>0,'invalid page size');
   const live=new Set([...footprint(programs,'stage_output'),...boundaries.HEAD,
     ...boundaries.PREDICT,...boundaries.EMBED]);
@@ -132,12 +120,24 @@ export function sharedRuns(programs,bindings,page) {
   }
   return runs;
 }
-export function emitDecoder(programs,ports) {
+export function emitDecoder(programs,ports,{boundaries,groups,inputs}) {
   const observed=new Set([...programs.values()].flatMap(p=>p.accesses.flatMap(a=>a.reads)));
   for(const port of Object.values(boundaries).flat()) observed.add(port);
   assert.deepEqual([...observed].sort(),[...ports].sort(),'working set differs from linked ports');
   const constants=Object.entries({...boundaries,EXPERT_INPUT:footprint(programs,'expert_output')}).map(([name,roles])=>
     'const '+name+': &WorkingSet = &WorkingSet::new(&['+roles.map(r=>'Port::'+r).join(',')+']);');
+  for(const [key,roles] of Object.entries({...groups,head:boundaries.HEAD})) {
+    assert.match(key,/^[a-z_]+$/);
+    assert.ok(roles.every(role=>observed.has(role)));
+    constants.push('const '+key.toUpperCase()+'_PORTS:[Port;'+roles.length+']=['+
+      roles.map(role=>'Port::'+role).join(',')+'];');
+  }
+  for(const [name,role] of Object.entries(inputs)) {
+    assert.match(name,/^[a-z][A-Za-z]*$/);
+    assert.ok(observed.has(role));
+    const key=name.replace(/[A-Z]/g,c=>'_'+c).toUpperCase();
+    constants.push('const INPUT_'+key+':Port=Port::'+role+';');
+  }
   return constants.join('\n')+'\n'+[...programs].map(([key,plan])=>emit(key,plan)).join('\n');
 }
 export function frameProgram(models,provider,name,observation) {

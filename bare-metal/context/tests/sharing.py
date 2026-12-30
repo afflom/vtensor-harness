@@ -58,7 +58,8 @@ session = read('session.log')
 surface, width = re.search(r'^SURFACE ([0-9a-f]{64}) workers (\d+)$',guest,re.M).groups()
 lanes = int(width)
 require(lanes > 0 and 'SURFACE '+surface+' workers 1\n' in host,'different host source or invalid width')
-constants = (base/'.local/system/activation.rs').read_text()
+# Captured observations belong to the activation that produced them.
+constants = read('activation.rs')
 def identity(name):
     return bytes(map(int, re.search(name+r': .*?=\[([0-9,]+)\]',constants)[1].split(','))).hex()
 require(surface == identity('SURFACE_ID'), 'wrong compiled surface')

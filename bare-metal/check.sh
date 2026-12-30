@@ -11,8 +11,8 @@ export HARNESS="$(realpath ../..)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/context"
-cp -R ../inputs "$tmp/"
-cp -R checks system tests src lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
+cp -R ../inputs ../src "$tmp/"
+cp -R checks system tests src Cargo.toml Cargo.lock virt.ld lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
 python3 system/prepare.py
 python3 tests/verify.py | cmp - checks/verification.json
@@ -20,6 +20,5 @@ python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
 echo "Layout and three recorded result sets match"
 if (( $# )); then
-    node tests/contract.mjs
     bash system/laws.sh
 fi
