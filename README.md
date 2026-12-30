@@ -2,7 +2,7 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Linux v0.7.49 RC 10](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.10) and browser chat compile the same [recurrent updates](prism/stream/README.md). The two-pass schedule preserves exact scores and reduces row traversals. Elapsed time varies by workload. See the [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) for reproducible comparisons.
+[Linux v0.7.49 RC 11](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.11) and browser chat use the same generated [row checks and exact reductions](prism/lanes/README.md). The [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) compares paired trials, including replay, fresh inference and concurrent demand.
 
 [Prerelease v0.7.48](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.48) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 

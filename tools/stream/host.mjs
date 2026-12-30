@@ -9,8 +9,7 @@ import previous from '../../prism/equations/result.json' with {type:'json'};
 import {verify} from '../equations/verify.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const {build}=previous;
-export function host(binary,dir){
+export function host(binary,dir,build=previous.build){
   assert.equal(sha(binary),build.executableSha256);
   const key=Buffer.from('runtime');
   const size=BigUint64Array.BYTES_PER_ELEMENT;

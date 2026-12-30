@@ -1,4 +1,5 @@
 // Run at the checkout root. Give Neon the public evidence directly in plan mode.
+import {comparison,overlap} from './comparison.mjs';
 import {observations} from './observations.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -28,16 +29,31 @@ export async function review(){
   assert.equal(verified.prismModel.modelKappa,prismModel.modelKappa);
   const {indexed,integer}=prismModel.facets.desiredState.execution;
   const equations=read('native/equations/domain.json');
-  const history=git('ls-tree','-r','--name-only',revision,'prism').split('\n')
+  const files=git('ls-tree','-r','--name-only',revision,'prism').split('\n');
+  const history=files
     .filter(f=>/^prism\/[^/]+\/browser\.json$/.test(f))
     .map(f=>[f,read(f)]).filter(([,r])=>r.runs?.prefill);
-  const timings=history.map(([path])=>({path,...observations(name=>read(path.replace(/browser.json$/,name+'.json')))}));
+  const timings=history.map(([path])=>{
+    const load=name=>read(path.replace(/browser\.json$/,name+'.json'));
+    const record=load('result');
+    return {path,...observations(name=>name==='result'?record:load(name)),sameDemand:overlap(record.teams)};
+  });
+  const comparisons=[];
+  for(const [path,report] of history){
+    const file=path.replace(/browser.json$/,'comparison.json');
+    if(!files.includes(file))continue;
+    const data=read(file);
+    assert.equal(data.modules.at(-1),report.wasmSha256);
+    const parent=history.find(([,r])=>r.wasmSha256===data.modules[0]);
+    assert(parent);
+    comparisons.push({path,parent:parent[0],...comparison(data,history.map(([,r])=>r))});
+  }
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,equations,timings};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,equations,timings,comparisons};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
-  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Check actual accumulation semantics, effects on error and current measurements. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
+  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));
   const answer=exec('agy',['--model',model,'--effort','high','--mode','plan','--print',prompt]).trim();
   assert(answer && !/^agy:|no output produced|permission.*denied/im.test(answer),'Neon review did not complete');
