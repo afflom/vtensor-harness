@@ -47,8 +47,8 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {plan,verify,deployed} from '../tools/equations/verify.mjs';
-import {verifyBrowser} from '../tools/equations/browser.mjs';
+import {plan,verify} from '../tools/equations/verify.mjs';
+import {verifyOutcomes} from '../tools/equations/browser.mjs';
 import {check} from '../tools/qualify-flows.mjs';
 import {host} from '../tools/equations/host.mjs';
 import receipt from '../prism/equations/equivalence.json' with {type:'json'};
@@ -62,7 +62,7 @@ test('the joint receipt requires numerical checks, physical execution on both ta
   assert.throws(()=>check(graph,receipt));
   const changed=structuredClone(observed);
   changed.runs.prefill.scores[0][1][0][1]+=1;
-  assert.throws(()=>verifyBrowser(changed,deployed()));
+  assert.throws(()=>verifyOutcomes(changed));
   assert.throws(()=>host(Buffer.from('unverified host')));
 });
 test('the measured Linux source tree is reconstructible with both admission boundaries',t=>{

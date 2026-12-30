@@ -8,7 +8,7 @@ import {compile} from '../../native/equations/compiler.mjs';
 import {issue,check,writeRecord} from '../qualify-flows.mjs';
 import {verify as prior,validate} from '../readiness/verify.mjs';
 import {verify as delivery} from '../continuity/verify.mjs';
-import {verifyBrowser} from './browser.mjs';
+import {verifyBrowser,verifyOutcomes} from './browser.mjs';
 import previous from '../../prism/readiness/emission.json' with {type:'json'};
 
 const read=(dir,name)=>JSON.parse(readFileSync(join(dir,name+'.json')));
@@ -20,7 +20,7 @@ export function deployed(){
   assert(readFileSync('service-worker.js','utf8').includes(join(dir,names[0])));
   return readFileSync(join(dir,names[0]));
 }
-export function plan(dir,artifact=deployed()){
+export function plan(dir){
   const {build,teams}=read(dir,'result');
   const {validation}=read(dir,'emission');
   assert(validation.complete&&validation.semanticValid&&!validation.contradictions.length);
@@ -34,7 +34,7 @@ export function plan(dir,artifact=deployed()){
   assert.notEqual(routed.backend,old.backend);
   assert.deepEqual({...routed,backend:old.backend},old);
   const browser=read(dir,'browser');
-  verifyBrowser(browser,artifact);
+  verifyOutcomes(browser);
   assert.equal(build.weights,browser.weights);
   assert.deepEqual(equations.contract,browser.equations.contract);
   const {primitives,...compiled}=equations.contract;
@@ -67,6 +67,7 @@ export function verify(dir){
 if(import.meta.main){
   const [dir,action]=process.argv.slice(2);
   assert(action===undefined||action==='issue');
+  if(action)verifyBrowser(read(dir,"browser"),deployed());
   if(action)writeRecord(join(dir,'equivalence.json'),await issue(plan(dir)));
   console.log(verify(dir));
 }

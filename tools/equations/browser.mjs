@@ -14,6 +14,9 @@ const expected={...Object.fromEntries(Object.entries(scenarios).map(([name,x])=>
 const sha=data=>createHash('sha256').update(data).digest('hex');
 export function verifyBrowser(proof,artifact){
   assert.equal(proof.wasmSha256,sha(artifact));
+  verifyOutcomes(proof);
+}
+export function verifyOutcomes(proof){
   assert.equal(proof.equations.contract.program,compile().contract.program);
   assert.equal(proof.equations.adapter.host,'browser');
   assert.equal(proof.weights,weights);

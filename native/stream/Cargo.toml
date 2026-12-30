@@ -1,0 +1,14 @@
+[package]
+name = "prism-stream"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "prism-stream"
+path = "pass.rs"
+
+[dependencies]
+syn = { version = "2", features = ["full", "visit-mut"] }
+quote = "1"
+prettyplease = "0.2"
