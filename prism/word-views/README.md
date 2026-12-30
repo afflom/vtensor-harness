@@ -8,7 +8,7 @@ The [check](../../tools/words/check.rs) compares every word and a deliberately u
 
 ## Reproduction
 
-Use a Linux x86-64 checkout with installed dependencies, the pinned vTensor checkout in `VTENSOR_SRC`, the normal native build dependencies and the verified local shards. Choose new directories for the build and evidence.
+For this historical build, use the [RC 2 source](https://github.com/afflom/vtensor-harness/tree/native-v0.7.49-rc.2). The current build includes [ordered transfer relations](../span-relations). Use a Linux x86-64 checkout with installed dependencies, the pinned vTensor checkout in `VTENSOR_SRC`, the normal native build dependencies and the verified local shards. Choose new directories for the build and evidence.
 
 ```sh
 bash tools/words/build.sh .local/words

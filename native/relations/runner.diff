@@ -1,0 +1,74 @@
+--- a/runner.rs
++++ b/runner.rs
+@@ -2082,60 +2082,8 @@
+     Some(bytes)
+ }
+ 
+-fn transfer(t: &Tensor, destination: *mut u8) -> Result<bool, BackendError> {
+-    use declarations::*;
+-    let Some(source) = t.source(0) else { return Ok(false); };
+-    if t.ty != GGML_TYPE_F32 || source.ty != t.ty { return Ok(false); }
+-    let Some(bytes) = dense(t, size_of::<f32>()) else { return Ok(false); };
+-    // C4 preserves logical element order across reshapes. Collapse disjoint
+-    // contiguous source rows even when the next row begins after a gap.
+-    if matches!(t.op,GGML_OP_CPY|GGML_OP_CONT) && source.nb[0]==size_of::<f32>()
+-        && dense(source,size_of::<f32>()).is_none() {
+-        let [x,y,z,w]=source.ne.map(|n|n as usize);
+-        let row=x.checked_mul(size_of::<f32>()).ok_or(BackendError::Overflow)?;
+-        let count=[y,z,w].into_iter().try_fold(row,usize::checked_mul).ok_or(BackendError::Overflow)?;
+-        let span=tensor_span(source)?;
+-        require_tensor(count==bytes && tensor_span(t)?==bytes && row>0)?;
+-        let origin=graph_tensor_region(source,span)?;
+-        let [_,dy,dz,dw]=source.nb;
+-        let end=[(y,dy),(z,dz),(w,dw)].into_iter().try_fold(row,|a,(n,d)|
+-            a.checked_add(n.checked_sub(1)?.checked_mul(d)?)).ok_or(BackendError::Overflow)?;
+-        require_tensor(end<=span)?;
+-        if origin.addr().checked_add(span).is_some_and(|q|q<=destination.addr()) ||
+-           destination.addr().checked_add(bytes).is_some_and(|q|q<=origin.addr()) {
+-            let mut at=0;
+-            for l in 0..w {for k in 0..z {for j in 0..y {
+-                // SAFETY: disjoint validated views, and every row ends by end.
+-                unsafe {ptr::copy_nonoverlapping(origin.add(l*dw+k*dz+j*dy),destination.add(at),row);}
+-                at+=row;
+-            }}}
+-            return Ok(true);
+-        }
+-    }
+-    let from = match t.op {
+-        GGML_OP_CPY | GGML_OP_CONT if dense(source, size_of::<f32>()) == Some(bytes) => 0,
+-        GGML_OP_GET_ROWS if source.nb[0] == size_of::<f32>() &&
+-            t.ne == [source.ne[0], 1, 1, 1] && source.ne[2..] == [1, 1] => {
+-            let ids = t.source(1).ok_or(BackendError::InvalidTensor)?;
+-            require_tensor(ids.ty == GGML_TYPE_I32 && ids.ne == [1;4])?;
+-            let id = i32::from_ne_bytes(TensorInput::new(ids)?.word(0)?);
+-            require_tensor(id >= 0 && i64::from(id) < source.ne[1])?;
+-            (id as usize).checked_mul(source.nb[1]).ok_or(BackendError::Overflow)?
+-        }
+-        _ => return Ok(false),
+-    };
+-    let span = tensor_span(source)?;
+-    require_tensor(bytes == tensor_span(t)? && from.checked_add(bytes).is_some_and(|end|end<=span))?;
+-    let origin = graph_tensor_region(source,span)?;
+-    // Preserve the planned visit order for overlapping views.
+-    let read = origin.addr().checked_add(from).ok_or(BackendError::Overflow)?;
+-    if read != destination.addr() {
+-        if read.abs_diff(destination.addr()) < bytes {return Ok(false);}
+-        // SAFETY: disjoint regions, both bounded by the admitted spans above.
+-        unsafe {ptr::copy_nonoverlapping(origin.add(from), destination, bytes)};
+-    }
+-    Ok(true)
+-}
++#[path="transfer.rs"]
++mod transfer;
+ fn execute_copy(tensor: &Tensor, plan: GraphPlan) -> Result<(), BackendError> {
+     use BackendError::InvalidTensor;
+     tensor_fields!(GraphPlan::C4(_, bytes, _, _, ref mode) = plan);
+@@ -2159,7 +2107,7 @@
+         std::slice::from_raw_parts(pointers[0].add(from as usize), bytes as usize)
+     };
+     let destination_data = graph_tensor_data(tensor)?;
+-    if transfer(tensor,destination_data)? {return Ok(());}
++    if transfer::execute(tensor,destination_data)? {return Ok(());}
+     // C9 is Prism's constant fill. A contiguous run of identical bytes
+     // has one physical effect. Strided layouts retain the per-site plan.
+     if constant && matches!(mode, CopyMode::C9(..)) && bytes != 0 {

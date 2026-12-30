@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 tree=${1:?new build tree required}
-node tools/workspace/materialize.mjs "$tree"
+node tools/words/materialize.mjs "$tree"
 cd "$tree"
-node tools/words/prepare.mjs
+node tools/relations/prepare.mjs
 bash native/assemble.sh
 node tools/words/bind.mjs
 node tools/workspace/emit.mjs
