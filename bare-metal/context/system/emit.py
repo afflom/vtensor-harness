@@ -28,21 +28,20 @@ relation=decoder()
 ports=relation['ports']
 params=json.loads((out/'operands.json').read_text())['parameters']
 slots=[[0]*len(ports) for _ in range(params['layers']+1)]
-weights=[]
+weights=list(graph['bindings'].values())
 bindings=[]
-for name,(off,nbytes,fmt,width,rows,count,pitch) in graph['bindings'].items():
+for idx,(name,(off,nbytes,fmt,width,rows,count,pitch)) in enumerate(graph['bindings'].items(),1):
     if name.startswith('blk.'):
         _,layer,label=name.split('.',2)
         layer=int(layer)
     else:label=name;layer=params['layers']
-    weights.append(f'Weight{{disk:0,off:{off},len:{nbytes},fmt:{fmt},n:{width},rows:{rows},count:{count},pitch:{pitch}}}')
     if layer>=params['layers']-params['predictions'] and layer<params['layers']:continue
     port=ports.index(symbol(label))
     if slots[layer][port]:raise ValueError('aliased operand '+name)
-    slots[layer][port]=len(weights)
+    slots[layer][port]=idx
     bindings.append((ports[port],off,nbytes,count,pitch))
 if not all(any(layer[i] for layer in slots)for i in range(len(ports))):raise ValueError('missing consumer')
-text+=['static LINKED:&[Weight]=&['+',\n'.join(weights)+'];',
+text+=['LINKED',
        'static BINDINGS:&[[usize;'+str(len(ports))+']]=&'+str(slots)+';']
 print('bound',len(weights),'weights and',len(ports),'typed ports')
 link_adapters()
@@ -62,12 +61,13 @@ for i,body in enumerate(schedule(params,link)):
 require(params['layers'],set(map(symbol,link['readout']+link['input'])))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 # Shape inputs are indexed by admitted roles, independent of tensor names.
-table=list(graph['bindings'].values())
+table=weights
 geometry=dict(hidden=params['h'],streams=params['streams'],selected=params['slot'],
               stages=[{role:table[i-1][3:] for role,i in zip(ports,slots[stage['layer']]) if i}
                       for stage in stages])
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text,geometry=geometry)).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text,geometry=geometry,operands=weights)).encode())
+text[text.index('LINKED')]=(plan/'linked.rs').read_text()
 runs=json.loads((plan/"shared.json").read_text())
 # Each entry maps a logical byte interval to the packed payload, excluding
 # its identity page. The same page union is used by both providers.

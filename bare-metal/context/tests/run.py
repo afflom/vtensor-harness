@@ -19,9 +19,9 @@ with TemporaryDirectory() as temp:
         if vol.elf[at:at+len(leaves)]!=leaves:raise ValueError('different digest table')
         widths=[]
         for a,n,f,w,r,c,pitch in graph['bindings'].values():
-            if f in (0,1,20,41):target=table
+            if f in (0,1,20,30,41):target=table
             elif f in (8,12,13,14,18,21):target=data
-            else:continue
+            else:raise ValueError(("no independent format oracle",f))
             stride=n//(r*c)
             if target is data:widths.append(w)
             for off in sorted({a,a+(c-1)*pitch+(r-1)*stride}):

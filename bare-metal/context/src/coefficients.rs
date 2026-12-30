@@ -107,6 +107,12 @@ pub fn contract<C: Coefficients>(row: &[u8], inputs: &[&[C::Input]], sums: &mut 
     }
 }
 
+#[allow(unused_parens)]
+mod instruction {
+    use super::*;
+    include!("../.local/system/fields.rs");
+}
+use instruction::*;
 pub struct Eight(f32, Pair);
 impl Coefficients for Eight {
     type Input = Packet;
@@ -114,7 +120,8 @@ impl Coefficients for Eight {
     const BYTES: usize = Q8_BYTES;
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        Self(scale(b), pair(&b[HALF_BYTES..]))
+        let (d, values) = symmetric_views(b);
+        Self(scale(d), pair(values))
     }
     #[inline(always)]
     fn apply(&self, sum: &mut f32, (d, x): &Packet) {
@@ -170,25 +177,14 @@ impl<const KIND: u32, I: ResidueInput> Coefficients for Residues<KIND, I> {
     };
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
+        let weights = core::array::from_fn(|g| {
+            core::array::from_fn(|i| coefficients::<KIND>(b, g, i))
+        });
         if KIND == Q6_K {
-            const PLANES: usize = SUMS / 2;
-            let (low, tail) = b.split_at(LOW_STORAGE);
-            let (high, factors) = tail.split_at(HIGH_STORAGE * 2);
-            let weights = core::array::from_fn(|g| {
-                let bank = g / PLANES;
-                let plane = g % PLANES;
-                let start = (bank * (PLANES / 2) + plane % 2) * GROUP_SIZE;
-                core::array::from_fn(|i| {
-                    six_bits(
-                        &low[start + i * V..],
-                        &high[bank * GROUP_SIZE + i * V..],
-                        plane,
-                    )
-                })
-            });
+            let (factors, d) = signed_views(b);
             Self {
                 weights,
-                scale: scale(&factors[PARTS..]),
+                scale: scale(d),
                 minimum: 0.,
                 factors: core::array::from_fn(|g| {
                     [
@@ -199,36 +195,20 @@ impl<const KIND: u32, I: ResidueInput> Coefficients for Residues<KIND, I> {
                 minima: I::Header::default(),
             }
         } else {
-            let (header, low) = b.split_at(b.len() - LOW_STORAGE);
-            let (factors, plane) = header[2 * HALF_BYTES..].split_at(SCALE_BYTES);
+            let (scale, minimum) = affine_views::<KIND>(b);
             let mut factor_pairs = [[0; 2]; SUMS];
             let mut minima = [0; SUMS];
-            let weights = core::array::from_fn(|g| {
-                let j = g % (SUMS / 2);
-                let a = factors[j];
-                let m = factors[SUMS / 2 + j];
-                let c = factors[SUMS + j];
-                let (factor, min) = if g < SUMS / 2 {
-                    (a & FACTOR_MASK, m & FACTOR_MASK)
-                } else {
-                    (
-                        (c & MASK) | ((a >> FACTOR_BITS) << NIB),
-                        (c >> NIB) | ((m >> FACTOR_BITS) << NIB),
-                    )
-                };
-                factor_pairs[g] = [factor.into(); 2];
+            for g in 0..SUMS {
+                let (factor, min) = affine_pair::<KIND>(b, g);
+                factor_pairs[g] = [factor; 2];
                 minima[g] = min;
-                let start = g / 2 * GROUP_SIZE;
-                core::array::from_fn(|i| {
-                    affine_bits::<KIND>(&low[start + i * V..], plane, i * V, g)
-                })
-            });
+            }
             Self {
                 weights,
                 factors: factor_pairs,
                 minima: I::header(minima),
-                scale: scale(b),
-                minimum: scale(&b[HALF_BYTES..]),
+                scale,
+                minimum,
             }
         }
     }
@@ -261,32 +241,6 @@ const SIGN_LANES: usize = u8::BITS as usize;
 const _: () = assert!(V == 2 * SIGN_LANES && SIGN_LANES == 2 * VECTOR);
 pub const DICTIONARY_BYTES: usize =
     GRID_BYTES + core::mem::size_of_val(&NEGATE) + core::mem::size_of_val(&PARITY);
-static NEGATE: [[u8; SIGN_LANES]; 1 << SIGN_LANES] = {
-    let mut table = [[0; SIGN_LANES]; 1 << SIGN_LANES];
-    let mut i = 0;
-    while i < table.len() {
-        let mut j = 0;
-        while j < SIGN_LANES {
-            table[i][j] = if i & (1 << j) == 0 { 0 } else { u8::MAX };
-            j += 1;
-        }
-        i += 1;
-    }
-    table
-};
-
-// Compose the SDK parity map and sign action at compile time. Every
-// expert and every projection refers to the same immutable actions.
-static PARITY: [[u8; SIGN_LANES]; 1 << SIGN_BITS] = {
-    let mut table = [[0; SIGN_LANES]; 1 << SIGN_BITS];
-    let mut i = 0;
-    while i < table.len() {
-        table[i] = NEGATE[sign(i) as usize];
-        i += 1;
-    }
-    table
-};
-
 #[inline(always)]
 pub(crate) fn signed_lanes<const EXPLICIT: bool>(
     codes: [usize; V / VECTOR],
@@ -320,33 +274,9 @@ impl<const EXPLICIT: bool> Dictionary<EXPLICIT> {
         b: &[u8],
         g: usize,
     ) -> ([[usize; V / VECTOR]; GROUP_SIZE / V], [u8; GRID_MASKS], i32) {
-        const PER: usize = GROUP_SIZE / VECTOR;
-        let (codes, aux) = b[HALF_BYTES..].split_at(GRID_CODES);
-
-        let (bank, upper, signs, factor) = if EXPLICIT {
-            let (high, tail) = aux.split_at(SUMS);
-            let (masks, factors) = tail.split_at(SUMS * GRID_MASKS);
-            (
-                BANK,
-                high[g],
-                masks.as_chunks::<GRID_MASKS>().0[g],
-                (factors[g / 2] >> ((g % 2) * NIB)) & MASK,
-            )
-        } else {
-            let word = u32::from_le_bytes(aux.as_chunks::<VECTOR>().0[g]);
-            let signs: [u8; GRID_MASKS] = core::array::from_fn(|j| {
-                ((word >> (j * SIGN_BITS)) & ((1 << SIGN_BITS) - 1)) as u8
-            });
-            (0, 0, signs, (word >> (u32::BITS - NIB as u32)) as u8)
-        };
-        let group = &codes.as_chunks::<PER>().0[g];
-        let indices = core::array::from_fn(|i| {
-            core::array::from_fn(|lane| {
-                let j = i * (V / VECTOR) + lane;
-                bank + usize::from(group[j]) + BANK * usize::from((upper >> j) & 1)
-            })
-        });
-        (indices, signs, 1 + 2 * i32::from(factor))
+        let (codes, signs, factor) = grid_coordinates::<EXPLICIT>(b,g);
+        let indices = core::array::from_fn(|i| codes.as_chunks::<{ V / VECTOR }>().0[i]);
+        (indices, signs, factor)
     }
     #[inline(always)]
     fn group(b: &[u8], g: usize) -> (Pair, i32) {
@@ -366,7 +296,7 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
     fn prepare(b: &[u8]) -> Self {
         let groups = core::array::from_fn(|g| Self::group(b, g));
         Self {
-            scale: scale(b),
+            scale: grid_scale::<EXPLICIT>(b),
             groups,
         }
     }
@@ -379,11 +309,11 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
     #[inline(always)]
     fn direct(b: &[u8], sum: &mut f32, (d, x, _): &Group) {
         let exact = grid_product((0..SUMS).map(|g| Self::group(b, g)), x);
-        *sum = reduce::scaled(*sum, scale(b), *d, exact);
+        *sum = reduce::scaled(*sum, grid_scale::<EXPLICIT>(b), *d, exact);
     }
     #[inline(always)]
     fn paired(b: &[u8], acc: &mut [f32; 2], x: [&Group; 2]) {
-        let scale = scale(b);
+        let scale = grid_scale::<EXPLICIT>(b);
         let mut exact = [0i32; 2];
         for g in 0..SUMS {
             let (w, factor) = Self::group(b, g);

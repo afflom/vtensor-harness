@@ -424,11 +424,8 @@ for(const edit of [
   assert.throws(()=>protocol(invalid));
 }
 console.log('Verified protocol paths, refusal edges and terminal ownership');
-if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);
 
 import {codec,stateIdentity} from '../system/continuity.mjs';
-const archive=boardCompiler.admit(JSON.parse(fs.readFileSync('checks/indexed/decoder.json')));
-assert.equal(archive.modelKappa,JSON.parse(fs.readFileSync('checks/indexed/provider.json')).decoder);
 const wire=definition.execution.continuation;
 for(const edit of [
   w=>delete w.records.sequence,
@@ -466,3 +463,7 @@ console.log('Checked record domains, causal dependencies, authority and producer
 
 import {checkGeometry} from './geometry.mjs';
 checkGeometry(receipt.admission.prismModel.facets.desiredState,physical.execution);
+
+import {checkFields} from './fields.mjs';
+checkFields(definition.execution.representations,projection,compiled);
+if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);

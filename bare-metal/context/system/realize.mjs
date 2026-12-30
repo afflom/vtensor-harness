@@ -1,3 +1,4 @@
+import {representations} from './fields.mjs';
 import {codec} from './continuity.mjs';
 import {machine} from './machine.mjs';
 // A graph address identifies the required computation. A provider address
@@ -26,7 +27,9 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {relations,rank}=projection;
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
+  const {fields,table,values,units}=representations(x.representations,board.execution.projection);
   const files={
+    fields,table,values,
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
@@ -37,7 +40,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     maps:maps(x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
-  return {id:graph.modelKappa,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,units,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

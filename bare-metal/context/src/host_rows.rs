@@ -113,30 +113,31 @@ fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i
     }
 }
 #[inline(always)]
-fn affine_bits<const KIND: u32>(low: &[u8], plane: &[u8], i: usize, g: usize) -> __m128i {
+fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> Lane {
+    assert!(BITS > 0 && BITS + PLACE <= u8::BITS as usize && BITS + shift <= u8::BITS as usize);
     unsafe {
-        let mut w = nibble(bytes(low), g % 2 != 0);
-        if KIND == Q5_K {
-            let set = _mm_set1_epi8((1u8 << g) as i8);
-            let bit = _mm_cmpeq_epi8(_mm_and_si128(bytes(&plane[i..]), set), set);
-            w = _mm_or_si128(w, _mm_and_si128(bit, _mm_set1_epi8(1 << NIB)));
+        let input = bytes(source);
+        if BITS == 1 {
+            let bit = _mm_set1_epi8((1u8 << shift) as i8);
+            let set = _mm_cmpeq_epi8(_mm_and_si128(input, bit), bit);
+            return _mm_and_si128(set, _mm_set1_epi8(1 << PLACE));
         }
-        w
+        let value = if BITS == NIB && shift.is_multiple_of(NIB) {
+            nibble(input, shift != 0)
+        } else {
+            let v = _mm_srl_epi16(input, _mm_cvtsi32_si128(shift as i32));
+            _mm_and_si128(v, _mm_set1_epi8(((1u16 << BITS) - 1) as i8))
+        };
+        _mm_sll_epi16(value, _mm_cvtsi32_si128(PLACE as i32))
     }
 }
 #[inline(always)]
-fn six_bits(low: &[u8], high: &[u8], plane: usize) -> __m128i {
-    const BITS: usize = FACTOR_BITS - NIB;
-    unsafe {
-        let l = nibble(bytes(low), plane / 2 != 0);
-        let h = _mm_srl_epi16(bytes(high), _mm_cvtsi32_si128((plane * BITS) as i32));
-        let upper =
-            _mm_slli_epi16::<{ NIB as i32 }>(_mm_and_si128(h, _mm_set1_epi8((1 << BITS) - 1)));
-        _mm_sub_epi8(
-            _mm_or_si128(l, upper),
-            _mm_set1_epi8(1 << (FACTOR_BITS - 1)),
-        )
-    }
+fn union(a: Lane, b: Lane) -> Lane {
+    unsafe { _mm_or_si128(a,b) }
+}
+#[inline(always)]
+fn translate(v: Lane, bias: u8) -> Lane {
+    unsafe { _mm_sub_epi8(v, _mm_set1_epi8(bias as i8)) }
 }
 #[inline(always)]
 fn residues<const KIND: u32>(

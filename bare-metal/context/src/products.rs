@@ -56,19 +56,14 @@ impl<'a> Packet<'a> {
     }
 }
 impl Weight {
-    fn stride(self) -> usize {
-        let size = self.len / (self.rows * self.count);
-        assert_eq!(size * self.rows * self.count, self.len);
-        size
-    }
     pub fn get(self, s: &mut Store, row: Option<usize>) -> V {
         let (offset, n, len) = if let Some(i) = row {
             assert!(i < self.rows);
-            (self.off + i * self.stride(), self.n, self.stride())
+            (self.off + i * self.stride, self.n, self.stride)
         } else {
             (self.off, self.n * self.rows, self.len)
         };
-        let table = table::Table::bind(self.fmt, len, n);
+        let table = self.scalar.expect("unbound scalar operand");
         let mut v = V::with_capacity(n);
         s.table(self.disk, offset, len, row.is_none(), table, &mut v);
         assert_eq!(v.len(), n);
@@ -135,7 +130,7 @@ impl<'a> Frontier<'a> {
         assert!(
             w.count == 1 && w.pitch == 0 && rows.last_key_value().is_none_or(|(&i, _)| i < w.rows)
         );
-        let stride = w.stride();
+        let stride = w.stride;
         let mut values = vec![V::new(); rows.len()];
         #[cfg(target_os = "none")]
         self.db.realize(
@@ -249,7 +244,7 @@ impl<'a> Frontier<'a> {
             r.partial_rows += src.len() * w.rows * (width / LANES);
             r.demands += inputs.len();
             r.consumers += src.len();
-            r.required_bytes += w.stride() * w.rows * inputs.len();
+            r.required_bytes += w.stride * w.rows * inputs.len();
             let projection = Self::projection(self.db, op, src.len());
             let out = match w.fmt {
                 Q4_K => projection.packed::<Residues<Q4_K, Bound<'_>>>(LANES, &src),

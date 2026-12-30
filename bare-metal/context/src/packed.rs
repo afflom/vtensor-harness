@@ -102,28 +102,30 @@ fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i
         .sum()
 }
 #[inline(always)]
-fn affine_bits<const KIND: u32>(low: &[u8], plane: &[u8], i: usize, g: usize) -> int8x16_t {
+fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> Lane {
+    assert!(BITS > 0 && BITS + PLACE <= u8::BITS as usize && BITS + shift <= u8::BITS as usize);
     unsafe {
-        let mut w = nibble(bytes(low), g % 2 != 0);
-        if KIND == Q5_K {
-            let set = vtstq_u8(bytes(&plane[i..]), vdupq_n_u8(1 << g));
-            w = vorrq_u8(w, vandq_u8(set, vdupq_n_u8(1 << NIB)));
+        let input = bytes(source);
+        if BITS == 1 {
+            let set = vtstq_u8(input, vdupq_n_u8(1 << shift));
+            return vreinterpretq_s8_u8(vandq_u8(set, vdupq_n_u8(1 << PLACE)));
         }
-        vreinterpretq_s8_u8(w)
+        let value = if BITS == NIB && shift.is_multiple_of(NIB) {
+            nibble(input, shift != 0)
+        } else {
+            let v = vshlq_u8(input, vdupq_n_s8(-(shift as i8)));
+            vandq_u8(v, vdupq_n_u8(((1u16 << BITS) - 1) as u8))
+        };
+        vreinterpretq_s8_u8(vshlq_u8(value, vdupq_n_s8(PLACE as i8)))
     }
 }
 #[inline(always)]
-fn six_bits(low: &[u8], high: &[u8], plane: usize) -> int8x16_t {
-    const BITS: usize = FACTOR_BITS - NIB;
-    unsafe {
-        let l = nibble(bytes(low), plane / 2 != 0);
-        let h = vshlq_u8(bytes(high), vdupq_n_s8(-((plane * BITS) as i8)));
-        let upper = vshlq_n_u8::<{ NIB as i32 }>(vandq_u8(h, vdupq_n_u8((1 << BITS) - 1)));
-        vreinterpretq_s8_u8(vsubq_u8(
-            vorrq_u8(l, upper),
-            vdupq_n_u8(1 << (FACTOR_BITS - 1)),
-        ))
-    }
+fn union(a: Lane, b: Lane) -> Lane {
+    unsafe { vorrq_s8(a,b) }
+}
+#[inline(always)]
+fn translate(v: Lane, bias: u8) -> Lane {
+    unsafe { vsubq_s8(v, vdupq_n_s8(bias as i8)) }
 }
 #[inline(always)]
 fn residues<const KIND: u32>(

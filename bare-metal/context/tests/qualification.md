@@ -59,7 +59,7 @@ The writer evaluated eight positions after the 45-position prefix. Both follow-u
 
 ## Checking activation and deferred ownership
 
-The [current trial](../checks/activation/result.json) compares the indexed firmware from `b453d68` with the decoder whose admission is pinned in [provider.json](../checks/provider.json). The [launcher test](coexist.py) starts two guests with different named contexts in the same directory. The first guest waits at its input boundary while the second publishes. A third process must fail to acquire the first destination before readiness. The test checks both clean commits and release of temporary resources. This demonstrates independent session ownership. It does not measure concurrent generation or sharing of weights across VMs.
+The [activation trial](../checks/activation/result.json) compares the indexed firmware from `b453d68` with the decoder whose admission is pinned in [archived provider record](../checks/activation/provider.json). The [launcher test](coexist.py) starts two guests with different named contexts in the same directory. The first guest waits at its input boundary while the second publishes. A third process must fail to acquire the first destination before readiness. The test checks both clean commits and release of temporary resources. This demonstrates independent session ownership. It does not measure concurrent generation or sharing of weights across VMs.
 
 In the [startup trace](../checks/activation/resume.log) the guest read 41 records and 66,268,672 bytes from a 67,169,792-byte checkpoint payload. The difference of 901,120 bytes is deferred KV transportation. The independent reader reconstructs the full prefix and derives the exact number of startup reads and aligned bytes from its serialized records. A [damaged layer](../checks/activation/corrupt.log) fails before readiness. A [damaged deferred group](../checks/activation/deferred.log) fails when a query first requires it. The launcher never publishes either failed transaction.
 
@@ -71,3 +71,36 @@ Reproduce with the commands above. The launcher and the sealed volume must come 
 | Current first | 10.07 s | 10.46 s | 5.35 s | 5.55 s |
 
 Both generations began from zero positions. Every run read 841,154,560 direct bytes and traversed 72,264,311 coefficient blocks. The current build spent 62–64% of its measured request ticks in block streams. The first pair overlapped other host work. The timing advantage reversed with trial order. These measurements establish numerical agreement and unchanged fresh arithmetic demand. They do not establish a speedup.
+
+## Encoded operand comparison
+
+The [field trials](../checks/fields/result.json) compare the launcher built at `259172c` with the [admitted decoder](../checks/provider.json) on the same sealed checkpoint and six emulated AArch64 CPUs. Each paired run started with zero positions, 2,349 MiB private RAM and 1,825,767,424 mapped bytes. First prediction time excludes mapping preparation and boot. Each following interval ends at the next prediction.
+
+| Run order | Previous first | Candidate first | Previous following | Candidate following |
+|---|---:|---:|---:|---:|
+| Previous first | 11.36 s | 12.89 s | 6.87 s | 6.48 s |
+| Candidate first | 14.10 s | 12.41 s | 7.60 s | 6.74 s |
+
+Each trial traversed 72,264,311 blocks and reported 841,154,560 direct bytes. About two thirds of the candidate's request ticks fell inside coefficient streams. Inverting order changed which build reached the first prediction sooner. These samples cannot establish an improvement in first-token latency. The new reader changes the trusted numerical surface, so the checkpoint test uses the same candidate to save and restore. Keep the earlier launcher for sessions created with its contract.
+
+To reproduce the longer comparison, run these commands after the qualification above, with a new directory for `stream`. The token count sets the end of the measurement. The runtime itself derives the supported sequence domain from model and provider admission.
+
+```bash
+python3 -B tests/continuation.py "$previous/prism-board-chat.pyz" \
+    "$candidate/prism-board-chat.pyz" "$stream" "$(cat checks/shared/raw.txt)" --tokens 8
+python3 -B tests/receipts.py "$stream" "$evidence/stream" --stream
+python3 -B tests/qualification.py "$evidence" > "$evidence/result.json"
+python3 -B tests/run.py "$candidate/prism.img"
+```
+
+| Eight predictions, one paired run | Previous | Candidate |
+|---|---:|---:|
+| First prediction | 12.20 s | 11.41 s |
+| Throughput over seven subsequent intervals | 0.137 tokens/s | 0.160 tokens/s |
+| Guest I/O time | 4.25 s | 1.31 s |
+| Guest verification time | 6.50 s | 5.85 s |
+| Coefficient streams | 41.92 s | 38.41 s |
+
+The [previous](../checks/fields/stream/previous.log) and [candidate](../checks/fields/stream/candidate.log) traces matched all eight full-vector digests and output bytes. Each reported 222,972,263 blocks and 1,646,198,784 direct read bytes. The verifier checks continuity from the first frontier, ordered output delivery, provider identity and the contribution of each wire domain to the stream totals. The I/O difference is material. One pair in this order cannot separate the effect of the compiler from filesystem caching and host scheduling. Counters may overlap.
+
+The x86-64 differential checked rows sampled from all 550 packed tensors, each physical bit of six representative blocks with two signed inputs (12,352 checks), 460 scalar table rows and 2,256 fragment boundaries. The independently generated executable and repeated build matched byte for byte. These checks cover the exercised inputs and the address laws described in the [runtime notes](../../RUNTIME.md#encoded-operands-before-activation).

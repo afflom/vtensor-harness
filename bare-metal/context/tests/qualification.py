@@ -2,6 +2,7 @@
 from contextlib import redirect_stdout
 from pathlib import Path
 import json
+import math
 import re
 import subprocess
 import sys
@@ -112,5 +113,55 @@ for tag in ('board','pressure'):
                      readOnlyBytes=int(one(r'PHYSICAL .* rom_bytes (\d+)',trace)),
                      requests=[dict(reused=int(a),added=int(b),seconds=float(t))
                      for a,b,t in re.findall(r'^CONTINUATION reused (\d+) added (\d+).*?^first_seconds (\S+)',trace,re.M|re.S)])
-print(json.dumps(dict(platform=pins['platform'],decoder=pins['decoder'],
-                      checkpointPositions=saved,previous=previous,candidate=current,reverse=reverse,**runs),indent=2))
+
+def progression(trace, output, count):
+    """Validate a raw, untruncated measurement against its own causal events."""
+    prompt = int(one(r'CONTINUATION reused 0 added (\d+)', trace))
+    require(prompt>0 and one(r'END (\S+)',trace)=='length','incomplete measured interval')
+    position = emitted = 0
+    text = bytearray()
+    for event in re.finditer(r'^frontier (\d+)\.\.(\d+) |^prediction (\d+) .* bytes (\[.*\])$',trace,re.M):
+        start, end, ordinal, payload = event.groups()
+        if start is not None:
+            require(int(start)==position<int(end),'discontinuous frontier')
+            position = int(end)
+        else:
+            require(position==prompt+emitted and int(ordinal)==emitted+1,'misordered prediction')
+            text.extend(json.loads(payload))
+            emitted += 1
+    require(emitted==count and position==prompt+count-1 and output==text+b'\n','incomplete delivery')
+
+
+result = dict(platform=pins['platform'],decoder=pins['decoder'],
+              checkpointPositions=saved,previous=previous,candidate=current,reverse=reverse,**runs)
+if (data/'stream').exists():
+    extended = {}
+    for tag in ('previous','candidate'):
+        trace = read('stream/'+tag)
+        scores = continuation.inspect(data/'stream',tag)
+        short = result[tag]
+        report = metrics(trace)
+        for key in ('firmware','privateBytes','sharedBytes','cpus','guestTicksPerSecond','scoresPerReadout'):
+            require(report[key]==short[key],'incomparable long trial')
+        for key in ('DECODER','PLATFORM','CONTRACT','ATTACH'):
+            require(one(key+r' (.+)',trace)==one(key+r' (.+)',read(tag)), 'different '+key)
+        progression(trace, scores[3], len(report['scoreDigests']))
+        n = len(reference[2])
+        require(scores[:2]==reference[:2] and len(scores[2])>n and scores[2][:n]==reference[2],
+                'longer generation did not continue the same numerical trajectory')
+        if tag=='previous':
+            control = scores
+        else:
+            require(scores==control, 'different long continuation')
+        formats = {}
+        for codec,rows,blocks,ticks in re.findall(r'^FORMAT (\d+) rows (\d+) blocks (\d+) ticks (\d+)$',trace,re.M):
+            require(codec not in formats, 'duplicate format')
+            formats[codec] = dict(rows=int(rows),blocks=int(blocks),ticks=int(ticks))
+        for metric,field in [('blocks','streamedBlocks'),('ticks','streamTicks')]:
+            require(sum(x[metric] for x in formats.values())==report[field],'unreconciled stream '+metric)
+        intervals = report['followingSeconds']
+        require(all(math.isfinite(t) and t>0 for t in [report['firstSeconds'],*intervals]),'invalid generation clock')
+        report.update(formats=formats,followingPerSecond=len(intervals)/sum(intervals))
+        extended[tag]=report
+    result['stream']=extended
+print(json.dumps(result,indent=2))

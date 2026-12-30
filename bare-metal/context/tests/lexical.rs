@@ -1,6 +1,7 @@
 // Use the same generated scanner and physical lookup tables as the guest.
 #![allow(dead_code)]
 extern crate alloc;
+mod table { include!("../.local/system/values.rs"); }
 use std::io::Read;
 #[derive(Clone, Copy)]
 struct Weight {
@@ -12,6 +13,8 @@ struct Weight {
     rows: usize,
     count: usize,
     pitch: usize,
+    stride: usize,
+    scalar: Option<table::Table>,
 }
 include!("../.local/system/catalog.rs");
 #[path = "../src/lex.rs"]

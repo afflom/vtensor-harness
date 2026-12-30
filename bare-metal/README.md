@@ -10,6 +10,8 @@ This target is separate from the browser and Linux API releases. It has been tes
 
 The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#reproducing-the-cross-build-continuation) tests the same conversation across two different firmware builds. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.
 
+The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.
+
 ## Indexed execution and lifecycle
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.

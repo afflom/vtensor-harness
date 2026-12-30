@@ -64,7 +64,7 @@ mod projection {
             kernel: impl Fn(&[u8], &mut [S], Row<'_>) + Sync,
         ) -> Vec<V> {
             let w = self.weight;
-            let stride = w.stride();
+            let stride = w.stride;
             assert_eq!(w.n % width, 0);
             assert_eq!(stride, w.n / width * unit);
             let mut out: Vec<V> = (0..self.consumers).map(|_| vec![0.; w.rows]).collect();
@@ -125,21 +125,11 @@ mod projection {
         pub fn dense(self, inputs: &[&[f32]]) -> Vec<V> {
             let w = self.weight;
             assert_eq!(self.consumers, inputs.len());
-            let bytes = if w.fmt == prism_products::dispatch::F32 {
-                size_of::<f32>()
-            } else {
-                size_of::<half::bf16>()
-            };
-            self.stream::<f32>(w.n, w.n * bytes, w.n, |row, weights, output| {
-                if w.fmt == prism_products::dispatch::F32 {
-                    for (v, b) in weights.iter_mut().zip(row.as_chunks::<4>().0) {
-                        *v = f32::from_le_bytes(*b);
-                    }
-                } else {
-                    for (v, b) in weights.iter_mut().zip(row.as_chunks::<2>().0) {
-                        *v = half::bf16::from_le_bytes(*b).to_f32();
-                    }
-                }
+            let table = w.scalar.expect("unbound dense operand");
+            self.stream::<f32>(w.n, w.stride, w.n, |row, weights, output| {
+                let mut lanes = weights.iter_mut();
+                table.visit(row, |value| *lanes.next().unwrap() = value);
+                assert!(lanes.next().is_none());
                 for (i, &input) in inputs.iter().enumerate() {
                     let sum = weights.iter().zip(input).fold(0.0_f64, |total, (&a, &b)| {
                         dispatch::reduce::wide(total, a, b)

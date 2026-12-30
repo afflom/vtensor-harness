@@ -100,6 +100,41 @@ fn batch<const N: usize>(
 fn direct(fmt: u32, row: &[u8], q: &[packed::Packet], p: &[packed::Group]) -> f32 {
     batch(fmt, row, [q], [p])[0]
 }
+// Exercise each physical bit against the independent SDK. Start all half
+// factors at 0.5 so even flipping an exponent bit keeps the input finite.
+fn check_field_bits() {
+    let mut checked = 0;
+    for (fmt, size, factors) in [
+        (8, Q8_BYTES, 0..2),
+        (12, Encoding::AffineFour.bytes(), 0..4),
+        (13, Encoding::AffineFive.bytes(), 0..4),
+        (14, Encoding::SignedSix.bytes(), Encoding::SignedSix.bytes() - 2..Encoding::SignedSix.bytes()),
+        (18, Grid::Indexed.bytes(), 0..2),
+        (21, Grid::Explicit.bytes(), 0..2),
+    ] {
+        for sign in [-1, 1] {
+            let code = |i: usize| ((i as i32 * 19 + 7) * sign) as i8;
+            let q = [(1., core::array::from_fn(code))];
+            let p = [packed::group(1., core::array::from_fn(code))];
+            let mut row: Vec<_> = (0..size).map(|i| code(i) as u8).collect();
+            for factor in row[factors.clone()].chunks_exact_mut(2) {
+                factor.copy_from_slice(&half::f16::from_f32(0.5).to_le_bytes());
+            }
+            for byte in 0..size {
+                for bit in 0..u8::BITS {
+                    row[byte] ^= 1 << bit;
+                    let expected = oracle(fmt, &row, &q, &p);
+                    assert!(expected.is_finite());
+                    assert_eq!(direct(fmt, &row, &q, &p).to_bits(), expected.to_bits(),
+                               "format {fmt} byte {byte} bit {bit} sign {sign}");
+                    row[byte] ^= 1 << bit;
+                    checked += 1;
+                }
+            }
+        }
+    }
+    println!("FIELD verified {checked} single-bit perturbations");
+}
 // Count calls independently of the decoder's geometry-derived receipts.
 fn check_shared_preparation() {
     use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -273,7 +308,8 @@ fn check_products() {
 }
 #[path = "../src/strips.rs"]
 mod strips;
-#[path = "../src/table.rs"]
+#[allow(unused_parens)]
+#[path = "../.local/system/table.rs"]
 mod table;
 
 // Independent reference for the four table formats. The fixture contains
@@ -299,6 +335,8 @@ fn check_tables() {
                 match fmt {
                     0 => f32::from_le_bytes(data[4 * i..4 * i + 4].try_into().unwrap()),
                     1 => half(&data[2 * i..]),
+                    30 => f32::from_bits(u32::from(u16::from_le_bytes(
+                        data[2*i..][..2].try_into().unwrap())) << 16),
                     20 => {
                         let b = &data[(i / 32) * 18..];
                         let code = (b[2 + i % 16] >> ((i % 32) / 16 * 4)) & 15;
@@ -665,6 +703,7 @@ fn main() {
     assert_eq!(Eight::GRID_GROUPS, 0);
     check_tables();
     check_products();
+    check_field_bits();
     check_basis();
     check_shared_preparation();
     for &fmt in FORMATS {

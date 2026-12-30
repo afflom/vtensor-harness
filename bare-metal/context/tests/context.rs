@@ -1,6 +1,7 @@
 // Compile against the actual decoder's storage module and linked model geometry.
 #![allow(dead_code)]
 extern crate alloc;
+mod table { include!("../.local/system/values.rs"); }
 use half::f16;
 type V = Vec<f32>;
 #[derive(Clone, Copy)]
@@ -13,6 +14,8 @@ struct Weight {
     rows: usize,
     count: usize,
     pitch: usize,
+    stride: usize,
+    scalar: Option<table::Table>,
 }
 include!("../.local/system/catalog.rs");
 #[path = "../src/context.rs"]

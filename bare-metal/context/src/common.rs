@@ -6,6 +6,8 @@ mod platform;
 mod team;
 mod selection;
 mod strips;
+#[allow(unused_parens)]
+#[path = "../.local/system/table.rs"]
 mod table;
 mod context;
 mod demand;
@@ -50,6 +52,8 @@ struct Weight {
     rows: usize,
     count: usize,
     pitch: usize,
+    stride: usize,
+    scalar: Option<table::Table>,
 }
 include!("products.rs");
 mod arena;

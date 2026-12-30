@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:c8e5ecd2708b3276dda527a7b4fee206018cbd7a083da97e3a14d632efdd3bfe",
+    "modelKappa": "blake3:87bd5cad45aca4cb3e46fc452d6c58aeccd6f9c335aab3e6c6e7a0eb37beecae",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -356,7 +356,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.4.1",
+          "version": "1.5.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1241,7 +1241,7 @@
                 }
               }
             },
-            "implementation": "blake3:119b3213c6d0bc6229b078d79ddcc805428aa4c6807c107d76f741c81fc4a45d",
+            "implementation": "blake3:33774c012604b515d7f7946ee49b8f2fec421bf1db1b25dc6dee0024173a0662",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -1844,6 +1844,769 @@
                   ]
                 ]
               }
+            },
+            "representations": {
+              "endian": "little",
+              "tables": {
+                "0": {
+                  "fields": [
+                    [
+                      "value",
+                      32
+                    ]
+                  ],
+                  "order": [],
+                  "value": [
+                    "f32",
+                    "value"
+                  ]
+                },
+                "1": {
+                  "fields": [
+                    [
+                      "value",
+                      16
+                    ]
+                  ],
+                  "order": [],
+                  "value": [
+                    "f16",
+                    "value"
+                  ]
+                },
+                "20": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "byte",
+                      16,
+                      [
+                        [
+                          "part",
+                          2,
+                          [
+                            [
+                              "index",
+                              4
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "order": [
+                    "part",
+                    "byte"
+                  ],
+                  "value": [
+                    "product",
+                    [
+                      "f16",
+                      "scale"
+                    ],
+                    [
+                      "lookup",
+                      [
+                        -127,
+                        -104,
+                        -83,
+                        -65,
+                        -49,
+                        -35,
+                        -22,
+                        -10,
+                        1,
+                        13,
+                        25,
+                        38,
+                        53,
+                        69,
+                        89,
+                        113
+                      ],
+                      [
+                        "unsigned",
+                        "index"
+                      ]
+                    ]
+                  ]
+                },
+                "30": {
+                  "fields": [
+                    [
+                      "value",
+                      16
+                    ]
+                  ],
+                  "order": [],
+                  "value": [
+                    "bf16",
+                    "value"
+                  ]
+                },
+                "41": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "byte",
+                      16,
+                      [
+                        [
+                          "bit",
+                          8,
+                          [
+                            [
+                              "orientation",
+                              1
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "order": [
+                    "byte",
+                    "bit"
+                  ],
+                  "value": [
+                    "orient",
+                    [
+                      "f16",
+                      "scale"
+                    ],
+                    [
+                      "unsigned",
+                      "orientation"
+                    ]
+                  ]
+                }
+              },
+              "grids": {
+                "Indexed": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "vector",
+                          8,
+                          [
+                            [
+                              "code",
+                              8
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "mask",
+                          4,
+                          [
+                            [
+                              "selector",
+                              7
+                            ]
+                          ]
+                        ],
+                        [
+                          "factor",
+                          4
+                        ]
+                      ]
+                    ]
+                  ],
+                  "dimension": 4,
+                  "scale": [
+                    "f16",
+                    "scale"
+                  ],
+                  "group": "group",
+                  "vector": "vector",
+                  "mask": "mask",
+                  "address": [
+                    "unsigned",
+                    "code"
+                  ],
+                  "selector": [
+                    "unsigned",
+                    "selector"
+                  ],
+                  "gain": [
+                    "add",
+                    1,
+                    [
+                      "mul",
+                      2,
+                      [
+                        "unsigned",
+                        "factor"
+                      ]
+                    ]
+                  ],
+                  "orientation": {
+                    "bitOrder": "leastFirst",
+                    "action": "negate",
+                    "expansion": "evenParity"
+                  }
+                },
+                "Explicit": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "vector",
+                          8,
+                          [
+                            [
+                              "code",
+                              8
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "vector",
+                          8,
+                          [
+                            [
+                              "bank",
+                              1
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "mask",
+                          4,
+                          [
+                            [
+                              "selector",
+                              8
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "group",
+                      8,
+                      [
+                        [
+                          "factor",
+                          4
+                        ]
+                      ]
+                    ]
+                  ],
+                  "dimension": 4,
+                  "scale": [
+                    "f16",
+                    "scale"
+                  ],
+                  "group": "group",
+                  "vector": "vector",
+                  "mask": "mask",
+                  "address": [
+                    "add",
+                    [
+                      "unsigned",
+                      "code"
+                    ],
+                    [
+                      "mul",
+                      256,
+                      [
+                        "add",
+                        1,
+                        [
+                          "unsigned",
+                          "bank"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "selector": [
+                    "unsigned",
+                    "selector"
+                  ],
+                  "gain": [
+                    "add",
+                    1,
+                    [
+                      "mul",
+                      2,
+                      [
+                        "unsigned",
+                        "factor"
+                      ]
+                    ]
+                  ],
+                  "orientation": {
+                    "bitOrder": "leastFirst",
+                    "action": "negate",
+                    "expansion": "identity"
+                  }
+                }
+              },
+              "affine": {
+                "AffineFour": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "minimum",
+                      16
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "first",
+                          6
+                        ],
+                        [
+                          "upper",
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "bias",
+                          6
+                        ],
+                        [
+                          "biasUpper",
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "last",
+                          4
+                        ],
+                        [
+                          "biasLower",
+                          4
+                        ]
+                      ]
+                    ],
+                    [
+                      "pair",
+                      4,
+                      [
+                        [
+                          "lane",
+                          32,
+                          [
+                            [
+                              "side",
+                              2,
+                              [
+                                [
+                                  "low",
+                                  4
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "order": [
+                    "pair",
+                    "side",
+                    "lane"
+                  ],
+                  "scale": [
+                    "f16",
+                    "scale"
+                  ],
+                  "minimum": [
+                    "f16",
+                    "minimum"
+                  ],
+                  "axis": "slot",
+                  "factor": [
+                    "join",
+                    [
+                      "unsigned",
+                      "first"
+                    ],
+                    [
+                      "add",
+                      [
+                        "unsigned",
+                        "last"
+                      ],
+                      [
+                        "mul",
+                        16,
+                        [
+                          "unsigned",
+                          "upper"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "correction": [
+                    "join",
+                    [
+                      "unsigned",
+                      "bias"
+                    ],
+                    [
+                      "add",
+                      [
+                        "unsigned",
+                        "biasLower"
+                      ],
+                      [
+                        "mul",
+                        16,
+                        [
+                          "unsigned",
+                          "biasUpper"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "planes": [
+                    "low"
+                  ],
+                  "bias": 0
+                },
+                "AffineFive": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "minimum",
+                      16
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "first",
+                          6
+                        ],
+                        [
+                          "upper",
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "bias",
+                          6
+                        ],
+                        [
+                          "biasUpper",
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "slot",
+                      4,
+                      [
+                        [
+                          "last",
+                          4
+                        ],
+                        [
+                          "biasLower",
+                          4
+                        ]
+                      ]
+                    ],
+                    [
+                      "lane",
+                      32,
+                      [
+                        [
+                          "pair",
+                          4,
+                          [
+                            [
+                              "side",
+                              2,
+                              [
+                                [
+                                  "high",
+                                  1
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "pair",
+                      4,
+                      [
+                        [
+                          "lane",
+                          32,
+                          [
+                            [
+                              "side",
+                              2,
+                              [
+                                [
+                                  "low",
+                                  4
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "order": [
+                    "pair",
+                    "side",
+                    "lane"
+                  ],
+                  "scale": [
+                    "f16",
+                    "scale"
+                  ],
+                  "minimum": [
+                    "f16",
+                    "minimum"
+                  ],
+                  "axis": "slot",
+                  "factor": [
+                    "join",
+                    [
+                      "unsigned",
+                      "first"
+                    ],
+                    [
+                      "add",
+                      [
+                        "unsigned",
+                        "last"
+                      ],
+                      [
+                        "mul",
+                        16,
+                        [
+                          "unsigned",
+                          "upper"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "correction": [
+                    "join",
+                    [
+                      "unsigned",
+                      "bias"
+                    ],
+                    [
+                      "add",
+                      [
+                        "unsigned",
+                        "biasLower"
+                      ],
+                      [
+                        "mul",
+                        16,
+                        [
+                          "unsigned",
+                          "biasUpper"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "planes": [
+                    "low",
+                    "high"
+                  ],
+                  "bias": 0
+                }
+              },
+              "vectors": {
+                "Symmetric": {
+                  "fields": [
+                    [
+                      "scale",
+                      16
+                    ],
+                    [
+                      "lane",
+                      32,
+                      [
+                        [
+                          "code",
+                          8
+                        ]
+                      ]
+                    ]
+                  ],
+                  "order": [
+                    "lane"
+                  ]
+                },
+                "SignedSix": {
+                  "fields": [
+                    [
+                      "bank",
+                      2,
+                      [
+                        [
+                          "pair",
+                          2,
+                          [
+                            [
+                              "lane",
+                              32,
+                              [
+                                [
+                                  "side",
+                                  2,
+                                  [
+                                    [
+                                      "low",
+                                      4
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "bank",
+                      2,
+                      [
+                        [
+                          "lane",
+                          32,
+                          [
+                            [
+                              "side",
+                              2,
+                              [
+                                [
+                                  "pair",
+                                  2,
+                                  [
+                                    [
+                                      "high",
+                                      2
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "bank",
+                      2,
+                      [
+                        [
+                          "side",
+                          2,
+                          [
+                            [
+                              "pair",
+                              2,
+                              [
+                                [
+                                  "half",
+                                  2,
+                                  [
+                                    [
+                                      "factor",
+                                      8
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "scale",
+                      16
+                    ]
+                  ],
+                  "order": [
+                    "bank",
+                    "side",
+                    "pair",
+                    "lane"
+                  ],
+                  "planes": [
+                    "low",
+                    "high"
+                  ],
+                  "bias": 32
+                }
+              }
             }
           },
           "kappaProgram": {
@@ -2018,7 +2781,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:c8e5ecd2708b3276dda527a7b4fee206018cbd7a083da97e3a14d632efdd3bfe"
+      "modelKappa": "blake3:87bd5cad45aca4cb3e46fc452d6c58aeccd6f9c335aab3e6c6e7a0eb37beecae"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -2027,9 +2790,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:f82abf4d5e51402a3b26a2594f2651e9aec468a5ff5467e62acd39bf34075694",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmM4ZTVlY2QyNzA4YjMyNzZkZGE1MjdhN2I0ZmVlMjA2MDE4Y2JkN2EwODNkYTk3ZTNhMTRkNjMyZWZkZDNiZmUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmM4ZTVlY2QyNzA4YjMyNzZkZGE1MjdhN2I0ZmVlMjA2MDE4Y2JkN2EwODNkYTk3ZTNhMTRkNjMyZWZkZDNiZmUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:01b63007557784b215a153fbe37a5a8a4fa55eff7c33c40f1a56bcd9057e7e40",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjg3YmQ1Y2FkNDVhY2E0Y2IzZTQ2ZmM0NTJkNmM1OGFlY2NkNmY5YzMzNWFhYjNlNmM2ZTdhMGViMzdiZWVjYWUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjg3YmQ1Y2FkNDVhY2E0Y2IzZTQ2ZmM0NTJkNmM1OGFlY2NkNmY5YzMzNWFhYjNlNmM2ZTdhMGViMzdiZWVjYWUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -2042,17 +2805,17 @@
       "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:c8e5ecd2708b3276dda527a7b4fee206018cbd7a083da97e3a14d632efdd3bfe",
-      "outputBlake3": "blake3:f82abf4d5e51402a3b26a2594f2651e9aec468a5ff5467e62acd39bf34075694",
+      "sourceModelKappa": "blake3:87bd5cad45aca4cb3e46fc452d6c58aeccd6f9c335aab3e6c6e7a0eb37beecae",
+      "outputBlake3": "blake3:01b63007557784b215a153fbe37a5a8a4fa55eff7c33c40f1a56bcd9057e7e40",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "f7c646ab14a5468f59a0c9a48cda2b6a723686752415efe38f23000eae19e031"
+      "emissionTagSha256": "f6f1a8f59390d504d49ea1ce40857381d3af25a1fb5cd5e65855bbeeca0a05d7"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:c8e5ecd2708b3276dda527a7b4fee206018cbd7a083da97e3a14d632efdd3bfe",
+    "modelKappa": "blake3:87bd5cad45aca4cb3e46fc452d6c58aeccd6f9c335aab3e6c6e7a0eb37beecae",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
