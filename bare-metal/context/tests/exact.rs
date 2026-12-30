@@ -75,9 +75,14 @@ fn evaluate<C: packed::Coefficients, const N: usize>(
     row: &[u8],
     packets: [&[C::Input]; N],
 ) -> [f32; N] {
-    let mut sums = [C::Sum::default(); N];
-    packed::contract::<C>(row, &packets, &mut sums);
-    sums.map(C::finish)
+    assert_eq!(row.len() % C::BYTES, 0);
+    let plan = packed::RowPlan::bind(&packets, row.len() / C::BYTES);
+    let mut scratch = [C::Sum::default(); N];
+    let mut out = [None; N];
+    plan.execute::<C>(row, &mut scratch[..plan.workspace()], |i, v| {
+        assert!(out[i].replace(v).is_none());
+    });
+    out.map(Option::unwrap)
 }
 fn batch<const N: usize>(
     fmt: u32,
@@ -167,12 +172,17 @@ fn check_shared_preparation() {
     for n in [1, 2, 3, 17, 257] {
         let xs: Vec<_> = (0..n).map(|i| [i as u8, 2, 0, 1]).collect();
         let inputs: Vec<_> = xs.iter().map(|a| a.as_slice()).collect();
-        let mut sums = vec![usize::MAX; n];
+        let plan = packed::RowPlan::bind(&inputs, w.len());
+        assert_eq!(plan.workspace(), if n <= 2 { 0 } else { n });
+        let mut scratch = vec![usize::MAX; plan.workspace()];
+        let mut sums = vec![None; n];
         PREPARES.store(0, Relaxed);
-        packed::contract::<Instrument>(&w, &inputs, &mut sums);
+        plan.execute::<Instrument>(&w, &mut scratch, |i, v| {
+            assert!(sums[i].replace(v).is_none());
+        });
         assert_eq!(PREPARES.load(Relaxed), w.len());
         for (s, x) in sums.iter().zip(&xs) {
-            assert_eq!(*s, usize::from(x[0]) * 2 + 13);
+            assert_eq!(*s, Some((usize::from(x[0]) * 2 + 13) as f32));
         }
     }
     println!("One preparation per block across all tested consumer counts");

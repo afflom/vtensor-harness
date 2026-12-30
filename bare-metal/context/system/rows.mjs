@@ -2,6 +2,7 @@
 // ordered state belongs to one output coordinate. The observation does not.
 import assert from 'node:assert/strict';
 import {expression} from './numerics.mjs';
+import {traversal} from './traversal.mjs';
 
 const tuple=items=>'('+items.join(',')+',)';
 const keys=obj=>Object.keys(obj).sort();
@@ -75,7 +76,7 @@ function transition(symbol,law,inputs) {
 }
 
 export function contractions(spec,resolved,units) {
-  exact(spec,'traversal coefficient input accumulator settlement equations');
+  exact(spec,'traversal coefficient input accumulator settlement equations flow');
   const {traversal:t,equations}=spec;
   exact(t,'outer independent ordered write');
   // Prove that interchanging independent consumers and ordered units
@@ -127,7 +128,7 @@ export function contractions(spec,resolved,units) {
   }
   assert.deepEqual([...laws.keys()].sort(),keys(equations),'unused reduction');
   rows.push('pub(super) const fn affine_bytes(kind:u32)->usize{match kind{'+sizes.join('')+'_=>panic!("invalid affine unit")}}');
-  const rowsFile=[...[...laws.entries()].sort().map(([,v])=>v),...rows,''].join('\n');
+  const rowsFile=[traversal(spec),...[...laws.entries()].sort().map(([,v])=>v),...rows,''].join('\n');
   const kinds='#[derive(Clone,Copy)] enum Program{'+variants.join(',')+'}\n';
   const joins=[
     'impl Program {',

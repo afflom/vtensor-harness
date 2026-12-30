@@ -151,3 +151,32 @@ python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
 ```
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
+
+## Traversal comparison
+
+The [guest trials](../checks/traversal/result.json) compare `088be82` with the [indexed traversal](../../RUNTIME.md#traversal-before-input). Both firmware builds used the same public input, zero prior positions, six emulated AArch64 CPUs, 2,349 MiB of private RAM and the same sealed mapping. All 248,320 scores per prediction and all emitted bytes agreed. The short trials changed the order of execution.
+
+| Order | Previous first prediction | New first prediction | Previous second prediction interval | New second prediction interval |
+|---|---:|---:|---:|---:|
+| Previous first | 11.19 s | 10.46 s | 5.07 s | 5.87 s |
+| New first | 13.48 s | 12.51 s | 7.51 s | 8.92 s |
+
+Time to the first prediction improved in both short trials. The following prediction took longer in both. Total times were 16.27 and 16.33 seconds in the first pair, then 20.99 and 21.43 seconds in the second. Each execution consumed 841,154,560 direct bytes and 3,638,372,608 logical bytes from the mapping. The fixture measures raw inference. A prediction may produce no visible text.
+
+The [workspace test](traversal.mjs) probes the compiled plan for the smallest consumer count `m` requiring an external accumulator. Every nonempty physical stream consumes at least one distinct consumer and each stream with external state consumes at least `m - 1` additional activations. For `D` distinct demands and `S` streams, the number needing heap state is therefore at most `min(S, floor((D - S) / (m - 1)))` when `m > 1`. Hits counted in `D` can only loosen this bound. Here `m = 3`. At least 3,012 of 3,461 streams in the short comparison required no heap accumulator. This bound describes the allocation plan. It excludes column storage, worker stacks and the physical allocator's overhead.
+
+| Eight predictions in one additional pair | Previous | New |
+|---|---:|---:|
+| Prepare mapping | 4.69 s | 4.55 s |
+| Boot guest | 0.140 s | 0.082 s |
+| Request to first prediction | 12.65 s | 11.93 s |
+| Mean subsequent interval | 6.31 s | 5.72 s |
+| Subsequent predictions per second | 0.158 | 0.175 |
+| Request through eighth prediction | 56.85 s | 51.94 s |
+| Row execution | 37.87 s | 35.93 s |
+| I/O | 3.71 s | 0.78 s |
+| Verification | 5.68 s | 6.05 s |
+
+The [longer trace](../checks/traversal/stream/candidate.log) establishes at least 11,802 of 12,251 projection streams without heap accumulators. The two builds each consumed 14,533,243,136 logical bytes from the mapping and 1,646,198,784 direct bytes. The I/O timing difference alone was 2.93 seconds. The short results and variability in this emulated environment preclude a general throughput claim.
+
+Reproduce the comparison with the commands in the preceding section using `088be82` as the previous build. The current [readiness witness](../checks/traversal/readiness.json) and [instruction audit](../checks/traversal/instructions.json) are checked against the linked image by `python3 -B tests/series.py --linked`. Run `bash bare-metal/check.sh --laws` from the repository root to check the allocation bound, numerical laws, negative tests and archived comparisons without model weights. Saved state remains scoped to its admitted contract. Keep the previous firmware to reopen prior sessions.

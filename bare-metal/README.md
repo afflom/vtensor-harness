@@ -12,7 +12,7 @@ The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the
 
 The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.
 
-The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection consumers to their numerical equations. The [current measurements](context/tests/qualification.md#ordered-row-comparison) cover direct scalar consumption, packed contributions and the emitted AArch64 worker bodies.
+The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection consumers to their numerical equations. The [traversal compiler](RUNTIME.md#traversal-before-input) derives sharing and accumulator placement from the admitted dependencies before any text arrives. The [current measurements](context/tests/qualification.md#traversal-comparison) cover numerical agreement, scratch demand and first and subsequent predictions.
 
 ## Indexed execution and lifecycle
 

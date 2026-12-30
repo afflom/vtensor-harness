@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {schedule} from '../system/traversal.mjs';
 import {contractions,consumers,linkRows} from '../system/rows.mjs';
 
 export function checkRows(spec,resolved,compiled) {
@@ -15,6 +16,22 @@ export function checkRows(spec,resolved,compiled) {
   // Activation is also a numerical input. Only rename traversal coordinates.
   renamed.equations=spec.equations;
   assert.deepEqual(lower(renamed),actual);
+  const aliases=structuredClone(spec);
+  const f=aliases.flow;
+  f.producers.a=f.producers.basis;
+  delete f.producers.basis;
+  f.producers.next[1]='a';
+  assert.deepEqual(lower(aliases),actual);
+  assert.deepEqual(schedule(spec).body,[{op:'prepare',depth:1},{op:'advance',depth:2}]);
+  assert.deepEqual(schedule(spec).after,[{op:'fold',depth:1},{op:'finish',depth:1}]);
+  for(const op of Object.keys(spec.flow.implementations)) {
+    const subset=structuredClone(spec);
+    delete subset.flow.implementations[op];
+    const source=lower(subset).rows;
+    assert.ok(actual.rows.includes('C::'+op+'('));
+    assert.ok(!source.includes('C::'+op+'('));
+    assert.ok(source.includes('basis.apply('));
+  }
   const id=equations.find(k=>spec.equations[k].state.total?.precision==='f64');
   for(const edit of [
     d=>d.traversal.ordered=d.traversal.outer,
@@ -23,6 +40,20 @@ export function checkRows(spec,resolved,compiled) {
     d=>d.accumulator.pop(),
     d=>d.traversal.write.reverse(),
     d=>d.settlement='afterFirstUnit',
+    d=>d.flow.ownership.previous='borrow',
+    d=>d.flow.ownership.result='publishEach',
+    d=>d.flow.producers.next[2]='initial',
+    d=>d.flow.producers.next[1]='next',
+    d=>d.flow.producers.next[3]='coefficient',
+    d=>d.flow.producers.reduced[1]='activation',
+    d=>d.flow.producers.reduced[2]='previous',
+    d=>d.flow.producers.basis[0]='guess',
+    d=>d.flow.implementations.paired.reverse(),
+    d=>d.flow.implementations.unverified=['advance','prepare'],
+    d=>d.flow.producers.extra=['finish','reduced'],
+    d=>d.flow.producers.initial=['prepare','coefficient'],
+    d=>d.flow.observation='next',
+    d=>d.flow.observation='absent',
     d=>delete d.equations[id],
     d=>d.equations[id].state.total.initial='lastOutput',
     d=>d.equations[id].state.total.precision='f32',

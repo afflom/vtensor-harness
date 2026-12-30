@@ -27,6 +27,7 @@ echo "Layout, handoff and recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
     node tests/indexed.mjs
+    node tests/traversal.mjs
     node tests/archives.mjs
     rustc --edition 2021 --test tests/records.rs -o target/test-records
     target/test-records

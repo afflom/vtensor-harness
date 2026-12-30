@@ -3,14 +3,14 @@
 mod projection {
     use super::*;
     use core::cell::UnsafeCell;
-    struct Targets<S> {
+    struct Targets<'a, S> {
         columns: Vec<*mut f32>,
-        scratch: Vec<UnsafeCell<Vec<S>>>,
+        scratch: Vec<UnsafeCell<&'a mut [S]>>,
     }
     // The storage is private to stream(). It cannot move or change size
     // during run(). Each lane uses one scratch vector and only writes the
     // rows it has claimed. Readers cannot access outputs before the join.
-    unsafe impl<S: Send> Sync for Targets<S> {}
+    unsafe impl<S: Send> Sync for Targets<'_, S> {}
     struct Row<'a> {
         columns: &'a [*mut f32],
         index: usize,
@@ -23,7 +23,7 @@ mod projection {
             }
         }
     }
-    impl<S> Targets<S> {
+    impl<S> Targets<'_, S> {
         fn apply(
             &self,
             strip: &[u8],
@@ -34,7 +34,12 @@ mod projection {
             S: Send,
         {
             team::run(strip.len() / stride, |lane, range| {
-                let scratch = unsafe { &mut *self.scratch[lane].get() };
+                let scratch: &mut [S] = if self.scratch.is_empty() {
+                    &mut []
+                } else {
+                    // The partition is disjoint and borrowed until all lanes join.
+                    unsafe { &mut *self.scratch[lane].get() }
+                };
                 for i in range {
                     let row = &strip[i * stride..][..stride];
                     kernel(
@@ -68,11 +73,18 @@ mod projection {
             assert_eq!(w.n % width, 0);
             assert_eq!(stride, w.n / width * unit);
             let mut out: Vec<V> = (0..self.consumers).map(|_| vec![0.; w.rows]).collect();
+            let states = team::width().min(w.rows).checked_mul(scratch).unwrap();
+            let mut backing = vec![S::default(); states];
             let targets = Targets {
                 columns: out.iter_mut().map(|v| v.as_mut_ptr()).collect(),
-                scratch: (0..team::width().min(w.rows))
-                    .map(|_| UnsafeCell::new(vec![S::default(); scratch]))
-                    .collect(),
+                scratch: if scratch == 0 {
+                    Vec::new()
+                } else {
+                    backing
+                        .chunks_exact_mut(scratch)
+                        .map(UnsafeCell::new)
+                        .collect()
+                },
             };
             let mut next = 0;
             let mut cost = 0;
@@ -109,7 +121,7 @@ mod projection {
         {
             let width = C::LANES;
             assert_eq!(self.consumers, inputs.len());
-            assert!(inputs.iter().all(|x| x.len() == self.weight.n / width));
+            let plan = packed::RowPlan::bind(inputs, self.weight.n / width);
             if C::GRID_GROUPS != 0 {
                 let groups = self.weight.rows * (self.weight.n / width) * C::GRID_GROUPS;
                 if inputs.len() == 1 {
@@ -118,11 +130,8 @@ mod projection {
                     self.db.receipt.shared_groups += groups;
                 }
             }
-            self.stream::<C::Sum>(width, C::BYTES, inputs.len(), |row, sums, output| {
-                packed::contract::<C>(row, inputs, sums);
-                for (i, &s) in sums.iter().enumerate() {
-                    output.write(i, C::finish(s));
-                }
+            self.stream::<C::Sum>(width, C::BYTES, plan.workspace(), |row, sums, output| {
+                plan.execute::<C>(row, sums, |i, value| output.write(i, value));
             })
         }
         pub fn contract<C: packed::Coefficients>(

@@ -132,40 +132,6 @@ pub trait Coefficients: Sized {
     fn finish(acc: Self::Sum) -> f32;
 }
 
-// The single-consumer specialization lets LLVM keep the coefficients in
-// registers. With multiple consumers there is one accumulator per packet,
-// reused across rows. No materialized copy of the matrix or row is needed.
-#[inline(always)]
-pub fn contract<C: Coefficients>(row: &[u8], inputs: &[&[C::Input]], sums: &mut [C::Sum]) {
-    assert_eq!(inputs.len(), sums.len());
-    assert_eq!(row.len() % C::BYTES, 0);
-    let blocks = row.chunks_exact(C::BYTES);
-    if let [single] = inputs {
-        assert_eq!(blocks.len(), single.len());
-        let mut acc = C::Sum::default();
-        for (b, x) in blocks.zip(*single) {
-            C::direct(b, &mut acc, x);
-        }
-        sums[0] = acc;
-    } else if let [a, b] = inputs {
-        assert_eq!(blocks.len(), a.len());
-        assert_eq!(blocks.len(), b.len());
-        let mut pair = [C::Sum::default(); 2];
-        for ((block, x), y) in blocks.zip(*a).zip(*b) {
-            C::paired(block, &mut pair, [x, y]);
-        }
-        sums.copy_from_slice(&pair);
-    } else {
-        sums.fill(C::Sum::default());
-        for (i, b) in blocks.enumerate() {
-            let block = C::prepare(b);
-            for (s, x) in sums.iter_mut().zip(inputs) {
-                block.apply(s, &x[i]);
-            }
-        }
-    }
-}
-
 #[allow(unused_parens)]
 mod instruction {
     use super::*;

@@ -49,8 +49,33 @@ theorem equivalent {B A C S : Type} (left : B → A) (right : B → C)
     rw [agree]
     exact ih _
 
+/- Scratch elimination. R may be a private register tuple, an array or
+   any other backing. Every coordinate must agree at every step, even
+   when the representation changes. No condition on the finalizer. -/
+theorem allocation {I R B A S Y : Type} (prepare : B → A)
+    (step : I → S → A → S) (read : R → I → S) (advance : R → B → R)
+    (realizes : ∀ r b i, read (advance r b) i = step i (read r i) (prepare b))
+    (finish : S → Y) (xs : List B) (initial : R) (i : I) :
+    finish (read (xs.foldl advance initial) i) =
+    finish (xs.foldl (fun s raw => step i s (prepare raw)) (read initial i)) := by
+  induction xs generalizing initial with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.foldl_cons]
+    rw [ih, realizes]
+
+/- Worker slices use the same coordinate irrespective of which other
+   consumers run. Adjacent nonempty grants share no mutable state. -/
+theorem disjoint (a b width i j : Nat) (lt : a < b) (inside : i < width) :
+    a * width + i < b * width + j := by
+  have h : (a + 1) * width ≤ b * width := Nat.mul_le_mul_right width lt
+  rw [Nat.add_mul, Nat.one_mul] at h
+  omega
+
 end Rows
 #print axioms Rows.transpose
 #print axioms Rows.stream
 #print axioms Rows.segmented
 #print axioms Rows.equivalent
+#print axioms Rows.allocation
+#print axioms Rows.disjoint
