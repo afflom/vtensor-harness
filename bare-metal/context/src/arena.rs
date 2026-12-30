@@ -59,6 +59,7 @@ impl Touched {
             changed: Vec::new(),
         }
     }
+    #[cfg(any(test, target_os = "linux"))]
     fn mark(&mut self, page: usize) -> bool {
         let bits = usize::BITS as usize;
         let i = page / bits;
@@ -138,6 +139,7 @@ impl Arena {
     // Reserve *addresses* for the page union of unconditional operands.
     // First use still has to load and verify every page. Shared slots are
     // contiguous in volume order and never compete in the route heap.
+    #[cfg(any(test, target_os = "linux"))]
     pub fn layout(&mut self, spans: impl IntoIterator<Item = (usize, usize)>) {
         assert!(self.pages.is_empty());
         for (start, bytes) in spans {
@@ -191,6 +193,16 @@ impl Arena {
         self.observe_request(request);
         self.observed.cover(first, end)
     }
+    // The guest has a separate ROM directory. Every page in a raw
+    // extent contributes demand, regardless of its current physical slot.
+    #[cfg(any(test, target_os = "none"))]
+    pub fn visit_raw(&mut self, first: usize, end: usize, request: usize) -> usize {
+        assert_eq!(self.shared, 0);
+        let fresh = self.mapped(first, end, request);
+        self.pending.cover(first, end);
+        fresh
+    }
+    #[cfg(any(test, target_os = "linux"))]
     pub fn visit(&mut self, index: usize, request: usize) -> bool {
         self.observe_request(request);
         // Demand is one avoided load per page, even when projections or

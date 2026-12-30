@@ -38,6 +38,11 @@ impl Partition {
         self.uses.iter().filter(|&&i| i == owner).count()
     }
     pub fn new<K: Ord>(keys: impl IntoIterator<Item = K>) -> Self {
+        Self::indexed(keys).0
+    }
+    // The same index can drive address-ordered transport. Values name
+    // first-use slots so reordering I/O never reorders consumers.
+    pub fn indexed<K: Ord>(keys: impl IntoIterator<Item = K>) -> (Self, BTreeMap<K, usize>) {
         let mut index = BTreeMap::new();
         let mut owners = Vec::new();
         let mut last = Vec::new();
@@ -51,7 +56,7 @@ impl Partition {
             last[j] = i;
             uses.push(j);
         }
-        Self { owners, uses, last }
+        (Self { owners, uses, last }, index)
     }
     pub fn expand<T: Clone + Default>(&self, mut results: Vec<T>) -> Vec<T> {
         assert_eq!(self.owners.len(), results.len());

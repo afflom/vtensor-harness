@@ -31,6 +31,10 @@ for boot in boots:
     assert boot.count('DONE requests 1 state Cold')==1 and boot.count('boot_seconds ')==1
     assert 'CONTINUATION reused 0 added ' in boot
     result, = re.findall(r'^prediction (.+)$',boot,re.M)
+    score_count, = re.findall(r' scores (\d+) blake3:',result)
+    assert f'REDUCTION scores {score_count} ticks ' in boot
+    workers, = re.findall(r'^TEAM joined (\d+) worker_batches ',boot,re.M)
+    assert f'TEAM offline {int(workers)-1}\n' in boot
     scores.append(result)
     receipt, = re.findall(r'^INTEGRITY sealed_pages (\d+) checked_pages (\d+)$',boot,re.M)
     verified, = re.findall(r'^EXTENTS reads \d+ verified (\d+) ',boot,re.M)

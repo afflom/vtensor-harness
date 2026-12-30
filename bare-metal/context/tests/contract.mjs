@@ -184,3 +184,17 @@ assert.ok(!footprint(qwen,'state_only').some(p=>p.startsWith('ffn_')));
 assert.ok(footprint(qwen,'expert_output').every(p=>extent.includes(p)));
 assert.equal(new Set(extent).size,extent.length);
 console.log('Verified nested expert coverage without duplicated role charges');
+
+// The same data geometry can describe a constant, a gather or a sparse
+// consumer. Co-resident pages are sealed exactly once, in physical order.
+import {sharedRuns} from '../system/operators.mjs';
+const cover=[
+  ['ssm_conv1d',33,16,1,0],['token_embd',64,16,1,0],
+  ['attn_q_norm',16,16,1,0],['ssm_dt_bias',31,2,1,0],
+  ['indexer_q_norm',80,16,1,0],['indexer_k_norm',96,16,1,0],
+  ['ffn_gate_exps',112,32,2,48],['output',160,16,1,0],
+];
+assert.deepEqual(sharedRuns(qwen,cover,16),[[1,4],[10,11]]);
+assert.throws(()=>sharedRuns(qwen,[['unknown',0,1,1,0]],16),/outside decoder/);
+assert.throws(()=>sharedRuns(qwen,[['output',0,1,2,0]],16),/invalid binding/);
+assert.throws(()=>sharedRuns(qwen,cover,0),/invalid page/);

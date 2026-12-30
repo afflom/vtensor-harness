@@ -46,6 +46,7 @@ if predictions(trace) != predictions(control)[:3] or len(predictions(trace)) != 
 first, repeat, branch = trace.split('CONTINUATION reused ')[1:]
 if (not number(r'^COVER .* overflow (\d+)',first)
         or number(r'resident_pages (\d+)',first) >= resident
+        or 'REDUCTION scores 0 ticks 0' not in repeat
         or number(r'^EXTENTS reads (\d+)',repeat)
         or number(r'^EXTENTS reads (\d+)',branch) == 0
         or 'DONE requests 3 state Cold' not in branch):

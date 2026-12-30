@@ -147,16 +147,28 @@ impl<'a> Frontier<'a> {
     // The table and projection APIs are the exclusive entry points to
     // ordered operand reads. Rows are gathered once per distinct index.
     fn table(&mut self, w: Weight, indices: &[usize]) -> Vec<V> {
-        assert!(indices.iter().all(|&i| i < w.rows));
-        let part = demand::Partition::new(indices.iter().copied());
-        let values = part
-            .owners
-            .iter()
-            .map(|&i| {
-                self.claims.claim(w.off + indices[i] * w.stride());
-                w.get(self.db, Some(indices[i]))
-            })
-            .collect();
+        let (part, rows) = demand::Partition::indexed(indices.iter().copied());
+        assert!(
+            w.count == 1 && w.pitch == 0 && rows.last_key_value().is_none_or(|(&i, _)| i < w.rows)
+        );
+        let stride = w.stride();
+        let mut values = vec![V::new(); rows.len()];
+        #[cfg(target_os = "none")]
+        self.db.realize(
+            rows.keys().map(|&i| Weight {
+                off: w.off + i * stride,
+                len: stride,
+                rows: 1,
+                ..w
+            }),
+            self.reserve,
+        );
+        for (i, slot) in rows {
+            self.claims.claim(w.off + i * stride);
+            values[slot] = w.get(self.db, Some(i));
+        }
+        #[cfg(target_os = "none")]
+        self.db.end_schedule();
         part.expand(values)
     }
     // One claim and demand charge per operand. Its actual consumer can
@@ -319,42 +331,56 @@ impl<'a> Frontier<'a> {
             f.evaluate(op, p)
         })
     }
-    fn resolve(
+    fn resolve<T: reuse::Value>(
         &mut self,
         base: Operator,
         src: &[&Key],
         rows: usize,
         bytes: usize,
-        compute: impl FnOnce(&mut Self, &[&Key]) -> Vec<V>,
-    ) -> Vec<V> {
+        compute: impl FnOnce(&mut Self, &[&Key]) -> Vec<T>,
+    ) -> Vec<T> {
         let db = &mut *self.db;
+        // Collect only actual hits. In particular an all-miss batch uses
+        // the original consumer slice, without allocating a second one.
         let mut hits = Vec::new();
-        let mut missing = Vec::new();
         if db.products.contains(base) {
             for (index, &p) in src.iter().enumerate() {
-                if let Some(value) = db.products.get(base, p) {
+                if let Some(value) = db.products.get::<T>(base, p) {
                     hits.push((index, value));
-                } else {
-                    missing.push(p);
                 }
             }
             match base {
-                Operator::Matrix(_) => db.receipt.reused += hits.len(),
+                Operator::Matrix(_) | Operator::Observation(_) => db.receipt.reused += hits.len(),
                 Operator::Mixture(_) => db.receipt.mixtures += hits.len(),
             }
-            if missing.is_empty() {
+            if hits.len() == src.len() {
                 db.receipt.skipped_bytes += bytes;
                 return hits.into_iter().map(|(_, v)| v).collect();
             }
         }
-        let inputs = if hits.is_empty() { src } else { &missing };
+        let mut missing = Vec::with_capacity(if hits.is_empty() {
+            0
+        } else {
+            src.len() - hits.len()
+        });
+        let inputs = if hits.is_empty() {
+            src
+        } else {
+            let mut first = 0;
+            for (i, _) in &hits {
+                missing.extend_from_slice(&src[first..*i]);
+                first = *i + 1;
+            }
+            missing.extend_from_slice(&src[first..]);
+            &missing
+        };
         let start = db.receipt.stream;
         let out = compute(self, inputs);
         assert_eq!(out.len(), inputs.len());
         let db = &mut *self.db;
         let cost = (db.receipt.stream - start) / inputs.len() as u64;
         for (&p, y) in inputs.iter().zip(&out) {
-            assert_eq!(y.len(), rows);
+            assert_eq!(y.rows(), rows);
             let budget = db
                 .arena
                 .discretionary()
@@ -369,17 +395,18 @@ impl<'a> Frontier<'a> {
         if hits.is_empty() {
             return out;
         }
-        let mut restored: Vec<_> = (0..src.len()).map(|_| V::new()).collect();
-        for (i, v) in hits {
-            restored[i] = v;
-        }
+        let mut hits = hits.into_iter().peekable();
         let mut computed = out.into_iter();
-        for row in &mut restored {
-            if row.is_empty() {
-                *row = computed.next().unwrap();
-            }
-        }
-        assert!(computed.next().is_none());
+        let restored = (0..src.len())
+            .map(|i| {
+                if hits.peek().is_some_and(|(index, _)| *index == i) {
+                    hits.next().unwrap().1
+                } else {
+                    computed.next().unwrap()
+                }
+            })
+            .collect();
+        assert!(hits.next().is_none() && computed.next().is_none());
         restored
     }
     fn projection(db: &mut Store, op: Operand, consumers: usize) -> projection::Projection<'_> {

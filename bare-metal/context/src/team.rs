@@ -63,6 +63,9 @@ mod smp {
     // The available width is a physical capability. The engaged prefix grows
     // only when a submitted operation actually exposes independent work.
     static ENGAGED: AtomicUsize = AtomicUsize::new(1);
+    // Only the owner writes the request high water mark. ENGAGED lasts
+    // across requests. A parked CPU holds no pointer into an earlier job.
+    static REQUESTED: AtomicUsize = AtomicUsize::new(1);
     static DISPATCH: AtomicBool = AtomicBool::new(false);
     pub fn owner() -> bool {
         let mpidr: usize;
@@ -149,12 +152,15 @@ mod smp {
         assert!(owner() && !ACTIVE.swap(true, AcqRel));
     }
     fn engage(count: usize) {
+        if count <= REQUESTED.load(Relaxed) {
+            return;
+        }
+        REQUESTED.store(count, Relaxed);
         let prev = ENGAGED.load(Relaxed);
         if count <= prev {
             return;
         }
         for lane in &lanes()[prev..count] {
-            lane.done.store(0, Relaxed);
             unsafe {
                 asm!("dsb sy", options(nostack));
                 assert_eq!(
@@ -176,8 +182,23 @@ mod smp {
         }
         ENGAGED.store(count, Relaxed);
     }
+    pub fn settle() {
+        assert!(owner() && ACTIVE.load(Acquire) && !DISPATCH.load(Relaxed));
+        let count = REQUESTED.swap(1, Relaxed);
+        let mut batches = 0;
+        for lane in &lanes()[1..count] {
+            assert!(lane.job.load(Acquire).is_null());
+            batches += lane.done.swap(0, Relaxed);
+        }
+        report!(
+            "TEAM joined {} worker_batches {} available {}",
+            count,
+            batches,
+            width()
+        );
+    }
     pub fn stop() {
-        assert!(owner() && ACTIVE.swap(false, AcqRel));
+        assert!(owner() && !DISPATCH.load(Relaxed) && ACTIVE.swap(false, AcqRel));
         let count = ENGAGED.swap(1, Relaxed);
         for lane in &lanes()[1..count] {
             crate::irq::notify(lane.redist);
@@ -194,15 +215,7 @@ mod smp {
                 assert!(state == 0 || state == 2, "AFFINITY_INFO");
             }
         }
-        report!(
-            "TEAM joined {} worker_batches {} available {}",
-            count,
-            lanes()[1..count]
-                .iter()
-                .map(|l| l.done.load(Relaxed))
-                .sum::<usize>(),
-            width()
-        );
+        report!("TEAM offline {}", count - 1);
     }
     #[no_mangle]
     unsafe extern "C" fn prism_worker(lane: &'static Lane) -> ! {

@@ -613,3 +613,20 @@ fn pressure_prices_one_lease_across_nonadjacent_selected_extents() {
     }
     assert!(get(&mut a, 0));
 }
+
+#[test]
+fn raw_words_match_scalar_across_frontiers() {
+    let bits = usize::BITS as usize;
+    let n = 3 * bits + 1;
+    let mut a = Arena::new(n, n);
+    let mut b = Arena::new(n, n);
+    for request in [1, 1, 2] {
+        for (start, end) in [(bits - 1, 2 * bits + 1), (0, bits), (0, n), (n - 1, n)] {
+            let fresh = (start..end).filter(|&i| b.visit(i, request)).count();
+            assert_eq!(a.visit_raw(start, end, request), fresh);
+            assert_eq!(a.dirty_words(), b.dirty_words());
+        }
+        a.settle();
+        b.settle();
+    }
+}

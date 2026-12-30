@@ -49,6 +49,6 @@ for field,token in [('OPEN','<|im_start|>'),('CLOSE','<|im_end|>'),('THINK','<th
 out.append('pub const SYSTEM:&str='+json.dumps(json.loads((BASE/'checkpoint.json').read_text())['systemPrompt'])+';')
 with Image(sys.argv[1],(BASE/'checks/volume.sha256').read_text().strip()) as img:
     if img.info['root']!=(BASE/'.local/system/root').read_text():raise ValueError('wrong volume')
-    out.append(f'pub const HEADER:usize={img.base};')
-    out.append('pub const VOLUME:[u8;32]='+str(list(bytes.fromhex(img.stamp)))+';')
+    out.append(f'#[cfg(target_os="linux")]\npub const HEADER:usize={img.base};')
+    out.append('#[cfg(target_os="linux")]\npub const VOLUME:[u8;32]='+str(list(bytes.fromhex(img.stamp)))+';')
 (BASE/'src/chat_binding.rs').write_text('// GGUF chat template SHA256 '+hashlib.sha256(tpl.encode()).hexdigest()+'\n'+'\n'.join(out)+'\n')

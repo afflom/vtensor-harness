@@ -1,11 +1,16 @@
 //! Exact products for one admitted volume. The verified layout makes each
 //! operand start unique, including its expert, shape, encoding and scales.
 //! A Store never rebinds its volume. The numerical program is immutable.
-use alloc::{collections::BTreeMap, rc::Rc, vec::Vec};
+use alloc::{
+    boxed::Box,
+    collections::{BTreeMap, BinaryHeap},
+    rc::Rc,
+    vec::Vec,
+};
 use core::mem::size_of;
 
 use super::{demand::Exact, packed};
-use core::cmp::Ordering;
+use core::cmp::{Ordering, Reverse};
 
 // The key is the operand actually consumed by the kernel. Float identity
 // includes signed zero. Integer codes with a different scale do not alias.
@@ -60,6 +65,7 @@ impl Eq for Key {}
 pub enum Operator {
     Matrix(usize),
     Mixture(usize),
+    Observation(usize),
 }
 // Payload classes belong to the exact encoded input. A single representative
 // serves all operators, even when a later packet has a different allocation.
@@ -67,8 +73,62 @@ struct Input {
     bytes: usize,
     results: BTreeMap<Operator, Product>,
 }
+// The vocabulary consumer requests only this reduction. No text or
+// conversation state is stored. The matrix product has its own namespace.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scores {
+    pub count: usize,
+    pub winner: usize,
+    pub digest: [u8; 32],
+}
+pub enum Payload {
+    Vector(Vec<f32>),
+    Scores(Box<Scores>),
+}
+pub trait Value: Sized {
+    fn rows(&self) -> usize;
+    fn bytes(&self) -> usize;
+    fn store(&self, base: Operator) -> Payload;
+    fn load(p: &Payload) -> Self;
+}
+impl Value for Vec<f32> {
+    fn rows(&self) -> usize {
+        self.len()
+    }
+    fn bytes(&self) -> usize {
+        size_of_val(self.as_slice())
+    }
+    fn store(&self, base: Operator) -> Payload {
+        assert!(!matches!(base, Operator::Observation(_)));
+        Payload::Vector(self.clone())
+    }
+    fn load(p: &Payload) -> Self {
+        let Payload::Vector(v) = p else {
+            unreachable!()
+        };
+        v.clone()
+    }
+}
+impl Value for Scores {
+    fn rows(&self) -> usize {
+        self.count
+    }
+    fn bytes(&self) -> usize {
+        size_of::<Self>()
+    }
+    fn store(&self, base: Operator) -> Payload {
+        assert!(matches!(base, Operator::Observation(_)) && self.winner < self.count);
+        Payload::Scores(Box::new(*self))
+    }
+    fn load(p: &Payload) -> Self {
+        let Payload::Scores(v) = p else {
+            unreachable!()
+        };
+        **v
+    }
+}
 struct Product {
-    output: Vec<f32>,
+    output: Payload,
     cost: u64,
     bytes: usize,
     last: usize,
@@ -94,12 +154,12 @@ impl Products {
             .get(key)
             .is_some_and(|x| x.results.contains_key(&base))
     }
-    pub fn get(&mut self, base: Operator, x: &Key) -> Option<Vec<f32>> {
+    pub fn get<T: Value>(&mut self, base: Operator, x: &Key) -> Option<T> {
         let input = self.inputs.get_mut(x)?;
         let p = input.results.get_mut(&base)?;
         p.uses = p.uses.saturating_add(1);
         p.last = self.epoch;
-        Some(p.output.clone())
+        Some(T::load(&p.output))
     }
     // Estimate the allocator classes of the payload and its descriptors.
     // Map nodes and allocator fragmentation remain outside this estimate.
@@ -108,8 +168,8 @@ impl Products {
             + (size_of::<Vec<f32>>() + 2 * size_of::<usize>()).next_power_of_two()
             + (size_of::<Input>() + size_of::<Key>()).next_power_of_two()
     }
-    fn result_charge(rows: usize) -> usize {
-        (rows * size_of::<f32>()).next_power_of_two()
+    fn result_charge(y: &impl Value) -> usize {
+        y.bytes().next_power_of_two()
             + (size_of::<Product>() + size_of::<Operator>()).next_power_of_two()
     }
     // The same entry lookup quotes the marginal price and commits the result.
@@ -118,13 +178,13 @@ impl Products {
         &mut self,
         base: Operator,
         x: &Key,
-        y: &[f32],
+        y: &impl Value,
         cost: u64,
         budget: usize,
         worth: impl FnOnce(usize, u64) -> bool,
     ) -> bool {
         use alloc::collections::btree_map::Entry;
-        let bytes = Self::result_charge(y.len());
+        let bytes = Self::result_charge(y);
         let room = budget.saturating_sub(self.charged);
         if bytes > room {
             return false;
@@ -147,7 +207,7 @@ impl Products {
         input.results.insert(
             base,
             Product {
-                output: y.to_vec(),
+                output: y.store(base),
                 cost,
                 bytes,
                 last: self.epoch,
@@ -184,14 +244,14 @@ impl Products {
                 let benefit = u128::from(p.cost) * p.uses as u128;
                 let rent = (p.bytes + share) as u128 * (epoch - p.last) as u128;
                 let score = benefit.saturating_mul(usize::MAX as u128) / rent;
-                ranks.push((score, p.last, base, key.clone()));
+                ranks.push(Reverse((score, p.last, ranks.len(), base, key.clone())));
             }
         }
-        ranks.sort_unstable_by_key(|v| (v.0, v.1));
-        for (_, _, base, key) in ranks {
-            if self.charged <= capacity {
-                break;
-            }
+        // Heapify once. Pop only the victims needed to repay the deficit.
+        // Insertion order breaks ties without comparing whole input vectors.
+        let mut ranks = BinaryHeap::from(ranks);
+        while self.charged > capacity {
+            let Reverse((_, _, _, base, key)) = ranks.pop().unwrap();
             let input = self.inputs.get_mut(&key).unwrap();
             self.charged -= input.results.remove(&base).unwrap().bytes;
             if input.results.is_empty() {

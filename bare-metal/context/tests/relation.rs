@@ -26,6 +26,12 @@ fn partition_is_exact() {
             unique.dedup();
             assert_eq!(unique.len(), reps.len());
             assert_eq!(p.expand(reps), labels);
+            let (part, by_address) = Partition::indexed(labels.iter().copied());
+            let mut gathered = vec![usize::MAX; by_address.len()];
+            for (row, destination) in by_address {
+                gathered[destination] = row;
+            }
+            assert_eq!(part.expand(gathered), labels);
         }
     }
 }

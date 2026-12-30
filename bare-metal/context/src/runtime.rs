@@ -129,6 +129,7 @@ fn run(header: &'static [u8]) -> ! {
     let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };
     let mut model = App::bind(&header[WORD..BOARD.2 - WORD], payload);
     life.step(Event::Bind).unwrap();
+    team::start();
     let mut requests = 0usize;
     loop {
         report!("READY {:?}", life);
@@ -140,9 +141,8 @@ fn run(header: &'static [u8]) -> ! {
             break;
         }
         life.step(Event::Open).unwrap();
-        team::start();
         let result = model.execute(&mut frame, &mut life);
-        team::stop();
+        team::settle();
         if result.is_err() {
             frame.discard();
         }
@@ -155,6 +155,7 @@ fn run(header: &'static [u8]) -> ! {
         requests += 1;
         report!("SETTLED {} {:?}", requests, life);
     }
+    team::stop();
     model.unbind();
     life.step(Event::Unbind).unwrap();
     report!("DONE requests {} state {:?}", requests, life);

@@ -72,6 +72,8 @@ pub struct Receipt {
     pub prior: usize,
     pub previous: usize,
     pub reused: usize,
+    pub reduced: usize,
+    pub reduction_ticks: u64,
     pub mixtures: usize,
     pub skipped_bytes: usize,
     pub retained: usize,
@@ -614,6 +616,11 @@ impl Store {
                     visit(&part[..part.len().min(end - at)]);
                 },
             );
+            #[cfg(target_os = "none")]
+            {
+                self.receipt.distinct += self.arena.visit_raw(index, index + count, self.request);
+            }
+            #[cfg(target_os = "linux")]
             for page in index..index + count {
                 self.receipt.distinct += self.arena.visit(page, self.request) as usize;
             }
@@ -670,6 +677,11 @@ impl Store {
         copied
     }
     pub fn report_extents(&self) {
+        report!(
+            "REDUCTION scores {} ticks {}",
+            self.receipt.reduced,
+            self.receipt.reduction_ticks
+        );
         report!(
             "PRODUCTS reused {} mixtures {} retained {} charge_bytes {} skipped_matrix_bytes {}",
             self.receipt.reused,

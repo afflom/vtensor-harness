@@ -182,22 +182,22 @@ fn check_products() {
     // size does not entitle it to discard another valid exact result.
     let mut independent = Products::default();
     for id in 0..2 {
-        assert!(independent.retain(Matrix(id), &dense(id as f32), &[1.], 1, usize::MAX, |_,_|true));
+        assert!(independent.retain(Matrix(id), &dense(id as f32), &vec![1.], 1, usize::MAX, |_,_|true));
         independent.settle(usize::MAX);
     }
     assert_eq!(independent.inventory().0,2);
-    assert_eq!(independent.get(Matrix(0), &dense(0.)).unwrap(), [1.]);
+    assert_eq!(independent.get::<Vec<f32>>(Matrix(0), &dense(0.)).unwrap(), [1.]);
     independent.settle(0);
     assert_eq!(independent.charged,0);
     let mut p = Products::default();
     let key = group(0.5, -3);
     let second = group(0.25, -3);
     let yes = |_: usize, _: u64| true;
-    assert!(!p.retain(Matrix(0), &key, &[1., -0.], 100, 0, yes));
-    assert!(!p.retain(Matrix(0), &key, &[1., -0.], 100, usize::MAX, |_, _| false));
+    assert!(!p.retain(Matrix(0), &key, &vec![1., -0.], 100, 0, yes));
+    assert!(!p.retain(Matrix(0), &key, &vec![1., -0.], 100, usize::MAX, |_, _| false));
     assert_eq!((p.charged, p.inventory()), (0, (0, 0)));
     assert!(!p.contains(Matrix(0)));
-    assert!(p.retain(Matrix(0), &key, &[1., -0.], 100, usize::MAX, yes));
+    assert!(p.retain(Matrix(0), &key, &vec![1., -0.], 100, usize::MAX, yes));
     let first = p.charged;
     let (count, shared) = p.inventory();
     assert_eq!(count, 1);
@@ -206,10 +206,10 @@ fn check_products() {
     let limit = first + marginal;
     // Equal content in independent allocations shares the retained key.
     let same = group(0.5, -3);
-    assert!(!p.retain(Matrix(1), &second, &[8., 4.], 1, limit, yes));
-    assert!(!p.retain(Matrix(1), &same, &[8., 4.], 1, limit - 1, yes));
+    assert!(!p.retain(Matrix(1), &second, &vec![8., 4.], 1, limit, yes));
+    assert!(!p.retain(Matrix(1), &same, &vec![8., 4.], 1, limit - 1, yes));
     assert!(
-        p.retain(Matrix(1), &same, &[8., 4.], 1, limit, |size, _| size
+        p.retain(Matrix(1), &same, &vec![8., 4.], 1, limit, |size, _| size
             == marginal)
     );
     assert_eq!(p.inventory(), (1, shared));
@@ -221,20 +221,20 @@ fn check_products() {
     assert!(!p.ready(Matrix(0), &eight(0.5)));
     let charge = p.charged;
     p.settle(charge);
-    let mut output = p.get(Matrix(0), &group(0.5, -3)).unwrap();
+    let mut output = p.get::<Vec<f32>>(Matrix(0), &group(0.5, -3)).unwrap();
     output[0] = 2.;
     assert_eq!(output[0], 2.);
-    assert_eq!(p.get(Matrix(1), &key).unwrap(), [8., 4.]);
+    assert_eq!(p.get::<Vec<f32>>(Matrix(1), &key).unwrap(), [8., 4.]);
     p.settle(charge);
-    p.get(Matrix(0), &key).unwrap();
-    assert!(p.retain(Matrix(0), &second, &[4., 5.], 50, usize::MAX, yes));
+    p.get::<Vec<f32>>(Matrix(0), &key).unwrap();
+    assert!(p.retain(Matrix(0), &second, &vec![4., 5.], 50, usize::MAX, yes));
     assert_eq!(p.inventory(), (2, shared * 2));
     p.settle(2 * first);
     assert_eq!(p.charged, 2 * first);
     assert_eq!(p.inventory(), (2, shared * 2));
     assert!(p.ready(Matrix(0), &second) && p.ready(Matrix(0), &key) && !p.contains(Matrix(1)));
     assert_eq!(
-        p.get(Matrix(0), &key)
+        p.get::<Vec<f32>>(Matrix(0), &key)
             .unwrap()
             .into_iter()
             .map(f32::to_bits)
@@ -249,6 +249,16 @@ fn check_products() {
     assert_eq!(p.charged, 0);
     println!("Verified content interning, marginal admission and last owner release");
     assert!(!p.contains(Matrix(0)));
+    let scores = reuse::Scores { count: 2, winner: 1, digest: [5;32] };
+    assert!(p.retain(Observation(0), &key, &scores, 100, usize::MAX, yes));
+    assert_eq!(p.get::<reuse::Scores>(Observation(0), &same), Some(scores));
+    assert!(!p.ready(Matrix(0), &key) && !p.ready(Observation(1), &same));
+    assert!(!p.ready(Observation(0), &second));
+    let budget=p.charged;
+    p.settle(budget-1);
+    assert_eq!(p.charged,0);
+    assert!(!p.contains(Observation(0)));
+    assert!(!p.retain(Observation(0), &key, &scores,100,budget-1,yes));
     for (a, b) in [
         (dense(0.), dense(-0.)),
         (eight(-0.), eight(0.)),

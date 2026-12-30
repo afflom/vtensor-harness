@@ -33,6 +33,7 @@ impl Chat {
             pending: Vec::new(),
         }
     }
+    #[cfg(target_os = "linux")]
     pub fn new() -> Self {
         Self {
             sequence: Sequence::new(),

@@ -91,6 +91,10 @@ def validate(trace):
     parts = re.split(r'^CONTINUATION reused ', trace, flags=re.M)[1:]
     if len(parts) != 9 or trace.count('\nRESET\n') != 2:
         raise ValueError('missing completion or reset')
+    workers = [int(v) for v in re.findall(r'^TEAM joined (\d+) ',trace,re.M)]
+    offline, = re.findall(r'^TEAM offline (\d+)$',trace,re.M)
+    if len(workers)!=11 or int(offline)!=max(workers)-1:
+        raise ValueError('provider did not settle all engaged workers exactly once')
     rows = []
     for part in parts:
         match = re.match(r'(\d+) added (\d+)', part)
@@ -98,6 +102,11 @@ def validate(trace):
         prediction, = re.findall(r'^prediction (.+)$', part, re.M)
         if int(prediction.split()[0]) + 1 != reused + added:
             raise ValueError('invalid prediction position')
+        size, = re.findall(r' scores (\d+) blake3:',prediction)
+        reduced, = re.findall(r'^REDUCTION scores (\d+) ticks (\d+)$',part,re.M)
+        scores, ticks = map(int,reduced)
+        if scores not in (0,int(size)) or (not added and (ticks or scores)) or (not reused and scores!=int(size)):
+            raise ValueError(('invalid vocabulary product',prediction,reduced))
         position = reused
         for start, end in re.findall(r'^frontier (\d+)\.\.(\d+)', part, re.M):
             if int(start) != position or int(end) <= position:

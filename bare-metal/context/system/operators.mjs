@@ -106,6 +106,32 @@ export function footprint(programs,entry) {
   }
   return [...reads].sort();
 }
+// Selection is a property of a consumer, not a tensor's shape or encoding.
+// The index key normalizer runs only when a group closes. Query operands
+// enter only after sparse selection starts. Expert offsets are strided.
+const conditional=new Set([...boundaries.EMBED,'per_layer_token_embd',
+  'indexer_k_norm','indexer_q_proj','indexer_q_norm']);
+export function sharedRuns(programs,bindings,page) {
+  assert.ok(Number.isSafeInteger(page) && page>0,'invalid page size');
+  const live=new Set([...footprint(programs,'stage_output'),...boundaries.HEAD,
+    ...boundaries.PREDICT,...boundaries.EMBED]);
+  const ranges=[];
+  for(const [role,start,size,count,pitch] of bindings) {
+    assert.ok(live.has(role),'operand outside decoder');
+    assert.ok([start,size,count,pitch,start+size].every(Number.isSafeInteger)
+      && start>=0 && size>0 && count>0 && pitch>=0
+      && (count===1 || pitch>0),'invalid binding');
+    if(pitch || conditional.has(role)) continue;
+    ranges.push([Math.floor(start/page),Math.ceil((start+size)/page)]);
+  }
+  const runs=[];
+  for(const [first,end] of ranges.sort(([a],[b])=>a-b)) {
+    const prior=runs.at(-1);
+    if(prior && first<=prior[1]) prior[1]=Math.max(prior[1],end);
+    else runs.push([first,end]);
+  }
+  return runs;
+}
 export function emitDecoder(programs,ports) {
   const observed=new Set([...programs.values()].flatMap(p=>p.accesses.flatMap(a=>a.reads)));
   for(const port of Object.values(boundaries).flat()) observed.add(port);

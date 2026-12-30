@@ -52,6 +52,9 @@ def verify(path, ram):
     for (used,batches,available),demand in zip(joins,[1,1,1,2,17,1,257],strict=True):
         if available!=width or used!=min(width,demand) or (used==1 and batches):
             raise ValueError('unnecessary worker launch or missing workers')
+    shutdown = [line for line in lines if line.startswith('TEAM offline ')]
+    if shutdown != [f'TEAM offline {max(used for used,_,_ in joins)-1}']:
+        raise ValueError('worker lifetime differs from peak demand')
     return dict(cpus=width,engaged=[j[0] for j in joins],results=got,shutdown=lines[-1])
 
 

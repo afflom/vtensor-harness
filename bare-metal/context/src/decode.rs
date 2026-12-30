@@ -999,29 +999,58 @@ impl Sequence {
         life: &mut lifecycle::State,
         mut emit: impl FnMut(&[u8]),
     ) -> Option<usize> {
-        // Resolve the vocabulary product normally, even on an exact
-        // continuation. Eviction must never require a cached answer.
-        let logits = Layer(f, None, PREDICT)
-            .mat(Port::output, core::slice::from_ref(readout))
+        // Resolve the observed numerical result against the exact encoded
+        // activation. A miss evaluates the entire vocabulary in row order.
+        let w = binding(PREDICT, None, Port::output);
+        let packet = Packet::new(readout);
+        let [op] = f.plan([w], demand::Selection::DENSE, [Some(&[&packet])]);
+        let key = packet.key(w.fmt, &mut f.db.receipt);
+        f.db.receipt.demands += 1;
+        f.db.receipt.consumers += 1;
+        f.db.receipt.required_bytes += w.len;
+        let scores = f
+            .resolve(
+                Operator::Observation(w.off),
+                &[key],
+                w.rows,
+                w.len,
+                |f, inputs| {
+                    let logits = f.evaluate(op, inputs).pop().unwrap();
+                    let start = ticks();
+                    let winner =
+                        (1..logits.len()).fold(0, |a, b| if logits[b] > logits[a] { b } else { a });
+                    // SAFETY: both admitted targets are little endian. f32 has no
+                    // padding and the slice is immutable for the entire hash.
+                    #[cfg(target_endian = "little")]
+                    let bytes = unsafe {
+                        core::slice::from_raw_parts(
+                            logits.as_ptr().cast::<u8>(),
+                            core::mem::size_of_val(logits.as_slice()),
+                        )
+                    };
+                    #[cfg(target_endian = "big")]
+                    let bytes: Vec<u8> = logits.iter().flat_map(|v| v.to_le_bytes()).collect();
+                    let digest = *blake3::hash(&bytes).as_bytes();
+                    f.db.receipt.reduced += logits.len();
+                    f.db.receipt.reduction_ticks += ticks() - start;
+                    vec![reuse::Scores {
+                        count: logits.len(),
+                        winner,
+                        digest,
+                    }]
+                },
+            )
             .pop()
             .unwrap();
-        assert_eq!(logits.len(), lex::count());
-        let id = (1..logits.len()).fold(0, |a, b| if logits[b] > logits[a] { b } else { a });
-        let mut hash = blake3::Hasher::new();
-        for chunk in logits.chunks(256) {
-            let mut bytes = [0u8; 1024];
-            for (a, b) in bytes.chunks_mut(4).zip(chunk) {
-                a.copy_from_slice(&b.to_le_bytes());
-            }
-            hash.update(&bytes[..chunk.len() * 4]);
-        }
+        assert_eq!(scores.count, lex::count());
+        let id = scores.winner;
         life.step(lifecycle::Event::Confirm).unwrap();
         report!(
             "prediction {} token {} scores {} blake3:{} bytes {:?}",
             pos - 1,
             id,
-            logits.len(),
-            hash.finalize().to_hex(),
+            scores.count,
+            blake3::Hash::from(scores.digest).to_hex(),
             lex::piece(id)
         );
         if lex::end(id) {

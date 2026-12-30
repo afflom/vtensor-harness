@@ -1,10 +1,10 @@
 // Link only the verified projection. The generic SDK source retains its
 // original provenance. Its complete behavior must match this board model.
-import {decoderPrograms,emitDecoder,footprint} from './operators.mjs';
+import {decoderPrograms,emitDecoder,footprint,sharedRuns} from './operators.mjs';
 import fs from 'node:fs';
 import {compiler,replay} from './contract.mjs';
 const {admit,kappa,substrateKappa} = await compiler(process.argv[2]);
-const {console:evidence,source,ports}=JSON.parse(fs.readFileSync(process.stdin.fd,'utf8'));
+const {console:evidence,source,ports,bindings,page}=JSON.parse(await new Response(process.stdin).text());
 const graph=admit(JSON.parse(evidence));
 replay(graph,source);
 const {modelKappa,states,events}=graph;
@@ -12,6 +12,7 @@ const dir='.local/system/';
 fs.writeFileSync(dir+'lifecycle.rs',source);
 fs.writeFileSync(dir+'dispatch.rs',graph.dispatch);
 const programs=decoderPrograms(graph.execution.workloads);
+fs.writeFileSync(dir+'shared.json',JSON.stringify(sharedRuns(programs,bindings,page)));
 fs.writeFileSync(dir+'workloads.rs',emitDecoder(programs,ports));
 fs.writeFileSync(dir+'regions.json',JSON.stringify(Object.fromEntries(
   [...programs.keys()].map(key=>[key,footprint(programs,key)]))));

@@ -26,7 +26,7 @@ ports=re.findall(r'^\s+(\w+),$',(base/'src/ports.rs').read_text(),re.M)
 params=json.loads((out/'operands.json').read_text())['parameters']
 slots=[[0]*len(ports) for _ in range(params['layers']+1)]
 weights=[]
-shared=[]
+bindings=[]
 for name,(off,nbytes,fmt,width,rows,count,pitch) in graph['bindings'].items():
     if name.startswith('blk.'):
         _,layer,label=name.split('.',2)
@@ -37,29 +37,7 @@ for name,(off,nbytes,fmt,width,rows,count,pitch) in graph['bindings'].items():
     port=ports.index(label.removesuffix('.weight').replace('.','_'))
     if slots[layer][port]:raise ValueError('aliased operand '+name)
     slots[layer][port]=len(weights)
-    # Lower the existing decoder's unconditional operands exactly once.
-    # Gathers, sparse queries and routed weights depend on selection.
-    selected=ports[port] in ('token_embd','per_layer_token_embd','indexer_q_proj')
-    decoded=rows==1 or ports[port] in ('ple_conv1d','ssm_conv1d')
-    if count==1 and not selected and not decoded:
-        shared.append((off//PAGE,(off+nbytes+PAGE-1)//PAGE))
-runs=[]
-for first,end in sorted(shared):
-    if runs and first<=runs[-1][1]:
-        runs[-1][1]=max(runs[-1][1],end)
-    else:
-        runs.append([first,end])
-(plan/'shared.json').write_text(json.dumps(runs,separators=(',',':')))
-# Each entry maps a logical byte interval to the packed payload, excluding
-# its identity page. The same page union is used by both providers.
-mapping=[]
-packed=0
-for first,end in runs:
-    mapping.append((first*PAGE,end*PAGE,packed))
-    packed+=(end-first)*PAGE
-text.append('#[cfg(target_os="none")] static ROM_INTERVALS:&[(usize,usize,usize)]=&'+str(mapping)+';')
-text.append('#[cfg(target_os="linux")] static SHARED_RANGES:&[(usize,usize)]=&'+str([(a*PAGE,(b-a)*PAGE) for a,b in runs])+';')
-
+    bindings.append((ports[port],off,nbytes,count,pitch))
 if not all(any(layer[i] for layer in slots)for i in range(len(ports))):raise ValueError('missing consumer')
 text+=['static LINKED:&[Weight]=&['+',\n'.join(weights)+'];',
        'static BINDINGS:&[[usize;'+str(len(ports))+']]=&'+str(slots)+';']
@@ -84,7 +62,19 @@ for i in range(params['layers']-params['predictions']):
 require(params['layers'],prefix('output','token_embd','per_layer_token_embd'))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports)).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE)).encode())
+runs=json.loads((plan/"shared.json").read_text())
+# Each entry maps a logical byte interval to the packed payload, excluding
+# its identity page. The same page union is used by both providers.
+mapping=[]
+packed=0
+for first,end in runs:
+    mapping.append((first*PAGE,end*PAGE,packed))
+    packed+=(end-first)*PAGE
+text.append('#[cfg(target_os="none")] static ROM_INTERVALS:&[(usize,usize,usize)]=&'+str(mapping)+';')
+text.append('#[cfg(target_os="linux")] static SHARED_RANGES:&[(usize,usize)]=&'+str([(a*PAGE,(b-a)*PAGE) for a,b in runs])+';')
+
+
 # Project the admitted live roles onto the actual checkpoint once. Price
 # allocator classes at link time. Only the last stage may omit its output.
 regions=json.loads((plan/'regions.json').read_text())
