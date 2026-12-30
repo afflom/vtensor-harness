@@ -7,7 +7,7 @@ import {createTelemetry} from '../src/telemetry.mjs';
 import {nativeHost} from '../src/prism/provider.mjs';
 import {createAPI,target} from '../src/native/api.mjs';
 import {product} from '../src/prism/qwen.mjs';
-import {executions,collectExecutions,verifyAnswers,assess} from '../tools/opencode-report.mjs';
+import {executions,collectExecutions,verifyAnswers,assess,qualifySession} from '../tools/opencode-report.mjs';
 
 test('streaming Chat measures physical usage once through the actual OTLP exporter',async t=>{
   const spans=[],traces=[];
@@ -61,6 +61,9 @@ test('streaming Chat measures physical usage once through the actual OTLP export
   const partial=structuredClone(spans.find(s=>s.name==='gen_ai.inference'));
   partial.attributes=partial.attributes.filter(a=>a.key!=='vtensor.compute.cached_tokens');
   assert.throws(()=>executions([partial]),/cached_tokens/);
+  const invalid={turns:[]};
+  assert.throws(()=>qualifySession(invalid,traces),AggregateError);
+  assert.deepEqual(invalid.usage,usage);
 });
 
 import observed from '../prism/opencode-0.7.48.json' with {type:'json'};
@@ -70,4 +73,13 @@ test('the original OpenCode answers pass independently of incomplete usage evide
   const changed=structuredClone(observed.turns);
   changed[1].text=changed[0].text;
   assert.throws(()=>verifyAnswers(changed));
+});
+
+test('a JSON-only obligation refuses Markdown even when the values are exact',()=>{
+  const result=structuredClone({turns:observed.turns});
+  assert.throws(()=>qualifySession(result,[]),AggregateError);
+  assert(result.answers.jsonOnly);
+  for(const turn of result.turns)turn.text='`'+turn.text+'`';
+  assert.throws(()=>qualifySession(result,[]),e=>e.errors.length===2);
+  assert.deepEqual(result.answers,{format:['inline-code','inline-code'],jsonOnly:false});
 });

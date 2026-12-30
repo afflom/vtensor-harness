@@ -8,7 +8,7 @@ import {createInterface} from 'node:readline';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
-import {assess,executions,collectExecutions,verifyAnswers} from './opencode-report.mjs';
+import {qualifySession,collectExecutions} from './opencode-report.mjs';
 import {target} from '../src/native/api.mjs';
 import {modelKappa} from '../src/prism/admission.mjs';
 import {product} from '../src/prism/qwen.mjs';
@@ -101,9 +101,8 @@ try {
 // evidence must make this command fail, never become zero or JSON NaN.
 const result={modelKappa,weights:product.root,title,turns};
 try{
-  result.answers=verifyAnswers(turns);
-  result.usage=executions(traces);
-  console.error('OpenCode results',assess(result));
+  qualifySession(result,traces);
+  console.error('OpenCode results',result.answers,result.accounting);
 }finally{
   console.log(JSON.stringify(result,null,2));
 }

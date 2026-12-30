@@ -8,24 +8,32 @@ export function verifyAnswers(turns) {
   const format=turns.map(({text,firstMs,totalMs},i)=>{
     assert.ok(firstMs>0 && totalMs>=firstMs);
     const block=/^\x60{3}json\r?\n([^\x60]*)\r?\n\x60{3}$/.exec(text.trim());
-    assert.deepEqual(JSON.parse(block?block[1]:text),expected[i]);
+    const inline=/^\x60([^\x60\r\n]+)\x60$/.exec(text.trim());
+    const source=block??inline;
+    assert.deepEqual(JSON.parse(source?source[1]:text),expected[i]);
+    if(inline)return 'inline-code';
     return block?'markdown':'json';
   });
   return {format,jsonOnly:format.every(s=>s==='json')};
 }
 
 export function assess({turns,usage}) {
-  const result=verifyAnswers(turns);
+  return {...verifyAnswers(turns),...verifyCosts(turns,usage)};
+}
+
+function verifyCosts(turns,usage){
   // OpenCode can send auxiliary requests before any user-visible reply.
   assert.ok(usage.length>=turns.length);
   assert.equal(usage[0].cached,0);
   assert.ok(usage.at(-1).cached>0);
   for(const u of usage){
     assert.equal(u.outcome,'ok');
+    for(const n of [u.prompt,u.prefill,u.cached,u.output])assert(Number.isSafeInteger(n)&&n>=0);
+    assert(Number.isFinite(u.firstVisibleSeconds));
     assert.equal(u.prompt,u.prefill+u.cached);
     assert.ok(u.output>0 && u.firstVisibleSeconds>0);
   }
-  return {...result,extraCalls:usage.length-turns.length};
+  return {extraCalls:usage.length-turns.length};
 }
 
 // Delivery spans can outnumber numerical leases. Account for each physical
@@ -68,4 +76,19 @@ export function executions(traces){
   }
   assert(records.length,'No inference receipts');
   return records.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0).map(r=>r.record);
+}
+
+// The two obligations share a trial, never a success flag. Export both
+// available observations before reporting any failed obligations.
+export function qualifySession(result,traces){
+  const failures=[];
+  try{
+    result.answers=verifyAnswers(result.turns);
+    assert(result.answers.jsonOnly,'JSON-only contract violated');
+  }catch(error){failures.push(error);}
+  try{
+    result.usage=executions(traces);
+    result.accounting=verifyCosts(result.turns,result.usage);
+  }catch(error){failures.push(error);}
+  if(failures.length)throw new AggregateError(failures,'Incomplete OpenCode qualification');
 }
