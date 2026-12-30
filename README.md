@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Shared activation equations](prism/equations/README.md) are available in browser chat and [Linux v0.7.49 RC 9](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.9). The signed-rank browser build and Linux provider now compile the same normalization, hyper-connection and gated recurrence operations.
+
 [Prerelease v0.7.48](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.48) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.

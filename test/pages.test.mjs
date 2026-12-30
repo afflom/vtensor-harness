@@ -1,6 +1,7 @@
 import {publishedWorker} from '../tools/worker-identity.mjs';
 import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
+import equations from '../prism/equations/browser.json' with {type:'json'};
 import { modelKappa } from '../src/prism/admission.mjs';
 import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
@@ -42,7 +43,16 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.equal(browser.providerKappa,kappa(encodeHost(
     [modelKappa,product.root,browser.surface],browser.available,browser.workers)));
   assert.notEqual(browser.providerKappa,native.providerKappa);
-  assert.equal(report.wasmSha256,createHash('sha256').update(bytes).digest('hex'));
+  // The historical comparison remains the reference for the current WASM.
+  const active=equations.activation;
+  assert.equal(equations.wasmSha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(equations.weights,product.root);
+  assert.deepEqual(equations.worker,published);
+  assert.equal(active.providerKappa,kappa(encodeHost(
+    [modelKappa,product.root,active.surface],active.available,active.workers)));
+  assert.deepEqual(equations.runs.cold.scores,report.native);
+  assert.deepEqual(equations.runs.trial.scores,report.control.scores);
+  assert.deepEqual(equations.runs.prefill.scores,report.coding.native);
   assert.ok(report.browser.length && report.browser.every(([,scores]) => scores.length === report.vector.logprobs));
   assert.deepEqual(report.browser,report.native);
   assert.deepEqual(report.repeated,report.native);

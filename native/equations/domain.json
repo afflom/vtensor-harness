@@ -1,0 +1,23 @@
+{
+  "rms": [
+    ["fold","sum","zero64","lanes",["sum","sum",["product","value","value"]]],
+    ["let","scale",["inverseRoot",["add32",["round",["div64","sum",["width64","width"]]],"epsilon"]]],
+    ["map","output",["product","value","scale"]]
+  ],
+  "hyper": [
+    ["fold","sum","zero32","connections",["accumulate","sum","value",["choose","gated",["gain","weight"],"weight"]]],
+    ["return",["finite",["product","scale","sum"]]]
+  ],
+  "delta": [
+    ["map","decay",["finite",["exp","logDecay"]]],
+    ["prepare","keys","key"],
+    ["prepare","queries","query"],
+    ["let","scale",["inverseRoot",["width32","width"]]],
+    ["rows",[
+      ["map","state",["product","element","decay"]],
+      ["let","correction",["product",["sub32","value",["exact","state","keys"]],"gain"]],
+      ["map","state",["accumulate","element","key","correction"]],
+      ["project",["product",["exact","state","queries"],"scale"]]
+    ]]
+  ]
+}
