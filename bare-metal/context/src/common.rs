@@ -53,6 +53,7 @@ struct Weight {
     count: usize,
     pitch: usize,
     stride: usize,
+    program: Option<Program>,
     scalar: Option<table::Table>,
 }
 include!("products.rs");

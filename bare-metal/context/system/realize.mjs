@@ -16,6 +16,8 @@ export function providerIdentity(kappa) {
   return kappa(Buffer.from(JSON.stringify(entries)));
 }
 
+import {contractions,consumers} from './rows.mjs';
+
 export function realize(board,arithmetic,graph,projection,identity,platform,kappa) {
   const x=graph.execution;
   assert.equal(x.provider,board.modelKappa,'wrong board');
@@ -28,8 +30,10 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
+  const {rows,kinds,joins,tags}=contractions(x.contractions,projection,units);
+  const uses=consumers(projection.plans);
   const files={
-    fields,table,values,
+    rows,kinds,joins,fields,table,values,
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
@@ -40,7 +44,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     maps:maps(x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
-  return {id:graph.modelKappa,units,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,units,uses,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

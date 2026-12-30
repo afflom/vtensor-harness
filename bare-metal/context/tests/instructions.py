@@ -1,0 +1,127 @@
+"""Read the linked AArch64 row workers through the build toolchain's LLVM disassembler."""
+from collections import Counter
+from contextlib import contextmanager
+import os
+import ctypes as c
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+
+base = Path(__file__).resolve().parents[1]
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True, env={**os.environ, 'LC_ALL':'C'})
+
+
+@contextmanager
+def decode():
+    sysroot = Path(output('rustc','--print','sysroot').strip())
+    library, = (sysroot/'lib').glob('libLLVM.so.*-rust-*')
+    llvm = c.CDLL(str(library))
+    for initialize in (llvm.LLVMInitializeAArch64TargetInfo, llvm.LLVMInitializeAArch64TargetMC,
+                       llvm.LLVMInitializeAArch64Disassembler):
+        initialize.restype = None
+        initialize()
+    create = llvm.LLVMCreateDisasmCPUFeatures
+    ptr = c.c_void_p
+    create.argtypes = [c.c_char_p,c.c_char_p,c.c_char_p,ptr,c.c_int,ptr,ptr]
+    create.restype = ptr
+    engine = create(b'aarch64-unknown-none',b'generic',b'+dotprod,+sha2',None,0,None,None)
+    if not engine:
+        raise ValueError('AArch64 disassembler unavailable')
+    disasm = llvm.LLVMDisasmInstruction
+    disasm.argtypes = [ptr,c.c_char_p,c.c_uint64,c.c_uint64,ptr,c.c_size_t]
+    disasm.restype = c.c_size_t
+    llvm.LLVMDisasmDispose.argtypes = [ptr]
+    llvm.LLVMDisasmDispose.restype = None
+    try:
+        def instructions(code,address):
+            pos = 0
+            text = c.create_string_buffer(c.sizeof(c.c_uint32))
+            while pos < len(code):
+                # LLVM reports the decoded size in bytes. Decode a single
+                # fixed-width A64 instruction and reject any unknown byte.
+                raw = code[pos:pos+4]
+                while True:
+                    n = disasm(engine,raw,len(raw),address+pos,text,len(text))
+                    if n != 4 or not text.value:
+                        raise ValueError(('invalid A64 instruction',address+pos))
+                    if len(text.value)+1 < len(text):
+                        break
+                    text = c.create_string_buffer(2*len(text))
+                yield text.value.decode().strip()
+                pos += n
+        yield instructions
+    finally:
+        llvm.LLVMDisasmDispose(engine)
+
+
+def workers(path, code, instructions):
+    sections = output('readelf','-SW',path)
+    start, offset, size = (int(x,16) for x in re.search(
+        r'\] \.text\s+PROGBITS\s+(\w+)\s+(\w+)\s+(\w+)',sections).groups())
+    for line in output('nm','-C','-S',path).splitlines():
+        hit = re.fullmatch(r'(\w+) (\w+) [tT] (<prism_image::projection::Targets<.*>::apply::.*)',line)
+        if not hit:
+            continue
+        addr, length = (int(x,16) for x in hit.groups()[:2])
+        if not (start <= addr < addr+length <= start+size):
+            raise ValueError('worker outside executable section')
+        origin = offset + addr-start
+        assembly = list(instructions(code[origin:origin+length],addr))
+        yield hit[3],assembly
+
+
+def dependencies(term):
+    if isinstance(term,str):
+        yield term
+    else:
+        for child in term[1:]:
+            yield from dependencies(child)
+
+
+def check(path):
+    data = path.read_bytes()
+    stamp = sha256(data).hexdigest()
+    if stamp != (path.parent/'identity').read_text().strip():
+        raise ValueError('firmware identity mismatch')
+    decoder = json.loads((base/'system/decoder.json').read_bytes())['admission']['prismModel']
+    equations = decoder['facets']['desiredState']['execution']['contractions']['equations']
+    counts = Counter()
+    report = []
+    with decode() as instructions:
+        for symbol, assembly in workers(path,data,instructions):
+            fold, = re.findall('::Fold_([a-f0-9]{64})',symbol)
+            address = 'blake3:'+fold
+            state = equations[address]['state']
+            ops = Counter(line.split()[0] for line in assembly)
+            if any(op.startswith(('fmadd','fmsub','fnmadd','fnmsub','fmla','fmls')) for op in ops):
+                raise ValueError(('fused floating-point update',symbol))
+            if not ops['fmul'] or not ops['fadd']:
+                raise ValueError(('missing ordered arithmetic',symbol))
+            if any(s['precision']=='f64' for s in state.values()) and not ops['fcvt']:
+                raise ValueError(('missing precision change',symbol))
+            counts[address] += 1
+            report.append(dict(reduction=address,instructions=len(assembly),
+                               stackReferences=sum('[sp' in line for line in assembly),
+                               signedDots=ops['sdot'],adds=ops['fadd'],products=ops['fmul']))
+    projection = json.loads((base/'system/console.json').read_bytes())['admission']['prismModel']
+    consumers = projection['facets']['desiredState']['execution']['projection']['domain']['consumers']
+    expected = Counter()
+    for law in consumers.values():
+        key = law['reduction']
+        expected[key] += 1
+        # A second basis for the same minimum is reachable by substitution.
+        terms = equations[key]['transition']['state'].values()
+        if any('correction' in dependencies(term) for term in terms):
+            expected[key] += 1
+    if counts!=expected or set(counts)!=set(equations):
+        raise ValueError('unobserved or extra worker')
+    return dict(firmware=stamp,decoder=decoder['modelKappa'],workers=report)
+
+
+if __name__=='__main__':
+    print(json.dumps(check(base/'image/kernel.elf'),indent=2))

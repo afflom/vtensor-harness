@@ -85,14 +85,14 @@ fn batch<const N: usize>(
     q: [&[packed::Packet]; N],
     p: [&[packed::Group]; N],
 ) -> [f32; N] {
-    use packed::{Dictionary, Eight, Residues};
+    use packed::{K12, K13, K14, K18, K21, K8};
     match fmt {
-        8 => evaluate::<Eight, N>(row, q),
-        12 => evaluate::<Residues<12>, N>(row, p),
-        13 => evaluate::<Residues<13>, N>(row, p),
-        14 => evaluate::<Residues<14>, N>(row, p),
-        18 => evaluate::<Dictionary<false>, N>(row, p),
-        21 => evaluate::<Dictionary<true>, N>(row, p),
+        8 => evaluate::<K8, N>(row, q),
+        12 => evaluate::<K12, N>(row, p),
+        13 => evaluate::<K13, N>(row, p),
+        14 => evaluate::<K14, N>(row, p),
+        18 => evaluate::<K18, N>(row, p),
+        21 => evaluate::<K21, N>(row, p),
         _ => unreachable!(),
     }
 }
@@ -108,7 +108,11 @@ fn check_field_bits() {
         (8, Q8_BYTES, 0..2),
         (12, Encoding::AffineFour.bytes(), 0..4),
         (13, Encoding::AffineFive.bytes(), 0..4),
-        (14, Encoding::SignedSix.bytes(), Encoding::SignedSix.bytes() - 2..Encoding::SignedSix.bytes()),
+        (
+            14,
+            Encoding::SignedSix.bytes(),
+            Encoding::SignedSix.bytes() - 2..Encoding::SignedSix.bytes(),
+        ),
         (18, Grid::Indexed.bytes(), 0..2),
         (21, Grid::Explicit.bytes(), 0..2),
     ] {
@@ -125,8 +129,11 @@ fn check_field_bits() {
                     row[byte] ^= 1 << bit;
                     let expected = oracle(fmt, &row, &q, &p);
                     assert!(expected.is_finite());
-                    assert_eq!(direct(fmt, &row, &q, &p).to_bits(), expected.to_bits(),
-                               "format {fmt} byte {byte} bit {bit} sign {sign}");
+                    assert_eq!(
+                        direct(fmt, &row, &q, &p).to_bits(),
+                        expected.to_bits(),
+                        "format {fmt} byte {byte} bit {bit} sign {sign}"
+                    );
                     row[byte] ^= 1 << bit;
                     checked += 1;
                 }
@@ -141,6 +148,7 @@ fn check_shared_preparation() {
     static PREPARES: AtomicUsize = AtomicUsize::new(0);
     struct Instrument(u8);
     impl packed::Coefficients for Instrument {
+        const LANES: usize = 1;
         type Input = u8;
         type Sum = usize;
         const BYTES: usize = 1;
@@ -217,19 +225,33 @@ fn check_products() {
     // size does not entitle it to discard another valid exact result.
     let mut independent = Products::default();
     for id in 0..2 {
-        assert!(independent.retain(Matrix(id), &dense(id as f32), &vec![1.], 1, usize::MAX, |_,_|true));
+        assert!(independent.retain(
+            Matrix(id),
+            &dense(id as f32),
+            &vec![1.],
+            1,
+            usize::MAX,
+            |_, _| true
+        ));
         independent.settle(usize::MAX);
     }
-    assert_eq!(independent.inventory().0,2);
-    assert_eq!(independent.get::<Vec<f32>>(Matrix(0), &dense(0.)).unwrap(), [1.]);
+    assert_eq!(independent.inventory().0, 2);
+    assert_eq!(
+        independent.get::<Vec<f32>>(Matrix(0), &dense(0.)).unwrap(),
+        [1.]
+    );
     independent.settle(0);
-    assert_eq!(independent.charged,0);
+    assert_eq!(independent.charged, 0);
     let mut p = Products::default();
     let key = group(0.5, -3);
     let second = group(0.25, -3);
     let yes = |_: usize, _: u64| true;
     assert!(!p.retain(Matrix(0), &key, &vec![1., -0.], 100, 0, yes));
-    assert!(!p.retain(Matrix(0), &key, &vec![1., -0.], 100, usize::MAX, |_, _| false));
+    assert!(
+        !p.retain(Matrix(0), &key, &vec![1., -0.], 100, usize::MAX, |_, _| {
+            false
+        })
+    );
     assert_eq!((p.charged, p.inventory()), (0, (0, 0)));
     assert!(!p.contains(Matrix(0)));
     assert!(p.retain(Matrix(0), &key, &vec![1., -0.], 100, usize::MAX, yes));
@@ -284,16 +306,20 @@ fn check_products() {
     assert_eq!(p.charged, 0);
     println!("Verified content interning, marginal admission and last owner release");
     assert!(!p.contains(Matrix(0)));
-    let scores = reuse::Scores { count: 2, winner: 1, digest: [5;32] };
+    let scores = reuse::Scores {
+        count: 2,
+        winner: 1,
+        digest: [5; 32],
+    };
     assert!(p.retain(Observation(0), &key, &scores, 100, usize::MAX, yes));
     assert_eq!(p.get::<reuse::Scores>(Observation(0), &same), Some(scores));
     assert!(!p.ready(Matrix(0), &key) && !p.ready(Observation(1), &same));
     assert!(!p.ready(Observation(0), &second));
-    let budget=p.charged;
-    p.settle(budget-1);
-    assert_eq!(p.charged,0);
+    let budget = p.charged;
+    p.settle(budget - 1);
+    assert_eq!(p.charged, 0);
     assert!(!p.contains(Observation(0)));
-    assert!(!p.retain(Observation(0), &key, &scores,100,budget-1,yes));
+    assert!(!p.retain(Observation(0), &key, &scores, 100, budget - 1, yes));
     for (a, b) in [
         (dense(0.), dense(-0.)),
         (eight(-0.), eight(0.)),
@@ -312,13 +338,45 @@ mod strips;
 #[path = "../.local/system/table.rs"]
 mod table;
 
-// Independent reference for the four table formats. The fixture contains
+// Dense observations consume the encoded scalar directly. Check single,
+// paired and wider shared traversals against scalar arithmetic with an
+// explicit binary32 rounding point before widening each product.
+fn check_dense<C: packed::Coefficients<Input = f32>>(row: &[u8], reference: &[u32], rounded: bool) {
+    let x: Vec<_> = (0..reference.len())
+        .map(|i| {
+            let raw = (i as i8) as f32 / 37.;
+            if rounded {
+                half::bf16::from_f32(raw).to_f32()
+            } else {
+                raw
+            }
+        })
+        .collect();
+    let y: Vec<_> = x.iter().copied().rev().collect();
+    let scalar = |input: &[f32]| {
+        let mut total = 0.0_f64;
+        for (&bits, &value) in reference.iter().zip(input) {
+            total += f64::from(f32::from_bits(bits) * value);
+        }
+        (total as f32).to_bits()
+    };
+    let (a, b) = (scalar(&x), scalar(&y));
+    assert_eq!(evaluate::<C, 1>(row, [&x])[0].to_bits(), a);
+    assert_eq!(evaluate::<C, 2>(row, [&x, &y]).map(f32::to_bits), [a, b]);
+    assert_eq!(
+        evaluate::<C, 3>(row, [&y, &x, &y]).map(f32::to_bits),
+        [b, a, b]
+    );
+}
+
+// Independent reference for the five table formats. The fixture contains
 // the first and last actual rows of each verified operand. Exercise every
 // split within an encoding unit, including a page ending inside a scale.
 fn check_tables() {
     let mut bytes: &[u8] = include_bytes!(env!("TABLE_CASES"));
     let mut rows = 0;
     let mut splits = 0;
+    let mut dense = [0, 0];
     let half = |b: &[u8]| half::f16::from_le_bytes([b[0], b[1]]).to_f32();
     let grid = [
         -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
@@ -335,8 +393,9 @@ fn check_tables() {
                 match fmt {
                     0 => f32::from_le_bytes(data[4 * i..4 * i + 4].try_into().unwrap()),
                     1 => half(&data[2 * i..]),
-                    30 => f32::from_bits(u32::from(u16::from_le_bytes(
-                        data[2*i..][..2].try_into().unwrap())) << 16),
+                    30 => f32::from_bits(
+                        u32::from(u16::from_le_bytes(data[2 * i..][..2].try_into().unwrap())) << 16,
+                    ),
                     20 => {
                         let b = &data[(i / 32) * 18..];
                         let code = (b[2 + i % 16] >> ((i % 32) / 16 * 4)) & 15;
@@ -356,6 +415,17 @@ fn check_tables() {
                 .to_bits()
             })
             .collect();
+        match fmt {
+            0 => {
+                check_dense::<packed::K0>(data, &reference, false);
+                dense[0] += 1;
+            }
+            30 => {
+                check_dense::<packed::K30>(data, &reference, true);
+                dense[1] += 1;
+            }
+            _ => {}
+        }
         for split in 0..=table.unit() {
             let mut decoded = Vec::with_capacity(width);
             let ptr = decoded.as_ptr();
@@ -381,6 +451,8 @@ fn check_tables() {
         rows += 1;
     }
     assert!(rows > 0);
+    assert!(dense.iter().all(|&rows| rows > 0));
+    println!("DENSE verified {dense:?} F32/BF16 rows with 1, 2 and 3 consumers");
     println!("TABLE verified {rows} rows across {splits} fragment boundaries");
 }
 
@@ -424,32 +496,39 @@ fn check_dual() {
 }
 // Evaluate the table once against independent SDK answers for every
 // affine row. Reuse the first binding again after an unrelated input.
-fn check_bound<const KIND: u32>(
+fn check_bound(
     row: &[u8],
     p: &[packed::Group],
     q: &[packed::Group],
     expected: [u32; 2],
+    kind: u32,
 ) {
-    use packed::{Bound, Residues, Terms};
+    use packed::{Bound, Terms};
     let tp: Vec<_> = p.iter().map(Terms::new).collect();
     let tq: Vec<_> = q.iter().map(Terms::new).collect();
     let a: Vec<_> = p.iter().zip(&tp).map(|(x, t)| Bound(x, t)).collect();
     let b: Vec<_> = q.iter().zip(&tq).map(|(x, t)| Bound(x, t)).collect();
-    assert_eq!(
-        evaluate::<Residues<KIND, Bound<'_>>, 1>(row, [&a])[0].to_bits(),
-        expected[0]
-    );
-    assert_eq!(
-        evaluate::<Residues<KIND, Bound<'_>>, 2>(row, [&a, &b]).map(f32::to_bits),
-        expected
-    );
-    assert_eq!(
-        evaluate::<Residues<KIND, Bound<'_>>, 3>(row, [&a, &b, &a]).map(f32::to_bits),
-        [expected[0], expected[1], expected[0]]
-    );
+    macro_rules! verify {
+        ($kernel:ty) => {{
+            assert_eq!(evaluate::<$kernel, 1>(row, [&a])[0].to_bits(), expected[0]);
+            assert_eq!(
+                evaluate::<$kernel, 2>(row, [&a, &b]).map(f32::to_bits),
+                expected
+            );
+            assert_eq!(
+                evaluate::<$kernel, 3>(row, [&a, &b, &a]).map(f32::to_bits),
+                [expected[0], expected[1], expected[0]]
+            );
+        }};
+    }
+    match kind {
+        12 => verify!(packed::P12<'_>),
+        13 => verify!(packed::P13<'_>),
+        _ => unreachable!(),
+    }
 }
 fn check_partials() {
-    use packed::{Bound, Coefficients, Residues, Terms};
+    use packed::{Bound, Coefficients, Terms};
     use prism_products::layout::*;
     let codes = core::array::from_fn(|i| (i as u8) as i8);
     let group = packed::group(-0.25, codes);
@@ -461,7 +540,7 @@ fn check_partials() {
     let b = Bound(&group, &t);
     // The scale of the positive term is zero. Only the correction
     // survives, even when an affine scale shares a byte with a minimum.
-    let mut row = [0u8; Residues::<12>::BYTES];
+    let mut row = [0u8; packed::K12::BYTES];
     row[HALF_BYTES..2 * HALF_BYTES].copy_from_slice(&half::f16::ONE.to_bits().to_le_bytes());
     for m in u8::MIN..=u8::MAX {
         for c in u8::MIN..=u8::MAX {
@@ -479,8 +558,7 @@ fn check_partials() {
                 })
                 .sum::<i32>();
             row[2 * HALF_BYTES..2 * HALF_BYTES + SCALE_BYTES].copy_from_slice(&f);
-            let value =
-                evaluate::<Residues<12, Bound<'_>>, 1>(&row, [core::slice::from_ref(&b)])[0];
+            let value = evaluate::<packed::P12<'_>, 1>(&row, [core::slice::from_ref(&b)])[0];
             assert_eq!(value, -group.0 * expected as f32);
         }
     }
@@ -637,14 +715,22 @@ fn check_maps() {
     check(&|a| mapped::divide(a, 3.0), &|i| x[i] / 3.0);
     check(&|a| mapped::weight(a, &y), &|i| x[i] * y[i]);
     check(&|a| mapped::scale_row(a, 0.5), &|i| x[i] * 0.5);
-    check(&|a| mapped::tap(a, &y, (&weights, 2, 1)), &|i| x[i] + y[i] * z[i]);
-    check(&|a| prism_products::ops::inject(a, &y, &[1.0]).unwrap(), &|i| x[i] + (2.0 * sigmoid(1.0)) * y[i]);
+    check(&|a| mapped::tap(a, &y, (&weights, 2, 1)), &|i| {
+        x[i] + y[i] * z[i]
+    });
+    check(
+        &|a| prism_products::ops::inject(a, &y, &[1.0]).unwrap(),
+        &|i| x[i] + (2.0 * sigmoid(1.0)) * y[i],
+    );
     check(&|a| mapped::branch(a, &y, &z), &|i| x[i] + (y[i] + z[i]));
     check(&|a| mapped::delta(a, &z), &|i| x[i] * sigmoid(z[i]));
     check(&|a| mapped::pool(a, &y), &|i| x[i] + y[i]);
-    check(&|a| mapped::attention(a, 0.5, &half, 0.75),
-          &|i| x[i] * 0.5 + half[i].to_f32() * 0.75);
-    check(&|a| mapped::readout(a, 3.0, &z), &|i| (x[i] * (1.0 / 3.0)) * sigmoid(z[i]));
+    check(&|a| mapped::attention(a, 0.5, &half, 0.75), &|i| {
+        x[i] * 0.5 + half[i].to_f32() * 0.75
+    });
+    check(&|a| mapped::readout(a, 3.0, &z), &|i| {
+        (x[i] * (1.0 / 3.0)) * sigmoid(z[i])
+    });
     check(&|a| mapped::mixture(a, &y, -0.5), &|i| x[i] + y[i] * -0.5);
     println!("Verified scalar, row, half and strided column programs bit for bit");
 }
@@ -659,7 +745,8 @@ fn check_routing() {
         let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let expected = logits.iter().position(|&v| v == max).unwrap();
         assert_eq!(selection::winner(&logits), expected);
-        let mut p: V = logits.iter()
+        let mut p: V = logits
+            .iter()
             .map(|v| prism_products::ops::exponential(*v - max).unwrap())
             .collect();
         let reciprocal = (1.0 / p.iter().map(|&v| v as f64).sum::<f64>()) as f32;
@@ -697,10 +784,10 @@ fn main() {
     iq3::sweep::<true>();
     check_dual();
     check_partials();
-    use packed::{Coefficients, Dictionary, Eight};
-    assert_eq!(Dictionary::<false>::GRID_GROUPS, LANES / layout::GROUP_SIZE);
-    assert_eq!(Dictionary::<true>::GRID_GROUPS, LANES / layout::GROUP_SIZE);
-    assert_eq!(Eight::GRID_GROUPS, 0);
+    use packed::Coefficients;
+    assert_eq!(packed::K18::GRID_GROUPS, LANES / layout::GROUP_SIZE);
+    assert_eq!(packed::K21::GRID_GROUPS, LANES / layout::GROUP_SIZE);
+    assert_eq!(packed::K8::GRID_GROUPS, 0);
     check_tables();
     check_products();
     check_field_bits();
@@ -767,8 +854,8 @@ fn main() {
                 }
                 let alternate = oracle(fmt, row, &alt_q, &alt_p).to_bits();
                 match fmt {
-                    12 => check_bound::<12>(row, p, &alt_p, [reference, alternate]),
-                    13 => check_bound::<13>(row, p, &alt_p, [reference, alternate]),
+                    12 => check_bound(row, p, &alt_p, [reference, alternate], 12),
+                    13 => check_bound(row, p, &alt_p, [reference, alternate], 13),
                     18 => iq3::compare::<false>(row, p, &alt_p, [reference, alternate]),
                     21 => iq3::compare::<true>(row, p, &alt_p, [reference, alternate]),
                     _ => {}

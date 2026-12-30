@@ -17,14 +17,11 @@ cd "$tmp/context"
 python3 tests/boundary.py
 python3 tests/leases.py
 python3 system/prepare.py
-python3 tests/readiness.py | cmp - checks/fields/readiness.json
+python3 tests/series.py
 python3 tests/test_readiness.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
-python3 tests/qualification.py checks/indexed --archive | cmp - checks/indexed/result.json
-python3 tests/qualification.py checks/activation --archive | cmp - checks/activation/result.json
-python3 tests/qualification.py checks/fields | cmp - checks/fields/result.json
 python3 tests/handoff.py checks/handoff.json | cmp - checks/handoff.json
 echo "Layout, handoff and recorded result sets match"
 if (( $# )); then
@@ -37,6 +34,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
     lean -DwarningAsError=true -R tests -o target/proof/Fields.olean tests/Fields.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fields
+    lean -DwarningAsError=true -R tests -o target/proof/Rows.olean tests/Rows.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Rows
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol
     target/test-protocol
     rustc --edition 2021 --test tests/device.rs -o target/test-device

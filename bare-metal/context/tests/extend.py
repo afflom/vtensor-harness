@@ -1,0 +1,55 @@
+"""Extend a live qualification to the previous release's full measured trajectory."""
+from pathlib import Path
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+
+base = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('previous',type=Path)
+parser.add_argument('candidate',type=Path)
+parser.add_argument('records',type=Path)
+args = parser.parse_args()
+records = args.records.resolve()
+if (records/'stream').exists():
+    raise ValueError('use a fresh short qualification')
+
+def run(script,*arguments):
+    return subprocess.check_output([sys.executable,'-B',base/'tests'/script,*arguments],cwd=base)
+
+short = run('qualification.py',records)
+if short != (records/'result.json').read_bytes():
+    raise ValueError('inconsistent initial result')
+pair = json.loads(short)
+matches = []
+for record in (base/'checks').glob('*/result.json'):
+    trial = json.loads(record.read_bytes())
+    if trial['candidate']['firmware']==pair['previous']['firmware']:
+        matches.append(trial)
+previous, = matches
+baseline = previous['stream']['candidate']
+if baseline['privateBytes'] % (1 << 20):
+    raise ValueError('inexpressible RAM size')
+with tempfile.TemporaryDirectory() as tmp:
+    message = run('continuation.py',args.previous.resolve(),args.candidate.resolve(),tmp,
+                  (base/'checks/shared/raw.txt').read_text().rstrip('\n'),
+                  '--tokens',str(len(baseline['scoreDigests'])),
+                  '--ram',str(baseline['privateBytes'] >> 20))
+    sys.stdout.buffer.write(message)
+    run('receipts.py',tmp,records/'stream','--stream')
+report = run('qualification.py',records)
+stream = json.loads(report)['stream']['previous']
+for field in ('firmware','privateBytes','sharedBytes','cpus','guestTicksPerSecond',
+              'scoresPerReadout','scoreDigests','streamedBlocks'):
+    if stream[field]!=baseline[field]:
+        raise ValueError(('changed control trajectory',field))
+mapping = run('readiness.py','--records',records,'--linked')
+instructions = run('instructions.py')
+machine = json.loads(instructions)
+if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:
+    raise ValueError('compared image differs from the linked image')
+(records/'instructions.json').write_bytes(instructions)
+(records/'readiness.json').write_bytes(mapping)
+(records/'result.json').write_bytes(report)

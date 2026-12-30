@@ -12,6 +12,8 @@ The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the
 
 The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.
 
+The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection consumers to their numerical equations. The [current measurements](context/tests/qualification.md#ordered-row-comparison) cover direct scalar consumption, packed contributions and the emitted AArch64 worker bodies.
+
 ## Indexed execution and lifecycle
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.

@@ -74,7 +74,7 @@ Both generations began from zero positions. Every run read 841,154,560 direct by
 
 ## Encoded operand comparison
 
-The [field trials](../checks/fields/result.json) compare the launcher built at `259172c` with the [admitted decoder](../checks/provider.json) on the same sealed checkpoint and six emulated AArch64 CPUs. Each paired run started with zero positions, 2,349 MiB private RAM and 1,825,767,424 mapped bytes. First prediction time excludes mapping preparation and boot. Each following interval ends at the next prediction.
+The [field trials](../checks/fields/result.json) compare the launcher built at `259172c` with the [archived decoder](../checks/fields/provider.json) on the same sealed checkpoint and six emulated AArch64 CPUs. Each paired run started with zero positions, 2,349 MiB private RAM and 1,825,767,424 mapped bytes. First prediction time excludes mapping preparation and boot. Each following interval ends at the next prediction.
 
 | Run order | Previous first | Candidate first | Previous following | Candidate following |
 |---|---:|---:|---:|---:|
@@ -110,8 +110,44 @@ The x86-64 differential checked rows sampled from all 550 packed tensors, each p
 The [activation accounting](../checks/fields/readiness.json) records byte ownership and each measured request. The [runtime notes](../../RUNTIME.md#verifying-pre-input-demand) explain the units and the distinction between addressability and placement. Run the following from `bare-metal/context` after building the linked image.
 
 ```bash
-python3 -B tests/readiness.py --linked | cmp - checks/fields/readiness.json
+python3 -B tests/series.py --linked
 python3 -B tests/test_readiness.py
 ```
 
 The clean rebuild performs the same comparison against its independently linked output. The offline suite checks the archived traces without needing a checkpoint or guest image. Counterexamples include interleaved invariant records, contiguous selected records, missing dependencies, broken accounting, overlapping physical spans and substituted page coordinates.
+
+## Ordered row comparison
+
+The [row trial](../checks/rows/result.json) compares the field compiler at `0fcacd4` with the [ordered row programs](../../RUNTIME.md#ordered-row-programs). Both used the same model, six emulated AArch64 CPUs, RAM, public raw prefix and observation. The comparison ran with no prior prefix state. Each digest covers the bit patterns of all 248,320 scores in one prediction. Every digest and output byte matched.
+
+| Run order | Previous first | Candidate first | Previous following | Candidate following |
+|---|---:|---:|---:|---:|
+| Previous first | 11.35 s | 11.45 s | 6.05 s | 6.56 s |
+| Candidate first | 10.99 s | 12.18 s | 5.87 s | 5.79 s |
+
+| Eight predictions in one additional pair | Previous | Candidate |
+|---|---:|---:|
+| Mapping preparation | 4.69 s | 4.74 s |
+| Guest boot | 0.083 s | 0.090 s |
+| Request to first prediction | 12.64 s | 12.50 s |
+| Subsequent predictions per second | 0.139 | 0.156 |
+| Request interval on guest clock | 63.04 s | 57.39 s |
+| Coefficient streams | 42.09 s | 39.46 s |
+| I/O | 4.43 s | 2.40 s |
+| Verification | 6.36 s | 6.07 s |
+
+In the long trial each firmware traversed 222,972,263 reported blocks and installed 1,646,198,784 direct bytes. Dense block counters still count projected rows, independently of input width. The candidate consumes dense coefficients without materializing a decoded row. F32 and BF16 stream time combined was 2.00 seconds in the candidate and 2.58 seconds in the control. Both short trials showed a slower first prediction. The longer run showed lower total time and substantially different I/O costs. This sample does not establish an overall speedup.
+
+The generated program table contains 635 contraction bindings across eight encodings. Five different numerical updates resolve to ten specialized worker bodies including the two shared correction realizations. The [instruction check](instructions.py) uses GNU nm, readelf and the pinned Rust distribution's shared LLVM library on Linux. It decodes the linked row worker symbols, reconciles their equation identifiers and multiplicities, checks for expected arithmetic instructions and rejects fused floating-point updates in those bodies. [Recorded counts](../checks/rows/instructions.json) describe static code, independent of iteration counts. Calls outside these symbols, dynamic paths, machine-level numerical equivalence and execution on physical hardware remain outside that check.
+
+Use a fresh candidate and evidence directory as described above. After building the current image, the following commands reproduce the guest trials and the full continuation comparison.
+
+```bash
+bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
+python3 -B tests/extend.py "$previous/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$evidence"
+python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
+python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
+python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
+```
+
+The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.

@@ -213,6 +213,7 @@ impl<const E: bool> Pairs<'_, E> {
 impl<'a, const E: bool> Coefficients for Pairs<'a, E> {
     type Input = Input<'a, E>;
     type Sum = f32;
+    const LANES: usize = prism_products::LANES;
     const BYTES: usize = Dictionary::<E>::BYTES;
     const GRID_GROUPS: usize = SUMS;
     #[inline(always)]
@@ -241,6 +242,6 @@ impl<'a, const E: bool> Coefficients for Pairs<'a, E> {
     }
     #[inline(always)]
     fn finish(s: f32) -> f32 {
-        Dictionary::<E>::finish(s)
+        Dictionary::<E>::GRID.normalize(s).unwrap()
     }
 }

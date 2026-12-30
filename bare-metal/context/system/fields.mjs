@@ -161,13 +161,15 @@ function tables(defs,units) {
     const layout=record(d.fields),lanes=layout.shape(d.order);
     const env=new Map(d.order.map((a,i)=>[a,'i'+i]));
     env.constants=new Map();
-    let body='output('+real(lower(layout,d.value,env))+');';
+    const scalar=real(lower(layout,d.value,env));
+    let body='output('+scalar+');';
     for(const [axis,v] of [...env].reverse())
       body='for '+v+' in 0..'+layout.extent(axis)+'usize { '+body+' }';
-    body=[...env.constants].map(([expr,name])=>'let '+name+'='+expr+';').join('')+body;
+    const prefix=[...env.constants].map(([expr,name])=>'let '+name+'='+expr+';').join('');
+    body=prefix+body;
     layout.close();
     const unit=layout.bytes, variant='U'+tag;
-    units.set(+tag,{lanes,unit,scalar:true});
+    units.set(+tag,{lanes,unit,scalar:true,...(d.order.length?{}:{basis:'element',read:prefix+scalar})});
     bind.push(tag+'=>Self::'+variant+',');
     size.push('Self::'+variant+'=>('+unit+','+lanes+'),');
     emit.push('Self::'+variant+'=>{for b in bytes.as_chunks::<'+unit+'>().0 {'+body+'}},');
@@ -318,7 +320,7 @@ export function representations(spec,projection) {
     const tag=wire[key];
     assert.ok(!units.has(tag)&&!seen.has(method),'repeated format');
     seen.add(method);
-    units.set(tag,{unit:layout.unit,lanes:layout.lanes});
+    units.set(tag,{unit:layout.unit,lanes:layout.lanes,basis:layout.basis});
     checks.push('const _:()=assert!('+layout.lanes+'=='+lanes+'&&'+layout.unit+'=='+bytes+');');
   }
   const pair=(a,b)=>'if EXPLICIT {'+a+'}else{'+b+'}';
@@ -327,11 +329,13 @@ export function representations(spec,projection) {
     const g=grid(d,key==='Explicit');
     g.lanes=checked(record(d.fields).shape([d.group,d.vector])*checked(d.dimension));
     checks.push(g.signs,g.check,'const _:()=assert!('+d.dimension+'==VECTOR);');
+    g.basis=d.orientation.expansion==='identity'?'signedGrid':'parityGrid';
     bind(key,g,'LANES','Grid::'+key+'.bytes()');
     return g;
   });
   const [four,five]=['AffineFour','AffineFive'].map(key=>{
     const a=affine(spec.affine[key]);
+    a.basis='affine';
     bind(key,a,'LANES','Encoding::'+key+'.bytes()');
     checks.push(a.packed.check);
     return a;
@@ -344,7 +348,7 @@ export function representations(spec,projection) {
     if(packed)checks.push(packed.check);
     const views=fields.map(name=>view(r,name));
     r.close();
-    bind(key,{unit:r.bytes,lanes:r.shape(d.order)},lanes,bytes);
+    bind(key,{unit:r.bytes,lanes:r.shape(d.order),basis:packed?'signed':'pair'},lanes,bytes);
     return {views:'('+views.join(',')+')',packed};
   }
   const six=vector('SignedSix',['factor','scale'],'LANES','Encoding::SignedSix.bytes()',true);

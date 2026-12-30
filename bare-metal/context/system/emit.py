@@ -66,7 +66,7 @@ geometry=dict(hidden=params['h'],streams=params['streams'],selected=params['slot
               stages=[{role:table[i-1][3:] for role,i in zip(ports,slots[stage['layer']]) if i}
                       for stage in stages])
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text,geometry=geometry,operands=weights)).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text,geometry=geometry,operands=weights,slots=slots)).encode())
 text[text.index('LINKED')]=(plan/'linked.rs').read_text()
 runs=json.loads((plan/"shared.json").read_text())
 # Each entry maps a logical byte interval to the packed payload, excluding

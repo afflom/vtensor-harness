@@ -1,0 +1,79 @@
+"""Verify the complete comparison chain from firmware receipts and current admission."""
+from pathlib import Path
+import argparse
+import json
+import subprocess
+import sys
+
+base = Path(__file__).resolve().parents[1]
+checks = base/'checks'
+
+
+def current():
+    decoder = json.loads((checks/'provider.json').read_bytes())['decoder']
+    matches = [path.parent for path in checks.glob('*/result.json')
+               if json.loads(path.read_bytes())['decoder'] == decoder]
+    if len(matches) != 1:
+        raise ValueError('expected one qualification for the admitted decoder')
+    return matches[0]
+
+
+def compare(script, args, receipt):
+    result = subprocess.check_output([sys.executable, '-B', base/'tests'/script, *args], cwd=base)
+    if result != receipt.read_bytes():
+        raise ValueError(('changed qualification', receipt.name, receipt.parent.name))
+
+
+def compare_control(run, earlier):
+    # Ordered scores and numerical demand belong to the control firmware.
+    # Timing and load are observations of the new run.
+    for left, right in [(run, earlier)] + (
+            [(run['stream'], earlier['stream'])] if 'stream' in earlier else []):
+        for field in ('firmware', 'scoresPerReadout', 'scoreDigests', 'streamedBlocks'):
+            if left['previous'][field] != right['candidate'][field]:
+                raise ValueError(('comparison baseline changed', field))
+
+
+def verify(linked):
+    head = current()
+    if linked:
+        compare('readiness.py', ['--linked'], head/'readiness.json')
+        compare('instructions.py', [], head/'instructions.json')
+        return
+    by_image = {}
+    for result in checks.glob('*/result.json'):
+        directory = result.parent
+        live = directory == head
+        if (directory/'provider.json').exists() == live or (directory/'decoder.json').exists() == live:
+            raise ValueError(('invalid archived pins', directory.name))
+        compare('qualification.py', [directory] if live else [directory,'--archive'], result)
+        if live or (directory/'readiness.json').exists():
+            compare('readiness.py', [] if live else ['--archive', directory], directory/'readiness.json')
+        run = json.loads(result.read_bytes())
+        key = run['candidate']['firmware']
+        if live or (directory/'instructions.json').exists():
+            evidence = json.loads((directory/'instructions.json').read_bytes())
+            if evidence['firmware']!=key or evidence['decoder']!=run['decoder']:
+                raise ValueError('worker audit refers to another image')
+        if key in by_image:
+            raise ValueError('ambiguous comparison')
+        by_image[key] = run
+    entry = json.loads((head/'result.json').read_bytes())['candidate']['firmware']
+    visited = []
+    while entry in by_image:
+        if entry in visited:
+            raise ValueError('cyclic comparisons')
+        visited.append(entry)
+        run = by_image[entry]
+        entry = run['previous']['firmware']
+        if entry in by_image:
+            compare_control(run, by_image[entry])
+    if len(visited) != len(by_image):
+        raise ValueError('disconnected comparisons')
+    print('Replayed',len(visited),'firmware comparisons through',head.name)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--linked', action='store_true')
+    verify(parser.parse_args().linked)

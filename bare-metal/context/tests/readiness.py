@@ -144,15 +144,25 @@ def resolutions(trace, bill):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--linked', action='store_true', help='also compare live linker output')
+    parser.add_argument('--archive', type=Path, help='verify an archived qualification with its original pins')
+    parser.add_argument('--records', type=Path, help='fresh qualification folder for this decoder')
     args = parser.parse_args()
+    if args.archive:
+        require(not args.records and not args.linked and args.archive.resolve().parent == base/'checks',
+                'archived qualifications require their tracked records')
+        records = args.archive.resolve()
+        pins = read(records/'provider.json')
+        model = read(records/'decoder.json')['admission']['prismModel']
+    else:
+        from series import current
+        records = args.records.resolve() if args.records else current()
+        pins = read('checks/provider.json')
+        model = read('system/decoder.json')['admission']['prismModel']
     plan = base/'.local/system'
     graph = read(plan/'graph.json')
-    pins = read('checks/provider.json')
-    model = read('system/decoder.json')['admission']['prismModel']
     require(model['modelKappa'] == pins['decoder'], 'unbound decoder')
     relations = model['facets']['desiredState']['execution']['relations']
     runs, bill = classify(graph, read(plan/'stages.json'), read('.local/operands.json')['parameters'], relations)
-    records = base/'checks/fields'
     traces = {name: (records/(name+'.log')).read_text()
               for name in ('board','pressure','resume','candidate','reverse/candidate','stream/candidate')}
     (root, seal), = {verify(trace, pins, graph, runs, bill) for trace in traces.values()}

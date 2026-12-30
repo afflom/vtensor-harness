@@ -1,3 +1,4 @@
+import {linkRows} from './rows.mjs';
 import {strides} from './fields.mjs';
 import {profiles,reservation} from './geometry.mjs';
 import {stateIdentity} from './continuity.mjs';
@@ -12,7 +13,7 @@ import {footprint,sharedRuns} from './operators.mjs';
 import fs from 'node:fs';
 import {compiler,replay} from './contract.mjs';
 const {admit,linkArithmetic,linkDecoder,kappa,substrateKappa} = await compiler(process.argv[2]);
-const {console:evidence,source,ports,bindings,page,catalog,geometry,operands}=JSON.parse(await new Response(process.stdin).text());
+const {console:evidence,source,ports,bindings,page,catalog,geometry,operands,slots}=JSON.parse(await new Response(process.stdin).text());
 const graph=admit(JSON.parse(evidence));
 replay(graph,source);
 const {modelKappa,states,events}=graph;
@@ -22,12 +23,13 @@ const issued=JSON.parse(fs.readFileSync('system/decoder.json'));
 const decoder=linkDecoder(graph,numerical,issued);
 const {programs,relations}=decoder;
 const rowBytes=strides(decoder.units,operands);
+const rowPlans=linkRows(decoder.uses,ports,slots,operands,decoder.units,decoder.tags);
 const weights=operands.map(([off,len,fmt,n,rows,count,pitch],i)=>
   'Weight{disk:0,off:'+off+',len:'+len+',fmt:'+fmt+',n:'+n+',rows:'+rows+
-  ',count:'+count+',pitch:'+pitch+',stride:'+rowBytes[i]+',scalar:'+
+  ',count:'+count+',pitch:'+pitch+',stride:'+rowBytes[i]+',program:'+rowPlans[i]+',scalar:'+
   (decoder.units.get(fmt).scalar?'Some(table::Table::bind('+[fmt,rowBytes[i],n].join(',')+'))':'None')+'}');
 assert.equal(catalog.filter(x=>x==='LINKED').length,1);
-const linked='static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
+const linked=decoder.files.kinds+'static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
 catalog[catalog.indexOf('LINKED')]=linked;
 fs.writeFileSync(dir+'linked.rs',linked);
 assert.deepEqual(ports,relations.ports);

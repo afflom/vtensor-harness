@@ -77,7 +77,7 @@ export async function resolveProjection(harness) {
       .filter(m=>m.primitive==='signedRootGate');
     assert.equal(roots.length,1,'ambiguous conditioning law');
     assert.equal(roots[0].attrs.width,'h');
-    return {binding,packets,reduced,relations,plans,rank,language,minimum:roots[0].attrs.minimum,domain:{
+    return {binding,packets,programs,identity,reduced,relations,plans,rank,language,minimum:roots[0].attrs.minimum,domain:{
       provider:model('provider'),settlement:model('fulfillment'),
       activation:subject,reduction:reductionIdentity,
       consumers:Object.fromEntries([...consumers].map(([name,packet])=>

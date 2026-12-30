@@ -19,7 +19,7 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     python3 inputs.py
     node tests/contract.mjs --stage
     bash system/build.sh
-    python3 tests/readiness.py --linked | cmp - checks/fields/readiness.json
+    python3 tests/series.py --linked
 )
 for file in .local/system/*.rs .local/system/continuation.json .local/system/profiles.json image/{identity,kernel.elf,layout.json}; do
     cmp "$file" "$tmp/context/$file"

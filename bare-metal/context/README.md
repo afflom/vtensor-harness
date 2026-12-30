@@ -94,7 +94,7 @@ The owner CPU binds each table once to its live activation. Completed products r
 
 For IQ3_XXS and IQ3_S, one consumer reads signed dictionary groups directly from the verified unit. Multiple consumers prepare the block once and reuse its groups while preserving each independent reduction. The GRID receipt counts each group once at dispatch. FORMAT counts blocks per consumer, so a shared group contributes more than once to the applied work.
 
-FP32, FP16, IQ4_NL and Q1_0 table reads decode directly into the destination. A unit crossing verified spans uses scratch for that unit alone. TABLE counts bytes presented to the decoder as borrowed or stitched. These counts measure table input, independently of physical transport and verification.
+FP32, BF16, FP16, IQ4_NL and Q1_0 table reads decode directly into the destination. A unit crossing verified spans uses scratch for that unit alone. TABLE counts bytes presented to the decoder as borrowed or stitched. These counts measure table input, independently of physical transport and verification.
 
 The [Console board model](system/console.json) supplies the lifecycle and facet admission program. The [provider lock](checks/provider.json) binds this emission to the exact SDK lifecycle implementation. Full builds check the canonical model address, emitted artifact, embedded model address, receipt, facet identities, operation grants, object lifetimes and all allowed and denied transitions. The tests use the harness’s existing Prism SIMD manifest. They run before any guest can serve inference.
 

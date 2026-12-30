@@ -925,7 +925,7 @@ impl Sequence {
         let w = binding(PREDICT, None, INPUT_VOCABULARY);
         let packet = Packet::new(readout);
         let [op] = f.plan([w], demand::Selection::DENSE, [Some(&[&packet])]);
-        let key = packet.key(w.fmt, &mut f.db.receipt);
+        let key = packet.key(w.kernel().class(), &mut f.db.receipt);
         f.db.receipt.demands += 1;
         f.db.receipt.consumers += 1;
         f.db.receipt.required_bytes += w.len;

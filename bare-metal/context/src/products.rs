@@ -1,9 +1,7 @@
 use core::cell::OnceCell;
 
 use alloc::rc::Rc as Shared;
-use prism_products::dispatch::{
-    self, PacketClass, BF16, F32, IQ3_S, IQ3_XXS, Q4_K, Q5_K, Q6_K, Q8,
-};
+use prism_products::dispatch::{self, PacketClass};
 use reuse::{Key, Operator};
 struct Packet<'a> {
     x: &'a [f32],
@@ -20,8 +18,7 @@ impl<'a> Packet<'a> {
             terms: OnceCell::new(),
         }
     }
-    fn key(&self, fmt: u32, r: &mut resident::Receipt) -> &Key {
-        let class = dispatch::packet(fmt);
+    fn key(&self, class: PacketClass, r: &mut resident::Receipt) -> &Key {
         self.keys[class as usize].get_or_init(|| {
             if class != PacketClass::Plain {
                 r.packets += 1;
@@ -56,6 +53,9 @@ impl<'a> Packet<'a> {
     }
 }
 impl Weight {
+    fn kernel(self) -> Program {
+        self.program.expect("unlinked contraction")
+    }
     pub fn get(self, s: &mut Store, row: Option<usize>) -> V {
         let (offset, n, len) = if let Some(i) = row {
             assert!(i < self.rows);
@@ -184,7 +184,7 @@ impl<'a> Frontier<'a> {
                 && self.db.products.contains(Operator::Matrix(base))
                 && known[i].is_none_or(|packets| {
                     packets.iter().all(|p| {
-                        let key = p.key(weights[i].fmt, &mut self.db.receipt);
+                        let key = p.key(weights[i].kernel().class(), &mut self.db.receipt);
                         self.db.products.ready(Operator::Matrix(base), key)
                     })
                 })
@@ -209,14 +209,17 @@ impl<'a> Frontier<'a> {
         ops: [Operand; N],
         inputs: &[&Packet<'_>],
     ) -> [Vec<V>; N] {
-        use packed::{Bound, Residues, Terms};
+        use packed::{Bound, Terms};
         use prism_products::LANES;
         let width = ops[0].weight.n;
         assert!(ops.iter().all(|op| op.weight.n == width));
         assert!(inputs.iter().all(|p| p.x.len() == width));
         let r = &mut self.db.receipt;
         let start = ticks();
-        let keys: Vec<_> = inputs.iter().map(|p| p.key(ops[0].weight.fmt, r)).collect();
+        let keys: Vec<_> = inputs
+            .iter()
+            .map(|p| p.key(ops[0].weight.kernel().class(), r))
+            .collect();
         let part = demand::Partition::new(keys.iter().copied());
         if inputs.len() > 1 {
             r.partitions += 1;
@@ -246,11 +249,7 @@ impl<'a> Frontier<'a> {
             r.consumers += src.len();
             r.required_bytes += w.stride * w.rows * inputs.len();
             let projection = Self::projection(self.db, op, src.len());
-            let out = match w.fmt {
-                Q4_K => projection.packed::<Residues<Q4_K, Bound<'_>>>(LANES, &src),
-                Q5_K => projection.packed::<Residues<Q5_K, Bound<'_>>>(LANES, &src),
-                _ => unreachable!(),
-            };
+            let out = w.kernel().partial(projection, &src);
             part.expand(Self::checked(w, out))
         })
     }
@@ -258,7 +257,7 @@ impl<'a> Frontier<'a> {
         assert!(!inputs.is_empty());
         // Bind a correction only when all users share its complete integer
         // expression and the current provider can admit its live storage.
-        if self.composing && ops.iter().all(|op| dispatch::affine(op.weight.fmt)) {
+        if self.composing && ops.iter().all(|op| op.weight.kernel().correction()) {
             let available = self
                 .product_budget()
                 .saturating_sub(self.db.products.charged);
@@ -280,13 +279,13 @@ impl<'a> Frontier<'a> {
             let w = op.weight;
             assert!(inputs.iter().all(|p| p.x.len() == w.n));
             if let [one] = inputs {
-                let key = one.key(w.fmt, &mut self.db.receipt);
+                let key = one.key(w.kernel().class(), &mut self.db.receipt);
                 return self.contract(op, &[key], 1);
             }
-            let (part, src) = partitions[dispatch::slot(w.fmt)].get_or_insert_with(|| {
+            let (part, src) = partitions[w.kernel().class() as usize].get_or_insert_with(|| {
                 let keys: Vec<_> = inputs
                     .iter()
-                    .map(|p| p.key(w.fmt, &mut self.db.receipt))
+                    .map(|p| p.key(w.kernel().class(), &mut self.db.receipt))
                     .collect();
                 let part = demand::Partition::new(keys.iter().copied());
                 let src = part.owners.iter().map(|&i| keys[i]).collect();
@@ -401,50 +400,9 @@ impl<'a> Frontier<'a> {
         }
     }
     fn evaluate(&mut self, op: Operand, src: &[&Key]) -> Vec<V> {
-        use prism_products::*;
         let w = op.weight;
         let projection = Self::projection(self.db, op, src.len());
-        let out = match w.fmt {
-            F32 | BF16 => {
-                let x: Vec<_> = src
-                    .iter()
-                    .map(|key| match key {
-                        Key::Dense(x) => x.as_slice(),
-                        _ => unreachable!(),
-                    })
-                    .collect();
-                projection.dense(&x)
-            }
-            Q8 => {
-                let q: Vec<_> = src
-                    .iter()
-                    .map(|key| match key {
-                        Key::Eight(x) => x.as_slice(),
-                        _ => unreachable!(),
-                    })
-                    .collect();
-                projection.packed::<packed::Eight>(Q8_WIDTH, &q)
-            }
-            Q4_K | Q5_K | Q6_K | IQ3_XXS | IQ3_S => {
-                let packs: Vec<_> = src
-                    .iter()
-                    .map(|key| match key {
-                        Key::Grouped(x) => x.as_slice(),
-                        _ => unreachable!(),
-                    })
-                    .collect();
-                use packed::{Dictionary, Residues};
-                match w.fmt {
-                    Q4_K => projection.packed::<Residues<Q4_K>>(LANES, &packs),
-                    Q5_K => projection.packed::<Residues<Q5_K>>(LANES, &packs),
-                    Q6_K => projection.packed::<Residues<Q6_K>>(LANES, &packs),
-                    IQ3_XXS => projection.packed::<Dictionary<false>>(LANES, &packs),
-                    IQ3_S => projection.packed::<Dictionary<true>>(LANES, &packs),
-                    _ => unreachable!(),
-                }
-            }
-            _ => panic!("unsupported contraction"),
-        };
+        let out = w.kernel().execute(projection, src);
         Self::checked(w, out)
     }
     fn checked(w: Weight, out: Vec<V>) -> Vec<V> {
@@ -456,3 +414,25 @@ impl<'a> Frontier<'a> {
 }
 
 include!("projection.rs");
+
+impl Key {
+    fn dense_view(&self) -> &[f32] {
+        let Key::Dense(x) = self else {
+            panic!("invalid scalar packet")
+        };
+        x
+    }
+    fn eight_view(&self) -> &[packed::Packet] {
+        let Key::Eight(x) = self else {
+            panic!("invalid symmetric packet")
+        };
+        x
+    }
+    fn grouped_view(&self) -> &[packed::Group] {
+        let Key::Grouped(x) = self else {
+            panic!("invalid grouped packet")
+        };
+        x
+    }
+}
+include!("../.local/system/joins.rs");

@@ -89,10 +89,12 @@ mod projection {
             assert_eq!(next, w.rows);
             drop(targets);
             let count = w.rows * self.consumers;
-            let blocks = count * (w.n / width);
+            // Receipt units for a scalar table are whole projected rows.
+            let units = if width == 1 { 1 } else { w.n / width };
+            let blocks = count * units;
             let r = &mut self.db.receipt;
             r.blocks += blocks;
-            r.prepared += w.rows * (w.n / width);
+            r.prepared += w.rows * units;
             r.stream += cost;
             let record = r.formats.entry(w.fmt).or_default();
             record.0 += count;
@@ -100,11 +102,12 @@ mod projection {
             record.2 += cost;
             out
         }
-        pub fn packed<C: packed::Coefficients>(self, width: usize, inputs: &[&[C::Input]]) -> Vec<V>
+        pub fn packed<C: packed::Coefficients>(self, inputs: &[&[C::Input]]) -> Vec<V>
         where
             C::Sum: Send,
             C::Input: Sync,
         {
+            let width = C::LANES;
             assert_eq!(self.consumers, inputs.len());
             assert!(inputs.iter().all(|x| x.len() == self.weight.n / width));
             if C::GRID_GROUPS != 0 {
@@ -122,21 +125,20 @@ mod projection {
                 }
             })
         }
-        pub fn dense(self, inputs: &[&[f32]]) -> Vec<V> {
-            let w = self.weight;
-            assert_eq!(self.consumers, inputs.len());
-            let table = w.scalar.expect("unbound dense operand");
-            self.stream::<f32>(w.n, w.stride, w.n, |row, weights, output| {
-                let mut lanes = weights.iter_mut();
-                table.visit(row, |value| *lanes.next().unwrap() = value);
-                assert!(lanes.next().is_none());
-                for (i, &input) in inputs.iter().enumerate() {
-                    let sum = weights.iter().zip(input).fold(0.0_f64, |total, (&a, &b)| {
-                        dispatch::reduce::wide(total, a, b)
-                    });
-                    output.write(i, dispatch::reduce::narrow(sum));
-                }
-            })
+        pub fn contract<C: packed::Coefficients>(
+            self,
+            inputs: &[&Key],
+            view: impl Fn(&Key) -> &[C::Input],
+        ) -> Vec<V>
+        where
+            C::Sum: Send,
+            C::Input: Sync,
+        {
+            if let [input] = inputs {
+                return self.packed::<C>(&[view(input)]);
+            }
+            let packets: Vec<_> = inputs.iter().map(|x| view(x)).collect();
+            self.packed::<C>(&packets)
         }
     }
 }

@@ -13,7 +13,7 @@ const unary={
   exp:x=>'prism_products::ops::exponential('+x+').expect("invalid exponent")',
   sigmoid:x=>'prism_products::ops::sigmoid('+x+').expect("invalid sigmoid")'
 };
-function expression(term,ports,type,used) {
+export function expression(term,ports,type,used) {
   const emit=(arg,t)=>expression(arg,ports,t,used);
   if(typeof term==='string') {
     if(term==='unit64') { assert.equal(type,wide); return '1.0_f64'; }
@@ -21,7 +21,7 @@ function expression(term,ports,type,used) {
     if(term==='minimum'&&!Object.hasOwn(ports,term)) { assert.equal(type,scalar); return 'ROOT_MINIMUM'; }
     if(term==='one'||term==='zero'||term==='gridWidth') {
       assert.equal(type,scalar);
-      return {one:'1.0_f32',zero:'0.0_f32',gridWidth:'(crate::layout::VECTOR as f32)'}[term];
+      return {one:'1.0_f32',zero:'0.0_f32',gridWidth:'(VECTOR as f32)'}[term];
     }
     assert.ok(Object.hasOwn(ports,term) && ports[term]===type,'unbound or mistyped '+term);
     used.add(term);
@@ -91,7 +91,7 @@ function method(name,ports,result,term) {
 // Equal updates can share one compiled method. Their mutable state and
 // finishing expressions remain separate, including the indexed grid divisor.
 export function reductions(programs) {
-  const output=['#[allow(unused_parens)] pub mod reduce {','use crate::SUMS;'];
+  const output=['#[allow(unused_parens)] pub mod reduce {','use crate::{SUMS,layout::VECTOR};'];
   function common(name,consumers,inputs,kind,select) {
     const terms=consumers.map(k=>select(programs[k]));
     for(const t of terms) assert.deepEqual(t,terms[0],'unequal reduction '+name);

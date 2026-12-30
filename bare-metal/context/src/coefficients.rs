@@ -1,4 +1,4 @@
-use prism_products::dispatch::{encode, reduce};
+use prism_products::dispatch::encode;
 // Integer correction has one minimum per full group. Form the dual
 // activation once, before any projection or expert consumes the packet.
 pub type Group = (f32, [i8; LANES], Dual);
@@ -50,7 +50,66 @@ pub fn group(scale: f32, codes: [i8; LANES]) -> Group {
 // may be combined across packets or moved across block boundaries.
 const _: () = assert!(GROUP_SIZE == 2 * V && SUMS == H && PARTS == SUMS * 2);
 
+// Physical instructions expose a typed observation. Only the linked
+// transition may change the accumulator or produce a numerical result.
+pub trait Basis: Sized {
+    type Input;
+    type Atom;
+    const BYTES: usize;
+    const GRID_GROUPS: usize = 0;
+    fn prepare(b: &[u8]) -> Self;
+    fn observe(&self, input: &Self::Input) -> Self::Atom;
+    #[inline(always)]
+    fn direct(b: &[u8], x: &Self::Input) -> Self::Atom {
+        Self::prepare(b).observe(x)
+    }
+    #[inline(always)]
+    fn paired(b: &[u8], x: [&Self::Input; 2]) -> [Self::Atom; 2] {
+        let w = Self::prepare(b);
+        x.map(|a| w.observe(a))
+    }
+}
+pub trait Reduction {
+    type Atom;
+    type Sum: Copy + Default;
+    fn step(old: Self::Sum, next: Self::Atom) -> Self::Sum;
+    fn finish(sum: Self::Sum) -> f32;
+}
+pub struct Contraction<B, L, const WIDTH: usize>(B, core::marker::PhantomData<L>);
+impl<B: Basis, L: Reduction<Atom = B::Atom>, const WIDTH: usize> Coefficients
+    for Contraction<B, L, WIDTH>
+{
+    type Input = B::Input;
+    type Sum = L::Sum;
+    const BYTES: usize = B::BYTES;
+    const LANES: usize = WIDTH;
+    const GRID_GROUPS: usize = B::GRID_GROUPS;
+    #[inline(always)]
+    fn prepare(b: &[u8]) -> Self {
+        Self(B::prepare(b), core::marker::PhantomData)
+    }
+    #[inline(always)]
+    fn apply(&self, acc: &mut Self::Sum, x: &Self::Input) {
+        *acc = L::step(*acc, self.0.observe(x));
+    }
+    #[inline(always)]
+    fn direct(b: &[u8], acc: &mut Self::Sum, x: &Self::Input) {
+        *acc = L::step(*acc, B::direct(b, x));
+    }
+    #[inline(always)]
+    fn paired(b: &[u8], acc: &mut [Self::Sum; 2], x: [&Self::Input; 2]) {
+        for (a, value) in acc.iter_mut().zip(B::paired(b, x)) {
+            *a = L::step(*a, value);
+        }
+    }
+    #[inline(always)]
+    fn finish(acc: Self::Sum) -> f32 {
+        L::finish(acc)
+    }
+}
+
 pub trait Coefficients: Sized {
+    const LANES: usize;
     type Input;
     type Sum: Copy + Default;
     const BYTES: usize;
@@ -114,9 +173,9 @@ mod instruction {
 }
 use instruction::*;
 pub struct Eight(f32, Pair);
-impl Coefficients for Eight {
+impl Basis for Eight {
     type Input = Packet;
-    type Sum = f32;
+    type Atom = (f32, f32, i32);
     const BYTES: usize = Q8_BYTES;
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
@@ -124,12 +183,8 @@ impl Coefficients for Eight {
         Self(scale(d), pair(values))
     }
     #[inline(always)]
-    fn apply(&self, sum: &mut f32, (d, x): &Packet) {
-        *sum = reduce::scaled(*sum, self.0, *d, product(self.1, x));
-    }
-    #[inline(always)]
-    fn finish(sum: f32) -> f32 {
-        reduce::direct(sum)
+    fn observe(&self, (d, x): &Packet) -> Self::Atom {
+        (self.0, *d, product(self.1, x))
     }
 }
 
@@ -159,78 +214,76 @@ impl ResidueInput for Group {
     }
 }
 
-pub struct Residues<const KIND: u32, I: ResidueInput = Group> {
+// The integer basis has one observation per ordered residue. Only an
+// affine input has a minimum and a correction coordinate.
+#[inline(always)]
+fn planes<const KIND: u32>(b: &[u8]) -> [Pair; SUMS] {
+    core::array::from_fn(|g| core::array::from_fn(|i| coefficients::<KIND>(b, g, i)))
+}
+
+pub struct Signed<const KIND: u32> {
+    scale: f32,
+    weights: [Pair; SUMS],
+    factors: [[i16; 2]; SUMS],
+}
+impl<const KIND: u32> Basis for Signed<KIND> {
+    type Input = Group;
+    type Atom = (f32, f32, [i32; SUMS]);
+    const BYTES: usize = Encoding::SignedSix.bytes();
+    #[inline(always)]
+    fn prepare(b: &[u8]) -> Self {
+        let (factors, d) = signed_views(b);
+        Self {
+            weights: planes::<KIND>(b),
+            scale: scale(d),
+            factors: core::array::from_fn(|g| {
+                core::array::from_fn(|i| i16::from(factors[2 * g + i] as i8))
+            }),
+        }
+    }
+    #[inline(always)]
+    fn observe(&self, (d, x, _): &Group) -> Self::Atom {
+        (
+            self.scale,
+            *d,
+            residues::<KIND>(&self.weights, &self.factors, x),
+        )
+    }
+}
+
+pub struct Affine<const KIND: u32, I: ResidueInput = Group> {
     scale: f32,
     minimum: f32,
     weights: [Pair; SUMS],
     factors: [[i16; 2]; SUMS],
     minima: I::Header,
 }
-impl<const KIND: u32, I: ResidueInput> Coefficients for Residues<KIND, I> {
+impl<const KIND: u32, I: ResidueInput> Basis for Affine<KIND, I> {
     type Input = I;
-    type Sum = (f32, [f32; SUMS]);
-    const BYTES: usize = match KIND {
-        Q4_K => Encoding::AffineFour.bytes(),
-        Q5_K => Encoding::AffineFive.bytes(),
-        Q6_K => Encoding::SignedSix.bytes(),
-        _ => panic!("unsupported residue encoding"),
-    };
+    type Atom = (f32, f32, [i32; SUMS], f32, i32);
+    const BYTES: usize = generated::affine_bytes(KIND);
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        let weights = core::array::from_fn(|g| {
-            core::array::from_fn(|i| coefficients::<KIND>(b, g, i))
-        });
-        if KIND == Q6_K {
-            let (factors, d) = signed_views(b);
-            Self {
-                weights,
-                scale: scale(d),
-                minimum: 0.,
-                factors: core::array::from_fn(|g| {
-                    [
-                        i16::from(factors[2 * g] as i8),
-                        i16::from(factors[2 * g + 1] as i8),
-                    ]
-                }),
-                minima: I::Header::default(),
-            }
-        } else {
-            let (scale, minimum) = affine_views::<KIND>(b);
-            let mut factor_pairs = [[0; 2]; SUMS];
-            let mut minima = [0; SUMS];
-            for g in 0..SUMS {
-                let (factor, min) = affine_pair::<KIND>(b, g);
-                factor_pairs[g] = [factor; 2];
-                minima[g] = min;
-            }
-            Self {
-                weights,
-                factors: factor_pairs,
-                minima: I::header(minima),
-                scale,
-                minimum,
-            }
+        let (scale, minimum) = affine_views::<KIND>(b);
+        let pairs: [_; SUMS] = core::array::from_fn(|g| affine_pair::<KIND>(b, g));
+        Self {
+            scale,
+            minimum,
+            weights: planes::<KIND>(b),
+            factors: pairs.map(|(factor, _)| [factor; 2]),
+            minima: I::header(pairs.map(|(_, m)| m)),
         }
     }
     #[inline(always)]
-    fn apply(&self, (total, acc): &mut Self::Sum, input: &I) {
+    fn observe(&self, input: &I) -> Self::Atom {
         let (d, x, _) = input.group();
-        let partial = residues::<KIND>(&self.weights, &self.factors, x);
-        for (v, a) in acc.iter_mut().zip(partial) {
-            *v = reduce::residue(*v, self.scale, *d, a);
-        }
-        if KIND != Q6_K {
-            let corr = input.minimum(&self.minima);
-            *total = reduce::correct(*total, self.minimum, *d, corr);
-        }
-    }
-    #[inline(always)]
-    fn finish((total, acc): Self::Sum) -> f32 {
-        if KIND == Q6_K {
-            reduce::signed(acc)
-        } else {
-            reduce::affine(total, acc)
-        }
+        (
+            self.scale,
+            *d,
+            residues::<KIND>(&self.weights, &self.factors, x),
+            self.minimum,
+            input.minimum(&self.minima),
+        )
     }
 }
 
@@ -274,7 +327,7 @@ impl<const EXPLICIT: bool> Dictionary<EXPLICIT> {
         b: &[u8],
         g: usize,
     ) -> ([[usize; V / VECTOR]; GROUP_SIZE / V], [u8; GRID_MASKS], i32) {
-        let (codes, signs, factor) = grid_coordinates::<EXPLICIT>(b,g);
+        let (codes, signs, factor) = grid_coordinates::<EXPLICIT>(b, g);
         let indices = core::array::from_fn(|i| codes.as_chunks::<{ V / VECTOR }>().0[i]);
         (indices, signs, factor)
     }
@@ -287,9 +340,9 @@ impl<const EXPLICIT: bool> Dictionary<EXPLICIT> {
         (weights, factor)
     }
 }
-impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
+impl<const EXPLICIT: bool> Basis for Dictionary<EXPLICIT> {
     type Input = Group;
-    type Sum = f32;
+    type Atom = (f32, f32, i32);
     const BYTES: usize = Self::GRID.bytes();
     const GRID_GROUPS: usize = SUMS;
     #[inline(always)]
@@ -301,18 +354,16 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
         }
     }
     #[inline(always)]
-    fn apply(&self, sum: &mut f32, (d, x, _): &Group) {
-        // ISA-specific integer reductions end at the same scale boundary.
-        let s = grid_product(self.groups.iter().copied(), x);
-        *sum = reduce::scaled(*sum, self.scale, *d, s);
+    fn observe(&self, (d, x, _): &Group) -> Self::Atom {
+        (self.scale, *d, grid_product(self.groups.iter().copied(), x))
     }
     #[inline(always)]
-    fn direct(b: &[u8], sum: &mut f32, (d, x, _): &Group) {
+    fn direct(b: &[u8], (d, x, _): &Group) -> Self::Atom {
         let exact = grid_product((0..SUMS).map(|g| Self::group(b, g)), x);
-        *sum = reduce::scaled(*sum, grid_scale::<EXPLICIT>(b), *d, exact);
+        (grid_scale::<EXPLICIT>(b), *d, exact)
     }
     #[inline(always)]
-    fn paired(b: &[u8], acc: &mut [f32; 2], x: [&Group; 2]) {
+    fn paired(b: &[u8], x: [&Group; 2]) -> [Self::Atom; 2] {
         let scale = grid_scale::<EXPLICIT>(b);
         let mut exact = [0i32; 2];
         for g in 0..SUMS {
@@ -322,18 +373,13 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
                 exact[i] += product(w, codes) * factor;
             }
         }
-        for i in 0..x.len() {
-            acc[i] = reduce::scaled(acc[i], scale, x[i].0, exact[i]);
-        }
-    }
-    #[inline(always)]
-    fn finish(sum: f32) -> f32 {
-        let value = if EXPLICIT {
-            reduce::direct(sum)
-        } else {
-            reduce::indexed(sum)
-        };
-        assert!(value.is_finite(), "nonfinite IQ3");
-        value
+        core::array::from_fn(|i| (scale, x[i].0, exact[i]))
     }
 }
+
+#[allow(non_camel_case_types)]
+mod generated {
+    use super::*;
+    include!("../.local/system/rows.rs");
+}
+pub use generated::*;
