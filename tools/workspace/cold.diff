@@ -1,0 +1,39 @@
+--- a/tools/cold.mjs
++++ b/tools/cold.mjs
+@@ -11,6 +11,19 @@
+ import {target} from '../src/native/api.mjs';
+ import {modelKappa} from '../src/prism/admission.mjs';
+ 
++import {capacity} from '../src/host/capacity.mjs';
++import {join} from 'node:path';
++const observations=[];
++function sample(){
++  const group=readFileSync('/proc/self/cgroup','utf8').split('\n').find(l=>l.startsWith('0::/')).slice(3);
++  const get=key=>readFileSync(join('/sys/fs/cgroup',group,'memory.'+key),'utf8').trim();
++  const max=Number(get('max')),used=Number(get('current'));
++  const stat=Object.fromEntries(get('stat').split('\n').map(l=>l.split(' ')));
++  const record={max,used,old:Math.max(0,max-used),capacity:capacity().bytes,
++    stats:Object.fromEntries(['file','shmem','inactive_file','file_dirty','file_writeback'].map(k=>[k,Number(stat[k])]))};
++  observations.push(record);
++  console.error('memory',JSON.stringify(record));
++}
+ const path=resolve(process.argv[2]);
+ const probe=createServer();
+ probe.listen(0,target.host);
+@@ -24,6 +37,7 @@
+ try {
+   await new Promise((ready,reject)=>{
+     createInterface({input:api.stderr}).on('line',line=>{
++      if(line.includes('load_tensors:')&&!observations.length||line.includes('compute buffer size')||line.includes('workspace exhausted'))sample();
+       console.error(line);
+       if(line.endsWith(' ready at http://'+target.host+':'+port+'/v1'))ready();
+     });
+@@ -50,7 +64,7 @@
+   assert.equal(b.reused,true);
+   assert.equal(b.receiptKappa,a.receiptKappa);
+   assert.deepEqual(b.work,{prefill:0,generated:0});
+-  console.log(JSON.stringify({modelKappa,weights:product.root,task,runs,
++  console.log(JSON.stringify({modelKappa,weights:product.root,observations,task,runs,
+     executableSha256:createHash('sha256').update(readFileSync(path)).digest('hex')},null,2));
+ } finally {
+   api.kill('SIGTERM');

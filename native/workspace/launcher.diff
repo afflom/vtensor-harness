@@ -1,0 +1,140 @@
+--- a/src/host/llama-server.mjs
++++ b/src/host/llama-server.mjs
+@@ -1,7 +1,8 @@
+ import { projectionStream } from './projections.mjs';
+ import { isDeepStrictEqual } from 'node:util';
+ import { teamChannel,shareTeams } from './teams.mjs';
+-import { capacity,quote,workingSet as measureWorkspace } from './capacity.mjs';
++import {workspaces} from './workspace.mjs';
++import { capacity,workingSet as measureWorkspace } from './capacity.mjs';
+ import { unlink } from 'node:fs/promises';
+ import { availableParallelism } from 'node:os';
+ import { nativeHost } from '../prism/provider.mjs';
+@@ -131,15 +132,18 @@
+   try{
+     signal.throwIfAborted();
+     child = spawn(config.server, config.args, {
+-      detached:true,cwd:config.cwd,env:{...config.env,PRISM_TEAM_SOCKET:path},stdio:['ignore','ignore','pipe']
++      detached:true,cwd:config.cwd,env:{...config.env,PRISM_TEAM_SOCKET:path},stdio:['pipe','ignore','pipe']
+     });
+   }catch(error){team.close(error);throw error;}
+   const stopped = new AbortController();
++  const provider=config.provider??workspaces();
++  const lease=config.reservation??provider.open();
++  child.stdin.on('error',error=>{stopped.abort(error);child.kill('SIGTERM');});
+   const closed = new Promise(resolve => {
+     child.once('error', resolve);
+     child.once('close', (code, reason) => resolve(Error('vTensor stopped (' + (reason ?? code) + ')')));
+   });
+-  closed.then(error => {team.close(error);stopped.abort(error);});
++  closed.then(error => {lease.close();team.close(error);stopped.abort(error);});
+   const lifetime = AbortSignal.any([signal, stopped.signal]);
+   const revoke=()=>team.close(lifetime.reason);
+   lifetime.addEventListener('abort',revoke,{once:true});
+@@ -194,25 +198,30 @@
+       catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
+       return;
+     }
+-    if (line.startsWith('PRISM_MINIMUM ')) {
+-      minimum=Number(line.slice('PRISM_MINIMUM '.length));
+-      if(!Number.isSafeInteger(minimum)||minimum<=0){
+-        stopped.abort(Error('Invalid minimum graph footprint'));
+-        child.kill('SIGTERM');
+-      }
++    if (line.startsWith('PRISM_NEED ')) {
++      try{
++        const [min,target,width,...extra]=line.slice('PRISM_NEED '.length).split(' ').map(Number);
++        if(extra.length)throw Error('Unexpected graph request');
++        if(minimum===undefined)lease.bind(workingSet);
++        minimum=min;
++        const demand=lease.request(minimum,target,width);
++        graphBytes=demand.granted;
++        sdk.providerMemory?.(demand,config.activation);
++        const response=Buffer.alloc(BigUint64Array.BYTES_PER_ELEMENT);
++        response.writeBigUInt64LE(BigInt(graphBytes));
++        child.stdin.write(response);
++      }catch(error){stopped.abort(error);child.stdin.destroy();child.kill('SIGTERM');}
+       return;
+     }
+     if (line.startsWith('PRISM_PLAN ')) {
+-      const [capacity,graph,scratch,batch] = line.slice('PRISM_PLAN '.length).split(' ').map(Number);
+-      if (![capacity,graph,scratch,batch].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+-          graph+scratch>capacity || !batch) {
+-        stopped.abort(Error('Invalid Prism workspace'));
+-        child.kill('SIGTERM');
+-        return;
+-      }
+-      graphBytes=graph+scratch;
+-      sdk.providerMemory?.({capacity,graph},config.activation);
+-      observeMemory();
++      try{
++        const [capacity,graph,scratch,batch,...extra]=line.slice('PRISM_PLAN '.length).split(' ').map(Number);
++        if(extra.length||scratch!==0)throw Error('Invalid native workspace');
++        lease.commit(capacity,graph,batch);
++        graphBytes=graph;
++        sdk.providerMemory?.({capacity,graph},config.activation);
++        observeMemory();
++      }catch(error){stopped.abort(error);child.stdin.destroy();child.kill('SIGTERM');}
+       return;
+     }
+     if (line.startsWith('PRISM_COST ')) {
+@@ -257,7 +266,7 @@
+         structured_outputs:true};
+       return {info:{...data[0],capabilities},defaults};
+     });
+-    await onReady({ info, defaults, team, workingSet, graphs, activity, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
++    await onReady({ provider, info, defaults, team, workingSet, graphs, activity, waitIdle, activation:config.activation, signal: lifetime, buffers: [...evidence],
+       send: (path, body, requestSignal, context) => exchange(config.socketPath, path, body,
+         AbortSignal.any([lifetime, requestSignal]),context) });
+     if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
+@@ -278,7 +287,7 @@
+ // The registry grants each admitted child its own queue binding. No
+ // caller can provide a file path or request a slot action.
+ export function extensions(primary,launch,sdk){
+-  const held=new Set();
++
+   let serial=0;
+   const resources=()=>{
+     const host=capacity();
+@@ -287,16 +296,19 @@
+   };
+   const claim=shareTeams(()=>resources().threads);
+   function extend(request){
+-    const entry=quote(resources(),primary.workingSet,held);
++    const entry=primary.provider.peer(primary.workingSet,resources());
+     if(!entry)return;
+-    const config=createLaunch({...launch,workers:primary.activation.workers,socket:'lane-'+(++serial)+'.sock'});
+-    const transfer=primary.transfer?.attach(config);
+-    config.env.PRISM_GRAPH_BYTES=String(entry.graph);
++    let config,transfer;
++    try{
++      config=createLaunch({...launch,workers:primary.activation.workers,socket:'lane-'+(++serial)+'.sock'});
++      config.provider=primary.provider;
++      config.reservation=entry;
++      transfer=primary.transfer?.attach(config);
++    }catch(error){entry.close();throw error;}
+     const started=Promise.withResolvers(),done=Promise.withResolvers();
+     const boot=new AbortController();
+     const cancel=()=>boot.abort(request.reason);
+     request.addEventListener('abort',cancel,{once:true});
+-    held.add(entry);
+     const worker=runServer(config,{sdk,signal:AbortSignal.any([primary.signal,boot.signal]),async onReady(child){
+       request.removeEventListener('abort',cancel);
+       const contract=({info:{id,architecture,meta,capabilities},defaults})=>({id,architecture,meta,capabilities,defaults});
+@@ -304,7 +316,6 @@
+         throw Error('Incompatible sequence provider');
+       await transfer?.bind(child);
+       child.transfer=transfer;
+-      entry.measure=child.workingSet;
+       started.resolve(child);
+       await done.promise;
+     }}).then(()=>started.reject(Error('Worker closed during admission')),error=>started.reject(error));
+@@ -312,7 +323,7 @@
+       request.removeEventListener('abort',cancel);
+       done.resolve();
+       await worker;
+-      held.delete(entry);
++      entry.close();
+       try{await unlink(config.socketPath);}catch(error){if(error.code!=='ENOENT')throw error;}
+     }};
+   }

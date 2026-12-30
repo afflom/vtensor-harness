@@ -1,0 +1,277 @@
+--- a/llama.cpp/src/llama-context.h
++++ b/llama.cpp/src/llama-context.h
+@@ -56,7 +56,7 @@
+     //   - changing samplers
+     //   - changing attention type
+     //   - etc.
+-    void sched_reserve();
++    void sched_reserve(uint32_t demand = 1);
+ 
+     void synchronize();
+ 
+@@ -509,5 +509,8 @@
+     mutable int32_t n_p_eval = 0; // number of tokens in eval calls for the prompt (with batch size > 1)
+     mutable int32_t n_eval   = 0; // number of eval calls
+ 
+-    mutable int32_t n_reused = 0; // number of times the previous graph was reused
++    mutable int32_t n_reused = 0;
++
++    // Physical graph geometry is independent of the logical context.
++    uint32_t prism_width = 0;
+ };
+--- a/llama.cpp/src/llama-context.cpp
++++ b/llama.cpp/src/llama-context.cpp
+@@ -1,74 +1,11 @@
+ #include "llama-context.h"
+ #include <cstdint>
+ #include <stdexcept>
+-#ifdef __EMSCRIPTEN__
+-#include "ggml-cpu.h"
+-#include <emscripten.h>
+-#include <emscripten/heap.h>
+-#include <malloc.h>
+-#include <unistd.h>
+-EM_JS(double, prism_reclaimable, (), { return prismCells.reclaimable(); });
+-static uint64_t prism_available() {
+-    // Uncommitted address space plus unoccupied bytes inside the heap.
+-    const uint64_t end = (uintptr_t)sbrk(0);
+-    const uint64_t limit = emscripten_get_heap_max();
+-    if (end > limit) throw std::runtime_error("Invalid Prism heap extent");
+-    return limit-end+mallinfo().fordblks+(uint64_t)prism_reclaimable();
+-}
+-EM_JS(void, prism_plan, (double capacity, double graph, double work, unsigned batch), {
+-    prismCells.plan(capacity, graph, work, batch);
+-});
+-#else
+-#include <fstream>
+-#include <sstream>
+-#include <cstdio>
+-static uint64_t prism_available() {
+-    std::ifstream mem("/proc/meminfo");
+-    std::string line;
+-    uint64_t available = 0;
+-    while (std::getline(mem, line)) {
+-        std::istringstream record(line);
+-        std::string key, units;
+-        uint64_t value;
+-        if (record >> key >> value >> units && key == "MemAvailable:" && units == "kB") {
+-            available = value*1024;
+-            break;
+-        }
+-    }
+-    if (!available) throw std::runtime_error("Missing Prism memory capacity");
+-    std::ifstream group("/proc/self/cgroup");
+-    while (std::getline(group,line)) {
+-        if (line.compare(0,3,"0::") != 0) continue;
+-        std::string path = line.substr(3);
+-        while (!path.empty()) {
+-            const std::string root = "/sys/fs/cgroup"+path;
+-            uint64_t max, used;
+-            if (std::ifstream(root+"/memory.max") >> max) {
+-                if (!(std::ifstream(root+"/memory.current") >> used)) throw std::runtime_error("Missing group charge");
+-                available = std::min(available, used >= max ? uint64_t(0) : max-used);
+-            }
+-            if (path == "/") break;
+-            path = path.substr(0, path.rfind('/'));
+-            if (path.empty()) path = "/";
+-        }
+-    }
+-    // A concurrent sequence shares the active provider's physical budget.
+-    // The private launcher reserves its grant before spawning this worker.
+-    // Use the same graph allocator search, never divide the logical context.
+-    if (const char * raw = std::getenv("PRISM_GRAPH_BYTES")) {
+-        std::istringstream text(raw);
+-        uint64_t grant;
+-        if (!(text >> grant) || !text.eof() || !grant || *raw == '-')
+-            throw std::runtime_error("Invalid Prism workspace grant");
+-        available = std::min(available, grant);
+-    }
+-    return available;
+-}
++#include "prism-lease.hpp"
+ static void prism_plan(uint64_t capacity, uint64_t graph, uint64_t work, unsigned batch) {
+     fprintf(stderr,"PRISM_PLAN %llu %llu %llu %u\n",(unsigned long long)capacity,
+             (unsigned long long)graph,(unsigned long long)work,batch);
+ }
+-#endif
+ 
+ 
+ #include "ggml.h"
+@@ -865,8 +802,11 @@
+     sched_params_cur = params;
+ }
+ 
+-void llama_context::sched_reserve() {
+-    if (!sched_need_reserve) {
++void llama_context::sched_reserve(uint32_t demand) {
++    const bool managed = !model.no_alloc() && memory && cparams.n_seq_max == 1 && cparams.causal_attn;
++    const uint32_t bound = std::min(cparams.n_ctx,cparams.n_ubatch);
++    const uint32_t requested = managed ? std::min(bound,demand) : bound;
++    if (!sched_need_reserve && requested == prism_width) {
+         return;
+     }
+ 
+@@ -879,7 +819,7 @@
+     const int64_t t_start_us = ggml_time_us();
+ 
+     const uint32_t n_seqs = cparams.n_seq_max;
+-    uint32_t n_tokens = std::min(cparams.n_ctx, cparams.n_ubatch);
++    uint32_t n_tokens = requested;
+ 
+     const size_t max_nodes = this->graph_max_nodes();
+ 
+@@ -894,6 +834,10 @@
+         res->reset();
+     }
+ 
++    // GGML normally keeps its largest compute allocation. Drop only
++    // synchronized scratch, after disconnecting the graphs that reference it.
++    // KV, recurrent memory, outputs and model mappings have other owners.
++    if (managed) sched.reset();
+     sched_new({
+         /*.max_nodes  =*/ max_nodes,
+         /*.parallel   =*/ cparams.pipeline_parallel,
+@@ -915,48 +859,44 @@
+     LLAMA_LOG_DEBUG("%s: worst-case: n_tokens = %d, n_seqs = %d, n_outputs = %d\n", __func__, n_tokens, n_seqs, n_outputs);
+ 
+     resolve_fused_ops(mctx.get(), n_seqs);
+-    // Measure the allocator's high water (including index scores, masks and
+-    // live intermediates) before dispatch. No trial execution or lost tokens.
+-    if (!model.no_alloc() && memory && n_seqs == 1 && cparams.causal_attn) {
++    if (managed) {
+         std::vector<size_t> sizes(backend_buf_exp_size.size());
+-        uint64_t capacity = prism_available();
+-#ifdef __EMSCRIPTEN__
+-        // The same scheduler slots are reusable across prefix transitions.
+-        for (auto & backend : backends) capacity += ggml_backend_sched_get_buffer_size(sched.get(),backend.get());
+-#endif
+         auto quote = [&](uint32_t width) {
+-            auto * graph = graph_reserve(width, n_seqs, std::min(width,cparams.n_outputs_max),
++            auto * graph = graph_reserve(width,n_seqs,std::min(width,cparams.n_outputs_max),
+                                          mctx.get(),true,sizes.data());
+             if (!graph) throw std::runtime_error("Unmeasurable Prism graph");
+             uint64_t bytes = 0;
+-            for (size_t size : sizes) bytes += size;
+-            uint64_t scratch = 0;
+-#ifdef __EMSCRIPTEN__
+-            scratch = ggml_graph_plan(graph,std::max(cparams.n_threads_batch,cparams.n_threads),nullptr).work_size;
+-#endif
+-            return std::make_pair(bytes,scratch);
++            for (size_t size : sizes) {
++                if (!size) continue;
++                const uint64_t physical = prism_pages(size);
++                if (physical > std::numeric_limits<uint64_t>::max() - bytes)
++                    throw std::runtime_error("Workspace overflow");
++                bytes += physical;
++            }
++            return bytes;
+         };
+-        // Admission of another sequence needs the actual one-position graph
+-        // footprint, including fixed tensors even when no tokens are cached.
+-        const auto smallest = quote(1);
+-        fprintf(stderr, "PRISM_MINIMUM %llu\n", (unsigned long long)(smallest.first + smallest.second));
+-        auto selected = quote(n_tokens);
+-        if (selected.first + selected.second > capacity) {
+-            uint32_t lo = 0, hi = n_tokens;
++        const auto minimum = quote(1);
++        const auto requested_bytes = n_tokens == 1 ? minimum : quote(n_tokens);
++        const auto capacity = prism_claim(minimum, std::max(minimum,requested_bytes),n_tokens);
++        uint64_t selected = requested_bytes;
++        if (selected > capacity) {
++            // Partition only the physical execution. The batch allocator
++            // visits every position in causal order, with no input clipping.
++            uint32_t lo = 1, hi = n_tokens;
++            selected = minimum;
+             while (hi-lo > 1) {
+                 const uint32_t mid = lo+(hi-lo)/2;
+-                const auto cost = quote(mid);
+-                if (cost.first + cost.second <= capacity) {
++                const auto bytes = quote(mid);
++                if (bytes <= capacity) {
+                     lo = mid;
+-                    selected = cost;
++                    selected = bytes;
+                 } else hi = mid;
+             }
+-            if (!lo) throw std::runtime_error("Prism workspace exhausted");
+-            n_tokens = cparams.n_ubatch = lo;
+-        }
+-        prism_plan(capacity,selected.first,selected.second,n_tokens);
+-    }
+-
++            n_tokens = lo;
++        }
++        prism_plan(capacity,std::max(selected,minimum),0,n_tokens);
++    }
++    prism_width = n_tokens;
+ 
+     // reserve worst-case graph
+     int n_splits_pp        = -1;
+@@ -1197,7 +1137,7 @@
+         }
+ 
+         const uint32_t n_seqs = cparams.n_seq_max;
+-        const uint32_t n_tokens = std::min(cparams.n_ctx, cparams.n_ubatch);
++        const uint32_t n_tokens = prism_width;
+ 
+         const uint32_t n_outputs_max = std::min(n_tokens, cparams.n_outputs_max);
+ 
+@@ -2361,6 +2301,8 @@
+     }
+     embd_seq.clear();
+ 
++    // Settle the prior graph before starting the new timing interval.
++    sched_reserve(n_tokens_all);
+     if (t_compute_start_us == 0) {
+         t_compute_start_us = ggml_time_us();
+     }
+@@ -2369,8 +2311,6 @@
+     output_swaps.clear();
+     embd_batch_idxs.clear();
+ 
+-    sched_reserve();
+-
+     bool did_optimize = false;
+ 
+     // handle any pending shifts/copies
+@@ -2379,7 +2319,7 @@
+     llama_memory_context_ptr mctx;
+ 
+     while (true) {
+-        mctx = memory->init_batch(*balloc, cparams.n_ubatch, embd_all);
++        mctx = memory->init_batch(*balloc, prism_width, embd_all);
+         if (!mctx) {
+             return -2;
+         }
+@@ -4803,6 +4743,11 @@
+     return ctx->get_causal_attn();
+ }
+ 
++extern "C" LLAMA_API void prism_workspace_idle(llama_context * ctx);
++void prism_workspace_idle(llama_context * ctx) {
++    ctx->sched_reserve();
++}
++
+ void llama_synchronize(llama_context * ctx) {
+     ctx->synchronize();
+ }
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -17,6 +17,7 @@
+ #include "common.h"
+ #include "fit.h"
+ #include "llama.h"
++extern "C" LLAMA_API void prism_workspace_idle(llama_context * ctx);
+ #include "log.h"
+ #include "sampling.h"
+ #include "speculative.h"
+@@ -3138,6 +3139,9 @@
+                         }
+                         queue_tasks.defer(std::move(task));
+                         break;
++                    }
++                    if (task.metrics_wait_idle && !n_processing_slots) {
++                        prism_workspace_idle(ctx_tgt);
+                     }
+                     SRV_DBG("n_processing_slots = %d\n", n_processing_slots);
+ 

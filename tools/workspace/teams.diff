@@ -1,0 +1,26 @@
+--- a/tools/check-teams.mjs
++++ b/tools/check-teams.mjs
+@@ -25,9 +25,14 @@
+ const fixtures=[{prompt:coding.prompt,n_predict:5},{prompt:[0],n_predict:2}];
+ const sdk=createTelemetry();
+ const events=[],snapshots=[],start=performance.now();
++const demands=[],owners=new Map();
+ const plans=new Map(),activity=new Map();
+ const trace={...sdk,providerMemory(sample,activation){
+   sdk.providerMemory(sample,activation);
++  if(sample.capacity!==undefined||sample.requested!==undefined){
++    if(!owners.has(activation))owners.set(activation,owners.size);
++    demands.push({owner:owners.get(activation),...sample});
++  }
+   if(sample.capacity!==undefined)plans.set(activation,sample);
+ },providerActivity(delta,activation){
+   sdk.providerActivity(delta,activation);
+@@ -96,7 +101,7 @@
+     for(const fixture of fixtures)isolated.push(await evaluate(fixture));
+     await pool.join();
+     assert.ok(!pool.busy&&!pool.queued);
+-    const trial={...verified,maximum,snapshots,events,overlap,isolated,workspace};
++    const trial={...verified,demands,maximum,snapshots,events,overlap,isolated,workspace};
+     checkTeams(trial);
+     console.log(JSON.stringify(trial,null,2));
+   }});
