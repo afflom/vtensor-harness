@@ -1,0 +1,38 @@
+--- a/native/systemd/update.py
++++ b/native/systemd/update.py
+@@ -127,14 +127,34 @@
+     subprocess.run(ctl + ["reload", unit], check=True)
+ 
+ 
++def promotion(binary, current, tag, asset):
++    # A locally qualified build can precede publication of the same version.
++    # Only that exact executable may be replaced at equal version. Normal
++    # releases stay immutable and never pay for hashing at each timer tick.
++    published_version = version(tag)
++    if published_version != current:
++        return published_version > current
++    marker = HERE / "candidate.sha256"
++    if not marker.exists():
++        return False
++    expected = marker.read_text().strip()
++    with binary.open("rb") as source:
++        installed = hashlib.file_digest(source, "sha256").hexdigest()
++    if installed == expected and asset["digest"] != "sha256:" + installed:
++        return True
++    marker.unlink(missing_ok=True)
++    return False
++
++
+ def update(config):
+     name, distribution = config["name"], config["distribution"]
+     binary = Path.home() / ".local/bin" / name
+     reconcile(config, binary)
+     tag, assets = published(config)
+     current, _ = identity(binary)
+-    if version(tag) > current:
++    if promotion(binary, current, tag, assets[name]):
+         install(binary, distribution, tag, assets)
++        (HERE / "candidate.sha256").unlink(missing_ok=True)
+         print("Installed", tag, flush=True)
+         reconcile(config, binary)
+     else:

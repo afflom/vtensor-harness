@@ -10,7 +10,7 @@
  import { unlink } from 'node:fs/promises';
  import { availableParallelism } from 'node:os';
  import { nativeHost } from '../prism/provider.mjs';
-@@ -131,15 +132,18 @@
+@@ -131,15 +132,21 @@
    try{
      signal.throwIfAborted();
      child = spawn(config.server, config.args, {
@@ -21,6 +21,9 @@
    const stopped = new AbortController();
 +  const provider=config.provider??workspaces();
 +  const lease=config.reservation??provider.open();
++  // Charge startup incrementally as soon as the OS owns the child.
++  child.once('spawn',()=>lease.bind(workingSet));
++  child.once('exit',()=>lease.close());
 +  child.stdin.on('error',error=>{stopped.abort(error);child.kill('SIGTERM');});
    const closed = new Promise(resolve => {
      child.once('error', resolve);
@@ -31,7 +34,16 @@
    const lifetime = AbortSignal.any([signal, stopped.signal]);
    const revoke=()=>team.close(lifetime.reason);
    lifetime.addEventListener('abort',revoke,{once:true});
-@@ -194,25 +198,30 @@
+@@ -148,7 +155,7 @@
+   const listening = new EventTarget();
+   const graphs = new EventTarget();
+   const log = createInterface({ input: child.stderr });
+-  let started = false, graphBytes=0, minimum;
++  let started = false, graphBytes=0, minimum, previousGraph=0;
+   function activity(){
+     const path='/proc/'+child.pid;
+     return activityLease(()=>workerActivity(readFileSync(path+'/stat','utf8'),readFileSync(path+'/io','utf8')),
+@@ -194,25 +201,31 @@
        catch (error) { stopped.abort(error); child.kill('SIGTERM'); }
        return;
      }
@@ -45,7 +57,6 @@
 +      try{
 +        const [min,target,width,...extra]=line.slice('PRISM_NEED '.length).split(' ').map(Number);
 +        if(extra.length)throw Error('Unexpected graph request');
-+        if(minimum===undefined)lease.bind(workingSet);
 +        minimum=min;
 +        const demand=lease.request(minimum,target,width);
 +        graphBytes=demand.granted;
@@ -72,13 +83,15 @@
 +        if(extra.length||scratch!==0)throw Error('Invalid native workspace');
 +        lease.commit(capacity,graph,batch);
 +        graphBytes=graph;
++        if(graph<previousGraph||graph<capacity)graphs.dispatchEvent(new Event('capacity'));
++        previousGraph=graph;
 +        sdk.providerMemory?.({capacity,graph},config.activation);
 +        observeMemory();
 +      }catch(error){stopped.abort(error);child.stdin.destroy();child.kill('SIGTERM');}
        return;
      }
      if (line.startsWith('PRISM_COST ')) {
-@@ -257,7 +266,7 @@
+@@ -257,7 +270,7 @@
          structured_outputs:true};
        return {info:{...data[0],capabilities},defaults};
      });
@@ -87,7 +100,7 @@
        send: (path, body, requestSignal, context) => exchange(config.socketPath, path, body,
          AbortSignal.any([lifetime, requestSignal]),context) });
      if (stopped.signal.aborted && !signal.aborted) throw stopped.signal.reason;
-@@ -278,7 +287,7 @@
+@@ -278,7 +291,7 @@
  // The registry grants each admitted child its own queue binding. No
  // caller can provide a file path or request a slot action.
  export function extensions(primary,launch,sdk){
@@ -96,12 +109,12 @@
    let serial=0;
    const resources=()=>{
      const host=capacity();
-@@ -287,16 +296,19 @@
+@@ -287,16 +300,19 @@
    };
    const claim=shareTeams(()=>resources().threads);
    function extend(request){
 -    const entry=quote(resources(),primary.workingSet,held);
-+    const entry=primary.provider.peer(primary.workingSet,resources());
++    const entry=primary.provider.peer(primary.workingSet,resources);
      if(!entry)return;
 -    const config=createLaunch({...launch,workers:primary.activation.workers,socket:'lane-'+(++serial)+'.sock'});
 -    const transfer=primary.transfer?.attach(config);
@@ -121,7 +134,7 @@
      const worker=runServer(config,{sdk,signal:AbortSignal.any([primary.signal,boot.signal]),async onReady(child){
        request.removeEventListener('abort',cancel);
        const contract=({info:{id,architecture,meta,capabilities},defaults})=>({id,architecture,meta,capabilities,defaults});
-@@ -304,7 +316,6 @@
+@@ -304,7 +320,6 @@
          throw Error('Incompatible sequence provider');
        await transfer?.bind(child);
        child.transfer=transfer;
@@ -129,7 +142,7 @@
        started.resolve(child);
        await done.promise;
      }}).then(()=>started.reject(Error('Worker closed during admission')),error=>started.reject(error));
-@@ -312,7 +323,7 @@
+@@ -312,7 +327,7 @@
        request.removeEventListener('abort',cancel);
        done.resolve();
        await worker;
@@ -138,3 +151,21 @@
        try{await unlink(config.socketPath);}catch(error){if(error.code!=='ENOENT')throw error;}
      }};
    }
+--- a/src/native/sequences.mjs
++++ b/src/native/sequences.mjs
+@@ -63,6 +63,7 @@
+       async function drop(){
+         if(slot.lane){
+           slot.lane.backend.graphs?.removeEventListener('complete',complete);
++          slot.lane.backend.graphs?.removeEventListener('capacity',reconsider);
+           slot.lane.progress=null;
+         }
+         try{
+@@ -90,6 +91,7 @@
+         }
+         slot.activity=state.backend.activity?.();
+         state.backend.graphs?.addEventListener('complete',complete);
++        state.backend.graphs?.addEventListener('capacity',reconsider);
+         task.resolve({state,release:drop,
+           publishing(){slot.publishing=true;},
+           async finish(outcome){

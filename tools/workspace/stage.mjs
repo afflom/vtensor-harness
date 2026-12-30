@@ -26,7 +26,7 @@ function change(name,from,to){
   writeFileSync(path(name),original.replace(from,to));
 }
 copyFileSync(path('tools/check-fulfillment.mjs'),path('tools/cold.mjs'));
-for(const delta of ['native/workspace/launcher.diff','tools/workspace/cold.diff','tools/workspace/teams.diff'])
+for(const delta of ['native/workspace/launcher.diff','native/workspace/update.diff','tools/workspace/cold.diff','tools/workspace/teams.diff'])
   execFileSync('patch',['--batch','--fuzz=0','-p1','-i',delta],{cwd:dest});
 const header=read('native/workspace/lease.hpp').trimEnd().split('\n');
 const added=['--- /dev/null','+++ b/llama.cpp/src/prism-lease.hpp','@@ -0,0 +1,'+header.length+' @@',
@@ -47,7 +47,7 @@ model.version=desired.version=[...parts.slice(0,-1),Number(parts.at(-1))+1].join
 for(const name of ['prism.toml','package.json','package-lock.json']){
   writeFileSync(path(name),read(name).replaceAll('"'+previous.version+'"','"'+model.version+'"'));
 }
-desired.execution.context.kvAllocation.workspace+=' Each native worker reports its minimum and current graph extent in physical pages. Join before replacing scratch. Account for unfulfilled grants across active and starting workers in the same host. Preserve independently owned sequence state and discharge extra scratch at idle.';
+desired.execution.context.kvAllocation.workspace+=' Each native worker reports its minimum and current graph extent in physical pages. Join before replacing scratch. Subtract only outstanding physical demand across all workers, including partially resident startup and swapped backing. Sample host headroom after worker ownership, protect each first graph minimum, and reconsider queued consumers when grants shrink. Preserve independently owned sequence state and discharge extra scratch at idle.';
 desired.runtime.patchKappa=execFileSync(process.execPath,['--input-type=module','-e',
   "import {patchSet} from './tools/release-contract.mjs';console.log(patchSet())"],{cwd:dest,encoding:'utf8'}).trim();
 writeRecord(path('prism/harness-model.json'),{...model,modelKappa:identity(model)});

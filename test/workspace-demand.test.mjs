@@ -113,3 +113,72 @@ test('the issued physical demand graph binds both deliveries and retirement',asy
     assert.throws(()=>verify(copy),String(mutate));
   }
 });
+
+test('a starting consumer pays only outstanding pages and keeps its minimum through private growth',()=>{
+  const {minimum,fixed}=baseline.initial;
+  const footprint=fixed+minimum;
+  const memory=empty();
+  const pool=workspaces(()=>({bytes:footprint*3-memory.live,threads:4}));
+  const primary=bind(pool);
+  const peer=pool.peer(()=>({fixed,minimum}));
+  peer.bind(()=>memory);
+  // One more worker can start while the first is still loading.
+  memory.live=memory.fixed=fixed;
+  const third=pool.peer(()=>({fixed,minimum}));
+  assert.ok(third);
+  assert.equal(primary.request(minimum,footprint*3,3).granted,footprint);
+  primary.commit(footprint,minimum,1);
+  memory.live=memory.fixed=fixed*2;
+  assert.equal(primary.request(minimum,footprint*3,3).granted,minimum);
+  primary.commit(minimum,minimum,1);
+  third.close();
+  assert.equal(peer.request(minimum,footprint*3,3).granted,minimum+footprint);
+  peer.close();
+  memory.live=memory.fixed=0;
+  assert.equal(primary.request(minimum,footprint*3,3).granted,footprint*3);
+});
+
+test('host headroom is sampled after the last worker and contradictory ownership cannot mint credit',()=>{
+  const {minimum,fixed}=baseline.initial;
+  const order=[];
+  const pool=workspaces(()=>{order.push('host');return {bytes:minimum+fixed,threads:3};});
+  const worker=bind(pool,()=>{order.push('worker');return empty();});
+  const memory=empty();
+  const peer=bind(pool,()=>{order.push('peer');return memory;});
+  worker.request(minimum,minimum,1);
+  assert.deepEqual(order,['worker','peer','host']);
+  worker.commit(minimum,minimum,1);
+  for(const sample of [
+    {workspace:fixed,swap:fixed,mapped:fixed},
+    {live:fixed,backing:fixed,mapped:fixed}
+  ]){
+    Object.assign(memory,empty(),sample);
+    assert.throws(()=>worker.request(minimum,minimum,1),/Contradictory/);
+  }
+  peer.close();
+  assert.throws(()=>pool.open(-fixed));
+  assert.throws(()=>pool.open(fixed,minimum+fixed));
+  assert.equal(worker.request(minimum,minimum,1).granted,minimum);
+});
+
+test('the measured native application reproduces from the public sources and Console receipts',async t=>{
+  const {mkdtempSync,rmSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {execFileSync}=await import('node:child_process');
+  const {modelKappa}=await import('../src/prism/admission.mjs');
+  const {default:{build}}=await import('../prism/workspace-demand/active/result.json',{with:{type:'json'}});
+  if(modelKappa===build.modelKappa){
+    // A materialized tree has already applied the source transformations.
+    const {patchSet}=await import('../tools/release-contract.mjs');
+    const {replay}=await import('../tools/workspace/verify.mjs');
+    assert.equal(patchSet(),build.patchKappa);
+    assert(replay('prism/workspace-demand/active').underPressure);
+    execFileSync(process.execPath,['tools/workspace/check.mjs']);
+    execFileSync('python3',['-IB','tools/workspace/check-update.py'],{stdio:'pipe'});
+    return;
+  }
+  const root=mkdtempSync(join(tmpdir(),'prism-application-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  execFileSync(process.execPath,['tools/workspace/materialize.mjs',join(root,'native')]);
+});
