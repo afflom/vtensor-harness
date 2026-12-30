@@ -50,6 +50,11 @@ def verify(linked):
         if live or (directory/'readiness.json').exists():
             compare('readiness.py', [] if live else ['--archive', directory], directory/'readiness.json')
         run = json.loads(result.read_bytes())
+        model_dir = base/'system' if live else directory
+        model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'activations' in model['facets']['desiredState']['execution']:
+            subprocess.run([sys.executable, '-B', base/'tests/targets.py', directory,
+                            '--replay', directory], cwd=base, check=True)
         key = run['candidate']['firmware']
         if live or (directory/'instructions.json').exists():
             evidence = json.loads((directory/'instructions.json').read_bytes())

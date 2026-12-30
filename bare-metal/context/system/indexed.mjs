@@ -4,12 +4,17 @@
 import assert from 'node:assert/strict';
 
 const floats=new Set(['f32','f64']);
-const integer=new Set(['i64','i128']);
-const types=new Set([...integer,...floats,'i8']);
+const integer=new Set(['i16','i64','i128']);
+const types=new Set([...integer,...floats,'i8','s8']);
 const binary=new Map([['add','+'],['sub','-'],['mul','*'],['div','/']]);
-const widths=new Map([['i8',8],['i64',64],['i128',128],['f32',32],['f64',64]]);
+const widths=new Map([['i8',8],['s8',8],['i16',16],['i64',64],['i128',128],['f32',32],['f64',64]]);
 const tuple=xs=>'('+xs.join(',')+',)';
 const unique=xs=>assert.ok(Array.isArray(xs)&&new Set(xs).size===xs.length,'duplicate coordinate');
+// i8 is a signed observation of a byte extent. s8 is an actual
+// signed register view. They have different physical argument types.
+const physical=t=>t==='s8'?'i8':t;
+const rounding={nearestEven:'roundevenf',nearestAway:'roundf'};
+const narrow={binary16:'f16',nearestEvenBfloat:'bf16'};
 function row(r,n) { assert.ok(Array.isArray(r)&&r.length===n,'invalid arity'); }
 
 export function indexed(def, capabilities, kappa) {
@@ -45,7 +50,7 @@ export function indexed(def, capabilities, kappa) {
     const atomic=mode==='atomic';
     assert.ok(!atomic || (type==='i64' && capabilities.includes('relaxed-load')),'unsupported atomic view');
     assert.ok(type!=='i8'||mode==='read','invalid byte view');
-    const rust=atomic?'core::sync::atomic::AtomicI64':type==='i8'?'u8':type;
+    const rust=atomic?'core::sync::atomic::AtomicI64':type==='i8'?'u8':physical(type);
     params.push(id+':'+(shape.length?'&'+(mutable?'mut ':'')+'['+rust+']':rust));
     const port={id,type,mode,shape};
     define(name,port);
@@ -112,7 +117,7 @@ export function indexed(def, capabilities, kappa) {
       if(op==='zero'||op==='one') {
         row(args,1);
         assert.ok(capabilities.includes(args[0])&&types.has(args[0]),'unsupported zero');
-        return {id:(op==='one'?'1':'0')+args[0],type:args[0],d:0};
+        return {id:(op==='one'?'1':'0')+physical(args[0]),type:args[0],d:0};
       }
       if(op==='extent') {
         row(args,1);
@@ -127,9 +132,25 @@ export function indexed(def, capabilities, kappa) {
         row(args,2);
         assert.ok(type===b.type && (integer.has(type)||floats.has(type)),'incompatible precision');
         rhs=integer.has(type)?'('+a.id+').checked_'+op+'('+b.id+')?':a.id+binary.get(op)+b.id;
+      } else if(op==='chooseGreater') {
+        row(args,4);
+        assert.ok(capabilities.includes(op)&&floats.has(type)&&b.type===type&&
+          children[2].type===children[3].type,'invalid conditional observation');
+        type=children[2].type;
+        rhs='if '+a.id+'>'+b.id+'{'+children[2].id+'}else{'+children[3].id+'}';
       } else {
         row(args,1);
-        if(op==='sigmoid'||op==='inverse_root') {
+        if(Object.hasOwn(rounding,op)) {
+          assert.ok(type==='f32'&&capabilities.includes(op)&&capabilities.includes('s8'),
+            'ungranted signed conversion');
+          type='s8';
+          rhs='if '+a.id+'.abs()<=-(i8::MIN as f32){libm::'+rounding[op]+'('+a.id+') as i8}else{return None;}';
+        } else if(Object.hasOwn(narrow,op)||op==='finite'||op==='abs') {
+          assert.ok(type==='f32'&&capabilities.includes(op),'ungranted scalar conversion');
+          const value=op==='abs'?a.id+'.abs()':op==='finite'?a.id:
+            'half::'+narrow[op]+'::from_f32('+a.id+').to_f32()';
+          rhs='{let value='+value+';if !value.is_finite(){return None;}value}';
+        } else if(op==='sigmoid'||op==='inverse_root') {
           assert.ok(type==='f32'&&capabilities.includes(op),'ungranted numerical primitive');
           rhs=op+'('+a.id+')?';
         } else if(op==='nonnegative') {
@@ -146,7 +167,7 @@ export function indexed(def, capabilities, kappa) {
       const d=Math.max(...children.map(c=>c.d));
       const id='v'+bindings.length;
       bindings.push(key);
-      levels[d].push('let '+id+':'+type+'='+rhs+';');
+      levels[d].push('let '+id+':'+physical(type)+'='+rhs+';');
       const value={type,id,d};
       memo.set(key,value);
       return value;
@@ -189,7 +210,7 @@ export function indexed(def, capabilities, kappa) {
   }
   for(const [name,p] of scope) assert.ok(p.mode==='write'||refs.has(name),'unused operand');
   assert.ok(out.type!=='i8','byte output requires explicit widening');
-  const type=target?'()':out.type;
+  const type=target?'()':physical(out.type);
   statements.push('Some('+(target?'()':out.id)+')');
   // Only positional identifiers reach the target. Serialize declared shapes,
   // ordinal axis bindings and expression dependencies independently of Rust.

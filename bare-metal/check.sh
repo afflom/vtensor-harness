@@ -37,6 +37,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fields
     lean -DwarningAsError=true -R tests -o target/proof/Rows.olean tests/Rows.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Rows
+    lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Packets
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol
     target/test-protocol
     rustc --edition 2021 --test tests/device.rs -o target/test-device

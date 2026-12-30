@@ -40,7 +40,9 @@ with TemporaryDirectory() as temp:
     libm,=deps.glob('liblibm-*.rlib')
     half,=deps.glob('libhalf-*.rlib')
     exe=temp/'exact.elf'
-    env=dict(os.environ,TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
+    oracle=temp/'reference.rs'
+    oracle.write_bytes(subprocess.check_output(['node','tests/packet-reference.mjs'],cwd=base))
+    env=dict(os.environ,PACKET_ORACLE=str(oracle),TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
     cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','libm='+str(libm),'--extern','half='+str(half),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
     subprocess.run(cmd,cwd=base,env=env,check=True)
     subprocess.run([exe],check=True)

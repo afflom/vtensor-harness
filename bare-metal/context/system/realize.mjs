@@ -1,3 +1,4 @@
+import {activationPrograms} from './packets.mjs';
 import {representations} from './fields.mjs';
 import {codec} from './continuity.mjs';
 import {machine} from './machine.mjs';
@@ -30,10 +31,11 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {rows,kinds,joins,tags}=contractions(x.contractions,projection,units);
+  const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units);
   const uses=consumers(projection.plans);
   const files={
     rows,kinds,joins,fields,table,values,
+    ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),

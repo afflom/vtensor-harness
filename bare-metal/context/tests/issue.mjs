@@ -1,3 +1,4 @@
+import {activationPrograms} from '../system/packets.mjs';
 // Run from bare-metal/context. Only publishes the public model definition
 // and its address to Console. Independently replay both receipts before use.
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -44,7 +45,9 @@ for(const file of process.argv.slice(2)) {
   if(platform)boardFiles(graph);
   else if(decoder){
     const {units}=representations(x.representations,board.execution.projection);
-    contractions(x.contractions,await resolveProjection(resolve('../..')),units);
+    const resolved=await resolveProjection(resolve('../..'));
+    const {layouts}=contractions(x.contractions,resolved,units);
+    activationPrograms(x.activations,resolved,layouts,kappa);
     codec(x.continuation);
     folds(x.indexed,kappa);
     reservation(model.facets.desiredState.reservation,admit(read('system/board.json')).execution,x.continuation.wordBits);

@@ -1,4 +1,3 @@
-use prism_products::dispatch::encode;
 // Integer correction has one minimum per full group. Form the dual
 // activation once, before any projection or expert consumes the packet.
 pub type Group = (f32, [i8; LANES], Dual);
@@ -6,33 +5,7 @@ const _: () = {
     assert!(GROUP_SIZE * (-(i8::MIN as i32)) as usize <= i16::MAX as usize);
     assert!(LANES * (-(i8::MIN as i32)) as usize * FACTOR_MASK as usize <= i32::MAX as usize);
 };
-// These adapters unpack the decoder's generated activation ABI into the
-// native register layout. Packing, tie handling and sums come from Prism.
-pub fn symmetric(x: &[f32; Q8_WIDTH]) -> Packet {
-    let mut packet = [0u8; Q8_BYTES];
-    encode::symmetric(x, &mut packet, |v| {
-        let d = half::f16::from_f32(v);
-        d.is_finite().then_some(d.to_bits())
-    })
-    .expect("invalid symmetric activation");
-    (
-        scale(&packet),
-        core::array::from_fn(|i| packet[HALF_BYTES + i] as i8),
-    )
-}
-pub fn grouped(x: &[f32; LANES]) -> Group {
-    const HEAD: usize = size_of::<f32>();
-    let mut packet = [0u8; HEAD + LANES + size_of::<[i16; SUMS]>()];
-    encode::grouped::<LANES, SUMS>(x, &mut packet).expect("invalid grouped activation");
-    let d = f32::from_le_bytes(packet[..HEAD].try_into().unwrap());
-    let codes = core::array::from_fn(|i| packet[HEAD + i] as i8);
-    let sums = packet[HEAD + LANES..].as_chunks::<{ size_of::<i16>() }>().0;
-    (
-        d,
-        codes,
-        dual(core::array::from_fn(|i| i16::from_le_bytes(sums[i]))),
-    )
-}
+include!("../.local/system/packets.rs");
 #[cfg(not(target_os = "none"))]
 pub fn group(scale: f32, codes: [i8; LANES]) -> Group {
     let sums = codes.as_chunks::<GROUP_SIZE>().0;

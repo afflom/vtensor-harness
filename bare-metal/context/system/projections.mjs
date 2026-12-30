@@ -1,3 +1,4 @@
+import {packetName} from './packets.mjs';
 import {relationships} from './relations.mjs';
 // Resolve the decoder's published packet equations with the harness's
 // canonical identity implementation. The decoder is vendored without its
@@ -10,6 +11,16 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 
 export async function resolveProjection(harness) {
+  return (await released(harness)).projection;
+}
+
+// Only the differential harness consumes the released byte writer.
+export async function packetOracle(harness) {
+  const {projection,lowerPacket}=await released(harness);
+  return new Map([...projection.packets].map(([id,e])=>[id,lowerPacket(e)]));
+}
+
+async function released(harness) {
   const root=resolve(harness), decoder=join(root,'decoder');
   const load=path=>import(pathToFileURL(path));
   const dir=mkdtempSync(join(tmpdir(),'prism-closure-'));
@@ -55,7 +66,7 @@ export async function resolveProjection(harness) {
     const programs=Object.fromEntries(Object.values(contracts).flatMap(c=>Object.entries(c.programs)));
     // Compile in the same scope as the released packet definitions. Keep
     // each equation keyed by its content address, never by traversal order.
-    const packets=new Map([...groups].map(([id,g])=>[id,lowerPacket(g.equation)]));
+    const packets=new Map([...groups].map(([id,g])=>[id,g.equation]));
     const reduced=reductions(programs);
     const d=await load(join(src,'decoders.mjs'));
     const plans={input:d.qwenTextInput().program,condition:d.tokenConditioning().program,
@@ -77,13 +88,13 @@ export async function resolveProjection(harness) {
       .filter(m=>m.primitive==='signedRootGate');
     assert.equal(roots.length,1,'ambiguous conditioning law');
     assert.equal(roots[0].attrs.width,'h');
-    return {binding,packets,programs,identity,reduced,relations,plans,rank,language,minimum:roots[0].attrs.minimum,domain:{
+    return {lowerPacket,projection:{binding,packets,programs,identity,reduced,relations,plans,rank,language,minimum:roots[0].attrs.minimum,domain:{
       provider:model('provider'),settlement:model('fulfillment'),
       activation:subject,reduction:reductionIdentity,
       consumers:Object.fromEntries([...consumers].map(([name,packet])=>
         [name,{packet,reduction:identity(programs[name])}])),
       wire:Object.fromEntries(tags)
-    }};
+    }}};
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 
@@ -109,17 +120,11 @@ export function lowerProjection(plan, resolved) {
     groups.get(packet).push(name);
   }
   const ordered=Object.entries(binding);
-  const classes=[...groups.values()];
-  const representatives={Plain:'Plain',Bfloat:'Bfloat',Symmetric:'Symmetric',AffineFour:'Grouped'};
-  const owner=classes.map(keys=>{
-    const names=keys.map(k=>binding[k]).filter(name=>Object.hasOwn(representatives,name));
-    assert.equal(names.length,1,'unsupported activation class');
-    return representatives[names[0]];
-  });
-  const correction=consumers.AffineFour;
-  const affine=ordered.filter(([,name])=>consumers[name].packet===correction.packet &&
-    consumers[name].reduction===correction.reduction).map(([wire])=>wire);
-  assert.deepEqual(affine.map(key=>binding[key]).sort(),['AffineFive','AffineFour'].sort());
+  const ids=[...groups.keys()].sort();
+  const classes=ids.map(id=>groups.get(id));
+  const owner=ids.map(packetName);
+  const affine=ordered.filter(([,name])=>Object.values(resolved.programs[name].state)
+    .some(term=>Array.isArray(term)&&term.flat(Infinity).includes('correction'))).map(([wire])=>wire);
   return [
     '// Generated from '+domain.activation+' and '+domain.reduction,
     ...ordered.map(([k])=>'pub const '+k+':u32='+wire[k]+';'),
@@ -127,14 +132,11 @@ export function lowerProjection(plan, resolved) {
     'pub const fn packet(format:u32)->PacketClass { match format {',
     ...classes.map((keys,i)=>keys.join('|')+'=>PacketClass::'+owner[i]+','),
     '_=>panic!("unbound projection"), }}',
-    'pub const fn affine(format:u32)->bool { matches!(format,'+affine.join('|')+') }',
+    'pub const fn affine(format:u32)->bool { '+(affine.length?'matches!(format,'+affine.join('|')+')':'false')+' }',
     'pub const PACKET_CLASSES:usize='+classes.length+';',
     'pub const fn slot(format:u32)->usize {packet(format) as usize}',
     'pub const ACTIVATION:&str="'+domain.activation+'";',
-    '#[allow(unused_parens,non_snake_case)] pub mod encode {',
-    ...classes.map((keys,i)=>'#[inline(always)] pub fn '+owner[i].toLowerCase()+
-      resolved.packets.get(consumers[binding[keys[0]]].packet)),
-    '}',resolved.reduced,
+    resolved.reduced,
     'pub const REDUCTION:&str="'+domain.reduction+'";',''
   ].join('\n');
 }

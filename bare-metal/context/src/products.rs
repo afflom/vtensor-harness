@@ -19,39 +19,10 @@ impl<'a> Packet<'a> {
         }
     }
     fn key(&self, class: PacketClass, r: &mut resident::Receipt) -> &Key {
-        self.keys[class as usize].get_or_init(|| {
-            if class != PacketClass::Plain {
-                r.packets += 1;
-            }
-            match class {
-                PacketClass::Plain | PacketClass::Bfloat => {
-                    let values = self
-                        .x
-                        .iter()
-                        .map(|lane| {
-                            let mut bytes = [0; size_of::<f32>()];
-                            let x = core::slice::from_ref(lane);
-                            if class == PacketClass::Plain {
-                                dispatch::encode::plain(x, &mut bytes)
-                            } else {
-                                dispatch::encode::bfloat(x, &mut bytes)
-                            }
-                            .expect("invalid dense activation");
-                            f32::from_le_bytes(bytes)
-                        })
-                        .collect();
-                    Key::Dense(Shared::new(values))
-                }
-                PacketClass::Symmetric => Key::Eight(Shared::new(self.q())),
-                PacketClass::Grouped => {
-                    let blocks = self.groups();
-                    r.groups += blocks.len();
-                    Key::Grouped(Shared::new(blocks))
-                }
-            }
-        })
+        self.keys[class as usize].get_or_init(|| self.materialize(class, r))
     }
 }
+include!("../.local/system/keys.rs");
 impl Weight {
     fn kernel(self) -> Program {
         self.program.expect("unlinked contraction")
@@ -68,19 +39,6 @@ impl Weight {
         s.table(self.disk, offset, len, row.is_none(), table, &mut v);
         assert_eq!(v.len(), n);
         v
-    }
-}
-
-impl Packet<'_> {
-    fn q(&self) -> Vec<packed::Packet> {
-        let (rows, tail) = self.x.as_chunks::<{ prism_products::Q8_WIDTH }>();
-        assert!(tail.is_empty());
-        rows.iter().map(packed::symmetric).collect()
-    }
-    fn groups(&self) -> Vec<packed::Group> {
-        let (rows, tail) = self.x.as_chunks::<{ prism_products::LANES }>();
-        assert!(tail.is_empty());
-        rows.iter().map(packed::grouped).collect()
     }
 }
 

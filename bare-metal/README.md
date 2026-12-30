@@ -12,7 +12,9 @@ The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the
 
 The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.
 
-The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection consumers to their numerical equations. The [traversal compiler](RUNTIME.md#traversal-before-input) derives sharing and accumulator placement from the admitted dependencies before any text arrives. The [current measurements](context/tests/qualification.md#traversal-comparison) cover numerical agreement, scratch demand and first and subsequent predictions.
+The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection consumers to their numerical equations. The [traversal compiler](RUNTIME.md#traversal-before-input) derives sharing and accumulator placement from the admitted dependencies before any text arrives. The [traversal measurements](context/tests/qualification.md#traversal-comparison) cover numerical agreement and scratch demand.
+
+[Typed activation preparation](RUNTIME.md#typed-activation-preparation) links packet equations across compatible consumers and emits the numerical values directly. The [activation comparison](context/tests/qualification.md#activation-comparison) covers fresh timing, numerical agreement and the two CPU targets.
 
 ## Indexed execution and lifecycle
 

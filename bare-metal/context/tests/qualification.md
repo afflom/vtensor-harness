@@ -180,3 +180,43 @@ The [workspace test](traversal.mjs) probes the compiled plan for the smallest co
 The [longer trace](../checks/traversal/stream/candidate.log) establishes at least 11,802 of 12,251 projection streams without heap accumulators. The two builds each consumed 14,533,243,136 logical bytes from the mapping and 1,646,198,784 direct bytes. The I/O timing difference alone was 2.93 seconds. The short results and variability in this emulated environment preclude a general throughput claim.
 
 Reproduce the comparison with the commands in the preceding section using `088be82` as the previous build. The current [readiness witness](../checks/traversal/readiness.json) and [instruction audit](../checks/traversal/instructions.json) are checked against the linked image by `python3 -B tests/series.py --linked`. Run `bash bare-metal/check.sh --laws` from the repository root to check the allocation bound, numerical laws, negative tests and archived comparisons without model weights. Saved state remains scoped to its admitted contract. Keep the previous firmware to reopen prior sessions.
+
+## Activation comparison
+
+The [typed packet run](../checks/packets/result.json) compares firmware from `61f7054` with the [activation compiler](../../RUNTIME.md#typed-activation-preparation). Both builds started from the same raw input, zero prior positions, six emulated CPUs, 2,349 MiB private guest RAM and a 1,825,767,424-byte sealed mapping. The two short comparisons changed the run order.
+
+| Order | Previous first | New first | Previous following | New following |
+|---|---:|---:|---:|---:|
+| Previous first | 9.22 s | 11.05 s | 5.30 s | 4.93 s |
+| New first | 13.02 s | 8.64 s | 6.59 s | 5.40 s |
+
+The following prediction took less time in both short trials. First-prediction timing varied in opposite directions. Each run prepared 5,509 grouped blocks. The previous source expressed a temporary byte packet per block. The new code directly constructs signed codes, the stored scale and the sum view. The machine compiler could already eliminate some temporary writes. These counts do not measure physical RAM traffic.
+
+| Eight predictions in one additional pair | Previous | New |
+|---|---:|---:|
+| Mapping preparation | 4.94 s | 4.79 s |
+| Guest boot | 0.076 s | 0.111 s |
+| Request to first prediction | 13.07 s | 12.31 s |
+| Mean subsequent interval | 6.55 s | 6.20 s |
+| Subsequent predictions per second | 0.153 | 0.161 |
+| Request through eighth prediction | 58.91 s | 55.68 s |
+| Row execution | 40.65 s | 38.17 s |
+| I/O | 1.42 s | 1.78 s |
+| Verification | 6.67 s | 5.92 s |
+
+Both [guest](../checks/packets/stream/candidate.log) and [control](../checks/packets/stream/previous.log) consumed 14,533,243,136 logical mapped bytes and 1,646,198,784 direct bytes. Each produced the same eight score digests and emitted bytes. The run includes 16,597 grouped packet blocks. Timing variation across these emulated trials prevents attributing the elapsed difference to packet lowering alone.
+
+### CPU target agreement
+
+The [x86-64 reference](../checks/packets/host.log) and the AArch64 guest agreed on all eight predictions. The [independent comparison](targets.py) requires the same model plan, execution surface, numerical bindings, zero prior positions, all 248,320 scores per position by digest, predicted tokens and emitted bytes. It permits a different platform admission and worker population. The reference used one worker with a file-backed cache and took 11.74 seconds to first text and 24.56 seconds in total. The two runs have different memory arrangements. The native executable here is the reference CLI in this directory. This test covers neither the OpenCode inference server nor a physical AArch64 board.
+
+Follow the [ordered row instructions](#ordered-row-comparison) with `61f7054` as the previous version. After the extended comparison and native build, run these commands in `bare-metal/context`. The host test derives the prediction count and cache grant from the recorded guest trial. Use a fresh temporary directory for its results.
+
+```bash
+python3 -B tests/run.py "$candidate/prism.img"
+python3 -B tests/targets.py "$evidence" --run "$candidate/prism.img" "$host_results"
+python3 -B tests/targets.py "$evidence" --replay "$host_results"
+cp "$host_results/host.log" "$host_results/host.out" "$evidence/"
+```
+
+The offline comparison chain requires the host trace for every decoder with admitted activation equations. The offline law suite also replays both platform admissions. Retain the prior launcher for sessions bound to its numerical implementation.

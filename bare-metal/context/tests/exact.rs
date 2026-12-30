@@ -611,8 +611,11 @@ mod law;
 #[path = "../src/math.rs"]
 mod math;
 
+include!(env!("PACKET_ORACLE"));
+mod packets;
 fn check_numerical_program() {
-    use dispatch::{encode, reduce};
+    packets::compare();
+    use dispatch::reduce;
     use half::{bf16, f16};
     // Preserve the rounding point between multiplication and accumulation.
     let eps = f32::EPSILON;
@@ -678,8 +681,14 @@ fn check_numerical_program() {
         assert!(encode::plain(&[bad], &mut [0; size_of::<f32>()]).is_none());
         assert!(encode::bfloat(&[bad], &mut [0; size_of::<f32>()]).is_none());
     }
-    assert_eq!(packed::symmetric(&[0.; Q8_WIDTH]), (0., [0; Q8_WIDTH]));
-    assert_eq!(packed::grouped(&[0.; LANES]), packed::group(0., [0; LANES]));
+    assert_eq!(
+        typed::symmetric(&[0.; Q8_WIDTH]).unwrap(),
+        (0., [0; Q8_WIDTH])
+    );
+    assert_eq!(
+        typed::grouped(&[0.; LANES]).unwrap(),
+        packed::group(0., [0; LANES])
+    );
     for sign in [1., -1.] {
         let mut x = [0.; LANES];
         x[0] = sign * i8::MAX as f32;
@@ -687,11 +696,11 @@ fn check_numerical_program() {
         for (i, v) in x[2..].iter_mut().enumerate() {
             *v = ((i % i8::MAX as usize) as f32 + 0.5) * sign;
         }
-        let q = packed::symmetric(x[..Q8_WIDTH].try_into().unwrap());
+        let q = typed::symmetric(x[..Q8_WIDTH].try_into().unwrap()).unwrap();
         assert_eq!(q.0, f16::from_f32(1.).to_f32());
         assert_eq!(q.1, core::array::from_fn(|i| x[i].round() as i8));
         let expected = packed::group(-sign, x.map(|v| (-sign * v).round_ties_even() as i8));
-        assert_eq!(packed::grouped(&x), expected);
+        assert_eq!(typed::grouped(&x).unwrap(), expected);
     }
     println!("Verified packet rounding, signed ties, finite inputs and ordered reductions");
 }

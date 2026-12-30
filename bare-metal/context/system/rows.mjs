@@ -92,7 +92,7 @@ export function contractions(spec,resolved,units) {
   assert.equal(spec.settlement,'afterLastUnit');
   const {domain,binding,programs,identity}=resolved;
   const ordered=Object.entries(binding).sort(([a],[b])=>domain.wire[a]-domain.wire[b]);
-  const laws=new Map(),variants=[],classes=[],affine=[],rows=[],sizes=[],normal=[],partial=[],tags=new Set();
+  const layouts=new Map(),laws=new Map(),variants=[],classes=[],affine=[],rows=[],sizes=[],normal=[],partial=[],tags=new Set();
   for(const [wire,method] of ordered) {
     const tag=domain.wire[wire], unit=units.get(tag);
     assert.ok(unit&&Number.isSafeInteger(tag)&&tag>=0&&!tags.has(tag),'ambiguous or missing unit');
@@ -104,6 +104,10 @@ export function contractions(spec,resolved,units) {
     assert.equal(identity(law.transition),reduction,'changed reduction identity');
     assert.deepEqual(law.transition,programs[method],'incompatible numerical program');
     const [basis,view,inputs]=primitive(unit,tag);
+    const layout={lanes:unit.lanes,view};
+    assert.ok(Number.isSafeInteger(unit.lanes)&&unit.lanes>0,'invalid packet width');
+    if(layouts.has(packet))assert.deepEqual(layouts.get(packet),layout,'incompatible packet consumers');
+    layouts.set(packet,layout);
     const symbol='Fold_'+reduction.slice('blake3:'.length);
     assert.match(symbol,/^Fold_[a-f0-9]{64}$/);
     const lowered=transition(symbol,law,inputs);
@@ -139,7 +143,7 @@ export function contractions(spec,resolved,units) {
     "fn partial(self,projection:projection::Projection<'_>,src:&[&[packed::Bound<'_>]])->Vec<V>{match self{",
     ...partial,'_=>panic!("unbound shared correction"),}}','}',''
   ].join('\n');
-  return {rows:rowsFile,kinds,joins,tags};
+  return {rows:rowsFile,kinds,joins,tags,layouts};
 }
 
 // Import demands from SSA uses, including the selection relation. A column
