@@ -2,6 +2,14 @@
 
 [The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. A linked Rust implementation of `Model` owns its input grammar, numerical operations, storage and continuation format. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.rs).
 
+## Shared platform admission
+
+The [host model](context/system/board.json) carries the Prism Console admission, emitted lifecycle and physical layout for the QEMU AArch64 virt board. The [platform linker](context/system/board.mjs) verifies the board identity, state transitions and implementation address before emitting the host module. Both the full image and the diskless linker use this module. The guest reports the selected address in `PLATFORM`. A workload can use the board without staging a decoder or mounting a block volume.
+
+The [launcher](context/system/board.py) reads the same admitted memory geometry. The device tree must expose the expected RAM regions, serial interface, interrupt controller and processor topology. The loader verifies the request bank and the range occupied by the sealed projection. It no longer imposes a fixed upper bound of 16 GiB on the end of private RAM. Physical addressing, available host resources and the guest machine still constrain placement.
+
+The generated host module supplies the UART and interrupt register bindings, allocation class, page capacity and lease geometry. The [storage compiler](context/system/transport.mjs) emits device discovery, feature negotiation, queue address publication, descriptor construction, notification and acknowledgement for the split queue. Discovery requires a unique device with the requested rights and geometry. The hardware adapter owns volatile reads and writes, barriers, the DMA buffers and completion checks. The [device tests](context/tests/device.rs) exercise emitted operations against an independent register file.
+
 ## Model-driven execution
 
 The [board contract](context/system/console.json) defines named workloads in the desired state. A workload has typed inputs, a graph of operations, and named observations. Each node declares output names, one capability and its ordered argument names. The [capability definitions](context/system/operators.mjs) belong to the trusted provider. The [linker](context/system/workloads.mjs) resolves types and dependencies, rejects cycles, checks single ownership of linear values and compiles the dependency closure for each observation.
@@ -24,7 +32,7 @@ The [decoder model](context/system/decoder.json) binds the board, arithmetic, ex
 
 The [realization](context/system/realize.mjs) emits the port types, kernel inputs, working sets, rank program, routing, row operations and sparse scoring equations. The same admitted relations supply the offline disk layout. This keeps the physical layout address independent of the compiler revision. The compiler includes generated files in the executable binding. A change in execution can preserve the disk while requiring a new firmware identity.
 
-The board emits `DECODER` and `ARITHMETIC` at activation. The [verification boundary](context/README.md#decoder-programs-and-verification-boundary) distinguishes the operations derived by the linker from the code whose identity the build checks.
+The full board emits `PLATFORM`, `DECODER`, `RANK` and `ARITHMETIC` at activation. The [verification boundary](context/README.md#decoder-programs-and-verification-boundary) distinguishes the operations derived by the linker from the code whose identity the build checks.
 
 ### Working sets and routed extents
 
@@ -85,7 +93,7 @@ The boot CPU owns the queues and the heap. GICv3 redistributor addresses and blo
 
 ## Reproduce the diskless test
 
-From the repository root on Linux, use Python 3.10+, Rust with the AArch64 bare-metal target, and QEMU with multithreaded TCG in PATH. The argument is guest RAM in MiB.
+From the repository root on Linux, use Python 3.10+, Node 22.15+ with the pinned repository dependencies, Rust with the AArch64 bare-metal target, and QEMU with multithreaded TCG in PATH. The argument is guest RAM in MiB.
 
 ```bash
 cd bare-metal/context

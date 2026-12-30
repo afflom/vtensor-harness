@@ -618,14 +618,17 @@ pub struct Costs {
     run_pages: u64,
     run_ticks: u64,
 }
+include!("../.local/system/costs.rs");
 impl Costs {
     // Measured cost to restore the same amount of verified storage.
     pub fn worth(&self, bytes: usize, ticks: u64) -> bool {
-        let pages = self.singles + self.run_pages;
-        let cost = self.single_ticks + self.run_ticks;
-        pages > 0
-            && cost > 0
-            && ticks as u128 * pages as u128 * PAGE as u128 > bytes as u128 * cost as u128
+        retain_value(
+            ticks as u128,
+            self.singles as u128 + self.run_pages as u128,
+            PAGE as u128,
+            bytes as u128,
+            self.single_ticks as u128 + self.run_ticks as u128,
+        )
     }
     pub fn observe(&mut self, pages: usize, io: u64, verify: u64) {
         if pages == 1 {
@@ -655,15 +658,16 @@ impl Costs {
             .min(restore);
         let issue = issue * uses as u128;
         let mut winner = current;
-        let mut best = issue.saturating_mul(n.div_ceil(current) as u128);
+        let mut best = transfer_cost(0, restore, issue, n.div_ceil(current) as u128);
         let mut width = current + 1;
         while width <= max {
-            let displacement = (width - held) as u128 * restore;
+            let displaced = (width - held) as u128;
+            let displacement = transfer_cost(displaced, restore, issue, 0);
             if displacement >= best {
                 break;
             }
             let requests = n.div_ceil(width);
-            let cost = displacement.saturating_add(issue.saturating_mul(requests as u128));
+            let cost = transfer_cost(displaced, restore, issue, requests as u128);
             if cost < best {
                 best = cost;
                 winner = width;

@@ -1,3 +1,4 @@
+import {bindBoard} from './board.mjs';
 import {providerIdentity,realize} from './realize.mjs';
 import {arithmetic} from './numerics.mjs';
 import {resolveProjection,lowerProjection} from './projections.mjs';
@@ -141,7 +142,7 @@ export async function compiler(harness) {
   return {...runtime,linkDecoder(board,arithmetic,evidence) {
     const graph=runtime.admit(evidence);
     assert.equal(graph.modelKappa,pins.decoder,'unreleased decoder');
-    return realize(board,arithmetic,graph,projection,providerIdentity(runtime.kappa));
+    return realize(board,arithmetic,graph,projection,providerIdentity(runtime.kappa),bindBoard(runtime,board));
   },linkArithmetic(board,evidence) {
     const graph=runtime.admit(evidence);
     assert.equal(graph.modelKappa,pins.arithmetic,'unreleased arithmetic');

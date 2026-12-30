@@ -5,6 +5,9 @@ mod team {
         true
     }
 }
+#[allow(dead_code)]
+#[path = "../.local/system/platform.rs"]
+mod platform;
 #[path = "../src/heap.rs"]
 mod heap;
 

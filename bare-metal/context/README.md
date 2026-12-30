@@ -188,6 +188,22 @@ The serial x86-64 build passed 4,400 packed row comparisons. All 6 predictions i
 
 For a measured cross-operand count, run `python3 -B tests/partials.py /path/to/prism.img /path/to/trace.log` after building the native SDK. Use a fresh raw VM trace with an uncached first prediction. The audit validates each participating weight page and independently decodes its minimum codes. It counts up-projection selections that the gate already selected at the same group and activation block. It reconciles those counts with PARTIAL. This audit is specific to the linked shared-expert layout and runs outside inference.
 
+## Model-driven execution and replay
+
+The [execution compiler](system/machine.mjs) links the [host contract](system/board.json), [decoder contract](system/decoder.json) and the released programs. The forward pass selects the live stage result from the observation. Replaying a retained branch first resolves the exact parent and token. Within each stage, the released successor edges determine which history, recurrent memory, KV row and pooled index updates are required. A missing effect, duplicate producer or reordered operand fails the link. The parent path is checked before the restored state can serve a fresh position.
+
+The expert operation uses the same typed workload linker as the outer stage. The router and the shared expert gate borrow a single input and use one joint projection plan. The selected branch consumes the routed rows, while the shared branch consumes the original activation. The final reduction receives the selected terms in their original ranking order and the shared contribution last. The verifier rejects missing terms, duplicate ownership and incorrect input types. Permuting node declarations leaves the generated program unchanged.
+
+The transition schema supplies both the payload checks and the allocation charge. Rust computes the charge once at compile time from the linked dimensions and layout of the target types. Retention is still an estimate. The charge reserves space for a possible readout and the provider owns allocator bookkeeping. The generated cost expressions use observed transport and verification work. Capacity, active workspaces and product ownership constrain retention.
+
+The [lexical compiler](system/partition.mjs) builds a scanner from ordered productions, Unicode tables and the released contraction set. It scans the request in UTF-8 without copying it into a vector of characters. The fixed chat tokens and the dynamic input share the same lexical binding. Exact matches bypass the provider's adjacent-pair merge queue. Other segments reuse the queue and the storage for adjacent tokens within the request. The following comparison requires a linked model and includes vocabulary entries, adjacent entries, all Unicode scalar values, long inputs and chat control text.
+
+```bash
+set -o pipefail
+rustc --edition=2021 -O tests/lexical.rs -o target/test-lexical
+node tests/lexical.mjs | target/test-lexical
+```
+
 ## Decoder programs and verification boundary
 
 The [Console record](system/decoder.json) contains the admitted decoder model and its emitted lifecycle. The [compiler](system/projections.mjs) regenerates the released programs and the rank implementation inside a temporary build tree. It compares their identities with the admission before linking. For this checkpoint the seven programs contain 297 operation occurrences and cover 43 distinct weight roles. These counts describe the release. The linker derives the sets from the programs.
@@ -202,7 +218,7 @@ The [Console record](system/decoder.json) contains the admitted decoder model an
 
 The [row compiler](system/numerics.mjs) reads each expression from the model. Port zero is the previous output value. Other inputs are immutable. The compiler lifts coordinate-independent terms out of the loop and preserves the declared nesting of floating-point operations. For example, the conditioning branch evaluates the two incoming contributions together before adding them to the residual. The convolution reads one column of the tap matrix. The expert mixture updates the result in selection order. The [differential tests](tests/exact.rs) cover each emitted map, including signed zero and cancellation.
 
-The model identity and provider identity have different scopes. The provider identity covers firmware sources, build scripts, hardware bindings, checkpoint description and pinned SDK input manifest. A source change requires a new admission. The board still relies on Rust for scheduling the fused kernels, traversing causal history, tokenizing dynamic input, managing memory, handling devices and executing native instructions. A digest establishes which code was linked. Proving those implementations equivalent to the graph for every possible input would require additional evidence. The Wasm receipt, Lean lemmas and full-score regression checks each have the narrower scopes described below.
+The model identity and provider identity have different scopes. The provider identity covers firmware sources, build scripts, hardware bindings, checkpoint description and pinned SDK input manifest. A source change requires a new admission. The trusted implementation includes the lowering rules, numerical kernels, token-pair merge queue, path index, free lists, scheduler, interrupt handling and native instructions. A digest establishes which code was linked. Proving those implementations equivalent to the graph for every possible input would require additional evidence. The Wasm receipt, Lean lemmas and full-score regression checks each have the narrower scopes described below.
 
 The board also reports the released rank identity in `RANK`. The sparse index projects keys to scores as the rank program consumes them. Only the current temporary tile and the retained candidates need storage during that traversal. The historical sharing test reads the activation that was captured with its traces. A fresh run of `system/shared.sh` records the current activation alongside the new traces.
 

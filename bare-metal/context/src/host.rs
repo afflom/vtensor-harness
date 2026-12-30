@@ -18,7 +18,7 @@ pub fn open(path: &std::path::Path, capacity: usize) {
         "model volume mismatch"
     );
     BASE.store(chat_binding::HEADER, Ordering::Relaxed);
-    assert_eq!(disk.metadata().unwrap().len(), disk_size(0) as u64);
+    assert_eq!(disk.metadata().unwrap().len(), disk_size(crate::context::WEIGHTS_DRIVE) as u64);
     VOLUME.set(disk).unwrap();
     MEMORY.with(|m| {
         *m.borrow_mut() =
@@ -29,8 +29,8 @@ pub struct Drive(Option<File>);
 impl Drive {
     pub fn new(index: usize) -> Self {
         match index {
-            0 => Self(None),
-            1 => {
+            crate::context::WEIGHTS_DRIVE => Self(None),
+            crate::context::CONTEXT_DRIVE => {
                 use std::os::unix::fs::OpenOptionsExt;
                 let p = std::env::temp_dir().join(format!("prism-context-{}", std::process::id()));
                 let f = std::fs::OpenOptions::new()

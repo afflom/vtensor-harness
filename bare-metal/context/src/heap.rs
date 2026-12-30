@@ -87,12 +87,7 @@ pub unsafe fn release_tail(revoke: impl FnOnce()) -> usize {
     old - top
 }
 
-fn class(l: Layout) -> usize {
-    l.size()
-        .max(l.align())
-        .max(size_of::<usize>())
-        .next_power_of_two()
-}
+use super::platform::class;
 unsafe impl GlobalAlloc for Heap {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         if !super::team::owner() {
@@ -130,17 +125,17 @@ unsafe impl GlobalAlloc for Heap {
 #[allow(dead_code)]
 pub fn page_capacity(bytes: usize) -> usize {
     assert!(super::team::owner());
-    unsafe { (END / bytes).saturating_sub(NEXT.div_ceil(bytes)) }
+    unsafe { super::platform::capacity(bytes, NEXT, END) }
 }
 /// Caller owns these contiguous slots. No borrow escapes the callback.
 #[allow(dead_code)]
 pub unsafe fn pinned(bytes: usize, slot: usize, count: usize, call: impl FnOnce(*mut u8, usize)) {
     assert!(super::team::owner());
-    assert!(slot < page_capacity(bytes) && count > 0 && count <= slot + 1);
     let saved = END;
-    let ptr = ((saved / bytes - 1 - slot) * bytes) as *mut u8;
+    let (address, len) = super::platform::lease(bytes, NEXT, saved, slot, count);
+    let ptr = address as *mut u8;
     END = ptr as usize;
-    call(ptr, count * bytes);
+    call(ptr, len);
     END = saved;
 }
 

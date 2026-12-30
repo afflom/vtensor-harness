@@ -5,20 +5,9 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 export function compileLanguage(grammar,language) {
-  const pins=JSON.parse(readFileSync('checks/generated.json'));
-  const tables={};
-  for(const [name,Type] of Object.entries({pieces:Uint8Array,offsets:Uint32Array,single:Uint32Array,
-    order:Uint32Array,terminal:Uint8Array,pairs:BigUint64Array,rank:Uint32Array,output:Uint32Array})) {
-    const file=name+'.bin', bytes=readFileSync('.local/'+file);
-    assert.equal(createHash('sha256').update(bytes).digest('hex'),pins[file],'unbound lexical table '+file);
-    const value=new Type(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));
-    tables[name]=name==='pairs'?Float64Array.from(value,Number):value;
-  }
-  const {lex,executable,contractions}=language;
+  const provider=linkedLexicon(language);
+  const {lex}=language;
   const model=JSON.parse(readFileSync('checkpoint.json'));
-  assert.equal(model.root,lex.source);
-  const provider=executable(lex.binding,tables);
-  assert.equal(provider.count,lex.count);
   const words={};
   const metadata=readFileSync('src/chat_binding.rs','utf8');
   assert.equal(grammar.template,metadata.split('\n')[0].split(' ').at(-1));
@@ -40,7 +29,23 @@ export function compileLanguage(grammar,language) {
     assert.ok(ids.length && ids.every(i=>i<provider.count));
     result.push('pub const '+key.toUpperCase()+':&[usize]=&['+ids.join(',')+'];');
   }
-  assert.ok(contractions.every(word=>/^[a-z]+$/.test(word)));
-  result.push('pub const CONTRACTIONS:&[&str]=&'+JSON.stringify(contractions)+';');
   return result.join('\n')+'\n';
+}
+
+export function linkedLexicon(language) {
+  const pins=JSON.parse(readFileSync('checks/generated.json'));
+  const tables={};
+  for(const [name,Type] of Object.entries({pieces:Uint8Array,offsets:Uint32Array,single:Uint32Array,
+    order:Uint32Array,terminal:Uint8Array,pairs:BigUint64Array,rank:Uint32Array,output:Uint32Array})) {
+    const file=name+'.bin', bytes=readFileSync('.local/'+file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),pins[file],'unbound lexical table '+file);
+    const value=new Type(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length));
+    tables[name]=name==='pairs'?Float64Array.from(value,Number):value;
+  }
+  const {lex,executable}=language;
+  const model=JSON.parse(readFileSync('checkpoint.json'));
+  assert.equal(model.root,lex.source);
+  const provider=executable(lex.binding,tables);
+  assert.equal(provider.count,lex.count);
+  return provider;
 }

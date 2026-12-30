@@ -9,7 +9,7 @@ mod irq;
 mod settle;
 mod team;
 const WORD: usize = size_of::<usize>();
-const BOARD: (usize, usize, usize) = (0x09000000, 0x44000000, WORD + App::CONFIG_BYTES + WORD);
+const BOARD: (usize, usize, usize) = (platform::UART, platform::BANK, WORD + App::CONFIG_BYTES + WORD);
 
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
@@ -31,7 +31,7 @@ trait Model: Sized {
 
 fn receive() -> u8 {
     unsafe {
-        while core::ptr::read_volatile((BOARD.0 + 0x18) as *const u32) & (1 << 4) != 0 {
+        while core::ptr::read_volatile((BOARD.0 + platform::FLAGS) as *const u32) & platform::EMPTY != 0 {
             core::hint::spin_loop()
         }
         let word = core::ptr::read_volatile(BOARD.0 as *const u32);
@@ -110,8 +110,8 @@ fn run(header: &'static [u8]) -> ! {
     assert!(width != 0 && input < end);
     unsafe {
         heap::init(input, end);
-        core::ptr::write_volatile((BOARD.0 + 0x2c) as *mut u32, 0x70);
-        core::ptr::write_volatile((BOARD.0 + 0x30) as *mut u32, 0x301);
+        core::ptr::write_volatile((BOARD.0 + platform::FORMAT) as *mut u32, platform::MODE);
+        core::ptr::write_volatile((BOARD.0 + platform::CONTROL) as *mut u32, platform::DUPLEX);
     }
     let cpu_bytes = unsafe { core::slice::from_raw_parts(topo as *const u8, map - topo) };
     let ids: alloc::vec::Vec<_> = cpu_bytes
@@ -127,6 +127,7 @@ fn run(header: &'static [u8]) -> ! {
     drop(ids);
     let mut life = State::default();
     let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };
+    report!("PLATFORM {}",platform::ADDRESS);
     let mut model = App::bind(&header[WORD..BOARD.2 - WORD], payload);
     life.step(Event::Bind).unwrap();
     team::start();

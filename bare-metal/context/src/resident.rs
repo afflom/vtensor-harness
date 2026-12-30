@@ -255,7 +255,7 @@ impl Store {
             admitted,
         )
         .expect("admission");
-        let drive = virt::Drive::new(0);
+        let drive = virt::Drive::new(crate::context::WEIGHTS_DRIVE);
         let pages = DIGESTS.len() / 32;
         let arena = Arena::new(pages, virt::page_capacity(PAGE));
         #[cfg(target_os = "linux")]

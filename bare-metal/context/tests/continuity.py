@@ -17,6 +17,10 @@ def verify_projection(trace):
     if decoder != json.loads((ROOT/'checks/provider.json').read_text())['decoder']:
         raise ValueError('unbound decoder program')
     program = json.loads((ROOT/'system/decoder.json').read_text())['admission']
+    platform, = re.findall(r'^PLATFORM (blake3:\S+)$', trace, re.M)
+    pins = json.loads((ROOT/'checks/provider.json').read_text())
+    if platform != pins['platform'] or platform != program['prismModel']['facets']['desiredState']['execution']['runtime']['platform']:
+        raise ValueError('unbound platform')
     rank, = re.findall(r'^RANK (blake3:\S+)$',trace,re.M)
     if program['modelKappa'] != decoder or rank != program['prismModel']['facets']['desiredState']['execution']['relations']['rank']:
         raise ValueError('unbound ranking program')

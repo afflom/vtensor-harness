@@ -7,6 +7,7 @@ from immutable import projections, directory, check
 
 REBOOT = object()
 from topology import machine, write_bank
+from board import BANK, RAM
 
 def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,raw_mode=False):
     def log(*args):
@@ -41,8 +42,8 @@ def _run(image,code,fd,ram,requests,prefix_state,trace,session,raw_mode,log):
     if (prefix/'bin'/exe).is_file():
         cmd=[prefix/'bin'/exe,'-L',prefix/'share/qemu']
         env['LD_LIBRARY_PATH']=str(prefix/'lib/x86_64-linux-gnu')
-    end=0x40000000+(ram<<20)
-    if end<=0x44000000 or end>1<<34:
+    end=RAM+(ram<<20)
+    if end<=BANK or (end+os.fstat(fd).st_size).bit_length()>struct.calcsize('Q')*8:
         raise ValueError('request bank outside virt RAM')
     start=time.monotonic()
     with tempfile.TemporaryDirectory() as tmp,mount(session) as context:
@@ -53,12 +54,12 @@ def _run(image,code,fd,ram,requests,prefix_state,trace,session,raw_mode,log):
         cmd,topology=machine(cmd,env,tmp,ram,projection=(fd,end))
         log('PHYSICAL ram_bytes',ram<<20,'rom_bytes',os.fstat(fd).st_size,'rom_base',end)
         config=struct.pack('<QQ',image.base,mode)+context.root
-        write_bank(bank,0x44000000,end,config,topology,prefix_state)
+        write_bank(bank,BANK,end,config,topology,prefix_state)
         tape=str(context.path).replace(',',',,')
         drive=f'/proc/self/fd/{image.fd}'
         cmd+=['-chardev','stdio,id=board,signal=off','-serial','chardev:board',
               '-global','virtio-mmio.force-legacy=false',
-              '-kernel',kernel,'-device',f'loader,file={bank},addr=0x44000000,force-raw=on',
+              '-kernel',kernel,'-device',f'loader,file={bank},addr={BANK:#x},force-raw=on',
               '-drive',f'if=none,id=prism,file={drive},format=raw,readonly=on',
               '-device','virtio-blk-device,drive=prism',
               '-drive',f'if=none,id=history,file={tape},format=raw,werror=report,rerror=report',

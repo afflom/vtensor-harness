@@ -7,16 +7,10 @@ use core::{
     sync::atomic::{AtomicPtr, Ordering::*},
 };
 
-const IGROUPR: usize = 0x80;
-const ISENABLER: usize = 0x100;
-const ISPENDR: usize = 0x200;
-const ICPENDR: usize = 0x280;
-const ICFGR: usize = 0xc00;
-const SGI_FRAME: usize = 1 << 16;
-const WAKER: usize = 0x14;
-const TYPER: usize = 8;
-const DOORBELL: u32 = 0; // Private SGI reserved by this runtime.
-const SPECIAL: u64 = 1020;
+use super::platform::{
+    DOORBELL, ICFGR, ICPENDR, IGROUPR, IROUTER, ISENABLER, ISPENDR, SGI_FRAME, SPECIAL, TYPER,
+    WAKER,
+};
 fn get(addr: usize) -> u32 {
     unsafe { read_volatile(addr as *const u32) }
 }
@@ -182,7 +176,12 @@ pub fn route(address: usize, id: u32, trigger: usize, acknowledge: fn(usize)) {
         },
     );
     // SPI affinity 0 is the sole owner of the block queues.
-    unsafe { write_volatile((base + 0x6000 + 8 * id as usize) as *mut u64, 0) }
+    unsafe {
+        write_volatile(
+            (base + IROUTER + size_of::<u64>() * id as usize) as *mut u64,
+            0,
+        )
+    }
     enable(base, id);
     unsafe {
         asm!("dsb sy", options(nostack));

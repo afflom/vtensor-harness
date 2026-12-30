@@ -1,4 +1,8 @@
 #[cfg(target_os="linux")]
+#[allow(dead_code)]
+#[path = "../.local/system/platform.rs"]
+mod platform;
+#[cfg(target_os="linux")]
 mod team;
 mod selection;
 mod strips;
@@ -29,7 +33,7 @@ include!("../.local/system/catalog.rs");
 
 static BASE: AtomicUsize = AtomicUsize::new(0);
 fn disk_size(i: usize) -> usize {
-    assert_eq!(i, 0);
+    assert_eq!(i, context::WEIGHTS_DRIVE);
     BASE.load(Ordering::Relaxed)
         .checked_add(WEIGHT_BYTES.next_multiple_of(PAGE))
         .unwrap()

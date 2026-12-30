@@ -256,7 +256,67 @@ const compiled=linkDecoder(contract,linked,receipt);
 assert.equal(compiled.files.workloads,rust);
 const definition=(await runtimeCompiler(harness)).admit(receipt);
 const root=providerIdentity(kappa);
-assert.throws(()=>realize(contract,linked,definition,domain,null),/unauthorized implementation/);
+import {bindBoard,boardFiles} from '../system/board.mjs';
+import {machine} from '../system/machine.mjs';
+const boardCompiler=await runtimeCompiler(harness);
+const physical=bindBoard(boardCompiler,contract);
+const policy=definition.execution.runtime;
+const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware);
+assert.equal(compiled.files.platform,boardFiles(physical).platform);
+assert.equal(generate(policy).machine,compiled.files.machine);
+assert.throws(()=>bindBoard(boardCompiler,definition));
+for(const edit of [
+  p=>p.platform=null,
+  p=>p.changes.Attention.row[0]='f32',
+  p=>p.changes.Delta.keys[1]='undeclared',
+  p=>p.successors.indexed.poolKeys=[],
+  p=>p.successors.recurrent.delta.reverse(),
+  p=>delete p.successors.condition.shift,
+  p=>p.sequence.path.reverse(),
+  p=>p.sequence.terminal.advance='stage_output',
+  p=>p.sequence.traversal.reverse(),
+  p=>p.storage.reserve.push('workspace'),
+  p=>p.storage.summary.pop(),
+  p=>p.storage.retain[0]='ge',
+  p=>p.storage.allocation='unknown',
+  p=>p.lexical.partition=null,
+  p=>p.lexical.order.reverse(),
+  p=>p.lexical.resolution.reverse(),
+  p=>p.lexical.rules.pop(),
+  p=>p.lexical.tables.joined=p.lexical.tables.priority,
+  p=>p.mixture.nodes.pop(),
+  p=>p.mixture.nodes.find(n=>n[1]==='combine_experts')[3]='shared_gate',
+  p=>p.mixture.nodes.find(n=>n[1]==='selected_products')[3]='activation',
+  p=>p.mixture.nodes.push([['orphan'],'shared_products','activation']),
+]){
+  const candidate=structuredClone(policy);
+  edit(candidate);
+  assert.throws(()=>generate(candidate));
+}
+for(const edit of [
+  p=>p.classOperands.pop(),
+  p=>p.memory.bank=p.memory.ram,
+  p=>p.irq.doorbell=p.irq.special,
+  p=>p.transport.states.reverse(),
+  p=>p.transport.registers.ack=p.transport.registers.interrupt,
+  p=>p.transport.roles.reverse(),
+  p=>p.transport.transfer[1][1]='send',
+  p=>p.transport.features.readOnly=p.transport.features.sizeMax,
+  p=>p.transport.registers.descriptor=p.transport.registers.used+4,
+]){
+  const candidate=structuredClone(physical);
+  edit(candidate.execution);
+  assert.throws(()=>generate(policy,candidate));
+}
+const permutation=structuredClone(policy);
+permutation.mixture.nodes.reverse();
+assert.equal(generate(permutation).mixture,compiled.files.mixture);
+assert.equal(compiled.files.mixture.match(/\.project_routes\(/g).length,1);
+const staleHost=JSON.parse(fs.readFileSync('system/board.json'));
+staleHost.admission.prismModel.facets.desiredState.execution.memory.bank++;
+assert.throws(()=>boardCompiler.admit(staleHost),/unbound Prism/);
+console.log('Verified platform binding, state effects, admission, scanning and device transactions');
+assert.throws(()=>realize(contract,linked,definition,domain,null,physical),/unauthorized implementation/);
 for(const edit of [
   x=>x.relations.layout.variants.indexed.reverse(),
   x=>x.relations.reads.updated.push('attn_q'),
@@ -268,7 +328,7 @@ for(const edit of [
 ]) {
   const changed=structuredClone(definition);
   edit(changed.execution);
-  assert.throws(()=>realize(contract,linked,changed,domain,root));
+  assert.throws(()=>realize(contract,linked,changed,domain,root,physical));
 }
 for(const edit of [
   p=>p.indexed.plan.find(n=>n.select).select.indices=p.indexed.plan[0].key,

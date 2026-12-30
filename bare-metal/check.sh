@@ -21,4 +21,6 @@ python3 tests/sharing.py | cmp - checks/shared/results.json
 echo "Layout and three recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
+    rustc --edition 2021 --test tests/device.rs -o target/test-device
+    target/test-device
 fi

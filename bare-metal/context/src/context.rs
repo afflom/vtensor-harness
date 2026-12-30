@@ -7,7 +7,7 @@ mod score {
     include!("../.local/system/score.rs");
 }
 use half::f16;
-pub const SECTOR: usize = 512;
+include!("../.local/system/storage.rs");
 pub const KV: usize = ATTENTION_GROUPS * ATTENTION_D;
 pub const ROW: usize = 2 * KV;
 pub const TILE: usize = PAGE / (ATTENTION_IDX * size_of::<f32>());
@@ -34,7 +34,7 @@ pub struct Archive {
 impl Archive {
     pub fn new() -> Self {
         Self {
-            device: virt::Drive::new(1),
+            device: virt::Drive::new(CONTEXT_DRIVE),
             cursor: 0,
             stats: Stats::default(),
             workspace_pages: position_workspace().div_ceil(PAGE),

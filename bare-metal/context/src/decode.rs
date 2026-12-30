@@ -17,6 +17,7 @@ use prism_products::{ops, provider::Operation};
 #[path = "../.local/system/arithmetic.rs"]
 mod law;
 include!("../.local/system/routes.rs");
+include!("../.local/system/mixture.rs");
 include!("../.local/system/maps.rs");
 use crate::vtensor_vector_swiglu;
 use law::gain as sig;
@@ -587,13 +588,23 @@ impl Layer<'_, '_> {
         )
     }
     fn mixture(&mut self, inputs: &[&Packet<'_>]) -> Vec<V> {
-        let routing = self.project(TERMS_PORTS[0], inputs);
-        let (selections, gains): (Vec<_>, Vec<_>) = routing
-            .into_iter()
-            .map(|scores| route(scores, SLOT))
-            .unzip();
-        let routes = demand::Routes::new(&selections, EXPERT)
-            .prepare(|expert| self.expert_plan(ROUTED_PORTS, expert));
+        mixture!(self, inputs)
+    }
+    fn project_routes(&mut self, inputs: &[&Packet<'_>]) -> (Vec<V>, Vec<V>) {
+        let [logits, gate] = self.together(TERMS_PORTS, inputs);
+        (logits, gate)
+    }
+    fn select_experts(&mut self, logits: Vec<V>) -> (demand::Routes, Vec<V>) {
+        let (selections, gains): (Vec<_>, Vec<_>) =
+            logits.into_iter().map(|scores| route(scores, SLOT)).unzip();
+        (demand::Routes::new(&selections, EXPERT), gains)
+    }
+    fn selected_products(
+        &mut self,
+        inputs: &[&Packet<'_>],
+        selected: demand::Routes,
+    ) -> Vec<Vec<V>> {
+        let routes = selected.prepare(|expert| self.expert_plan(ROUTED_PORTS, expert));
         #[cfg(target_os = "none")]
         self.0
             .db
@@ -604,14 +615,28 @@ impl Layer<'_, '_> {
         });
         #[cfg(target_os = "none")]
         self.0.db.end_schedule();
-        let gate = self.project(TERMS_PORTS[1], inputs);
+        terms
+    }
+    fn shared_products(&mut self, inputs: &[&Packet<'_>]) -> Vec<V> {
         let plan = self.expert_plan(DENSE_PORTS, demand::Selection::DENSE);
-        let shared = expert_output!(self, (inputs, plan));
+        expert_output!(self, (inputs, plan))
+    }
+    fn combine_experts(
+        &self,
+        terms: Vec<Vec<V>>,
+        gains: Vec<V>,
+        shared: Vec<V>,
+        gate: Vec<V>,
+    ) -> Vec<V> {
+        assert_eq!(terms.len(), gains.len());
+        assert_eq!(terms.len(), shared.len());
+        assert_eq!(terms.len(), gate.len());
         terms
             .into_iter()
             .zip(gains)
             .zip(shared.into_iter().zip(gate))
             .map(|((parts, gains), (last, g))| {
+                assert_eq!(parts.len(), gains.len());
                 let mut y = vec![0.; H];
                 for (term, gain) in parts
                     .into_iter()
@@ -623,48 +648,6 @@ impl Layer<'_, '_> {
                 y
             })
             .collect()
-    }
-    fn step(
-        host: (&mut Frontier<'_>, Option<usize>),
-        hidden: &mut [V],
-        state: &mut State,
-        history: &[usize],
-        outputs: usize,
-    ) {
-        let frame = StageFrame {
-            hidden,
-            state,
-            history,
-            outputs,
-        };
-        if outputs == 0 {
-            let _ = state_only!(host, frame);
-        } else {
-            stage_output!(host, frame);
-        }
-    }
-    fn prepare_attention<'a>(&mut self, frame: StageFrame<'a>) -> (StageFrame<'a>, Vec<V>, Vec<V>) {
-        if STAGES[self.1.unwrap()].1 {
-            self.condition(frame.hidden, frame.history, frame.state)
-        }
-        let (x, gates) = self.mix(frame.hidden, ATTENTION_PORTS);
-        (frame, x, gates)
-    }
-    fn advance_state<'a>(&mut self, frame: StageFrame<'a>, x: Vec<V>) -> (StageFrame<'a>, Vec<V>) {
-        let skip = frame.hidden.len().checked_sub(frame.outputs).unwrap();
-        let ys = if STAGES[self.1.unwrap()].2 {
-            self.recurrent(&x, frame.state, skip)
-        } else {
-            self.attention(
-                &x,
-                frame.state,
-                frame.history.len() - frame.hidden.len(),
-                skip,
-            )
-        };
-        assert_eq!(ys.len(), frame.outputs);
-        self.0.db.receipt.omitted += skip;
-        (frame, ys)
     }
     fn apply_attention<'a>(
         &mut self,
@@ -741,16 +724,7 @@ impl Sequence {
         for h in &mut hidden {
             *h = h.repeat(STREAMS)
         }
-        assert_eq!(self.states.len(), STAGES.len());
-        for ((i, &(layer, _, _)), state) in STAGES.iter().enumerate().zip(self.states.iter_mut()) {
-            assert_eq!(i, layer);
-            let outputs = if i + 1 == STAGES.len() {
-                usize::from(predict)
-            } else {
-                hidden.len()
-            };
-            Layer::step((f, Some(i)), &mut hidden, state, &self.history, outputs);
-        }
+        self.traverse(f, &mut hidden, predict);
         f.db.position = self.history.len() - 1;
         report!(
             "frontier {}..{} stages {} claims {} fills {}",
@@ -838,18 +812,7 @@ impl Sequence {
                 life.step(lifecycle::Event::Dispatch).unwrap();
                 let mut f = Frontier::new(db);
                 f.history_charge = path_bytes;
-                let start = self.history.len();
-                let mut parent = if start == 0 { paths::ROOT } else { anchor };
-                for (pos, &token) in input[..boundary].iter().enumerate().skip(start) {
-                    let node = paths.get(parent, token).unwrap();
-                    f.db.position = pos;
-                    node.state
-                        .apply(&mut f, &mut self.states, pos, boundary - pos);
-                    self.history.push(token);
-                    rebuilt += 1;
-                    parent = node.id;
-                }
-                assert_eq!(parent, tip);
+                rebuilt += self.restore_path(&mut f, &paths, &input[..boundary], anchor, tip);
                 f.db.receipt.replay_ticks += ticks() - started;
                 self.readout = None;
                 life.step(lifecycle::Event::Confirm).unwrap();
@@ -858,7 +821,7 @@ impl Sequence {
             let mut recording = Recording {
                 paths: &mut paths,
                 tip: (start == boundary).then_some(tip),
-                charge: Step::charge(),
+                charge: Step::CHARGE,
             };
             last = self.generate(
                 db,
@@ -871,7 +834,7 @@ impl Sequence {
         }
         let detached = observations != 0;
         report!("READOUT resolved {}", observations);
-        paths.trim(budget(db, context::position_workspace()));
+        paths.trim(budget(db, context::position_workspace(), 0));
         report!(
             "DEPENDENCIES matched {} reconstructed {} detached {} entries {} bytes {}",
             matched,

@@ -9,8 +9,9 @@ def bundle(volume,destination):
     with admitted(volume) as current:
         replacement(current,prefix,stamp)
         with zipfile.ZipFile(destination,'x',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
-            for name in ('__main__.py','boot.py','immutable.py','topology.py','media.py','volume.py'):
+            for name in ('__main__.py','board.py','board.json','boot.py','immutable.py','topology.py','media.py','volume.py'):
                 z.write(BASE/'system'/name,name)
+            z.write(BASE/'checks/provider.json','provider.json')
             z.write(BASE/'.local/prefix.bin','prefix')
             z.writestr('identity',current.stamp)
             z.writestr('firmware',prefix)

@@ -54,7 +54,10 @@ impl Uart {
         #[cfg(target_arch = "aarch64")]
         // PL011 UARTEN and TXE.
         unsafe {
-            ptr::write_volatile((BOARD.0 + 0x30) as *mut u32, 0x101)
+            ptr::write_volatile(
+                (BOARD.0 + super::platform::CONTROL) as *mut u32,
+                super::platform::TX,
+            )
         }
     }
 }
@@ -63,7 +66,7 @@ impl fmt::Write for Uart {
         #[cfg(target_arch = "arm")]
         let (status, full) = (4, 1);
         #[cfg(target_arch = "aarch64")]
-        let (status, full) = (0x18, 1 << 5);
+        let (status, full) = (super::platform::FLAGS, super::platform::FULL);
         for b in s.bytes() {
             // Registers from the selected board profile, naturally aligned.
             unsafe {

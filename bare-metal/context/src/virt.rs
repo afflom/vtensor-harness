@@ -11,11 +11,7 @@ fn get(base: usize, r: usize) -> u32 {
 fn set(base: usize, r: usize, v: u32) {
     unsafe { store((base + r) as *mut u32, v) }
 }
-fn acknowledge(base: usize) {
-    let reason = get(base, 0x60);
-    set(base, 0x64, reason);
-    assert_eq!(reason & !1, 0, "block configuration changed");
-}
+include!("../.local/system/device.rs");
 fn fence() {
     unsafe { asm!("dmb sy", options(nostack, preserves_flags)) }
 }
@@ -27,9 +23,6 @@ struct Desc {
     flags: u16,
     next: u16,
 }
-// One virtio-blk chain is the request header, data and status byte.
-// The device advertises the available number of split-ring descriptors.
-const CHAIN: usize = 3;
 #[derive(Clone, Copy, Default)]
 struct Request {
     header: [u64; 2],
@@ -71,71 +64,19 @@ pub struct Drive {
 }
 impl Drive {
     pub fn new(i: usize) -> Self {
-        assert!(i <= 1);
-        Self::attach((i == 0).then(|| super::disk_size(0)))
-    }
-    fn attach(size: Option<usize>) -> Self {
+        let size = match i {
+            super::context::WEIGHTS_DRIVE => Some(super::disk_size(i)),
+            super::context::CONTEXT_DRIVE => None,
+            _ => panic!("unbound storage right"),
+        };
         let writable = size.is_none();
-        let (base, irq, trigger) = crate::irq::ports()
-            .find(|&(a, _, _)| {
-                get(a, 0) == 0x74726976 && get(a, 4) == 2 && get(a, 8) == 2 && {
-                    set(a, 0x14, 0);
-                    let writable_device = get(a, 0x10) & (1 << 5) == 0;
-                    let sectors = get(a, 0x100) as usize | ((get(a, 0x104) as usize) << 32);
-                    writable_device == writable
-                        && size
-                            .is_none_or(|n| sectors.checked_mul(super::context::SECTOR) == Some(n))
-                }
-            })
-            .expect("missing virtio storage role");
-        let sectors = get(base, 0x100) as usize | ((get(base, 0x104) as usize) << 32);
-        let bytes = sectors.checked_mul(super::context::SECTOR).unwrap();
-        if let Some(size) = size {
-            assert_eq!(bytes, size);
-        }
-        set(base, 0x70, 0);
-        while get(base, 0x70) != 0 {
-            core::hint::spin_loop()
-        }
-        set(base, 0x70, 1);
-        set(base, 0x70, 3);
-        // VIRTIO_BLK_F_SIZE_MAX describes a single data descriptor.
-        // The used length also includes the status byte on reads.
-        set(base, 0x14, 0);
-        let size_feature = get(base, 0x10) & (1 << 1);
-        let mut max_data = u32::MAX as usize - 1;
-        if size_feature != 0 {
-            let advertised = get(base, 0x108) as usize;
-            if advertised > 0 {
-                max_data = max_data.min(advertised);
-            }
-        }
-        for (page, bits) in [
-            (0, size_feature | if writable { 0 } else { 1 << 5 }),
-            (1, 1),
-        ] {
-            set(base, 0x14, page);
-            assert_eq!(get(base, 0x10) & bits, bits);
-            set(base, 0x24, page);
-            set(base, 0x20, bits);
-        }
-        set(base, 0x70, 11);
-        assert_eq!(get(base, 0x70), 11);
-        set(base, 0x30, 0);
-        let mut q = Ring::new(get(base, 0x34) as usize);
-        set(base, 0x38, q.desc.len() as u32);
-        for (r, a) in [
-            (0x80, q.desc.as_mut_ptr() as usize),
-            (0x90, q.avail.as_mut_ptr() as usize),
-            (0xa0, q.used.as_mut_ptr() as usize),
-        ] {
-            set(base, r, a as u32);
-            set(base, r + 4, (a >> 32) as u32)
-        }
-        fence();
-        set(base, 0x44, 1);
-        crate::irq::route(base, irq, trigger, acknowledge);
-        set(base, 0x70, 15);
+        let mut ports = crate::irq::ports().filter_map(|(base, irq, trigger)| {
+            probe(base, writable, size).map(|bytes| (base, irq, trigger, bytes))
+        });
+        let (base, irq, trigger, bytes) = ports.next().expect("missing virtio storage role");
+        assert!(ports.next().is_none(), "ambiguous virtio storage role");
+        let sectors = bytes / super::context::SECTOR;
+        let (q, max_data) = activate(base, irq, trigger, writable);
         report!(
             "disk {} sectors {}",
             if writable { "context" } else { "weights" },
@@ -200,29 +141,16 @@ impl Drive {
             assert!(len <= self.max_data && offset.checked_add(len).unwrap() <= self.bytes);
             assert_eq!(offset % super::context::SECTOR, 0);
             assert_eq!(len % super::context::SECTOR, 0);
-            let req = &mut q.requests[j];
-            req.header = [write as u64, (offset / super::context::SECTOR) as u64];
-            req.status = 0xff;
-            req.expected = if write { 1 } else { len as u32 + 1 };
             let head = j * CHAIN;
-            q.desc[head] = Desc {
-                addr: req.header.as_ptr() as u64,
-                len: size_of_val(&req.header) as u32,
-                flags: 1,
-                next: (head + 1) as u16,
-            };
-            q.desc[head + 1] = Desc {
-                addr: ptr as u64,
-                len: len as u32,
-                flags: if write { 1 } else { 3 },
-                next: (head + 2) as u16,
-            };
-            q.desc[head + 2] = Desc {
-                addr: core::ptr::addr_of_mut!(req.status) as u64,
-                len: 1,
-                flags: 2,
-                next: 0,
-            };
+            describe(
+                &mut q.desc,
+                &mut q.requests[j],
+                head,
+                offset,
+                ptr,
+                len,
+                write,
+            );
             q.avail[2 + (self.submitted as usize + j) % n] = head as u16;
         }
         let mut consumed = self.submitted;
@@ -230,7 +158,7 @@ impl Drive {
         fence();
         store(&mut q.avail[1], self.submitted);
         fence();
-        set(self.base, 0x50, 0);
+        notify(self.base);
         // Interrupts can be coalesced and device completion order is free.
         // Each head must settle exactly once before the region is readable.
         while consumed != self.submitted {
@@ -245,7 +173,7 @@ impl Drive {
                 assert!(head % CHAIN == 0 && head / CHAIN < count);
                 let req = &mut q.requests[head / CHAIN];
                 assert_ne!(req.expected, 0, "duplicate completion");
-                assert_eq!(load(&req.status), 0);
+                assert_eq!(load(&req.status), SUCCESS);
                 assert_eq!(load(&q.used[2 + slot * 2]), req.expected);
                 req.expected = 0;
                 consumed = consumed.wrapping_add(1);

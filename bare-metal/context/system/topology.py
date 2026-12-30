@@ -1,6 +1,7 @@
 """Discover virtual CPU affinity IDs from the exact QEMU machine description."""
 import os
 from pathlib import Path
+from board import PROFILE, RAM
 import struct
 import subprocess
 
@@ -39,6 +40,11 @@ def hardware(data, regions=None):
         elif token!=4:
             raise ValueError('invalid device tree token')
         pos=(pos+3)&~3
+    uart = PROFILE['uart']
+    serial = [struct.unpack('>QQ', node['reg'])[0] for node in properties.values()
+              if b'arm,pl011' in node.get('compatible',b'').split(b'\0')]
+    if uart['base'] not in serial:
+        raise ValueError('unbound UART')
     if regions is not None:
         observed=sorted(struct.unpack('>QQ',node['reg']) for path,node in properties.items()
                         if path.startswith('/memory@') and node.get('device_type')==b'memory\0')
@@ -85,7 +91,7 @@ def machine(cmd,env,tmp,ram,projection=None):
     model='virt,gic-version=3'
     options=['-accel','tcg,thread=multi','-cpu','max','-smp',str(width),'-m',f'{ram}M',
              '-nodefaults','-no-reboot','-display','none','-monitor','none','-nic','none']
-    regions=None
+    regions=[(RAM,ram<<20)]
     inherit=()
     if projection is not None:
         # A separate physical region, backed by the sealed descriptor for

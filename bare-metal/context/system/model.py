@@ -12,8 +12,7 @@ import tempfile
 from topology import machine, write_bank
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK = 0x44000000
-RAM = 0x40000000
+from board import BANK, RAM
 
 
 def admitted_provider():
@@ -46,9 +45,11 @@ def build(source, output, *, observation=None, model=None):
         source = source.resolve()
         if model is not None and observation is None:
             raise ValueError('model requires an observation')
+        harness = Path(os.environ.get('HARNESS', ROOT.parent.parent)).resolve()
+        host = subprocess.check_output(['node', ROOT/'system/platform.mjs', harness], input=evidence)
+        (Path(folder)/'platform.rs').write_bytes(host)
         if observation is not None:
             provider, workload, result = observation
-            harness = Path(os.environ.get('HARNESS', ROOT.parent.parent)).resolve()
             # Compile in the provider's real module context. Check the
             # source binding before publishing the completed ELF.
             body = source.read_bytes()
@@ -65,6 +66,7 @@ def build(source, output, *, observation=None, model=None):
         main.write_text('''#![no_std]
 #![no_main]
 extern crate alloc;
+mod platform;
 include!(env!("PRISM_RUNTIME"));
 #[path = "lifecycle.rs"] mod lifecycle;
 ''' + bindings + '''

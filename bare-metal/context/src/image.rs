@@ -5,6 +5,8 @@ use alloc::{vec, vec::Vec};
 use core::sync::atomic::{AtomicUsize, Ordering};
 use sha2::{Digest, Sha256};
 type V = Vec<f32>;
+#[path = "../.local/system/platform.rs"]
+mod platform;
 include!("runtime.rs");
 mod mapping;
 mod origin;
