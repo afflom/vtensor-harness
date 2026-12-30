@@ -352,3 +352,35 @@ python3 -B tests/targets.py "$evidence" --reverse "$previous/prism-chat" "$candi
 python3 -B tests/targets.py "$evidence" --replay "$evidence/cpu-reverse"
 python3 -B tests/integer.py "$evidence" system/decoder.json
 ```
+
+## Operand readiness
+
+The [comparison](../checks/operands/result.json) uses control `7091df3`, the same raw two-position input, empty history, 2,349 MiB RAM grant and eight predictions. The guest also uses a separate 1,825,767,424-byte mapping. The Linux reference uses one worker and ordinary reads. The [grant check](preinput.py) starts from a sparse file with no prompt. It admits zero projection slots and grants of 16 and 5,440 pages, and refuses corrupted inputs before publishing readiness. These grants exercise the CLI's MiB granularity and the first split across adjacent grants.
+
+| Linux CLI order | Pre-input projections + bindings | Request to first text | Request total | Request page verifications |
+|---|---:|---:|---:|---:|
+| [Candidate first](../checks/operands/host.log) | 13.148 s | 4.88 s | 22.47 s | 35,277 |
+| [Control second](../checks/operands/control.log) | 0.108 s | 17.86 s | 39.48 s | 62,920 |
+| [Control first](../checks/operands/cpu-reverse/control.log) | 0.103 s | 16.45 s | 33.84 s | 62,920 |
+| [Candidate second](../checks/operands/cpu-reverse/host.log) | 10.458 s | 7.40 s | 25.65 s | 35,276 |
+
+The candidate acquires 27,827 pages in 82 projection reads. Of the 229 pages for the unconditional parameters, 198 are already present. Including startup, the candidate verified 63,135 and 63,134 pages versus 63,149 for the control. Most of the change in latency is work transferred to activation. Adding recorded preparation to first text gives approximately 18.03 and 17.86 seconds for the candidate versus 17.97 and 16.55 for the control. These sums omit other launch costs. This improves time from an already running provider to first text in these samples. It does not establish a faster cold launch.
+
+| Six-CPU QEMU trials | Previous | Candidate |
+|---|---:|---:|
+| First prediction, control first | 18.06 s | 15.44 s |
+| First prediction, candidate first | 17.81 s | 14.71 s |
+| Long pair, mapping preparation | 6.96 s | 8.16 s |
+| Long pair, first prediction | 18.21 s | 22.97 s |
+| Long pair, mean following interval | 9.09 s | 13.50 s |
+| Long pair, total request | 81.84 s | 117.43 s |
+| Long pair, inclusive projection interval | 54.25 s | 78.23 s |
+
+The longer guest trial regressed. Timing varied across runs and the trials did not isolate host contention. The guest already mapped these operands, so this change removed no guest projection reads at activation. Every ordered score digest covering 1,986,560 values and each emitted byte agreed. These results apply to the reference executors. Browser, OpenCode and physical board latency remain unmeasured here.
+
+Repeat the [ordered comparison](#ordered-release-comparison) against `7091df3`. Run the [reverse CPU comparison](#integer-contraction-comparison) before the final binding check, which now needs both orders.
+
+```bash
+node tests/bindings.mjs "$evidence" --linked
+node tests/contract.mjs
+```

@@ -1,3 +1,4 @@
+import {operandContract} from './extent.mjs';
 // Link physical integer observations to the ordered numerical program. The
 // ordered state belongs to one output coordinate. The observation does not.
 import assert from 'node:assert/strict';
@@ -200,7 +201,8 @@ export function linkRows(uses,roles,slots,operands,units,tags) {
 // Resolve the same SSA uses as linkRows, retaining the individual proofs
 // until aliases have been joined at the physical operand.
 export function readiness(spec,plans,relations) {
-  exact(spec,'demands constraints atActivation view settle');
+  exact(spec,'demands constraints atActivation view settle operands');
+  operandContract(spec.operands);
   assert.deepEqual(spec.constraints,{conditional:'guard',selected:'selection'});
   assert.deepEqual(spec.atActivation,['binding','integrity']);
   assert.deepEqual(spec.view,{value:'binary32',access:'immutable',coverage:'whole',lifetime:'provider'});

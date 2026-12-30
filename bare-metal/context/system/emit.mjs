@@ -1,3 +1,4 @@
+import {placement} from './extent.mjs';
 import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
 import {strides} from './fields.mjs';
 import {profiles,reservation} from './geometry.mjs';
@@ -26,6 +27,9 @@ const rowBytes=strides(decoder.units,operands);
 const rowPlans=linkRows(decoder.uses,ports,slots,operands,decoder.units,decoder.tags);
 const constants=parameterPlan(decoder.needs,ports,slots,operands,decoder.units);
 const shared=sharedRuns(programs,bindings,page,relations);
+const grants=placement(issued.admission.prismModel.facets.desiredState.execution.readiness.operands,
+  decoder.needs,ports,slots,operands,page);
+assert.deepEqual(grants.union,shared,'address closure differs from sealed mapping');
 for(const i of constants.activation) {
   const [off,len]=operands[i];
   assert.ok(shared.some(([lo,hi])=>lo*page<=off&&off+len<=hi*page),
@@ -36,7 +40,7 @@ const weights=operands.map(([off,len,fmt,n,rows,count,pitch],i)=>
   ',count:'+count+',pitch:'+pitch+',stride:'+rowBytes[i]+',program:'+rowPlans[i]+',scalar:'+
   (decoder.units.get(fmt).scalar?'Some(table::Table::bind('+[fmt,rowBytes[i],n].join(',')+'))':'None')+'}');
 assert.equal(catalog.filter(x=>x==='LINKED').length,1);
-const linked=decoder.files.kinds+parameterBindings(constants)+'\n'+'static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
+const linked=grants.source+decoder.files.kinds+parameterBindings(constants)+'\n'+'static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
 catalog[catalog.indexOf('LINKED')]=linked;
 fs.writeFileSync(dir+'linked.rs',linked);
 assert.deepEqual(ports,relations.ports);

@@ -62,3 +62,5 @@ The RAM value repeats the published experiment. For a raw completion the expecte
 - [Prism Console emission](context/system/console.json), [input digests](context/checks/generated.json) and [proofs](context/tests/Demand.lean)
 
 The inputs directory preserves board-specific generated numerical sources, the operand manifest, and reference metadata for checking the recorded build. Shared sources come from [the harness provider](../prism/products/). The full build re-emits the executable bindings and lifecycle from the validated inputs.
+
+The reference provider now [resolves input-independent coefficient addresses](RUNTIME.md#resolving-addresses-before-values) before admission. The [paired comparison](context/tests/qualification.md#operand-readiness) separates startup work from first text and checks the same scores across the Linux CLI and AArch64 guest.

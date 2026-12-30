@@ -77,7 +77,6 @@ for first,end in runs:
     mapping.append((first*PAGE,end*PAGE,packed))
     packed+=(end-first)*PAGE
 text.append('#[cfg(target_os="none")] static ROM_INTERVALS:&[(usize,usize,usize)]=&'+str(mapping)+';')
-text.append('#[cfg(target_os="linux")] static SHARED_RANGES:&[(usize,usize)]=&'+str([(a*PAGE,(b-a)*PAGE) for a,b in runs])+';')
 
 
 profiles=json.loads((plan/'profiles.json').read_text())

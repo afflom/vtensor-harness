@@ -278,12 +278,6 @@ impl Store {
         let drive = virt::Drive::new(crate::context::WEIGHTS_DRIVE);
         let pages = DIGESTS.len() / 32;
         let arena = Arena::new(pages, virt::page_capacity(PAGE));
-        #[cfg(target_os = "linux")]
-        let arena = {
-            let mut arena = arena;
-            arena.layout(SHARED_RANGES.iter().copied());
-            arena
-        };
         #[cfg(target_os = "none")]
         let shared = {
             // SAFETY: the launcher validates both adjacent regions against
@@ -314,8 +308,43 @@ impl Store {
             scratch: Vec::new(),
             staging: vec![0; PAGE],
         };
+        store.bind_operands();
         store.bind_parameters();
+        // Activation reads have separate receipts. They populate fresh
+        // backing and must not price restoration into reusable slots.
+        store.price = Default::default();
         store
+    }
+    fn bind_operands(&mut self) {
+        let start = ticks();
+        // The board's authenticated immutable mapping already owns the
+        // entire cover. File-backed providers resolve the ranked grants.
+        #[cfg(target_os = "none")]
+        let resident = OPERAND_PAGES;
+        #[cfg(target_os = "linux")]
+        let resident = {
+            for &(first, count) in PROJECTION_EXTENTS {
+                let Some(run) = self.arena.assign(first, count) else {
+                    break;
+                };
+                // SAFETY: assign reserved disjoint slots. Verification
+                // finishes inside the exclusive pin before publication.
+                unsafe { self.pinned(&run, Source::Reserved(first), |_| {}) };
+                self.arena.publish(first, run, self.epoch());
+            }
+            self.arena.shared_len()
+        };
+        let r = core::mem::take(&mut self.receipt);
+        report!(
+            "OPERANDS required {} resident {} reads {} fills {} io {} verify {} ticks {}",
+            OPERAND_PAGES,
+            resident,
+            r.reads,
+            r.fills,
+            r.io,
+            r.verify,
+            ticks() - start
+        );
     }
     fn bind_parameters(&mut self) {
         let start = ticks();
@@ -667,7 +696,9 @@ impl Store {
             } else {
                 end.div_ceil(PAGE) - index
             };
-            let decoded_only = parameter && skip == 0 && end - at >= PAGE;
+            // A decoded whole value already has its own owner. Any
+            // overlap with a bound projection resolves as a verified hit.
+            let decoded_only = parameter;
             let count = self.extent(
                 index,
                 limit,
@@ -764,10 +795,23 @@ impl Store {
             self.products.charged - input_bytes
         );
         let r = &self.receipt;
+        let (singles, single_ticks, runs, pages, run_ticks) = self.price.evidence();
+        report!(
+            "PRICING singles {} single_ticks {} runs {} pages {} run_ticks {}",
+            singles,
+            single_ticks,
+            runs,
+            pages,
+            run_ticks
+        );
         report!(
             "ORDERED terms {} held {} carries {} peak_rows {} full_rows {} row_bytes {}",
-            r.ranked.terms, r.ranked.held, r.ranked.carries,
-            r.ranked.peak, r.ranked.full, H * size_of::<f32>()
+            r.ranked.terms,
+            r.ranked.held,
+            r.ranked.carries,
+            r.ranked.peak,
+            r.ranked.full,
+            H * size_of::<f32>()
         );
         report!(
             "PARTIAL built_blocks {} shared_blocks {} terms {} uses {} bytes {} bind_ticks {}",

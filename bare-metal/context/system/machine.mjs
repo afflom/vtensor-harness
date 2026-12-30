@@ -1,6 +1,7 @@
 // Lower the provider facets at link time. Never splice unchecked names from
 // a receipt into source. The target exposes typed physical operations.
 import assert from 'node:assert/strict';
+import {meter} from './extent.mjs';
 import {boardFiles} from './board.mjs';
 import {lower} from './workloads.mjs';
 import {partition} from './partition.mjs';
@@ -24,7 +25,7 @@ const prices={mul:(a,b)=>'('+a+').saturating_mul('+b+')',
   add:(a,b)=>'('+a+').saturating_add('+b+')'};
 
 function accounting(s) {
-  exact(s,'allocation alignment reserve retain cost summary');
+  exact(s,'allocation alignment reserve retain cost summary measurement');
   assert.equal(s.allocation,'binaryClass');
   assert.equal(s.alignment,'pointer');
   assert.deepEqual([...s.reserve].sort(),['history','products','workspace']);
@@ -34,7 +35,7 @@ function accounting(s) {
   const a=expression(benefit,{elapsed:'elapsed',pages:'pages',page:'page'},prices);
   const b=expression(restoration,{bytes:'bytes',restore:'restore'},prices);
   const cost=expression(s.cost,{displaced:'displaced',single:'single',issue:'issue',requests:'requests'},prices);
-  return `#[inline] fn retain_value(elapsed:u128,pages:u128,page:u128,bytes:u128,restore:u128)->bool{
+  return meter(s.measurement)+'\n'+`#[inline] fn retain_value(elapsed:u128,pages:u128,page:u128,bytes:u128,restore:u128)->bool{
     pages>0 && restore>0 && ${a} > ${b}
 }
 #[inline] fn transfer_cost(displaced:u128,single:u128,issue:u128,requests:u128)->u128{

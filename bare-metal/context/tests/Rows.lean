@@ -202,3 +202,53 @@ end Rows
 #print axioms Rows.ordered
 #print axioms Rows.runCut
 #print axioms Rows.runBoundary
+namespace Rows
+
+/- Reads may end inside an extent, but cannot include a gap. A subset of
+   k disjoint maximal extents cannot cover more than the largest k.
+   This bounds every partial and split-read plan as well. -/
+theorem headCoverage (a : Nat) (xs : List Nat)
+    (sorted : (a :: xs).Pairwise (· ≥ ·)) (k : Nat) :
+    (xs.take k).sum ≤ ((a :: xs).take k).sum := by
+  induction k generalizing a xs with
+  | zero => simp
+  | succ k ih =>
+    cases xs with
+    | nil => simp
+    | cons b bs =>
+      have h := List.pairwise_cons.mp sorted
+      have step := ih b bs h.2
+      have ge : b ≤ a := h.1 b (by simp)
+      simp only [List.take_succ_cons, List.sum_cons]
+      exact Nat.add_le_add ge step
+
+theorem maxCoverage {chosen available : List Nat}
+    (included : chosen.Sublist available)
+    (sorted : available.Pairwise (· ≥ ·)) :
+    chosen.sum ≤ (available.take chosen.length).sum := by
+  induction included with
+  | slnil => exact Nat.le_refl _
+  | @cons xs ys a _ ih =>
+    exact Nat.le_trans (ih (List.pairwise_cons.mp sorted).2) (headCoverage a ys sorted _)
+  | cons_cons a _ ih =>
+    simp only [List.length_cons, List.take_succ_cons, List.sum_cons]
+    exact Nat.add_le_add_left (ih (List.pairwise_cons.mp sorted).2) _
+
+theorem necessaryReads {selected runs : List Nat} {demand : Nat}
+    (included : selected.Sublist runs)
+    (sorted : runs.Pairwise (· ≥ ·))
+    (covers : demand ≤ selected.sum) :
+    demand ≤ (runs.take selected.length).sum :=
+  Nat.le_trans covers (maxCoverage included sorted)
+
+/- No rounding is needed when both plans have the same positive rate
+   denominator. The direction also holds for equal-cost plans. -/
+theorem priceOrder (left right denom : Nat) (positive : 0 < denom) :
+    denom * left ≤ denom * right ↔ left ≤ right :=
+  ⟨fun h => Nat.le_of_mul_le_mul_left h positive, Nat.mul_le_mul_left denom⟩
+
+end Rows
+#print axioms Rows.headCoverage
+#print axioms Rows.maxCoverage
+#print axioms Rows.necessaryReads
+#print axioms Rows.priceOrder

@@ -136,31 +136,32 @@ impl Arena {
             request: 0,
         }
     }
-    // Reserve *addresses* for the page union of unconditional operands.
-    // First use still has to load and verify every page. Shared slots are
-    // contiguous in volume order and never compete in the route heap.
+    // The linked domain is already disjoint and ranked. Bind only its
+    // intersection with the free grant. A slot has no readable owner
+    // until publish confirms every page in this extent.
     #[cfg(any(test, target_os = "linux"))]
-    pub fn layout(&mut self, spans: impl IntoIterator<Item = (usize, usize)>) {
-        assert!(self.pages.is_empty());
-        for (start, bytes) in spans {
-            assert!(bytes > 0);
-            let end = start.checked_add(bytes).unwrap().div_ceil(PAGE);
-            self.slot[start / PAGE..end].fill(0);
+    pub fn assign(&mut self, first: usize, pages: usize) -> Option<Extent> {
+        assert_eq!(self.shared, self.pages.len());
+        assert!(pages > 0 && pages <= self.slot.len() - first);
+        let count = pages.min(self.capacity().saturating_sub(self.shared));
+        if count == 0 {
+            return None;
         }
-        let cap = self.capacity();
-        for slot in self.slot.iter_mut().rev() {
-            if *slot != 0 {
-                continue;
-            }
-            if self.shared == cap {
-                *slot = usize::MAX;
-            } else {
-                *slot = self.shared;
-                self.shared += 1;
-            }
+        let end = self.shared + count;
+        for (slot, rank) in self.slot[first..first + count]
+            .iter_mut()
+            .zip((self.shared..end).rev())
+        {
+            assert_eq!(*slot, usize::MAX, "overlapping grants");
+            *slot = rank;
         }
-        self.pages.resize(self.shared, usize::MAX);
-        self.epochs.resize(self.shared, Epoch::default());
+        self.shared = end;
+        self.pages.resize(end, usize::MAX);
+        self.epochs.resize(end, Epoch::default());
+        Some(Extent {
+            slot: end - 1,
+            count,
+        })
     }
     fn present(&self, slot: usize, index: usize) -> bool {
         slot < self.capacity() && self.pages[slot] == index
@@ -613,13 +614,22 @@ impl Arena {
 #[derive(Default)]
 pub struct Costs {
     singles: u64,
-    single_ticks: u64,
+    single_ticks: u128,
     runs: u64,
     run_pages: u64,
-    run_ticks: u64,
+    run_ticks: u128,
 }
 include!("../.local/system/costs.rs");
 impl Costs {
+    pub fn evidence(&self) -> (u64, u128, u64, u64, u128) {
+        (
+            self.singles,
+            self.single_ticks,
+            self.runs,
+            self.run_pages,
+            self.run_ticks,
+        )
+    }
     // Measured cost to restore the same amount of verified storage.
     pub fn worth(&self, bytes: usize, ticks: u64) -> bool {
         retain_value(
@@ -627,17 +637,17 @@ impl Costs {
             self.singles as u128 + self.run_pages as u128,
             PAGE as u128,
             bytes as u128,
-            self.single_ticks as u128 + self.run_ticks as u128,
+            self.single_ticks + self.run_ticks,
         )
     }
     pub fn observe(&mut self, pages: usize, io: u64, verify: u64) {
         if pages == 1 {
             self.singles += 1;
-            self.single_ticks += io + verify;
+            self.single_ticks += duration(io, verify);
         } else {
             self.runs += 1;
             self.run_pages += pages as u64;
-            self.run_ticks += io + verify;
+            self.run_ticks += duration(io, verify);
         }
     }
     pub fn width(&self, n: usize, existing: usize, physical: usize, uses: usize) -> usize {
@@ -647,16 +657,18 @@ impl Costs {
             return max;
         }
         let current = held.max(1);
-        if self.singles == 0 || self.runs == 0 {
+        let Some((restore, saving)) = prices(
+            self.singles as u128,
+            self.single_ticks,
+            self.runs as u128,
+            self.run_pages as u128,
+            self.run_ticks,
+        ) else {
             return current;
-        }
-        let restore = (self.single_ticks / self.singles) as u128;
-        // Saving per avoided request from replacing runs of single reads
-        // by the measured groups. Use the observed single cost as a bound.
-        let issue = ((restore * self.run_pages as u128).saturating_sub(self.run_ticks as u128)
-            / (self.run_pages - self.runs) as u128)
-            .min(restore);
-        let issue = issue * uses as u128;
+        };
+        let issue = saving
+            .checked_mul(uses as u128)
+            .expect("issue exceeds domain");
         let mut winner = current;
         let mut best = transfer_cost(0, restore, issue, n.div_ceil(current) as u128);
         let mut width = current + 1;

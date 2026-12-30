@@ -52,6 +52,19 @@ for(const [index,[name,[off,len,tag,n,rows,count,pitch]]] of entries.entries()) 
   bytes+=len;
   values+=n*rows*4;
 }
+// Reconstruct contiguous runs from the independent page set, after the
+// physical record boundaries and logical port names have been erased.
+const extents=[];
+for(const i of [...projectionPages].sort((a,b)=>a-b)) {
+  const prior=extents.at(-1);
+  if(prior&&prior[0]+prior[1]===i)prior[1]++;
+  else extents.push([i,1]);
+}
+extents.sort(([a,x],[b,y])=>y-x||a-b);
+if(process.argv[2]==='--extents') {
+  console.log(JSON.stringify(extents));
+  process.exit(0);
+}
 if(process.argv[2]==='--pages') {
   console.log(JSON.stringify([...readyPages].sort((a,b)=>a-b)));
   process.exit(0);
@@ -64,6 +77,9 @@ if(process.argv[2]==='--coverage') {
 expected.sort(([a],[b])=>entries[a][1][0]-entries[b][1][0]);
 if(process.argv.includes('--linked')) {
   const rust=text('.local/system/linked.rs');
+  const compiled=JSON.parse(rust.match(/static PROJECTION_EXTENTS:.*=&(.+);$/m)[1]
+    .replaceAll('(', '[').replaceAll(')', ']'));
+  assert.deepEqual(compiled,extents,'changed physical grant order');
   const actual=JSON.parse(rust.match(/^static AT_ACTIVATION:.*=&(.+);$/m)[1]
       .replaceAll('(', '[').replaceAll(')', ']'));
   assert.deepEqual(actual,expected,'changed activation coordinates');
@@ -75,7 +91,25 @@ if(process.argv.includes('--linked')) {
 }
 
 function verify(trace,file) {
-  const native=file==='host';
+  const native=file.endsWith('host');
+  const operands=[...trace.matchAll(/^OPERANDS required (\d+) resident (\d+) reads (\d+) fills (\d+) io (\d+) verify (\d+) ticks (\d+)$/gm)];
+  assert.equal(operands.length,1,'unbound operand readiness');
+  const [grant]=operands;
+  const [required,resident,reads,fills,io,verify,total]=grant.slice(1).map(Number);
+  const capacity=native?Number(trace.match(/^ADMITTED .* pages (\d+)$/m)[1]):projectionPages.size;
+  assert.equal(required,projectionPages.size,'incomplete projection domain');
+  assert.equal(resident,Math.min(required,capacity));
+  assert.equal(fills,native?resident:0);
+  assert.ok(io+verify<=total);
+  if(!native)assert.equal(io+verify,0);
+  const acquired=new Set();
+  let transfers=0;
+  if(native)for(const [a,n] of extents) {
+    if(acquired.size===resident)break;
+    transfers++;
+    for(let i=a;i<a+n&&acquired.size<resident;i++)acquired.add(i);
+  }
+  assert.equal(reads,transfers,'nonminimal transfer count');
   const events=[...trace.matchAll(/^BINDINGS active (\d+) guarded (\d+) source_bytes (\d+) view_bytes (\d+) owned_bytes (\d+) fills (\d+) io (\d+) verify (\d+) ticks (\d+)$/gm)];
   assert.equal(events.length,1,'missing or repeated parameter grant');
   const [event]=events;
@@ -85,9 +119,32 @@ function verify(trace,file) {
   assert.ok(fields.every(Number.isSafeInteger));
   assert.ok(fields[6]+fields[7]<=fields[8],'inconsistent transfer time');
   if(!native)assert.deepEqual(fields.slice(5,8),[0,0,0],'unexpected device reads');
+  else assert.equal(fields[5],[...readyPages].filter(i=>!acquired.has(i)).length,
+    'duplicated parameter acquisition');
+  const observations=[...trace.matchAll(/^PRICING singles (\d+) single_ticks (\d+) runs (\d+) pages (\d+) run_ticks (\d+)$/gm)];
+  const deliveries=[...trace.matchAll(/^EXTENTS reads \d+ verified (\d+) /gm)];
+  const costs=[...trace.matchAll(/^TIME ticks \d+ io (\d+) verify (\d+)$/gm)];
+  assert.equal(observations.length,deliveries.length,'unmatched tariff');
+  if(native||file.endsWith('candidate'))assert.equal(observations.length,1);
+  if(!native)assert.equal(costs.length,deliveries.length);
+  let physical=0,elapsed=0;
+  let prior=[0,0,0,0,0];
+  for(const [i,observation] of observations.entries()) {
+    const fields=observation.slice(1).map(Number);
+    assert.ok(fields.every((n,j)=>Number.isSafeInteger(n)&&n>=prior[j]));
+    const [singles,st,runs,pages,rt]=fields;
+    physical+=Number(deliveries[i][1]);
+    assert.equal(singles+pages,physical,'activation samples mixed into active pricing');
+    assert.ok(pages-prior[3]>=2*(runs-prior[2]));
+    if(!native) {
+      elapsed+=Number(costs[i][1])+Number(costs[i][2]);
+      assert.equal(st+rt,elapsed,'unreconciled elapsed ticks');
+    }
+    prior=fields;
+  }
   const first=trace.indexOf('\nADMITTED ');
   const decoder=trace.indexOf('\nDECODER '+model.modelKappa+'\n');
-  assert.ok(decoder>=0&&decoder<event.index&&event.index<first,'unbound activation order');
+  assert.ok(decoder>=0&&decoder<grant.index&&grant.index<event.index&&event.index<first,'unbound activation order');
   for(const marker of ['READY ','CONTINUATION ','TURN ','prediction ']) {
     const i=trace.indexOf('\n'+marker);
     if(i>=0)assert.ok(first<i,'late readiness');
@@ -95,9 +152,13 @@ function verify(trace,file) {
 }
 const folder=process.argv[2];
 for(const name of ['save','resume','board','corrupt','deferred','pressure','candidate',
-                    'reverse/candidate','stream/candidate','host']) {
+                    'reverse/candidate','stream/candidate','host','cpu-reverse/host']) {
   const trace=text(folder+'/'+name+'.log');
   verify(trace,name);
+  assert.throws(()=>verify(trace.replace(/^OPERANDS .+$/m,''),name));
+  assert.throws(()=>verify(trace.replace(/^OPERANDS required \d+/m,'OPERANDS required 0'),name));
+  if(trace.includes('PRICING ')&&name.endsWith('host'))
+    assert.throws(()=>verify(trace.replace(/^PRICING singles \d+/m,'PRICING singles '+Number.MAX_SAFE_INTEGER),name));
   const next=trace.replace(/^BINDINGS .+$/m,'');
   assert.throws(()=>verify(next+'\n'+trace.match(/^BINDINGS .+$/m)[0],name));
   if(name.endsWith('candidate')) {

@@ -211,11 +211,8 @@ fn verification_savings_change_the_extent_choice() {
 fn overlapping_bindings_publish_once_and_never_expose_unread_slots() {
     virt::init(7);
     let mut a = Arena::new(14, 7);
-    a.layout([
-        (2 * PAGE + 1, 2 * PAGE),
-        (4 * PAGE, 3 * PAGE),
-        (3 * PAGE, 1),
-    ]);
+    // Linker coalesces overlapping spans into [2,7).
+    assert_eq!(a.assign(2, 5).unwrap().count, 5);
     assert_eq!(a.inventory_len(), 0);
     for page in 2..7 {
         assert!(a.hit(page, 1).is_none());
@@ -249,18 +246,22 @@ fn overlapping_bindings_publish_once_and_never_expose_unread_slots() {
 }
 
 #[test]
-fn layout_obeys_capacity_and_the_order_of_declarations_is_irrelevant() {
+fn assignment_obeys_capacity_and_published_addresses_are_independent_of_fill_order() {
     for cap in 0..=9 {
         virt::init(cap);
-        let spans = [(PAGE, 2 * PAGE), (6 * PAGE, 3 * PAGE), (7 * PAGE, 2 * PAGE)];
+
         let mut a = Arena::new(10, cap);
         let mut b = Arena::new(10, cap);
-        a.layout(spans);
-        b.layout(spans.into_iter().rev());
+        for dir in [&mut a, &mut b] {
+            dir.assign(6, 3);
+            dir.assign(1, 2);
+        }
         for i in [1, 2, 6, 7, 8] {
             a.demand(i * PAGE, PAGE, 1);
             b.demand(i * PAGE, PAGE, 1);
             install(&mut a, i);
+        }
+        for i in [8, 7, 6, 2, 1] {
             install(&mut b, i);
         }
         assert_eq!(a.shared_len(), cap.min(5));
@@ -299,7 +300,7 @@ fn current_frontier_cannot_evict_its_own_future_operands() {
 fn temporary_ownership_ends_at_overwrite_or_heap_growth() {
     virt::init(12);
     let mut a = Arena::new(50, 12);
-    a.layout([(0, 12 * PAGE)]);
+    a.assign(0, 12);
     let mut price = arena::Costs::default();
     price.observe(1, 100, 0);
     price.observe(8, 100, 0);
@@ -356,7 +357,7 @@ fn returning_poisoned_pages_preserves_only_untouched_owners() {
     for keep in 0..=9 {
         virt::init(9);
         let mut a = Arena::new(24, 9);
-        a.layout([(0, 3 * PAGE)]);
+        a.assign(0, 3);
         for page in 0..9 {
             install(&mut a, page);
         }
@@ -423,7 +424,7 @@ fn only_touched_words_are_settled_and_reused() {
     virt::init(7);
     let end = bits * 4096;
     let mut a = Arena::new(end + 1, 7);
-    a.layout([(0, PAGE)]);
+    a.assign(0, 1);
     for request in 1..=5 {
         assert!(a.visit(0, request));
         assert_eq!(a.dirty_words(), (1, 0));
@@ -628,5 +629,79 @@ fn raw_words_match_scalar_across_frontiers() {
         }
         a.settle();
         b.settle();
+    }
+}
+
+#[test]
+fn verification_waits_for_complete_unique_grants() {
+    for capacity in 0..=16 {
+        virt::init(capacity);
+        let mut a = Arena::new(100, capacity);
+        let mut published = 0;
+        for (first, size) in [(40, 7), (1, 6), (17, 3)] {
+            let width = size.min(capacity - published);
+            let grant = a.assign(first, size);
+            assert_eq!(a.shared_len(), published);
+            assert!(a.hit(first, size).is_none());
+            if width == 0 {
+                assert!(grant.is_none());
+                continue;
+            }
+            let run = grant.unwrap();
+            assert_eq!(run.count, width);
+            assert_eq!(run.slot + 1, published + width);
+            assert_eq!(a.shared_len(), published);
+            for j in 0..width {
+                unsafe {
+                    virt::page_pointer(run.slot - j, PAGE).write_bytes((first + j) as u8, PAGE)
+                }
+                assert!(!get(&mut a, first + j));
+            }
+            a.publish(first, run, Epoch::default());
+            published += width;
+            assert_eq!(a.hit(first, size).unwrap().count, width);
+            assert_eq!(a.shared_len(), published);
+            for j in 0..size {
+                assert_eq!(get(&mut a, first + j), j < width);
+            }
+        }
+        assert_eq!(a.capacity(), published);
+    }
+}
+
+#[test]
+#[should_panic(expected = "overlapping grants")]
+fn repeated_address_is_never_assigned_two_owners() {
+    virt::init(8);
+    let mut a = Arena::new(32, 8);
+    a.assign(4, 4);
+    a.assign(3, 2);
+}
+
+#[test]
+fn fractional_tick_rates_choose_the_true_minimum() {
+    // Two singles cost five ticks. The four-page observation costs
+    // eight. The exact rate per eliminated call is 2/3 of a tick.
+    let mut c = arena::Costs::default();
+    c.observe(1, 1, 1);
+    c.observe(1, 1, 2);
+    c.observe(4, 4, 4);
+    assert_eq!(c.evidence(), (2, 5, 1, 4, 8));
+    assert!(c.width(64, 0, 64, 1) > 1);
+    // A common denominator of six represents a 2.5 tick restoration
+    // by 15 and a two-thirds tick saving by 4.
+    for n in 1..=96usize {
+        for physical in 1..=n {
+            for held in 0..=physical {
+                let start = held.max(1);
+                let expected = (start..=physical)
+                    .min_by_key(|&width| {
+                        let displacement = if width == start { 0 } else { width - held };
+                        displacement * 15 + n.div_ceil(width) * 4
+                    })
+                    .unwrap();
+                assert_eq!(c.width(n, held, physical, 1), expected);
+            }
+        }
     }
 }

@@ -523,4 +523,6 @@ import {checkActivations} from './activations.mjs';
 checkActivations(definition.execution,domain,compiled,kappa,projection);
 checkRows(definition.execution.contractions,domain,compiled);
 checkReadiness(definition.execution.readiness,domain,compiled);
+import {checkExtents} from "./extent.mjs";
+checkExtents(definition.execution);
 if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);
