@@ -163,3 +163,20 @@ During linking, each width must contain whole encoding units. The compiler prove
 The immutable catalog does not predict input length, activation values or routed experts. Those dependencies still drive page acquisition, integrity checks, coefficient use and ordered contraction. The supported primitive families, SIMD lowering, packed accumulators, device operations and parts of memory management still rely on trusted implementation code. [Source attribution](context/checks/boundary.json) records that boundary. A Console receipt alone cannot verify those components.
 
 The new numerical implementation changes the continuation contract. Keep the producing firmware alongside older sessions. The current guest can reopen checkpoints written under the same verified contract. The [comparison](context/tests/qualification.md#encoded-operand-comparison) checks the two implementations independently from an empty prefix.
+
+## Verifying pre-input demand
+
+The [independent checker](context/tests/readiness.py) classifies each binding by its consumers, stage membership and selection relations. It reconstructs the union of pages covering the invariant inputs, derives the seal from those coordinates and the coefficient image identity, and matches the seal to guest attachment before readiness. It also distinguishes pass-through reads of mapped data, other logical reads, direct transfers and transient transfers. The live rebuild checks the linker directory against the independently derived page set. Offline checks use the pinned graph and public qualification traces.
+
+The [measured reference](context/checks/fields/readiness.json) has the following occupancy. All quantities are bytes of coefficient payload. A page may contain several operands. Each physical byte is counted once.
+
+| Demand | Operands | Total payload | Payload in startup mapping |
+|---|---:|---:|---:|
+| Invariant for the admitted observation | 730 | 1,822,419,456 | 1,822,419,456 |
+| Conditional on input or state | 32 | 3,187,110,912 | 619,520 |
+| Selected by routing | 120 | 13,035,896,832 | 2,621,440 |
+| Outside the active observation | 30 | 486,792,192 | 41,472 |
+
+The directory adds 65,536 bytes. The resulting mapping is 1,825,767,424 bytes. The extra 3,282,432 coefficient bytes come from sharing boundary pages. Physical adjacency does not grant the decoder an additional operand. A deployment requiring physical isolation between these domains needs a different packed layout or separately sealed extents. This check establishes the page cover for the current layout and admission rules. It makes no claim that the layout minimizes cost.
+
+In the eight-prediction trial the guest consumed 14,533,243,136 logical bytes from the mapping with zero additional fills of those pages. It consumed 3,483,230,112 other logical bytes, filling 25,119 distinct pages through 1,646,198,784 direct bytes. These counters describe provider traffic. Mapping construction, guest computation and host disk activity have different costs. Reusing a sealed operand leaves the activation-dependent work to be executed.

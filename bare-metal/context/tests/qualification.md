@@ -104,3 +104,14 @@ python3 -B tests/run.py "$candidate/prism.img"
 The [previous](../checks/fields/stream/previous.log) and [candidate](../checks/fields/stream/candidate.log) traces matched all eight full-vector digests and output bytes. Each reported 222,972,263 blocks and 1,646,198,784 direct read bytes. The verifier checks continuity from the first frontier, ordered output delivery, provider identity and the contribution of each wire domain to the stream totals. The I/O difference is material. One pair in this order cannot separate the effect of the compiler from filesystem caching and host scheduling. Counters may overlap.
 
 The x86-64 differential checked rows sampled from all 550 packed tensors, each physical bit of six representative blocks with two signed inputs (12,352 checks), 460 scalar table rows and 2,256 fragment boundaries. The independently generated executable and repeated build matched byte for byte. These checks cover the exercised inputs and the address laws described in the [runtime notes](../../RUNTIME.md#encoded-operands-before-activation).
+
+## Reconstructing startup coverage
+
+The [activation accounting](../checks/fields/readiness.json) records byte ownership and each measured request. The [runtime notes](../../RUNTIME.md#verifying-pre-input-demand) explain the units and the distinction between addressability and placement. Run the following from `bare-metal/context` after building the linked image.
+
+```bash
+python3 -B tests/readiness.py --linked | cmp - checks/fields/readiness.json
+python3 -B tests/test_readiness.py
+```
+
+The clean rebuild performs the same comparison against its independently linked output. The offline suite checks the archived traces without needing a checkpoint or guest image. Counterexamples include interleaved invariant records, contiguous selected records, missing dependencies, broken accounting, overlapping physical spans and substituted page coordinates.

@@ -17,6 +17,8 @@ cd "$tmp/context"
 python3 tests/boundary.py
 python3 tests/leases.py
 python3 system/prepare.py
+python3 tests/readiness.py | cmp - checks/fields/readiness.json
+python3 tests/test_readiness.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
