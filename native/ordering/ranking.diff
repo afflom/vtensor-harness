@@ -1,0 +1,45 @@
+--- a/ranking.rs
++++ b/ranking.rs
+@@ -1,6 +1,8 @@
+ //! Stable transport of certified binary32 row-order keys.
+ 
+ use crate::TensorComputeError;
++#[path = "prefix.rs"]
++mod prefix;
+ 
+ const DIGITS: usize = std::mem::size_of::<u32>();
+ const BUCKETS: usize = u8::MAX as usize + 1;
+@@ -32,17 +34,17 @@
+         let mut keys = Vec::new();
+         let mut order = Vec::new();
+         let mut scratch = Vec::new();
+-        let slots = if count == 0 { 0 } else { width };
++        let slots = if count == 0 || prefix::admissible(width, count, passes as usize) { 0 } else { width };
+         keys.try_reserve_exact(slots).map_err(|_| Self::invalid())?;
+         order
+-            .try_reserve_exact(slots)
++            .try_reserve_exact(slots.max(count))
+             .map_err(|_| Self::invalid())?;
+         scratch
+-            .try_reserve_exact(slots)
++            .try_reserve_exact(slots.max(count))
+             .map_err(|_| Self::invalid())?;
+         keys.resize(slots, [0; DIGITS]);
+-        order.resize(slots, 0);
+-        scratch.resize(slots, 0);
++        order.resize(slots.max(count), 0);
++        scratch.resize(slots.max(count), 0);
+         Ok(Self {
+             width,
+             descending,
+@@ -63,6 +65,10 @@
+         if self.count == 0 {
+             return Ok(&[]);
+         }
++        if self.keys.is_empty() {
++            prefix::select(row, self.descending, &mut self.order, &mut self.scratch)?;
++            return Ok(&self.order);
++        }
+         let mut counts = [[0_usize; BUCKETS]; DIGITS];
+         for (index, value) in row.iter().enumerate() {
+             let key = run(Request::C1(self.descending, value.to_bits().into()))

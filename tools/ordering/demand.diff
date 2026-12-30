@@ -1,0 +1,79 @@
+--- a/src/host/capacity.mjs
++++ b/src/host/capacity.mjs
+@@ -4,7 +4,8 @@
+ 
+ // The OS charges the shared read-only mappings once. Quote additional
+ // private pages and unfulfilled workspace reservations separately.
+-export function capacity(read=path=>readFileSync(path,'utf8'),threads=availableParallelism()){
++export function capacity(read=path=>readFileSync(path,'utf8'),threads=availableParallelism(),required=0){
++  if(!Number.isSafeInteger(required)||required<0)throw Error('Invalid mandatory workspace');
+   const match=read('/proc/meminfo').match(/^MemAvailable:\s+(\d+) kB$/m);
+   if(!match)throw Error('No memory evidence');
+   let bytes=Number(match[1])*1024;
+@@ -26,17 +27,24 @@
+           return Number(v);
+         };
+         const bound=Math.min(...limits.map(number));
+-        // Verification can populate the cgroup's file cache before the
+-        // first request arrives. Only clean, inactive file pages can be
+-        // displaced for a required workspace. Optional rank retention uses
+-        // its own stricter physical charge. Never add to host MemAvailable.
++        // File activity describes recency, not ownership. An admitted
++        // graph may displace clean active pages for its minimum only.
++        // Additional width and new peers compete for idle headroom.
+         const stats=new Map(field('memory.stat').split('\n').map(line=>line.split(/\s+/)));
+         const count=name=>number(stats.get(name));
+         const file=count('file')-count('shmem');
+-        const idle=Math.min(count('inactive_file'),file)-count('file_dirty')-count('file_writeback');
++        const inactive=count('inactive_file');
++        const writing=count('file_dirty')+count('file_writeback');
+         const used=number(field('memory.current'));
+-        const charged=Math.max(0,used-Math.max(0,idle));
+-        bytes=Math.min(bytes,Math.max(0,bound-charged));
++        const headroom=pages=>{
++          const clean=Math.max(0,Math.min(pages,file)-writing);
++          return Math.max(0,bound-Math.max(0,used-clean));
++        };
++        const idle=headroom(inactive);
++        const budget=required>idle
++          ? Math.min(required,headroom(inactive+count('active_file')))
++          : idle;
++        bytes=Math.min(bytes,budget);
+       }
+       if(dir===root)break;
+     }
+--- a/src/host/workspace.mjs
++++ b/src/host/workspace.mjs
+@@ -8,9 +8,9 @@
+   if(!ns.every(bytes))throw Error('Invalid workspace evidence');
+ }
+ 
+-export function workspaces(read=capacity){
++export function workspaces(read=required=>capacity(undefined,undefined,required)){
+   const leases=new Set();
+-  function available(owner,snapshot=read){
++  function available(owner,snapshot=read,minimum=0){
+     let outstanding=0;
+     for(const slot of leases){
+       if(!slot.measure){
+@@ -37,7 +37,10 @@
+     requireBytes(outstanding);
+     // Read host headroom after ownership. Pages faulted while collecting
+     // samples must not manufacture credit against an older host snapshot.
+-    const {bytes,threads}=snapshot();
++    // Every outstanding reservation precedes the requesting graph.
++    // Price the union once against each ancestor's physical ceiling.
++    requireBytes(outstanding+minimum);
++    const {bytes,threads}=snapshot(outstanding+minimum);
+     requireBytes(bytes);
+     return {free:Math.max(0,bytes-outstanding),threads};
+   }
+@@ -60,7 +63,7 @@
+         requireBytes(minimum,target,width);
+         if(!slot.measure||slot.pending||!minimum||minimum>target||!width)
+           throw Error('Invalid graph demand');
+-        const {free}=available(slot);
++        const {free}=available(slot,read,minimum);
+         if(free<minimum)throw Error('Insufficient physical workspace for one causal position');
+         // Publish synchronously, before returning credit over the private pipe.
+         slot.startup=0;

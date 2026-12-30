@@ -6,7 +6,7 @@ import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
 import {patchSet} from '../release-contract.mjs';
 import {identity} from '../../src/prism/intent.mjs';
 import {writeRecord} from '../qualify-flows.mjs';
-import parent from '../../prism/resolution/result.json' with {type:'json'};
+import parent from '../../prism/coordinates/result.json' with {type:'json'};
 import service from '../../prism/harness-model.json' with {type:'json'};
 import trunk from '../../prism/trunk.json' with {type:'json'};
 const {modelKappa,...model}=structuredClone(service);
@@ -36,5 +36,7 @@ const kernels=JSON.parse(readFileSync('.local/build/coordinates.json'));
 assert.deepEqual(kernels.map(({operation,library})=>({operation,library})),
   bindings.map(({operation,library})=>({operation,library})));
 execution.schedule.coordinates={identity:identity(kernels),kernels};
+const ordering=JSON.parse(readFileSync('.local/build/ordering.json'));
+execution.schedule.ordering={...ordering,identity:identity(ordering)};
 writeRecord('prism/harness-model.json',{...model,modelKappa:identity(model)});
 console.log({modelKappa:identity(model),backend:execution.schedule.routed.backend});

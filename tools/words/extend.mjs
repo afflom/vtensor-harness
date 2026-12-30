@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {patchSet} from '../release-contract.mjs';
 import application from '../../prism/harness-model.json' with {type:'json'};
-export function extendProvider(bundle, parent) {
+export function extendProvider(bundle, parent, boundary='^export CARGO_TARGET_DIR=',script=bundle+'/lower.sh') {
   assert.equal(application.modelKappa,parent.build.modelKappa);
   assert.equal(patchSet(),parent.build.patchKappa);
   const inputs=readdirSync(bundle).sort().map(file=>bundle+'/'+file);
@@ -22,7 +22,7 @@ export function extendProvider(bundle, parent) {
   // Insert the lowering at the provider's source boundary, before compilation.
   const build='bash .local/build/production.sh';
   edit('native/assemble.sh',build,
-    `sed -i '/^export CARGO_TARGET_DIR=/i source ${bundle}/lower.sh' .local/build/production.sh
-grep -Fxq 'source ${bundle}/lower.sh' .local/build/production.sh
+    `sed -i '/${boundary}/i source ${script}' .local/build/production.sh
+grep -Fxq 'source ${script}' .local/build/production.sh
 ${build}`);
 }
