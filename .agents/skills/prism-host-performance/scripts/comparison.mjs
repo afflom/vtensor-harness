@@ -97,3 +97,44 @@ export function overlap(teams){
   assert(!available.size);
   return {order:['isolated','concurrent'],paired};
 }
+
+// A browser-only lowering can retain a WASM identity. Pair on the
+// executable worker and compare the matched Linux operations separately.
+export function transport(read){
+  const {trials,diagnostic}=read('source');
+  const ranges=read('ranges'),samples=read('paired'),browser=read('browser');
+  const phases=['isolated','overlap'];
+  assert.deepEqual(trials.map(t=>t.order),[phases,phases.toReversed()]);
+  const a=samples[0].module,b=browser.worker.moduleSha256;
+  assert.notEqual(a,b);
+  assert.deepEqual(samples.map(s=>s.module),[a,b,b,a]);
+  assert.deepEqual(browser.worker,ranges.worker);
+  assert.equal(ranges.ordered,diagnostic.initial.ordered);
+  const fields=(obj,keys)=>Object.fromEntries(keys.map(key=>{
+    assert(Number.isFinite(obj[key])&&obj[key]>=0);
+    return [key,obj[key]];
+  }));
+  const linux=trials.map(({order,measurements})=>{
+    assert.deepEqual(measurements.order,['isolated','concurrent']);
+    return {runOrder:order,columns:measurements.order,pairs:measurements.paired.map(row=>{
+      const result=fields(row,['prompt','generated']);
+      for(const key of ['readBytes','majorFaults','elapsedMs']){
+        assert.equal(row[key].length,phases.length);
+        assert(row[key].every(x=>Number.isFinite(x)&&x>=0));
+        result[key]=row[key];
+      }
+      return result;
+    })};
+  });
+  const sourceDemand=Object.fromEntries(phases.map(phase=>[phase,fields(diagnostic.demand[phase],
+    ['requestedBytes','distinctPayloads','distinctBytes','sharedPayloads','sharedBytes'])]));
+  const chromium=samples.map(row=>{
+    assert.equal(row.usage.cached,0);
+    assert.deepEqual(row.usage,browser.runs.prefill.usage);
+    assert.equal(row.sourceBytes,ranges.graphBytes);
+    assert.equal(row.workers,samples[0].workers);
+    return {candidate:row.module===b,...fields(row,['elapsedMs','workers','localMicros','hashMicros',
+      'sourceBytes','firstVerifyBytes','firstInstallBytes','transportPeakBytes'])};
+  });
+  return {linux,sourceDemand,chromium,cover:fields(ranges,['operands','reads','gathers','expertBytes'])};
+}

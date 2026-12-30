@@ -1,0 +1,433 @@
+{
+  "trials": [
+    {
+      "order": [
+        "isolated",
+        "overlap"
+      ],
+      "projection": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "owner": 0,
+          "references": 14907,
+          "prefetches": 13915,
+          "hits": 992,
+          "sourceBytes": 5912600576,
+          "borrowedBytes": 419528704
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "owner": 0,
+          "references": 1920,
+          "prefetches": 1508,
+          "hits": 412,
+          "sourceBytes": 640712704,
+          "borrowedBytes": 174030848
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "owner": 0,
+          "references": 14907,
+          "prefetches": 11146,
+          "hits": 3761,
+          "sourceBytes": 4738433024,
+          "borrowedBytes": 1593696256
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "owner": 1,
+          "references": 1920,
+          "prefetches": 1920,
+          "hits": 0,
+          "sourceBytes": 814743552,
+          "borrowedBytes": 0
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              25003.938603,
+              29468.416562000006
+            ],
+            "readBytes": [
+              1558626304,
+              2739978240
+            ],
+            "majorFaults": [
+              264193,
+              465899
+            ],
+            "intervalsNs": {
+              "activation": [
+                6095425794,
+                5952553243
+              ],
+              "attention": [
+                419731135,
+                418747338
+              ],
+              "dense": [
+                5998176858,
+                5296227155
+              ],
+              "dispatch": [
+                1345726917,
+                1021620011
+              ],
+              "matrix": [
+                1227595076,
+                1196342995
+              ],
+              "other": [
+                405232805,
+                411366552
+              ],
+              "recurrent": [
+                3026778294,
+                2963542416
+              ],
+              "routed": [
+                6626306753,
+                11189705230
+              ],
+              "settle": [
+                699555289,
+                479366748
+              ],
+              "tail": [
+                5515242238,
+                5018139565
+              ],
+              "transfer": [
+                685246847,
+                826121817
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              4450.665497000002,
+              8977.539272000002
+            ],
+            "readBytes": [
+              400777216,
+              176566272
+            ],
+            "majorFaults": [
+              68089,
+              29878
+            ],
+            "intervalsNs": {
+              "activation": [
+                1070063229,
+                868499767
+              ],
+              "attention": [
+                45977036,
+                28528660
+              ],
+              "dense": [
+                1313876898,
+                1495636912
+              ],
+              "dispatch": [
+                318055973,
+                497523119
+              ],
+              "matrix": [
+                267662287,
+                256593232
+              ],
+              "other": [
+                16889565,
+                17360771
+              ],
+              "recurrent": [
+                224491773,
+                314146594
+              ],
+              "routed": [
+                1290881897,
+                2976284167
+              ],
+              "settle": [
+                251588958,
+                249401756
+              ],
+              "tail": [
+                1500085221,
+                1536732537
+              ],
+              "transfer": [
+                85110177,
+                109567778
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "order": [
+        "overlap",
+        "isolated"
+      ],
+      "projection": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "owner": 0,
+          "references": 14907,
+          "prefetches": 11249,
+          "hits": 3658,
+          "sourceBytes": 4788920320,
+          "borrowedBytes": 1543208960
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "owner": 0,
+          "references": 1920,
+          "prefetches": 1477,
+          "hits": 443,
+          "sourceBytes": 627728384,
+          "borrowedBytes": 187015168
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "owner": 0,
+          "references": 14907,
+          "prefetches": 14248,
+          "hits": 659,
+          "sourceBytes": 6059737088,
+          "borrowedBytes": 272392192
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "owner": 1,
+          "references": 1920,
+          "prefetches": 1920,
+          "hits": 0,
+          "sourceBytes": 814743552,
+          "borrowedBytes": 0
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              11685.342966999997,
+              19400.561921
+            ],
+            "readBytes": [
+              23633920,
+              1983614976
+            ],
+            "majorFaults": [
+              3923,
+              312558
+            ],
+            "intervalsNs": {
+              "activation": [
+                3231230942,
+                4014599405
+              ],
+              "attention": [
+                307592364,
+                358507106
+              ],
+              "dense": [
+                3031861859,
+                4007669448
+              ],
+              "dispatch": [
+                134152091,
+                511332640
+              ],
+              "matrix": [
+                758277805,
+                994737027
+              ],
+              "other": [
+                273500150,
+                344266679
+              ],
+              "recurrent": [
+                1826880346,
+                2496736887
+              ],
+              "routed": [
+                1253451092,
+                6269210909
+              ],
+              "settle": [
+                199814015,
+                208389749
+              ],
+              "tail": [
+                2095609287,
+                2701063188
+              ],
+              "transfer": [
+                374031887,
+                478195752
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              1954.617051000001,
+              6245.653116000001
+            ],
+            "readBytes": [
+              125382656,
+              1848385536
+            ],
+            "majorFaults": [
+              21379,
+              61879
+            ],
+            "intervalsNs": {
+              "activation": [
+                390309170,
+                392111193
+              ],
+              "attention": [
+                22085399,
+                15513260
+              ],
+              "dense": [
+                643665855,
+                1941239655
+              ],
+              "dispatch": [
+                37262373,
+                162135118
+              ],
+              "matrix": [
+                150737385,
+                218109738
+              ],
+              "other": [
+                10817757,
+                14719789
+              ],
+              "recurrent": [
+                121877854,
+                199922737
+              ],
+              "routed": [
+                435483363,
+                1444234458
+              ],
+              "settle": [
+                70484897,
+                38838642
+              ],
+              "tail": [
+                455066503,
+                534027920
+              ],
+              "transfer": [
+                68608562,
+                97489775
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostic": {
+    "projection": [
+      {
+        "phase": "isolated",
+        "prompt": 48,
+        "owner": 0,
+        "references": 14907,
+        "prefetches": 14106,
+        "hits": 801,
+        "sourceBytes": 5992562688,
+        "borrowedBytes": 339566592
+      },
+      {
+        "phase": "isolated",
+        "prompt": 1,
+        "owner": 0,
+        "references": 1920,
+        "prefetches": 1530,
+        "hits": 390,
+        "sourceBytes": 649936896,
+        "borrowedBytes": 164806656
+      },
+      {
+        "phase": "overlap",
+        "prompt": 48,
+        "owner": 0,
+        "references": 14907,
+        "prefetches": 12739,
+        "hits": 2168,
+        "sourceBytes": 5413806080,
+        "borrowedBytes": 918323200
+      },
+      {
+        "phase": "overlap",
+        "prompt": 1,
+        "owner": 1,
+        "references": 1920,
+        "prefetches": 1920,
+        "hits": 0,
+        "sourceBytes": 814743552,
+        "borrowedBytes": 0
+      }
+    ],
+    "demand": {
+      "isolated": {
+        "requestedBytes": 6642499584,
+        "distinctPayloads": 11895,
+        "distinctBytes": 5054177280,
+        "sharedPayloads": 981,
+        "sharedBytes": 416538624
+      },
+      "overlap": {
+        "requestedBytes": 6228549632,
+        "distinctPayloads": 11895,
+        "distinctBytes": 5054177280,
+        "sharedPayloads": 1089,
+        "sharedBytes": 462249984
+      }
+    },
+    "initial": {
+      "operands": 11067,
+      "ordered": "blake3:5c0f3b807bd1b942b621c9bebf534c90747a600d11b06825442ae55a7597e698",
+      "expertBytes": 4702642176,
+      "graphBytes": 4702654128,
+      "gathers": 1443,
+      "groups": "blake3:8106c46b43cd38fbd8ab644c1a671cbc5dd37781f3eeab37578f93f19bcef850"
+    },
+    "boundaries": "blake3:c7f4d0433ce5724757ce8e8fbbd79e4d1b8ed9904e90030526abb7a093348894"
+  }
+}

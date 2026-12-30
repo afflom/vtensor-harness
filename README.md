@@ -4,6 +4,8 @@
 
 [Linux v0.7.49 RC 11](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.11) and browser chat use the same generated [row checks and exact reductions](prism/lanes/README.md). The [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) compares paired trials, including replay, fresh inference and concurrent demand.
 
+The [routed demand study](prism/demand/README.md) compares concurrent and isolated Linux requests in both orders and checks browser reads against the same ordered operands. The slower browser candidate remains outside the deployed application.
+
 [Prerelease v0.7.48](https://github.com/afflom/vtensor-harness/releases/tag/v0.7.48) includes [evaluation results](prism/acceptance.md) for the browser, local API and independent graph executor.
 
 Compare two published versions from a checkout with dependencies installed (`npm ci`) and both tags available.
