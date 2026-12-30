@@ -1,36 +1,29 @@
-// Check every allowed and denied transition in the Console emission.
+// Link only the verified projection. The generic SDK source retains its
+// original provenance. Its complete behavior must match this board model.
+import {decoderPrograms,emitDecoder} from './operators.mjs';
 import fs from 'node:fs';
-import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-const {kappa}=await import(pathToFileURL(process.argv[2]+'/node_modules/prism-code/src/blake3.mjs'));
-const {admission,surface}=JSON.parse(fs.readFileSync('system/console.json'));
-const raw=Buffer.from(surface.bodyBase64,'base64');
-assert.equal(kappa(raw),surface.blake3);
-assert.equal(surface.modelKappa,admission.modelKappa);
-assert.equal(admission.complete,true);
-const {instance:{exports:g}}=await WebAssembly.instantiate(raw);
-const {states,transitions}=admission.prismModel.facets.uml;
-const events=[...new Set(transitions.map(t=>t.event))];
-assert.equal(g.facet_bitmask(),admission.facetBitmask);
-assert.equal(g.uml_state_count(),states.length);
-assert.equal(g.uml_initial_state(),states.indexOf('Cold'));
-const rows=states.map((from,i)=>'['+events.map((event,j)=>{
- const to=transitions.find(t=>t.from===from&&t.event===event)?.to;
- assert.equal(g.uml_step(i,j),states.indexOf(to));
- return to?'Some(State::'+to+')':'None'
-}).join(',')+'],').join('');
-const source=fs.readFileSync('.local/products/lifecycle.rs','utf8');
-assert.ok(source.replace(/\s/g,'').includes(rows));
+import {compiler,replay} from './contract.mjs';
+const {admit,kappa,substrateKappa} = await compiler(process.argv[2]);
+const {console:evidence,source}=JSON.parse(fs.readFileSync(process.stdin.fd,'utf8'));
+const graph=admit(JSON.parse(evidence));
+replay(graph,source);
+const {modelKappa,states,events}=graph;
 const dir='.local/system/';
-fs.writeFileSync(dir+'lifecycle.rs',source.replace(/^\/\/ Console .*/,'// Console '+admission.modelKappa)
-  .replace(/(static TABLE:[^\n]+\n)[\s\S]*?(\n +\];)/,(_,start,end)=>start+rows+end));
+fs.writeFileSync(dir+'lifecycle.rs',source);
+fs.writeFileSync(dir+'dispatch.rs',graph.dispatch);
+const programs=decoderPrograms(graph.execution.workloads);
+fs.writeFileSync(dir+'workloads.rs',emitDecoder(programs));
+for (const [key,p] of programs) console.log('Demand',key,p.calls.join(' '));
 const digest=(paths)=>kappa(Buffer.from(JSON.stringify(paths.map(path=>[path,kappa(fs.readFileSync(path))]))));
 const root=digest([dir+'graph.json',dir+'image.pages',dir+'stages.json']);
-const surfaceId=digest(['system/console.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
-const fields=[admission.modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
-const lanes=Buffer.alloc(8);
-for(const offset of [0,4])lanes.writeUInt32LE(1,offset); // independent single-CPU reference identity
+const binding=digest(['system/operators.mjs','system/workloads.mjs',dir+'workloads.rs','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'ops.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
+const surfaceId=kappa(Buffer.from(JSON.stringify([binding,substrateKappa,kappa(Buffer.from(evidence))])));
+const fields=[modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
+// Activation::encode appends available and active workers as LE u32s.
+const serial = {available:1,workers:1};
+const lanes=Buffer.alloc(Object.keys(serial).length*Uint32Array.BYTES_PER_ELEMENT);
+Object.values(serial).forEach((n,i)=>lanes.writeUInt32LE(n,i*Uint32Array.BYTES_PER_ELEMENT));
 const id=kappa(Buffer.concat([...fields,lanes]));
 fs.writeFileSync(dir+'root',root);
-fs.writeFileSync(dir+'activation.rs',[...fields,Buffer.from(id.slice(7),'hex')].map((v,i)=>'const '+['MODEL_ID','WEIGHT_ID','SURFACE_ID','SERIAL_ID'][i]+': [u8;32]=['+[...v].join()+'];').join('\n'));
+fs.writeFileSync(dir+'activation.rs',[...fields,Buffer.from(id.slice('blake3:'.length),'hex')].map((v,i)=>'const '+['MODEL_ID','WEIGHT_ID','SURFACE_ID','SERIAL_ID'][i]+': [u8;32]=['+[...v].join()+'];').join('\n'));
 console.log(root,id,states.length*events.length,'lifecycle checks');

@@ -3,11 +3,37 @@ from pathlib import Path
 import ast, sys, os, signal, struct, subprocess, tempfile, time
 from media import BASE, Image
 from volume import mount
-from topology import machine
+from immutable import projections, directory, check
+
+REBOOT = object()
+from topology import machine, write_bank
 
 def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,raw_mode=False):
     def log(*args):
         if trace:print(*args,file=sys.stderr,flush=True)
+    if not path.is_file() or expected is None:
+        raise ValueError('a pinned single disk is required')
+    start=time.monotonic()
+    with Image(path,expected) as image:
+        if firmware is None:
+            kernel=image.elf
+            runs=directory(image.prefix)
+        else:
+            from media import replacement
+            kernel=replacement(image,*firmware)
+            runs=directory(firmware[0])
+            log('firmware',firmware[1])
+        with projections(image,runs) as (fd,size,key,pages):
+            log('SEALED',key,'pages',pages,'bytes',size,'prepare_seconds',round(time.monotonic()-start,6))
+            requests=iter(requests)
+            while True:
+                check(fd,size)
+                log('ATTACH',key,'pages',pages)
+                ok,reboot=_run(image,kernel,fd,ram,requests,prefix_state,trace,session,raw_mode,log)
+                if not ok or not reboot:
+                    return ok
+
+def _run(image,code,fd,ram,requests,prefix_state,trace,session,raw_mode,log):
     env=os.environ.copy()
     prefix=BASE.parent/'.local/qemu/usr'
     exe='qemu-system-aarch64'
@@ -16,26 +42,20 @@ def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,ra
         cmd=[prefix/'bin'/exe,'-L',prefix/'share/qemu']
         env['LD_LIBRARY_PATH']=str(prefix/'lib/x86_64-linux-gnu')
     end=0x40000000+(ram<<20)
-    if end<=0x44000000+72+len(prefix_state) or end>1<<34:
+    if end<=0x44000000 or end>1<<34:
         raise ValueError('request bank outside virt RAM')
     start=time.monotonic()
-    if not path.is_file():raise ValueError('single disk required')
-    with Image(path,expected) as image,tempfile.TemporaryDirectory() as tmp,mount(session) as context:
+    with tempfile.TemporaryDirectory() as tmp,mount(session) as context:
         kernel=Path(tmp)/'boot'
-        if firmware is None:
-            kernel.write_bytes(image.elf)
-        else:
-            from media import replacement
-            kernel.write_bytes(replacement(image,*firmware))
-            log('firmware',firmware[1])
+        kernel.write_bytes(code)
         bank=Path(tmp)/'board'
         mode=2 if raw_mode else int(session is not None)
-        cmd,topology=machine(cmd,env,tmp,ram)
-        if end<=0x44000000+72+len(prefix_state)+len(topology):
-            raise ValueError('insufficient memory for topology')
-        bank.write_bytes(struct.pack('<QQQ',end,image.base,mode)+context.root+prefix_state+topology)
+        cmd,topology=machine(cmd,env,tmp,ram,projection=(fd,end))
+        log('PHYSICAL ram_bytes',ram<<20,'rom_bytes',os.fstat(fd).st_size,'rom_base',end)
+        config=struct.pack('<QQ',image.base,mode)+context.root
+        write_bank(bank,0x44000000,end,config,topology,prefix_state)
         tape=str(context.path).replace(',',',,')
-        drive=str(path.resolve()).replace(',',',,')
+        drive=f'/proc/self/fd/{image.fd}'
         cmd+=['-chardev','stdio,id=board,signal=off','-serial','chardev:board',
               '-global','virtio-mmio.force-legacy=false',
               '-kernel',kernel,'-device',f'loader,file={bank},addr=0x44000000,force-raw=on',
@@ -45,9 +65,10 @@ def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,ra
               '-device','virtio-blk-device,drive=history']
         requests=iter(requests)
         log('boot',image.stamp,image.size)
-        with subprocess.Popen(cmd,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE) as p:
+        with subprocess.Popen(cmd,env=env,pass_fds=(image.fd,fd),stdin=subprocess.PIPE,stdout=subprocess.PIPE) as p:
             begun=previous=None
             closing=False
+            reboot=False
             rejected=False
             try:
                 for raw in p.stdout:
@@ -79,7 +100,8 @@ def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,ra
                     p.send_signal(signal.SIGSTOP)
                     try:pair=next(requests,None)
                     finally:p.send_signal(signal.SIGCONT)
-                    if pair is None:
+                    reboot=pair is REBOOT
+                    if pair is None or reboot:
                         closing=True
                         data,count=b'',0
                     else:
@@ -95,4 +117,4 @@ def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,ra
                 p.terminate()
 
         if not rejected:context.publish()
-        return not rejected
+        return not rejected,reboot

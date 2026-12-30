@@ -9,11 +9,11 @@ python3 -B - <<'PY'
 import re
 from pathlib import Path
 audit=dict(re.findall(r"'(?:Prism|Context)\.(\w+)' depends on axioms: \[([^\]]*)\]",Path('checks/proof.log').read_text()))
-if set(audit)!={'shared_preparation','same_reduction','minimal','unique','residency','no_rewrite','selected_order'} or any(set(a.split(', '))-{'Classical.choice','propext','Quot.sound'} for a in audit.values()):
+if set(audit)!={'signed_pairs','partial_contraction','unpack_dual','dual_product','dual_recovery','shared_preparation','same_reduction','minimal','unique','residency','no_rewrite','selected_order'} or any(set(a.split(', '))-{'Classical.choice','propext','Quot.sound'} for a in audit.values()):
     raise ValueError('missing theorem or unchecked assumption')
 PY
 LEAN_PATH="$PWD/target/proof" leanchecker --verbose Demand
-for name in relation residency strips selection; do
+for name in relation residency ownership paths strips selection corrections frames mapping; do
     rustc --test --edition 2021 "tests/$name.rs" -o "target/test-$name"
     "target/test-$name" > "checks/$name.log"
     cat "checks/$name.log"

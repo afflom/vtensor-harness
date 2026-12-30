@@ -1,3 +1,21 @@
+// Integer correction has one minimum per full group. Form the dual
+// activation once, before any projection or expert consumes the packet.
+pub type Group = (f32, [i8; LANES], Dual);
+const _: () = {
+    assert!(GROUP_SIZE * (-(i8::MIN as i32)) as usize <= i16::MAX as usize);
+    assert!(LANES * (-(i8::MIN as i32)) as usize * FACTOR_MASK as usize <= i32::MAX as usize);
+};
+pub fn group(scale: f32, codes: [i8; LANES]) -> Group {
+    let sums = codes.as_chunks::<GROUP_SIZE>().0;
+    (
+        scale,
+        codes,
+        dual(core::array::from_fn(|j| {
+            sums[j].iter().map(|&v| i16::from(v)).sum()
+        })),
+    )
+}
+
 // One addressed block, any number of independent activation packets.
 // Preparation depends only on the verified bytes. Nothing floating point
 // may be combined across packets or moved across block boundaries.
@@ -7,8 +25,22 @@ pub trait Coefficients: Sized {
     type Input;
     type Sum: Copy + Default;
     const BYTES: usize;
+    const GRID_GROUPS: usize = 0;
     fn prepare(b: &[u8]) -> Self;
     fn apply(&self, acc: &mut Self::Sum, input: &Self::Input);
+    // One consumer can keep the verified unit borrowed for its entire use.
+    #[inline(always)]
+    fn direct(b: &[u8], sum: &mut Self::Sum, input: &Self::Input) {
+        Self::prepare(b).apply(sum, input)
+    }
+    // Two independent reductions can share a live coefficient without
+    // putting it in scratch. Larger sets still prepare each block once.
+    #[inline(always)]
+    fn paired(b: &[u8], sums: &mut [Self::Sum; 2], x: [&Self::Input; 2]) {
+        let w = Self::prepare(b);
+        w.apply(&mut sums[0], x[0]);
+        w.apply(&mut sums[1], x[1]);
+    }
     fn finish(acc: Self::Sum) -> f32;
 }
 
@@ -24,9 +56,17 @@ pub fn contract<C: Coefficients>(row: &[u8], inputs: &[&[C::Input]], sums: &mut 
         assert_eq!(blocks.len(), single.len());
         let mut acc = C::Sum::default();
         for (b, x) in blocks.zip(*single) {
-            C::prepare(b).apply(&mut acc, x);
+            C::direct(b, &mut acc, x);
         }
         sums[0] = acc;
+    } else if let [a, b] = inputs {
+        assert_eq!(blocks.len(), a.len());
+        assert_eq!(blocks.len(), b.len());
+        let mut pair = [C::Sum::default(); 2];
+        for ((block, x), y) in blocks.zip(*a).zip(*b) {
+            C::paired(block, &mut pair, [x, y]);
+        }
+        sums.copy_from_slice(&pair);
     } else {
         sums.fill(C::Sum::default());
         for (i, b) in blocks.enumerate() {
@@ -57,25 +97,51 @@ impl Coefficients for Eight {
     }
 }
 
-pub struct Residues<const KIND: u32> {
+#[path = "partial.rs"]
+mod partial;
+pub use partial::{Bound, Terms};
+
+pub trait ResidueInput {
+    type Header: Default;
+    fn header(minima: [u8; SUMS]) -> Self::Header;
+    fn group(&self) -> &Group;
+    fn minimum(&self, header: &Self::Header) -> i32;
+}
+impl ResidueInput for Group {
+    type Header = Minima;
+    #[inline(always)]
+    fn header(minima: [u8; SUMS]) -> Self::Header {
+        pack_minima(minima)
+    }
+    #[inline(always)]
+    fn group(&self) -> &Group {
+        self
+    }
+    #[inline(always)]
+    fn minimum(&self, header: &Self::Header) -> i32 {
+        correction(header, &self.2)
+    }
+}
+
+pub struct Residues<const KIND: u32, I: ResidueInput = Group> {
     scale: f32,
     minimum: f32,
     weights: [Pair; SUMS],
     factors: [[i16; 2]; SUMS],
-    minima: [u8; SUMS],
+    minima: I::Header,
 }
-impl<const KIND: u32> Coefficients for Residues<KIND> {
-    type Input = Group;
+impl<const KIND: u32, I: ResidueInput> Coefficients for Residues<KIND, I> {
+    type Input = I;
     type Sum = (f32, [f32; SUMS]);
     const BYTES: usize = match KIND {
-        12 => Encoding::AffineFour.bytes(),
-        13 => Encoding::AffineFive.bytes(),
-        14 => Encoding::SignedSix.bytes(),
+        Q4_K => Encoding::AffineFour.bytes(),
+        Q5_K => Encoding::AffineFive.bytes(),
+        Q6_K => Encoding::SignedSix.bytes(),
         _ => panic!("unsupported residue encoding"),
     };
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        if KIND == 14 {
+        if KIND == Q6_K {
             const PLANES: usize = SUMS / 2;
             let (low, tail) = b.split_at(LOW_STORAGE);
             let (high, factors) = tail.split_at(HIGH_STORAGE * 2);
@@ -101,7 +167,7 @@ impl<const KIND: u32> Coefficients for Residues<KIND> {
                         i16::from(factors[2 * g + 1] as i8),
                     ]
                 }),
-                minima: [0; SUMS],
+                minima: I::Header::default(),
             }
         } else {
             let (header, low) = b.split_at(b.len() - LOW_STORAGE);
@@ -131,24 +197,22 @@ impl<const KIND: u32> Coefficients for Residues<KIND> {
             Self {
                 weights,
                 factors: factor_pairs,
-                minima,
+                minima: I::header(minima),
                 scale: scale(b),
                 minimum: scale(&b[HALF_BYTES..]),
             }
         }
     }
     #[inline(always)]
-    fn apply(&self, (total, acc): &mut Self::Sum, (d, x, sums): &Group) {
+    fn apply(&self, (total, acc): &mut Self::Sum, input: &I) {
+        let (d, x, _) = input.group();
         let partial = residues::<KIND>(&self.weights, &self.factors, x);
         let mul = self.scale * d;
         for (v, a) in acc.iter_mut().zip(partial) {
             *v += mul * a as f32;
         }
-        if KIND != 14 {
-            let mut corr = 0i32;
-            for (m, pair) in self.minima.iter().zip(sums.as_chunks::<2>().0) {
-                corr += i32::from(*m) * (i32::from(pair[0]) + i32::from(pair[1]));
-            }
+        if KIND != Q6_K {
+            let corr = input.minimum(&self.minima);
             *total -= (self.minimum * d) * corr as f32;
         }
     }
@@ -156,6 +220,55 @@ impl<const KIND: u32> Coefficients for Residues<KIND> {
     fn finish((total, acc): Self::Sum) -> f32 {
         acc.into_iter().fold(total, |a, b| a + b)
     }
+}
+
+// Grid code and sign are independent coordinates. All projections and
+// experts address the same magnitudes and the same byte-wide sign actions.
+// The SDK already checks that every magnitude fits in a signed byte.
+const SIGN_LANES: usize = u8::BITS as usize;
+const _: () = assert!(V == 2 * SIGN_LANES && SIGN_LANES == 2 * VECTOR);
+pub const DICTIONARY_BYTES: usize =
+    GRID_BYTES + core::mem::size_of_val(&NEGATE) + core::mem::size_of_val(&PARITY);
+static NEGATE: [[u8; SIGN_LANES]; 1 << SIGN_LANES] = {
+    let mut table = [[0; SIGN_LANES]; 1 << SIGN_LANES];
+    let mut i = 0;
+    while i < table.len() {
+        let mut j = 0;
+        while j < SIGN_LANES {
+            table[i][j] = if i & (1 << j) == 0 { 0 } else { u8::MAX };
+            j += 1;
+        }
+        i += 1;
+    }
+    table
+};
+
+// Compose the SDK parity map and sign action at compile time. Every
+// expert and every projection refers to the same immutable actions.
+static PARITY: [[u8; SIGN_LANES]; 1 << SIGN_BITS] = {
+    let mut table = [[0; SIGN_LANES]; 1 << SIGN_BITS];
+    let mut i = 0;
+    while i < table.len() {
+        table[i] = NEGATE[sign(i) as usize];
+        i += 1;
+    }
+    table
+};
+
+#[inline(always)]
+pub(crate) fn signed_lanes<const EXPLICIT: bool>(
+    codes: [usize; V / VECTOR],
+    signs: [u8; V / SIGN_LANES],
+) -> Lane {
+    let values = codes.map(magnitude);
+    let masks = signs.map(|s| {
+        if EXPLICIT {
+            NEGATE[usize::from(s)]
+        } else {
+            PARITY[usize::from(s)]
+        }
+    });
+    negate(values.as_flattened(), masks.as_flattened())
 }
 
 pub struct Dictionary<const EXPLICIT: bool> {
@@ -168,45 +281,58 @@ impl<const EXPLICIT: bool> Dictionary<EXPLICIT> {
     } else {
         Grid::Indexed
     };
+    // A grid address names the signed lanes and its exact integer factor.
+    // Visiting the encoded group constructs no independent weight matrix.
+    #[inline(always)]
+    fn coordinates(
+        b: &[u8],
+        g: usize,
+    ) -> ([[usize; V / VECTOR]; GROUP_SIZE / V], [u8; GRID_MASKS], i32) {
+        const PER: usize = GROUP_SIZE / VECTOR;
+        let (codes, aux) = b[HALF_BYTES..].split_at(GRID_CODES);
+
+        let (bank, upper, signs, factor) = if EXPLICIT {
+            let (high, tail) = aux.split_at(SUMS);
+            let (masks, factors) = tail.split_at(SUMS * GRID_MASKS);
+            (
+                BANK,
+                high[g],
+                masks.as_chunks::<GRID_MASKS>().0[g],
+                (factors[g / 2] >> ((g % 2) * NIB)) & MASK,
+            )
+        } else {
+            let word = u32::from_le_bytes(aux.as_chunks::<VECTOR>().0[g]);
+            let signs: [u8; GRID_MASKS] = core::array::from_fn(|j| {
+                ((word >> (j * SIGN_BITS)) & ((1 << SIGN_BITS) - 1)) as u8
+            });
+            (0, 0, signs, (word >> (u32::BITS - NIB as u32)) as u8)
+        };
+        let group = &codes.as_chunks::<PER>().0[g];
+        let indices = core::array::from_fn(|i| {
+            core::array::from_fn(|lane| {
+                let j = i * (V / VECTOR) + lane;
+                bank + usize::from(group[j]) + BANK * usize::from((upper >> j) & 1)
+            })
+        });
+        (indices, signs, 1 + 2 * i32::from(factor))
+    }
+    #[inline(always)]
+    fn group(b: &[u8], g: usize) -> (Pair, i32) {
+        let (indices, signs, factor) = Self::coordinates(b, g);
+        let weights = core::array::from_fn(|i| {
+            signed_lanes::<EXPLICIT>(indices[i], signs.as_chunks::<{ V / SIGN_LANES }>().0[i])
+        });
+        (weights, factor)
+    }
 }
 impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
     type Input = Group;
     type Sum = f32;
     const BYTES: usize = Self::GRID.bytes();
+    const GRID_GROUPS: usize = SUMS;
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        const PER: usize = GROUP_SIZE / VECTOR;
-        let (codes, aux) = b[HALF_BYTES..].split_at(GRID_CODES);
-        let groups = core::array::from_fn(|g| {
-            let (bank, upper, signs, factor) = if EXPLICIT {
-                let (high, tail) = aux.split_at(SUMS);
-                let (masks, factors) = tail.split_at(SUMS * GRID_MASKS);
-                (
-                    BANK,
-                    high[g],
-                    masks.as_chunks::<GRID_MASKS>().0[g],
-                    (factors[g / 2] >> ((g % 2) * NIB)) & MASK,
-                )
-            } else {
-                let word = u32::from_le_bytes(aux.as_chunks::<VECTOR>().0[g]);
-                let signs: [u8; GRID_MASKS] = core::array::from_fn(|j| {
-                    sign(((word as usize) >> (j * SIGN_BITS)) & (BANK / 2 - 1))
-                });
-                (0, 0, signs, (word >> (u32::BITS - NIB as u32)) as u8)
-            };
-            let weights = core::array::from_fn(|i| {
-                let vectors: [[i8; VECTOR]; V / VECTOR] = core::array::from_fn(|lane| {
-                    let j = i * (V / VECTOR) + lane;
-                    let code = bank
-                        + usize::from(codes[g * PER + j])
-                        + BANK * usize::from((upper >> j) & 1);
-                    let bits = (signs[j / 2] >> ((j % 2) * VECTOR)) & MASK;
-                    signed(code, bits.into())
-                });
-                load(vectors.as_flattened())
-            });
-            (weights, 1 + 2 * i32::from(factor))
-        });
+        let groups = core::array::from_fn(|g| Self::group(b, g));
         Self {
             scale: scale(b),
             groups,
@@ -214,11 +340,30 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
     }
     #[inline(always)]
     fn apply(&self, sum: &mut f32, (d, x, _): &Group) {
-        let mut s = 0;
-        for (&(w, factor), a) in self.groups.iter().zip(x.as_chunks::<GROUP_SIZE>().0) {
-            s += product(w, a) * factor;
-        }
+        // ISA-specific integer reductions end at the same scale boundary.
+        let s = grid_product(self.groups.iter().copied(), x);
         *sum += (self.scale * d) * s as f32;
+    }
+    #[inline(always)]
+    fn direct(b: &[u8], sum: &mut f32, (d, x, _): &Group) {
+        let factor = scale(b) * d;
+        let exact = grid_product((0..SUMS).map(|g| Self::group(b, g)), x);
+        *sum += factor * exact as f32;
+    }
+    #[inline(always)]
+    fn paired(b: &[u8], acc: &mut [f32; 2], x: [&Group; 2]) {
+        let scale = scale(b);
+        let mut exact = [0i32; 2];
+        for g in 0..SUMS {
+            let (w, factor) = Self::group(b, g);
+            for (i, p) in x.iter().enumerate() {
+                let codes = &p.1.as_chunks::<GROUP_SIZE>().0[g];
+                exact[i] += product(w, codes) * factor;
+            }
+        }
+        for i in 0..x.len() {
+            acc[i] += (scale * x[i].0) * exact[i] as f32;
+        }
     }
     #[inline(always)]
     fn finish(sum: f32) -> f32 {

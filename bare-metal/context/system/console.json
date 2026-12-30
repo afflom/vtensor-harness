@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e",
+    "modelKappa": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
     "prismModel": {
       "prism": "prism-board-provider",
       "uri": "uor://afflom/prisms/prism-board-provider",
-      "title": "Prism resident numerical provider",
+      "title": "Prism model-driven board provider",
       "operator": "uor://afflom/prisms/prism-board-provider/operator",
-      "version": "1.1.0",
+      "version": "1.3.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -48,6 +48,14 @@
           {
             "id": "host-capability",
             "title": "Admit only operations implemented by the board, with checked memory ranges and a trusted model root."
+          },
+          {
+            "id": "state-precision",
+            "title": "Reuse a typed transition only when its predecessor, operation and arithmetic agree bitwise."
+          },
+          {
+            "id": "rounding",
+            "title": "A reconstructed recurrent state must match each original binary32 lane including zero sign before any new observation."
           }
         ],
         "threats": [
@@ -66,6 +74,14 @@
           {
             "id": "stale-page",
             "control": "Verify payload, view, role and range for each selected page before the CPU kernel consumes it"
+          },
+          {
+            "id": "false-continuation",
+            "control": "Match the complete parent path, stage and role under the same immutable provider and reset lifetime. Reject missing or divergent dependencies before reuse."
+          },
+          {
+            "id": "misbound-correction",
+            "control": "Keep a correction inseparable from its original key, decay, stage and exact parent. Reject incompatible shape or nonfinite data and invalidate failed transitions."
           }
         ],
         "opl": {
@@ -79,7 +95,14 @@
             "Checkpoint",
             "Vocabulary",
             "CausalState",
-            "PreparedExtent"
+            "PreparedExtent",
+            "CausalDependency",
+            "ReadoutActivation",
+            "DeltaCorrection",
+            "DemandFrontier",
+            "DisjointFrame",
+            "VerifiedOperand",
+            "Workload"
           ],
           "processes": [
             "Bind",
@@ -157,6 +180,66 @@
               "from": "Dispatch",
               "to": "PreparedExtent",
               "label": "uses compatible numerical operand"
+            },
+            {
+              "from": "Dispatch",
+              "to": "CausalDependency",
+              "label": "resolves in prefix order"
+            },
+            {
+              "from": "Settle",
+              "to": "ReadoutActivation",
+              "label": "binds to evaluated history"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DeltaCorrection",
+              "label": "captures a rounded update in its exact causal scope"
+            },
+            {
+              "from": "Settle",
+              "to": "DeltaCorrection",
+              "label": "confirms the predecessor and numerical roles"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DemandFrontier",
+              "label": "binds observed outputs to the exact causal domain and requested rank"
+            },
+            {
+              "from": "Settle",
+              "to": "DemandFrontier",
+              "label": "releases transient witnesses and settles only changed addresses"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DisjointFrame",
+              "label": "admits a single independent set of immutable inputs and disjoint mutable outputs"
+            },
+            {
+              "from": "Settle",
+              "to": "DisjointFrame",
+              "label": "joins every operation before ordered settlement and causal advancement"
+            },
+            {
+              "from": "Bind",
+              "to": "VerifiedOperand",
+              "label": "binds the admitted volume, encoding, extent and numerical surface"
+            },
+            {
+              "from": "Dispatch",
+              "to": "VerifiedOperand",
+              "label": "exposes confirmed coefficient groups to all bound activations before releasing the borrow"
+            },
+            {
+              "from": "Compile",
+              "to": "Workload",
+              "label": "resolves declared observations against typed provider capabilities"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Workload",
+              "label": "realizes only demanded dependencies in causal order"
             }
           ]
         },
@@ -273,7 +356,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.1.0",
+          "version": "1.3.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -287,19 +370,327 @@
             "Checkpoint": "immutable weight generation",
             "Vocabulary": "model",
             "CausalState": "sequence",
-            "PreparedExtent": "Compatible verified coefficient generation, immutable view, codec and numerical surface within one provider activation."
+            "PreparedExtent": "Compatible verified coefficient generation, immutable view, codec and numerical surface within one provider activation.",
+            "CausalDependency": "Private reset scope, bound to the admitted numerical contract, parent prefix, token, stage and role. Reclaimable under measured physical pressure.",
+            "ReadoutActivation": "Verified terminal input at a confirmed causal boundary within the same reset scope.",
+            "DeltaCorrection": "Only within the confirmed parent path, token, admitted program, stage, head, row and reset scope. An observation does not establish equivalence of state.",
+            "DemandFrontier": "A request owns its exact prefix and observed outputs. Rank witnesses live for one selection. Only confirmed causal dependencies survive an observation. Dirty address words belong to their request or settlement interval.",
+            "DisjointFrame": "One activation, layer and position own the exclusive head slices until the provider joins. No worker retains a borrow. Zero origin is established by the absence of predecessor memory on entry to that layer. A restored or allocated predecessor is always live.",
+            "VerifiedOperand": "A verified source slice belongs to a pinned admitted extent. Its executable view cannot escape the lease. A split unit is complete only after all constituent bytes are verified. Signed grid vectors are shared by the consumers of this group. Per-consumer partial sums do not escape the block.",
+            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests."
           },
           "execution": {
             "activation": "The board binds one signed-off model, weight graph and numerical implementation. It issues Ready before receiving request bytes. An explicit close from Ready unbinds the board.",
-            "compilation": "Bind each trunk operation to its typed operands, exact arithmetic and packet codec. Compile all permitted branches and distinguish stored prediction data from executable operations. Physical pages only transport data.",
-            "sequence": "Each open starts an independent sequence. Every confirmed causal position resolves compatible consumers against a common activation packet. Preserve each ordered reduction. Reject invalid work before publishing a result.",
-            "settlement": "Return to Ready with verified immutable operands still live. Retire only sequence-local state and transient packets. Any damaged coefficient invalidates the execution.",
+            "compilation": "Compile the demanded dependency closure from typed provider operations. Reject missing inputs, cycles, unbound capabilities and inconsistent ownership. Keep the observation order. Each effect consumes its own predecessor. Only equal pure expressions over identical ordered inputs may share a result.",
+            "sequence": "Open an independent absolute request or an appended chat turn. Reuse only a verified predecessor path in the same private scope. An exact terminal activation permits resolving the vocabulary product again. A prefix without terminal output is sufficient only for further advancement. Preserve token order and every ordered reduction.",
+            "settlement": "Return to Ready after confirmation. Keep verified immutable dependencies under available capacity. Reset invalidates all private paths. Retire address mappings before returning heap pages. Any damaged coefficient invalidates the execution.",
             "receipt": "Distinguish packet reuse within a position, same-position page revisits, prior positions and prior requests. Report separate bytes, preparations and compute work. Quantify time to first prediction after readiness.",
-            "resolution": "Each quantized projection resolves typed executable extents before requesting source bytes. Apply each hit to the current activation. On first use prepare verified source blocks once, retain them only when observed work justifies capacity and displacement, preserve row and reduction order. Encoded source pages and prepared views compete for the same physical storage. Report retained bytes, skipped construction, occupied slots and cross-request reuse separately."
-          }
+            "resolution": "Bind the activation equation and ordered reduction before dispatch. Share one exact packet partition per distinct activation identity in the demand. A prepared weight block serves every distinct activation for that operand, preserving independent sums. On a common affine reduction, a shared integer correction table requires equal equations, repeated live demand, fewer constructed integer products than direct products and sufficient available storage. Preserve verified signed dictionary vectors under the provider vector instruction contract. Do not schedule competing implementations on live requests. Compare complete admissible schedules only, recording transport, computation and storage independently.",
+            "continuity": "Retain the exact FP32 key, computed exponential decay and rounded correction per row at the original update. Apply them to the same predecessor in token order with separate FP32 decay, multiplication and addition. Preserve convolution inputs and sparse index keys as FP32, and attention KV as the model-native FP16 words. No reassociation or contraction across rounding boundaries. Resolve the vocabulary observation independently when a terminal exists.",
+            "frontier": "An unobserved update preserves the key, value, pooled key and pending group without evaluating a query. Ordered finite scores resolve the model cardinality with lower ordinal winning ties. Attention consumes the winners in causal order with the pending tail. Routed experts retain rank order. Reuse the resolved edge for terminal lookup. Resolve pressure by the indexed retirement order. Settle only touched address words.",
+            "disjoint": "A single provider activation binds all independent operations in the frame. Each succeeds exactly once. A missing or failed operation prevents confirmation. Keep per-operation receipts in model order. A zero-origin delta has exactly positive zero for its decayed key contraction. Retain finite checks, the rounded gain correction, separate multiply and add, and the exact projected contraction. Live predecessor updates and restorations preserve the original precision and causal order.",
+            "operand": "A transport miss is checked against the admitted digest table before use. A hit reuses the existing verified address. A table consumes complete encoded units directly. A packed expert resolves signed grid groups from the assigned source block, shares each group across the demanded activations and preserves exact integer reductions, scale boundaries, FP32 accumulation order and normalization. No independent address or copied matrix is required for expanded weights.",
+            "projection": {
+              "domain": {
+                "provider": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+                "settlement": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e",
+                "activation": "blake3:001b322329d01902b601757213acf35d2fdfd6527802792f2da106f7d5b7fcee",
+                "reduction": "blake3:75e3f963d574a6aec56169d0b638109520ebefe4b43982e16dd94b0850d68189",
+                "consumers": {
+                  "Plain": {
+                    "packet": "blake3:0b4481108bf302a80a7b4ca10864782b9e91284a30665f87f57311680060dc6b",
+                    "reduction": "blake3:4ed5b5a48b5a33693faa1304f4dd99d1ea82a5a004ab91f88dcc793b3bb4ebe8"
+                  },
+                  "Bfloat": {
+                    "packet": "blake3:a70a4fc6f698b17baa12e3c9ece51a416aa65d5f7f701d006811379a12097983",
+                    "reduction": "blake3:4ed5b5a48b5a33693faa1304f4dd99d1ea82a5a004ab91f88dcc793b3bb4ebe8"
+                  },
+                  "Symmetric": {
+                    "packet": "blake3:e7c037e7bb3f8e1ee45d24c735a8ac3586d0136ed9c4dcc34f7961e3ab839ef0",
+                    "reduction": "blake3:d93ab2fd921e02e152a594a65e05e7dde1bc0c753bf3d0d56d96902a4235f5a4"
+                  },
+                  "AffineFour": {
+                    "packet": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "reduction": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9"
+                  },
+                  "AffineFive": {
+                    "packet": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "reduction": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9"
+                  },
+                  "SignedSix": {
+                    "packet": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "reduction": "blake3:20254a00b0446bfb74c80c5ef6fc8a406f019f61553dadde37e90366bf7b08a4"
+                  },
+                  "Explicit": {
+                    "packet": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "reduction": "blake3:d93ab2fd921e02e152a594a65e05e7dde1bc0c753bf3d0d56d96902a4235f5a4"
+                  },
+                  "Indexed": {
+                    "packet": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "reduction": "blake3:0e36e7276168f9cea3c0f9a13055b03ee25c1023f4b97657d3d0c4d4b1c1b1b5"
+                  }
+                },
+                "wire": {
+                  "F32": 0,
+                  "Q8": 8,
+                  "BF16": 30,
+                  "Q4_K": 12,
+                  "Q5_K": 13,
+                  "Q6_K": 14,
+                  "IQ3_XXS": 18,
+                  "IQ3_S": 21
+                }
+              },
+              "binding": {
+                "F32": "Plain",
+                "BF16": "Bfloat",
+                "Q8": "Symmetric",
+                "Q4_K": "AffineFour",
+                "Q5_K": "AffineFive",
+                "Q6_K": "SignedSix",
+                "IQ3_S": "Explicit",
+                "IQ3_XXS": "Indexed"
+              },
+              "sharing": {
+                "packet": "activation",
+                "coefficient": "verifiedBlock",
+                "accumulator": "orderedConsumer",
+                "correction": "equalAffineReductions",
+                "residency": "liveDemand",
+                "probe": false
+              }
+            },
+            "workloads": {
+              "stage": {
+                "inputs": {
+                  "frame": "stage"
+                },
+                "nodes": [
+                  [
+                    [
+                      "prepared",
+                      "normalized",
+                      "attentionGates"
+                    ],
+                    "prepare_attention",
+                    "frame"
+                  ],
+                  [
+                    [
+                      "updated",
+                      "attentionValues"
+                    ],
+                    "advance_state",
+                    "prepared",
+                    "normalized"
+                  ],
+                  [
+                    [
+                      "residual"
+                    ],
+                    "apply_attention",
+                    "updated",
+                    "attentionValues",
+                    "attentionGates"
+                  ],
+                  [
+                    [
+                      "target",
+                      "feedInput",
+                      "feedGates"
+                    ],
+                    "prepare_feed",
+                    "residual"
+                  ],
+                  [
+                    [
+                      "terms"
+                    ],
+                    "feed",
+                    "feedInput"
+                  ],
+                  [
+                    [
+                      "observation"
+                    ],
+                    "apply_feed",
+                    "target",
+                    "terms",
+                    "feedGates"
+                  ]
+                ],
+                "observations": {
+                  "state_only": "updated",
+                  "stage_output": "observation"
+                }
+              },
+              "expert": {
+                "inputs": {
+                  "request": "expert"
+                },
+                "nodes": [
+                  [
+                    [
+                      "gate",
+                      "up",
+                      "down"
+                    ],
+                    "paired_projection",
+                    "request"
+                  ],
+                  [
+                    [
+                      "activation"
+                    ],
+                    "gated_product",
+                    "gate",
+                    "up"
+                  ],
+                  [
+                    [
+                      "result"
+                    ],
+                    "down_projection",
+                    "down",
+                    "activation"
+                  ]
+                ],
+                "observations": {
+                  "expert_output": "result"
+                }
+              },
+              "moments": {
+                "inputs": {
+                  "samples": "samples"
+                },
+                "nodes": [
+                  [
+                    [
+                      "n"
+                    ],
+                    "count",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "total"
+                    ],
+                    "sum",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "energy"
+                    ],
+                    "dot",
+                    "samples",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "power"
+                    ],
+                    "multiply",
+                    "n",
+                    "energy"
+                  ],
+                  [
+                    [
+                      "squared"
+                    ],
+                    "multiply",
+                    "total",
+                    "total"
+                  ],
+                  [
+                    [
+                      "variation"
+                    ],
+                    "subtract",
+                    "power",
+                    "squared"
+                  ]
+                ],
+                "observations": {
+                  "variation": "variation",
+                  "energy": "energy"
+                }
+              }
+            }
+          },
+          "kappaProgram": {
+            "expr": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "a": {
+                "op": "select",
+                "cond": {
+                  "op": "eq",
+                  "a": {
+                    "op": "y"
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 4095
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": 0
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "b": {
+                "op": "select",
+                "cond": {
+                  "op": "lt_s",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": -1
+                },
+                "b": {
+                  "op": "sub",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                }
+              }
+            }
+          },
+          "cost": [
+            "address",
+            "projection",
+            "contraction",
+            "materialization",
+            "synchronization",
+            "restoration",
+            "reclamation"
+          ]
         },
         "health": {
-          "invariant": "A fresh sequence starts with empty causal state. No failed operation advances a successor. Only immutable representations of the admitted generation survive session boundaries.",
+          "invariant": "Only exact, complete, confirmed paths may supply causal state. Failed work publishes no successor. Every retained transition must reproduce the same subsequent score bits. Reset discards all private dependencies.",
           "facetAdmission": {
             "selector": -1,
             "requiredMask": 4095,
@@ -343,7 +734,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e"
+      "modelKappa": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -352,10 +743,10 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:2d9e9e84c9e3bc39923b67977d26721a00e1f3625e1bde8b0495676b3475e500",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCvcBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQoLBABBBAsEAEEOC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsKAQF/IAAgARAICwt7AgBBAAtHYmxha2UzOjEyNzM0NTQzYzkwMjZiODYyZTJlYTc5M2E0ZDBjZWU2Y2FlMmNkZWIyY2U5MTQ3YWM4OGNlZWU5ZGNkZTVhMWUAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXByb3ZpZGVy",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCvcBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQoLBABBBAsEAEEOC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsKAQF/IAAgARAICwt7AgBBAAtHYmxha2UzOjEyNzM0NTQzYzkwMjZiODYyZTJlYTc5M2E0ZDBjZWU2Y2FlMmNkZWIyY2U5MTQ3YWM4OGNlZWU5ZGNkZTVhMWUAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXByb3ZpZGVy",
-    "bytes": 597,
+    "blake3": "blake3:a4e02a272480a770da62d3e9ee515a4a82d6cdb8b92366c6410b39d6372fee9a",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOjU0NjJkMWU0Yzc1ZjgyYjI1NTg5ZTA4ZGFjMTU0YjUxMDRkOGI4NTJkMGE4MzA1NDJmNzgzZDM4MTU0MTE5OTkAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXByb3ZpZGVy",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOjU0NjJkMWU0Yzc1ZjgyYjI1NTg5ZTA4ZGFjMTU0YjUxMDRkOGI4NTJkMGE4MzA1NDJmNzgzZDM4MTU0MTE5OTkAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXByb3ZpZGVy",
+    "bytes": 621,
     "conforms": true,
     "contentType": "application/wasm",
     "emissionPolicyUri": "uor://uor/runtime/emission-policy",
@@ -364,29 +755,29 @@
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.57.1",
+      "specVersion": "1.59.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e",
-      "outputBlake3": "blake3:2d9e9e84c9e3bc39923b67977d26721a00e1f3625e1bde8b0495676b3475e500",
+      "sourceModelKappa": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
+      "outputBlake3": "blake3:a4e02a272480a770da62d3e9ee515a4a82d6cdb8b92366c6410b39d6372fee9a",
       "target": "uor://afflom/prisms/prism-board-provider",
-      "emissionTagSha256": "f1e000f9d0ccd0923b6f467c2283f2e44f4a006d5ec8d332f2c00292b7b12f05"
+      "emissionTagSha256": "2b5bb0182d5dafe5c5296a3181b9abaa45ce6446c770f8299f5dc686b44f7b5a"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:12734543c9026b862e2ea793a4d0cee6cae2cdeb2ce9147ac88ceee9dcde5a1e",
+    "modelKappa": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
-    "specVersion": "1.57.1",
+    "specVersion": "1.59.0",
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",
     "route": "prism-shell",
     "prismUri": "uor://afflom/prisms/prism-board-provider",
-    "title": "Prism resident numerical provider"
+    "title": "Prism model-driven board provider"
   }
 }

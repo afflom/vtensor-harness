@@ -8,10 +8,65 @@
  pub mod cells;
  #[path = "lifecycle.rs"]
  mod lifecycle;
-@@ -233,10 +233,12 @@
+@@ -149,6 +149,26 @@
+         scratch: &'a mut [f32],
+         projection: Option<(&'a [f32], &'a mut [f32])>,
+     },
++    InitialDelta {
++        step: ops::Delta<'a>,
++        state: &'a mut [f32],
++        decay: &'a mut [f32],
++        projection: Option<(&'a [f32], &'a mut [f32])>,
++        corrections: Option<&'a mut [f32]>,
++    },
++    RecordDelta {
++        step: ops::Delta<'a>,
++        state: &'a mut [f32],
++        decay: &'a mut [f32],
++        projection: Option<(&'a [f32], &'a mut [f32])>,
++        corrections: &'a mut [f32],
++    },
++    ApplyDelta {
++        state: &'a mut [f32],
++        key: &'a [f32],
++        decay: &'a [f32],
++        corrections: &'a [f32],
++    },
+ }
+ impl Operation<'_> {
+     fn work(&self) -> Work {
+@@ -164,7 +184,13 @@
+                 elements: input.len(),
+                 gated: *gated,
+             },
+-            Self::Delta {
++            Self::ApplyDelta { key, decay, .. } => Work::Delta {
++                width: key.len(),
++                gates: decay.len(),
++                project: false,
++            },
++            Self::InitialDelta { step, projection, .. } |
++            Self::RecordDelta { step, projection, .. } | Self::Delta {
+                 step, projection, ..
+             } => Work::Delta {
+                 width: step.key.len(),
+@@ -215,6 +241,12 @@
+                 }
+                 Some(())
+             }
++            Self::ApplyDelta { state, key, decay, corrections } =>
++                crate::correction::apply(state, key, decay, corrections),
++            Self::InitialDelta { step, state, decay, projection, corrections } =>
++                ops::initial_delta(step, state, decay, projection, corrections),
++            Self::RecordDelta { step, state, decay, projection, corrections } =>
++                ops::capture_delta(step, state, decay, projection, Some(corrections)),
+             Self::Delta {
+                 step,
+                 state,
+@@ -233,10 +265,12 @@
      H::kappa(&bytes)
  }
- 
+
 -pub trait Host {
 +pub trait NumericalHost {
      fn settle_operation(&mut self, provider: Kappa, work: Work, ok: bool);
@@ -22,7 +77,7 @@
      // Resolve the exact admitted block in the named checkpoint. The address
      // map must also authorize the requested profile and offset.
      fn resolve(&mut self, root: Kappa, view: View) -> Option<&[u8]>;
-@@ -277,13 +279,13 @@
+@@ -277,13 +311,13 @@
              }
      }
  }
@@ -38,7 +93,7 @@
      pub fn activate(host: H, admitted: Kappa) -> Option<Self> {
          let activation = host.capabilities();
          let id = H::kappa(&activation.encode()?);
-@@ -310,6 +312,8 @@
+@@ -310,6 +344,8 @@
          self.state.step(Event::Idle)?;
          result
      }
@@ -47,12 +102,53 @@
      fn resolve(&mut self, view: View, bytes: &mut usize) -> Option<Projection> {
          if self.host.capabilities() != self.activation {
              return None;
-@@ -394,6 +398,8 @@
+@@ -394,6 +430,49 @@
          self.host.settle(self.id, view, bytes, result.is_some());
          self.release(result)
      }
 +}
++/// A scoped operation can be consumed only once. The scheduler never
++/// borrows the host, its counters or its mutable lifecycle.
++pub struct Task<'a> {
++    ordinal: usize,
++    work: Work,
++    operation: Option<Operation<'a>>,
++    ok: bool,
++}
++impl Task<'_> {
++    pub fn execute(&mut self) {
++        self.ok = self.operation.take().and_then(Operation::run).is_some();
++    }
++}
 +impl<H: NumericalHost> Provider<H> {
++    /// Disjoint mutable slices are enforced by the operations' lifetimes.
++    /// Join the whole frame before confirming any successor. Task order
++    /// and the activation must still agree when the dispatcher returns.
++    pub fn compute_frame<'a, const N: usize>(
++        &mut self,
++        operations: [Operation<'a>; N],
++        dispatch: impl FnOnce(&mut [Task<'a>]),
++    ) -> Option<()> {
++        if N == 0 {
++            return None;
++        }
++        self.start()?;
++        let mut ordinal = 0;
++        let mut tasks = operations.map(|operation| {
++            let task = Task { ordinal, work: operation.work(), operation: Some(operation), ok: false };
++            ordinal += 1;
++            task
++        });
++        if self.activation == self.host.capabilities() {
++            dispatch(&mut tasks);
++        }
++        let ok = tasks.iter().enumerate().all(|(i, t)| t.ordinal == i && t.ok)
++            && self.activation == self.host.capabilities();
++        for task in &tasks {
++            self.host.settle_operation(self.id, task.work, ok);
++        }
++        self.release(ok.then_some(()))
++    }
      pub fn compute(&mut self, operation: Operation<'_>) -> Option<()> {
          self.start()?;
          let work = operation.work();

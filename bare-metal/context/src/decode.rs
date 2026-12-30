@@ -1,4 +1,15 @@
 use super::*;
+include!("../.local/system/workloads.rs");
+
+// These borrows are the linear state edge. No stage or temporary can
+// outlive the request that owns its hidden rows and causal state.
+struct StageFrame<'a> {
+    hidden: &'a mut [V],
+    state: &'a mut State,
+    history: &'a [usize],
+    outputs: usize,
+}
+
 use half::f16;
 use prism_products::{ops, provider::Operation};
 
@@ -114,8 +125,19 @@ impl Layer<'_, '_> {
         value
     }
 
+    fn together<const N: usize>(
+        &mut self,
+        ports: [Port; N],
+        src: &[&Packet<'_>],
+        id: usize,
+    ) -> [Vec<V>; N] {
+        let weights = ports.map(|port| self.w(port));
+        let plan = self.0.plan(weights, id, [Some(src); N]);
+        self.0.apply(plan, src)
+    }
     fn project(&mut self, port: Port, src: &[&Packet<'_>], id: usize) -> Vec<V> {
-        self.0.project(self.w(port), id, src)
+        let [result] = self.together([port], src, id);
+        result
     }
     fn mat(&mut self, name: Port, x: &[V]) -> Vec<V> {
         self.project(name, &refs(&packets(x)), 0)
@@ -186,9 +208,8 @@ impl Layer<'_, '_> {
             .collect();
         assert_eq!(embeddings.len(), xs.len());
         let inputs = packets(&embeddings);
-        let keys = self.project(Port::ple_key, &refs(&inputs), 0);
-        let values = self.project(Port::ple_value, &refs(&inputs), 0);
-        for ((x, key), value) in xs.iter_mut().zip(keys).zip(values) {
+        let [keys, values] = self.together([Port::ple_key, Port::ple_value], &refs(&inputs), 0);
+        for (pos, ((x, key), value)) in xs.iter_mut().zip(keys).zip(values).enumerate() {
             let k = norm(&key, H, &self.param(Port::ple_norm_key), false, self.0.db);
             let q = norm(x, H, &self.param(Port::ple_norm_query), false, self.0.db);
             let mut y = V::with_capacity(x.len());
@@ -204,6 +225,9 @@ impl Layer<'_, '_> {
                 y.extend(value.iter().map(|v| v * beta))
             }
             let a = norm(&y, H, &self.param(Port::ple_norm_conv), false, self.0.db);
+            if let Some(step) = self.0.capture.get_mut(pos) {
+                step.conditioning.push(a.clone());
+            }
             let branch = conv(
                 &mut state.ple,
                 a,
@@ -215,43 +239,92 @@ impl Layer<'_, '_> {
             }
         }
     }
-    fn recurrent(&mut self, xs: &[V], s: &mut State) -> Vec<V> {
+    fn recurrent(&mut self, xs: &[V], s: &mut State, skip: usize) -> Vec<V> {
         let p = packets(xs);
-        let raw = self.project(Port::attn_qkv_gate, &refs(&p), 0);
-        let gates = self.project(Port::ssm_beta_alpha, &refs(&p), 0);
-        let mut results = Vec::with_capacity(xs.len());
-        for (mut raw, gates) in raw.into_iter().zip(gates) {
+        let [raw, gates] = self.together([Port::attn_qkv_gate, Port::ssm_beta_alpha], &refs(&p), 0);
+        let mut results = Vec::with_capacity(xs.len() - skip);
+        for (i, (mut raw, gates)) in raw.into_iter().zip(gates).enumerate() {
             let band = GROUPS * D;
             let z = raw.split_off(band * 2 + INNER);
 
             let bias = self.param(Port::ssm_dt_bias);
             let a = self.param(Port::ssm_a);
+            let snapshot = self.0.capture.get(i).map(|_| raw.clone());
             let c = conv(&mut s.history, raw, &self.param(Port::ssm_conv1d), 1);
             let qk = norm(&c[..band * 2], D, &[], true, self.0.db);
             let v = &c[band * 2..];
+            // Empty memory is the decoder's proof of the additive identity.
+            // A live or restored predecessor always takes the full update.
+            let initial = s.memory.is_empty();
             s.memory.resize(INNER * D, 0.);
-            let mut out = vec![0.; INNER];
-            for h in 0..HEADS {
+            let mut out = (i >= skip).then(|| vec![0.; INNER]);
+            let mut recorded = snapshot
+                .as_ref()
+                .map(|_| (vec![0.; HEADS], vec![0.; INNER]));
+            let mut scratch = [0.; HEADS];
+            let logs: [f32; HEADS] =
+                core::array::from_fn(|h| crate::math::smooth(gates[HEADS + h] + bias[h]) * a[h]);
+            let mut memory = s.memory.chunks_exact_mut(D * D);
+            let mut outputs = out.as_mut().map(|y| y.chunks_exact_mut(D));
+            let (decay, mut corrections) = match &mut recorded {
+                Some((decays, values)) => (decays.as_mut_slice(), Some(values.chunks_exact_mut(D))),
+                None => (scratch.as_mut_slice(), None),
+            };
+            let mut decay = decay.chunks_exact_mut(1);
+            let heads: [Operation<'_>; HEADS] = core::array::from_fn(|h| {
                 let start = (h % GROUPS) * D;
-                let alpha = gates[HEADS + h] + bias[h];
-                let plus = crate::math::smooth(alpha);
-                let update = ops::Delta {
+                let step = ops::Delta {
                     key: &qk[band + start..][..D],
                     value: &v[h * D..][..D],
-                    log_decay: &[plus * a[h]],
+                    log_decay: &logs[h..=h],
                     gain: sig(gates[h]),
                 };
-                self.0
-                    .db
-                    .engine
-                    .compute(Operation::Delta {
-                        step: update,
-                        state: &mut s.memory[h * D * D..][..D * D],
-                        scratch: &mut [0.],
-                        projection: Some((&qk[start..][..D], &mut out[h * D..][..D])),
-                    })
-                    .unwrap();
+                let state = memory.next().unwrap();
+                let decay = decay.next().unwrap();
+                let projection = outputs
+                    .as_mut()
+                    .map(|rows| (&qk[start..][..D], rows.next().unwrap()));
+                let correction = corrections.as_mut().map(|rows| rows.next().unwrap());
+                if initial {
+                    Operation::InitialDelta {
+                        step,
+                        state,
+                        decay,
+                        projection,
+                        corrections: correction,
+                    }
+                } else if let Some(corrections) = correction {
+                    Operation::RecordDelta {
+                        step,
+                        state,
+                        decay,
+                        projection,
+                        corrections,
+                    }
+                } else {
+                    Operation::Delta {
+                        step,
+                        state,
+                        scratch: decay,
+                        projection,
+                    }
+                }
+            });
+            self.0.db.delta_frame(heads);
+            if initial {
+                self.0.db.receipt.initial_rows += INNER;
             }
+            if let Some(raw) = snapshot {
+                let (decays, corrections) = recorded.unwrap();
+                self.0.db.receipt.captured_rows += corrections.len();
+                self.0.capture[i].stages.push(Change::Delta {
+                    raw,
+                    keys: qk[band..].to_vec(),
+                    corrections,
+                    decays,
+                });
+            }
+            let Some(out) = out else { continue };
             let mut y = norm(&out, D, &self.param(Port::ssm_norm), false, self.0.db);
             for (v, g) in y.iter_mut().zip(z) {
                 *v *= sig(g)
@@ -259,16 +332,20 @@ impl Layer<'_, '_> {
 
             results.push(y);
         }
+        if results.is_empty() {
+            return results;
+        }
         self.mat(Port::ssm_out, &results)
     }
-    fn visible(&mut self, raw: V, query: Option<V>, s: &mut State, pos: usize) -> Vec<usize> {
-        let group = COMPRESSION[self.1.unwrap()];
+    fn visible(&mut self, raw: &[f32], query: Option<V>, s: &mut State, pos: usize, observe: bool) {
+        let layer = self.1.unwrap();
+        let group = COMPRESSION[layer];
         if group == 0 {
-            return (0..=pos).collect();
+            return;
         }
-
+        let keep = ATTENTION_TOP / group;
         s.partial.resize(ATTENTION_IDX, 0.);
-        for (v, r) in s.partial.iter_mut().zip(raw) {
+        for (v, &r) in s.partial.iter_mut().zip(raw) {
             *v += r
         }
         if (pos + 1) % group == 0 {
@@ -291,45 +368,48 @@ impl Layer<'_, '_> {
             );
             s.partial.clear();
         }
-        if s.pool.len() <= ATTENTION_TOP / group {
-            return (0..=pos).collect();
+        if s.pool.len() <= keep {
+            return;
         }
-        let mut q = norm(
-            &query.expect("unplanned index query"),
-            ATTENTION_IDX,
-            &self.param(Port::indexer_q_norm),
-            false,
-            self.0.db,
+        let q = if observe {
+            let mut q = norm(
+                &query.expect("unplanned index query"),
+                ATTENTION_IDX,
+                &self.param(Port::indexer_q_norm),
+                false,
+                self.0.db,
+            );
+            rotate(&mut q, ATTENTION_IDX, pos);
+            Some(q)
+        } else {
+            None
+        };
+        s.pool.resolve(
+            &mut self.0.db.archive,
+            layer,
+            &mut s.kv,
+            q.as_deref(),
+            scale(ATTENTION_IDX),
         );
-        rotate(&mut q, ATTENTION_IDX, pos);
-        let mut scores = V::with_capacity(s.pool.len());
-        let layer = self.1.unwrap();
-        s.pool.visit(&mut self.0.db.archive, layer, |k| {
-            scores.push(
-                q.chunks_exact(ATTENTION_IDX)
-                    .map(|query| {
-                        query.iter().zip(k).map(|(a, b)| a * b).sum::<f32>().max(0.)
-                            * scale(ATTENTION_IDX)
-                    })
-                    .sum(),
-            )
-        });
-        let mut ids = selection::selected(&scores, ATTENTION_TOP / group);
-        ids.sort_unstable();
-        s.kv.select(&mut self.0.db.archive, layer, group, &ids);
-        ids.into_iter()
-            .flat_map(|i| i * group..(i + 1) * group)
-            .chain(s.pool.len() * group..pos + 1)
-            .collect()
     }
 
-    fn attention(&mut self, xs: &[V], s: &mut State, first: usize) -> Vec<V> {
+    fn attention(&mut self, xs: &[V], s: &mut State, first: usize, skip: usize) -> Vec<V> {
         let d = ATTENTION_D;
         let p = packets(xs);
         let src = refs(&p);
-        let raw = self.project(Port::attn_q, &src, 0);
-        let keys = self.project(Port::attn_k, &src, 0);
-        let values = self.project(Port::attn_v, &src, 0);
+        // K and V belong to history. Q only serves live output positions.
+        let [raw, keys, values] = if skip == 0 {
+            self.together([Port::attn_q, Port::attn_k, Port::attn_v], &src, 0)
+        } else {
+            let raw = if skip == src.len() {
+                Vec::new()
+            } else {
+                self.project(Port::attn_q, &src[skip..], 0)
+            };
+            let [keys, values] = self.together([Port::attn_k, Port::attn_v], &src, 0);
+            [raw, keys, values]
+        };
+        let mut output_queries = raw.into_iter();
         let group = COMPRESSION[self.1.unwrap()];
         let mut index_keys = if group != 0 {
             self.project(Port::indexer_k_proj, &src, 0)
@@ -337,32 +417,18 @@ impl Layer<'_, '_> {
             Vec::new()
         }
         .into_iter();
-        let needed: Vec<_> = src
-            .iter()
-            .enumerate()
-            .filter_map(|(i, &p)| {
-                (group != 0 && (first + i + 1) / group > ATTENTION_TOP / group).then_some(p)
-            })
-            .collect();
-        let mut queries = if needed.is_empty() {
+        let sparse = selection::query_start(first, src.len(), skip, group, ATTENTION_TOP);
+        let mut queries = if sparse == src.len() {
             Vec::new()
         } else {
-            self.project(Port::indexer_q_proj, &needed, 0)
+            self.project(Port::indexer_q_proj, &src[sparse..], 0)
         }
         .into_iter();
         assert_eq!(first, s.kv.count);
-        let mut results = Vec::with_capacity(xs.len());
-        for (offset, ((raw, key), value)) in raw.into_iter().zip(keys).zip(values).enumerate() {
+        let mut results = Vec::with_capacity(xs.len() - skip);
+        for (offset, (key, value)) in keys.into_iter().zip(values).enumerate() {
             let pos = first + offset;
-            let mut query = V::new();
-            let mut gate = V::new();
-            for pair in raw.chunks_exact(d * 2) {
-                query.extend_from_slice(&pair[..d]);
-                gate.extend_from_slice(&pair[d..])
-            }
-            let mut q = norm(&query, d, &self.param(Port::attn_q_norm), false, self.0.db);
             let mut k = norm(&key, d, &self.param(Port::attn_k_norm), false, self.0.db);
-            rotate(&mut q, d, pos);
             rotate(&mut k, d, pos);
             s.kv.push(
                 group.max(1),
@@ -374,21 +440,40 @@ impl Layer<'_, '_> {
             } else {
                 index_keys.next().unwrap()
             };
-            let query = if group != 0 && (pos + 1) / group > ATTENTION_TOP / group {
-                queries.next()
-            } else {
-                None
-            };
-            let ids = self.visible(index, query, s, pos);
-            let active: Vec<_> = ids.iter().map(|&i| s.kv.row(group.max(1), i)).collect();
+            let query = (offset >= sparse).then(|| queries.next().unwrap());
+            if let Some(step) = self.0.capture.get_mut(offset) {
+                let (k, v) = s.kv.row(group.max(1), pos);
+                step.stages.push(Change::Attention {
+                    row: [k, v].concat(),
+                    index: index.clone(),
+                });
+            }
+            self.visible(&index, query, s, pos, offset >= skip);
+            if offset < skip {
+                continue;
+            }
+            let raw = output_queries.next().unwrap();
+            let mut query = V::new();
+            let mut gate = V::new();
+            for pair in raw.chunks_exact(d * 2) {
+                query.extend_from_slice(&pair[..d]);
+                gate.extend_from_slice(&pair[d..])
+            }
+            let mut q = norm(&query, d, &self.param(Port::attn_q_norm), false, self.0.db);
+            rotate(&mut q, d, pos);
             let mut y = vec![0.; q.len()];
-            for h in 0..ATTENTION_HEADS {
-                let start = h * ATTENTION_GROUPS / ATTENTION_HEADS * d;
-                let a = &q[h * d..][..d];
-                let row = &mut y[h * d..][..d];
-                let mut pivot = f32::NEG_INFINITY;
-                let mut mass = 0.;
-                for &(k, v) in &active {
+            let mut pivots = [f32::NEG_INFINITY; ATTENTION_HEADS];
+            let mut masses = [0.0f32; ATTENTION_HEADS];
+            let factor = scale(d);
+            // Visit each live row once, preserving every head's original
+            // sequence of rounded updates without building a position list.
+            for (k, v) in s.kv.rows() {
+                for h in 0..ATTENTION_HEADS {
+                    let start = h * ATTENTION_GROUPS / ATTENTION_HEADS * d;
+                    let a = &q[h * d..][..d];
+                    let row = &mut y[h * d..][..d];
+                    let pivot = pivots[h];
+                    let mass = masses[h];
                     let key = &k[start..][..d];
                     let value = &v[start..][..d];
                     let score = a
@@ -396,23 +481,25 @@ impl Layer<'_, '_> {
                         .zip(key)
                         .map(|(a, b)| f64::from(a * b.to_f32()))
                         .sum::<f64>() as f32
-                        * scale(d);
+                        * factor;
                     let w = if mass == 0. {
                         0.
                     } else {
                         ops::exponential(-(pivot - score).abs()).unwrap()
                     };
                     let (prior, new) = if score > pivot {
-                        pivot = score;
+                        pivots[h] = score;
                         (w, 1.)
                     } else {
                         (1., w)
                     };
-                    mass = mass * prior + new;
+                    masses[h] = mass * prior + new;
                     for (v, b) in row.iter_mut().zip(value) {
                         *v = *v * prior + b.to_f32() * new
                     }
                 }
+            }
+            for (h, (row, mass)) in y.chunks_exact_mut(d).zip(masses).enumerate() {
                 for (i, v) in row.iter_mut().enumerate() {
                     *v = (*v * (1. / mass)) * sig(gate[h * d + i])
                 }
@@ -421,22 +508,73 @@ impl Layer<'_, '_> {
             results.push(y);
         }
         assert!(queries.next().is_none() && index_keys.next().is_none());
+        assert!(output_queries.next().is_none());
+        if results.is_empty() {
+            return results;
+        }
         self.mat(Port::attn_output, &results)
     }
-    fn mlp(&mut self, src: &[&Packet<'_>], [gate, up, down]: [Port; 3], id: usize) -> Vec<V> {
-        let mut g = self.project(gate, src, id);
-        let u = self.project(up, src, id);
+    fn mlp(&mut self, src: &[&Packet<'_>], ports: [Port; 3], id: usize) -> Vec<V> {
+        expert_output!(self, (src, ports, id))
+    }
+    fn paired_projection(
+        &mut self,
+        (src, ports, id): (&[&Packet<'_>], [Port; 3], usize),
+    ) -> (Vec<V>, Vec<V>, Operand) {
+        let weights = ports.map(|port| self.w(port));
+        let [gate, up, down] = self.0.plan(weights, id, [Some(src), Some(src), None]);
+        let [g, u] = self.0.apply([gate, up], src);
+        (g, u, down)
+    }
+    fn gated_product(&mut self, mut g: Vec<V>, u: Vec<V>) -> Vec<V> {
+        assert_eq!(g.len(), u.len());
         for (a, b) in g.iter_mut().zip(u) {
             activate(a, Some(&b))
         }
-        self.project(down, &refs(&packets(&g)), id)
+        g
     }
-    fn feed(&mut self, xs: &[V]) -> Vec<V> {
-        let p = packets(xs);
-        let inputs = refs(&p);
-        let routing = self.project(Port::ffn_gate_inp, &inputs, 0);
-        let mut selections = Vec::with_capacity(xs.len());
-        let mut gains = Vec::with_capacity(xs.len());
+    fn down_projection(&mut self, down: Operand, g: Vec<V>) -> Vec<V> {
+        let [out] = self.0.apply([down], &refs(&packets(&g)));
+        out
+    }
+    fn feed(&mut self, xs: Vec<V>) -> Vec<V> {
+        // Routing, expert projections and the shared contribution depend
+        // only on this position's input. No causal state lives in this region.
+        let layer = self.1.unwrap();
+        // Feed owns these vectors. Move their allocations into the dense
+        // keys directly instead of copying each row through a second packet.
+        let keys: Vec<_> = xs
+            .into_iter()
+            .map(|x| {
+                assert!(x.iter().all(|v| v.is_finite()));
+                Key::Dense(Shared::new(x))
+            })
+            .collect();
+        let part = demand::Partition::new(keys.iter());
+        let owners: Vec<_> = part.owners.iter().map(|&i| &keys[i]).collect();
+        part.expand(
+            self.0
+                .resolve(Operator::Mixture(layer), &owners, H, 0, |f, missing| {
+                    let inputs: Vec<_> = missing
+                        .iter()
+                        .map(|key| match key {
+                            Key::Dense(x) => Packet::new(x),
+                            _ => unreachable!(),
+                        })
+                        .collect();
+                    // Only the final mixed vector escapes this scope. Its private
+                    // intermediates have no outside consumers or independent rent.
+                    f.composing = true;
+                    let out = Layer(f, Some(layer)).mixture(&refs(&inputs));
+                    f.composing = false;
+                    out
+                }),
+        )
+    }
+    fn mixture(&mut self, inputs: &[&Packet<'_>]) -> Vec<V> {
+        let routing = self.project(Port::ffn_gate_inp, inputs, 0);
+        let mut selections = Vec::with_capacity(inputs.len());
+        let mut gains = Vec::with_capacity(inputs.len());
         for mut scores in routing {
             let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
             for v in &mut scores {
@@ -462,9 +600,9 @@ impl Layer<'_, '_> {
                 expert,
             )
         });
-        let gate = self.project(Port::ffn_gate_inp_shexp, &inputs, 0);
+        let gate = self.project(Port::ffn_gate_inp_shexp, inputs, 0);
         let shared = self.mlp(
-            &inputs,
+            inputs,
             [
                 Port::ffn_gate_shexp,
                 Port::ffn_up_shexp,
@@ -491,35 +629,74 @@ impl Layer<'_, '_> {
             })
             .collect()
     }
-    fn step(&mut self, hidden: &mut [V], s: &mut State, history: &[usize]) {
-        let i = self.1.unwrap();
-        if STAGES[i].1 {
-            self.condition(hidden, history, s)
-        }
-        let (x, g) = self.mix(
+    fn step(&mut self, hidden: &mut [V], state: &mut State, history: &[usize], outputs: usize) {
+        let frame = StageFrame {
             hidden,
+            state,
+            history,
+            outputs,
+        };
+        if outputs == 0 {
+            let _ = state_only!(self, frame);
+        } else {
+            stage_output!(self, frame);
+        }
+    }
+    fn prepare_attention<'a>(&mut self, frame: StageFrame<'a>) -> (StageFrame<'a>, Vec<V>, Vec<V>) {
+        if STAGES[self.1.unwrap()].1 {
+            self.condition(frame.hidden, frame.history, frame.state)
+        }
+        let (x, gates) = self.mix(
+            frame.hidden,
             [
                 Port::hc_attn_norm,
                 Port::hc_attn_down_inject,
                 Port::hc_attn_up,
             ],
         );
-        let ys = if STAGES[i].2 {
-            self.recurrent(&x, s)
+        (frame, x, gates)
+    }
+    fn advance_state<'a>(&mut self, frame: StageFrame<'a>, x: Vec<V>) -> (StageFrame<'a>, Vec<V>) {
+        let skip = frame.hidden.len().checked_sub(frame.outputs).unwrap();
+        let ys = if STAGES[self.1.unwrap()].2 {
+            self.recurrent(&x, frame.state, skip)
         } else {
-            self.attention(&x, s, history.len() - hidden.len())
+            self.attention(
+                &x,
+                frame.state,
+                frame.history.len() - frame.hidden.len(),
+                skip,
+            )
         };
-        assert_eq!(ys.len(), hidden.len());
-        for ((h, y), g) in hidden.iter_mut().zip(ys).zip(g) {
+        assert_eq!(ys.len(), frame.outputs);
+        self.0.db.receipt.omitted += skip;
+        (frame, ys)
+    }
+    fn apply_attention<'a>(
+        &mut self,
+        frame: StageFrame<'a>,
+        ys: Vec<V>,
+        gates: Vec<V>,
+    ) -> &'a mut [V] {
+        let skip = frame.hidden.len() - frame.outputs;
+        assert_eq!(gates.len(), frame.hidden.len());
+        let hidden = &mut frame.hidden[skip..];
+        for ((h, y), g) in hidden.iter_mut().zip(ys).zip(gates.into_iter().skip(skip)) {
             scatter(h, &y, &g)
         }
-        let (x, g) = self.mix(
+        hidden
+    }
+    fn prepare_feed<'a>(&mut self, hidden: &'a mut [V]) -> (&'a mut [V], Vec<V>, Vec<V>) {
+        let (x, gates) = self.mix(
             hidden,
             [Port::hc_ffn_norm, Port::hc_ffn_down_inject, Port::hc_ffn_up],
         );
-        let ys = self.feed(&x);
+        (hidden, x, gates)
+    }
+    fn apply_feed(&mut self, hidden: &mut [V], ys: Vec<V>, gates: Vec<V>) {
         assert_eq!(ys.len(), hidden.len());
-        for ((h, y), g) in hidden.iter_mut().zip(ys).zip(g) {
+        assert_eq!(gates.len(), hidden.len());
+        for ((h, y), g) in hidden.iter_mut().zip(ys).zip(gates) {
             scatter(h, &y, &g)
         }
     }
@@ -538,13 +715,18 @@ fn rotate(x: &mut [f32], width: usize, pos: usize) {
         }
     }
 }
+include!("transition.rs");
 pub struct Sequence {
+    // Input to the vocabulary projection at the current causal boundary.
+    // Never serialized. A restored session advances from its pending tokens.
+    readout: Option<V>,
     states: Vec<State>,
     pub history: Vec<usize>,
 }
 impl Sequence {
     pub fn new() -> Self {
         Self {
+            readout: None,
             states: (0..STAGES.len()).map(|_| State::default()).collect(),
             history: Vec::new(),
         }
@@ -552,8 +734,9 @@ impl Sequence {
 
     // At each layer all projections share the same pending positions.
     // State transitions within the layer remain ordered by causal position.
-    fn advance(&mut self, f: &mut Frontier<'_>, first: usize) -> V {
+    fn advance(&mut self, f: &mut Frontier<'_>, first: usize, predict: bool) -> Option<V> {
         assert!(first < self.history.len() && self.history.len() <= CONTEXT);
+        f.reserve = f.reserve.saturating_mul(self.history.len() - first);
         f.db.position = first;
         let mut hidden = f.table(binding(None, Port::token_embd), &self.history[first..]);
         for h in &mut hidden {
@@ -562,7 +745,12 @@ impl Sequence {
         assert_eq!(self.states.len(), STAGES.len());
         for ((i, &(layer, _, _)), state) in STAGES.iter().enumerate().zip(self.states.iter_mut()) {
             assert_eq!(i, layer);
-            Layer(f, Some(i)).step(&mut hidden, state, &self.history);
+            let outputs = if i + 1 == STAGES.len() {
+                usize::from(predict)
+            } else {
+                hidden.len()
+            };
+            Layer(f, Some(i)).step(&mut hidden, state, &self.history, outputs);
         }
         f.db.position = self.history.len() - 1;
         report!(
@@ -573,7 +761,125 @@ impl Sequence {
             f.claims.len(),
             f.db.receipt.fills
         );
-        hidden.pop().unwrap()
+        predict.then(|| hidden.pop().unwrap())
+    }
+    // Raw requests are absolute token sequences. Preserve all state only
+    // when the evaluated history is an exact prefix, including generated
+    // positions already fed back through the decoder. Never rewind a
+    // recurrent state by truncating the token history.
+    pub fn complete(
+        &mut self,
+        db: &mut Store,
+        ids: &[usize],
+        limit: Option<usize>,
+        life: &mut lifecycle::State,
+        mut emit: impl FnMut(&[u8]),
+    ) -> Result<(usize, usize, bool), &'static str> {
+        let available = CONTEXT.checked_sub(ids.len()).ok_or("context exhausted")? + 1;
+        let count = limit.unwrap_or(available);
+        if ids.is_empty() || count == 0 || count > available {
+            return Err("context exhausted");
+        }
+        let mut paths = core::mem::take(&mut db.paths);
+        let live = if ids.starts_with(&self.history) {
+            self.history.len()
+        } else {
+            0
+        };
+        let paths::Resolution {
+            matched,
+            mut tip,
+            live: mut anchor,
+            readout,
+        } = paths.resolve(ids, db.request, live);
+        let prior = live.max(matched);
+        let added = ids.len() - prior;
+        report!("CONTINUATION reused {} added {}", prior, added);
+        let mut rebuilt = 0;
+        let mut observations = 0;
+        let mut input = alloc::borrow::Cow::Borrowed(ids);
+        let mut boundary = matched;
+        let mut last = None;
+        // Resolve each next token from the actual vocabulary projection.
+        // Never guess the successor or retain generated text. Delay restoring
+        // causal state until an output depends on an unobserved transition.
+        if matched == ids.len() && (live != matched || count > 1) {
+            let mut next = readout.map(|v| (tip, v));
+            while let Some((current, readout)) = next {
+                life.step(lifecycle::Event::Dispatch).unwrap();
+                let mut f = Frontier::new(db);
+                f.db.position = input.len() - 1;
+                last = Self::predict(&mut f, readout, input.len(), life, &mut emit);
+                observations += 1;
+                boundary = input.len();
+                tip = current;
+                let Some(id) = last else { break };
+                if observations == count {
+                    break;
+                }
+                if boundary == self.history.len() {
+                    anchor = current;
+                }
+                input.to_mut().push(id);
+                next = paths.terminal(current, id, f.db.request);
+            }
+        }
+        if observations == 0 || (last.is_some() && observations < count) {
+            if live == 0
+                && !self.history.is_empty()
+                && (self.history.len() <= ids.len() || !input.starts_with(&self.history))
+            {
+                *self = Sequence::new();
+                db.archive.cursor = 0;
+            }
+            if self.history.len() < boundary {
+                let started = ticks();
+                life.step(lifecycle::Event::Dispatch).unwrap();
+                let mut f = Frontier::new(db);
+                let start = self.history.len();
+                let mut parent = if start == 0 { paths::ROOT } else { anchor };
+                for (pos, &token) in input[..boundary].iter().enumerate().skip(start) {
+                    let node = paths.get(parent, token).unwrap();
+                    f.db.position = pos;
+                    node.state
+                        .apply(&mut f, &mut self.states, pos, boundary - pos);
+                    self.history.push(token);
+                    rebuilt += 1;
+                    parent = node.id;
+                }
+                assert_eq!(parent, tip);
+                f.db.receipt.replay_ticks += ticks() - started;
+                self.readout = None;
+                life.step(lifecycle::Event::Confirm).unwrap();
+            }
+            let start = self.history.len();
+            let mut recording = Recording {
+                paths: &mut paths,
+                tip: (start == boundary).then_some(tip),
+                charge: Step::charge(),
+            };
+            last = self.generate(
+                db,
+                &input[start..],
+                count - observations,
+                life,
+                emit,
+                Some(&mut recording),
+            );
+        }
+        let detached = observations != 0;
+        report!("READOUT resolved {}", observations);
+        paths.trim(budget(db, context::position_workspace()));
+        report!(
+            "DEPENDENCIES matched {} reconstructed {} detached {} entries {} bytes {}",
+            matched,
+            rebuilt,
+            detached,
+            paths.len(),
+            paths.bytes
+        );
+        db.paths = paths;
+        Ok((prior, added, last.is_none()))
     }
     pub fn infer(
         &mut self,
@@ -581,10 +887,21 @@ impl Sequence {
         ids: &[usize],
         limit: usize,
         life: &mut lifecycle::State,
+        emit: impl FnMut(&[u8]),
+    ) -> Option<usize> {
+        self.generate(db, ids, limit, life, emit, None)
+    }
+    fn generate(
+        &mut self,
+        db: &mut Store,
+        ids: &[usize],
+        limit: usize,
+        life: &mut lifecycle::State,
         mut emit: impl FnMut(&[u8]),
+        mut recording: Option<&mut Recording<'_>>,
     ) -> Option<usize> {
         use lifecycle::Event;
-        assert!(!ids.is_empty() && limit > 0);
+        assert!(limit > 0 && (!ids.is_empty() || self.readout.is_some()));
 
         let mut first = self.history.len();
         let end = first.checked_add(ids.len()).unwrap();
@@ -599,48 +916,44 @@ impl Sequence {
             }
             life.step(Event::Dispatch).unwrap();
             let mut f = Frontier::new(db);
-            let hidden = self.advance(&mut f, first);
             let pos = self.history.len();
-            if !pending.is_empty() {
-                first = pos;
-                life.step(Event::Confirm).unwrap();
-                continue;
-            }
-            let mut readout = Layer(&mut f, None);
-            let (mixed, _) = readout.mix(
-                &[hidden],
-                [
-                    Port::output_hc_norm,
-                    Port::output_hc_down,
-                    Port::output_hc_up,
-                ],
-            );
-            let logits = readout.mat(Port::output, &mixed).pop().unwrap();
-            assert_eq!(logits.len(), lex::count());
-            let id = (1..logits.len()).fold(0, |a, b| if logits[b] > logits[a] { b } else { a });
-            let mut hash = blake3::Hasher::new();
-            for chunk in logits.chunks(256) {
-                let mut bytes = [0u8; 1024];
-                for (a, b) in bytes.chunks_mut(4).zip(chunk) {
-                    a.copy_from_slice(&b.to_le_bytes());
+            let started = ticks();
+            if first < pos {
+                if let Some(r) = &recording {
+                    r.begin(&mut f, pos - first);
                 }
-                hash.update(&bytes[..chunk.len() * 4]);
+                self.readout = None;
+                let Some(hidden) = self.advance(&mut f, first, pending.is_empty()) else {
+                    life.step(Event::Confirm).unwrap();
+                    if let Some(r) = &mut recording {
+                        r.confirm(&mut f, &self.history[first..], None, ticks() - started);
+                    }
+                    first = pos;
+                    continue;
+                };
+                let (mut mixed, _) = Layer(&mut f, None).mix(
+                    &[hidden],
+                    [
+                        Port::output_hc_norm,
+                        Port::output_hc_down,
+                        Port::output_hc_up,
+                    ],
+                );
+                self.readout = Some(mixed.pop().unwrap());
+            } else {
+                assert!(pending.is_empty() && pos > 0);
+                f.db.position = pos - 1;
             }
-            life.step(Event::Confirm).unwrap();
-            report!(
-                "prediction {} token {} scores {} blake3:{} bytes {:?}",
-                pos - 1,
-                id,
-                logits.len(),
-                hash.finalize().to_hex(),
-                lex::piece(id)
-            );
-            if lex::end(id) {
-                return None;
+            let id = Self::predict(&mut f, self.readout.as_ref().unwrap(), pos, life, &mut emit);
+            if let Some(r) = &mut recording {
+                r.confirm(
+                    &mut f,
+                    &self.history[first..],
+                    self.readout.as_ref(),
+                    ticks() - started,
+                );
             }
-            let piece = lex::piece(id);
-            assert!(!piece.is_empty(), "unbound control token {}", id);
-            emit(piece);
+            let id = id?;
             if pos - end + 1 == limit {
                 return Some(id);
             }
@@ -648,6 +961,46 @@ impl Sequence {
             first = pos;
             self.history.push(id);
         }
+    }
+    fn predict(
+        f: &mut Frontier<'_>,
+        readout: &V,
+        pos: usize,
+        life: &mut lifecycle::State,
+        mut emit: impl FnMut(&[u8]),
+    ) -> Option<usize> {
+        // Resolve the vocabulary product normally, even on an exact
+        // continuation. Eviction must never require a cached answer.
+        let logits = Layer(f, None)
+            .mat(Port::output, core::slice::from_ref(readout))
+            .pop()
+            .unwrap();
+        assert_eq!(logits.len(), lex::count());
+        let id = (1..logits.len()).fold(0, |a, b| if logits[b] > logits[a] { b } else { a });
+        let mut hash = blake3::Hasher::new();
+        for chunk in logits.chunks(256) {
+            let mut bytes = [0u8; 1024];
+            for (a, b) in bytes.chunks_mut(4).zip(chunk) {
+                a.copy_from_slice(&b.to_le_bytes());
+            }
+            hash.update(&bytes[..chunk.len() * 4]);
+        }
+        life.step(lifecycle::Event::Confirm).unwrap();
+        report!(
+            "prediction {} token {} scores {} blake3:{} bytes {:?}",
+            pos - 1,
+            id,
+            logits.len(),
+            hash.finalize().to_hex(),
+            lex::piece(id)
+        );
+        if lex::end(id) {
+            return None;
+        }
+        let piece = lex::piece(id);
+        assert!(!piece.is_empty(), "unbound control token {}", id);
+        emit(piece);
+        Some(id)
     }
 }
 #[cfg(target_os = "linux")]
@@ -660,7 +1013,7 @@ impl Sequence {
         life.step(Event::Open).unwrap();
         life.step(Event::Dispatch).unwrap();
 
-        seq.advance(&mut Frontier::new(db), 0);
+        assert!(seq.advance(&mut Frontier::new(db), 0, false).is_none());
         life.step(Event::Confirm).unwrap();
         life.step(Event::Finish).unwrap();
         life.step(Event::Idle).unwrap();
@@ -779,7 +1132,11 @@ impl Sequence {
             states.push(s);
         }
         assert!(data.is_empty());
-        Self { history, states }
+        Self {
+            readout: None,
+            history,
+            states,
+        }
     }
 }
 #[cfg(target_os = "none")]

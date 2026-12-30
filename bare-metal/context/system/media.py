@@ -42,6 +42,7 @@ def seal(folder):
     position=elf.index(leaf)
     obj=dict(version=1,leaves=position,root=(plan/'root').read_text(),elf=sha(elf),layout=sha(table),
              length=g['bytes'],page=g['page'],operands=len(g['bindings']))
+    obj['shared']=json.loads((plan/'shared.json').read_text())
     desc=encode(obj)
     prefix=elf+TAG.pack(MAGIC,len(desc))+desc
     prefix=prefix.ljust(roundup(len(prefix),g['page']),b'\0')

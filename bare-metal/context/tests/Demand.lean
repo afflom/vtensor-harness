@@ -187,3 +187,76 @@ theorem shared_preparation {Block Coeff Packet Sum : Type}
 
 #print axioms shared_preparation
 end Prism
+
+namespace Prism
+
+/- Two activation sums and their corresponding minima have opposite
+   order in the packed words. This equality composes by addition for
+   any number of contributing pairs. -/
+theorem dual_product (r a b m n : Int) :
+    (a + b*r) * (n + m*r) =
+    a*n + (a*m + b*n + (b*m)*r)*r := by
+  grind
+
+/- After biasing the low digit, the middle signed digit is exact.
+   'high' is unrestricted and can include any discarded multiple of
+   r². Rust checks the two digit bounds from the SDK geometry. -/
+theorem dual_recovery (r half low wanted high : Int)
+    (hr : 0 < r) (hl : 0 ≤ low + half) (hu : low + half < r)
+    (wl : 0 ≤ wanted + half) (wu : wanted + half < r) :
+    (((low + half + (wanted + high*r)*r) / r + half) % r) - half = wanted := by
+  rw [Int.add_mul_ediv_right _ _ (by omega), Int.ediv_eq_zero_of_lt hl hu]
+  rw [show 0 + (wanted + high*r) + half = wanted + half + high*r by omega]
+  rw [Int.add_mul_emod_self_right, Int.emod_eq_of_lt wl wu]
+  omega
+
+#print axioms dual_product
+#print axioms dual_recovery
+end Prism
+
+namespace Prism
+
+/- Every row can select its own minimum independently.  A shared
+   family of exact integer products serves all projections. -/
+theorem partial_contraction {Group Minimum : Type}
+    (groups : List Group) (s : Group → Int) (value : Minimum → Int)
+    (table : Group → Minimum → Int)
+    (law : ∀ i m, table i m = s i * value m)
+    (rows : List (Group → Minimum)) :
+    rows.map (fun row => (groups.map (fun g => table g (row g))).sum) =
+    rows.map (fun row => (groups.map (fun g => s g * value (row g))).sum) := by
+  simp only [law]
+
+/- A signed low digit and an arbitrary high digit, before truncation. -/
+theorem unpack_dual (r half x y : Int) (hr : 0 < r)
+    (lo : 0 ≤ x + half) (hi : x + half < r) :
+    (x + y*r + half) / r = y := by
+  rw [show x + y*r + half = x + half + y*r by omega]
+  rw [Int.add_mul_ediv_right _ _ (by omega), Int.ediv_eq_zero_of_lt lo hi]
+  omega
+
+#print axioms partial_contraction
+#print axioms unpack_dual
+end Prism
+
+namespace Prism
+/- Each signed pair is selected before the group factor. An expert may
+   choose a different code, factor or activation for every occurrence. -/
+theorem signed_pairs {Key : Type} (address : Int × Int → Key)
+    (decode : Key → Int × Int)
+    (exact : ∀ w, decode (address w) = w)
+    (xs : List ((Int × Int) × (Int × Int))) (factor : Int) :
+    factor * (xs.map (fun (a,w) => a.1 * (decode (address w)).1 +
+      a.2 * (decode (address w)).2)).sum =
+    factor * (xs.flatMap (fun (a,w) => [a.1 * w.1, a.2 * w.2])).sum := by
+  congr 1
+  induction xs with
+  | nil => rfl
+  | cons h t ih =>
+    rcases h with ⟨a, w⟩
+    simp only [exact] at ih
+    simp only [List.map_cons, List.sum_cons, List.flatMap_cons, List.cons_append,
+      List.nil_append, exact, ih, Int.add_assoc]
+
+#print axioms signed_pairs
+end Prism

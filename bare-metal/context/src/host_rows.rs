@@ -1,8 +1,37 @@
-//! Host realization of the board's packed integer contracts.
-//! Accumulation is exact inside each SDK residue. Scale in original order.
+// Host realization of the board's packed integer contracts.
+// Accumulation is exact inside each SDK residue. Scale in original order.
 use core::arch::x86_64::*;
+use prism_products::dispatch::{Q4_K, Q5_K, Q6_K};
 use prism_products::{layout::*, Encoding, Grid, LANES, PARTS, Q8_BYTES, Q8_WIDTH, SUMS};
-pub type Group = (f32, [i8; LANES], [i16; PARTS]);
+type Lane = __m128i;
+const CORRECTION_PRODUCTS: usize = SUMS;
+type Dual = [i16; SUMS];
+type Minima = [u8; SUMS];
+fn unpack(sums: &Dual) -> Dual {
+    *sums
+}
+fn dual(sums: Dual) -> Dual {
+    sums
+}
+fn pack_minima(m: Minima) -> Minima {
+    m
+}
+#[inline(always)]
+fn negate(values: &[u8], masks: &[u8]) -> Lane {
+    unsafe {
+        let mask = bytes(masks);
+        _mm_sub_epi8(_mm_xor_si128(bytes(values), mask), mask)
+    }
+}
+#[inline(always)]
+fn correction(minima: &[u8; SUMS], sums: &[i16; SUMS]) -> i32 {
+    unsafe {
+        let m = _mm_cvtepu8_epi16(_mm_loadl_epi64(minima.as_ptr().cast()));
+        let v = _mm_madd_epi16(m, _mm_loadu_si128(sums.as_ptr().cast()));
+        let two = _mm_hadd_epi32(v, v);
+        _mm_cvtsi128_si32(_mm_hadd_epi32(two, two))
+    }
+}
 pub type Packet = (f32, [i8; Q8_WIDTH]);
 const V: usize = size_of::<__m128i>();
 const H: usize = SUMS;
@@ -73,10 +102,21 @@ fn product(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
     }
 }
 #[inline(always)]
+fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i32 {
+    unsafe {
+        let mut acc = _mm256_setzero_si256();
+        for ((pair, factor), a) in groups.zip(x.as_chunks::<GROUP_SIZE>().0) {
+            let partial = _mm256_add_epi32(dot(pair[0], load(a)), dot(pair[1], load(&a[V..])));
+            acc = _mm256_add_epi32(acc, _mm256_mullo_epi32(partial, _mm256_set1_epi32(factor)));
+        }
+        sum(acc)
+    }
+}
+#[inline(always)]
 fn affine_bits<const KIND: u32>(low: &[u8], plane: &[u8], i: usize, g: usize) -> __m128i {
     unsafe {
         let mut w = nibble(bytes(low), g % 2 != 0);
-        if KIND == 13 {
+        if KIND == Q5_K {
             let set = _mm_set1_epi8((1u8 << g) as i8);
             let bit = _mm_cmpeq_epi8(_mm_and_si128(bytes(&plane[i..]), set), set);
             w = _mm_or_si128(w, _mm_and_si128(bit, _mm_set1_epi8(1 << NIB)));
@@ -109,7 +149,7 @@ fn residues<const KIND: u32>(
         for g in 0..SUMS {
             let a = paired(weights[g][0], &x[g * GROUP_SIZE..]);
             let b = paired(weights[g][1], &x[g * GROUP_SIZE + V..]);
-            if KIND == 14 {
+            if KIND == Q6_K {
                 add(&mut acc, a, factors[g][0]);
                 add(&mut acc, b, factors[g][1]);
             } else {

@@ -1,6 +1,7 @@
 //! Direct AArch64 contractions. Integer reassociation is restricted to a
 //! block (and to each ordered residue for K). Float order matches the SDK.
 use core::arch::{aarch64::*, asm};
+use prism_products::dispatch::{Q4_K, Q5_K, Q6_K};
 use prism_products::{layout::*, Encoding, Grid, LANES, PARTS, Q8_BYTES, Q8_WIDTH, SUMS};
 
 const V: usize = size_of::<int8x16_t>();
@@ -23,7 +24,18 @@ const _: () = {
             <= i32::MAX as i64
     );
 };
-pub type Group = (f32, [i8; LANES], [i16; PARTS]);
+type Lane = int8x16_t;
+#[inline(always)]
+fn negate(values: &[u8], masks: &[u8]) -> Lane {
+    unsafe {
+        let mask = bytes(masks);
+        vreinterpretq_s8_u8(vsubq_u8(veorq_u8(bytes(values), mask), mask))
+    }
+}
+#[path = "dual.rs"]
+mod dual;
+const CORRECTION_PRODUCTS: usize = dual::PAIRS;
+use dual::{correction, dual, pack_minima, unpack, Dual, Minima};
 pub type Packet = (f32, [i8; Q8_WIDTH]);
 
 // SDOT is part of this board's CPU contract. The stdarch wrapper is
@@ -81,10 +93,19 @@ fn product(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
     }
 }
 #[inline(always)]
+fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i32 {
+    // On the board, reduce each SDOT pair before applying its own
+    // scalar multiplier. This avoids splatting and multiplying every lane.
+    groups
+        .zip(x.as_chunks::<GROUP_SIZE>().0)
+        .map(|((pair, factor), a)| product(pair, a) * factor)
+        .sum()
+}
+#[inline(always)]
 fn affine_bits<const KIND: u32>(low: &[u8], plane: &[u8], i: usize, g: usize) -> int8x16_t {
     unsafe {
         let mut w = nibble(bytes(low), g % 2 != 0);
-        if KIND == 13 {
+        if KIND == Q5_K {
             let set = vtstq_u8(bytes(&plane[i..]), vdupq_n_u8(1 << g));
             w = vorrq_u8(w, vandq_u8(set, vdupq_n_u8(1 << NIB)));
         }
@@ -116,7 +137,7 @@ fn residues<const KIND: u32>(
         for g in 0..SUMS {
             let a = paired(vreinterpretq_u8_s8(weights[g][0]), &x[g * GROUP_SIZE..]);
             let b = paired(vreinterpretq_u8_s8(weights[g][1]), &x[g * GROUP_SIZE + V..]);
-            if KIND == 14 {
+            if KIND == Q6_K {
                 add(&mut lo, &mut hi, a, factors[g][0]);
                 add(&mut lo, &mut hi, b, factors[g][1]);
             } else {

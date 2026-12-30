@@ -80,7 +80,7 @@ impl Scan<'_> {
 }
 pub fn checkpoint(chat: &mut chat::Chat, db: &mut Archive) -> (Address, usize) {
     let seq = &mut chat.sequence;
-    let mut head = Record(resident::identity().to_vec());
+    let mut head = Record(resident::contract().to_vec());
     head.ids(&seq.history);
     head.ids(&chat.pending);
     for (layer, s) in seq.states.iter_mut().enumerate() {
@@ -92,8 +92,8 @@ pub fn checkpoint(chat: &mut chat::Chat, db: &mut Archive) -> (Address, usize) {
             r.rows(v)
         }
         r.number(s.pool.tiles.len());
-        for &a in &s.pool.tiles {
-            r.address(a)
+        for (id, tile) in s.pool.tiles.iter_mut().enumerate() {
+            r.address(tile.persist(db, layer, id))
         }
         r.number(s.kv.count);
         let full = s.kv.count / group;
@@ -120,7 +120,11 @@ pub fn checkpoint(chat: &mut chat::Chat, db: &mut Archive) -> (Address, usize) {
 pub fn restart(db: &mut Archive, root: Address, len: usize) -> chat::Chat {
     let data = db.open_head(root, len);
     let mut head = Scan(&data);
-    assert_eq!(head.take(32), resident::identity(), "different provider");
+    assert_eq!(
+        head.take(32),
+        resident::contract(),
+        "different model contract"
+    );
     let history = head.ids();
     assert!(history.starts_with(&chat::start()));
     let pending = head.ids();
@@ -140,7 +144,9 @@ pub fn restart(db: &mut Archive, root: Address, len: usize) -> chat::Chat {
         s.pool.tail = r.rows();
         let n = r.number();
         assert!(n <= history.len() / context::TILE);
-        s.pool.tiles = (0..n).map(|_| r.address()).collect();
+        s.pool.tiles = (0..n)
+            .map(|_| context::Tile::archived(r.address()))
+            .collect();
         let count = r.number();
         assert_eq!(count, if recurrent { 0 } else { history.len() });
         let group = COMPRESSION[layer].max(1);
@@ -170,7 +176,11 @@ pub fn restart(db: &mut Archive, root: Address, len: usize) -> chat::Chat {
     }
     assert!(head.0.is_empty());
     chat::Chat {
-        sequence: Sequence { history, states },
+        sequence: Sequence {
+            history,
+            states,
+            readout: None,
+        },
         pending,
     }
 }

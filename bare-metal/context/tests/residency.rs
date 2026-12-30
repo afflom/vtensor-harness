@@ -153,7 +153,7 @@ fn measured_width_matches_exhaustive_pricing() {
                         n.div_ceil(k) as u64 * issue + restore
                     };
                     let best = (start..=physical.min(n)).min_by_key(cost).unwrap();
-                    assert_eq!(c.width(n, held, physical), best);
+                    assert_eq!(c.width(n, held, physical, 1), best);
                 }
             }
         }
@@ -200,9 +200,330 @@ fn verification_savings_change_the_extent_choice() {
     }
     serial.observe(4, 20, 32);
     concurrent.observe(4, 20, 8);
-    assert_eq!(serial.width(64, 0, 64), 1);
-    assert!(concurrent.width(64, 0, 64) > 1);
+    assert_eq!(serial.width(64, 0, 64, 1), 1);
+    assert!(concurrent.width(64, 0, 64, 1) > 1);
     // If batch overhead consumes all savings, preserve the resident set.
     concurrent.observe(4, 44, 32);
-    assert_eq!(concurrent.width(64, 0, 64), 1);
+    assert_eq!(concurrent.width(64, 0, 64, 1), 1);
+}
+
+#[test]
+fn overlapping_bindings_publish_once_and_never_expose_unread_slots() {
+    virt::init(7);
+    let mut a = Arena::new(14, 7);
+    a.layout([
+        (2 * PAGE + 1, 2 * PAGE),
+        (4 * PAGE, 3 * PAGE),
+        (3 * PAGE, 1),
+    ]);
+    assert_eq!(a.inventory_len(), 0);
+    for page in 2..7 {
+        assert!(a.hit(page, 1).is_none());
+        assert!(a.source(page, Epoch::default()).is_none());
+    }
+    // A confirmed later extent must split the earlier transfer.
+    let second = a.reserve(4, 5).unwrap();
+    assert_eq!(second.count, 3);
+    assert!(a.shared_slot(second.slot));
+    a.publish(4, second, Epoch::default());
+    let first = a.reserve(2, 7).unwrap();
+    assert_eq!(first.count, 2);
+    assert!(a.hit(2, 5).is_none());
+    a.publish(2, first, Epoch::default());
+    assert_eq!(a.hit(2, 7).unwrap().count, 5);
+    assert_eq!(a.shared_len(), 5);
+    assert_eq!(a.inventory_len(), 5);
+    let route = a.reserve(0, 9).unwrap();
+    assert_eq!(route.count, 2);
+    assert!(!a.shared_slot(route.slot));
+    a.publish(0, route, Epoch::default());
+    a.demand(9 * PAGE, PAGE, 1);
+    install(&mut a, 9);
+    assert_eq!(a.hit(2, 7).unwrap().count, 5);
+    assert_eq!(a.inventory_len(), 7);
+    virt::CAP.set(3);
+    assert_eq!(a.inventory_len(), 3);
+    assert!(a.hit(2, 5).is_none());
+    assert_eq!(a.hit(4, 5).unwrap().count, 3);
+    assert!(a.source(9, Epoch::default()).is_none());
+}
+
+#[test]
+fn layout_obeys_capacity_and_the_order_of_declarations_is_irrelevant() {
+    for cap in 0..=9 {
+        virt::init(cap);
+        let spans = [(PAGE, 2 * PAGE), (6 * PAGE, 3 * PAGE), (7 * PAGE, 2 * PAGE)];
+        let mut a = Arena::new(10, cap);
+        let mut b = Arena::new(10, cap);
+        a.layout(spans);
+        b.layout(spans.into_iter().rev());
+        for i in [1, 2, 6, 7, 8] {
+            a.demand(i * PAGE, PAGE, 1);
+            b.demand(i * PAGE, PAGE, 1);
+            install(&mut a, i);
+            install(&mut b, i);
+        }
+        assert_eq!(a.shared_len(), cap.min(5));
+        for i in 0..10 {
+            assert_eq!(get(&mut a, i), get(&mut b, i));
+            assert_eq!(a.hit(i, 1), b.hit(i, 1));
+        }
+    }
+}
+
+#[test]
+fn current_frontier_cannot_evict_its_own_future_operands() {
+    virt::init(1);
+    let mut a = Arena::new(3, 1);
+    install(&mut a, 0);
+    a.visit(0, 1);
+    a.visit(1, 1);
+    a.settle();
+    for _ in 0..9 {
+        a.visit(1, 2);
+        assert!(a.reserve(1, 1).is_none());
+    }
+    a.visit(0, 2);
+    a.settle();
+    assert!(a.reserve(1, 1).is_none());
+    assert!(get(&mut a, 0));
+    // Another completed frontier used 1 but not 0.
+    a.visit(1, 2);
+    a.settle();
+    install(&mut a, 1);
+    assert!(get(&mut a, 1));
+    assert!(!get(&mut a, 0));
+}
+
+#[test]
+fn temporary_ownership_ends_at_overwrite_or_heap_growth() {
+    virt::init(12);
+    let mut a = Arena::new(50, 12);
+    a.layout([(0, 12 * PAGE)]);
+    let mut price = arena::Costs::default();
+    price.observe(1, 100, 0);
+    price.observe(8, 100, 0);
+    let first = a.transient(12, 36, &price).unwrap();
+    let n = first.count;
+    assert!(n > 1);
+    assert!(a.borrow(12, n).is_none());
+    a.retain(12, first, Epoch::default());
+    assert_eq!(a.borrow(13, n).unwrap().0.count, n - 1);
+    assert!(a.borrow(12 + n, 1).is_none());
+    assert_eq!(a.borrow(12, 1).unwrap().0.slot, 11);
+    virt::CAP.set(11);
+    assert!(a.borrow(12, 1).is_none());
+    assert_eq!(a.borrow(13, n).unwrap().0.slot, 10);
+    let next = a.transient(32, 18, &price).unwrap();
+    assert!(a.borrow(13, 1).is_none());
+    a.retain(32, next, Epoch::default());
+    assert!(a.borrow(32, 1).is_some());
+}
+
+#[test]
+fn repeated_transfer_cost_matches_exhaustive_search() {
+    let mut c = arena::Costs::default();
+    c.observe(1, 30, 3);
+    c.observe(4, 60, 12);
+    for n in 2usize..=64 {
+        for seen in 1usize..=16 {
+            for held in 0usize..=n {
+                let want = (held.max(1)..=n)
+                    .min_by_key(|&k| {
+                        let displacement = if k <= held.max(1) { 0 } else { (k - held) * 33 };
+                        displacement + n.div_ceil(k) * 20 * seen
+                    })
+                    .unwrap();
+                assert_eq!(c.width(n, held, n, seen), want);
+            }
+        }
+    }
+}
+
+#[test]
+fn product_must_pay_for_displaced_storage() {
+    let mut costs = arena::Costs::default();
+    assert!(!costs.worth(PAGE, 100));
+    costs.observe(1, 6, 4);
+    costs.observe(3, 14, 6);
+    assert!(!costs.worth(4 * PAGE, 30));
+    assert!(costs.worth(4 * PAGE, 31));
+    assert!(!costs.worth(8 * PAGE, 31));
+}
+
+#[test]
+fn returning_poisoned_pages_preserves_only_untouched_owners() {
+    for keep in 0..=9 {
+        virt::init(9);
+        let mut a = Arena::new(24, 9);
+        a.layout([(0, 3 * PAGE)]);
+        for page in 0..9 {
+            install(&mut a, page);
+        }
+        let slots = (0..9)
+            .map(|i| a.hit(i, 1).unwrap().slot)
+            .collect::<Vec<_>>();
+        for slot in keep..9 {
+            unsafe { virt::page_pointer(slot, PAGE).write_bytes(0xff, PAGE) }
+        }
+        virt::CAP.set(keep);
+        a.revoke_tail();
+        virt::CAP.set(9);
+        assert_eq!(a.inventory_len(), keep);
+        for (page, slot) in slots.iter().enumerate() {
+            assert_eq!(get(&mut a, page), *slot < keep);
+        }
+        for page in 0..9 {
+            install(&mut a, page);
+            assert!(get(&mut a, page));
+        }
+        // Force every routed slot to be displaced after its number is reused.
+        for page in 9..15 {
+            a.demand(page * PAGE, PAGE, 1);
+            install(&mut a, page);
+        }
+        assert_eq!(a.inventory_len(), 9);
+        for page in 0..15 {
+            assert_eq!(get(&mut a, page), !(3..9).contains(&page));
+        }
+    }
+}
+
+#[test]
+fn retired_transfer_is_not_a_verified_hit_on_regrowth() {
+    virt::init(16);
+    let mut a = Arena::new(96, 16);
+    for page in 0..16 {
+        install(&mut a, page);
+    }
+    let mut price = arena::Costs::default();
+    price.observe(1, 10, 0);
+    price.observe(8, 10, 0);
+    assert!(a.reserve(16, 64).is_none());
+    let run = a.transient(16, 64, &price).unwrap();
+    let keep = a.capacity();
+    a.retain(16, run, Epoch::default());
+    assert!(a.borrow(16, 1).is_some());
+    a.revoke_tail();
+    assert!(a.borrow(16, 1).is_none());
+    assert_eq!(a.capacity(), 16);
+    for i in 0..16 {
+        assert_eq!(get(&mut a, i), i < keep);
+    }
+    let replacement = a.reserve(16, 64).unwrap();
+    assert_eq!(replacement.count, 16 - keep);
+    assert!(a.hit(16, 1).is_none());
+    a.publish(16, replacement, Epoch::default());
+    assert_eq!(a.hit(16, 64).unwrap().count, 16 - keep);
+}
+
+#[test]
+fn only_touched_words_are_settled_and_reused() {
+    let bits = usize::BITS as usize;
+    virt::init(7);
+    let end = bits * 4096;
+    let mut a = Arena::new(end + 1, 7);
+    a.layout([(0, PAGE)]);
+    for request in 1..=5 {
+        assert!(a.visit(0, request));
+        assert_eq!(a.dirty_words(), (1, 0));
+        for (i, page) in [1, bits - 1, bits, end].into_iter().enumerate() {
+            assert!(a.visit(page, request));
+            assert!(!a.visit(page, request));
+            let n = [1, 1, 2, 3][i];
+            assert_eq!(a.dirty_words(), (n, n));
+        }
+        a.settle();
+        assert_eq!(a.dirty_words(), (3, 0));
+        assert!(!a.visit(end, request));
+        assert_eq!(a.dirty_words(), (3, 1));
+        a.settle();
+        a.settle();
+        assert_eq!(a.dirty_words(), (3, 0));
+    }
+}
+
+#[test]
+fn device_boundaries_require_exactly_the_minimum_read_count() {
+    use arena::Delivery;
+    for pages in 1..=127 {
+        for bytes in PAGE..=(pages + 1) * PAGE {
+            let mut delivery = Delivery::new(pages, bytes);
+            let minimum = pages.div_ceil(bytes / PAGE);
+            assert_eq!(delivery.len(), minimum);
+            let mut total = 0;
+            for left in (0..minimum).rev() {
+                let n = delivery.next().unwrap();
+                assert!(n > 0 && n * PAGE <= bytes);
+                assert_eq!(delivery.len(), left);
+                total += n;
+            }
+            assert_eq!(total, pages);
+            assert_eq!(delivery.next(), None);
+        }
+    }
+}
+
+#[test]
+#[should_panic]
+fn device_must_accommodate_one_verifiable_unit() {
+    let _ = arena::Delivery::new(1, PAGE - 1);
+}
+
+#[test]
+fn contiguous_claim_updates_only_the_proven_live_epochs() {
+    virt::init(12);
+    let mut arena = Arena::new(18, 12);
+    let initial = Epoch {
+        request: 1,
+        position: 2,
+    };
+    let updated = Epoch {
+        request: 2,
+        position: 3,
+    };
+    let run = arena.reserve(3, 8).unwrap();
+    assert!(arena.claim(3, 8).is_none());
+    arena.publish(3, run, initial);
+    let (claimed, epochs) = arena.claim(5, 3).unwrap();
+    assert_eq!(claimed.count, 3);
+    assert!(epochs.iter().all(|&epoch| epoch == initial));
+    epochs.fill(updated);
+    virt::CAP.set(6);
+    assert!(arena.claim(4, 6).is_none());
+    let (run, epochs) = arena.claim(5, 8).unwrap();
+    assert_eq!(run.count, 6);
+    for (i, &epoch) in epochs.iter().rev().enumerate() {
+        assert!(epoch == if i < 3 { updated } else { initial });
+    }
+    arena.revoke_tail();
+    virt::CAP.set(12);
+    assert!(arena.claim(3, 8).is_none());
+    assert_eq!(arena.claim(5, 8).unwrap().0.count, 6);
+}
+
+#[test]
+fn mapped_ranges_neither_compete_for_ram_nor_create_placement_demand() {
+    let bits = usize::BITS as usize;
+    let n = 3 * bits + 1;
+    virt::init(n);
+    let mut arena = Arena::new(n, n);
+    let mut seen = vec![false; n];
+    for (start, end) in [
+        (1, bits),
+        (bits - 1, 2 * bits + 1),
+        (0, n),
+        (bits, n),
+        (n - 1, n),
+    ] {
+        let expected = seen[start..end].iter().filter(|&&v| !v).count();
+        assert_eq!(arena.mapped(start, end, 1), expected);
+        seen[start..end].fill(true);
+    }
+    assert_eq!(arena.dirty_words(), (n.div_ceil(bits), 0));
+    assert_eq!(arena.inventory_len(), 0);
+    assert_eq!(arena.discretionary(), n * PAGE);
+    arena.settle();
+    assert_eq!(arena.mapped(0, n, 2), n);
+    assert_eq!(arena.dirty_words().1, 0);
 }

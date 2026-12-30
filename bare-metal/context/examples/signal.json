@@ -1,0 +1,450 @@
+{
+  "admission": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
+    "prismModel": {
+      "prism": "prism-board-provider",
+      "uri": "uor://afflom/prisms/prism-board-signal",
+      "title": "Prism signed sample moments",
+      "operator": "uor://afflom/prisms/prism-board-provider/operator",
+      "version": "1.0.0",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Observe exact energy, signed sum or variation of an independent signed-byte signal.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Bind the board provider and consume a frame of signed bytes. Confirm the requested checked integer result before returning to Ready.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "content-identity",
+            "title": "Equal byte strings share a single address independent of placement"
+          },
+          {
+            "id": "resource-admission",
+            "title": "Respect storage, transfer and work budgets separately"
+          },
+          {
+            "id": "host-capability",
+            "title": "Admit only operations implemented by the board, with checked memory ranges and a trusted model root."
+          }
+        ],
+        "threats": [
+          {
+            "id": "substitution",
+            "control": "Check the object kappa before consumption and reject mismatched extents"
+          },
+          {
+            "id": "exhaustion",
+            "control": "Reject any request whose charge exceeds remaining credit"
+          },
+          {
+            "id": "unavailable-host",
+            "control": "Refuse unknown operations and sequences outside the active checkpoint."
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Provider",
+            "Workload",
+            "Samples",
+            "Observation"
+          ],
+          "processes": [
+            "Bind",
+            "Compile",
+            "Dispatch",
+            "Settle"
+          ],
+          "links": [
+            {
+              "from": "Bind",
+              "to": "Provider",
+              "label": "activates"
+            },
+            {
+              "from": "Compile",
+              "to": "Workload",
+              "label": "links the admitted observation"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Samples",
+              "label": "reads signed signal bytes"
+            },
+            {
+              "from": "Settle",
+              "to": "Observation",
+              "label": "confirms the checked integer result"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Cold",
+          "states": [
+            "Cold",
+            "Ready",
+            "Active",
+            "Running",
+            "Draining"
+          ],
+          "transitions": [
+            {
+              "from": "Cold",
+              "event": "bind",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "open",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "dispatch",
+              "to": "Running"
+            },
+            {
+              "from": "Running",
+              "event": "confirm",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "finish",
+              "to": "Draining"
+            },
+            {
+              "from": "Active",
+              "event": "cancelActive",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "revoke",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "reject",
+              "to": "Draining"
+            },
+            {
+              "from": "Draining",
+              "event": "idle",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "unbind",
+              "to": "Cold"
+            },
+            {
+              "from": "Draining",
+              "event": "invalidate",
+              "to": "Cold"
+            }
+          ]
+        },
+        "authorization": {
+          "grants": [
+            {
+              "subject": "machineStakeholder",
+              "resource": "bind"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "open"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "dispatch"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "confirm"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "finish"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "idle"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "reject"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "invalidate"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "unbind"
+            }
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "version": "1.0.0",
+          "identity": {
+            "name": "prism-board-signal"
+          },
+          "lifetimes": {
+            "Provider": "One board activation",
+            "Workload": "One verified dependency graph bound at link time",
+            "Samples": "Immutable signed bytes of the current frame",
+            "Observation": "One confirmed result for that frame"
+          },
+          "execution": {
+            "provider": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
+            "capability": "signal",
+            "compilation": "Compile the demanded dependency closure from typed provider operations. Reject missing inputs, cycles, unbound capabilities and inconsistent ownership. Keep the observation order. Each effect consumes its own predecessor. Only equal pure expressions over identical ordered inputs may share a result.",
+            "workloads": {
+              "moments": {
+                "inputs": {
+                  "samples": "samples"
+                },
+                "nodes": [
+                  [
+                    [
+                      "n"
+                    ],
+                    "count",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "total"
+                    ],
+                    "sum",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "energy"
+                    ],
+                    "dot",
+                    "samples",
+                    "samples"
+                  ],
+                  [
+                    [
+                      "power"
+                    ],
+                    "multiply",
+                    "n",
+                    "energy"
+                  ],
+                  [
+                    [
+                      "squared"
+                    ],
+                    "multiply",
+                    "total",
+                    "total"
+                  ],
+                  [
+                    [
+                      "variation"
+                    ],
+                    "subtract",
+                    "power",
+                    "squared"
+                  ]
+                ],
+                "observations": {
+                  "variation": "variation",
+                  "energy": "energy",
+                  "sum": "total"
+                }
+              }
+            }
+          },
+          "kappaProgram": {
+            "expr": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "a": {
+                "op": "select",
+                "cond": {
+                  "op": "eq",
+                  "a": {
+                    "op": "y"
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 4095
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": 0
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "b": {
+                "op": "select",
+                "cond": {
+                  "op": "lt_s",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": -1
+                },
+                "b": {
+                  "op": "sub",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                }
+              }
+            }
+          },
+          "cost": [
+            "address",
+            "materialization",
+            "arithmetic",
+            "reclamation"
+          ]
+        },
+        "health": {
+          "invariant": "Report only a complete integer observation. A refused frame publishes no value or successor.",
+          "facetAdmission": {
+            "selector": -1,
+            "requiredMask": 4095,
+            "accepted": 0,
+            "denied": -1
+          }
+        },
+        "api": {
+          "uri": "uor://afflom/prisms/prism-board-signal",
+          "transport": "uart",
+          "operations": [
+            "bind",
+            "open",
+            "dispatch",
+            "confirm",
+            "finish",
+            "idle",
+            "reject",
+            "invalidate",
+            "unbind"
+          ]
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "surface": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:98b713445cbc2cf580118b253a41789e92b24067b47e3e443b898ecc3c06274c",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjE2YWEzMGZlYzhhNmJmNDlmODI2MTJiNTQ2NjZhMzYwMWRmODZkZWIzNjQwMjg3ZGQwNmZmOTdhNDE0MWEwMjcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjE2YWEzMGZlYzhhNmJmNDlmODI2MTJiNTQ2NjZhMzYwMWRmODZkZWIzNjQwMjg3ZGQwNmZmOTdhNDE0MWEwMjcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "bytes": 619,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionPolicyUri": "uor://uor/runtime/emission-policy",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.59.0",
+      "graphqlOp": "prism_emit_surface",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
+      "outputBlake3": "blake3:98b713445cbc2cf580118b253a41789e92b24067b47e3e443b898ecc3c06274c",
+      "target": "uor://afflom/prisms/prism-board-signal",
+      "emissionTagSha256": "fd4ff4195053884c757d548a554f2f464652a52007a2ea92c6bc25a5d2105765"
+    },
+    "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+    "encoding": "base64",
+    "generatedBy": "emit_console_surface",
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
+    "origin": "graphql-api",
+    "refused": false,
+    "rendered": true,
+    "specVersion": "1.59.0",
+    "status": 200,
+    "emitted": true,
+    "graphqlOp": "prism_emit_surface",
+    "route": "prism-shell",
+    "prismUri": "uor://afflom/prisms/prism-board-signal",
+    "title": "Prism signed sample moments"
+  }
+}

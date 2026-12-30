@@ -1,5 +1,18 @@
-#[path = "../src/host_rows.rs"]
-mod packed;
+extern crate alloc;
+#[allow(dead_code)]
+#[path = "../src/demand.rs"]
+mod demand;
+use prism_products::layout::{FACTOR_MASK, GROUP_SIZE};
+#[path = "../src/dual.rs"]
+mod board_dual;
+mod packed {
+    include!("../src/host_rows.rs");
+    pub mod iq3 {
+        include!("signed_basis.rs");
+    }
+}
+#[path = "../src/reuse.rs"]
+mod reuse;
 use core::hint::black_box;
 use prism_products::*;
 const CASES: &[u8] = include_bytes!(env!("PACKED_CASES"));
@@ -29,8 +42,15 @@ fn oracle(fmt: u32, row: &[u8], q: &[packed::Packet], p: &[packed::Group]) -> f3
                 _ => Encoding::SignedSix,
             };
             let mut acc = Accumulator::default();
-            for (b, (d, x, s)) in row.chunks_exact(e.bytes()).zip(p) {
-                acc.apply(&Block::prepare(e, b).unwrap(), *d, x, s);
+            for (b, (d, x, _)) in row.chunks_exact(e.bytes()).zip(p) {
+                // Independent SDK half-group sums, reconstructed from the codes.
+                let s = core::array::from_fn(|j| {
+                    x.as_chunks::<{ LANES / PARTS }>().0[j]
+                        .iter()
+                        .map(|&v| i16::from(v))
+                        .sum()
+                });
+                acc.apply(&Block::prepare(e, b).unwrap(), *d, x, &s);
             }
             acc.finish().unwrap()
         }
@@ -114,7 +134,342 @@ fn check_shared_preparation() {
     }
     println!("One preparation per block across all tested consumer counts");
 }
+fn check_basis() {
+    use core::arch::x86_64::*;
+    use prism_products::layout::*;
+    let count = GRID_BYTES / VECTOR;
+    let mut trials = 0;
+    for code in 0..count {
+        for sign in u8::MIN..=u8::MAX {
+            let codes = core::array::from_fn(|i| (code + i) % count);
+            let masks = [sign, !sign];
+            let actual = packed::signed_lanes::<true>(codes, masks);
+            let selectors = masks.map(|v| v & ((1 << SIGN_BITS) - 1));
+            let indexed = packed::signed_lanes::<false>(codes, selectors);
+            let expanded = selectors.map(|s| layout::sign(s.into()));
+            let reference = packed::signed_lanes::<true>(codes, expanded);
+            unsafe {
+                assert_eq!(
+                    _mm_movemask_epi8(_mm_cmpeq_epi8(indexed, reference)),
+                    u16::MAX as i32
+                );
+            }
+            let mut lanes = [0i8; size_of::<__m128i>()];
+            unsafe {
+                _mm_storeu_si128(lanes.as_mut_ptr().cast(), actual);
+            }
+            for (j, piece) in lanes.as_chunks::<VECTOR>().0.iter().enumerate() {
+                let bits = (masks[j / 2] >> ((j % 2) * VECTOR)) & MASK;
+                assert_eq!(*piece, signed(codes[j], usize::from(bits)));
+            }
+            trials += 1;
+        }
+    }
+    println!(
+        "BASIS {} mixed vectors, {} dictionary bytes, {} packet bytes",
+        trials,
+        packed::DICTIONARY_BYTES,
+        size_of::<packed::Group>()
+    );
+}
+fn check_products() {
+    use reuse::{Key, Operator::*, Products};
+    use std::rc::Rc;
+    let dense = |a| Key::Dense(Rc::new(vec![a]));
+    let group = |d, code| Key::Grouped(Rc::new(vec![packed::group(d, [code; LANES])]));
+    let eight = |d| Key::Eight(Rc::new(vec![(d, [i8::MIN; Q8_WIDTH])]));
+    let mut p = Products::default();
+    let key = group(0.5, -3);
+    let second = group(0.25, -3);
+    let yes = |_: usize, _: u64| true;
+    assert!(!p.retain(Matrix(0), &key, &[1., -0.], 100, 0, yes));
+    assert!(!p.retain(Matrix(0), &key, &[1., -0.], 100, usize::MAX, |_, _| false));
+    assert_eq!((p.charged, p.inventory()), (0, (0, 0)));
+    assert!(!p.contains(Matrix(0)));
+    assert!(p.retain(Matrix(0), &key, &[1., -0.], 100, usize::MAX, yes));
+    let first = p.charged;
+    let (count, shared) = p.inventory();
+    assert_eq!(count, 1);
+    assert!(shared > 0 && first > shared);
+    let marginal = first - shared;
+    let limit = first + marginal;
+    // Equal content in independent allocations shares the retained key.
+    let same = group(0.5, -3);
+    assert!(!p.retain(Matrix(1), &second, &[8., 4.], 1, limit, yes));
+    assert!(!p.retain(Matrix(1), &same, &[8., 4.], 1, limit - 1, yes));
+    assert!(
+        p.retain(Matrix(1), &same, &[8., 4.], 1, limit, |size, _| size
+            == marginal)
+    );
+    assert_eq!(p.inventory(), (1, shared));
+    assert_eq!(p.charged, limit);
+    assert!(!p.ready(Matrix(2), &key));
+    assert!(!p.ready(Mixture(0), &key));
+    assert!(!p.ready(Matrix(0), &second));
+    assert!(!p.ready(Matrix(0), &group(0.5, 3)));
+    assert!(!p.ready(Matrix(0), &eight(0.5)));
+    let charge = p.charged;
+    p.settle(charge);
+    let mut output = p.get(Matrix(0), &group(0.5, -3)).unwrap();
+    output[0] = 2.;
+    assert_eq!(output[0], 2.);
+    assert_eq!(p.get(Matrix(1), &key).unwrap(), [8., 4.]);
+    p.settle(charge);
+    p.get(Matrix(0), &key).unwrap();
+    assert!(p.retain(Matrix(0), &second, &[4., 5.], 50, usize::MAX, yes));
+    assert_eq!(p.inventory(), (2, shared * 2));
+    p.settle(2 * first);
+    assert_eq!(p.charged, 2 * first);
+    assert_eq!(p.inventory(), (2, shared * 2));
+    assert!(p.ready(Matrix(0), &second) && p.ready(Matrix(0), &key) && !p.contains(Matrix(1)));
+    assert_eq!(
+        p.get(Matrix(0), &key)
+            .unwrap()
+            .into_iter()
+            .map(f32::to_bits)
+            .collect::<Vec<_>>(),
+        [1f32.to_bits(), (-0f32).to_bits()]
+    );
+    p.settle(first);
+    assert_eq!(p.inventory(), (1, shared));
+    assert_eq!(p.charged, first);
+    p.settle(0);
+    assert_eq!(p.inventory(), (0, 0));
+    assert_eq!(p.charged, 0);
+    println!("Verified content interning, marginal admission and last owner release");
+    assert!(!p.contains(Matrix(0)));
+    for (a, b) in [
+        (dense(0.), dense(-0.)),
+        (eight(-0.), eight(0.)),
+        (group(0., 0), group(-0., 0)),
+    ] {
+        assert!(a != b);
+        let owners = demand::Partition::new([&a, &b, &a]);
+        assert_eq!(owners.owners, [0, 1]);
+        assert_eq!(owners.expand(vec![4, 7]), [4, 7, 4]);
+    }
+    println!("Exact encoded keys, expert isolation, immutable outputs, nonconsecutive demand and pressure verified");
+}
+#[path = "../src/strips.rs"]
+mod strips;
+#[path = "../src/table.rs"]
+mod table;
+
+// Independent reference for the four table formats. The fixture contains
+// the first and last actual rows of each verified operand. Exercise every
+// split within an encoding unit, including a page ending inside a scale.
+fn check_tables() {
+    let mut bytes: &[u8] = include_bytes!(env!("TABLE_CASES"));
+    let mut rows = 0;
+    let mut splits = 0;
+    let half = |b: &[u8]| half::f16::from_le_bytes([b[0], b[1]]).to_f32();
+    let grid = [
+        -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
+    ];
+    while !bytes.is_empty() {
+        let fmt = word(&mut bytes) as u32;
+        let width = word(&mut bytes);
+        let len = word(&mut bytes);
+        let (data, rest) = bytes.split_at(len);
+        bytes = rest;
+        let table = table::Table::bind(fmt, len, width);
+        let reference: Vec<_> = (0..width)
+            .map(|i| {
+                match fmt {
+                    0 => f32::from_le_bytes(data[4 * i..4 * i + 4].try_into().unwrap()),
+                    1 => half(&data[2 * i..]),
+                    20 => {
+                        let b = &data[(i / 32) * 18..];
+                        let code = (b[2 + i % 16] >> ((i % 32) / 16 * 4)) & 15;
+                        grid[code as usize] as f32 * half(b)
+                    }
+                    41 => {
+                        let b = &data[(i / 128) * 18..];
+                        let d = half(b);
+                        if (b[2 + i % 128 / 8] >> (i % 8)) & 1 == 0 {
+                            -d
+                        } else {
+                            d
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+                .to_bits()
+            })
+            .collect();
+        for split in 0..=table.unit() {
+            let mut decoded = Vec::with_capacity(width);
+            let ptr = decoded.as_ptr();
+            let mut stream = strips::Rows::new(table.unit(), Vec::new());
+            let mut emit = |s: &[u8]| table.project(s, &mut decoded);
+            stream.push(&data[..split], &mut emit);
+            stream.push(&data[split..], &mut emit);
+            assert_eq!(
+                stream.finish().0,
+                if split % table.unit() == 0 {
+                    0
+                } else {
+                    table.unit()
+                }
+            );
+            assert_eq!(ptr, decoded.as_ptr());
+            assert!(decoded
+                .iter()
+                .map(|x| x.to_bits())
+                .eq(reference.iter().copied()));
+            splits += 1;
+        }
+        rows += 1;
+    }
+    assert!(rows > 0);
+    println!("TABLE verified {rows} rows across {splits} fragment boundaries");
+}
+
+fn check_dual() {
+    use board_dual::*;
+    let lo = GROUP_SIZE as i16 * i16::from(i8::MIN);
+    let hi = GROUP_SIZE as i16 * i16::from(i8::MAX);
+    let check = |m: [u8; SUMS], s: [i16; SUMS]| {
+        let expected: i32 = m
+            .iter()
+            .zip(s)
+            .map(|(&a, b)| i32::from(a) * i32::from(b))
+            .sum();
+        assert_eq!(unpack(&dual(s)), s);
+        assert_eq!(expected, correction(&pack_minima(m), &dual(s)));
+    };
+    // All extremes of the full sum, including negative low digits,
+    // then every reachable group sum paired with every legal minimum.
+    for flags in 0..(1usize << SUMS) {
+        let s = core::array::from_fn(|i| if flags & (1 << i) == 0 { lo } else { hi });
+        for mask in 0..(1usize << SUMS) {
+            check(
+                core::array::from_fn(|i| if mask & (1 << i) == 0 { 0 } else { FACTOR_MASK }),
+                s,
+            );
+        }
+    }
+    for a in lo..=hi {
+        for b in 0..=FACTOR_MASK {
+            let mut s = [hi; SUMS];
+            let mut m = [FACTOR_MASK; SUMS];
+            s[0] = a;
+            m[0] = b;
+            check(m, s);
+            s.reverse();
+            m.reverse();
+            check(m, s);
+        }
+    }
+    println!("Verified packed corrections across all signed group sums, minima and endpoint combinations");
+}
+// Evaluate the table once against independent SDK answers for every
+// affine row. Reuse the first binding again after an unrelated input.
+fn check_bound<const KIND: u32>(
+    row: &[u8],
+    p: &[packed::Group],
+    q: &[packed::Group],
+    expected: [u32; 2],
+) {
+    use packed::{Bound, Residues, Terms};
+    let tp: Vec<_> = p.iter().map(Terms::new).collect();
+    let tq: Vec<_> = q.iter().map(Terms::new).collect();
+    let a: Vec<_> = p.iter().zip(&tp).map(|(x, t)| Bound(x, t)).collect();
+    let b: Vec<_> = q.iter().zip(&tq).map(|(x, t)| Bound(x, t)).collect();
+    assert_eq!(
+        evaluate::<Residues<KIND, Bound<'_>>, 1>(row, [&a])[0].to_bits(),
+        expected[0]
+    );
+    assert_eq!(
+        evaluate::<Residues<KIND, Bound<'_>>, 2>(row, [&a, &b]).map(f32::to_bits),
+        expected
+    );
+    assert_eq!(
+        evaluate::<Residues<KIND, Bound<'_>>, 3>(row, [&a, &b, &a]).map(f32::to_bits),
+        [expected[0], expected[1], expected[0]]
+    );
+}
+fn check_partials() {
+    use packed::{Bound, Coefficients, Residues, Terms};
+    use prism_products::layout::*;
+    let codes = core::array::from_fn(|i| (i as u8) as i8);
+    let group = packed::group(-0.25, codes);
+    let t = Terms::new(&group);
+    assert_eq!(
+        Terms::COUNT,
+        Terms::PER_ROW * (usize::from(FACTOR_MASK) + 1)
+    );
+    let b = Bound(&group, &t);
+    // The scale of the positive term is zero. Only the correction
+    // survives, even when an affine scale shares a byte with a minimum.
+    let mut row = [0u8; Residues::<12>::BYTES];
+    row[HALF_BYTES..2 * HALF_BYTES].copy_from_slice(&half::f16::ONE.to_bits().to_le_bytes());
+    for m in u8::MIN..=u8::MAX {
+        for c in u8::MIN..=u8::MAX {
+            let mut f = [0u8; SCALE_BYTES];
+            f[SUMS / 2..SUMS].fill(m);
+            f[SUMS..].fill(c);
+            let expected = (0..SUMS)
+                .map(|i| {
+                    let factor = if i < SUMS / 2 {
+                        m & FACTOR_MASK
+                    } else {
+                        ((m >> FACTOR_BITS) << NIB) | (c >> NIB)
+                    };
+                    i32::from(factor) * i32::from(group.2[i])
+                })
+                .sum::<i32>();
+            row[2 * HALF_BYTES..2 * HALF_BYTES + SCALE_BYTES].copy_from_slice(&f);
+            let value =
+                evaluate::<Residues<12, Bound<'_>>, 1>(&row, [core::slice::from_ref(&b)])[0];
+            assert_eq!(value, -group.0 * expected as f32);
+        }
+    }
+    println!("PARTIAL verified every header byte pair, independent scales and the shared correction table");
+}
+mod iq3;
+fn check_projection() {
+    use dispatch::*;
+    use packed::Terms;
+    for fmt in [Q4_K, Q5_K, Q6_K, IQ3_XXS, IQ3_S] {
+        assert_eq!(slot(fmt), slot(Q4_K));
+        assert_eq!(affine(fmt), matches!(fmt, Q4_K | Q5_K));
+    }
+    for fmt in [F32, BF16, Q8] {
+        assert_ne!(slot(fmt), slot(Q4_K));
+        assert!(!affine(fmt));
+    }
+    let n = Terms::COUNT / Terms::PER_ROW;
+    let ample = usize::MAX;
+    assert!(!Terms::admit([n + 1].into_iter(), 1, 1, ample));
+    assert!(!Terms::admit([1, n - 1].into_iter(), 1, 1, ample));
+    let demand = [1, n];
+    assert!(Terms::admit(demand.into_iter(), 1, 1, ample));
+    assert!(!Terms::admit([ample, 1].into_iter(), 1, 1, ample));
+    for (blocks, users, space) in [
+        (0, 1, ample),
+        (1, 0, ample),
+        (1, 1, 0),
+        (ample, 1, ample),
+        (1, ample, ample),
+    ] {
+        assert!(!Terms::admit(demand.into_iter(), blocks, users, space));
+    }
+    println!("Verified projection classes, product boundaries, capacity and overflow");
+}
 fn main() {
+    check_projection();
+    iq3::sweep::<false>();
+    iq3::sweep::<true>();
+    check_dual();
+    check_partials();
+    use packed::{Coefficients, Dictionary, Eight};
+    assert_eq!(Dictionary::<false>::GRID_GROUPS, LANES / layout::GROUP_SIZE);
+    assert_eq!(Dictionary::<true>::GRID_GROUPS, LANES / layout::GROUP_SIZE);
+    assert_eq!(Eight::GRID_GROUPS, 0);
+    check_tables();
+    check_products();
+    check_basis();
     check_shared_preparation();
     for &fmt in FORMATS {
         let mut cases = CASES;
@@ -149,13 +504,7 @@ fn main() {
                 });
                 let p: [packed::Group; WIDTH / LANES] = core::array::from_fn(|j| {
                     let codes: [i8; LANES] = core::array::from_fn(|i| x(i + j * LANES));
-                    let sums = core::array::from_fn(|i| {
-                        codes.as_chunks::<{ LANES / PARTS }>().0[i]
-                            .iter()
-                            .map(|&v| i16::from(v))
-                            .sum()
-                    });
-                    (scale(j), codes, sums)
+                    packed::group(scale(j), codes)
                 });
                 let q = &q[..width / Q8_WIDTH];
                 let p = &p[..width / LANES];
@@ -182,6 +531,15 @@ fn main() {
                     s.reverse();
                 }
                 let alternate = oracle(fmt, row, &alt_q, &alt_p).to_bits();
+                match fmt {
+                    12 => check_bound::<12>(row, p, &alt_p, [reference, alternate]),
+                    13 => check_bound::<13>(row, p, &alt_p, [reference, alternate]),
+                    18 => iq3::compare::<false>(row, p, &alt_p, [reference, alternate]),
+                    21 => iq3::compare::<true>(row, p, &alt_p, [reference, alternate]),
+                    _ => {}
+                }
+                let pair = batch(fmt, row, [q, &alt_q], [p, &alt_p]).map(f32::to_bits);
+                assert_eq!(pair, [reference, alternate], "paired format {fmt} case {n}");
                 let got = batch(fmt, row, [q, &alt_q, q], [p, &alt_p, p]).map(f32::to_bits);
                 assert_eq!(
                     got,

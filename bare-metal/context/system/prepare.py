@@ -3,10 +3,12 @@ from pathlib import Path
 import hashlib
 import json
 import shutil
-from plan import base, layout, out, plan
+from plan import base, layout, out, plan, link_adapters
 from index import harness
 from audit import audit
+from model import admitted_provider
 
+_, lifecycle = admitted_provider()
 sources = base.parent / 'inputs'
 plan.mkdir(parents=True, exist_ok=True)
 for name, digest in json.loads((base/'checks/generated.json').read_text()).items():
@@ -26,3 +28,7 @@ for name in ('operands.json', 'system/stages.json', 'system/activation.rs'):
 graph = layout()
 audit(graph, json.loads((out/'operands.json').read_text())['operands'])
 (plan/'graph.json').write_text(json.dumps(graph, separators=(',', ':')))
+
+# Compare the same linked operations as the firmware with the pinned SDK.
+(plan/'lifecycle.rs').write_bytes(lifecycle)
+link_adapters()

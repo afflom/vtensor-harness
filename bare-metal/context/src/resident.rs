@@ -49,6 +49,20 @@ impl NumericalHost for Board {
 }
 #[derive(Default)]
 pub struct Receipt {
+    pub partial_built: usize,
+    pub partial_bound: usize,
+    pub partial_ticks: u64,
+    pub partial_rows: usize,
+    pub direct_groups: usize,
+    pub shared_groups: usize,
+    table_bytes: usize,
+    table_stitched: usize,
+    pub delta_frames: usize,
+    pub initial_rows: usize,
+    pub delta_ticks: u64,
+    pub captured_rows: usize,
+    pub restored_rows: usize,
+    pub replay_ticks: u64,
     pub formats: alloc::collections::BTreeMap<u32, (usize, usize, u64)>,
     pub fills: usize,
     pub distinct: usize,
@@ -57,10 +71,19 @@ pub struct Receipt {
     pub same: usize,
     pub prior: usize,
     pub previous: usize,
+    pub reused: usize,
+    pub mixtures: usize,
+    pub skipped_bytes: usize,
+    pub retained: usize,
     pub packets: usize,
+    pub omitted: usize,
+    pub groups: usize,
     pub consumers: usize,
     pub demands: usize,
     pub projections: usize,
+    pub partitions: usize,
+    pub joined: usize,
+    pub ahead: usize,
     pub required_bytes: usize,
     pub streamed_bytes: usize,
     pub params: usize,
@@ -72,42 +95,119 @@ pub struct Receipt {
     pub stitched: usize,
     pub stream: u64,
     pub reads: usize,
+    extents: usize,
+    sealed: usize,
+    mapped_bytes: usize,
+    pipelined: usize,
+    concurrent_pages: usize,
+    required_reads: usize,
     pub installed: usize,
+    pub shared_fills: usize,
+    pub borrowed: usize,
 }
 impl Receipt {
-    fn verify(&mut self, price: &mut crate::arena::Costs, start: u64, index: usize, data: &[u8]) {
-        let loaded = ticks();
-        assert_eq!(data.len() % PAGE, 0);
-        let count = data.len() / PAGE;
-        let bad = AtomicUsize::new(usize::MAX);
-        team::run(count, |_, range| {
-            for j in range {
-                let i = index + j;
-                let page = &data[j * PAGE..][..PAGE];
-                if Sha256::digest(page)[..] != DIGESTS[i * 32..][..32] {
-                    bad.fetch_min(i, Ordering::Relaxed);
-                    break;
-                }
-            }
-        });
-        let failure = bad.into_inner();
-        assert!(
-            failure == usize::MAX,
-            "invalid coefficient page {}",
-            failure
-        );
-        self.io += loaded - start;
-        let checked = ticks() - loaded;
-        self.verify += checked;
-        price.observe(count, loaded - start, checked);
-        self.fills += count;
-        self.reads += 1;
+    fn revisit(&mut self, now: Epoch, previous: Epoch) {
+        if previous.request != now.request {
+            self.previous += 1
+        } else if previous.position != now.position {
+            self.prior += 1
+        } else {
+            self.same += 1
+        }
     }
+    // No page can escape to the numerical consumer before this entire
+    // extent has passed. Each DMA is disjoint from every live worker read.
+    unsafe fn receive(
+        &mut self,
+        drive: &mut virt::Drive,
+        price: &mut crate::arena::Costs,
+        index: usize,
+        ptr: *mut u8,
+        len: usize,
+    ) {
+        assert_eq!(len % PAGE, 0);
+        let count = len / PAGE;
+        let mut delivery = crate::arena::Delivery::new(count, drive.max_read());
+        let waves = delivery.len();
+        // Device constraints apply per disjoint extent, not per request.
+        self.required_reads += waves;
+        let offset = BASE.load(Ordering::Relaxed) + PAGE * index;
+        let mut io = 0;
+        let mut receive = |first: usize, pages: usize| {
+            let t = ticks();
+            drive.receive(offset + first * PAGE, ptr.add(first * PAGE), pages * PAGE);
+            io += ticks() - t;
+            self.reads += 1;
+        };
+        let start = ticks();
+        let mut first = 0;
+        let mut next = delivery.next().unwrap();
+        receive(first, next);
+        let bad = AtomicUsize::new(usize::MAX);
+        let concurrent = AtomicUsize::new(0);
+        loop {
+            let pages = next - first;
+            let data = core::slice::from_raw_parts(ptr.add(first * PAGE), pages * PAGE);
+            let following = delivery.next().unwrap_or(0);
+            team::during(
+                pages,
+                |lane, range| {
+                    for j in range.clone() {
+                        let i = index + first + j;
+                        let page = &data[j * PAGE..][..PAGE];
+                        if Sha256::digest(page)[..] != DIGESTS[i * 32..][..32] {
+                            bad.fetch_min(i, Ordering::Relaxed);
+                            break;
+                        }
+                    }
+                    if following != 0 && lane != 0 {
+                        concurrent.fetch_add(range.len(), Ordering::Relaxed);
+                    }
+                },
+                || {
+                    if following != 0 {
+                        receive(next, following);
+                    }
+                },
+            );
+            let failure = bad.load(Ordering::Relaxed);
+            assert!(
+                failure == usize::MAX,
+                "invalid coefficient page {}",
+                failure
+            );
+            first = next;
+            if following == 0 {
+                break;
+            }
+            next += following;
+        }
+        assert_eq!(first, count);
+        // Charge all owner I/O and only exposed checking/join latency.
+        let exposed = ticks() - start - io;
+        self.io += io;
+        self.verify += exposed;
+        price.observe(count, io, exposed);
+        if waves > 1 {
+            self.pipelined += 1;
+            self.concurrent_pages += concurrent.into_inner();
+        }
+        self.fills += count;
+        self.extents += 1;
+        assert_eq!(self.reads, self.required_reads, "unaccounted transfer");
+    }
+}
+enum Source {
+    Resident,
+    Reserved(usize),
+    Transient(usize),
 }
 pub struct Store {
     pub archive: context::Archive,
     pub batch: usize,
     drive: virt::Drive,
+    #[cfg(target_os = "none")]
+    shared: crate::mapping::Mapping,
     pub engine: Provider<Board>,
     pub totals: Rc<core::cell::Cell<[usize; 3]>>,
     pub params: alloc::collections::BTreeMap<usize, Rc<[f32]>>,
@@ -115,7 +215,9 @@ pub struct Store {
     pub position: usize,
     pub receipt: Receipt,
     pub arena: Arena,
-    price: crate::arena::Costs,
+    pub products: reuse::Products,
+    pub paths: paths::Paths<decode::Step>,
+    pub price: crate::arena::Costs,
     scratch: Vec<u8>,
     staging: Vec<u8>,
     staged: Option<(usize, Epoch)>,
@@ -129,6 +231,8 @@ impl Store {
             blake3::Hash::from_bytes(SURFACE_ID).to_hex(),
             team::width()
         );
+        report!("EQUATIONS activation {} reduction {}",prism_products::dispatch::ACTIVATION,
+            prism_products::dispatch::REDUCTION);
         let engine = Provider::activate(
             Board {
                 admitted,
@@ -140,8 +244,23 @@ impl Store {
         let drive = virt::Drive::new(0);
         let pages = DIGESTS.len() / 32;
         let arena = Arena::new(pages, virt::page_capacity(PAGE));
+        #[cfg(target_os = "linux")]
+        let arena = {
+            let mut arena = arena;
+            arena.layout(SHARED_RANGES.iter().copied());
+            arena
+        };
+        #[cfg(target_os = "none")]
+        let shared = {
+            // SAFETY: the launcher validates both adjacent regions against
+            // the actual device tree before handing control to the guest.
+            let rom = unsafe { crate::heap::rom((SHARED_PAGES + 1) * PAGE) };
+            crate::mapping::Mapping::bind(rom, &SHARED_ID, PAGE, ROM_INTERVALS, pages * PAGE)
+        };
         Self {
             arena,
+            products: Default::default(),
+            paths: Default::default(),
             price: Default::default(),
             archive: context::Archive::new(),
             batch: context::batch(),
@@ -149,6 +268,8 @@ impl Store {
             engine,
             totals,
             drive,
+            #[cfg(target_os = "none")]
+            shared,
             params: Default::default(),
             request: 0,
             position: 0,
@@ -156,6 +277,18 @@ impl Store {
             scratch: Vec::new(),
             staging: vec![0; PAGE],
         }
+    }
+    // The operation array owns the split mutable state. Only the owner
+    // holds the provider, executes lifecycle transitions and emits receipts.
+    pub fn delta_frame(&mut self, heads: [prism_products::provider::Operation<'_>; HEADS]) {
+        let start = ticks();
+        self.engine
+            .compute_frame(heads, |tasks| {
+                team::each_mut(tasks, |task| task.execute());
+            })
+            .expect("incomplete delta frame");
+        self.receipt.delta_ticks += ticks() - start;
+        self.receipt.delta_frames += 1;
     }
     pub fn epoch(&self) -> Epoch {
         Epoch {
@@ -166,14 +299,24 @@ impl Store {
     pub fn capacity(&self) -> usize {
         self.arena.capacity()
     }
-    fn revisit(&mut self, previous: Epoch) {
-        if previous.request != self.request {
-            self.receipt.previous += 1
-        } else if previous.position != self.position {
-            self.receipt.prior += 1
-        } else {
-            self.receipt.same += 1
-        }
+    // Precondition: the caller reserved an exclusive run, or resolved a
+    // live verified hit. The pin spans all transfers and every consumer.
+    unsafe fn pinned(
+        &mut self,
+        run: &crate::arena::Extent,
+        load: Source,
+        visit: impl FnOnce(&[u8]),
+    ) {
+        virt::pinned(PAGE, run.slot, run.count, |ptr, len| {
+            match load {
+                Source::Resident => (),
+                Source::Reserved(index) | Source::Transient(index) => {
+                    self.receipt
+                        .receive(&mut self.drive, &mut self.price, index, ptr, len)
+                }
+            }
+            visit(core::slice::from_raw_parts(ptr, len));
+        });
     }
     // Deliver a maximal contiguous verified subrange. The driver owns
     // the destination exclusively until completion. The immutable borrow
@@ -182,67 +325,85 @@ impl Store {
         &mut self,
         index: usize,
         limit: usize,
+        through: usize,
         decoded_only: bool,
         visit: impl FnOnce(&[u8]),
     ) -> usize {
         let now = self.epoch();
-        let mut limit = limit.min(self.drive.max_read() / PAGE);
+        let mut available = through;
+        let mut limit = limit.min(available);
         assert!(limit > 0);
         if let Some((held, previous)) = self.staged {
             if held == index {
-                self.revisit(previous);
+                self.receipt.revisit(now, previous);
                 self.staged = Some((held, now));
                 visit(&self.staging);
                 return 1;
             }
             if held > index {
-                limit = limit.min(held - index);
+                available = available.min(held - index);
+                limit = limit.min(available);
             }
         }
-        if let Some(run) = self.arena.hit(index, limit) {
-            for j in 0..run.count {
-                let (_, previous) = self.arena.source(index + j, now).unwrap();
-                self.revisit(previous);
+        if let Some((run, previous)) = self.arena.borrow(index, limit) {
+            self.receipt.revisit(now, previous);
+            self.receipt.borrowed += run.count;
+            // SAFETY: borrow checked ownership and the current heap boundary.
+            // No allocation or transfer intervenes before pinning this span.
+            unsafe {
+                self.pinned(&run, Source::Resident, visit);
+            }
+            return run.count;
+        }
+        if let Some((run, epochs)) = self.arena.claim(index, limit) {
+            for epoch in epochs {
+                self.receipt.revisit(now, core::mem::replace(epoch, now));
             }
             // SAFETY: hit only returns initialized contiguous slots owned
             // by this arena. Nothing allocates before the pin.
             unsafe {
-                virt::extent(&mut self.drive, run.slot, run.count, None, visit);
+                self.pinned(&run, Source::Resident, visit);
             }
             return run.count;
         }
-        let offset = BASE.load(Ordering::Relaxed) + PAGE * index;
         if !decoded_only {
-            if let Some(run) = self.arena.reserve(index, limit) {
+            // Coalesce only into free persistent slots. reserve stops at a
+            // resident hit and permits at most one page on displacement.
+
+            if let Some(run) = self.arena.reserve(index, available) {
                 let count = run.count;
-                let start = ticks();
                 // SAFETY: reserve removed any displaced address. The arena
                 // cannot select this region again during the exclusive borrow.
                 unsafe {
-                    virt::extent(&mut self.drive, run.slot, count, Some(offset), |data| {
-                        self.receipt.verify(&mut self.price, start, index, data);
-                        visit(data);
-                    });
+                    self.pinned(&run, Source::Reserved(index), visit);
+                }
+                if self.arena.shared_slot(run.slot) {
+                    self.receipt.shared_fills += count;
                 }
                 self.arena.publish(index, run, now);
                 self.receipt.installed += count;
-                return count;
+                if count > limit {
+                    self.receipt.joined += 1;
+                    self.receipt.ahead += count - limit;
+                }
+                return count.min(limit);
             }
-            // Leave the final boundary page in the independent staging
-            // slot for the next operand. Interior runs can borrow an
-            // economically justified contiguous span of physical RAM.
-            if let Some(run) = self.arena.transient(index, limit - 1, &self.price) {
-                let start = ticks();
+            // Contiguous confirmed operands may share one verified
+            // transfer even when they do not win persistent placement.
+            if let Some(run) = self.arena.transient(index, available, &self.price) {
                 // SAFETY: transient excluded the entire span from all
                 // live slot lookups before this DMA. Nothing escapes.
                 unsafe {
-                    virt::extent(&mut self.drive, run.slot, run.count, Some(offset), |data| {
-                        self.receipt.verify(&mut self.price, start, index, data);
-                        visit(data);
-                    });
+                    self.pinned(&run, Source::Transient(index), visit);
                 }
-                self.receipt.overflow += run.count;
-                return run.count;
+                let count = run.count;
+                self.receipt.overflow += count;
+                if count > limit {
+                    self.receipt.joined += 1;
+                    self.receipt.ahead += count - limit;
+                }
+                self.arena.retain(index, run, now);
+                return count.min(limit);
             }
             self.receipt.overflow += 1;
         } else {
@@ -251,10 +412,16 @@ impl Store {
         // A transient page is the destination for data with no persistent
         // raw owner. It is consumed in place and never copied into the arena.
         self.staged = None;
-        let start = ticks();
-        self.drive.read(offset, &mut self.staging);
-        self.receipt
-            .verify(&mut self.price, start, index, &self.staging);
+        // SAFETY: staging is exclusively owned until receive returns.
+        unsafe {
+            self.receipt.receive(
+                &mut self.drive,
+                &mut self.price,
+                index,
+                self.staging.as_mut_ptr(),
+                self.staging.len(),
+            );
+        }
         self.staged = Some((index, now));
         visit(&self.staging);
         1
@@ -264,14 +431,34 @@ impl Store {
         disk: usize,
         offset: usize,
         len: usize,
+        through: usize,
         parameter: bool,
         mut visit: impl FnMut(&[u8]),
     ) {
         assert!(disk == 0 && offset <= WEIGHT_BYTES && len <= WEIGHT_BYTES - offset);
         self.receipt.bytes += len;
         let end = offset + len;
+        assert!(end <= through && through <= WEIGHT_BYTES);
         let mut at = offset;
         while at < end {
+            // Stop the driver's read-ahead at the next mapped boundary,
+            // even if a joined operand extends beyond it. ROM consumes no
+            // slot, lease, DMA or weight restoration price.
+            #[cfg(target_os = "none")]
+            let through = match self.shared.resolve(at, through) {
+                crate::mapping::Span::Mapped(data) => {
+                    let used = data.len().min(end - at);
+                    let limit = at + used;
+                    self.receipt.sealed +=
+                        self.arena
+                            .mapped(at / PAGE, limit.div_ceil(PAGE), self.request);
+                    self.receipt.mapped_bytes += used;
+                    visit(&data[..used]);
+                    at = limit;
+                    continue;
+                }
+                crate::mapping::Span::Raw(stop) => stop,
+            };
             let index = at / PAGE;
             let skip = at % PAGE;
             let limit = if parameter {
@@ -280,10 +467,20 @@ impl Store {
                 end.div_ceil(PAGE) - index
             };
             let decoded_only = parameter && skip == 0 && end - at >= PAGE;
-            let count = self.extent(index, limit, decoded_only, |data| {
-                let part = &data[skip..];
-                visit(&part[..part.len().min(end - at)]);
-            });
+            let count = self.extent(
+                index,
+                limit,
+                if parameter {
+                    limit
+                } else {
+                    through.div_ceil(PAGE) - index
+                },
+                decoded_only,
+                |data| {
+                    let part = &data[skip..];
+                    visit(&part[..part.len().min(end - at)]);
+                },
+            );
             for page in index..index + count {
                 self.receipt.distinct += self.arena.visit(page, self.request) as usize;
             }
@@ -296,29 +493,135 @@ impl Store {
         offset: usize,
         stride: usize,
         count: usize,
+        through: usize,
         mut consume: impl FnMut(&[u8]),
     ) {
         let len = stride.checked_mul(count).unwrap();
+        let copied = self.units(disk, offset, len, through, false, stride, &mut consume);
+        self.receipt.stitched += copied;
+    }
+    pub fn table(
+        &mut self,
+        disk: usize,
+        offset: usize,
+        len: usize,
+        parameter: bool,
+        table: table::Table,
+        out: &mut V,
+    ) {
+        let end = offset.checked_add(len).unwrap();
+        let copied = self.units(disk, offset, len, end, parameter, table.unit(), |part| {
+            table.project(part, out)
+        });
+        self.receipt.table_bytes += len;
+        self.receipt.table_stitched += copied;
+    }
+    // read_range lends fragments only after integrity verification. Assemble
+    // one complete numerical unit if the physical boundary splits it.
+    fn units(
+        &mut self,
+        disk: usize,
+        offset: usize,
+        len: usize,
+        through: usize,
+        parameter: bool,
+        stride: usize,
+        mut consume: impl FnMut(&[u8]),
+    ) -> usize {
         let mut split = crate::strips::Rows::new(stride, core::mem::take(&mut self.scratch));
-        self.read_range(disk, offset, len, false, |data| {
+        self.read_range(disk, offset, len, through, parameter, |data| {
             split.push(data, &mut consume)
         });
         let (copied, scratch) = split.finish();
         self.scratch = scratch;
-        self.receipt.stitched += copied;
-    }
-    pub fn fetch(&mut self, disk: usize, offset: usize, out: &mut [u8], parameter: bool) {
-        let mut written = 0;
-        self.read_range(disk, offset, out.len(), parameter, |data| {
-            out[written..][..data.len()].copy_from_slice(data);
-            written += data.len();
-        });
-        assert_eq!(written, out.len());
+        copied
     }
     pub fn report_extents(&self) {
+        report!(
+            "PRODUCTS reused {} mixtures {} retained {} charge_bytes {} skipped_matrix_bytes {}",
+            self.receipt.reused,
+            self.receipt.mixtures,
+            self.receipt.retained,
+            self.products.charged,
+            self.receipt.skipped_bytes
+        );
+        let (inputs, input_bytes) = self.products.inventory();
+        report!("RETAINED inputs {} input_charge {} result_charge {}", inputs,
+            input_bytes, self.products.charged - input_bytes);
         let r = &self.receipt;
+        report!(
+            "PARTIAL built_blocks {} shared_blocks {} terms {} uses {} bytes {} bind_ticks {}",
+            r.partial_built,
+            r.partial_bound - r.partial_built,
+            r.partial_built * packed::Terms::COUNT,
+            r.partial_rows * packed::Terms::PER_ROW,
+            r.partial_built * size_of::<packed::Terms>(),
+            r.partial_ticks
+        );
+        report!(
+            "GRID direct_groups {} shared_groups {}",
+            r.direct_groups,
+            r.shared_groups
+        );
+        report!(
+            "TABLE source_bytes {} borrowed_bytes {} stitched_bytes {}",
+            r.table_bytes,
+            r.table_bytes - r.table_stitched,
+            r.table_stitched
+        );
+        report!(
+            "DELTA frames {} heads {} initial_rows {} ticks {}",
+            r.delta_frames,
+            HEADS,
+            r.initial_rows,
+            r.delta_ticks
+        );
+        report!(
+            "CORRECTIONS captured_rows {} restored_rows {} replay_ticks {}",
+            r.captured_rows,
+            r.restored_rows,
+            r.replay_ticks
+        );
+        report!(
+            "GROUPS projections {} partitions {} joined_reads {} following_pages {}",
+            r.projections,
+            r.partitions,
+            r.joined,
+            r.ahead
+        );
+        report!(
+            "RESIDENCY shared_pages {} shared_fills {} leased_pages {}",
+            if cfg!(target_os = "none") {
+                SHARED_PAGES
+            } else {
+                self.arena.shared_len()
+            },
+            r.shared_fills,
+            r.borrowed
+        );
         report!("WORKSPACE transient_pages {}", self.arena.workspace());
         assert_eq!(r.installed + r.covered + r.overflow, r.fills);
+        report!(
+            "INTEGRITY sealed_pages {} checked_pages {}",
+            r.sealed,
+            r.fills
+        );
+        report!(
+            "SOURCE mapped_bytes {} raw_bytes {}",
+            r.mapped_bytes,
+            r.bytes - r.mapped_bytes
+        );
+        report!(
+            "READ_PLAN max_pages {} required_reads {}",
+            self.drive.max_read() / PAGE,
+            r.required_reads
+        );
+        report!(
+            "DELIVERY extents {} pipelined {} worker_pages {}",
+            r.extents,
+            r.pipelined,
+            r.concurrent_pages
+        );
         report!(
             "EXTENTS reads {} verified {} direct_bytes {} transient_bytes {} resident_pages {}",
             r.reads,
@@ -349,4 +652,16 @@ pub fn identity() -> Kappa {
         assert_eq!(value, SERIAL_ID);
     }
     value
+}
+
+// The numerical surface, model and weight identities are invariant under
+// placement. Provider admission separately checks the actual CPU width.
+#[cfg(target_os = "none")]
+pub fn contract() -> Kappa {
+    let mut h = blake3::Hasher::new();
+    h.update(b"prism/continuation/v1");
+    for field in [MODEL_ID, WEIGHT_ID, SURFACE_ID] {
+        h.update(&field);
+    }
+    *h.finalize().as_bytes()
 }

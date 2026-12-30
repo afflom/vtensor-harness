@@ -1,0 +1,100 @@
+# Linking a model to the AArch64 runtime
+
+[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. A linked Rust implementation of `Model` owns its input grammar, numerical operations, storage and continuation format. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.rs).
+
+## Model-driven execution
+
+The [board contract](context/system/console.json) defines named workloads in the desired state. A workload has typed inputs, a graph of operations, and named observations. Each node declares output names, one capability and its ordered argument names. The [capability definitions](context/system/operators.mjs) belong to the trusted provider. The [linker](context/system/workloads.mjs) resolves types and dependencies, rejects cycles, checks single ownership of linear values and compiles the dependency closure for each observation.
+
+The provider declares the entry signatures and the model defines their dependencies. The linker checks input types, observation names and result types against the caller. For example, the state-only entry must return updated state. A batch of values cannot satisfy this contract. The diskless signal entry accepts a sample slice and returns one integer. The linker rejects unused inputs, undeclared primitives and unreachable operations.
+
+The linker visits each demanded operation in dependency order following the declared arguments using an explicit stack. Declaration order and the spelling of intermediate ports do not dictate the generated call sequence. Only trusted interface names appear as Rust macro identifiers. The linker shares identical pure calls within one observation when their ordered operands match and their results are copyable. A stage's mutable state moves along one path. The generated Rust calls the provider methods directly. This removes graph interpretation from the guest. It does not prove the numerical equivalence of different algorithms. Independent row tests and full score digests check the linked numerical implementation.
+
+| Qwen observation | Dependency closure |
+| --- | --- |
+| `state_only` | Prepare attention and advance the causal state |
+| `stage_output` | Advance state, apply attention, prepare and evaluate feed-forward work, then apply the result |
+| `expert_output` | Project gate and up together, compute the gated product and project down |
+
+The checkpoint still supplies the layer schedule and numerical parameters. The decoder chooses which observation is demanded, performs routing and implements its kernels. Storage, hardware dispatch and retained histories still have provider-specific implementations.
+
+## Independently addressed diskless workload
+
+The [signal model](context/examples/signal.json) has a separate Console admission and Wasm emission. Its execution contract names the board model address and the signal capability. The diskless linker checks both addresses, validates the emitted lifecycle against the pinned SDK and resolves one observation. The signal provider implements checked integer operations over signed bytes. The declared graph composes them. No Qwen disk, weights, tokenizer, context device or Cargo build is required.
+
+Use the full harness checkout with its pinned Node dependencies, Rust AArch64 bare-metal target, Python and QEMU. From `bare-metal/context` run
+
+```bash
+node tests/contract.mjs
+python3 -B tests/workloads.py 128
+python3 -B system/model.py examples/signal.rs /tmp/variation.elf \
+  --observation signal moments variation \
+  --model examples/signal.json "$(cat examples/signal.kappa)"
+```
+
+Use a trusted model address obtained independently of any untrusted evidence. The example includes its address as a release input. The guest's PROGRAM receipt binds the board and workload model addresses, capability signatures, selected result, generated calls and digest of the provider entry source. The build stages the ELF and checks that source again before publishing it. The receipt excludes transitive source dependencies and compiler inputs. Verify the complete firmware separately.
+
+```python
+from pathlib import Path
+import sys
+sys.path.insert(0, 'system')
+from model import run
+
+data = bytes([2, 255, 5, 9])
+for event in run(Path('/tmp/variation.elf'), 128, b'', [(len(data), data)]):
+    print(event)
+```
+
+For the signed samples 2, −1, 5 and 9, the three observations are sum 15, energy 111 and variation 219. Variation is the sum of squared differences over unordered sample pairs. The model computes it from the sample count, sum and energy. The independent test uses the pairwise definition. The frame tag carries the sample count. A wrong count cancels the frame and the next request can proceed.
+
+A new graph can compose existing operations without editing the runtime. New primitive operations require a trusted provider implementation and a matching capability declaration. Workloads are linked ahead of boot. Frames carry input data only. The diskless examples reserve the same 64 KiB minimum stack per CPU and the signal example collects each frame in RAM. The example VM size is a test setting.
+
+## Model contract
+
+A trusted Rust source file defines a type named `App` and implements `Model` for it. The model is part of the firmware and has board privileges. Only build trusted sources. This interface does not load untrusted code, infer an architecture from weights or run arbitrary holo files directly.
+
+- `CONFIG_BYTES` describes the immutable configuration carried at boot. The diskless compiler writes the length into the ELF. The launcher checks it before starting QEMU.
+- `STACK_BYTES` is the minimum stack reservation per CPU for the linked code. Each stack must fit the board profile. The board derives execution width from the CPU affinity list.
+- `bind(config, payload)` receives the fixed configuration and a length-delimited immutable byte slice directly from the boot bank. Pass `model_data=` to the diskless launcher for optional model data. Validate its length and contents in the linked model. The Qwen launcher omits the chat prefix for raw inference. Use the launcher and firmware from the same build.
+- `bind` constructs the model instance once. Each call to `execute` receives one frame and the lifecycle state. Return a rejection before committing any effects of an invalid request. The runtime drains unread bytes on rejection and verifies full consumption on success. `unbind` releases the instance at orderly shutdown.
+- The wire format is two little-endian 64-bit integers, payload length and model-defined tag, followed by the payload. Two zeros request shutdown. Use `Frame::read` to consume successive pieces or `collect_bytes` for a contiguous input.
+- Dispatch before numerical work and Confirm only after the result is valid. Return an error while Running if the operation fails. The runtime settles a rejected operation through Reject and an invalid frame through CancelActive. Only a successful request receives Finish. `team::run(n, kernel)` partitions independent work into disjoint index ranges and joins before returning. Keep ordered reductions together. Workers borrow storage owned by the boot CPU. They cannot allocate, perform nested dispatch or own the devices. Additional CPUs start on demand and power down after a frame.
+- The amount of work fits the address space of the board and the resources granted to the implementation. A streaming model can consume many successive pieces. The Qwen adapter still requires a contiguous text request and enforces its model context.
+
+## Completion and ownership
+
+The boot CPU owns the queues and the heap. GICv3 redistributor addresses and block interrupt assignments come from the QEMU device tree. A worker sleeps on its private interrupt when no job is available. The owner can retract an unclaimed job. When a worker has claimed the job, the owner atomically registers for completion before sleeping. Only one worker at a time can owe the owner a wakeup. The caller retains the job storage until all borrowers finish. A disk transfer still checks the used index, chain, status and length. The launchers suspend their own VM while waiting for the next request.
+
+## Reproduce the diskless test
+
+From the repository root on Linux, use Python 3.10+, Rust with the AArch64 bare-metal target, and QEMU with multithreaded TCG in PATH. The argument is guest RAM in MiB.
+
+```bash
+cd bare-metal/context
+python3 -B tests/models.py 128
+python3 -B system/model.py examples/linear.rs /tmp/prism-linear.elf
+```
+
+The diskless compiler verifies the same pinned Console evidence and SDK projection as the full build. The full build and `node tests/contract.mjs` additionally execute the Wasm and Rust transition checks. The diskless test builds without Cargo dependencies, GGUF, a tokenizer, a prefix or VirtIO storage. It exercises different widths and depths, malformed frames, checked overflow, recovery and shutdown. It compares results to independent Python arithmetic with the available CPU set and again with one CPU when multiple cores are available.
+
+Use `system/model.py` as a library to run the diskless image. The following input supplies the signed byte vector [1, 2] and a two-row matrix. The tag identifies the input width. Each matrix starts with a row count followed by its signed byte coefficients in row order. Its output width determines the next layer's input width.
+
+```python
+from pathlib import Path
+from struct import pack
+import sys
+sys.path.insert(0, 'system')
+from model import run
+
+payload = bytes([1, 2]) + pack('<Q', 2) + bytes([1, 0, 0, 1])
+for event in run(Path('/tmp/prism-linear.elf'), 128, b'', [(2, payload)]):
+    print(event)
+```
+
+The expected result is `VALUES [1, 2]`. The host and model must agree on the frame grammar. The supplied launcher is sequential and expects the model to consume its input before emitting a large response.
+
+## Qwen checkpoint compatibility
+
+`ADMITTED` records the physical provider including available CPU count. `CONTRACT` binds the model, addressed weight plan and compiled numerical surface under the versioned continuation domain. A new provider must pass its own admission and verify the checkpoint contract and extents. CPU count may change between boots. Existing checkpoints from the earlier width-bound format require their original build. The contract still pins the compiled surface, so a source change requires a new compatibility decision. This test exercises a restart, not live migration.
+
+Benchmarks in the original [firmware notes](context/README.md#measured-results) describe the earlier build. Compare scores, measured component times and workload before attributing differences to scheduling.

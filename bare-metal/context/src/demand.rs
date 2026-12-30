@@ -31,43 +31,36 @@ pub struct Partition {
     pub owners: Vec<usize>,
     uses: Vec<usize>,
     last: Vec<usize>,
-    counts: Vec<usize>,
 }
 impl Partition {
+    #[cfg(test)]
     pub fn multiplicity(&self, owner: usize) -> usize {
-        self.counts[owner]
+        self.uses.iter().filter(|&&i| i == owner).count()
     }
     pub fn new<K: Ord>(keys: impl IntoIterator<Item = K>) -> Self {
         let mut index = BTreeMap::new();
         let mut owners = Vec::new();
         let mut last = Vec::new();
-        let mut counts = Vec::new();
         let mut uses = Vec::new();
         for (i, key) in keys.into_iter().enumerate() {
             let j = *index.entry(key).or_insert_with(|| {
                 owners.push(i);
                 last.push(i);
-                counts.push(0);
                 owners.len() - 1
             });
             last[j] = i;
-            counts[j] += 1;
             uses.push(j);
         }
-        Self {
-            owners,
-            uses,
-            last,
-            counts,
-        }
+        Self { owners, uses, last }
     }
-    pub fn expand<T: Clone + Default>(self, mut results: Vec<T>) -> Vec<T> {
+    pub fn expand<T: Clone + Default>(&self, mut results: Vec<T>) -> Vec<T> {
         assert_eq!(self.owners.len(), results.len());
         if results.len() == self.uses.len() {
             return results;
         }
         self.uses
-            .into_iter()
+            .iter()
+            .copied()
             .enumerate()
             .map(|(i, j)| {
                 if i == self.last[j] {
@@ -149,4 +142,19 @@ impl Claims {
     pub fn len(&self) -> usize {
         self.seen.len()
     }
+}
+
+// The end of each contiguous suffix of confirmed byte demands. Only
+// transport crosses an operand boundary. The consumers remain ordered.
+pub fn boundaries<const N: usize>(parts: [(usize, usize, usize); N]) -> [usize; N] {
+    let mut ends = parts.map(|(_, base, bytes)| {
+        assert!(bytes > 0);
+        base.checked_add(bytes).expect("operand overflow")
+    });
+    for i in (1..N).rev() {
+        if parts[i - 1].0 == parts[i].0 && ends[i - 1] == parts[i].1 {
+            ends[i - 1] = ends[i];
+        }
+    }
+    ends
 }

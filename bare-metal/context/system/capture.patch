@@ -1,0 +1,103 @@
+--- ops.rs
++++ ops.rs
+@@ -1,6 +1,6 @@
+ //! Allocation-free lowerings for the three vTensor plans. The provider owns
+ //! the admitted views and publishes staged state only after success.
+-include!("exponential.rs");
++include!("../products/exponential.rs");
+
+ const FRAC: u32 = f32::MANTISSA_DIGITS - 1;
+ const HIDDEN: u32 = 1 << FRAC;
+@@ -220,6 +220,43 @@
+     scratch: &mut [f32],
+     projection: Option<(&[f32], &mut [f32])>,
+ ) -> Option<()> {
++    capture_delta(d, state, scratch, projection, None)
++}
++/// Retain the actual rounded corrections and the scratch decay factors
++/// only if the provider confirms this operation and its enclosing step.
++pub fn capture_delta(
++    d: Delta<'_>,
++    state: &mut [f32],
++    scratch: &mut [f32],
++    projection: Option<(&[f32], &mut [f32])>,
++    corrections: Option<&mut [f32]>,
++) -> Option<()> {
++    evolve::<false>(d, state, scratch, projection, corrections)
++}
++
++/// Initialize an absent predecessor. The destination is write-only, so
++/// the caller cannot accidentally rely on allocator contents or scan for
++/// numerical zeros. The original key contraction on +0 returns +0.
++pub fn initial_delta(
++    d: Delta<'_>,
++    state: &mut [f32],
++    scratch: &mut [f32],
++    projection: Option<(&[f32], &mut [f32])>,
++    corrections: Option<&mut [f32]>,
++) -> Option<()> {
++    evolve::<true>(d, state, scratch, projection, corrections)
++}
++
++fn evolve<const INITIAL: bool>(
++    d: Delta<'_>,
++    state: &mut [f32],
++    scratch: &mut [f32],
++    projection: Option<(&[f32], &mut [f32])>,
++    mut corrections: Option<&mut [f32]>,
++) -> Option<()> {
++    if corrections.as_ref().is_some_and(|out| out.len() != d.key.len()) {
++        return None;
++    }
+     let n = d.key.len();
+     let gates = d.log_decay.len();
+     if n == 0
+@@ -233,6 +270,9 @@
+     {
+         return None;
+     }
++    if INITIAL && !d.key.iter().all(|x| x.is_finite()) {
++        return None;
++    }
+     let factors = scratch.get_mut(..gates)?;
+     for (g, &x) in factors.iter_mut().zip(d.log_decay) {
+         *g = exponential(x)?;
+@@ -243,18 +283,28 @@
+     let scale = inverse_root(n as f32)?;
+     let mut projection = projection;
+     for (j, (row, &v)) in state.chunks_exact_mut(n).zip(d.value).enumerate() {
+-        if let [g] = factors {
+-            for s in &mut *row {
+-                *s *= *g;
++        let prior = if INITIAL {
++            0.0
++        } else {
++            if let [g] = factors {
++                for s in &mut *row {
++                    *s *= *g;
++                }
++            } else {
++                for (s, &g) in row.iter_mut().zip(&*factors) {
++                    *s *= g;
++                }
+             }
+-        } else {
+-            for (s, &g) in row.iter_mut().zip(&*factors) {
+-                *s *= g;
+-            }
+-        }
+-        let correction = (v - contract(row, d.key)?) * d.gain;
++            contract(row, d.key)?
++        };
++        let correction = (v - prior) * d.gain;
++        if let Some(out) = &mut corrections {
++            out[j] = correction;
++        }
+         for (s, &k) in row.iter_mut().zip(d.key) {
+-            *s += k * correction;
++            // Keep the addition even at origin. A negative zero
++            // product plus positive zero must yield positive zero.
++            *s = (if INITIAL { 0.0 } else { *s }) + k * correction;
+         }
+         if let Some((q, out)) = &mut projection {
+             out[j] = contract(row, q)? * scale;

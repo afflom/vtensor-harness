@@ -1,7 +1,7 @@
 //! A Store pins the volume and digest table. A verified page is addressed
 //! by its index within that volume, independent of its current RAM offset.
 use super::{virt, PAGE};
-use alloc::collections::BinaryHeap;
+use alloc::collections::{BTreeMap, BinaryHeap};
 use alloc::{vec, vec::Vec};
 use core::cmp::Reverse;
 
@@ -18,47 +18,193 @@ pub struct Extent {
     pub slot: usize,
     pub count: usize,
 }
+// A block of page addresses enters the frontier exactly once when
+// its first bit is set. Empty requests do no work proportional to volume.
+struct Touched {
+    words: Vec<usize>,
+    changed: Vec<usize>,
+}
+impl Touched {
+    fn new(pages: usize) -> Self {
+        Self {
+            words: vec![0; pages.div_ceil(usize::BITS as usize)],
+            changed: Vec::new(),
+        }
+    }
+    fn mark(&mut self, page: usize) -> bool {
+        let bits = usize::BITS as usize;
+        let i = page / bits;
+        let mask = 1usize << (page % bits);
+        let word = &mut self.words[i];
+        if *word == 0 {
+            self.changed.push(i);
+        }
+        let fresh = *word & mask == 0;
+        *word |= mask;
+        fresh
+    }
+    // Set a range by machine word. Return only its previously unseen pages.
+    #[cfg(any(test, target_os = "none"))]
+    fn cover(&mut self, first: usize, end: usize) -> usize {
+        let bits = usize::BITS as usize;
+        let mut fresh = 0;
+        for i in first / bits..end.div_ceil(bits) {
+            let start = i * bits;
+            let low = first.saturating_sub(start);
+            let high = (end - start).min(bits);
+            let mask = (usize::MAX << low) & (usize::MAX >> (bits - high));
+            let word = &mut self.words[i];
+            if *word == 0 {
+                self.changed.push(i);
+            }
+            fresh += (mask & !*word).count_ones() as usize;
+            *word |= mask;
+        }
+        fresh
+    }
+    fn drain(&mut self, mut consume: impl FnMut(usize, usize)) {
+        for i in self.changed.drain(..) {
+            consume(i, core::mem::take(&mut self.words[i]));
+        }
+    }
+}
+
 pub struct Arena {
+    limit: usize,
     ceiling: usize,
+    shared: usize,
     slot: Vec<usize>,
     pages: Vec<usize>,
     demand: Vec<u64>,
     least: BinaryHeap<Reverse<(u64, usize)>>,
     epochs: Vec<Epoch>,
-    observed: Vec<usize>,
+    observed: Touched,
+    pending: Touched,
+    spans: BTreeMap<usize, usize>,
+    range: core::ops::Range<usize>,
+    borrowed: Option<(usize, Extent, Epoch)>,
     request: usize,
 }
 impl Arena {
     pub fn new(pages: usize, capacity: usize) -> Self {
         let capacity = pages.min(capacity);
         Self {
+            limit: capacity,
             ceiling: capacity,
+            shared: 0,
             slot: vec![usize::MAX; pages],
             epochs: Vec::with_capacity(capacity),
             pages: Vec::with_capacity(capacity),
             demand: vec![0; pages],
             least: BinaryHeap::with_capacity(capacity),
-            observed: vec![0; pages.div_ceil(usize::BITS as usize)],
+            observed: Touched::new(pages),
+            pending: Touched::new(pages),
+            borrowed: None,
+            spans: BTreeMap::new(),
+            range: 0..0,
             request: 0,
         }
     }
-    pub fn visit(&mut self, index: usize, request: usize) -> bool {
+    // Reserve *addresses* for the page union of unconditional operands.
+    // First use still has to load and verify every page. Shared slots are
+    // contiguous in volume order and never compete in the route heap.
+    pub fn layout(&mut self, spans: impl IntoIterator<Item = (usize, usize)>) {
+        assert!(self.pages.is_empty());
+        for (start, bytes) in spans {
+            assert!(bytes > 0);
+            let end = start.checked_add(bytes).unwrap().div_ceil(PAGE);
+            self.slot[start / PAGE..end].fill(0);
+        }
+        let cap = self.capacity();
+        for slot in self.slot.iter_mut().rev() {
+            if *slot != 0 {
+                continue;
+            }
+            if self.shared == cap {
+                *slot = usize::MAX;
+            } else {
+                *slot = self.shared;
+                self.shared += 1;
+            }
+        }
+        self.pages.resize(self.shared, usize::MAX);
+        self.epochs.resize(self.shared, Epoch::default());
+    }
+    fn present(&self, slot: usize, index: usize) -> bool {
+        slot < self.capacity() && self.pages[slot] == index
+    }
+    pub fn discretionary(&self) -> usize {
+        self.capacity().saturating_sub(self.shared) * PAGE
+    }
+    pub fn shared_slot(&self, slot: usize) -> bool {
+        slot < self.shared
+    }
+    pub fn shared_len(&self) -> usize {
+        self.pages[..self.shared.min(self.capacity())]
+            .iter()
+            .filter(|&&page| page != usize::MAX)
+            .count()
+    }
+    fn observe_request(&mut self, request: usize) {
         if self.request != request {
-            self.observed.fill(0);
+            self.observed.drain(|_, _| {});
             self.request = request;
         }
-        let bits = usize::BITS as usize;
-        let field = &mut self.observed[index / bits];
-        let mask = 1usize << (index % bits);
-        let first = (*field & mask) == 0;
-        *field |= mask;
-        first
+    }
+    #[cfg(any(test, target_os = "none"))]
+    pub fn mapped(&mut self, first: usize, end: usize, request: usize) -> usize {
+        assert!(first < end && end <= self.slot.len());
+        self.observe_request(request);
+        self.observed.cover(first, end)
+    }
+    pub fn visit(&mut self, index: usize, request: usize) -> bool {
+        self.observe_request(request);
+        // Demand is one avoided load per page, even when projections or
+        // multiple activations intersect the same page. Keep all contenders
+        // on the same observation horizon until the frontier is complete.
+        if self.slot[index] >= self.shared {
+            self.pending.mark(index);
+        }
+        self.observed.mark(index)
+    }
+    #[cfg(test)]
+    pub fn dirty_words(&self) -> (usize, usize) {
+        (self.observed.changed.len(), self.pending.changed.len())
+    }
+    pub fn settle(&mut self) {
+        self.spans.clear();
+        self.range = 0..0;
+        self.pending.drain(|i, mut mask| {
+            while mask != 0 {
+                let page = i * usize::BITS as usize + mask.trailing_zeros() as usize;
+                self.demand[page] = self.demand[page].saturating_add(1);
+                mask &= mask - 1;
+            }
+        });
     }
     pub fn capacity(&self) -> usize {
         self.ceiling.min(virt::page_capacity(PAGE))
     }
-    // The heap may reclaim the transient range too. The resident
-    // ceiling never increases, so a reclaimed address cannot revive.
+    // Run while the old, smaller capacity is still visible, after all
+    // leases have ended. The shared directory preserves its address plan,
+    // but every overwritten page requires a new verification. Remove stale
+    // routed heap keys before a slot number can name a new operand.
+    pub fn revoke_tail(&mut self) {
+        let keep = self.capacity();
+        self.borrowed = None;
+        if keep < self.pages.len() {
+            for &page in &self.pages[keep.max(self.shared)..] {
+                self.slot[page] = usize::MAX;
+            }
+            if keep < self.shared {
+                self.pages[keep..self.shared].fill(usize::MAX);
+            }
+            self.pages.truncate(keep.max(self.shared));
+            self.epochs.truncate(self.pages.len());
+            self.least.retain(|&Reverse((_, slot))| slot < keep);
+        }
+        self.ceiling = self.limit;
+    }
     pub fn workspace(&self) -> usize {
         virt::page_capacity(PAGE).saturating_sub(self.ceiling)
     }
@@ -70,35 +216,88 @@ impl Arena {
         if limit < 2 || physical < 2 || cap == 0 {
             return None;
         }
-        let &Reverse((minimum, _)) = self.least.peek()?;
+        // When every slot is shared there is no routed candidate.
+        // The transient lease can still trade capacity for fewer transfers.
+        let minimum = self
+            .least
+            .peek()
+            .map_or(u64::MAX, |&Reverse((cost, _))| cost);
         let n = (index..index + limit)
             .take_while(|&i| self.slot[i] >= cap && self.demand[i] <= minimum)
             .count();
-        let width = price.width(n, self.workspace(), physical);
+        // A persistent workspace is paid for once across equal demands.
+        // Do not count the remaining fragments of a split run as new work.
+        if n < 2 {
+            return None;
+        }
+        let uses = if self.range.contains(&index) {
+            1
+        } else {
+            self.range = index..index + n;
+            let seen = self.spans.entry(n).or_default();
+            *seen += 1;
+            *seen
+        };
+        // Recording a new shape can advance the shared heap.
+        let physical = virt::page_capacity(PAGE);
+        let width = price.width(n, self.workspace(), physical, uses);
         if width < 2 {
             return None;
         }
+        self.borrowed = None;
         self.ceiling = self.ceiling.min(physical - width);
         Some(Extent {
             slot: physical - 1,
             count: width,
         })
     }
+    // The verified temporary span remains readable until a new DMA
+    // takes its place or the heap consumes its physical slots. No raw
+    // pointer survives a lease. Only return a still-owned subrange.
+    pub fn retain(&mut self, index: usize, run: Extent, epoch: Epoch) {
+        assert!(run.count > 0 && run.slot + 1 - run.count >= self.capacity());
+        assert!(run.slot < virt::page_capacity(PAGE));
+        self.borrowed = Some((index, run, epoch));
+    }
+    pub fn borrow(&self, index: usize, limit: usize) -> Option<(Extent, Epoch)> {
+        let (first, run, epoch) = self.borrowed.as_ref()?;
+        let offset = index.checked_sub(*first)?;
+        if offset >= run.count {
+            return None;
+        }
+        let slot = run.slot - offset;
+        if slot >= virt::page_capacity(PAGE) {
+            return None;
+        }
+        Some((
+            Extent {
+                slot,
+                count: limit.min(run.count - offset),
+            },
+            *epoch,
+        ))
+    }
+    #[cfg(test)]
     pub fn source(&mut self, index: usize, now: Epoch) -> Option<(usize, Epoch)> {
         let slot = self.slot[index];
-        // Heap high-water only rises. A reclaimed upper slot is never live again.
-        if slot >= self.capacity() {
+        // Any released slot is revoked before it can become visible again.
+        if !self.present(slot, index) {
             return None;
         }
         let previous = core::mem::replace(&mut self.epochs[slot], now);
         Some((slot, previous))
     }
     pub fn inventory_len(&self) -> usize {
-        self.epochs.len().min(self.capacity())
+        self.shared_len()
+            + self
+                .pages
+                .len()
+                .min(self.capacity())
+                .saturating_sub(self.shared)
     }
 
-    // Charge exact consumer-byte intersections, independent of how the
-    // transport divides a strip. Equal-size verified pages compete for RAM.
+    // Test arbitrary monotone cost increases independently of observation.
+    #[cfg(test)]
     pub fn demand(&mut self, mut offset: usize, mut size: usize, consumers: usize) {
         assert!(consumers > 0);
         while size != 0 {
@@ -143,21 +342,48 @@ impl Arena {
     }
     pub fn hit(&self, index: usize, limit: usize) -> Option<Extent> {
         let slot = self.slot[index];
-        if slot >= self.capacity() {
+        if !self.present(slot, index) {
             return None;
         }
         let mut count = 1;
-        while count < limit && count <= slot && self.slot[index + count] == slot - count {
+        while count < limit
+            && count <= slot
+            && self.slot[index + count] == slot - count
+            && self.pages[slot - count] == index + count
+        {
             count += 1;
         }
         Some(Extent { slot, count })
+    }
+
+    // A contiguous hit proves ownership for every descending slot. Its
+    // highest slot is the only heap boundary check required. Borrow the
+    // epoch slice in place instead of resolving every page again.
+    pub fn claim(&mut self, index: usize, limit: usize) -> Option<(Extent, &mut [Epoch])> {
+        let run = self.hit(index, limit)?;
+        let end = run.slot + 1;
+        let epochs = &mut self.epochs[end - run.count..end];
+        Some((run, epochs))
     }
 
     // Never speculate beyond the requested range, read across a hit,
     // or displace a live slot for the sake of a larger transfer.
     pub fn reserve(&mut self, index: usize, limit: usize) -> Option<Extent> {
         let cap = self.capacity();
-        assert!(limit > 0 && limit <= self.slot.len() - index && self.slot[index] >= cap);
+        assert!(limit > 0 && limit <= self.slot.len() - index);
+        let slot = self.slot[index];
+        if slot < cap {
+            assert!(slot < self.shared && self.pages[slot] == usize::MAX);
+            let mut count = 1;
+            while count < limit
+                && count <= slot
+                && self.slot[index + count] == slot - count
+                && self.pages[slot - count] == usize::MAX
+            {
+                count += 1;
+            }
+            return Some(Extent { slot, count });
+        }
         if self.pages.len() >= cap {
             return self.displace(index).map(|slot| Extent { slot, count: 1 });
         }
@@ -178,8 +404,14 @@ impl Arena {
         for j in 0..extent.count {
             let page = index + j;
             let slot = extent.slot - j;
-            assert_eq!(self.pages[slot], page);
             self.epochs[slot] = now;
+            if slot < self.shared {
+                assert_eq!(self.slot[page], slot);
+                assert_eq!(self.pages[slot], usize::MAX);
+                self.pages[slot] = page;
+                continue;
+            }
+            assert_eq!(self.pages[slot], page);
             self.slot[page] = slot;
             self.least.push(Reverse((self.demand[page], slot)));
         }
@@ -198,6 +430,14 @@ pub struct Costs {
     run_ticks: u64,
 }
 impl Costs {
+    // Measured cost to restore the same amount of verified storage.
+    pub fn worth(&self, bytes: usize, ticks: u64) -> bool {
+        let pages = self.singles + self.run_pages;
+        let cost = self.single_ticks + self.run_ticks;
+        pages > 0
+            && cost > 0
+            && ticks as u128 * pages as u128 * PAGE as u128 > bytes as u128 * cost as u128
+    }
     pub fn observe(&mut self, pages: usize, io: u64, verify: u64) {
         if pages == 1 {
             self.singles += 1;
@@ -208,7 +448,7 @@ impl Costs {
             self.run_ticks += io + verify;
         }
     }
-    pub fn width(&self, n: usize, existing: usize, physical: usize) -> usize {
+    pub fn width(&self, n: usize, existing: usize, physical: usize, uses: usize) -> usize {
         let max = n.min(physical);
         let held = existing.min(max);
         if max <= 1 || held == max {
@@ -224,8 +464,9 @@ impl Costs {
         let issue = ((restore * self.run_pages as u128).saturating_sub(self.run_ticks as u128)
             / (self.run_pages - self.runs) as u128)
             .min(restore);
+        let issue = issue * uses as u128;
         let mut winner = current;
-        let mut best = issue * n.div_ceil(current) as u128;
+        let mut best = issue.saturating_mul(n.div_ceil(current) as u128);
         let mut width = current + 1;
         while width <= max {
             let displacement = (width - held) as u128 * restore;
@@ -233,7 +474,7 @@ impl Costs {
                 break;
             }
             let requests = n.div_ceil(width);
-            let cost = displacement + issue * requests as u128;
+            let cost = displacement.saturating_add(issue.saturating_mul(requests as u128));
             if cost < best {
                 best = cost;
                 winner = width;
@@ -247,3 +488,36 @@ impl Costs {
         winner
     }
 }
+
+// An extent is an ownership boundary. Only the physical descriptor limit
+// may require more than one transfer. Balance the minimum number of reads
+// so that workers can check complete pages while the device is active.
+pub struct Delivery {
+    remaining: usize,
+    reads: usize,
+}
+impl Delivery {
+    pub fn new(pages: usize, max_bytes: usize) -> Self {
+        assert!(pages != 0 && max_bytes >= PAGE);
+        Self {
+            remaining: pages,
+            reads: pages.div_ceil(max_bytes / PAGE),
+        }
+    }
+}
+impl Iterator for Delivery {
+    type Item = usize;
+    fn next(&mut self) -> Option<usize> {
+        if self.reads == 0 {
+            return None;
+        }
+        let count = self.remaining.div_ceil(self.reads);
+        self.remaining -= count;
+        self.reads -= 1;
+        Some(count)
+    }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.reads, Some(self.reads))
+    }
+}
+impl ExactSizeIterator for Delivery {}

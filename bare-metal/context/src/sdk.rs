@@ -22,11 +22,19 @@ mod rows {
         #[inline(always)]
         pub fn scale(b:&[u8])->f32 {half(b).expect("nonfinite scale")}
         #[inline(always)]
-        pub fn sign(selector:usize)->u8{TABLES[SIGNS+selector]}
+        pub const fn sign(selector:usize)->u8{TABLES[SIGNS+selector]}
         #[inline(always)]
-        pub fn signed(code:usize,mask:usize)->[i8;GRID]{SIGNED[code][mask]}
+        pub const fn signed(code:usize,mask:usize)->[i8;GRID]{SIGNED[code][mask]}
+        #[inline(always)]
+        pub fn magnitude(code:usize)->[u8;GRID]{
+            TABLES[..SIGNS].as_chunks::<GRID>().0[code]
+        }
+        pub const GRID_BYTES:usize=SIGNS;
     }
 }
-#[path="../.local/products/ops.rs"] pub mod ops;
+mod correction;
+#[path="../.local/system/ops.rs"] pub mod ops;
 #[path="../.local/system/provider.rs"] pub mod provider;
 pub use rows::*;
+
+#[path="../.local/system/dispatch.rs"] pub mod dispatch;

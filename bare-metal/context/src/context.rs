@@ -1,5 +1,5 @@
 //! Immutable, independently verifiable context extents. Only the directory,
-//! active KV groups, incomplete tail and live causal state need to be in RAM.
+//! active KV groups, live causal state and incomplete tail are mandatory.
 use super::*;
 use alloc::collections::BTreeMap;
 use half::f16;
@@ -18,11 +18,14 @@ pub struct Stats {
     pub writes: usize,
     pub received: usize,
     pub sent: usize,
+    pub index_resident: usize,
+    pub index_fetches: usize,
 }
 pub struct Archive {
     device: virt::Drive,
     pub cursor: usize,
     pub stats: Stats,
+    workspace_pages: usize,
 }
 impl Archive {
     pub fn new() -> Self {
@@ -30,6 +33,7 @@ impl Archive {
             device: virt::Drive::new(1),
             cursor: 0,
             stats: Stats::default(),
+            workspace_pages: position_workspace().div_ceil(PAGE),
         }
     }
     fn key(kind: &str, layer: usize, ordinal: usize, data: &[u8]) -> [u8; 32] {
@@ -131,6 +135,23 @@ impl History {
         let offset = pos % group * ROW;
         self.live[&(pos / group)][offset..offset + ROW].split_at(KV)
     }
+    // After selection live contains precisely the visible groups and
+    // the pending tail. The map's order is the causal order.
+    pub fn rows(&self) -> impl Iterator<Item = (&[f16], &[f16])> {
+        self.live
+            .values()
+            .flat_map(|group| group.chunks_exact(ROW))
+            .map(|row| row.split_at(KV))
+    }
+    // A query-free position has no attention read. Leave prior groups
+    // untouched. Seal only a new overflow group, never the partial tail.
+    fn defer(&mut self, db: &mut Archive, layer: usize, group: usize, keep: usize) {
+        if self.count % group == 0 && self.live.len() > keep {
+            let id = self.count / group - 1;
+            let rows = self.live.remove(&id).unwrap();
+            self.seal(db, layer, id, group, rows);
+        }
+    }
     pub fn seal(
         &mut self,
         db: &mut Archive,
@@ -180,11 +201,31 @@ impl History {
     }
 }
 
-// The query must still rank every earlier index key. Scan immutable tiles
-// once in order. Keep only the tail in memory after attention becomes sparse.
+// Every sparse query scores every index key in causal order. Keep the
+// exact typed representation across scans. A persisted tile owns its
+// archive address even when a verified resident copy is available.
+pub struct Tile {
+    rows: V,
+    address: Option<Address>,
+}
+impl Tile {
+    pub fn archived(a: Address) -> Self {
+        Self {
+            rows: Vec::new(),
+            address: Some(a),
+        }
+    }
+    pub fn persist(&mut self, db: &mut Archive, layer: usize, id: usize) -> Address {
+        *self.address.get_or_insert_with(|| {
+            assert_eq!(self.rows.len(), TILE * ATTENTION_IDX);
+            let data = self.rows.iter().flat_map(|x| x.to_le_bytes()).collect();
+            db.put("index", layer, id, data)
+        })
+    }
+}
 #[derive(Default)]
 pub struct Index {
-    pub tiles: Vec<Address>,
+    pub tiles: Vec<Tile>,
     pub tail: Vec<V>,
 }
 impl Index {
@@ -196,32 +237,88 @@ impl Index {
         self.tail.push(key);
         if self.len() > visible {
             while self.tail.len() >= TILE {
-                let bytes = self
-                    .tail
-                    .drain(..TILE)
-                    .flatten()
-                    .flat_map(|x| x.to_le_bytes())
-                    .collect();
-                self.tiles
-                    .push(db.put("index", layer, self.tiles.len(), bytes));
+                let mut rows = Vec::with_capacity(TILE * ATTENTION_IDX);
+                for key in self.tail.drain(..TILE) {
+                    rows.extend_from_slice(&key);
+                }
+                let mut tile = Tile {
+                    rows,
+                    address: None,
+                };
+                if !db.keep_tile() {
+                    tile.persist(db, layer, self.tiles.len());
+                    tile.rows = Vec::new();
+                }
+                self.tiles.push(tile);
             }
         }
     }
-    pub fn visit(&self, db: &mut Archive, layer: usize, mut eval: impl FnMut(&[f32])) {
-        let mut key = [0.; ATTENTION_IDX];
-        for (id, &address) in self.tiles.iter().enumerate() {
-            let data = db.get(
-                "index",
-                layer,
-                id,
-                address,
-                TILE * ATTENTION_IDX * size_of::<f32>(),
+    // The query is an observation of this state, never part of the
+    // causal successor. Without it no historical tile needs to be read.
+    pub fn resolve(
+        &mut self,
+        db: &mut Archive,
+        layer: usize,
+        history: &mut History,
+        query: Option<&[f32]>,
+        factor: f32,
+    ) {
+        let group = COMPRESSION[layer];
+        let keep = ATTENTION_TOP / group;
+        assert_eq!(history.count / group, self.len());
+        if self.len() <= keep {
+            return;
+        }
+        let Some(q) = query else {
+            history.defer(db, layer, group, keep);
+            return;
+        };
+        assert!(!q.is_empty() && q.len() % ATTENTION_IDX == 0);
+        let mut winners = selection::Winners::new(keep);
+        self.visit(db, layer, |k| {
+            winners.offer(
+                q.chunks_exact(ATTENTION_IDX)
+                    .map(|query| {
+                        query.iter().zip(k).map(|(a, b)| a * b).sum::<f32>().max(0.) * factor
+                    })
+                    .sum(),
             );
-            for row in data.chunks_exact(size_of_val(&key)) {
-                for (x, b) in key.iter_mut().zip(row.as_chunks::<4>().0) {
-                    *x = f32::from_le_bytes(*b)
+        });
+        let ids = winners.causal(self.len());
+        history.select(db, layer, group, &ids);
+    }
+    pub fn visit(&mut self, db: &mut Archive, layer: usize, mut eval: impl FnMut(&[f32])) {
+        for (id, tile) in self.tiles.iter_mut().enumerate() {
+            if tile.rows.is_empty() {
+                db.stats.index_fetches += 1;
+                let bytes = db.get(
+                    "index",
+                    layer,
+                    id,
+                    tile.address.unwrap(),
+                    TILE * ATTENTION_IDX * size_of::<f32>(),
+                );
+                if !db.keep_tile() {
+                    let mut key = [0.; ATTENTION_IDX];
+                    for row in bytes.chunks_exact(size_of_val(&key)) {
+                        for (x, b) in key.iter_mut().zip(row.as_chunks::<4>().0) {
+                            *x = f32::from_le_bytes(*b);
+                        }
+                        eval(&key);
+                    }
+                    continue;
                 }
-                eval(&key);
+                tile.rows = bytes
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|b| f32::from_le_bytes(*b))
+                    .collect();
+            } else {
+                db.stats.index_resident += 1;
+            }
+            for key in tile.rows.chunks_exact(ATTENTION_IDX) {
+                eval(key);
             }
         }
         for key in &self.tail {
@@ -232,11 +329,12 @@ impl Index {
 
 // Estimate live scalar storage from actual operand shapes. A routed operand
 // contributes only its selected experts. Respect allocator size classes.
-pub fn batch() -> usize {
-    let workspace = STAGES
+pub(crate) fn position_workspace() -> usize {
+    STAGES
         .iter()
         .map(|&(i, _, _)| {
             let mut bytes = H * STREAMS * size_of::<f32>();
+            // Optional factorizations are charged when their users resolve.
             for &binding in BINDINGS[i].iter().filter(|&&n| n != 0) {
                 let w = LINKED[binding - 1];
                 let uses = if w.count > 1 { SLOT } else { 1 };
@@ -247,10 +345,17 @@ pub fn batch() -> usize {
             bytes
         })
         .max()
-        .unwrap();
-    (virt::page_capacity(PAGE) * PAGE / workspace).max(1)
+        .unwrap()
+}
+pub fn batch() -> usize {
+    (virt::page_capacity(PAGE) * PAGE / position_workspace()).max(1)
 }
 impl Archive {
+    // Protect the modeled workspace for the next position and one
+    // archive transfer. The board heap and weight arena share RAM.
+    fn keep_tile(&self) -> bool {
+        virt::page_capacity(PAGE) > self.workspace_pages
+    }
     pub fn device_capacity(&self) -> usize {
         self.device.capacity()
     }

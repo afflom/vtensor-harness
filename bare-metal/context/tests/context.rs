@@ -17,10 +17,15 @@ struct Weight {
 include!("../.local/system/catalog.rs");
 #[path = "../src/context.rs"]
 mod context;
+#[path = "../src/host_rows.rs"]
+mod packed;
+#[path = "../src/selection.rs"]
+mod selection;
 mod virt {
     pub struct Drive(Vec<u8>);
+    thread_local! { pub static FREE: std::cell::Cell<usize> = const {std::cell::Cell::new(0)}; }
     pub fn page_capacity(_: usize) -> usize {
-        unreachable!()
+        FREE.get()
     }
     impl Drive {
         pub fn new(n: usize) -> Self {
@@ -43,11 +48,73 @@ use context::*;
 fn f(i: usize) -> f16 {
     f16::from_bits((i % 0x7c00) as u16)
 }
+fn check_index(layer: usize, selected: usize) {
+    let mut disk = Archive::new();
+    let mut index = Index::default();
+    virt::FREE.set(usize::MAX / PAGE);
+    let n = selected + TILE + 1;
+    let key = |i: usize| {
+        (0..ATTENTION_IDX)
+            .map(|j| {
+                if j == 0 {
+                    -0.0
+                } else {
+                    (i * ATTENTION_IDX + j) as f32
+                }
+            })
+            .collect::<V>()
+    };
+    for id in 0..n {
+        index.push(&mut disk, layer, selected, key(id));
+    }
+    let scan = |p: &mut Index, d: &mut Archive| {
+        let mut seen = 0;
+        p.visit(d, layer, |row| {
+            assert_eq!(row.len(), ATTENTION_IDX);
+            assert!(row
+                .iter()
+                .zip(key(seen))
+                .all(|(a, b)| a.to_bits() == b.to_bits()));
+            seen += 1;
+        });
+        assert_eq!(seen, n);
+    };
+    scan(&mut index, &mut disk);
+    scan(&mut index, &mut disk);
+    let tiles = index.tiles.len();
+    assert!(tiles > 0);
+    assert_eq!(disk.stats.index_resident, tiles * 2);
+    assert_eq!((disk.stats.reads, disk.stats.writes), (0, 0));
+    let mut restored = Index {
+        tail: index.tail.clone(),
+        ..Default::default()
+    };
+    for (id, tile) in index.tiles.iter_mut().enumerate() {
+        let a = tile.persist(&mut disk, layer, id);
+        restored.tiles.push(Tile::archived(a));
+    }
+    assert_eq!(disk.stats.writes, tiles);
+    scan(&mut restored, &mut disk);
+    scan(&mut restored, &mut disk);
+    assert_eq!(disk.stats.reads, tiles);
+    for (id, tile) in restored.tiles.iter_mut().enumerate() {
+        tile.persist(&mut disk, layer, id);
+    }
+    assert_eq!(disk.stats.writes, tiles);
+    assert_eq!(disk.stats.index_fetches, tiles);
+    assert_eq!(disk.stats.index_resident, 3 * tiles);
+    println!("resident index {tiles} tiles, two scans with zero I/O, checkpoint writes {}, two restored scans with {} reads",disk.stats.writes,disk.stats.reads);
+    virt::FREE.set(0);
+}
 fn main() {
     let mut disk = Archive::new();
     let layer = STAGES.iter().find(|s| !s.2).unwrap().0;
     let group = COMPRESSION[layer];
     let selected = ATTENTION_TOP / group;
+    check_index(layer, selected);
+    check_deferred(layer, group, selected, true);
+    check_deferred(layer, group, selected, false);
+    full_horizon(layer, group, selected);
     let mut history = History::default();
     let mut pool = Index::default();
     let total = selected + TILE + 1;
@@ -67,6 +134,7 @@ fn main() {
     let mut scores = Vec::new();
     pool.visit(&mut disk, layer, |v| scores.push(v[0] as usize));
     assert_eq!(scores, (0..total).collect::<Vec<_>>());
+    assert_eq!(disk.stats.index_fetches, pool.tiles.len());
     let first: Vec<_> = (0..selected).collect();
     let recent: Vec<_> = (total - selected..total).collect();
     history.push(group, &[f(0); KV], &[f(1); KV]);
@@ -88,4 +156,67 @@ fn main() {
         disk.get("kv", layer, 1, a, group * ROW * size_of::<f16>());
         panic!("wrong address accepted");
     }
+}
+
+// Advance unobserved groups past the sparse boundary, then compare the
+// actual provider's first two reads with independent exhaustive rankings.
+fn check_deferred(layer: usize, group: usize, keep: usize, resident: bool) {
+    let mut disk = Archive::new();
+    virt::FREE.set(if resident { usize::MAX / PAGE } else { 0 });
+    let mut history = History::default();
+    let mut pool = Index::default();
+    let complete = keep + TILE + 1;
+    let positions = complete * group + group - 1;
+    for pos in 0..positions {
+        history.push(group, &[f(pos); KV], &[-f(pos); KV]);
+        if history.count % group == 0 {
+            let id = pos / group;
+            let mut key = vec![0.; ATTENTION_IDX];
+            key[0] = (id % 17) as f32;
+            key[1] = (id % 19) as f32;
+            pool.push(&mut disk, layer, keep, key);
+        }
+        pool.resolve(&mut disk, layer, &mut history, None, 1.);
+        assert!(history.live.len() <= keep + usize::from(history.count % group != 0));
+    }
+    assert_eq!(disk.stats.reads, 0);
+    assert_eq!(disk.stats.index_fetches, 0);
+    assert_eq!(disk.stats.index_resident, 0);
+    let mut query = vec![0.; 2 * ATTENTION_IDX];
+    for (a, b) in [(1., 2.), (0., 0.), (-1., 3.)] {
+        query[0] = a;
+        query[ATTENTION_IDX + 1] = b;
+        pool.resolve(&mut disk, layer, &mut history, Some(&query), 1.);
+        let score = |i: usize| (a * (i % 17) as f32).max(0.) + (b * (i % 19) as f32).max(0.);
+        let mut ids = (0..complete).collect::<Vec<_>>();
+        ids.sort_unstable_by(|&i, &j| score(j).partial_cmp(&score(i)).unwrap().then(i.cmp(&j)));
+        ids.truncate(keep);
+        ids.sort_unstable();
+        let expected = ids
+            .iter()
+            .flat_map(|&id| id * group..(id + 1) * group)
+            .chain(complete * group..positions);
+        let mut rows = history.rows();
+        for pos in expected {
+            let (key, value) = rows.next().unwrap();
+            assert!(key.iter().all(|x| x.to_bits() == f(pos).to_bits()));
+            assert!(value.iter().all(|x| x.to_bits() == (-f(pos)).to_bits()));
+        }
+        assert!(rows.next().is_none());
+    }
+    println!("Deferred {} positions, zero history reads before observation, matched three full rankings and all FP16 words, resident index {}",positions,resident);
+}
+
+fn full_horizon(layer: usize, group: usize, keep: usize) {
+    let n = CONTEXT / group;
+    let mut winners = selection::Winners::new(keep);
+    for i in 0..n {
+        winners.offer(i as f32);
+    }
+    assert_eq!(winners.causal(n), (n - keep..n).collect::<Vec<_>>());
+    assert_eq!(COMPRESSION[layer], group);
+    println!(
+        "Selection-only test, {} positions, {} scored groups, {} retained candidates",
+        CONTEXT, n, keep
+    );
 }

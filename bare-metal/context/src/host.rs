@@ -59,6 +59,10 @@ impl Drive {
             .write_all_at(buf, offset as u64)
             .unwrap()
     }
+    // Both native destinations (MEMORY and staging) are initialized.
+    pub unsafe fn receive(&mut self, offset: usize, ptr: *mut u8, len: usize) {
+        self.read(offset, std::slice::from_raw_parts_mut(ptr, len))
+    }
     pub fn read(&mut self, offset: usize, buf: &mut [u8]) {
         self.0
             .as_ref()
@@ -80,20 +84,12 @@ pub fn ticks() -> u64 {
 }
 
 // Same descending slot convention as the AArch64 physical arena.
-pub unsafe fn extent(
-    drive: &mut Drive,
-    slot: usize,
-    count: usize,
-    read: Option<usize>,
-    call: impl FnOnce(&[u8]),
-) {
+pub unsafe fn pinned(bytes: usize, slot: usize, count: usize, call: impl FnOnce(*mut u8, usize)) {
+    assert_eq!(bytes, PAGE);
     MEMORY.with(|m| {
         let mut memory = m.borrow_mut();
         let start = memory.len() - (slot + 1) * PAGE;
         let range = &mut memory[start..][..count * PAGE];
-        if let Some(offset) = read {
-            drive.read(offset, range);
-        }
-        call(range);
+        call(range.as_mut_ptr(), range.len());
     });
 }

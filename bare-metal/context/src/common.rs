@@ -1,8 +1,12 @@
+#[cfg(target_os="linux")]
 mod team;
 mod selection;
 mod strips;
+mod table;
 mod context;
 mod demand;
+mod reuse;
+mod paths;
 mod chat;
 mod chat_binding;
 mod decode;

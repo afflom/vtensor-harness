@@ -87,3 +87,42 @@ fn double_stream() {
     a.claim(0);
     a.claim(0);
 }
+
+#[test]
+fn share_partitions_without_aliasing_results() {
+    let part = Partition::new([7, 3, 7, 1, 3]);
+    assert_eq!(part.owners, [0, 1, 3]);
+    let mut gate = part.expand(vec![vec![2], vec![5], vec![9]]);
+    gate[0][0] += 1;
+    assert_eq!(gate, [[3], [5], [2], [9], [5]]);
+    assert_eq!(part.expand(vec![11, 13, 17]), [11, 13, 11, 17, 13]);
+}
+
+#[test]
+fn only_confirmed_adjacent_ranges_share_transport() {
+    assert_eq!(boundaries([]), []);
+    assert_eq!(boundaries([(0, 1, 9)]), [10]);
+    for left in 1..=4 {
+        for middle in 1..=4 {
+            for right in 1..=4 {
+                for gap in 0..=2 {
+                    for disk in 0..=1 {
+                        let a = 1 + left;
+                        let b = a + gap + middle;
+                        let c = b + right;
+                        let ends =
+                            boundaries([(0, 1, left), (0, a + gap, middle), (disk, b, right)]);
+                        let mid_end = if disk == 0 { c } else { b };
+                        assert_eq!(ends, [if gap == 0 { mid_end } else { a }, mid_end, c]);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(boundaries([(0, 10, 5), (0, 0, 10)]), [15, 10]);
+}
+#[test]
+#[should_panic(expected = "operand overflow")]
+fn invalid_extent_cannot_wrap_to_another_operand() {
+    boundaries([(0, usize::MAX, 1), (0, 0, 1)]);
+}

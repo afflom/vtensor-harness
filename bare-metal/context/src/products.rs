@@ -1,22 +1,47 @@
 use core::cell::OnceCell;
 
-// The lifetime of the borrow proves all consumers refer to the same activation.
-// Each encoding is materialized at most once and cannot cross a state update.
+use alloc::rc::Rc as Shared;
+use prism_products::dispatch::{
+    self, PacketClass, BF16, F32, IQ3_S, IQ3_XXS, Q4_K, Q5_K, Q6_K, Q8,
+};
+use reuse::{Key, Operator};
 struct Packet<'a> {
     x: &'a [f32],
-    bfloat: OnceCell<V>,
-    q8: OnceCell<Vec<packed::Packet>>,
-    grouped: OnceCell<Vec<packed::Group>>,
+    keys: [OnceCell<Key>; dispatch::PACKET_CLASSES],
+    // Scoped to the live packet, never cloned into the result index.
+    terms: OnceCell<Vec<packed::Terms>>,
 }
 impl<'a> Packet<'a> {
     fn new(x: &'a [f32]) -> Self {
         assert!(x.iter().all(|v| v.is_finite()));
         Self {
             x,
-            bfloat: OnceCell::new(),
-            q8: OnceCell::new(),
-            grouped: OnceCell::new(),
+            keys: core::array::from_fn(|_| OnceCell::new()),
+            terms: OnceCell::new(),
         }
+    }
+    fn key(&self, fmt: u32, r: &mut resident::Receipt) -> &Key {
+        let class = dispatch::packet(fmt);
+        self.keys[class as usize].get_or_init(|| {
+            if class != PacketClass::Plain {
+                r.packets += 1;
+            }
+            match class {
+                PacketClass::Plain => Key::Dense(Shared::new(self.x.to_vec())),
+                PacketClass::Bfloat => Key::Dense(Shared::new(
+                    self.x
+                        .iter()
+                        .map(|&v| half::bf16::from_f32(v).to_f32())
+                        .collect(),
+                )),
+                PacketClass::Symmetric => Key::Eight(Shared::new(self.q())),
+                PacketClass::Grouped => {
+                    let blocks = self.groups();
+                    r.groups += blocks.len();
+                    Key::Grouped(Shared::new(blocks))
+                }
+            }
+        })
     }
 }
 impl Weight {
@@ -32,110 +57,81 @@ impl Weight {
         } else {
             (self.off, self.n * self.rows, self.len)
         };
-        let mut data = vec![0; len];
-        s.fetch(self.disk, offset, &mut data, row.is_none());
-        let half = |a: &[u8]| half::f16::from_le_bytes([a[0], a[1]]).to_f32();
-        let v: V = match self.fmt {
-            0 => data
-                .chunks_exact(4)
-                .map(|a| f32::from_le_bytes(a.try_into().unwrap()))
-                .collect(),
-            1 => data.chunks_exact(2).map(half).collect(),
-            20 | 41 => {
-                let alphabet = [
-                    -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
-                ];
-                let mut v = V::with_capacity(n);
-                for b in data.chunks_exact(18) {
-                    let scale = half(b);
-                    if self.fmt == 20 {
-                        for shift in [0, 4] {
-                            for &byte in &b[2..] {
-                                v.push(scale * alphabet[((byte >> shift) & 15) as usize] as f32)
-                            }
-                        }
-                    } else {
-                        for &byte in &b[2..] {
-                            for bit in 0..8 {
-                                v.push(if byte & (1 << bit) == 0 {
-                                    -scale
-                                } else {
-                                    scale
-                                })
-                            }
-                        }
-                    }
-                }
-                v
-            }
-            _ => panic!("table format {}", self.fmt),
-        };
+        let table = table::Table::bind(self.fmt, len, n);
+        let mut v = V::with_capacity(n);
+        s.table(self.disk, offset, len, row.is_none(), table, &mut v);
         assert_eq!(v.len(), n);
         v
     }
 }
 
 impl<'a> Packet<'a> {
-    fn q(&self) -> &[packed::Packet] {
+    fn q(&self) -> Vec<packed::Packet> {
         use prism_products::*;
         let x = self.x;
-        let packets = &self.q8;
-        packets.get_or_init(|| {
-            x.as_chunks::<Q8_WIDTH>()
-                .0
-                .iter()
-                .map(|a| {
-                    let d = a.iter().fold(0f32, |m, v| m.max(v.abs())) / (i8::MAX as f32);
-                    let inv = if d == 0. { 0. } else { 1. / d };
-                    (
-                        layout::scale(&half::f16::from_f32(d).to_bits().to_le_bytes()),
-                        a.map(|v| libm::roundf(v * inv) as i8),
-                    )
-                })
-                .collect()
-        })
+        x.as_chunks::<Q8_WIDTH>()
+            .0
+            .iter()
+            .map(|a| {
+                let d = a.iter().fold(0f32, |m, v| m.max(v.abs())) / (i8::MAX as f32);
+                let inv = if d == 0. { 0. } else { 1. / d };
+                (
+                    layout::scale(&half::f16::from_f32(d).to_bits().to_le_bytes()),
+                    a.map(|v| libm::roundf(v * inv) as i8),
+                )
+            })
+            .collect()
     }
-    fn groups(&self) -> &[packed::Group] {
+    fn groups(&self) -> Vec<packed::Group> {
         use prism_products::*;
         let x = self.x;
-        let groups = &self.grouped;
-        groups.get_or_init(|| {
-            x.as_chunks::<LANES>()
-                .0
-                .iter()
-                .map(|a| {
-                    let peak = a
-                        .iter()
-                        .copied()
-                        .fold(0f32, |m, v| if v.abs() > m.abs() { v } else { m });
-                    let inv = if peak == 0. {
-                        0.
-                    } else {
-                        -(i8::MAX as f32) / peak
-                    };
-                    let codes = a.map(|v| libm::rintf(v * inv) as i8);
-                    let sums: [i16; PARTS] = core::array::from_fn(|j| {
-                        codes[j * (LANES / PARTS)..][..LANES / PARTS]
-                            .iter()
-                            .map(|&v| v as i16)
-                            .sum()
-                    });
-                    (if inv == 0. { 0. } else { 1. / inv }, codes, sums)
-                })
-                .collect()
-        })
+        x.as_chunks::<LANES>()
+            .0
+            .iter()
+            .map(|a| {
+                let peak = a
+                    .iter()
+                    .copied()
+                    .fold(0f32, |m, v| if v.abs() > m.abs() { v } else { m });
+                let inv = if peak == 0. {
+                    0.
+                } else {
+                    -(i8::MAX as f32) / peak
+                };
+                let codes = a.map(|v| libm::rintf(v * inv) as i8);
+                packed::group(if inv == 0. { 0. } else { 1. / inv }, codes)
+            })
+            .collect()
     }
 }
 
+struct Operand {
+    weight: Weight,
+    base: usize,
+    through: usize,
+}
 struct Frontier<'a> {
     db: &'a mut Store,
     claims: demand::Claims,
+    reserve: usize,
+    composing: bool,
+    capture: Vec<decode::Step>,
+}
+impl Drop for Frontier<'_> {
+    fn drop(&mut self) {
+        let available = self.db.arena.discretionary().saturating_sub(self.reserve);
+        self.db.products.settle(available);
+        self.db.arena.settle();
+    }
 }
 impl<'a> Frontier<'a> {
     fn new(db: &'a mut Store) -> Self {
         Self {
             db,
             claims: Default::default(),
+            reserve: context::position_workspace(),
+            composing: false,
+            capture: Vec::new(),
         }
     }
     // The table and projection APIs are the exclusive entry points to
@@ -146,93 +142,297 @@ impl<'a> Frontier<'a> {
         let values = part
             .owners
             .iter()
-            .enumerate()
-            .map(|(j, &i)| {
+            .map(|&i| {
                 self.claims.claim(w.off + indices[i] * w.stride());
-                self.db.arena.demand(
-                    w.off + indices[i] * w.stride(),
-                    w.stride(),
-                    part.multiplicity(j),
-                );
                 w.get(self.db, Some(indices[i]))
             })
             .collect();
         part.expand(values)
     }
-    fn project(&mut self, w: Weight, expert: usize, inputs: &[&Packet<'_>]) -> Vec<V> {
-        use prism_products::*;
-        assert!(!inputs.is_empty() && expert < w.count);
-        assert!(inputs.iter().all(|p| p.x.len() == w.n));
-        let base = w.expert_base(expert);
-        self.claims.claim(base);
-        let part = demand::Partition::new(inputs.iter().map(|p| demand::Exact(p.x)));
-        let src: Vec<_> = part.owners.iter().map(|&i| inputs[i]).collect();
-        let stride = w.stride();
-        let db = &mut *self.db;
-        db.arena.demand(base, stride * w.rows, inputs.len());
-        let r = &mut db.receipt;
-        r.demands += inputs.len();
-        r.consumers += src.len();
-        r.projections += 1;
-        r.required_bytes += stride * w.rows * inputs.len();
-        r.streamed_bytes += stride * w.rows;
-        r.packets += src
+    // One claim and demand charge per operand. Its actual consumer can
+    // depend on an earlier projection, as for a routed down projection.
+    fn plan<const N: usize>(
+        &mut self,
+        weights: [Weight; N],
+        expert: usize,
+        known: [Option<&[&Packet<'_>]>; N],
+    ) -> [Operand; N] {
+        let parts = weights.map(|w| {
+            assert!(expert < w.count);
+            let base = w.expert_base(expert);
+            let bytes = w.stride() * w.rows;
+            self.claims.claim(base);
+
+            (w.disk, base, bytes)
+        });
+        let mut ends = demand::boundaries(parts);
+        // Never issue a speculative transfer through a product whose
+        // activation has not been resolved yet (notably a routed down leg).
+        for i in 1..N {
+            let base = parts[i].1;
+            if ends[i - 1] > base
+                && self.db.products.contains(Operator::Matrix(base))
+                && known[i].is_none_or(|packets| {
+                    packets.iter().all(|p| {
+                        let key = p.key(weights[i].fmt, &mut self.db.receipt);
+                        self.db.products.ready(Operator::Matrix(base), key)
+                    })
+                })
+            {
+                for (earlier, end) in parts[..i].iter().zip(&mut ends[..i]) {
+                    if earlier.0 == parts[i].0 && earlier.1 < base {
+                        *end = (*end).min(base);
+                    }
+                }
+            }
+        }
+        core::array::from_fn(|i| Operand {
+            weight: weights[i],
+            base: parts[i].1,
+            through: ends[i],
+        })
+    }
+    // A composition owns all of its missing projections. Bind the exact
+    // input partition once and borrow each partial table across its
+    // compatible operands, including later uses of the same routed input.
+    fn shared_affine<const N: usize>(
+        &mut self,
+        ops: [Operand; N],
+        inputs: &[&Packet<'_>],
+    ) -> [Vec<V>; N] {
+        use packed::{Bound, Residues, Terms};
+        use prism_products::LANES;
+        let width = ops[0].weight.n;
+        assert!(ops.iter().all(|op| op.weight.n == width));
+        assert!(inputs.iter().all(|p| p.x.len() == width));
+        let r = &mut self.db.receipt;
+        let start = ticks();
+        let keys: Vec<_> = inputs.iter().map(|p| p.key(ops[0].weight.fmt, r)).collect();
+        let part = demand::Partition::new(keys.iter().copied());
+        if inputs.len() > 1 {
+            r.partitions += 1;
+        }
+        let bound: Vec<Vec<_>> = part
+            .owners
             .iter()
-            .filter(|p| match w.fmt {
-                8 => p.q8.get().is_none(),
-                12 | 13 | 14 | 18 | 21 => p.grouped.get().is_none(),
-                30 => p.bfloat.get().is_none(),
-                _ => false,
+            .map(|&i| {
+                let Key::Grouped(blocks) = keys[i] else {
+                    unreachable!()
+                };
+                let terms = inputs[i].terms.get_or_init(|| {
+                    r.partial_built += blocks.len();
+                    blocks.iter().map(Terms::new).collect()
+                });
+                r.partial_bound += N * blocks.len();
+                blocks.iter().zip(terms).map(|(g, t)| Bound(g, t)).collect()
             })
-            .count();
-        let projection = projection::Projection {
+            .collect();
+        let src: Vec<_> = bound.iter().map(Vec::as_slice).collect();
+        r.partial_ticks += ticks() - start;
+        ops.map(|op| {
+            let w = op.weight;
+            let r = &mut self.db.receipt;
+            r.partial_rows += src.len() * w.rows * (width / LANES);
+            r.demands += inputs.len();
+            r.consumers += src.len();
+            r.required_bytes += w.stride() * w.rows * inputs.len();
+            let projection = Self::projection(self.db, op, src.len());
+            let out = match w.fmt {
+                Q4_K => projection.packed::<Residues<Q4_K, Bound<'_>>>(LANES, &src),
+                Q5_K => projection.packed::<Residues<Q5_K, Bound<'_>>>(LANES, &src),
+                _ => unreachable!(),
+            };
+            part.expand(Self::checked(w, out))
+        })
+    }
+    fn apply<const N: usize>(&mut self, ops: [Operand; N], inputs: &[&Packet<'_>]) -> [Vec<V>; N] {
+        assert!(!inputs.is_empty());
+        // Bind a correction only when all users share its complete integer
+        // expression and the current provider can admit its live storage.
+        if self.composing && ops.iter().all(|op| dispatch::affine(op.weight.fmt)) {
+            let available = self
+                .db
+                .arena
+                .discretionary()
+                .saturating_sub(self.reserve)
+                .saturating_sub(self.db.products.charged);
+            let blocks = ops[0].weight.n / prism_products::LANES;
+            if packed::Terms::admit(
+                ops.iter().map(|op| op.weight.rows),
+                blocks,
+                inputs.len(),
+                available,
+            ) {
+                return self.shared_affine(ops, inputs);
+            }
+        }
+        // Each codec partition belongs to this ordered input list, including
+        // nonadjacent uses. Distinct reducers still receive distinct claims.
+        let mut partitions: [Option<(demand::Partition, Vec<&Key>)>; dispatch::PACKET_CLASSES] =
+            core::array::from_fn(|_| None);
+        ops.map(|op| {
+            let w = op.weight;
+            assert!(inputs.iter().all(|p| p.x.len() == w.n));
+            if let [one] = inputs {
+                let key = one.key(w.fmt, &mut self.db.receipt);
+                return self.contract(op, &[key], 1);
+            }
+            let (part, src) = partitions[dispatch::slot(w.fmt)].get_or_insert_with(|| {
+                let keys: Vec<_> = inputs
+                    .iter()
+                    .map(|p| p.key(w.fmt, &mut self.db.receipt))
+                    .collect();
+                let part = demand::Partition::new(keys.iter().copied());
+                let src = part.owners.iter().map(|&i| keys[i]).collect();
+                self.db.receipt.partitions += 1;
+                (part, src)
+            });
+            part.expand(self.contract(op, src, inputs.len()))
+        })
+    }
+    fn contract(&mut self, op: Operand, src: &[&Key], uses: usize) -> Vec<V> {
+        let w = op.weight;
+        let bytes = w.stride() * w.rows;
+        let r = &mut self.db.receipt;
+        r.demands += uses;
+        r.consumers += src.len();
+        r.required_bytes += bytes * uses;
+        if self.composing {
+            return self.evaluate(op, src);
+        }
+        self.resolve(Operator::Matrix(op.base), src, w.rows, bytes, |f, p| {
+            f.evaluate(op, p)
+        })
+    }
+    fn resolve(
+        &mut self,
+        base: Operator,
+        src: &[&Key],
+        rows: usize,
+        bytes: usize,
+        compute: impl FnOnce(&mut Self, &[&Key]) -> Vec<V>,
+    ) -> Vec<V> {
+        let db = &mut *self.db;
+        let mut hits = Vec::new();
+        let mut missing = Vec::new();
+        if db.products.contains(base) {
+            for (index, &p) in src.iter().enumerate() {
+                if let Some(value) = db.products.get(base, p) {
+                    hits.push((index, value));
+                } else {
+                    missing.push(p);
+                }
+            }
+            match base {
+                Operator::Matrix(_) => db.receipt.reused += hits.len(),
+                Operator::Mixture(_) => db.receipt.mixtures += hits.len(),
+            }
+            if missing.is_empty() {
+                db.receipt.skipped_bytes += bytes;
+                return hits.into_iter().map(|(_, v)| v).collect();
+            }
+        }
+        let inputs = if hits.is_empty() { src } else { &missing };
+        let start = db.receipt.stream;
+        let out = compute(self, inputs);
+        assert_eq!(out.len(), inputs.len());
+        let db = &mut *self.db;
+        let cost = (db.receipt.stream - start) / inputs.len() as u64;
+        for (&p, y) in inputs.iter().zip(&out) {
+            assert_eq!(y.len(), rows);
+            let budget = db.arena.discretionary().saturating_sub(self.reserve);
+            if db.products.retain(base, p, y, cost, budget, |size, ticks| {
+                db.price.worth(size, ticks)
+            }) {
+                db.receipt.retained += 1;
+            }
+        }
+        if hits.is_empty() {
+            return out;
+        }
+        let mut restored: Vec<_> = (0..src.len()).map(|_| V::new()).collect();
+        for (i, v) in hits {
+            restored[i] = v;
+        }
+        let mut computed = out.into_iter();
+        for row in &mut restored {
+            if row.is_empty() {
+                *row = computed.next().unwrap();
+            }
+        }
+        assert!(computed.next().is_none());
+        restored
+    }
+    fn projection(db: &mut Store, op: Operand, consumers: usize) -> projection::Projection<'_> {
+        let Operand {
+            weight: w,
+            base,
+            through,
+        } = op;
+        let stride = w.stride();
+        let r = &mut db.receipt;
+        r.projections += 1;
+        r.streamed_bytes += stride * w.rows;
+        projection::Projection {
             db,
             weight: w,
             base,
-            consumers: src.len(),
-        };
+            through,
+            consumers,
+        }
+    }
+    fn evaluate(&mut self, op: Operand, src: &[&Key]) -> Vec<V> {
+        use prism_products::*;
+        let w = op.weight;
+        let projection = Self::projection(self.db, op, src.len());
         let out = match w.fmt {
-            0 | 30 => {
-                let x: Vec<&[f32]> = src
+            F32 | BF16 => {
+                let x: Vec<_> = src
                     .iter()
-                    .map(|p| {
-                        if w.fmt == 0 {
-                            p.x
-                        } else {
-                            p.bfloat
-                                .get_or_init(|| {
-                                    p.x.iter()
-                                        .map(|&v| half::bf16::from_f32(v).to_f32())
-                                        .collect()
-                                })
-                                .as_slice()
-                        }
+                    .map(|key| match key {
+                        Key::Dense(x) => x.as_slice(),
+                        _ => unreachable!(),
                     })
                     .collect();
                 projection.dense(&x)
             }
-            8 => {
-                let q: Vec<_> = src.iter().map(|p| p.q()).collect();
+            Q8 => {
+                let q: Vec<_> = src
+                    .iter()
+                    .map(|key| match key {
+                        Key::Eight(x) => x.as_slice(),
+                        _ => unreachable!(),
+                    })
+                    .collect();
                 projection.packed::<packed::Eight>(Q8_WIDTH, &q)
             }
-            12 | 13 | 14 | 18 | 21 => {
-                let packs: Vec<_> = src.iter().map(|p| p.groups()).collect();
+            Q4_K | Q5_K | Q6_K | IQ3_XXS | IQ3_S => {
+                let packs: Vec<_> = src
+                    .iter()
+                    .map(|key| match key {
+                        Key::Grouped(x) => x.as_slice(),
+                        _ => unreachable!(),
+                    })
+                    .collect();
                 use packed::{Dictionary, Residues};
                 match w.fmt {
-                    12 => projection.packed::<Residues<12>>(LANES, &packs),
-                    13 => projection.packed::<Residues<13>>(LANES, &packs),
-                    14 => projection.packed::<Residues<14>>(LANES, &packs),
-                    18 => projection.packed::<Dictionary<false>>(LANES, &packs),
-                    21 => projection.packed::<Dictionary<true>>(LANES, &packs),
+                    Q4_K => projection.packed::<Residues<Q4_K>>(LANES, &packs),
+                    Q5_K => projection.packed::<Residues<Q5_K>>(LANES, &packs),
+                    Q6_K => projection.packed::<Residues<Q6_K>>(LANES, &packs),
+                    IQ3_XXS => projection.packed::<Dictionary<false>>(LANES, &packs),
+                    IQ3_S => projection.packed::<Dictionary<true>>(LANES, &packs),
                     _ => unreachable!(),
                 }
             }
             _ => panic!("unsupported contraction"),
         };
+        Self::checked(w, out)
+    }
+    fn checked(w: Weight, out: Vec<V>) -> Vec<V> {
         assert!(out
             .iter()
             .all(|v| v.len() == w.rows && v.iter().all(|f| f.is_finite())));
-        part.expand(out)
+        out
     }
 }
 

@@ -23,7 +23,7 @@ def compare(trace, control):
     require('state Cold' in trace and 'FAIL' not in trace, 'incomplete provider run')
     return [dict(position=int(p), token=int(token), scores=int(n), digest=h) for p, token, n, h, _ in got]
 
-def sharing(trace):
+def sharing(trace, *, exact_readout=False):
     rows = re.findall(r'^SHARING evaluated (\d+) prepared (\d+) avoided (\d+) borrowed_bytes (\d+) stitched_bytes (\d+)$', trace, re.M)
     totals = re.findall(r'^CONTRACTIONS .* streamed_bytes (\d+) ', trace, re.M)
     spaces = re.findall(r"^WORKSPACE transient_pages (\d+)$",trace,re.M)
@@ -36,8 +36,14 @@ def sharing(trace):
         require(0 <= reads <= verified == int(filled), 'incorrect transfer count')
         require(direct + transient == page*verified, 'missing or duplicated transferred bytes')
         n, prepared, avoided, borrowed, copied = map(int, values)
-        require(n == prepared + avoided and 0 < prepared < n, 'invalid block accounting')
-        require(borrowed + copied == int(total) and borrowed > 0, 'invalid byte accounting')
+        if exact_readout:
+            require('WORK rms_hyper_delta [0, 0, 0]' in trace and 'frontier ' not in trace,
+                    'identical input advanced causal state')
+            require(n == prepared == avoided == borrowed == copied == int(total) == verified == 0
+                    and 'PRODUCTS reused 1 mixtures 0' in trace, 'expected a single readout hit')
+        else:
+            require(n == prepared + avoided and 0 < prepared < n, 'invalid block accounting')
+            require(borrowed + copied == int(total) and borrowed > 0, 'invalid byte accounting')
         result.append(dict(products=n, preparations=prepared, repeated_preparations_avoided=avoided,
                            streamed_bytes=int(total), borrowed_bytes=borrowed, stitched_bytes=copied,
                            reads=reads, verified_pages=verified, direct_install_bytes=direct,
@@ -58,14 +64,20 @@ def identity(name):
 require(surface == identity('SURFACE_ID'), 'wrong compiled surface')
 require('ADMITTED '+identity('SERIAL_ID')+' ' in host,'wrong serial admission')
 require((root == identity('SERIAL_ID')) == (lanes == 1),'incorrect width admission')
-def joins(trace, count):
+def joins(trace, count, *, readout=False):
     require('TEAM cpus '+width+' ' in trace and 'SURFACE '+surface+' workers '+width+'\n' in trace, 'wrong team')
-    values = re.findall(r'^TEAM joined (\d+) worker_batches (\d+)$',trace,re.M)
-    require(len(values)==count and all(w==width and (int(n)>0)==(lanes>1) for w,n in values),'worker did not complete')
+    values = re.findall(r'^TEAM joined (\d+) worker_batches (\d+)(?: available \d+)?$',trace,re.M)
+    require(len(values)==count, 'missing join')
+    for i,(w,n) in enumerate(values):
+        if readout and i == 1:
+            require((w,n)==('1','0'), 'unnecessary repeat dispatch')
+        else:
+            require(w==width and (int(n)>0)==(lanes>1),'worker did not complete')
     require(f'DONE requests {count} state Cold' in trace,'missing shutdown')
     return [int(n) for _,n in values]
 batches, = joins(guest,1)
-turn_batches = joins(session,2)
+has_continuation = 'CONTINUATION reused ' in session
+turn_batches = joins(session,2,readout=has_continuation)
 for s in [session,read('save.log'),read('resume.log')]:
     require('ADMITTED '+root+' ' in s, 'different build used for validation')
 require(read('vm.out') == read('reference.out'), 'guest bytes differ')
@@ -92,7 +104,13 @@ def breakdown(trace, clock=None):
 seconds = breakdown(guest)
 fills, distinct = map(int,re.search(r' fills (\d+) distinct_pages (\d+)',guest).groups())
 require(fills == distinct, 'repeated cold page read')
-vm_work.update(page_fills=fills,distinct_pages=distinct)
+mapped_pages = 0
+if 'PHYSICAL ' in guest:
+    mapped_pages, checked = map(int,re.search(r'^INTEGRITY sealed_pages (\d+) checked_pages (\d+)$',guest,re.M).groups())
+    require(checked==fills and f'RESIDENCY shared_pages {mapped_pages} shared_fills 0 ' in guest,
+            'a shared page was copied into guest RAM')
+    vm_work.update(mapped_pages=mapped_pages)
+vm_work.update(page_fills=fills,distinct_pages=distinct+mapped_pages)
 baseline=json.loads((checks/'extent-control.json').read_text())
 before=baseline['guest']
 firmware=re.search(r'^firmware (\w+)',guest,re.M)[1]
@@ -102,9 +120,17 @@ require(all(line in serial for line in ['firmware '+firmware,'SURFACE '+surface+
         'REJECT generation request outside model context','DONE requests 1 state Cold'])
         and not receipt(serial), 'single-core rejection failed')
 if lanes > 1:
-    mismatch = read('width.log')
-    require('firmware '+firmware in mismatch and 'ADMITTED '+identity('SERIAL_ID')+' ' in mismatch
-            and 'different provider' in mismatch and 'READY Ready' not in mismatch, 'cross-width acceptance')
+    changed = read('width.log')
+    require('firmware '+firmware in changed and 'ADMITTED '+identity('SERIAL_ID')+' ' in changed, 'wrong target build')
+    if 'CONTRACT ' in guest:
+        contract = re.search(r'^CONTRACT [a-f0-9]{64}$',guest,re.M)[0]
+        require(all(contract in trace for trace in (read('save.log'),changed,read('resume.log'))),
+                'numerical contract changed with CPU width')
+        require('RESUMED ' in changed and ' writes 0 ' in changed and not receipt(changed)
+                and 'DONE requests 0 state Cold' in changed, 'cross-width restoration failed')
+    else:
+        # The recorded serial-admission experiment predates portable checkpoints.
+        require('different provider' in changed and 'READY Ready' not in changed,'bad historical trace')
 require('firmware '+firmware in read('extent.log') and 'Rejected interior coefficient page' in read('extent.log'), 'unverified corruption test')
 require(vm_work['reads']<vm_work['verified_pages'], 'no request coalescing')
 require(before['prompt']==read('raw.txt').strip() and before['predictions']==compare(guest,read('reference.log')), 'incompatible control')
@@ -114,18 +140,31 @@ control = read('control-vm.log')
 require(compare(control, guest)==before['predictions'], 'control changed scores')
 require(read('control-vm.out')==read('vm.out'), 'guest text changed')
 require(re.search(r'^boot .*$',guest,re.M)[0]==re.search(r'^boot .*$',control,re.M)[0], 'different disks')
-require(re.search(r'^CONTRACTIONS .*$',guest,re.M)[0]==re.search(r'^CONTRACTIONS .*$',control,re.M)[0], 'different operand demand or transfer volume')
+# Compare the same logical operand union, preserving the raw transfer count.
+def cold_claims(trace, mapped):
+    claim, filled, distinct=re.search(r'^(CONTRACTIONS .*?) fills (\d+) distinct_pages (\d+)$',trace,re.M).groups()
+    return claim,int(filled)+mapped,int(distinct)+mapped
+require(cold_claims(guest,mapped_pages)==cold_claims(control,0),'different operand demand or coverage')
 require(re.search(r'^firmware (\w+)',control,re.M)[1]==baseline['firmware'],'incorrect timing control')
 require('DONE requests 1 state Cold' in control,'incomplete timing control')
 control_seconds=float(re.search(r'^first_seconds (\S+)',control,re.M)[1])
 require(breakdown(control)==before['timing_seconds'] and control_seconds==before['first_seconds'], 'different baseline duration')
 require('firmware '+firmware in session and receipt(session)==receipt(guest)*2, 'repeat changed scores')
 require(read('session.out') == read('vm.out')*2 and 'FAIL' not in session,'repeat bytes or failure')
-turns = re.split(r'^frontier 0\.\.',session,flags=re.M)[1:]
+if has_continuation:
+    positions = vm_positions[1]
+    require(re.findall(r'^CONTINUATION reused (\d+) added (\d+)',session,re.M)
+            == [('0',positions),(positions,'0')], 'wrong causal boundary')
+    turns = re.split(r'^CONTINUATION reused ',session,flags=re.M)[1:]
+else:
+    turns = re.split(r'^frontier 0\.\.',session,flags=re.M)[1:]
 repeated=[]
-for part,work,workers in zip(turns,sharing(session),turn_batches,strict=True):
-    for key in ['products','preparations','streamed_bytes']:
-        require(work[key]==vm_work[key], 'changed work on repeat '+key)
+for i,(part,workers) in enumerate(zip(turns,turn_batches,strict=True)):
+    exact = has_continuation and i == 1
+    work, = sharing(part, exact_readout=exact)
+    if not exact:
+        for key in ['products','preparations','streamed_bytes']:
+            require(work[key]==vm_work[key], 'changed work on repeat '+key)
     repeated.append(dict(first_seconds=float(re.search(r'^first_seconds (\S+)',part,re.M)[1]),
                          timing_seconds=breakdown(part,session),worker_batches=workers,work=work))
 require(repeated[1]['work']['verified_pages'] < repeated[0]['work']['verified_pages'], 'no residency benefit')
@@ -137,7 +176,7 @@ require('firmware '+io_only['firmware'] in old_trace and
         compare(old_trace,guest)==before['predictions'] and
         breakdown(old_trace)==io_only['guest']['timing_seconds'], 'different parallel control')
 old_work, = sharing(old_trace)
-require(old_work['verified_pages']==fills and old_work['products']==vm_work['products']
+require(old_work['verified_pages']==fills+mapped_pages and old_work['products']==vm_work['products']
         and old_work['reads']==io_only['guest']['work']['reads'], 'different parallel work')
 parallel_control = dict(firmware=io_only['firmware'],workers=io_only['workers'],
                         reads=old_work['reads'],timing_seconds=breakdown(old_trace),

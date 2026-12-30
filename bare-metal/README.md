@@ -1,8 +1,10 @@
 # Prism on AArch64 bare metal
 
+The [runtime contract](RUNTIME.md) supports linked models with their own configuration, input formats and computation. The diskless example can run independently of the full checkpoint.
+
 This is the source for the QEMU `virt` board experiment. The Rust guest runs the Qwen4-35B-A3B model from the [pinned checkpoint](context/checkpoint.json). It verifies weight pages, computes dense and routed projections on independent rows, and owns the conversation state. Linux runs QEMU and supplies the block devices and serial connection. The [firmware notes](context/README.md) describe the numerical checks, timing variation and current limits.
 
-This target is separate from the browser and Linux API releases. It has been tested in emulation. The CPU count is part of the provider identity, so a saved conversation requires the same execution width and provider build. Live resizing and migration remain open.
+This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
 ## Check the recorded runs without weights
 

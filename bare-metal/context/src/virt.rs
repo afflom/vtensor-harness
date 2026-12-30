@@ -1,51 +1,10 @@
-//! Single-core QEMU virt board. MMU off, identity DMA, polled split queues.
+//! QEMU virt board. MMU off, identity DMA, interrupt-driven split queues.
 
 use alloc::boxed::Box;
 use core::{
-    alloc::{GlobalAlloc, Layout},
     arch::asm,
     ptr::{read_volatile as load, write_volatile as store},
 };
-// No interrupts or secondary processors use the heap. Released blocks are
-// linked in their own storage, and may be reused by later layers and tokens.
-struct Heap;
-static mut NEXT: usize = 0;
-static mut END: usize = 0;
-static mut FREE: [usize; usize::BITS as usize] = [0; usize::BITS as usize];
-#[global_allocator]
-static HEAP: Heap = Heap;
-pub unsafe fn init(first: usize, end: usize) {
-    NEXT = first;
-    END = end;
-}
-fn class(l: Layout) -> usize {
-    l.size()
-        .max(l.align())
-        .max(size_of::<usize>())
-        .next_power_of_two()
-}
-unsafe impl GlobalAlloc for Heap {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        let n = class(l);
-        let k = n.ilog2() as usize;
-        let a = FREE[k];
-        if a != 0 {
-            FREE[k] = (a as *const usize).read();
-            return a as *mut u8;
-        }
-        let a = NEXT.next_multiple_of(n);
-        if a > END || n > END - a {
-            return core::ptr::null_mut();
-        }
-        NEXT = a + n;
-        a as *mut u8
-    }
-    unsafe fn dealloc(&self, a: *mut u8, l: Layout) {
-        let k = class(l).ilog2() as usize;
-        a.cast::<usize>().write(FREE[k]);
-        FREE[k] = a as usize
-    }
-}
 fn get(base: usize, r: usize) -> u32 {
     unsafe { load((base + r) as *const u32) }
 }
@@ -74,6 +33,7 @@ struct Ring {
 }
 pub struct Drive {
     base: usize,
+    irq: u32,
     queue: Box<Ring>,
     submitted: u16,
     writable: bool,
@@ -83,20 +43,26 @@ pub struct Drive {
 impl Drive {
     pub fn new(i: usize) -> Self {
         assert!(i <= 1);
-        let writable = i == 1;
-        let base = (0..32)
-            .map(|b| 0xa000000 + b * 0x200)
-            .find(|&a| {
+        Self::attach((i == 0).then(|| super::disk_size(0)))
+    }
+    fn attach(size: Option<usize>) -> Self {
+        let writable = size.is_none();
+        let (base, irq, trigger) = crate::irq::ports()
+            .find(|&(a, _, _)| {
                 get(a, 0) == 0x74726976 && get(a, 4) == 2 && get(a, 8) == 2 && {
                     set(a, 0x14, 0);
-                    ((get(a, 0x10) & (1 << 5)) == 0) == writable
+                    let writable_device = get(a, 0x10) & (1 << 5) == 0;
+                    let sectors = get(a, 0x100) as usize | ((get(a, 0x104) as usize) << 32);
+                    writable_device == writable
+                        && size
+                            .is_none_or(|n| sectors.checked_mul(super::context::SECTOR) == Some(n))
                 }
             })
             .expect("missing virtio storage role");
         let sectors = get(base, 0x100) as usize | ((get(base, 0x104) as usize) << 32);
         let bytes = sectors.checked_mul(super::context::SECTOR).unwrap();
-        if !writable {
-            assert_eq!(bytes, super::disk_size(0))
+        if let Some(size) = size {
+            assert_eq!(bytes, size);
         }
         let mut q = Box::new(Ring {
             desc: [Desc::default(); N],
@@ -146,10 +112,16 @@ impl Drive {
         }
         fence();
         set(base, 0x44, 1);
+        crate::irq::route(irq, trigger);
         set(base, 0x70, 15);
-        report!("disk {} sectors {}", i, sectors);
+        report!(
+            "disk {} sectors {}",
+            if writable { "context" } else { "weights" },
+            sectors
+        );
         Self {
             base,
+            irq,
             queue: q,
             submitted: 0,
             writable,
@@ -165,6 +137,11 @@ impl Drive {
     }
     pub fn read(&mut self, offset: usize, buf: &mut [u8]) {
         unsafe { self.transfer(offset, buf.as_mut_ptr(), buf.len(), false) }
+    }
+    // The destination is exclusive and may be uninitialized until the
+    // interrupt, exact used length and status have all been checked.
+    pub unsafe fn receive(&mut self, offset: usize, ptr: *mut u8, len: usize) {
+        self.transfer(offset, ptr, len, false)
     }
     pub fn write(&mut self, offset: usize, buf: &mut [u8]) {
         assert!(self.writable);
@@ -207,11 +184,21 @@ impl Drive {
         unsafe { store(&mut q.avail[1], self.submitted) }
         fence();
         set(self.base, 0x50, 0);
-        while (unsafe { load(&q.used[0]) } >> 16) as u16 != self.submitted {
-            core::hint::spin_loop()
+        // Only one outstanding chain, interrupt suppression disabled.
+        // Accept ownership back only after both the interrupt and used index.
+        loop {
+            let reason = crate::irq::wait(self.irq, || {
+                let status = get(self.base, 0x60);
+                set(self.base, 0x64, status);
+                status
+            });
+            assert_eq!(reason & 2, 0, "block geometry changed");
+            if reason & 1 != 0 {
+                break;
+            }
         }
+        assert_eq!((unsafe { load(&q.used[0]) } >> 16) as u16, self.submitted);
         fence();
-        set(self.base, 0x64, get(self.base, 0x60));
         assert_eq!(unsafe { load(&q.status) }, 0);
         assert_eq!(unsafe { load(&q.used[1 + slot * 2]) }, 0);
         assert_eq!(
@@ -221,31 +208,5 @@ impl Drive {
     }
 }
 
-// The heap grows upward. A page is reusable while its slot at the top
-// of RAM is above the heap high-water mark. The mark never retreats.
-#[allow(dead_code)]
-pub fn page_capacity(bytes: usize) -> usize {
-    unsafe { (END / bytes).saturating_sub(NEXT.div_ceil(bytes)) }
-}
-/// The caller must own the reserved range or supply a previously
-/// verified live range. Pin it across DMA, verification and all consumers.
-/// A failed transfer or validation halts the board before publication.
-pub unsafe fn extent(
-    drive: &mut Drive,
-    slot: usize,
-    count: usize,
-    read: Option<usize>,
-    call: impl FnOnce(&[u8]),
-) {
-    let bytes = super::PAGE;
-    assert!(slot < page_capacity(bytes) && count > 0 && count <= slot + 1);
-    let saved = END;
-    let ptr = ((saved / bytes - 1 - slot) * bytes) as *mut u8;
-    END = ptr as usize;
-    let len = count * bytes;
-    if let Some(offset) = read {
-        drive.transfer(offset, ptr, len, false);
-    }
-    call(core::slice::from_raw_parts(ptr, len));
-    END = saved;
-}
+pub use super::heap::page_capacity;
+pub use super::heap::pinned;

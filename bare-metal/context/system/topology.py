@@ -10,7 +10,7 @@ def physical_cores():
     return len({(Path('/sys/devices/system/cpu')/f'cpu{i}'/'topology/thread_siblings_list').read_text().strip()
                 for i in affinity})
 
-def cpus(data):
+def hardware(data, regions=None):
     # Flattened device tree token stream, big endian as specified by libfdt.
     magic,total,tree,strings = struct.unpack_from('>4I',data)
     if magic != 0xd00dfeed or total != len(data):
@@ -39,6 +39,11 @@ def cpus(data):
         elif token!=4:
             raise ValueError('invalid device tree token')
         pos=(pos+3)&~3
+    if regions is not None:
+        observed=sorted(struct.unpack('>QQ',node['reg']) for path,node in properties.items()
+                        if path.startswith('/memory@') and node.get('device_type')==b'memory\0')
+        if observed!=regions:
+            raise ValueError(('RAM and projection geometry mismatch',observed,regions))
     ids=sorted(int.from_bytes(node['reg'],'big') for path,node in properties.items()
                if path.startswith('/cpus/cpu@') and node.get('device_type')==b'cpu\0')
     if len(ids)>1:
@@ -47,17 +52,59 @@ def cpus(data):
             raise ValueError('unsupported CPU start contract')
     if not ids or ids[0]!=0 or len(ids)!=len(set(ids)):
         raise ValueError('invalid CPU topology')
-    return ids
+    # QEMU virt uses 64-bit base/length cells and GICv3 SPI triples.
+    controller, = (n for n in properties.values()
+                   if b'arm,gic-v3' in n.get('compatible',b'').split(b'\0'))
+    (dist, _), *regions = struct.iter_unpack('>QQ', controller['reg'])
+    if len(regions) != int.from_bytes(controller['#redistributor-regions'],'big'):
+        raise ValueError('incomplete GIC redistributor map')
+    ports = []
+    for device in properties.values():
+        if b'virtio,mmio' not in device.get('compatible',b'').split(b'\0'):
+            continue
+        base, size = struct.unpack('>QQ', device['reg'])
+        kind, offset, trigger = struct.unpack('>III', device['interrupts'])
+        if kind != 0 or trigger not in (1,4) or not size:
+            raise ValueError('unsupported VirtIO interrupt')
+        ports.append((base,32+offset,trigger))
+    words = [dist,len(regions),*(x for reg in regions for x in reg),
+             *(x for port in sorted(ports) for x in port)]
+    return ids, struct.pack('<'+'Q'*len(words),*words)
 
-def machine(cmd,env,tmp,ram):
+def write_bank(path, base, end, config, topology, payload):
+    # Write each part once, including any model-owned immutable data.
+    parts = (struct.pack('<Q', end), config, topology, struct.pack('<Q', len(payload)), payload)
+    if base + sum(map(len, parts)) >= end:
+        raise ValueError('insufficient RAM for boot bank')
+    with path.open('wb') as bank:
+        bank.writelines(parts)
+
+def machine(cmd,env,tmp,ram,projection=None):
     width=physical_cores()
     dtb=Path(tmp)/'hardware.dtb'
     model='virt,gic-version=3'
     options=['-accel','tcg,thread=multi','-cpu','max','-smp',str(width),'-m',f'{ram}M',
              '-nodefaults','-no-reboot','-display','none','-monitor','none','-nic','none']
-    subprocess.run([*cmd,*options,'-M',model+',dumpdtb='+str(dtb)],env=env,check=True,
+    regions=None
+    inherit=()
+    if projection is not None:
+        # A separate physical region, backed by the sealed descriptor for
+        # every boot. Private RAM ends before the first byte of this ROM.
+        fd,end=projection
+        size=os.fstat(fd).st_size
+        private=ram<<20
+        if size<=0 or size%1024:
+            raise ValueError('projection size is not representable in KiB')
+        regions=[(end-private,private),(end,size)]
+        inherit=(fd,)
+        options[options.index('-m')+1]=str((private+size)//1024)+'K'
+        options+=['-object',f'memory-backend-ram,id=work,size={private}',
+                  '-object',f'memory-backend-file,id=projections,mem-path=/proc/self/fd/{fd},size={size},readonly=on,rom=on,share=on',
+                  '-numa',f'node,nodeid=0,memdev=work,cpus=0-{width-1}',
+                  '-numa','node,nodeid=1,memdev=projections']
+    subprocess.run([*cmd,*options,'-M',model+',dumpdtb='+str(dtb)],env=env,check=True,pass_fds=inherit,
                    stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    ids=cpus(dtb.read_bytes())
+    ids,devices=hardware(dtb.read_bytes(),regions)
     if len(ids)!=width:
         raise ValueError('missing execution lanes')
-    return [*cmd,*options,'-M',model],struct.pack('<Q',len(ids))+b''.join(struct.pack('<Q',i) for i in ids)
+    return [*cmd,*options,'-M',model],struct.pack('<Q',len(ids))+b''.join(struct.pack('<Q',i) for i in ids)+struct.pack('<Q',len(devices))+devices

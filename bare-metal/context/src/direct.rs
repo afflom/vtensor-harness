@@ -1,5 +1,6 @@
 extern crate alloc;
 mod origin;
+mod settle;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use sha2::{Digest, Sha256};
 use std::io::{self, BufRead, Write};
@@ -101,7 +102,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             break;
         }
         if line == "/new" {
+            db.products = Default::default();
+            db.paths = Default::default();
             session = reset();
+            db.archive.cursor = 0;
             eprintln!("New conversation.");
             continue;
         }
@@ -122,24 +126,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
         let result = if raw {
             let ids = lex::encode(&line);
-            match CONTEXT.checked_sub(ids.len()) {
-                Some(n) if tokens.is_none_or(|t| t <= n + 1) => {
-                    let last = decode::Sequence::new().infer(
-                        &mut db,
-                        &ids,
-                        tokens.unwrap_or(n + 1),
-                        &mut life,
-                        emit,
-                    );
-                    Ok((0, ids.len(), last.is_none()))
-                }
-                _ => Err("context exhausted"),
-            }
+            session
+                .sequence
+                .complete(&mut db, &ids, tokens, &mut life, emit)
         } else {
             session.ask(&mut db, &mut life, &line, tokens, emit)
         };
-        life.step(Event::Finish).unwrap();
-        life.step(Event::Idle).unwrap();
+        life.settle(result.is_ok());
         out.write_all(b"\n")?;
         out.flush()?;
         match result {

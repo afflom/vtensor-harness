@@ -53,6 +53,7 @@ mod projection {
         pub db: &'a mut Store,
         pub weight: Weight,
         pub base: usize,
+        pub through: usize,
         pub consumers: usize,
     }
     impl Projection<'_> {
@@ -76,15 +77,16 @@ mod projection {
             };
             let mut next = 0;
             let mut cost = 0;
-            self.db.rows(w.disk, self.base, stride, w.rows, |strip| {
-                assert_eq!(strip.len() % stride, 0);
-                let rows = strip.len() / stride;
-                assert!(rows <= w.rows - next);
-                let start = ticks();
-                targets.apply(strip, stride, next, &kernel);
-                cost += ticks() - start;
-                next += rows;
-            });
+            self.db
+                .rows(w.disk, self.base, stride, w.rows, self.through, |strip| {
+                    assert_eq!(strip.len() % stride, 0);
+                    let rows = strip.len() / stride;
+                    assert!(rows <= w.rows - next);
+                    let start = ticks();
+                    targets.apply(strip, stride, next, &kernel);
+                    cost += ticks() - start;
+                    next += rows;
+                });
             assert_eq!(next, w.rows);
             drop(targets);
             let count = w.rows * self.consumers;
@@ -106,6 +108,14 @@ mod projection {
         {
             assert_eq!(self.consumers, inputs.len());
             assert!(inputs.iter().all(|x| x.len() == self.weight.n / width));
+            if C::GRID_GROUPS != 0 {
+                let groups = self.weight.rows * (self.weight.n / width) * C::GRID_GROUPS;
+                if inputs.len() == 1 {
+                    self.db.receipt.direct_groups += groups;
+                } else {
+                    self.db.receipt.shared_groups += groups;
+                }
+            }
             self.stream::<C::Sum>(width, C::BYTES, inputs.len(), |row, sums, output| {
                 packed::contract::<C>(row, inputs, sums);
                 for (i, &s) in sums.iter().enumerate() {
@@ -116,13 +126,13 @@ mod projection {
         pub fn dense(self, inputs: &[&[f32]]) -> Vec<V> {
             let w = self.weight;
             assert_eq!(self.consumers, inputs.len());
-            let bytes = if w.fmt == 0 {
+            let bytes = if w.fmt == prism_products::dispatch::F32 {
                 size_of::<f32>()
             } else {
                 size_of::<half::bf16>()
             };
             self.stream::<f32>(w.n, w.n * bytes, w.n, |row, weights, output| {
-                if w.fmt == 0 {
+                if w.fmt == prism_products::dispatch::F32 {
                     for (v, b) in weights.iter_mut().zip(row.as_chunks::<4>().0) {
                         *v = f32::from_le_bytes(*b);
                     }

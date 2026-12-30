@@ -1,0 +1,151 @@
+// Run without model weights. Exercise the same verifier used for linking.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {compiler,replay} from '../system/contract.mjs';
+
+const harness = resolve(process.env.HARNESS || '../..');
+const {canonicalJson} = await import(pathToFileURL(resolve(harness,'node_modules/prism-code/src/archive.mjs')));
+const {admit,kappa}=await compiler(harness);
+const evidence=JSON.parse(fs.readFileSync('system/console.json'));
+const sdk=fs.readFileSync('../inputs/products/lifecycle.rs','utf8');
+const contract=admit(evidence);
+replay(contract,sdk);
+const {states,events,cells}=contract;
+const accepted=cells.flat().filter(n=>n>=0).length;
+console.log('Verified',accepted,'transitions and',states.length*events.length-accepted,'refusals in Wasm and Rust');
+function refuse(reason,edit) {
+  const copy=structuredClone(evidence);
+  edit(copy.admission,copy.surface);
+  assert.throws(()=>admit(copy),reason);
+  console.log('Refused',reason);
+}
+refuse('unchecked input',a=>a.validatedOriginalInput=false);
+refuse('failed semantic decision',a=>a.semanticValid=false);
+refuse('contradictory evidence',a=>a.contradictions.push('inconsistent'));
+refuse('incomplete facets',a=>a.missingFacets.push('uml'));
+refuse('invalid semantic witness',a=>a.semanticChecks.controlsBound=false);
+refuse('stale model',a=>a.prismModel.title+=' changed');
+refuse('different kernel',(a,s)=>s.admissionKernelVersion+=' changed');
+refuse('different target',(a,s)=>s.emissionReceipt.target+='/other');
+refuse('refused emission',(a,s)=>s.refused=true);
+refuse('inconsistent byte length',(a,s)=>s.bytes++);
+refuse('inconsistent facet mask',a=>a.facetBitmask=0);
+refuse('altered artifact',(a,s)=>{
+  const bytes=Buffer.from(s.bodyBase64,'base64');
+  bytes[bytes.length-1]^=1;
+  s.bodyBase64=bytes.toString('base64');
+});
+refuse('retargeted guest with matching outer labels',(a,s)=>{
+  const {modelKappa:_,...model}=a.prismModel;
+  model.title+=' changed';
+  const root=kappa(Buffer.from(canonicalJson(model)));
+  a.prismModel={...model,modelKappa:root};
+  a.modelKappa=s.modelKappa=s.emissionReceipt.sourceModelKappa=root;
+});
+
+import {lowerProjection,resolveProjection} from '../system/projections.mjs';
+const projection=evidence.admission.prismModel.facets.desiredState.execution.projection;
+const domain=await resolveProjection(harness);
+assert.equal(lowerProjection(projection,domain),contract.dispatch);
+function rejectProjection(reason,edit) {
+  const copy=structuredClone(projection);
+  edit(copy);
+  assert.throws(()=>lowerProjection(copy,domain),reason);
+  console.log('Refused',reason);
+}
+for(const field of ['provider','settlement','activation','reduction'])
+  rejectProjection('stale '+field,p=>p.domain[field]=null);
+rejectProjection('false affine reduction',p=>p.domain.consumers.SignedSix.reduction=p.domain.consumers.AffineFour.reduction);
+rejectProjection('wrong activation',p=>p.domain.consumers.Indexed.packet=p.domain.consumers.Plain.packet);
+rejectProjection('missing binding',p=>delete p.binding.Q8);
+rejectProjection('duplicate consumer',p=>p.binding.Q5_K=p.binding.Q4_K);
+rejectProjection('unknown format',p=>p.binding.Other='Plain');
+rejectProjection('live probe',p=>p.sharing.probe=true);
+rejectProjection('shared accumulator',p=>p.sharing.accumulator='activation');
+rejectProjection('permuted wire methods',p=>{
+  [p.binding.Q4_K,p.binding.Q6_K]=[p.binding.Q6_K,p.binding.Q4_K];
+});
+
+import {link} from '../system/operators.mjs';
+import {lower} from '../system/workloads.mjs';
+import {providers} from '../system/operators.mjs';
+const models=contract.execution.workloads;
+const qwen=link(models,'decoder',['stage','expert']);
+assert.deepEqual(qwen.get('state_only').calls,['prepare_attention','advance_state']);
+assert.deepEqual(qwen.get('stage_output').calls,
+  ['prepare_attention','advance_state','apply_attention','prepare_feed','feed','apply_feed']);
+assert.deepEqual(qwen.get('expert_output').calls,['paired_projection','gated_product','down_projection']);
+const permuted=structuredClone(models);
+for(const graph of Object.values(permuted)) graph.nodes.reverse();
+assert.deepEqual(link(permuted,'decoder',['stage','expert']),qwen);
+assert.deepEqual(link(models,'signal',['moments']).get('energy').calls,['dot']);
+const twice={
+  inputs:{samples:'samples'},
+  nodes:[
+    [['value'],'subtract','x','y'],
+    [['x'],'sum','samples'],
+    [['y'],'sum','samples']
+  ], observations:{observe:'value'}
+};
+assert.deepEqual(lower(twice,providers.signal).get('observe').calls,['sum','subtract']);
+const ordered=structuredClone(models.moments);
+ordered.nodes.at(-1).splice(2,2,'squared','power');
+assert.notEqual(lower(ordered,providers.signal).get('variation').source,
+                lower(models.moments,providers.signal).get('variation').source);
+console.log('Verified observation pruning, dependency order, pure sharing and ordered arguments');
+function rejectGraph(reason,model,edit,pattern) {
+  const graph=structuredClone(models[model]);
+  edit(graph);
+  const provider=model==='moments'?providers.signal:providers.decoder;
+  assert.throws(()=>lower(graph,provider),pattern,reason);
+  console.log('Refused',reason);
+}
+rejectGraph('unbound input','expert',g=>g.nodes[0][2]='ghost',/unbound dependency/);
+rejectGraph('unbound result','expert',g=>g.observations.expert_output='ghost',/unbound dependency/);
+rejectGraph('ungranted operation','expert',g=>g.nodes[1][1]='toString',/ungranted operation/);
+rejectGraph('unknown type','stage',g=>g.inputs.frame='raw',/unknown type/);
+rejectGraph('wrong arity','stage',g=>g.nodes[0].pop(),/argument arity/);
+rejectGraph('wrong result arity','stage',g=>g.nodes[0][0].pop(),/result arity/);
+rejectGraph('swapped expert roles','expert',g=>g.nodes[1].splice(2,2,'up','gate'),/incompatible port/);
+rejectGraph('duplicate output','expert',g=>g.nodes[1][0][0]='gate',/multiple definitions/);
+rejectGraph('self dependency','moments',g=>g.nodes.at(-1)[2]='variation',/cyclic dependency/);
+rejectGraph('unobservable work','moments',g=>g.nodes.push([['waste'],'sum','samples']),/without observation/);
+rejectGraph('linear use twice','stage',g=>{
+  g.nodes.push([['second','otherValues'],'advance_state','prepared','normalized']);
+  g.nodes[2][2]='second';
+},/multiple owners/);
+assert.throws(()=>link(models,'signal',['stage']),/unknown type/);
+assert.throws(()=>link(models,'decoder',['stage','stage']),/ambiguous observation/);
+
+// Validate the caller's type contract even when an alternative graph is
+// internally consistent and every action is available.
+import {decoderPrograms, frameProgram} from '../system/operators.mjs';
+function refuseBinding(reason,run,pattern) {
+  assert.throws(run,pattern,reason);
+  console.log('Refused',reason);
+}
+const swapped=structuredClone(models);
+[swapped.stage.observations.state_only,swapped.stage.observations.stage_output]=
+  [swapped.stage.observations.stage_output,swapped.stage.observations.state_only];
+refuseBinding('exchanged decoder roots',()=>decoderPrograms(swapped),/wrong provider result/);
+const absent=structuredClone(models);
+delete absent.stage.observations.state_only;
+refuseBinding('missing causal observation',()=>decoderPrograms(absent),/incomplete provider entry/);
+const extra=structuredClone(models);
+extra.moments.inputs.extra='samples';
+refuseBinding('dead input',()=>link(extra,'signal',['moments']),/input without observation/);
+extra.moments.nodes[2][3]='extra';
+refuseBinding('wrong frame signature',()=>link(extra,'signal',['moments']),/wrong provider inputs/);
+const raw=structuredClone(models);
+raw.moments.observations.raw='samples';
+refuseBinding('unreduced frame result',()=>link(raw,'signal',['moments']),/wrong provider result/);
+refuseBinding('decoder on diskless interface',
+  ()=>frameProgram(models,'decoder','stage','stage_output'),/no diskless frame/);
+assert.deepEqual(link(permuted,'signal',['moments']),link(models,'signal',['moments']));
+const alternative=structuredClone(models);
+alternative.moments.observations.match='energy';
+assert.equal(frameProgram(alternative,'signal','moments','match'),
+             frameProgram(models,'signal','moments','energy'));
+console.log('Verified stable dependency ordering and model-independent Rust binding');
