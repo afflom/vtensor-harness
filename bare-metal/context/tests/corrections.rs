@@ -206,3 +206,80 @@ fn identity_still_rejects_nonfinite_key_and_bad_shapes() {
         assert!(ops::initial_delta(d, &mut [0.], &mut [0.], None, None).is_none());
     }
 }
+
+#[test]
+fn indexed_rows_match_unmodified_sdk() {
+    let mut seed = 0x1234_u32;
+    let mut values = |n| {
+        (0..n)
+            .map(|i| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                match i % 13 {
+                    0 => -0.0,
+                    1 => f32::from_bits(1),
+                    2 => -f32::MIN_POSITIVE,
+                    _ => (seed as i32 as f32) / (i32::MAX as f32),
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    for n in [1, 2, 3, 7, 31, 128, 2048] {
+        let x = values(n);
+        let mut actual = vec![0.; n];
+        let mut expected = vec![0.; n];
+        for eps in [f32::MIN_POSITIVE, 1e-6, 1.] {
+            original::rms(
+                n,
+                eps,
+                |i| Some(x[i]),
+                |i, v| {
+                    expected[i] = v;
+                    Some(())
+                },
+            )
+            .unwrap();
+            ops::normalize(&x, eps, &mut actual).unwrap();
+            same(&expected, &actual);
+        }
+        for streams in [1, 3, 4, 11] {
+            let inputs = values(n * streams);
+            let weights = values(n * streams);
+            for gated in [false, true] {
+                for (i, lane) in expected.iter_mut().enumerate() {
+                    *lane = original::hyper(streams, gated, -0.7, |h| {
+                        Some((
+                            inputs[h * n + i],
+                            weights[if gated { h * n + i } else { h }],
+                        ))
+                    })
+                    .unwrap();
+                }
+                if gated {
+                    ops::gated(&inputs, &weights, -0.7, &mut actual).unwrap();
+                } else {
+                    ops::shared(&inputs, &weights[..streams], -0.7, &mut actual).unwrap();
+                }
+                same(&expected, &actual);
+            }
+            let mut hidden = inputs.clone();
+            ops::inject(&mut hidden, &x, &weights[..streams]).unwrap();
+            for (i, &v) in hidden.iter().enumerate() {
+                let expected =
+                    inputs[i] + (2. * original::sigmoid(weights[i / n]).unwrap()) * x[i % n];
+                assert_eq!(v.to_bits(), expected.to_bits());
+            }
+        }
+    }
+}
+
+#[test]
+fn indexed_geometry_refuses_before_writing() {
+    let mut row = [2., 3.];
+    assert_eq!(ops::normalize(&[1.], 1., &mut row), None);
+    assert_eq!(ops::normalize(&[1., 2.], -1., &mut row), None);
+    assert_eq!(ops::normalize(&[], 0., &mut []), None);
+    assert_eq!(ops::shared(&[], &[], 1., &mut row), None);
+    assert_eq!(ops::gated(&[1., 2., 3.], &[1.; 3], 1., &mut row), None);
+    assert_eq!(ops::inject(&mut row, &[1.; 3], &[1.]), None);
+    same(&row, &[2., 3.]);
+}

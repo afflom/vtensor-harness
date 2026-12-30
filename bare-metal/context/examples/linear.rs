@@ -50,9 +50,7 @@ impl Model for App {
                 team::run(rows, |_, range| {
                     for i in range {
                         let w = &weights[i * row.len()..][..row.len()];
-                        let value = w.iter().zip(&row).try_fold(0i64, |sum, (&weight, x)| {
-                            sum.checked_add((weight as i8 as i64).checked_mul(x.load(Relaxed))?)
-                        });
+                        let value = observe!(self, w, row.as_slice()).ok();
                         match value {
                             Some(v) => next[i].store(v, Relaxed),
                             None => overflow.store(true, Relaxed),

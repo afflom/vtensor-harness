@@ -93,13 +93,6 @@ fn conv(history: &mut Vec<V>, raw: V, w: &[f32], stride: usize) -> V {
     activate(&mut out, None);
     out
 }
-fn scatter(x: &mut [f32], y: &[f32], g: &[f32]) {
-    assert_eq!(x.len(), y.len() * g.len());
-    for (row, &a) in x.chunks_mut(y.len()).zip(g) {
-        mapped::injection(row, y, a);
-    }
-}
-
 type WorkingSet = ports::Region<{ BINDINGS[0].len() }>;
 #[inline]
 fn binding(region: &WorkingSet, layer: Option<usize>, role: Port) -> Weight {
@@ -659,7 +652,7 @@ impl Layer<'_, '_> {
         assert_eq!(gates.len(), frame.hidden.len());
         let hidden = &mut frame.hidden[skip..];
         for ((h, y), g) in hidden.iter_mut().zip(ys).zip(gates.into_iter().skip(skip)) {
-            scatter(h, &y, &g)
+            ops::inject(h, &y, &g).expect("invalid injection")
         }
         hidden
     }
@@ -671,7 +664,7 @@ impl Layer<'_, '_> {
         assert_eq!(ys.len(), hidden.len());
         assert_eq!(gates.len(), hidden.len());
         for ((h, y), g) in hidden.iter_mut().zip(ys).zip(gates) {
-            scatter(h, &y, &g)
+            ops::inject(h, &y, &g).expect("invalid injection")
         }
     }
 }
@@ -780,7 +773,7 @@ impl Sequence {
         if matched == ids.len() && (live != matched || count > 1) {
             let mut next = readout.map(|v| (tip, v));
             while let Some((current, readout)) = next {
-                life.step(lifecycle::Event::Dispatch).unwrap();
+                life.begin_work();
                 let mut f = Frontier::new(db);
                 f.history_charge = path_bytes;
                 f.db.position = input.len() - 1;
@@ -809,13 +802,13 @@ impl Sequence {
             }
             if self.history.len() < boundary {
                 let started = ticks();
-                life.step(lifecycle::Event::Dispatch).unwrap();
+                life.begin_work();
                 let mut f = Frontier::new(db);
                 f.history_charge = path_bytes;
                 rebuilt += self.restore_path(&mut f, &paths, &input[..boundary], anchor, tip);
                 f.db.receipt.replay_ticks += ticks() - started;
                 self.readout = None;
-                life.step(lifecycle::Event::Confirm).unwrap();
+                life.confirm_work();
             }
             let start = self.history.len();
             let mut recording = Recording {
@@ -865,7 +858,6 @@ impl Sequence {
         mut emit: impl FnMut(&[u8]),
         mut recording: Option<&mut Recording<'_>>,
     ) -> Option<usize> {
-        use lifecycle::Event;
         assert!(limit > 0 && (!ids.is_empty() || self.readout.is_some()));
 
         let mut first = self.history.len();
@@ -879,7 +871,7 @@ impl Sequence {
                 self.history.extend_from_slice(part);
                 pending = rest;
             }
-            life.step(Event::Dispatch).unwrap();
+            life.begin_work();
             let mut f = Frontier::new(db);
             let pos = self.history.len();
             let started = ticks();
@@ -889,7 +881,7 @@ impl Sequence {
                 }
                 self.readout = None;
                 let Some(hidden) = self.advance(&mut f, first, pending.is_empty()) else {
-                    life.step(Event::Confirm).unwrap();
+                    life.confirm_work();
                     if let Some(r) = &mut recording {
                         r.confirm(&mut f, &self.history[first..], None, ticks() - started);
                     }
@@ -971,7 +963,7 @@ impl Sequence {
             .unwrap();
         assert_eq!(scores.count, lex::count());
         let id = scores.winner;
-        life.step(lifecycle::Event::Confirm).unwrap();
+        life.confirm_work();
         report!(
             "prediction {} token {} scores {} blake3:{} bytes {:?}",
             pos - 1,
@@ -992,17 +984,15 @@ impl Sequence {
 #[cfg(target_os = "linux")]
 impl Sequence {
     pub fn compile(db: &mut Store, life: &mut lifecycle::State) -> Self {
-        use lifecycle::Event;
         let mut seq = Sequence::new();
         seq.history = chat::start();
         db.request = 1;
-        life.step(Event::Open).unwrap();
-        life.step(Event::Dispatch).unwrap();
+        life.open();
+        life.begin_work();
 
         assert!(seq.advance(&mut Frontier::new(db), 0, false).is_none());
-        life.step(Event::Confirm).unwrap();
-        life.step(Event::Finish).unwrap();
-        life.step(Event::Idle).unwrap();
+        life.confirm_work();
+        life.settle(true);
         seq
     }
     pub fn serialize(&self) -> Vec<u8> {

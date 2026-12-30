@@ -1,6 +1,6 @@
 # Linking a model to the AArch64 runtime
 
-[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. A linked Rust implementation of `Model` owns its input grammar, numerical operations, storage and continuation format. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.rs).
+[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. The linked frame adapter handles input transport. The admitted model supplies the indexed numerical expressions and the platform model supplies lifecycle paths. The full decoder still has additional trusted execution code. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.rs).
 
 ## Shared platform admission
 
@@ -10,13 +10,29 @@ The [launcher](context/system/board.py) reads the same admitted memory geometry.
 
 The generated host module supplies the UART and interrupt register bindings, allocation class, page capacity and lease geometry. The [storage compiler](context/system/transport.mjs) emits device discovery, feature negotiation, queue address publication, descriptor construction, notification and acknowledgement for the split queue. Discovery requires a unique device with the requested rights and geometry. The hardware adapter owns volatile reads and writes, barriers, the DMA buffers and completion checks. The [device tests](context/tests/device.rs) exercise emitted operations against an independent register file.
 
+## Compilation from indexed relationships
+
+The [indexed compiler](context/system/indexed.mjs) accepts ports, contiguous axis layouts, an outer domain, ordered reduction axes, state equations, write axes and a result. Axis sizes come from bound extents. A quotient also requires exact shape agreement. Output coordinates must cover the declared mutable view once, in order. After the compiler has checked the expression it assigns positional identifiers. Renaming local operands preserves the fold address. Operand order, ownership, reduction order and rounding points contribute to the address.
+
+The compiler emits checked integer operations, explicit floating point conversions and simultaneous carry updates. It moves invariant terms outside the loops whose coordinates they do not consume. State reads during a fold refer to the preceding iteration. Mutable results are private until the enclosing computation succeeds. A numerical failure invalidates the working output. The generated functions include the full indexed traversals. The board still supplies sigmoid, reciprocal square root and exact binary32 contraction.
+
+The [decoder](context/system/decoder.json) uses these equations for RMS normalization, both hyper-connection reductions, residual injection and both forms of recurrent correction replay. The [prefix-energy model](context/examples/integral.json) uses two simultaneous checked integer carries. It squares each new inclusive sum, then adds the square to its energy. It uses the same transport as the signed sample example and requires no new Rust entry point. The [matrix model](context/examples/linear.json) computes an ordered checked dot product against an immutably shared row. Its frame adapter still reads matrix headers and schedules rows across workers.
+
+The [protocol compiler](context/system/protocol.mjs) verifies activation, request entry, dispatch, confirmation, settlement and shutdown against the Console transition matrix. Successful completion and rejection have distinct event paths. The owner must return to readiness before a new request. The former handwritten settlement switch has been removed. The device and native code still decide when the associated physical operations complete.
+
+[Source attribution](context/checks/boundary.json) records the computation, effects, precision, dependencies and verification programs for each source group. The [boundary check](context/tests/boundary.py) rejects unclassified, missing or duplicated inputs in the audited directories and checks the frame grants. It does not establish instruction-level proof. Trusted components include the Console verifier, UOR encoding and SDK inputs, Node and Python compilers, Rust compiler and linker, handwritten hardware and memory code, lexer storage, causal state, packed projections and decoder orchestration. QEMU emulates the processor during these checks. Lean checks the specific statements in the proof suite. The [indexed proofs](context/tests/Indexed.lean) establish the ordered two-carry identity, inclusive prefix energy in exact arithmetic and the semantics of pure invariant terms. Equivalence to the Rust and AArch64 implementations is tested independently.
+
+Run `bash bare-metal/check.sh --laws` from the repository root for the offline checks. After staging the complete model and building the image, run `bash tests/rebuild.sh` from `bare-metal/context` to regenerate in a separate directory, recompile with an empty Cargo target and compare emitted Rust, firmware, descriptor and layout. This uses the same toolchain, pinned SDK, authenticated input tables and coefficient directory. It does not duplicate the weight volume.
+
+For maintainers, the online receipt issuer accepts the public model JSON or its previous receipt. Update the desired state and model versions first. Run `node tests/issue.mjs system/board.json system/decoder.json` in that order when a platform binding changes. The issuer submits the model and digest to Prism Console, replays the returned WASM checks and updates release pins. Review the diff and run the offline checks before publishing. Builds consume the committed receipts offline.
+
 ## Model-driven execution
 
 The [board contract](context/system/console.json) defines named workloads in the desired state. A workload has typed inputs, a graph of operations, and named observations. Each node declares output names, one capability and its ordered argument names. The [capability definitions](context/system/operators.mjs) belong to the trusted provider. The [linker](context/system/workloads.mjs) resolves types and dependencies, rejects cycles, checks single ownership of linear values and compiles the dependency closure for each observation.
 
 The provider declares the entry signatures and the model defines their dependencies. The linker checks input types, observation names and result types against the caller. For example, the state-only entry must return updated state. A batch of values cannot satisfy this contract. The diskless signal entry accepts a sample slice and returns one integer. The linker rejects unused inputs, undeclared primitives and unreachable operations.
 
-The linker visits each demanded operation in dependency order following the declared arguments using an explicit stack. Declaration order and the spelling of intermediate ports do not dictate the generated call sequence. Only trusted interface names appear as Rust macro identifiers. The linker shares identical pure calls within one observation when their ordered operands match and their results are copyable. A stage's mutable state moves along one path. The generated Rust calls the provider methods directly. This removes graph interpretation from the guest. It does not prove the numerical equivalence of different algorithms. Independent row tests and full score digests check the linked numerical implementation.
+The linker visits each demanded operation in dependency order following the declared arguments using an explicit stack. Declaration order and the spelling of intermediate ports do not dictate the generated call sequence. Only trusted interface names appear as Rust macro identifiers. The linker shares identical pure calls within one observation when their ordered operands match and their results are copyable. A stage's mutable state moves along one path. The generated Rust binds diskless operations to their compiled fold addresses. The outer decoder graph still calls provider methods. This removes graph interpretation from the guest. It does not prove the numerical equivalence of different algorithms. Independent row tests and full score digests check the linked numerical implementation.
 
 | Qwen observation | Dependency closure |
 | --- | --- |
@@ -46,7 +62,7 @@ The Lean checks `Prism.working_set` and `Prism.expert_separation` establish the 
 
 ## Independently addressed diskless workload
 
-The [signal model](context/examples/signal.json) has a separate Console admission and Wasm emission. Its execution contract names the board model address and the signal capability. The diskless linker checks both addresses, validates the emitted lifecycle against the pinned SDK and resolves one observation. The signal provider implements checked integer operations over signed bytes. The declared graph composes them. No Qwen disk, weights, tokenizer, context device or Cargo build is required.
+The [signal model](context/examples/signal.json) has a separate Console admission and Wasm emission. Its execution contract names the board model address and the signal capability. The diskless linker checks both addresses, validates the emitted lifecycle against the pinned SDK and resolves one observation. The signal model declares its own checked integer operations over signed bytes. The same compiler derives the operations and composes the selected graph. No Qwen disk, weights, tokenizer, context device or Cargo build is required.
 
 Use the full harness checkout with its pinned Node dependencies, Rust AArch64 bare-metal target, Python and QEMU. From `bare-metal/context` run
 
@@ -56,6 +72,9 @@ python3 -B tests/workloads.py 128
 python3 -B system/model.py examples/signal.rs /tmp/variation.elf \
   --observation signal moments variation \
   --model examples/signal.json "$(cat examples/signal.kappa)"
+python3 -B system/model.py examples/signal.rs /tmp/energy.elf \
+  --observation signal history output \
+  --model examples/integral.json "$(cat examples/integral.kappa)"
 ```
 
 Use a trusted model address obtained independently of any untrusted evidence. The example includes its address as a release input. The guest's PROGRAM receipt binds the board and workload model addresses, capability signatures, selected result, generated calls and digest of the provider entry source. The build stages the ELF and checks that source again before publishing it. The receipt excludes transitive source dependencies and compiler inputs. Verify the complete firmware separately.
@@ -73,11 +92,11 @@ for event in run(Path('/tmp/variation.elf'), 128, b'', [(len(data), data)]):
 
 For the signed samples 2, −1, 5 and 9, the three observations are sum 15, energy 111 and variation 219. Variation is the sum of squared differences over unordered sample pairs. The model computes it from the sample count, sum and energy. The independent test uses the pairwise definition. The frame tag carries the sample count. A wrong count cancels the frame and the next request can proceed.
 
-A new graph can compose existing operations without editing the runtime. New primitive operations require a trusted provider implementation and a matching capability declaration. Workloads are linked ahead of boot. Frames carry input data only. The diskless examples reserve the same 64 KiB minimum stack per CPU and the signal example collects each frame in RAM. The example VM size is a test setting.
+A new graph can compose indexed expressions over admitted primitives without editing the runtime. A new physical effect or numerical primitive requires a separately verified compiler binding. Workloads are linked ahead of boot. Frames carry input data only. The diskless examples reserve the same 64 KiB minimum stack per CPU and the signal example collects each frame in RAM. The example VM size is a test setting.
 
 ## Model contract
 
-A trusted Rust source file defines a type named `App` and implements `Model` for it. The model is part of the firmware and has board privileges. Only build trusted sources. This interface does not load untrusted code, infer an architecture from weights or run arbitrary holo files directly.
+An authorized frame adapter defines `App` and implements `Model`. The platform and workload both bind its SHA-256 digest. The compiler builds from a private copy of the verified bytes. The only unmodeled test guest is the separately pinned interrupt diagnostic. The model is part of the firmware and has board privileges. Only build trusted sources. This interface does not load untrusted code, infer an architecture from weights or run arbitrary holo files directly.
 
 - `CONFIG_BYTES` describes the immutable configuration carried at boot. The diskless compiler writes the length into the ELF. The launcher checks it before starting QEMU.
 - `STACK_BYTES` is the minimum stack reservation per CPU for the linked code. Each stack must fit the board profile. The board derives execution width from the CPU affinity list.
@@ -98,7 +117,9 @@ From the repository root on Linux, use Python 3.10+, Node 22.15+ with the pinned
 ```bash
 cd bare-metal/context
 python3 -B tests/models.py 128
-python3 -B system/model.py examples/linear.rs /tmp/prism-linear.elf
+python3 -B system/model.py examples/linear.rs /tmp/prism-linear.elf \
+  --observation linear matrix output \
+  --model examples/linear.json "$(cat examples/linear.kappa)"
 ```
 
 The diskless compiler verifies the same pinned Console evidence and SDK projection as the full build. The full build and `node tests/contract.mjs` additionally execute the Wasm and Rust transition checks. The diskless test builds without Cargo dependencies, GGUF, a tokenizer, a prefix or VirtIO storage. It exercises different widths and depths, malformed frames, checked overflow, recovery and shutdown. It compares results to independent Python arithmetic with the available CPU set and again with one CPU when multiple cores are available.

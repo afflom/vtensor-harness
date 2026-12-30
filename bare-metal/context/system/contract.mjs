@@ -142,7 +142,7 @@ export async function compiler(harness) {
   return {...runtime,linkDecoder(board,arithmetic,evidence) {
     const graph=runtime.admit(evidence);
     assert.equal(graph.modelKappa,pins.decoder,'unreleased decoder');
-    return realize(board,arithmetic,graph,projection,providerIdentity(runtime.kappa),bindBoard(runtime,board));
+    return realize(board,arithmetic,graph,projection,providerIdentity(runtime.kappa),bindBoard(runtime,board),runtime.kappa);
   },linkArithmetic(board,evidence) {
     const graph=runtime.admit(evidence);
     assert.equal(graph.modelKappa,pins.arithmetic,'unreleased arithmetic');

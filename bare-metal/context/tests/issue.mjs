@@ -1,0 +1,66 @@
+// Run from bare-metal/context. Only publishes the public model definition
+// and its address to Console. Independently replay both receipts before use.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {canonicalJson} from '../../../node_modules/prism-code/src/archive.mjs';
+import {runtimeCompiler} from '../system/contract.mjs';
+import {boardFiles,platformIdentity} from '../system/board.mjs';
+import {folds,providerIdentity} from '../system/realize.mjs';
+import assert from 'node:assert/strict';
+import {frameABI,frameProgram} from '../system/operators.mjs';
+import {consoleCall,writeRecord} from '../../../tools/qualify-flows.mjs';
+const {admit,kappa}=await runtimeCompiler(resolve('../..'));
+const read=p=>JSON.parse(readFileSync(p));
+const board=admit(read('system/console.json'));
+const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+for(const file of process.argv.slice(2)) {
+  const document=read(file);
+  const {modelKappa:old,...model}=document.admission?.prismModel??document;
+  const x=model.facets.desiredState.execution;
+  const name=model.facets.desiredState.identity.name;
+  const decoder=x.capability==='decoder';
+  const platform=x.capability==='platform';
+  if(decoder) {
+    x.runtime.platform=read('checks/provider.json').platform;
+    x.implementation=providerIdentity(kappa);
+  }
+  if(platform)x.implementation=platformIdentity(kappa);
+  const prismModel={...model,modelKappa:kappa(Buffer.from(canonicalJson(model)))};
+  const admission=await consoleCall('prism_model_graph',{action:'validate_completeness',prismModel});
+  const surface=await consoleCall('prism_emit_surface',{prismModel,accept:'application/wasm'});
+  const record={admission,surface};
+  const graph=admit(record);
+  const {modelKappa}=graph;
+  assert.equal(modelKappa,prismModel.modelKappa,'unexpected Console model');
+  assert.equal(x.provider,board.modelKappa,'wrong provider');
+  for(const field of ['states','events','initial','cells'])
+    assert.deepEqual(graph[field],board[field],'different lifecycle');
+  if(platform)boardFiles(graph);
+  else if(decoder)folds(x.indexed,kappa);
+  else {
+    const abi=frameABI(x,kappa);
+    const grants=admit(read('system/board.json')).execution.frames;
+    assert.equal(x.frameSha256,grants[x.frame],'unbound frame');
+    assert.ok(Object.keys(x.workloads).length,'empty workload');
+    for(const [entry,workload] of Object.entries(x.workloads)) {
+      assert.ok(Object.keys(workload.observations).length,'empty observation');
+      for(const name of Object.keys(workload.observations))
+        frameProgram(x.workloads,x.capability,entry,name,{[x.capability]:abi});
+    }
+  }
+  console.log(name,modelKappa,surface.bytes);
+  if(decoder||platform) {
+    const path=platform?'system/board.json':'system/decoder.json';
+    writeRecord(path,record);
+    const pins=read('checks/provider.json');
+    pins[x.capability]=modelKappa;
+    pins[x.capability+'Record']=sha(path);
+    writeRecord('checks/provider.json',pins);
+  } else {
+    if(!/^prism-board-[a-z]+$/.test(name))throw Error('invalid frame identity');
+    const path='examples/'+name.slice('prism-board-'.length);
+    writeRecord(path+'.json',record);
+    writeFileSync(path+'.kappa',modelKappa+'\n');
+  }
+}

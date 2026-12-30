@@ -70,9 +70,12 @@ rejectProjection('permuted wire methods',p=>{
 
 import {link as bind,decoderABI} from '../system/operators.mjs';
 import {lower} from '../system/workloads.mjs';
-import {providers as common} from '../system/operators.mjs';
+import {frameABI} from '../system/operators.mjs';
 const {relations}=domain;
-const providers={...common,decoder:decoderABI(relations)};
+const runtime=await runtimeCompiler(harness);
+const signal=runtime.admit(JSON.parse(fs.readFileSync('examples/signal.json')));
+assert.equal(signal.modelKappa,fs.readFileSync('examples/signal.kappa','utf8').trim());
+const providers={signal:frameABI(signal.execution,kappa),decoder:decoderABI(relations)};
 const link=(models,provider,entries)=>bind(models,provider,entries,providers);
 const models=contract.execution.workloads;
 const qwen=link(models,'decoder',['stage','expert']);
@@ -125,7 +128,8 @@ assert.throws(()=>link(models,'decoder',['stage','stage']),/ambiguous observatio
 // Validate the caller's type contract even when an alternative graph is
 // internally consistent and every action is available.
 const decoderPrograms=m=>decodeGraph(m,relations);
-import {decoderPrograms as decodeGraph, frameProgram} from '../system/operators.mjs';
+const frameProgram=(...args)=>makeFrame(...args,providers);
+import {decoderPrograms as decodeGraph, frameProgram as makeFrame} from '../system/operators.mjs';
 function refuseBinding(reason,run,pattern) {
   assert.throws(run,pattern,reason);
   console.log('Refused',reason);
@@ -356,5 +360,68 @@ const reversed=structuredClone(rows);
 reversed.branch[1]=['pool',['pool',0,1],2];
 assert.notEqual(maps(reversed,linked.execution),compiled.files.maps);
 console.log('Verified ordered row programs, views, arity and scalar precision');
-if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);
 console.log('Verified decoder plans, storage order, rights, rank and provider',compiled.id);
+
+// Verify the executable law independently of Console facet admission.
+import {indexed} from '../system/indexed.mjs';
+import {folds} from '../system/realize.mjs';
+const equations=definition.execution.indexed;
+assert.equal(folds(equations,kappa),compiled.files.indexed);
+const signed=def=>indexed(def,['i8','i128'],kappa);
+const dot=signal.execution.indexed.dot;
+const renamed=JSON.parse(JSON.stringify(dot,(key,value)=>
+  typeof value==='string' && ['i','s','x','y'].includes(value)?'alias_'+value:value));
+assert.deepEqual(signed(dot),signed(renamed));
+assert.equal(signed(dot).source.includes('alias_'),false);
+const orderedDifference=signal.execution.indexed.subtract;
+const flippedArguments=structuredClone(orderedDifference);
+flippedArguments.result=['sub','b','a'];
+assert.notEqual(signed(orderedDifference).identity,signed(flippedArguments).identity);
+for(const [label,edit,expected] of [
+  ['unknown primitive',d=>d.result[0]='opaque',/arity|unknown numerical/],
+  ['unknown dependency',d=>d.result[1]='bad',/unbound dependency/],
+  ['precision change',d=>d.state[0][3][2]=['zero','f32'],/incompatible precision/],
+  ['uninitialized read',d=>d.result[1]='out',/invalid ownership/],
+  ['ungranted effect',d=>d.ports[0][2]='dma',/unsupported effect/],
+  ['missing dimension',d=>d.axes.pop(),/unbound axis/],
+  ['hidden carry',d=>d.state.push(['unused','f32',['zero','f32'],'unused']),/unobserved recurrence/],
+  ['mutable alias',d=>d.ports[0][2]='update',/multiple mutable owners/],
+  ['missing write',d=>d.write=[],/non-injective output/],
+  ['invalid widening',d=>d.result=['as_i128','x'],/invalid precision/]
+]) {
+  const variant=structuredClone(equations);
+  edit(variant.normalize);
+  assert.throws(()=>folds(variant,kappa),expected,label);
+}
+const missing=structuredClone(equations);
+delete missing.normalize;
+assert.throws(()=>folds(missing,kappa),/incomplete indexed ABI/);
+for(const name of ['integral','linear']) {
+  const admitted=runtime.admit(JSON.parse(fs.readFileSync('examples/'+name+'.json')));
+  assert.equal(admitted.modelKappa,fs.readFileSync('examples/'+name+'.kappa','utf8').trim());
+  const x=admitted.execution, abi=frameABI(x,kappa);
+  assert.equal(x.frameSha256,physical.execution.frames[x.frame]);
+  for(const [key,model] of Object.entries(x.workloads))
+    for(const observation of Object.keys(model.observations))
+      assert.ok(makeFrame(x.workloads,x.capability,key,observation,{[x.capability]:abi}));
+}
+console.log('Verified indexed fold identities, domains, effects and executable closure');
+
+import {protocol} from '../system/protocol.mjs';
+assert.equal(protocol(physical),compiled.files.protocol);
+for(const edit of [
+  p=>p.begin_work=['unbind'],
+  p=>p.open=['ungranted'],
+  p=>p.shutdown=[],
+  p=>p.outcomes.pop(),
+  p=>p.outcomes.push(['Running',true,['confirm','finish','idle']]),
+  p=>p.outcomes[0][2]=['finish'],
+  p=>p.outcomes[1][2]=p.outcomes[0][2],
+  p=>p.outcomes[2][2]=['confirm','idle']
+]) {
+  const invalid=structuredClone(physical);
+  edit(invalid.execution.protocol);
+  assert.throws(()=>protocol(invalid));
+}
+console.log('Verified protocol paths, refusal edges and terminal ownership');
+if(process.argv.includes('--stage'))writePrograms('.local/system',compiled);

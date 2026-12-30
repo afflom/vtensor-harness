@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:4645173650ac0b65eea46f8e59e60601ee608215ed924db3a61c44db3b2e6f03",
+    "modelKappa": "blake3:d82fbaa5d230e81478f188fc30abb17f07390c9e3db50d17c96ac1ad27c7b681",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -356,7 +356,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.1.0",
+          "version": "1.2.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -879,21 +879,6 @@
                   2
                 ]
               ],
-              "injection": [
-                [
-                  "row",
-                  "scalar"
-                ],
-                [
-                  "accumulate",
-                  0,
-                  [
-                    "inject",
-                    2
-                  ],
-                  1
-                ]
-              ],
               "branch": [
                 [
                   "row",
@@ -1172,7 +1157,7 @@
                   "joined": "output"
                 }
               },
-              "platform": "blake3:84d7509bbca74e7987531a3aeb1ac6013c2b2290414006b2e1d9549629dd1d25",
+              "platform": "blake3:1c681533a588fec658bb874dd94627c2ad9b4e4825985cd5e39911b53756c4d5",
               "successors": {
                 "condition": {
                   "tokenHistory": [],
@@ -1256,7 +1241,508 @@
                 }
               }
             },
-            "implementation": "blake3:da0a6d14bc6fa3088ebaf97191e3ad7bc9c4be85dc1bd16229e1bcd599d75169"
+            "implementation": "blake3:c98e5ff03099daf7e5bc93ea0076221d8620fb752e961959019f7d5cdd3c82df",
+            "indexed": {
+              "normalize": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "eps",
+                    "f32",
+                    "value",
+                    []
+                  ],
+                  [
+                    "out",
+                    "f32",
+                    "write",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "i",
+                    [
+                      "x"
+                    ]
+                  ]
+                ],
+                "outer": [],
+                "reduce": [
+                  "i"
+                ],
+                "write": [
+                  "i"
+                ],
+                "state": [
+                  [
+                    "s",
+                    "f64",
+                    [
+                      "zero",
+                      "f64"
+                    ],
+                    [
+                      "add",
+                      "s",
+                      [
+                        "as_f64",
+                        [
+                          "mul",
+                          "x",
+                          "x"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "result": [
+                  "mul",
+                  "x",
+                  [
+                    "inverse_root",
+                    [
+                      "add",
+                      [
+                        "as_f32",
+                        [
+                          "div",
+                          "s",
+                          [
+                            "as_f64",
+                            [
+                              "extent",
+                              "i"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "nonnegative",
+                        "eps"
+                      ]
+                    ]
+                  ]
+                ],
+                "nonempty": [
+                  "i"
+                ]
+              },
+              "gated": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "read",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "w",
+                    "f32",
+                    "read",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "scale",
+                    "f32",
+                    "value",
+                    []
+                  ],
+                  [
+                    "out",
+                    "f32",
+                    "write",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "h",
+                    [
+                      "x",
+                      "out"
+                    ]
+                  ],
+                  [
+                    "i",
+                    [
+                      "out"
+                    ]
+                  ]
+                ],
+                "outer": [
+                  "i"
+                ],
+                "reduce": [
+                  "h"
+                ],
+                "write": [],
+                "state": [
+                  [
+                    "s",
+                    "f32",
+                    [
+                      "zero",
+                      "f32"
+                    ],
+                    [
+                      "add",
+                      "s",
+                      [
+                        "mul",
+                        "x",
+                        [
+                          "sigmoid",
+                          "w"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "result": [
+                  "mul",
+                  "scale",
+                  "s"
+                ],
+                "nonempty": [
+                  "h",
+                  "i"
+                ]
+              },
+              "shared": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "read",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "w",
+                    "f32",
+                    "read",
+                    [
+                      "h"
+                    ]
+                  ],
+                  [
+                    "scale",
+                    "f32",
+                    "value",
+                    []
+                  ],
+                  [
+                    "out",
+                    "f32",
+                    "write",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "h",
+                    [
+                      "x",
+                      "out"
+                    ]
+                  ],
+                  [
+                    "i",
+                    [
+                      "out"
+                    ]
+                  ]
+                ],
+                "outer": [
+                  "i"
+                ],
+                "reduce": [
+                  "h"
+                ],
+                "write": [],
+                "state": [
+                  [
+                    "s",
+                    "f32",
+                    [
+                      "zero",
+                      "f32"
+                    ],
+                    [
+                      "add",
+                      "s",
+                      [
+                        "mul",
+                        "x",
+                        "w"
+                      ]
+                    ]
+                  ]
+                ],
+                "result": [
+                  "mul",
+                  "scale",
+                  "s"
+                ],
+                "nonempty": [
+                  "h",
+                  "i"
+                ]
+              },
+              "inject": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "update",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "y",
+                    "f32",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "g",
+                    "f32",
+                    "read",
+                    [
+                      "h"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "h",
+                    [
+                      "g"
+                    ]
+                  ],
+                  [
+                    "i",
+                    [
+                      "y"
+                    ]
+                  ]
+                ],
+                "outer": [
+                  "h"
+                ],
+                "reduce": [],
+                "write": [
+                  "i"
+                ],
+                "state": [],
+                "result": [
+                  "add",
+                  "x",
+                  [
+                    "mul",
+                    [
+                      "mul",
+                      [
+                        "add",
+                        [
+                          "one",
+                          "f32"
+                        ],
+                        [
+                          "one",
+                          "f32"
+                        ]
+                      ],
+                      [
+                        "sigmoid",
+                        "g"
+                      ]
+                    ],
+                    "y"
+                  ]
+                ],
+                "nonempty": [
+                  "h",
+                  "i"
+                ]
+              },
+              "broadcast": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "update",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "k",
+                    "f32",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "d",
+                    "f32",
+                    "value",
+                    []
+                  ],
+                  [
+                    "c",
+                    "f32",
+                    "read",
+                    [
+                      "h"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "h",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "i",
+                    [
+                      "k"
+                    ]
+                  ]
+                ],
+                "outer": [
+                  "h"
+                ],
+                "reduce": [],
+                "write": [
+                  "i"
+                ],
+                "state": [],
+                "result": [
+                  "add",
+                  [
+                    "mul",
+                    "x",
+                    "d"
+                  ],
+                  [
+                    "mul",
+                    "k",
+                    "c"
+                  ]
+                ],
+                "nonempty": [
+                  "h",
+                  "i"
+                ]
+              },
+              "diagonal": {
+                "ports": [
+                  [
+                    "x",
+                    "f32",
+                    "update",
+                    [
+                      "h",
+                      "i"
+                    ]
+                  ],
+                  [
+                    "k",
+                    "f32",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "d",
+                    "f32",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "c",
+                    "f32",
+                    "read",
+                    [
+                      "h"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "h",
+                    [
+                      "c"
+                    ]
+                  ],
+                  [
+                    "i",
+                    [
+                      "k"
+                    ]
+                  ]
+                ],
+                "outer": [
+                  "h"
+                ],
+                "reduce": [],
+                "write": [
+                  "i"
+                ],
+                "state": [],
+                "result": [
+                  "add",
+                  [
+                    "mul",
+                    "x",
+                    "d"
+                  ],
+                  [
+                    "mul",
+                    "k",
+                    "c"
+                  ]
+                ],
+                "nonempty": [
+                  "h",
+                  "i"
+                ]
+              }
+            }
           },
           "kappaProgram": {
             "expr": {
@@ -1374,7 +1860,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:4645173650ac0b65eea46f8e59e60601ee608215ed924db3a61c44db3b2e6f03"
+      "modelKappa": "blake3:d82fbaa5d230e81478f188fc30abb17f07390c9e3db50d17c96ac1ad27c7b681"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -1383,9 +1869,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:f9d29acf28fcebaa7e122a0b70a31e222cb46d0e2081b91e49c4d928b932ac0b",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjQ2NDUxNzM2NTBhYzBiNjVlZWE0NmY4ZTU5ZTYwNjAxZWU2MDgyMTVlZDkyNGRiM2E2MWM0NGRiM2IyZTZmMDMAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjQ2NDUxNzM2NTBhYzBiNjVlZWE0NmY4ZTU5ZTYwNjAxZWU2MDgyMTVlZDkyNGRiM2E2MWM0NGRiM2IyZTZmMDMAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:0effda66057184c1742e9c92f0f3aab6859a39aa4075dd58cc9938820d35c7dd",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQ4MmZiYWE1ZDIzMGU4MTQ3OGYxODhmYzMwYWJiMTdmMDczOTBjOWUzZGI1MGQxN2M5NmFjMWFkMjdjN2I2ODEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQ4MmZiYWE1ZDIzMGU4MTQ3OGYxODhmYzMwYWJiMTdmMDczOTBjOWUzZGI1MGQxN2M5NmFjMWFkMjdjN2I2ODEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -1398,17 +1884,17 @@
       "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:4645173650ac0b65eea46f8e59e60601ee608215ed924db3a61c44db3b2e6f03",
-      "outputBlake3": "blake3:f9d29acf28fcebaa7e122a0b70a31e222cb46d0e2081b91e49c4d928b932ac0b",
+      "sourceModelKappa": "blake3:d82fbaa5d230e81478f188fc30abb17f07390c9e3db50d17c96ac1ad27c7b681",
+      "outputBlake3": "blake3:0effda66057184c1742e9c92f0f3aab6859a39aa4075dd58cc9938820d35c7dd",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "66464e6383bf565847c4c18b33c982a301d97c85f308dcc5def84e8216ceb36e"
+      "emissionTagSha256": "352844f984a0049c0cd25aad02b773bff707c4f9c453e53f2bd5e57aff991426"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:4645173650ac0b65eea46f8e59e60601ee608215ed924db3a61c44db3b2e6f03",
+    "modelKappa": "blake3:d82fbaa5d230e81478f188fc30abb17f07390c9e3db50d17c96ac1ad27c7b681",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
@@ -1416,7 +1902,7 @@
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",
-    "route": "uor://afflom/prisms/prism-board-decoder",
+    "route": "prism-shell",
     "prismUri": "uor://afflom/prisms/prism-board-decoder",
     "title": "Prism causal decoder, execution and physical provider"
   }

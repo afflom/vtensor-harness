@@ -5,10 +5,59 @@
  //! the admitted views and publishes staged state only after success.
 -include!("exponential.rs");
 +include!("../products/exponential.rs");
-
+ 
  const FRAC: u32 = f32::MANTISSA_DIGITS - 1;
  const HIDDEN: u32 = 1 << FRAC;
-@@ -220,6 +220,43 @@
+@@ -163,47 +163,7 @@
+     let sig = root + u64::from(rad - root * root > root);
+     Some(1.0 / f32::from_bits((((exp.div_euclid(2) + BIAS - 1) as u32) << FRAC) + sig as u32))
+ }
+-/// Read twice to support strided, narrow and in-place views without a copy.
+-/// The source of a lane must remain valid until its store.
+-pub fn rms(
+-    n: usize,
+-    eps: f32,
+-    mut read: impl FnMut(usize) -> Option<f32>,
+-    mut store: impl FnMut(usize, f32) -> Option<()>,
+-) -> Option<()> {
+-    if n == 0 || eps < 0.0 {
+-        return None;
+-    }
+-    let mut sum = 0.0f64;
+-    for i in 0..n {
+-        let v = read(i)?;
+-        sum += f64::from(v * v);
+-    }
+-    let scale = inverse_root((sum / n as f64) as f32 + eps)?;
+-    for i in 0..n {
+-        store(i, read(i)? * scale)?;
+-    }
+-    Some(())
+-}
+-/// One output lane, with connection order preserved. The view supplies
+-/// either the per-coordinate gate or the shared weight for each connection.
+-pub fn hyper(
+-    count: usize,
+-    gated: bool,
+-    scale: f32,
+-    mut pair: impl FnMut(usize) -> Option<(f32, f32)>,
+-) -> Option<f32> {
+-    if count == 0 {
+-        return None;
+-    }
+-    let mut sum = 0.0;
+-    for h in 0..count {
+-        let (v, w) = pair(h)?;
+-        sum += v * if gated { sigmoid(w)? } else { w };
+-    }
+-    let result = scale * sum;
+-    result.is_finite().then_some(result)
+-}
++include!("indexed.rs");
+ 
+ pub struct Delta<'a> {
+     pub key: &'a [f32],
+@@ -220,6 +180,43 @@
      scratch: &mut [f32],
      projection: Option<(&[f32], &mut [f32])>,
  ) -> Option<()> {
@@ -52,7 +101,7 @@
      let n = d.key.len();
      let gates = d.log_decay.len();
      if n == 0
-@@ -233,6 +270,9 @@
+@@ -233,6 +230,9 @@
      {
          return None;
      }
@@ -62,7 +111,7 @@
      let factors = scratch.get_mut(..gates)?;
      for (g, &x) in factors.iter_mut().zip(d.log_decay) {
          *g = exponential(x)?;
-@@ -243,18 +283,28 @@
+@@ -243,18 +243,28 @@
      let scale = inverse_root(n as f32)?;
      let mut projection = projection;
      for (j, (row, &v)) in state.chunks_exact_mut(n).zip(d.value).enumerate() {

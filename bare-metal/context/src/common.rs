@@ -26,6 +26,8 @@ mod ports;
 use ports::Port;
 #[path = "../.local/system/lifecycle.rs"]
 mod lifecycle;
+#[path = "../.local/system/protocol.rs"]
+mod protocol;
 #[allow(dead_code, unused_attributes)]
 #[path = "../.local/swiglu.rs"]
 mod vtensor_vector_swiglu;

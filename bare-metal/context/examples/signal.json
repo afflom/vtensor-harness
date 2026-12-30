@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
+    "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
     "prismModel": {
       "prism": "prism-board-provider",
       "uri": "uor://afflom/prisms/prism-board-signal",
       "title": "Prism signed sample moments",
       "operator": "uor://afflom/prisms/prism-board-provider/operator",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Observe exact energy, signed sum or variation of an independent signed-byte signal.",
@@ -213,7 +213,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.0.0",
+          "version": "1.1.0",
           "identity": {
             "name": "prism-board-signal"
           },
@@ -285,6 +285,193 @@
                   "energy": "energy",
                   "sum": "total"
                 }
+              }
+            },
+            "frame": "samples",
+            "frameSha256": "4883a175f155c235cb0931e8d5bb89075173e4e2ade441728a6f9e10fa5da4bc",
+            "indexed": {
+              "count": {
+                "ports": [
+                  [
+                    "x",
+                    "i8",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "i",
+                    [
+                      "x"
+                    ]
+                  ]
+                ],
+                "outer": [],
+                "reduce": [],
+                "write": [],
+                "state": [],
+                "result": [
+                  "extent",
+                  "i"
+                ]
+              },
+              "sum": {
+                "ports": [
+                  [
+                    "x",
+                    "i8",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "i",
+                    [
+                      "x"
+                    ]
+                  ]
+                ],
+                "outer": [],
+                "reduce": [
+                  "i"
+                ],
+                "write": [],
+                "state": [
+                  [
+                    "s",
+                    "i128",
+                    [
+                      "zero",
+                      "i128"
+                    ],
+                    [
+                      "add",
+                      "s",
+                      [
+                        "as_i128",
+                        "x"
+                      ]
+                    ]
+                  ]
+                ],
+                "result": "s"
+              },
+              "dot": {
+                "ports": [
+                  [
+                    "x",
+                    "i8",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ],
+                  [
+                    "y",
+                    "i8",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "i",
+                    [
+                      "x"
+                    ]
+                  ]
+                ],
+                "outer": [],
+                "reduce": [
+                  "i"
+                ],
+                "write": [],
+                "state": [
+                  [
+                    "s",
+                    "i128",
+                    [
+                      "zero",
+                      "i128"
+                    ],
+                    [
+                      "add",
+                      "s",
+                      [
+                        "mul",
+                        [
+                          "as_i128",
+                          "x"
+                        ],
+                        [
+                          "as_i128",
+                          "y"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "result": "s"
+              },
+              "multiply": {
+                "ports": [
+                  [
+                    "a",
+                    "i128",
+                    "value",
+                    []
+                  ],
+                  [
+                    "b",
+                    "i128",
+                    "value",
+                    []
+                  ]
+                ],
+                "axes": [],
+                "outer": [],
+                "reduce": [],
+                "write": [],
+                "state": [],
+                "result": [
+                  "mul",
+                  "a",
+                  "b"
+                ]
+              },
+              "subtract": {
+                "ports": [
+                  [
+                    "a",
+                    "i128",
+                    "value",
+                    []
+                  ],
+                  [
+                    "b",
+                    "i128",
+                    "value",
+                    []
+                  ]
+                ],
+                "axes": [],
+                "outer": [],
+                "reduce": [],
+                "write": [],
+                "state": [],
+                "result": [
+                  "sub",
+                  "a",
+                  "b"
+                ]
               }
             }
           },
@@ -401,7 +588,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027"
+      "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -410,9 +597,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:98b713445cbc2cf580118b253a41789e92b24067b47e3e443b898ecc3c06274c",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjE2YWEzMGZlYzhhNmJmNDlmODI2MTJiNTQ2NjZhMzYwMWRmODZkZWIzNjQwMjg3ZGQwNmZmOTdhNDE0MWEwMjcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjE2YWEzMGZlYzhhNmJmNDlmODI2MTJiNTQ2NjZhMzYwMWRmODZkZWIzNjQwMjg3ZGQwNmZmOTdhNDE0MWEwMjcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "blake3": "blake3:ace21ff49cda99f66dafda9ba60d90de10f76ecb12bd111298d326e271a159f7",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjdjMTc3NjZiODcwN2QyNjgwMjJlZTBhMWMzNDFiNTVkMzJmYjJmYmQ1MTliMTU5MWVmMDZhOTEyYjBjZTMzNTcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjdjMTc3NjZiODcwN2QyNjgwMjJlZTBhMWMzNDFiNTVkMzJmYjJmYmQ1MTliMTU5MWVmMDZhOTEyYjBjZTMzNTcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
     "bytes": 619,
     "conforms": true,
     "contentType": "application/wasm",
@@ -422,24 +609,24 @@
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.59.0",
+      "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
-      "outputBlake3": "blake3:98b713445cbc2cf580118b253a41789e92b24067b47e3e443b898ecc3c06274c",
+      "sourceModelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
+      "outputBlake3": "blake3:ace21ff49cda99f66dafda9ba60d90de10f76ecb12bd111298d326e271a159f7",
       "target": "uor://afflom/prisms/prism-board-signal",
-      "emissionTagSha256": "fd4ff4195053884c757d548a554f2f464652a52007a2ea92c6bc25a5d2105765"
+      "emissionTagSha256": "9e72a76e6beeafb107adbaca9f4245f990f50aa2d7b48ff4011dd4d7c1dba0c6"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:16aa30fec8a6bf49f82612b54666a3601df86deb3640287dd06ff97a4141a027",
+    "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
-    "specVersion": "1.59.0",
+    "specVersion": "1.60.0",
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",

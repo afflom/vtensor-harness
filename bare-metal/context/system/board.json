@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:84d7509bbca74e7987531a3aeb1ac6013c2b2290414006b2e1d9549629dd1d25",
+    "modelKappa": "blake3:1c681533a588fec658bb874dd94627c2ad9b4e4825985cd5e39911b53756c4d5",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -356,7 +356,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.0.0",
+          "version": "1.1.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -522,7 +522,56 @@
               "alignment",
               "pointer"
             ],
-            "implementation": "blake3:9b6fa96b36c825d53f91e7f6254ccf939b0c5e0e440c43a524446bcf87784720"
+            "implementation": "blake3:d5b97ca5280feabc6b03f402319ae76c345e77f07e0e6d1ba0202aff321c2a6a",
+            "notificationTest": "8bbc102e0ed824ceb5ffcf820506f976d51889aac750c48468014a78d1c7b312",
+            "frames": {
+              "samples": "4883a175f155c235cb0931e8d5bb89075173e4e2ade441728a6f9e10fa5da4bc",
+              "matrixRow": "ea05fa0d4d41cf073867508540f02d1c844c42a8bccc9d544b9469cf41314141"
+            },
+            "fault": "FAIL",
+            "protocol": {
+              "activate": [
+                "bind"
+              ],
+              "open": [
+                "open"
+              ],
+              "begin_work": [
+                "dispatch"
+              ],
+              "confirm_work": [
+                "confirm"
+              ],
+              "shutdown": [
+                "unbind"
+              ],
+              "outcomes": [
+                [
+                  "Active",
+                  true,
+                  [
+                    "finish",
+                    "idle"
+                  ]
+                ],
+                [
+                  "Active",
+                  false,
+                  [
+                    "cancelActive",
+                    "idle"
+                  ]
+                ],
+                [
+                  "Running",
+                  false,
+                  [
+                    "reject",
+                    "idle"
+                  ]
+                ]
+              ]
+            }
           },
           "kappaProgram": {
             "expr": {
@@ -640,7 +689,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:84d7509bbca74e7987531a3aeb1ac6013c2b2290414006b2e1d9549629dd1d25"
+      "modelKappa": "blake3:1c681533a588fec658bb874dd94627c2ad9b4e4825985cd5e39911b53756c4d5"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -649,9 +698,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:d0f216bce1f733a21c8d4bf40079db059f4e3fa2ad4d7c7445a85350eeb8d901",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjg0ZDc1MDliYmNhNzRlNzk4NzUzMWEzYWViMWFjNjAxM2MyYjIyOTA0MTQwMDZiMmUxZDk1NDk2MjlkZDFkMjUAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjg0ZDc1MDliYmNhNzRlNzk4NzUzMWEzYWViMWFjNjAxM2MyYjIyOTA0MTQwMDZiMmUxZDk1NDk2MjlkZDFkMjUAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:b6463fdb8cae98902df0b4598cce0f7ff9a9f6d67c9f3aa0919d768f66fadd91",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjFjNjgxNTMzYTU4OGZlYzY1OGJiODc0ZGQ5NDYyN2MyYWQ5YjRlNDgyNTk4NWNkNWUzOTkxMWI1Mzc1NmM0ZDUAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjFjNjgxNTMzYTU4OGZlYzY1OGJiODc0ZGQ5NDYyN2MyYWQ5YjRlNDgyNTk4NWNkNWUzOTkxMWI1Mzc1NmM0ZDUAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -664,17 +713,17 @@
       "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:84d7509bbca74e7987531a3aeb1ac6013c2b2290414006b2e1d9549629dd1d25",
-      "outputBlake3": "blake3:d0f216bce1f733a21c8d4bf40079db059f4e3fa2ad4d7c7445a85350eeb8d901",
+      "sourceModelKappa": "blake3:1c681533a588fec658bb874dd94627c2ad9b4e4825985cd5e39911b53756c4d5",
+      "outputBlake3": "blake3:b6463fdb8cae98902df0b4598cce0f7ff9a9f6d67c9f3aa0919d768f66fadd91",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "321fea98268735f314d72f0f6eaff1b46ffaf26614bace73eb365b45e68c5049"
+      "emissionTagSha256": "b2a04c50ba43321e6fa62cf1503ac24fd4dbb9d244cf281eebc6764e96147cee"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:84d7509bbca74e7987531a3aeb1ac6013c2b2290414006b2e1d9549629dd1d25",
+    "modelKappa": "blake3:1c681533a588fec658bb874dd94627c2ad9b4e4825985cd5e39911b53756c4d5",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
@@ -682,7 +731,7 @@
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",
-    "route": "uor://afflom/prisms/prism-board-host",
+    "route": "prism-shell",
     "prismUri": "uor://afflom/prisms/prism-board-host",
     "title": "Prism AArch64 provider"
   }

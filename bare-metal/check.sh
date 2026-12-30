@@ -12,8 +12,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/context"
 cp -R ../inputs ../src "$tmp/"
-cp -R checks system tests src Cargo.toml Cargo.lock virt.ld lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
+cp -R checks system tests examples src Cargo.toml Cargo.lock virt.ld lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
+python3 tests/boundary.py
 python3 system/prepare.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
@@ -21,6 +22,10 @@ python3 tests/sharing.py | cmp - checks/shared/results.json
 echo "Layout and three recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
+    lean -DwarningAsError=true -R tests -o target/proof/Indexed.olean tests/Indexed.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
+    rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol
+    target/test-protocol
     rustc --edition 2021 --test tests/device.rs -o target/test-device
     target/test-device
 fi

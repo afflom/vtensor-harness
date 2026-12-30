@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {lower} from './workloads.mjs';
 
 const action=(args,...returns)=>({args,returns});
-const pure=(...args)=>({args,returns:['integer'],pure:true,fallible:true});
+import {indexed} from './indexed.mjs';
 // The kernel ABI declares logical inputs by result type, independently of
 // names in the graph, layer number, logical offsets and the transport layout.
 // A scoped receiver lives for one call. The compiler builds its set at link time.
@@ -33,15 +33,6 @@ const decoder={
     down_projection:action(['operand','activated'],'batch')
   }
 };
-const signal={
-  frame:{inputs:['samples'],output:'integer'},
-  types:['samples','integer'],copy:['samples','integer'],
-  operations:{
-    count:pure('samples'),sum:pure('samples'),dot:pure('samples','samples'),
-    multiply:pure('integer','integer'),subtract:pure('integer','integer')
-  }
-};
-export const providers={signal};
 export function decoderABI(relations) {
   const results=new Set(Object.values(decoder.operations).flatMap(op=>op.returns));
   const reads=Object.fromEntries([...results].map(k=>[k,[]]));
@@ -52,7 +43,7 @@ export function decoderABI(relations) {
   return {...decoder,reads};
 }
 
-export function link(models, provider, selections, registry=providers) {
+export function link(models, provider, selections, registry) {
   assert.ok(Object.hasOwn(registry,provider),'unknown provider');
   const abi=registry[provider], programs=new Map();
   for(const name of selections) {
@@ -140,10 +131,35 @@ export function emitDecoder(programs,ports,{boundaries,groups,inputs}) {
   }
   return constants.join('\n')+'\n'+[...programs].map(([key,plan])=>emit(key,plan)).join('\n');
 }
-export function frameProgram(models,provider,name,observation) {
-  assert.ok(Object.hasOwn(providers,provider) && providers[provider].frame,
+// The frame defines only its transport types. Every numerical operation
+// (including its arity and its result type) is supplied by the admitted DAG.
+const frames={
+  samples:{inputs:['samples'],output:'integer'},
+  matrixRow:{inputs:['samples','shared'],output:'word'}
+};
+export function frameABI(execution,kappa) {
+  const {frame,indexed:forms}=execution;
+  assert.ok(Object.hasOwn(frames,frame),'unknown frame binding');
+  const operations=Object.create(null);
+  for(const [name,def] of Object.entries(forms)) {
+    const fold=indexed(def,['i8','i128','i64','relaxed-load'],kappa);
+    const args=def.ports.map(([,type,mode,shape])=>{
+      if(type==='i8' && mode==='read' && shape.length===1)return 'samples';
+      if(type==='i64' && mode==='atomic' && shape.length===1)return 'shared';
+      assert.ok(mode==='value'&&['i64','i128'].includes(type),'unsupported frame input');
+      return type==='i128'?'integer':'word';
+    });
+    assert.ok(['i128','i64'].includes(fold.type),'unsupported frame output');
+    operations[name]={args,returns:[fold.type==='i128'?'integer':'word'],pure:true,fold};
+  }
+  const types=['samples','integer','word','shared'];
+  return {frame:frames[frame],copy:types,types,operations};
+}
+export function frameProgram(models,provider,name,observation,registry) {
+  assert.ok(Object.hasOwn(registry,provider) && registry[provider].frame,
     'provider has no diskless frame interface');
-  const plan=link(models,provider,[name]).get(observation);
+  const plan=link(models,provider,[name],registry).get(observation);
   assert.ok(plan,'unbound observation');
-  return emit('observe',plan);
+  const sources=new Set(plan.calls.map(op=>registry[provider].operations[op].fold.source));
+  return [...sources,emit('observe',plan)].join('\n');
 }

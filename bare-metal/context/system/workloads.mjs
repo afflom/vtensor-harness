@@ -91,7 +91,7 @@ export function lower(graph, abi) {
       const {args,call,outputs,op}=node;
       const operands=args.map(key=>slots.get(key));
       const shared=call.pure && call.returns.every(type=>copyable.has(type));
-      const key=shared && JSON.stringify([op,operands]);
+      const key=shared && JSON.stringify([call.fold?.identity??op,operands]);
       let ids=shared && memo.get(key);
       if(!ids) {
         ids=outputs.map(fresh);
@@ -105,13 +105,16 @@ export function lower(graph, abi) {
         }))] : [];
         accesses.push({op,live,reads});
         const receiver=abi.receiver ? abi.receiver(reads) : '($host)';
-        code.push('let '+pattern+' = '+receiver+'.'+op+'('+operands.join(',')+')'+(call.fallible?'?':'')+';');
+        const target=call.fold ? call.fold.symbol : receiver+'.'+op;
+        const check=call.fold ? '.ok_or("numerical overflow")?' : call.fallible?'?':'';
+        code.push('let '+pattern+' = '+target+'('+operands.join(',')+')'+check+';');
         calls.push(op);
         if(shared) memo.set(key,ids);
       }
       outputs.forEach((out,i)=>slots.set(out,ids[i]));
     }
-    code.push(slots.get(root));
+    if(abi.frame) code.unshift("(|| -> Result<_, &'static str> {");
+    code.push(abi.frame?'Ok('+slots.get(root)+')})()':slots.get(root));
     const source=' { ($host:ident,'+params.join(',')+') => {{\n'+code.join('\n')+'\n}}; }\n';
     result.set(observation,{source,calls,accesses,root:port(root).type,inputs:inputs.map(([,type])=>type)});
   }

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Recompile with no prior object files or generated Rust in the second tree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1 HARNESS="$(realpath ../..)"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/context/.local/system" "$tmp/.local"
+cp -R ../inputs ../src "$tmp/"
+cp -R checks system examples tests src Cargo.toml Cargo.lock virt.ld index.py inputs.py checkpoint.json "$tmp/context/"
+if [[ -d ../.local/sysroot ]]; then
+    ln -s "$(realpath ../.local/sysroot)" "$tmp/.local/sysroot"
+fi
+cp .local/*.bin .local/*.pages "$tmp/context/.local/"
+cp .local/system/image.pages "$tmp/context/.local/system/"
+(
+    cd "$tmp/context"
+    python3 system/prepare.py
+    python3 inputs.py
+    node tests/contract.mjs --stage
+    bash system/build.sh
+)
+for file in .local/system/*.rs image/{identity,kernel.elf,layout.json}; do
+    cmp "$file" "$tmp/context/$file"
+done
+echo "Matched emitted Rust, linked AArch64 firmware, descriptor and layout"

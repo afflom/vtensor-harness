@@ -1,0 +1,246 @@
+{
+  "processor": {
+    "relationship": "Reset, entry, interrupts and team settlement",
+    "effects": "MMIO, privileged registers, ordering and wakeups",
+    "precision": "AArch64 and little-endian descriptors",
+    "depends": "Board ABI, DTB, linker and affinity",
+    "evidence": [
+      "tests/models.py",
+      "tests/frames.rs",
+      "tests/device.rs"
+    ],
+    "sources": [
+      "../src/boot.rs",
+      "src/irq.rs",
+      "src/runtime.rs",
+      "system/protocol.mjs",
+      "src/team.rs",
+      "system/board.mjs",
+      "system/board.py",
+      "system/platform.mjs",
+      "system/topology.py",
+      "tests/notifications.rs",
+      "virt.ld"
+    ]
+  },
+  "placement": {
+    "relationship": "Allocate, borrow and retire aligned physical views",
+    "effects": "Heap, page leases, DMA and device completion",
+    "precision": "Checked extents, sector and page geometry",
+    "depends": "Physical ownership and I/O capabilities",
+    "evidence": [
+      "tests/device.rs",
+      "tests/ownership.rs",
+      "tests/pressure.py"
+    ],
+    "sources": [
+      "src/arena.rs",
+      "src/heap.rs",
+      "src/mapping.rs",
+      "src/resident.rs",
+      "src/virt.rs",
+      "system/immutable.py",
+      "system/transport.mjs"
+    ]
+  },
+  "history": {
+    "relationship": "Branch, continue, invalidate and persist prefix dependencies",
+    "effects": "Causal updates, archive transfers and checkpoint commit",
+    "precision": "Exact token coordinates and bit-preserving state",
+    "depends": "Confirmed predecessor, content and storage authority",
+    "evidence": [
+      "tests/continuity.py",
+      "tests/checkpoint.py",
+      "tests/reject.sh"
+    ],
+    "sources": [
+      "src/context.rs",
+      "src/paths.rs",
+      "src/session.rs",
+      "src/transition.rs",
+      "system/volume.py"
+    ]
+  },
+  "language": {
+    "relationship": "Partition, tokenize and bind chat roles",
+    "effects": "Unicode traversal, ranked rewrites and output",
+    "precision": "UTF-8, little-endian indices and token order",
+    "depends": "Pinned lexicon, ranks and grammar",
+    "evidence": [
+      "tests/lexical.mjs",
+      "tests/lexical.rs"
+    ],
+    "sources": [
+      "src/chat.rs",
+      "src/chat_binding.rs",
+      "src/lex.rs",
+      "system/language.mjs",
+      "system/lexicon.mjs",
+      "system/partition.mjs",
+      "system/template.py"
+    ]
+  },
+  "contraction": {
+    "relationship": "Prepare, share and execute encoded rows",
+    "effects": "Read typed coefficients, accumulate and publish",
+    "precision": "Format-specific integer products and ordered binary32 results",
+    "depends": "Quantization basis and addressed coefficients",
+    "evidence": [
+      "tests/run.py",
+      "tests/exact.rs",
+      "tests/selection.rs"
+    ],
+    "sources": [
+      "src/coefficients.rs",
+      "src/demand.rs",
+      "src/dual.rs",
+      "src/host_rows.rs",
+      "src/packed.rs",
+      "src/partial.rs",
+      "src/ports.rs",
+      "src/products.rs",
+      "src/projection.rs",
+      "src/reuse.rs",
+      "src/selection.rs",
+      "src/strips.rs",
+      "src/table.rs",
+      "system/projections.mjs",
+      "system/relations.mjs"
+    ]
+  },
+  "decoder": {
+    "relationship": "Apply layers, condition, route, update state and select outputs",
+    "effects": "Read weights, mutate private successor and emit scores",
+    "precision": "Typed reductions, checked shapes and explicit binary32 rounding",
+    "depends": "Admitted decoder and numerical SDK",
+    "evidence": [
+      "tests/corrections.rs",
+      "tests/frames.rs",
+      "tests/continuity.py"
+    ],
+    "sources": [
+      "src/common.rs",
+      "src/correction.rs",
+      "src/decode.rs",
+      "src/host.rs",
+      "src/math.rs",
+      "src/sdk.rs",
+      "system/capture.patch",
+      "system/machine.mjs",
+      "system/numerical-host.patch",
+      "system/numerics.mjs",
+      "system/realize.mjs"
+    ]
+  },
+  "sdk": {
+    "relationship": "Provide the pinned numerical and lifecycle primitives",
+    "effects": "Immutable table and row access, compute and settle",
+    "precision": "SDK formats, exact accumulators and finite result contracts",
+    "depends": "Pinned inputs and patch preimages",
+    "evidence": [
+      "tests/run.py",
+      "tests/corrections.rs",
+      "tests/contract.mjs"
+    ],
+    "sources": [
+      "sdk/catalog.rs",
+      "sdk/circular_magnitudes.rs",
+      "sdk/circular_orient.rs",
+      "sdk/circular_prepare.rs",
+      "sdk/circular_reduce.rs",
+      "sdk/circular_square.rs",
+      "sdk/math.rs",
+      "sdk/products/cells.rs",
+      "sdk/products/consequence.rs",
+      "sdk/products/exponential.rs",
+      "sdk/products/lib.rs",
+      "sdk/products/lifecycle.rs",
+      "sdk/products/ops.rs",
+      "sdk/products/provider.rs",
+      "sdk/products/rows.rs",
+      "sdk/reference_log_center.rs",
+      "sdk/reference_log_coefficient.rs",
+      "sdk/reference_log_instruction.rs",
+      "sdk/reference_log_offset.rs",
+      "sdk/reference_log_power.rs",
+      "sdk/reference_log_prepare.rs",
+      "sdk/reference_log_segment.rs",
+      "sdk/softplus.rs",
+      "sdk/swiglu.rs",
+      "sdk/vector.rs"
+    ]
+  },
+  "frontend": {
+    "relationship": "Accept frames, activate services and render results",
+    "effects": "Read input and dispatch authorized observers",
+    "precision": "Frame counts, byte lengths and checked scalar results",
+    "depends": "Transport grant, model identity and lifecycle",
+    "evidence": [
+      "tests/workloads.py",
+      "tests/models.py",
+      "tests/admission.py"
+    ],
+    "sources": [
+      "examples/linear.rs",
+      "examples/signal.rs",
+      "src/direct.rs",
+      "src/image.rs",
+      "src/origin.rs",
+      "src/prefix.rs",
+      "system/__main__.py",
+      "system/boot.py",
+      "system/model.py"
+    ]
+  },
+  "lowering": {
+    "relationship": "Check and lower observation graphs, folds and bindings",
+    "effects": "Read definitions and emit positional Rust",
+    "precision": "Checked integers, strict ordered floats and simultaneous updates",
+    "depends": "Console, local type checker, UOR encoder and SDK",
+    "evidence": [
+      "tests/contract.mjs",
+      "tests/workloads.py",
+      "tests/layout.py"
+    ],
+    "sources": [
+      "index.py",
+      "inputs.py",
+      "system/audit.py",
+      "system/contract.mjs",
+      "system/emit.mjs",
+      "system/emit.py",
+      "system/indexed.mjs",
+      "system/link.mjs",
+      "system/operators.mjs",
+      "system/plan.py",
+      "system/prepare.py",
+      "system/workloads.mjs"
+    ]
+  },
+  "bootstrap": {
+    "relationship": "Build, package and qualify an image",
+    "effects": "Filesystem, code generation, process launch and disk access",
+    "precision": "ELF layout, digests, binary input and serialization",
+    "depends": "Node, Python, rustc, linker, host SDK, QEMU and Lean",
+    "evidence": [
+      "tests/verify.py",
+      "tests/continuation.py",
+      "tests/seals.py"
+    ],
+    "sources": [
+      "system/accept.sh",
+      "system/build.sh",
+      "system/bundle.py",
+      "system/direct.sh",
+      "system/fresh.sh",
+      "system/laws.sh",
+      "system/media.py",
+      "system/package.sh",
+      "system/prefix.sh",
+      "system/release.sh",
+      "system/report.py",
+      "system/shared.sh",
+      "system/upgrade.py"
+    ]
+  }
+}

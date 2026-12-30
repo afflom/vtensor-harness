@@ -1,6 +1,7 @@
 // The platform projection can be bound before a workload exists.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {protocol} from './protocol.mjs';
 import {transport} from './transport.mjs';
 
 export function boardFiles(graph,policy){
@@ -28,7 +29,9 @@ export function boardFiles(graph,policy){
     return 'pub const '+name+':'+(types[name]??'usize')+'='+v+';';
   });
   assert.match(graph.modelKappa,/^blake3:[0-9a-f]{64}$/);
-  const platform=`pub const ADDRESS:&str="${graph.modelKappa}";
+  assert.match(graph.execution.fault,/^[A-Z][A-Z_]*$/);
+  const platform=`pub const FAULT:&str="${graph.execution.fault}";
+pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
 pub const fn region(size:usize,align:usize)->usize{
     ${floor}
@@ -43,12 +46,13 @@ pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,us
     ((end/page-1-slot)*page,count*page)
 }
 `;
-  return {platform,...transport(t)};
+  return {platform,protocol:protocol(graph),...transport(t)};
 }
 
 export function platformIdentity(kappa){
-  const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','src/settle.rs',
+  const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
     'src/team.rs','src/virt.rs','system/board.mjs','system/transport.mjs','system/board.py',
+    'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','virt.ld'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[
     path,kappa(readFileSync(new URL('../'+path,import.meta.url)))

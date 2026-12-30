@@ -1,6 +1,5 @@
 extern crate alloc;
 mod origin;
-mod settle;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use sha2::{Digest, Sha256};
 use std::io::{self, BufRead, Write};
@@ -15,7 +14,7 @@ mod virt;
 include!("common.rs");
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use lifecycle::{Event, State};
+    use lifecycle::State;
     let mut image = std::env::current_exe()?.with_file_name("prism.img");
     let mut ram = None;
     let mut tokens = None;
@@ -57,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     virt::open(&image, bytes);
     let mut db = Store::new();
     let mut life = State::default();
-    life.step(Event::Bind).unwrap();
+    life.activate();
     let prefix = if raw {
         Vec::new()
     } else {
@@ -116,7 +115,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         db.request += 1;
         db.receipt = Default::default();
         db.totals.set([0; 3]);
-        life.step(Event::Open).unwrap();
+        life.open();
         let mut first = None;
         let emit = |piece: &[u8]| {
             first.get_or_insert_with(ticks);
@@ -157,7 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(reason) => eprintln!("Rejected: {reason}"),
         }
     }
-    life.step(Event::Unbind).unwrap();
+    life.shutdown();
     report!("DONE requests {} state {:?}", db.request, life);
     Ok(())
 }

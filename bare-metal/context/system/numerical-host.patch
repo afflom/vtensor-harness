@@ -50,10 +50,50 @@
                  step, projection, ..
              } => Work::Delta {
                  width: step.key.len(),
-@@ -215,6 +241,12 @@
-                 }
-                 Some(())
+@@ -180,18 +206,7 @@
+                 epsilon,
+                 output,
+             } => {
+-                if input.len() != output.len() {
+-                    return None;
+-                }
+-                ops::rms(
+-                    input.len(),
+-                    epsilon,
+-                    |i| Some(input[i]),
+-                    |i, v| {
+-                        output[i] = v;
+-                        Some(())
+-                    },
+-                )
++                ops::normalize(input, epsilon, output)
              }
+             Self::Hyper {
+                 input,
+@@ -200,21 +215,18 @@
+                 scale,
+                 output,
+             } => {
+-                let n = output.len();
+-                let count = input.len().checked_div(n)?;
+-                if count * n != input.len()
+-                    || weights.len() != if gated { input.len() } else { count }
+-                {
+-                    return None;
++                if gated {
++                    ops::gated(input, weights, scale, output)
++                } else {
++                    ops::shared(input, weights, scale, output)
+                 }
+-                for (i, v) in output.iter_mut().enumerate() {
+-                    *v = ops::hyper(count, gated, scale, |h| {
+-                        let lane = h * n + i;
+-                        Some((input[lane], weights[if gated { lane } else { h }]))
+-                    })?;
+-                }
+-                Some(())
+-            }
++            }
 +            Self::ApplyDelta { state, key, decay, corrections } =>
 +                crate::correction::apply(state, key, decay, corrections),
 +            Self::InitialDelta { step, state, decay, projection, corrections } =>
@@ -63,10 +103,10 @@
              Self::Delta {
                  step,
                  state,
-@@ -233,10 +265,12 @@
+@@ -233,10 +245,12 @@
      H::kappa(&bytes)
  }
-
+ 
 -pub trait Host {
 +pub trait NumericalHost {
      fn settle_operation(&mut self, provider: Kappa, work: Work, ok: bool);
@@ -77,7 +117,7 @@
      // Resolve the exact admitted block in the named checkpoint. The address
      // map must also authorize the requested profile and offset.
      fn resolve(&mut self, root: Kappa, view: View) -> Option<&[u8]>;
-@@ -277,13 +311,13 @@
+@@ -277,13 +291,13 @@
              }
      }
  }
@@ -93,7 +133,7 @@
      pub fn activate(host: H, admitted: Kappa) -> Option<Self> {
          let activation = host.capabilities();
          let id = H::kappa(&activation.encode()?);
-@@ -310,6 +344,8 @@
+@@ -310,6 +324,8 @@
          self.state.step(Event::Idle)?;
          result
      }
@@ -102,7 +142,7 @@
      fn resolve(&mut self, view: View, bytes: &mut usize) -> Option<Projection> {
          if self.host.capabilities() != self.activation {
              return None;
-@@ -394,6 +430,49 @@
+@@ -394,6 +410,49 @@
          self.host.settle(self.id, view, bytes, result.is_some());
          self.release(result)
      }

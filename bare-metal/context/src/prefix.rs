@@ -10,7 +10,7 @@ mod packed;
 mod virt;
 include!("common.rs");
 fn main() {
-    use lifecycle::{Event, State};
+    use lifecycle::State;
     let mut args = std::env::args().skip(1);
     let disk = args.next().unwrap();
     let size = args
@@ -23,10 +23,10 @@ fn main() {
     virt::open(std::path::Path::new(&disk), size);
     let mut db = Store::new();
     let mut life = State::default();
-    life.step(Event::Bind).unwrap();
+    life.activate();
     let seq = decode::Sequence::compile(&mut db, &mut life);
     let data = seq.serialize();
-    life.step(Event::Unbind).unwrap();
+    life.shutdown();
     let root = blake3::hash(&data);
     eprintln!(
         "prefix bytes {} tokens {} blake3:{}",

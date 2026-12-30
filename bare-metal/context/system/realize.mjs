@@ -14,7 +14,7 @@ export function providerIdentity(kappa) {
   return kappa(Buffer.from(JSON.stringify(entries)));
 }
 
-export function realize(board,arithmetic,graph,projection,identity,platform) {
+export function realize(board,arithmetic,graph,projection,identity,platform,kappa) {
   const x=graph.execution;
   assert.equal(x.provider,board.modelKappa,'wrong board');
   assert.equal(x.arithmetic,arithmetic.id,'wrong arithmetic');
@@ -26,6 +26,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform) {
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const files={
+    indexed:folds(x.indexed,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
@@ -40,4 +41,21 @@ export function realize(board,arithmetic,graph,projection,identity,platform) {
 export function writePrograms(dir,model) {
   for(const [name,text] of Object.entries(model.files))
     writeFileSync(dir+'/'+name+'.rs',text);
+}
+
+import {indexed} from './indexed.mjs';
+
+// Export the numerical ABI. The signatures carry no operation bodies.
+// Rust independently type-checks the calls at the SDK boundary.
+export function folds(forms,kappa) {
+  const entries=['normalize','gated','shared','inject','broadcast','diagonal'];
+  assert.deepEqual(Object.keys(forms).sort(),entries.toSorted(),'incomplete indexed ABI');
+  const definitions=new Map(), bindings=[];
+  for(const name of entries) {
+    const fold=indexed(forms[name],['f32','f64','i128','sigmoid','inverse_root'],kappa);
+    assert.equal(fold.type,'()','expected exclusive output');
+    definitions.set(fold.identity,fold.source);
+    bindings.push('pub use self::'+fold.symbol+' as '+name+';');
+  }
+  return [...definitions.values(),...bindings].join('\n')+'\n';
 }

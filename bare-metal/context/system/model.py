@@ -1,4 +1,4 @@
-"""Link a trusted Rust model to the bare-metal runtime, without a decoder or disk."""
+"""Link a sealed frame transport and admitted computation to the bare-metal runtime, without a decoder or disk."""
 import argparse
 import hashlib
 import json
@@ -12,7 +12,7 @@ import tempfile
 from topology import machine, write_bank
 
 ROOT = Path(__file__).resolve().parents[1]
-from board import BANK, RAM
+from board import BANK, RAM, PROFILE
 
 
 def admitted_provider():
@@ -43,16 +43,21 @@ def build(source, output, *, observation=None, model=None):
         # accepted through the data channel of an executing instance.
         bindings = ''
         source = source.resolve()
+        body = source.read_bytes()
+        if observation is None:
+            if hashlib.sha256(body).hexdigest() != PROFILE['notificationTest']:
+                raise ValueError('missing workload admission')
         if model is not None and observation is None:
             raise ValueError('model requires an observation')
         harness = Path(os.environ.get('HARNESS', ROOT.parent.parent)).resolve()
         host = subprocess.check_output(['node', ROOT/'system/platform.mjs', harness], input=evidence)
-        (Path(folder)/'platform.rs').write_bytes(host)
+        modules = json.loads(host)
+        for name in ('platform', 'protocol'):
+            (Path(folder)/(name+'.rs')).write_text(modules[name])
         if observation is not None:
             provider, workload, result = observation
             # Compile in the provider's real module context. Check the
             # source binding before publishing the completed ELF.
-            body = source.read_bytes()
             contract = dict(console=evidence.decode(), source=projection.decode(),
                             kernel=hashlib.sha256(body).hexdigest())
             if model is not None:
@@ -67,6 +72,7 @@ def build(source, output, *, observation=None, model=None):
 #![no_main]
 extern crate alloc;
 mod platform;
+mod protocol;
 include!(env!("PRISM_RUNTIME"));
 #[path = "lifecycle.rs"] mod lifecycle;
 ''' + bindings + '''
@@ -76,8 +82,11 @@ include!(env!("PRISM_MODEL"));
 pub static PRISM_CONFIG_SIZE: usize = App::CONFIG_BYTES;
 ''')
         (Path(folder)/'lifecycle.rs').write_bytes(projection)
-        env = dict(os.environ, PRISM_RUNTIME=str(ROOT/'src/runtime.rs'), PRISM_MODEL=str(source.resolve()))
-        subprocess.run(['rustc', '--edition=2021', '--target=aarch64-unknown-none', *flags,
+        frozen = Path(folder)/'frame.rs'
+        frozen.write_bytes(body)
+        env = dict(os.environ, PRISM_RUNTIME=str(ROOT/'src/runtime.rs'), PRISM_MODEL=str(frozen))
+        subprocess.run(['rustc', '--edition=2021', '--remap-path-prefix', folder+'=frame',
+                        '--remap-path-prefix', str(ROOT)+'=context', '--target=aarch64-unknown-none', *flags,
                         '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(ROOT/'virt.ld'),
                         main, '-o', candidate], env=env, check=True)
         if observation is not None and source.read_bytes() != body:
@@ -135,7 +144,7 @@ def run(image, ram, config, frames, *, model_data=b''):
                             proc.send_signal(signal.SIGCONT)
                     else:
                         yield line
-                    if line.startswith('FAIL'):
+                    if line.startswith(PROFILE['fault']+' '):
                         raise RuntimeError(line)
                     if line.startswith('DONE '):
                         if not closing:

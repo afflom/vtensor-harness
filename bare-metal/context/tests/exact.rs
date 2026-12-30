@@ -600,7 +600,7 @@ fn check_maps() {
     check(&|a| mapped::weight(a, &y), &|i| x[i] * y[i]);
     check(&|a| mapped::scale_row(a, 0.5), &|i| x[i] * 0.5);
     check(&|a| mapped::tap(a, &y, (&weights, 2, 1)), &|i| x[i] + y[i] * z[i]);
-    check(&|a| mapped::injection(a, &y, 1.0), &|i| x[i] + (2.0 * sigmoid(1.0)) * y[i]);
+    check(&|a| prism_products::ops::inject(a, &y, &[1.0]).unwrap(), &|i| x[i] + (2.0 * sigmoid(1.0)) * y[i]);
     check(&|a| mapped::branch(a, &y, &z), &|i| x[i] + (y[i] + z[i]));
     check(&|a| mapped::delta(a, &z), &|i| x[i] * sigmoid(z[i]));
     check(&|a| mapped::pool(a, &y), &|i| x[i] + y[i]);

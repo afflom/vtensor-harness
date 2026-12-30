@@ -7,7 +7,7 @@ from immutable import projections, directory, check
 
 REBOOT = object()
 from topology import machine, write_bank
-from board import BANK, RAM
+from board import BANK, RAM, PROFILE
 
 def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,raw_mode=False):
     def log(*args):
@@ -86,7 +86,7 @@ def _run(image,code,fd,ram,requests,prefix_state,trace,session,raw_mode,log):
                     if line.startswith('REJECT ') and not trace:print(line,file=sys.stderr)
                     if line.startswith('PREFIX '):print('Prism board ready. '+line,file=sys.stderr,flush=True)
                     if line=='RESET':print('New conversation.',file=sys.stderr,flush=True)
-                    if line.startswith('FAIL'):raise RuntimeError(line)
+                    if line.startswith(PROFILE['fault']+' '):raise RuntimeError(line)
                     if line.startswith('REJECT '):rejected=True
                     if line.startswith('prediction '):
                         log('first_seconds' if previous is None else 'next_seconds',

@@ -17,21 +17,8 @@ pub(crate) fn apply(
     {
         return None;
     }
-    for (row, &correction) in state.chunks_exact_mut(width).zip(corrections) {
-        // Keep multiplication separate from addition. Reassociating the
-        // update or using fused multiply-add changes some terminal bits.
-        if let [factor] = decay {
-            for (s, &k) in row.iter_mut().zip(key) {
-                *s = *s * *factor + k * correction;
-            }
-        } else {
-            for ((s, &k), &factor) in row.iter_mut().zip(key).zip(decay) {
-                *s = *s * factor + k * correction;
-            }
-        }
-        if !row.iter().all(|s| s.is_finite()) {
-            return None;
-        }
+    if let [factor] = decay {
+        return crate::ops::broadcast(state, key, *factor, corrections);
     }
-    Some(())
+    crate::ops::diagonal(state, key, decay, corrections)
 }

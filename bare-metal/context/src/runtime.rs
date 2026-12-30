@@ -6,14 +6,13 @@ macro_rules! report {($($x:tt)*)=>{{use core::fmt::Write;let _=writeln!(crate::b
 mod boot;
 mod heap;
 mod irq;
-mod settle;
 mod team;
 const WORD: usize = size_of::<usize>();
 const BOARD: (usize, usize, usize) = (platform::UART, platform::BANK, WORD + App::CONFIG_BYTES + WORD);
 
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
-    report!("FAIL {}", info);
+    report!("{} {}", platform::FAULT, info.message());
     boot::halt()
 }
 
@@ -58,10 +57,9 @@ impl Frame {
         life: &mut lifecycle::State,
         run: impl FnOnce() -> Result<T, &'static str>,
     ) -> Result<T, &'static str> {
-        use lifecycle::Event;
-        life.step(Event::Dispatch).expect("dispatch denied");
+        life.begin_work();
         let value = run()?;
-        life.step(Event::Confirm).expect("confirmation denied");
+        life.confirm_work();
         Ok(value)
     }
 
@@ -94,7 +92,7 @@ impl Frame {
 }
 
 fn run(header: &'static [u8]) -> ! {
-    use lifecycle::{Event, State};
+    use lifecycle::State;
     let end = usize::from_le_bytes(header[..WORD].try_into().unwrap());
     let width = usize::from_le_bytes(header[BOARD.2 - WORD..].try_into().unwrap());
     let topo = BOARD.1 + BOARD.2;
@@ -129,7 +127,7 @@ fn run(header: &'static [u8]) -> ! {
     let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };
     report!("PLATFORM {}",platform::ADDRESS);
     let mut model = App::bind(&header[WORD..BOARD.2 - WORD], payload);
-    life.step(Event::Bind).unwrap();
+    life.activate();
     team::start();
     let mut requests = 0usize;
     loop {
@@ -141,7 +139,7 @@ fn run(header: &'static [u8]) -> ! {
         if frame.remaining == 0 && frame.tag == 0 {
             break;
         }
-        life.step(Event::Open).unwrap();
+        life.open();
         let result = model.execute(&mut frame, &mut life);
         team::settle();
         if result.is_err() {
@@ -158,7 +156,7 @@ fn run(header: &'static [u8]) -> ! {
     }
     team::stop();
     model.unbind();
-    life.step(Event::Unbind).unwrap();
+    life.shutdown();
     report!("DONE requests {} state {:?}", requests, life);
     boot::halt()
 }

@@ -72,7 +72,8 @@ if __name__=='__main__':
             raise ValueError('notification did not settle at its owner')
         print('Verified independent device and worker notifications')
         image=Path(tmp)/'linear.elf'
-        model.build(base/'examples/linear.rs',image)
+        model.build(base/'examples/linear.rs',image,observation=('linear','matrix','output'),
+                    model=(base/'examples/linear.json',(base/'examples/linear.kappa').read_text().strip()))
         try:
             list(model.run(image,ram,b'wrong config',[]))
         except ValueError as e:

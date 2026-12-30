@@ -37,13 +37,19 @@ def check(image,ram):
     # A new kernel source cannot reuse a receipt from the original source.
     variant=image.parent/'changed.rs'
     variant.write_text(source.read_text()+'\n// distinct kernel revision\n')
-    model.build(variant,image,observation=('signal','moments','sum'),model=contract)
-    changed=list(model.run(image,ram,b'',[(1,b'X')]))
-    new_address,=[line for line in changed if line.startswith('PROGRAM ')]
-    assert new_address not in programs and 'VALUE 88' in changed
-    print('Verified independent kernel identity')
+    refuse(image.parent/'substitution.elf','unauthorized frame substitution',
+           ('signal','moments','sum'),contract,variant)
+    from itertools import accumulate
+    admitted=(examples/'integral.json',(examples/'integral.kappa').read_text().strip())
+    model.build(source,image,observation=('signal','history','output'),model=admitted)
+    frames=[(len(x),bytes(n & 255 for n in x)) for x in samples]
+    lines=list(model.run(image,ram,b'',frames))
+    expected=['VALUE '+str(sum(y*y for y in accumulate(x))) for x in samples]
+    assert [s for s in lines if s.startswith('VALUE ')]==expected
+    assert lines[-1]==f'DONE requests {len(frames)} state Cold'
+    print('Verified simultaneous state updates',expected)
 
-def refuse(image,why,obs,admission):
+def refuse(image,why,obs,admission,source=source):
     try:
         model.build(source,image,observation=obs,model=admission)
     except subprocess.CalledProcessError as error:
