@@ -10,6 +10,19 @@ The [packaged streaming trial](handoff.json) used real inference. After restart 
 
 The Linux [health response](../README.md#track-a-long-request) now shows CPU ticks, major faults and storage traffic before the first complete graph. OpenTelemetry records changes over the same worker lease.
 
+## Full OpenCode session after publication
+
+OpenCode 2.0.18 ran with the generated tool-enabled configuration against the installed v0.7.48 binary in a separate, idle-priority Linux unit. Its measured budget was 8,085,807,104 bytes. The [original client record](opencode-0.7.48.json) preserves exact text and timings.
+
+| Request | Visible JSON | First visible text | Completed |
+| --- | --- | ---: | ---: |
+| Map each element to its value plus two | `[5,7,10]` | 3,621.40 s | 3,621.57 s |
+| Double the previous answer | `[10,14,20]` | 45.76 s | 45.85 s |
+
+The live health endpoint showed 8,868 input positions with zero cached on the first turn. The second turn reused 8,876 of 8,901 positions. At the 8,192-position boundary the first lease had reported 241,845,370,880 bytes of Linux process reads. The second reported 2,649,513,984 bytes after 38.21 seconds. These are partial process observations. They include paging and cannot identify which weights were read or establish how much traffic was avoidable.
+
+Both replies passed strict JSON and value checks. The original CLI trial exited unsuccessfully after delivery because the reporter queried Chat delivery spans for inference costs. Its missing usage fields remain null. The updated collector tests the physical inference spans through a loopback OTLP export and refuses incomplete measurements. The full session has not been rerun with the corrected collector.
+
 ## Fresh input
 
 The [paired 179-position comparison](worker-pair.json) preserved first-token scores. Mean elapsed time was 108.42 seconds on v0.7.47 and 117.74 seconds on this candidate. The candidate was 8.6% slower in this sample. The change addresses lost continuations. Long uncached prompts and large tool arguments can still take tens of minutes.

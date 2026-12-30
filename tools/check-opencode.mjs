@@ -8,7 +8,7 @@ import {createInterface} from 'node:readline';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
-import {assess} from './opencode-report.mjs';
+import {assess,executions,collectExecutions,verifyAnswers} from './opencode-report.mjs';
 import {target} from '../src/native/api.mjs';
 import {modelKappa} from '../src/prism/admission.mjs';
 import {product} from '../src/prism/qwen.mjs';
@@ -31,10 +31,7 @@ const traces=[];
 const collector=createServer(async(req,res)=>{
   let data='';
   for await (const chunk of req) data+=chunk;
-  for(const resource of JSON.parse(data).resourceSpans??[])
-    for(const scope of resource.scopeSpans)
-      for(const span of scope.spans)
-        if(span.name==='gen_ai.chat') traces.push(span);
+  collectExecutions(JSON.parse(data),traces);
   res.writeHead(200,{'content-type':'application/json'}).end('{}');
 });
 const listen=async server=>{
@@ -100,13 +97,13 @@ try {
   collector.close();
   rmSync(isolates,{recursive:true,force:true});
 }
-const usage=traces.map(span=>{
-  const data=Object.fromEntries(span.attributes.map(({key,value})=>[key,Object.values(value)[0]]));
-  return {outcome:data['vtensor.outcome'],prompt:Number(data['gen_ai.usage.input_tokens']),
-    output:Number(data['gen_ai.usage.output_tokens']),cached:Number(data['vtensor.compute.cached_tokens']),
-    prefill:Number(data['vtensor.compute.prefill_tokens']),
-    firstVisibleSeconds:Number(data['vtensor.compute.first_visible_content_seconds'])};
-});
-const result={modelKappa,weights:product.root,title,turns,usage};
-console.log(JSON.stringify(result,null,2));
-console.error('OpenCode results',assess(result));
+// Retain client observations even when accounting is incomplete. Missing
+// evidence must make this command fail, never become zero or JSON NaN.
+const result={modelKappa,weights:product.root,title,turns};
+try{
+  result.answers=verifyAnswers(turns);
+  result.usage=executions(traces);
+  console.error('OpenCode results',assess(result));
+}finally{
+  console.log(JSON.stringify(result,null,2));
+}

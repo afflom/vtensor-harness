@@ -321,8 +321,10 @@ const production = run([
   ['tool-continuation',source('tools/check-responses.mjs'),['responses','resources-api']],
   ['divergence',source('tools/check-branches.mjs'),['backend','service']],
   ['codex-profile',digest({generator:source('tools/codex.mjs'),checks:source('test/lifetime.test.mjs')}),['open-responses']],
+  ['opencode-visible',file('opencode-0.7.48.json'),['checkpoint']],
+  ['opencode-accounting',source('test/opencode-usage.test.mjs'),['client','opencode-visible']],
   ['opencode-provider',source('tools/opencode.mjs'),['client','responses']],
-  ['acceptance',source('test/production.test.mjs'),['flow-parts','paired-workers','burst','concurrent-clients','shared-products','codex-profile','opencode-provider','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
+  ['acceptance',source('test/production.test.mjs'),['flow-parts','paired-workers','burst','concurrent-clients','shared-products','codex-profile','opencode-provider','opencode-accounting','tool-continuation','divergence','restoration','turns','answers','boundary','overlap','memory','trial','answer','browser-guest','cpu-test','dense-verification']],
 ]);
 export const requests = { leaves, conversation, packaged, resolved, packed, radix, production };
 if (import.meta.main) console.log(JSON.stringify(requests, null, 2));
