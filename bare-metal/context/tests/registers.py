@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from placement import check
+from placement import check, ownership
 from series import base,current
 
 
@@ -69,6 +69,11 @@ def compare(root,alternate):
                         'Verified independent device and worker notifications']:
             raise ValueError('unverified notification ownership')
         cases=[json.loads(row) for row in events[2:]]
+        if 'claims' in admission['prismModel']['facets']['desiredState']['execution']:
+            expected=ownership(normal_boot['events'],active=False)
+            if ownership(trial['events'],active=False)!=expected or any(
+                    tuple(case['ownership'])!=expected for case in cases):
+                raise ValueError('processor assignment changed ownership storage')
         workers=int(trial['launch'][trial['launch'].index('-smp')+1])
         if [c['cpus'] for c in cases]!=list(dict.fromkeys([workers,1])):
             raise ValueError('missing processor domain')

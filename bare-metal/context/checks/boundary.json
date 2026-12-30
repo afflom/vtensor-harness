@@ -311,12 +311,16 @@
     ]
   },
   "observations": {
-    "relationship": "Resolve system observations, line coordinates and device visibility from the transitive predecessor domain",
-    "effects": "Counter sampling, DMA ordering, GICv3 distributor, processor, signal, claim and completion",
+    "relationship": "Resolve system observations, source ownership, line coordinates and device visibility from the transitive predecessor domain",
+    "effects": "Counter sampling, DMA ordering, GICv3 distributor, processor, signal, claim, VirtIO status validation, acknowledgement and completion",
     "precision": "A64 system register operands, ordered words, bounded interrupt IDs, indexed bit fields and edge polarity",
     "depends": "Processor ownership, GICv3 bindings, EL1, discovered counter and redistributor geometry",
     "evidence": [
       "tests/Observations.lean",
+      "tests/Claims.lean",
+      "tests/claims.mjs",
+      "tests/grants.py",
+      "tests/dispatch.py",
       "tests/assignments.py",
       "tests/observations.mjs",
       "tests/interrupts.rs",
@@ -326,7 +330,8 @@
       "tests/registers.py"
     ],
     "sources": [
-      "system/observations.mjs"
+      "system/observations.mjs",
+      "system/claims.mjs"
     ]
   }
 }

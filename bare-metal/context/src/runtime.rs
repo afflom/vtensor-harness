@@ -161,6 +161,8 @@ fn run(header: &'static [u8]) -> ! {
     let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };
     report!("PLATFORM {}",platform::ADDRESS);
     let mut model = App::bind(&header[WORD..BOARD.2 - WORD], payload);
+    let (lines,ports,bytes)=irq::footprint();
+    report!("OWNERSHIP lines {} ports {} bitmap {}",lines,ports,bytes);
     life.activate();
     team::start();
     let mut requests = 0usize;

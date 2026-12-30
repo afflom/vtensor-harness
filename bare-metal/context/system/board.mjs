@@ -1,3 +1,4 @@
+import {claims} from './claims.mjs';
 import {entry} from './entry.mjs';
 import {grants} from './frames.mjs';
 // The platform projection can be bound before a workload exists.
@@ -23,14 +24,14 @@ export function boardFiles(graph,policy){
   const floor=['let n='+first+';',...rest.map(v=>'let n=if n>'+v+' {n} else {'+v+'};')].join('\n');
   linker(m);
   assert.ok(u.base<m.ram);
-  const names={UART:u.base,STACK_ALIGNMENT:m.alignment};
+  const names={FRAME_STACK:graph.execution.frames.stackBytes,UART:u.base,STACK_ALIGNMENT:m.alignment};
   const defs=Object.entries(names).map(([name,v])=>{
     assert.ok(Number.isSafeInteger(v)&&v>=0);
     return 'pub const '+name+':'+'usize'+'='+v+';';
   });
   assert.match(graph.modelKappa,/^blake3:[0-9a-f]{64}$/);
   assert.match(graph.execution.fault,/^[A-Z][A-Z_]*$/);
-  const platform=entry(graph.execution)+`pub const FAULT:&str="${graph.execution.fault}";
+  const platform=entry(graph.execution)+claims(graph.execution)+`pub const FAULT:&str="${graph.execution.fault}";
 pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
 pub const fn region(size:usize,align:usize)->usize{
@@ -51,7 +52,7 @@ pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,us
 
 export function platformIdentity(kappa){
   const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
-    'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/board.py',
+    'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[

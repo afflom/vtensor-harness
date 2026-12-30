@@ -79,6 +79,21 @@ def exercise(image, tmp, topology, end):
         raise ValueError(('accepted damaged executable',pos))
 
 
+def ownership(events, *, active):
+    """Check mutable ownership storage independently of guest pointer math."""
+    event, = (line for line in events if line.startswith('OWNERSHIP lines '))
+    lines, ports, used = map(int, re.fullmatch(
+        r'OWNERSHIP lines (\d+) ports (\d+) bitmap (\d+)', event).groups())
+    # AArch64 ABI. Count distinct occupied words by walking the ordinals.
+    word = struct.calcsize('<Q')
+    if not (0 < lines <= 1020 and 0 <= ports <= lines - 32 and (ports or not active)):
+        raise ValueError('impossible shared port count')
+    expected = {i // (8 * word) for i in range(ports)} if active else set()
+    if used != word * len(expected) or events.index(event) >= events.index('READY Ready'):
+        raise ValueError('wrong ownership reservation or publication boundary')
+    return lines, ports, used
+
+
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     expected = symbol('image/kernel.elf') if '--linked' in sys.argv else None
@@ -90,6 +105,7 @@ if __name__ == '__main__':
             or not any(event.startswith('VALUES ') for event in events)):
         raise ValueError('standalone execution evidence mismatch')
     check('\n'.join(events))
+    ownership(events, active=False)
     from models import sample
     _, expected_value = sample([3,-2,0,7], [2,1])
     if [e for e in events if e.startswith('VALUES ')] != [expected_value]:
@@ -115,6 +131,11 @@ if __name__ == '__main__':
                 'reverse/candidate','stream/candidate','deferred']:
         trace = (root/(tag+'.log')).read_text()
         expected = check(trace, expected)
+        if tag == 'corrupt':
+            if 'OWNERSHIP lines ' in trace:
+                raise ValueError('failed binding published ownership')
+        else:
+            ownership(trace.splitlines(), active=True)
         private, = re.findall(r'^PHYSICAL ram_bytes (\d+) ',trace,re.M)
         limit, = re.findall(r'^BOOT .* limit (\d+)$',trace,re.M)
         if int(limit) != memory['ram']+int(private):

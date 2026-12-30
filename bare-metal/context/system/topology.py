@@ -85,12 +85,14 @@ def hardware(data, regions=None):
             continue
         base, size = struct.unpack('>QQ', device['reg'])
         kind, offset, trigger = struct.unpack('>III', device['interrupts'])
-        if (kind != 0 or trigger not in irq['trigger'].values() or not size
+        if (kind != 0 or trigger not in irq['trigger'].values() or base%4 or size<max(PROFILE['transport']['registers'].values())+4
                 or irq['privateLines']+offset>=irq['special']):
             raise ValueError('unsupported VirtIO interrupt')
         ports.append((base,irq['privateLines']+offset,trigger))
+    if len({a for a,_,_ in ports})!=len(ports) or len({i for _,i,_ in ports})!=len(ports):
+        raise ValueError('ambiguous interrupt ownership')
     words = [dist,len(regions),*(x for reg in regions for x in reg),
-             *(x for port in sorted(ports) for x in port)]
+             *(x for port in sorted(ports,key=lambda p:p[1]) for x in port)]
     return ids, struct.pack('<'+'Q'*len(words),*words)
 
 def write_image(path, code, end, config, topology, payload):

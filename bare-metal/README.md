@@ -8,6 +8,8 @@ This target is separate from the browser and Linux API releases. It has been tes
 
 The [boot layout](RUNTIME.md#image-placement-from-linked-demand) is generated from the platform contract, linked sections and discovered CPU topology. The [standalone test](context/tests/diskless.py) builds and executes a matrix workload from one ELF with no attached storage. The [placement comparison](context/tests/qualification.md#linked-boot-placement) reports the separate decoder footprint, usable page capacity and remaining external storage.
 
+The [interrupt contract](RUNTIME.md#interrupt-ownership) binds device completion to the discovered owner. The [guest comparison](context/tests/qualification.md#interrupt-ownership-comparison) covers the full decoder, a diskless model and a second board assignment.
+
 ## Readiness and continuation
 
 The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#reproducing-the-cross-build-continuation) tests the same conversation across two different firmware builds. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.

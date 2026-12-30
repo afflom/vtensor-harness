@@ -154,9 +154,10 @@ node tests/observations.mjs "$evidence" --issue
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
+python3 -B tests/dispatch.py | cmp - "$evidence/dispatch.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/signals/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/signals/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/claims/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/claims/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -662,7 +663,7 @@ The [processor audit](../checks/signals/processor.json) covers 114 instructions 
 
 The six [diskless programs](../checks/signals/program-images.json) share 16 identical board function bodies with the decoder. The two reset branches use their own linked destinations. The [alternate board](../checks/signals/registers.json) changes temporary register ownership and moves the private signal from line 0 to line 15. The signal and listener instructions must change. Claim, completion, DMA and counter instructions must remain identical. The arithmetic and transport addresses are independent of these grants.
 
-From `bare-metal/context` with the linked image and pinned dependencies, run the following checks. The final two commands contact the public Console. The other commands use local evidence.
+At `e8d1025`, from `bare-metal/context` with the linked image and pinned dependencies, run the following checks. The final two commands contact the public Console. The other commands use local evidence.
 
 ```bash
 bash ../check.sh --laws
@@ -676,3 +677,71 @@ node tests/issue.mjs --verify system/board.json checks/signals/scratch.json syst
 ```
 
 The [register tests](interrupts.rs) check all 988 shared interrupt IDs at each trigger polarity. The [assignment test](assignments.py) assembles 240 private signal and scratch choices and checks the resulting 7,200 instructions without executing unadmitted images. To rerun both admitted boards, copy `scratch.json`, `programs.json`, `program-images.json` and `diskless.json` from `checks/signals` into an empty directory and run `python3 -B tests/registers.py "$trial" --run`. The [notification trial](../checks/signals/notifications.log) also exercises an unrelated device completion before a worker notification.
+
+## Interrupt ownership comparison
+
+The control is `e8d1025`. The [board contract](../system/board.json) declares the publication and dispatch paths. The [82-step Console workflow](../checks/claims/physical-flow.json) covers both the platform and the linked dispatcher. Its guards describe mutually exclusive possibilities. The workflow verifies dependencies. The [binary check](dispatch.py), [register oracle](interrupts.rs) and guest executions check different aspects of physical realization.
+
+### Ownership storage
+
+Both QEMU workloads reported 288 controller lines and 32 discovered ports. The previous `AtomicPtr` array required 2,304 bytes before allocator rounding or any per-owner boxes. The new [decoder](../checks/claims/candidate.log) requests one 8-byte word. The [standalone guest](../checks/claims/diskless.json) requests zero bitmap bytes. The device map was already present in the immutable input bank. The general map header, grants held in device objects and allocator metadata are outside this comparison. The decoder's [linked end](../checks/claims/footprint.json) moved up by 1,056 bytes. These numbers establish a reduction in mutable registration storage only.
+
+The [notification trial](../checks/claims/notifications.log) exercises a foreign device line while the primary awaits a private signal. The primary must resume the wait. It then raises and consumes its private signal. The [other assignment](../checks/claims/registers.json) changes the signal number and scratch grant. Device-tree tests reject duplicate addresses, duplicate lines, misalignment and short regions. They also exchange two valid line assignments and check the resulting order. A separate register file covers zero and nonzero status, invalid status, wrong owners, duplicate grants and a port set larger than an atomic word.
+
+The [linked dispatch record](../checks/claims/dispatch.json) covers 202 instructions and all four direct branches to claim and completion in the decoder. Replacing each of 14 selected instructions individually with an A64 NOP failed verification. The [compiler tests](claims.mjs) rejected 550 invalid variants. The [consumer tests](grants.py) compiled the bound wait and rejected six attempts to forge a grant, move it twice, change its address, use a bare line or install a callback. The [Lean proofs](Claims.lean) establish the effect of inserting one ordinal into an arbitrary bitmap and the preservation of the requested observation across finite prefixes of other retirements. See the [trust boundary](../../RUNTIME.md#interrupt-ownership) for the scope of these checks.
+
+### Comparison method
+
+The [paired measurements](../checks/claims/result.json) use two fresh input positions, six emulated AArch64 CPUs, 2,349 MiB private RAM and a separate immutable mapping of 1,825,767,424 bytes. The two-prediction trial runs in both launch orders. The long comparison uses the previous release's eight-prediction trajectory. First prediction and total time exclude preparation and boot.
+
+| QEMU trial | Control first | Candidate first | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control runs first, two predictions | 14.83 s | 14.51 s | 22.21 s | 22.52 s |
+| Candidate runs first, two predictions | 14.76 s | 15.16 s | 23.00 s | 23.03 s |
+| Eight predictions | 15.15 s | 14.29 s | 72.73 s | 71.66 s |
+
+Each score digest covers all 248,320 numerical scores. Both firmware builds agreed at every measured position and emitted identical bytes. In the long run, the seven subsequent predictions averaged 0.122 predictions/s in both builds. The short runs were slightly slower overall in the candidate. There is no demonstrated throughput improvement.
+
+| Eight-prediction demand | Control | Candidate |
+|---|---:|---:|
+| Launcher preparation | 6.26 s | 5.61 s |
+| Boot | 103 ms | 95 ms |
+| Coefficient streams | 49.04 s | 48.04 s |
+| I/O | 2.82 s | 3.37 s |
+| Verification | 8.18 s | 7.56 s |
+| Remaining request interval | 12.69 s | 12.70 s |
+| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+| Blocks | 222,972,263 | 222,972,263 |
+
+The request interval comes from guest ticks. Its remainder includes synchronization and other execution. Mapped view bytes count repeated visits. The [planning measurement](../checks/claims/planning.json) covered 27 artifacts and 437.31 ms in six disjoint compiler phases, including 47.58 ms for the decoder and platform. This excludes Console transport, process startup, Rust compilation and linking.
+
+The [pressure run](../checks/claims/pressure.log) retained the separate mapping while reducing private RAM to 473 MiB. The [overlap check](../checks/claims/coexist.json) resumed 45 positions and refused duplicate ownership. The [diskless matrix](../checks/claims/diskless.json) ran in 1 MiB, without a block device. This does not establish a diskless full decoder.
+
+### Linux control
+
+The [one-worker Linux reference](../checks/claims/host.log) runs the numerical program on the host. It does not execute the guest interrupt program. Each of the four runs matched the same 1,986,560 scores by digest and the same output bytes. Preparation sums the operand and binding intervals, separately from request time.
+
+| Order | Build | Preparation | First text | Eight predictions | Reader calls |
+|---|---|---:|---:|---:|---:|
+| Candidate first | Candidate | 7.57 s | 4.55 s | 17.57 s | 6,877 |
+| Candidate first | Control | 7.84 s | 4.65 s | 17.74 s | 26,005 |
+| Control first | Control | 7.54 s | 4.33 s | 17.21 s | 26,005 |
+| Control first | Candidate | 7.58 s | 4.30 s | 18.03 s | 26,005 |
+
+The first run used a different read plan. The [reverse run](../checks/claims/cpu-reverse/host.log) did not repeat that reduction. An interrupt ownership change cannot explain a Linux reader speedup.
+
+### Reproduction
+
+Run the [full guest comparison](#full-guest-comparison) with the `e8d1025` control, then the Linux comparisons in both orders. For the current linked firmware run the following commands in `bare-metal/context`. The last two contact the public Console.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+python3 -B tests/dispatch.py | cmp - checks/claims/dispatch.json
+python3 -B tests/placement.py checks/claims --linked
+python3 -B tests/registers.py checks/claims
+node tests/observations.mjs checks/claims
+node tests/observations.mjs checks/claims --verify
+node tests/issue.mjs --verify system/board.json checks/claims/scratch.json system/decoder.json
+```

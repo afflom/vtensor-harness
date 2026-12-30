@@ -123,6 +123,13 @@ fn line_capacity_excludes_special_acknowledgements() {
 extern crate alloc;
 #[path = "../src/irq.rs"]
 mod irq;
+mod team {
+    use std::cell::Cell;
+    thread_local! { pub static PRIMARY:Cell<bool>=const { Cell::new(true) }; }
+    pub fn owner() -> bool {
+        PRIMARY.with(Cell::get)
+    }
+}
 mod platform {
     pub use super::physical::*;
     use super::{Access, LOG};
@@ -130,12 +137,27 @@ mod platform {
     use std::collections::VecDeque;
 
     thread_local! {
+        pub static DEVICES: RefCell<Vec<usize>>=const{RefCell::new(Vec::new())};
         pub static PENDING: RefCell<VecDeque<u64>> = const {RefCell::new(VecDeque::new())};
     }
     pub unsafe fn prism_claim() -> u64 {
         PENDING.with(|pending| pending.borrow_mut().pop_front().expect("unexpected claim"))
     }
     pub unsafe fn prism_complete(id: u64) {
+        // Check every real ACK register at the precise EOI boundary.
+        DEVICES.with(|ports| {
+            for (i, &port) in ports.borrow().iter().enumerate() {
+                let ack = (port + 0x64) as *mut u32;
+                let value = core::ptr::read_volatile(ack);
+                if i as u64 + 32 == id {
+                    assert_eq!(value, core::ptr::read_volatile((port + 0x60) as *const u32));
+                    LOG.with(|log| log.borrow_mut().push(Access::Ack(port)));
+                    core::ptr::write_volatile(ack, u32::MAX);
+                } else {
+                    assert_eq!(value, u32::MAX, "acknowledged another device");
+                }
+            }
+        });
         LOG.with(|log| log.borrow_mut().push(Access::Eoi(id)));
     }
     pub unsafe fn prism_distribute(dist: usize) {
@@ -154,9 +176,6 @@ mod platform {
 
 #[test]
 fn claims_settle_at_their_owners() {
-    fn acknowledge(port: usize) {
-        LOG.with(|log| log.borrow_mut().push(Access::Ack(port)));
-    }
     // Stable, aligned storage backing one distributor and redistributor.
     fn space(bytes: usize) -> usize {
         let data = vec![0u64; bytes / 8].leak();
@@ -164,14 +183,35 @@ fn claims_settle_at_their_owners() {
     }
     let dist = space(0x10000);
     let local = space(0x20000);
-    unsafe { core::ptr::write_volatile((dist + 4) as *mut u32, 1) }
-    let data: Vec<u8> = [dist, 1, local, 0x20000, 101, 32, 1, 202, 33, 4]
-        .into_iter()
-        .flat_map(usize::to_le_bytes)
-        .collect();
+    unsafe { core::ptr::write_volatile((dist + 4) as *mut u32, 31) }
+    let n = usize::BITS as usize + 1;
+    let mut words = vec![dist, 1, local, 0x20000];
+    let mut ports = Vec::new();
+    for index in 0..n {
+        let addr = space(512);
+        unsafe {
+            core::ptr::write_volatile((addr + 0x60) as *mut u32, (index % 2) as u32);
+            core::ptr::write_volatile((addr + 0x64) as *mut u32, u32::MAX);
+        }
+        ports.push(addr);
+        words.extend([addr, 32 + index, if index == 0 { 1 } else { 4 }]);
+    }
+    platform::DEVICES.with(|list| list.replace(ports.clone()));
+    let data: Vec<u8> = words.into_iter().flat_map(usize::to_le_bytes).collect();
     irq::init(data.leak());
-    irq::route(101, 32, 1, acknowledge);
-    irq::route(202, 33, 4, acknowledge);
+    assert_eq!(irq::footprint(), (1020, n, 0));
+    assert_eq!(irq::ports().count(), n);
+    team::PRIMARY.with(|v| v.set(false));
+    assert!(std::panic::catch_unwind(|| irq::route(ports[0], 32, 1)).is_err());
+    team::PRIMARY.with(|v| v.set(true));
+    assert!(std::panic::catch_unwind(|| irq::route(ports[0], 32, 4)).is_err());
+    assert!(std::panic::catch_unwind(|| irq::route(ports[0], 33, 4)).is_err());
+    assert_eq!(irq::footprint(), (1020, n, 0));
+    let last = 32 + usize::BITS;
+    let a = irq::route(ports[0], 32, 1);
+    let b = irq::route(ports[1], 33, 4);
+    let c = irq::route(ports[n - 1], last, 4);
+    assert_eq!(irq::footprint(), (1020, n, 2 * size_of::<usize>()));
     irq::notify(irq::redistributor(0));
     assert_eq!(
         trace(),
@@ -180,47 +220,51 @@ fn claims_settle_at_their_owners() {
             Access::Listen(local),
             Access::Publish,
             Access::Publish,
+            Access::Publish,
             Access::Signal(local)
         ]
     );
-    assert!(std::panic::catch_unwind(|| irq::route(101, 32, 1, acknowledge)).is_err());
-    assert!(std::panic::catch_unwind(|| irq::route(101, 33, 4, acknowledge)).is_err());
-    for id in [32, 33, platform::DOORBELL] {
+    assert!(std::panic::catch_unwind(|| irq::route(ports[0], 32, 1)).is_err());
+    for (id, grant) in [
+        (32, &a),
+        (33, &b),
+        (last, &c),
+        (platform::DOORBELL, &irq::worker()),
+    ] {
         for prefix in [
             vec![],
             vec![32],
             vec![33],
             vec![32, 33],
-            vec![33, 32],
-            vec![32, 32, 33],
+            vec![last, 33, 32],
+            vec![32, 32, 33, last],
         ] {
             let mut expected = Vec::new();
-            let mut sequence = Vec::new();
-            for &other in prefix.iter().filter(|&&value| value != id) {
-                sequence.push(u64::from(other));
-                expected.push(Access::Ack(if other == 32 { 101 } else { 202 }));
-                expected.push(Access::Eoi(other.into()));
+            for line in prefix.into_iter().filter(|&i| i != id).chain([id]) {
+                platform::PENDING.with(|q| q.borrow_mut().push_back(line.into()));
+                if line != platform::DOORBELL {
+                    expected.push(Access::Ack(ports[(line - 32) as usize]));
+                }
+                expected.push(Access::Eoi(line.into()));
             }
-            sequence.push(id.into());
-            platform::PENDING.with(|q| q.borrow_mut().extend(sequence));
-            if id == platform::DOORBELL {
-                irq::park();
-            } else {
-                expected.push(Access::Ack(303));
-                assert_eq!(
-                    irq::wait(id, || {
-                        acknowledge(303);
-                        id
-                    }),
-                    id
-                );
-            }
-            expected.push(Access::Eoi(id.into()));
+            irq::wait(grant);
             assert_eq!(trace(), expected);
             platform::PENDING.with(|q| assert!(q.borrow().is_empty()));
         }
     }
-    platform::PENDING.with(|q| q.borrow_mut().push_back(34));
-    assert!(std::panic::catch_unwind(irq::park).is_err());
-    assert!(trace().is_empty());
+    for id in [34, 1019, platform::DOORBELL ^ 1] {
+        platform::PENDING.with(|q| q.borrow_mut().push_back(id.into()));
+        assert!(std::panic::catch_unwind(irq::park).is_err());
+        assert!(trace().is_empty());
+    }
+    for grant in [&a, &b] {
+        unsafe { core::ptr::write_volatile((ports[0] + 0x60) as *mut u32, 2) };
+        platform::PENDING.with(|q| q.borrow_mut().push_back(32));
+        assert!(std::panic::catch_unwind(|| irq::wait(grant)).is_err());
+        assert!(trace().is_empty());
+        assert_eq!(
+            unsafe { core::ptr::read_volatile((ports[0] + 0x64) as *const u32) },
+            u32::MAX
+        );
+    }
 }

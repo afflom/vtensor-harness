@@ -46,14 +46,8 @@ export function transport(t){
       set(base,${reg(key)+4},(addr>>u32::BITS) as u32);
   }`).join('\n');
   const identify=['magic','version','device'].map(k=>get(k)+'=='+word(t[k])).join(' && ');
-  const ack=word(t.events.completed);
   const queue=word(t.queue);
   const device=`const CHAIN:usize=${t.transfer.length};
-fn acknowledge(base:usize){
-    let reason=${get('interrupt')};
-    ${set('ack','reason')}
-    assert_eq!(reason & !${ack}u32,0,"block configuration changed");
-}
 fn probe(base:usize,writable:bool,size:Option<usize>)->Option<usize>{
     if !(${identify}){return None}
     ${set('offerPage',ro.page)}
@@ -63,7 +57,7 @@ fn probe(base:usize,writable:bool,size:Option<usize>)->Option<usize>{
     if size.is_some_and(|n|n!=bytes){return None}
     Some(bytes)
 }
-fn activate(base:usize,irq:u32,trigger:usize,writable:bool)->(Ring,usize){
+fn activate(base:usize,irq:u32,trigger:usize,writable:bool)->(Ring,usize,crate::irq::Grant){
     ${set('status',cumulative.reset)}
     while ${get('status')}!=${cumulative.reset}{core::hint::spin_loop()}
     ${set('status',cumulative.acknowledge)}
@@ -91,9 +85,9 @@ fn activate(base:usize,irq:u32,trigger:usize,writable:bool)->(Ring,usize){
     ${tables}
     fence();
     ${set('ready',1)}
-    crate::irq::route(base,irq,trigger,acknowledge);
+    let grant=crate::irq::route(base,irq,trigger);
     ${set('status',cumulative.active)}
-    (q,max_data)
+    (q,max_data,grant)
 }
 #[inline] fn notify(base:usize){${set('notify',queue)}}
 `;

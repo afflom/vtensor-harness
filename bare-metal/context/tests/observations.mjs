@@ -61,6 +61,45 @@ function bank(name) {
 }
 services.push(bank('enable'));
 assert.equal(fields.size,Object.keys(irq.banks).length);
+// A path is a guarded dependency chain, not a claim that all outcomes
+// fire at run time. Commit to both the guard and every predecessor.
+if(Object.hasOwn(execution,'claims')) {
+  const {ownership,publish,cases,until}=execution.claims;
+  const register=bind('grant.domain',{ownership,until,registers:execution.transport.registers,
+    events:execution.transport.events},[admitted]);
+  function path(name,guard,steps,predecessor) {
+    for(const [index,op] of steps.entries()) {
+      const deps=[predecessor];
+      if(op==='enable')deps.push('routes.enable');
+      if(op==='barrier')deps.push('publish.linked');
+      if(op==='retire')deps.push('complete.linked');
+      predecessor=bind(name+'.'+index,{guard,op},deps);
+    }
+    return predecessor;
+  }
+  const grant=path('grant','primary publication',publish,register);
+  const outcomes=[];
+  for(const [guard,steps] of Object.entries(cases).sort()) {
+    const key=guard.replace(' ','.');
+    const sources=['claim.linked',guard.endsWith('device')?grant:'listen.linked'];
+    const domain=bind(key+'.guard',{guard},sources);
+    outcomes.push(path(key,guard,steps,domain));
+  }
+  const proof=read(join(directory,'dispatch.json'));
+  assert.equal(proof.firmware,code.firmware);
+  assert.match(proof.body,/^[a-f0-9]{64}$/);
+  assert.ok(Number.isSafeInteger(proof.instructions)&&proof.instructions>0);
+  assert.ok(Number.isSafeInteger(proof.address)&&proof.address>0);
+  assert.ok(proof.calls.length>0&&proof.calls.every(pc=>proof.refused.includes(pc)));
+  for(const sites of [proof.calls,proof.refused]){
+    assert.deepEqual(sites,[...new Set(sites)].sort((a,b)=>a-b));
+    for(const pc of sites){
+      const offset=pc-proof.address;
+      assert.ok(Number.isSafeInteger(pc)&&offset>=0&&offset%4===0&&offset/4<proof.instructions);
+    }
+  }
+  services.push(bind('dispatch.linked',proof,outcomes));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');

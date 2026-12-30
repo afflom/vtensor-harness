@@ -54,6 +54,7 @@ if json.loads(control)['firmware'] != stream['firmware']:
 (records/'control-instructions.json').write_bytes(control)
 (records/'planning.json').write_bytes(subprocess.check_output(['node','tests/planning.mjs'],cwd=base))
 (records/'processor.json').write_bytes(run('processor.py'))
+(records/'dispatch.json').write_bytes(run('dispatch.py'))
 instructions = run('instructions.py')
 machine = json.loads(instructions)
 if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:
@@ -73,7 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if observations[0][key] != observations[1][key]:
             raise ValueError(('standalone boot changed', key))
     def outputs(record):
-        return [event for event in record['events'] if event.startswith(('BOOT ', 'PLATFORM ', 'PROGRAM ', 'EXTENT ', 'VALUES ', 'DONE '))]
+        return [event for event in record['events'] if event.startswith(('BOOT ', 'PLATFORM ', 'PROGRAM ', 'OWNERSHIP lines ', 'EXTENT ', 'VALUES ', 'DONE '))]
     if outputs(observations[0]) != outputs(observations[1]):
         raise ValueError('standalone observations changed')
     (records/'diskless.json').write_bytes(runs[0])

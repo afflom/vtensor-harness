@@ -54,7 +54,7 @@ impl Ring {
 }
 pub struct Drive {
     base: usize,
-    irq: u32,
+    irq: crate::irq::Grant,
     queue: Ring,
     submitted: u16,
     writable: bool,
@@ -75,7 +75,7 @@ impl Drive {
         let (base, irq, trigger, bytes) = ports.next().expect("missing virtio storage role");
         assert!(ports.next().is_none(), "ambiguous virtio storage role");
         let sectors = bytes / super::context::SECTOR;
-        let (q, max_data) = activate(base, irq, trigger, writable);
+        let (q, max_data, irq) = activate(base, irq, trigger, writable);
         report!(
             "disk {} sectors {}",
             if writable { "context" } else { "weights" },
@@ -161,7 +161,7 @@ impl Drive {
         // Interrupts can be coalesced and device completion order is free.
         // Each head must settle exactly once before the region is readable.
         while consumed != self.submitted {
-            crate::irq::wait(self.irq, || acknowledge(self.base));
+            crate::irq::wait(&self.irq);
             fence();
             let done = (load(&q.used[0]) >> 16) as u16;
             assert!(done.wrapping_sub(consumed) <= self.submitted.wrapping_sub(consumed));

@@ -28,6 +28,8 @@ if (( $# )); then
     bash system/laws.sh
     python3 tests/series.py --programs
     node tests/processor.mjs
+    node tests/claims.mjs
+    python3 tests/grants.py
     node tests/indexed.mjs
     node tests/traversal.mjs
     cat tests/stripes.rs >target/proof/precision.rs
@@ -53,6 +55,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Processor
     lean -DwarningAsError=true -R tests -o target/proof/Observations.olean tests/Observations.lean | cmp - checks/observations-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Observations
+    lean -DwarningAsError=true -R tests -o target/proof/Claims.olean tests/Claims.lean | cmp - checks/claims-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Claims
     rustc --edition 2021 --test tests/interrupts.rs -o target/test-interrupts
     target/test-interrupts
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean

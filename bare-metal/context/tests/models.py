@@ -10,7 +10,7 @@ import tempfile
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base/'system'))
 import model
-from placement import exercise, check, symbol
+from placement import exercise, check, symbol, ownership
 from board import RAM
 from topology import hardware, machine, physical_cores
 
@@ -58,7 +58,7 @@ def verify(path, ram):
     shutdown = [line for line in lines if line.startswith('TEAM offline ')]
     if shutdown != [f'TEAM offline {max(used for used,_,_ in joins)-1}']:
         raise ValueError('worker lifetime differs from peak demand')
-    return dict(cpus=width,engaged=[j[0] for j in joins],results=got,shutdown=lines[-1])
+    return dict(ownership=ownership(lines, active=False),cpus=width,engaged=[j[0] for j in joins],results=got,shutdown=lines[-1])
 
 
 def reject_physical(tree,devices):
@@ -83,6 +83,28 @@ def reject_physical(tree,devices):
         broken=bytearray(tree)
         struct.pack_into('>Q',broken,pos+offset,value)
         refuse(bytes(broken),'incompatible interrupt controller region')
+    ports=list(struct.iter_unpack('<QQQ',devices[16*(count+1):]))
+    (a,line,trigger),(b,second,mode)=ports[:2]
+    if any(u[1]>=v[1] for u,v in zip(ports,ports[1:])):
+        raise ValueError('missing ordinal order')
+    one=struct.pack('>III',0,line-32,trigger)
+    two=struct.pack('>III',0,second-32,mode)
+    address=struct.pack('>Q',a)
+    assert tree.count(one)==tree.count(two)==tree.count(address)==1
+    refuse(tree.replace(one,two),'ambiguous interrupt ownership')
+    refuse(tree.replace(address,struct.pack('>Q',b)),'ambiguous interrupt ownership')
+    refuse(tree.replace(address,struct.pack('>Q',a+1)),'unsupported VirtIO interrupt')
+    broken=bytearray(tree)
+    struct.pack_into('>Q',broken,tree.index(address)+len(address),4)
+    refuse(bytes(broken),'unsupported VirtIO interrupt')
+    # A different address order must still yield the same ordinal order.
+    swapped=bytearray(tree)
+    for original,replacement in [(one,two),(two,one)]:
+        offset=tree.index(original)
+        swapped[offset:offset+len(original)]=replacement
+    _,binding=hardware(bytes(swapped))
+    actual=list(struct.iter_unpack('<QQQ',binding[16*(count+1):]))
+    assert actual==[(b,line,trigger),(a,second,mode),*ports[2:]]
     print('Refused missing timer, undersized distributor, misaligned and empty redistributor')
 
 
@@ -100,6 +122,9 @@ if __name__=='__main__':
         trace = list(model.run(notifications, ram, devices[:struct.calcsize('<Q')], []))
         if trace.count('SETTLED device then worker') != 1 or trace[-1]!='DONE requests 0 state Cold':
             raise ValueError('notification did not settle at its owner')
+        lines,ports,used=ownership(trace,active=True)
+        _,regions=struct.unpack_from('<QQ',devices)
+        assert ports==len(list(struct.iter_unpack('<QQQ',devices[16*(regions+1):])))
         print('Verified independent device and worker notifications')
         image=Path(tmp)/'linear.elf'
         model.build(image,observation=('linear','matrix','output'),

@@ -4,8 +4,10 @@ mod context {
     pub const SECTOR: usize = 512;
 }
 mod irq {
-    pub fn route(_: usize, irq: u32, trigger: usize, _: fn(usize)) {
+    pub struct Grant;
+    pub fn route(_: usize, irq: u32, trigger: usize) -> Grant {
         assert_eq!((irq, trigger), (41, 1));
+        Grant
     }
 }
 mod device {
@@ -76,7 +78,7 @@ mod device {
         assert_eq!(probe(0, false, Some(capacity)), Some(capacity));
         assert_eq!(probe(0, false, Some(capacity + 1)), None);
         assert_eq!(probe(0, true, None), None);
-        let (mut q, limit) = activate(0, 41, 1, false);
+        let (mut q, limit, _grant) = activate(0, 41, 1, false);
         assert_eq!(limit, 4096);
         PHASE.with(|p| assert_eq!(*p.borrow(), [0, 1, 3, 11, 15]));
         assert_eq!(get(0, 0x38), 16);
@@ -109,14 +111,5 @@ mod device {
             assert_eq!(entries[2].addr, core::ptr::addr_of!(req.status) as u64);
         }
         notify(0);
-        set(0, 0x60, 1);
-        acknowledge(0);
-        assert_eq!(get(0, 0x64), 1);
-    }
-    #[test]
-    #[should_panic(expected = "block configuration changed")]
-    fn changed_geometry_never_settles() {
-        set(0, 0x60, 2);
-        acknowledge(0);
     }
 }
