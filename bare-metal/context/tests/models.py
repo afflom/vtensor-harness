@@ -61,13 +61,40 @@ def verify(path, ram):
     return dict(cpus=width,engaged=[j[0] for j in joins],results=got,shutdown=lines[-1])
 
 
+def reject_physical(tree,devices):
+    # Alter the real QEMU description before transport or guest launch.
+    def refuse(data,cause):
+        try:
+            hardware(data)
+        except ValueError as error:
+            if str(error)!=cause:
+                raise
+        else:
+            raise ValueError('incompatible physical domain accepted')
+    token=b'arm,armv8-timer'
+    refuse(tree.replace(token,b'?'*len(token)),'missing or ambiguous counter domain')
+    base,count=struct.unpack_from('<QQ',devices)
+    first,size=struct.unpack_from('<QQ',devices,16)
+    assert count>0
+    region=struct.pack('>QQ',first,size)
+    pos=tree.index(region)
+    assert tree.count(region)==1 and struct.unpack_from('>Q',tree,pos-16)[0]==base
+    for offset,value in [(-8,1),(0,first+1),(8,0)]:
+        broken=bytearray(tree)
+        struct.pack_into('>Q',broken,pos+offset,value)
+        refuse(bytes(broken),'incompatible interrupt controller region')
+    print('Refused missing timer, undersized distributor, misaligned and empty redistributor')
+
+
 if __name__=='__main__':
     ram=int(sys.argv[1])
     with tempfile.TemporaryDirectory() as tmp:
         # Use the same machine description as the runtime. An unrelated
         # device completion must never satisfy a worker wait.
         _, topology = machine(['qemu-system-aarch64'], os.environ.copy(), tmp, ram)
-        _, devices = hardware((Path(tmp)/'hardware.dtb').read_bytes())
+        tree=(Path(tmp)/'hardware.dtb').read_bytes()
+        _, devices = hardware(tree)
+        reject_physical(tree,devices)
         notifications = Path(tmp)/'notifications.elf'
         model.build(notifications, diagnostic=base/'tests/notifications.rs')
         trace = list(model.run(notifications, ram, devices[:struct.calcsize('<Q')], []))

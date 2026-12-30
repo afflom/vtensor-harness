@@ -20,6 +20,7 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     node tests/contract.mjs --stage
     bash system/build.sh
     python3 tests/series.py --linked
+    python3 tests/assignments.py
     python3 tests/programs.py
     python3 tests/registers.py --rebuild
 )

@@ -12,17 +12,11 @@ pub fn frequency() -> u64 {
 }
 #[cfg(target_os = "none")]
 pub fn ticks() -> u64 {
-    let t: u64;
-    unsafe {
-        core::arch::asm!("isb","mrs {}, cntvct_el0",out(reg)t,options(nostack,preserves_flags))
-    };
-    t
+    unsafe { crate::platform::prism_ticks() }
 }
 #[cfg(target_os = "none")]
 pub fn frequency() -> u64 {
-    let t: u64;
-    unsafe { core::arch::asm!("mrs {}, cntfrq_el0",out(reg)t,options(nostack,preserves_flags)) };
-    t
+    unsafe { crate::platform::prism_frequency() }
 }
 
 pub struct Board {

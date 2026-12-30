@@ -2,15 +2,11 @@
 // acknowledge synchronously after WFI. Pending signals survive a race
 // between checking a mailbox and sleeping. No interrupt uses the heap.
 use core::{
-    arch::asm,
     ptr::{read_volatile, write_volatile},
     sync::atomic::{AtomicPtr, Ordering::*},
 };
 
-use super::platform::{
-    DOORBELL, ICFGR, ICPENDR, IGROUPR, IROUTER, ISENABLER, ISPENDR, SGI_FRAME, SPECIAL, TYPER,
-    WAKER,
-};
+use super::platform::{self, DOORBELL, SGI_FRAME, TYPER};
 fn get(addr: usize) -> u32 {
     unsafe { read_volatile(addr as *const u32) }
 }
@@ -42,7 +38,7 @@ pub fn init(data: &'static [u8]) {
     let dist = word(data);
     let (regions, ports) = data[16..].split_at(word(&data[8..]).checked_mul(16).unwrap());
     assert!(ports.len() % 24 == 0 && !regions.is_empty());
-    let interrupts = 32 * ((get(dist + 4) & 31) + 1);
+    let interrupts = platform::line_count(get(dist + platform::DIST_TYPE));
     let config = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(Map {
         sources: (0..interrupts)
             .map(|_| AtomicPtr::new(core::ptr::null_mut()))
@@ -52,11 +48,7 @@ pub fn init(data: &'static [u8]) {
         ports,
     }));
     assert!(MAP.swap(config, AcqRel).is_null());
-    // Affinity routing and group 1, single security state.
-    put(dist, get(dist) | (1 << 4) | (1 << 1));
-    while get(dist) & (1 << 31) != 0 {
-        core::hint::spin_loop();
-    }
+    unsafe { platform::prism_distribute(dist) };
     cpu(redistributor(0));
 }
 pub fn redistributor(affinity: usize) -> usize {
@@ -66,59 +58,29 @@ pub fn redistributor(affinity: usize) -> usize {
         let limit = base + word(&pair[8..]);
         while base + 2 * SGI_FRAME <= limit {
             let ty = unsafe { read_volatile((base + TYPER) as *const u64) };
-            if (ty >> 32) as usize == id {
+            let (found, last, bytes) = platform::redistributor_region(ty);
+            assert!(bytes <= limit - base);
+            if found == id {
                 return base;
             }
-            if ty & (1 << 4) != 0 {
+            if last {
                 break;
             }
-            base += if ty & 2 != 0 {
-                4 * SGI_FRAME
-            } else {
-                2 * SGI_FRAME
-            };
+            base += bytes;
         }
     }
     panic!("missing GIC redistributor")
 }
-fn enable(base: usize, intid: u32) {
-    let bank = base + (intid as usize / 32) * 4;
-    let bit = 1u32 << (intid % 32);
-    put(bank + IGROUPR, get(bank + IGROUPR) | bit);
-    put(bank + ICPENDR, bit);
-    put(bank + ISENABLER, bit);
-}
 pub fn cpu(base: usize) {
-    unsafe {
-        asm!("msr daifset, #2", "isb", options(nostack));
-    }
-    put(base + WAKER, get(base + WAKER) & !(1 << 1));
-    while get(base + WAKER) & (1 << 2) != 0 {
-        core::hint::spin_loop();
-    }
-    enable(base + SGI_FRAME, DOORBELL);
-    unsafe {
-        asm!("msr icc_sre_el1, {one}","isb","msr icc_pmr_el1, {mask}",
-             "msr icc_ctlr_el1, xzr","msr icc_igrpen1_el1, {one}","isb",
-             one=in(reg)1usize,mask=in(reg)255usize,options(nostack));
-    }
+    unsafe { platform::prism_listen(base) }
 }
 pub fn notify(base: usize) {
-    unsafe {
-        asm!("dsb ishst", options(nostack));
-    }
-    put(base + SGI_FRAME + ISPENDR, 1 << DOORBELL);
+    unsafe { platform::prism_signal(base) }
 }
 // Acknowledge a real interrupt. WFI can also return spuriously.
 pub fn wait<T>(id: u32, ack: impl FnOnce() -> T) -> T {
     loop {
-        let pending: u64;
-        unsafe {
-            asm!("dsb sy","wfi","mrs {}, icc_iar1_el1",out(reg) pending,options(nostack));
-        }
-        if pending >= SPECIAL {
-            continue;
-        }
+        let pending = unsafe { platform::prism_claim() };
         // The final used-ring entry may already have been consumed when
         // its coalesced interrupt arrives. Acknowledge its source before
         // EOI, but only the requested interrupt can satisfy this wait.
@@ -137,9 +99,7 @@ pub fn wait<T>(id: u32, ack: impl FnOnce() -> T) -> T {
     }
 }
 fn finish(pending: u64) {
-    unsafe {
-        asm!("dsb sy","msr icc_eoir1_el1, {}","isb",in(reg) pending,options(nostack));
-    }
+    unsafe { platform::prism_complete(pending) }
 }
 pub fn park() {
     wait(DOORBELL, || ())
@@ -154,7 +114,7 @@ pub fn ports() -> impl Iterator<Item = (usize, u32, usize)> {
 #[allow(dead_code)]
 pub fn route(address: usize, id: u32, trigger: usize, acknowledge: fn(usize)) {
     let base = map().dist;
-    assert!(id >= 32 && ports().any(|port| port == (address, id, trigger)));
+    assert!(id >= platform::PRIVATE && ports().any(|port| port == (address, id, trigger)));
     let source = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(Source {
         address,
         acknowledge,
@@ -165,25 +125,10 @@ pub fn route(address: usize, id: u32, trigger: usize, acknowledge: fn(usize)) {
             .is_ok(),
         "duplicate interrupt owner"
     );
-    let cfg = base + ICFGR + (id as usize / 16) * 4;
-    let edge = 2 << (2 * (id % 16));
-    put(
-        cfg,
-        if trigger == 1 {
-            get(cfg) | edge
-        } else {
-            get(cfg) & !edge
-        },
-    );
-    // SPI affinity 0 is the sole owner of the block queues.
     unsafe {
-        write_volatile(
-            (base + IROUTER + size_of::<u64>() * id as usize) as *mut u64,
-            0,
-        )
-    }
-    enable(base, id);
-    unsafe {
-        asm!("dsb sy", options(nostack));
+        platform::route_line(base, id as usize, trigger, get, put, |addr,v| {
+            write_volatile(addr as *mut u64, v);
+        });
+        platform::prism_publish();
     }
 }

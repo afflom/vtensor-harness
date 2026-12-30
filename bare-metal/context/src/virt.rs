@@ -2,7 +2,6 @@
 
 use alloc::{vec, vec::Vec};
 use core::{
-    arch::asm,
     ptr::{read_volatile as load, write_volatile as store},
 };
 fn get(base: usize, r: usize) -> u32 {
@@ -13,7 +12,7 @@ fn set(base: usize, r: usize, v: u32) {
 }
 include!("../.local/system/device.rs");
 fn fence() {
-    unsafe { asm!("dmb sy", options(nostack, preserves_flags)) }
+    unsafe { crate::platform::prism_dma() }
 }
 #[repr(C, align(16))]
 #[derive(Clone, Copy, Default)]

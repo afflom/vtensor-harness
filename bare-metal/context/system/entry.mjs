@@ -1,3 +1,4 @@
+import {lower,linesRust} from './observations.mjs';
 // A64 physical lowering. Model terms describe postconditions and the owners
 // allowed to establish them. The assembler resolves relocations and opcodes.
 // The separate ELF verifier checks the resulting words before publication.
@@ -62,7 +63,8 @@ function targets(p,m,u) {
   return plan;
 }
 
-export function entry({processor:p,memory:m,uart:u}) {
+export function entry(model) {
+  const {processor:p,memory:m,uart:u}=model;
   const entries=targets(p,m,u),c=p.capabilities;
   const lines=['.section .text.boot,"ax"','.balign 4'];
   const literals=new Map();
@@ -165,9 +167,10 @@ export function entry({processor:p,memory:m,uart:u}) {
     op(power.conduit,'#'+power.immediate);
     op('ret');
   });
+  const api=lower(model,{op,block,withRegister,lines});
   lines.push('.balign 8');
   for(const [value,symbol] of literals)lines.push(symbol+':','.quad '+value);
-  return '#[cfg(all(target_arch="aarch64",target_os="none"))]\ncore::arch::global_asm!('+
+  return api+linesRust(model)+'#[cfg(all(target_arch="aarch64",target_os="none"))]\ncore::arch::global_asm!('+
     JSON.stringify(lines.join('\n')+'\n')+');\n'+
     'pub const STACK_OFFSET:usize='+c.context.stackOffset+';\n';
 }

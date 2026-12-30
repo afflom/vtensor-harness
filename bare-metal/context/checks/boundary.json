@@ -309,5 +309,24 @@
       "system/shared.sh",
       "system/upgrade.py"
     ]
+  },
+  "observations": {
+    "relationship": "Resolve system observations, line coordinates and device visibility from the transitive predecessor domain",
+    "effects": "Counter sampling, DMA ordering, GICv3 distributor, processor, signal, claim and completion",
+    "precision": "A64 system register operands, ordered words, bounded interrupt IDs, indexed bit fields and edge polarity",
+    "depends": "Processor ownership, GICv3 bindings, EL1, discovered counter and redistributor geometry",
+    "evidence": [
+      "tests/Observations.lean",
+      "tests/assignments.py",
+      "tests/observations.mjs",
+      "tests/interrupts.rs",
+      "tests/models.py",
+      "tests/processor.py",
+      "tests/processor.mjs",
+      "tests/registers.py"
+    ],
+    "sources": [
+      "system/observations.mjs"
+    ]
   }
 }

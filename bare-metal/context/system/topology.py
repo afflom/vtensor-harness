@@ -65,9 +65,18 @@ def hardware(data, regions=None):
     if not ids or ids[0]!=0 or len(ids)!=len(set(ids)):
         raise ValueError('invalid CPU topology')
     # QEMU virt uses 64-bit base/length cells and GICv3 SPI triples.
+    irq = PROFILE['irq']
+    timer = PROFILE['observations']['timer'].encode()
+    if sum(timer in n.get('compatible',b'').split(b'\0') for n in properties.values())!=1:
+        raise ValueError('missing or ambiguous counter domain')
     controller, = (n for n in properties.values()
-                   if b'arm,gic-v3' in n.get('compatible',b'').split(b'\0'))
-    (dist, _), *regions = struct.iter_unpack('>QQ', controller['reg'])
+                   if irq['compatible'].encode() in n.get('compatible',b'').split(b'\0'))
+    (dist, span), *regions = struct.iter_unpack('>QQ', controller['reg'])
+    if (int.from_bytes(controller['#interrupt-cells'],'big')!=irq['interruptCells']
+            or dist%irq['frame'] or span<irq['route']+irq['special']*irq['banks']['route'][1]//8
+            or not regions or any(base%irq['frame'] or size%irq['frame'] or
+                size<min(irq['redistributor']['frames'])*irq['frame'] for base,size in regions)):
+        raise ValueError('incompatible interrupt controller region')
     if len(regions) != int.from_bytes(controller['#redistributor-regions'],'big'):
         raise ValueError('incomplete GIC redistributor map')
     ports = []
@@ -76,9 +85,10 @@ def hardware(data, regions=None):
             continue
         base, size = struct.unpack('>QQ', device['reg'])
         kind, offset, trigger = struct.unpack('>III', device['interrupts'])
-        if kind != 0 or trigger not in (1,4) or not size:
+        if (kind != 0 or trigger not in irq['trigger'].values() or not size
+                or irq['privateLines']+offset>=irq['special']):
             raise ValueError('unsupported VirtIO interrupt')
-        ports.append((base,32+offset,trigger))
+        ports.append((base,irq['privateLines']+offset,trigger))
     words = [dist,len(regions),*(x for reg in regions for x in reg),
              *(x for port in sorted(ports) for x in port)]
     return ids, struct.pack('<'+'Q'*len(words),*words)

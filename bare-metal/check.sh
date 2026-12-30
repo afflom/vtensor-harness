@@ -51,6 +51,10 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frames
     lean -DwarningAsError=true -R tests -o target/proof/Processor.olean tests/Processor.lean | cmp - checks/processor-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Processor
+    lean -DwarningAsError=true -R tests -o target/proof/Observations.olean tests/Observations.lean | cmp - checks/observations-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Observations
+    rustc --edition 2021 --test tests/interrupts.rs -o target/test-interrupts
+    target/test-interrupts
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Packets
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol

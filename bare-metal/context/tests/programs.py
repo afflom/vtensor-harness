@@ -27,7 +27,9 @@ def validate(directory):
 def identify(image):
     bank,stack = symbol(image)
     data = image.read_bytes()
-    return dict(sha256=sha256(data).hexdigest(),bytes=len(data),bank=bank,stack=stack)
+    from processor import frame
+    return dict(sha256=sha256(data).hexdigest(),bytes=len(data),bank=bank,stack=stack,
+                processor=frame(data,(bank,stack)))
 
 
 def build(directory):

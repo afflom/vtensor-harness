@@ -13,14 +13,14 @@ from placement import symbol
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(base/'system'))
 from board import PROFILE,placement
-from entry import symbols,verify
+from entry import symbols,verify,OBSERVATIONS
 from instructions import decode
 
 
 def inventory(elf,text,begin):
-    # Inspect all other text for privileged/system encodings. These sites
-    # are explicitly outside the entry proof. Timers, interrupt handling
-    # and DMA ordering are still part of the trusted physical substrate.
+    # Trap, clear-exclusive, instruction synchronization and padding are
+    # still emitted by the toolchain outside physical entry symbols. Refuse
+    # any other system instruction, including duplicate clock authority.
     ph,=struct.unpack_from('<Q',elf,32)
     count,=struct.unpack_from('<H',elf,56)
     spans=[struct.unpack_from('<II6Q',elf,ph+i*56) for i in range(count)]
@@ -37,11 +37,23 @@ def inventory(elf,text,begin):
                 continue
             fields=[arg.strip(',') for arg in args if not re.fullmatch(r'x(?:[0-9]+|zr),?',arg)]
             effect=' '.join([name,*fields])
-            if name=='hvc' or 'CPACR_EL1' in fields or 'MPIDR_EL1' in fields:
+            if word not in (0xd4200020,0xd5033f5f,0xd5033fdf,0xd503201f):
                 raise ValueError(('second processor authority',begin+i*4,operation))
             by_effect[effect]+=1
     return dict(bytes=len(code),sha256=sha256(code).hexdigest(),
                 systemSites=dict(sorted(by_effect.items())))
+
+
+def frame(data,layout):
+    # Replay the physical word contract and walk the remaining executable
+    # bytes for *every* independently compiled observation, including those
+    # admitted under a different signal line and scratch register grant.
+    checked=verify(data,PROFILE,layout)
+    origin,funcs,text,_=symbols(data)
+    end=max(sum(funcs[name]) for name in checked['functions'])
+    begin=text[4]+((end+7)&~7)-origin+checked['literalBytes']
+    return dict(functions={k:v['sha256'] for k,v in checked['functions'].items()},
+                outside=inventory(data,text,begin))
 
 
 def audit(path):
@@ -52,11 +64,14 @@ def audit(path):
     result=verify(data,PROFILE,layout)
     origin,funcs,text,_=symbols(data)
     addresses=[]
+    governed=set()
     with decode() as disassemble:
         for name,record in result['functions'].items():
             va,n=funcs[name]
             offset=text[4]+va-text[3]
             code=bytes(data[offset:offset+n])
+            governed.update(word for word, in struct.iter_unpack('<I',code)
+                            if word>>24 in (0xd4,0xd5) and word!=0xd5033fdf)
             instructions=list(disassemble(code,va))
             if len(instructions)!=record['instructions']:
                 raise ValueError('independent instruction count')
@@ -69,7 +84,7 @@ def audit(path):
     # overwrite of the CPU access register elsewhere in executable text.
     offset=addresses[-1]+1
     original=data[offset:offset+4]
-    for word in (0xd4000002,0xd5181040,0xd53800a0):
+    for word in sorted(governed):
         data[offset:offset+4]=struct.pack('<I',word)
         try:
             inventory(data,text,offset)
@@ -93,19 +108,27 @@ def audit(path):
                 raise ValueError(('undetected entry change',index,bit))
             finally:
                 data[index]^=1<<bit
+    outside['refusedDuplicates']=[hex(w) for w in sorted(governed)]
     return dict(firmware=sha256(data).hexdigest(),processor=result,outside=outside,
                 bank=layout[0],stack=layout[1],origin=origin,refusals=len(addresses)*8)
 
 
-def validate(record,firmware):
+def validate(record,firmware,observations=True):
     proc=record['processor']
     entries=proc['functions']
     total=0
     cursor=record['origin']
     if record['firmware']!=firmware or entries['reset']['address']!=cursor:
         raise ValueError('wrong processor binding')
-    if set(entries)!={'reset','prism_worker_boot','prism_receive','prism_transmit',
-                       'prism_affinity','prism_halt','prism_on','prism_off','prism_status'}:
+    required={'reset','prism_worker_boot','prism_receive','prism_transmit',
+                       'prism_affinity','prism_halt','prism_on','prism_off','prism_status'}
+    if observations:
+        required.update('prism_'+name for name in OBSERVATIONS)
+        ext=record['outside']
+        if (not ext['refusedDuplicates'] or any(op not in ('brk #0x1','clrex','isb','nop')
+                for op in ext['systemSites'])):
+            raise ValueError('unaccounted processor authority')
+    if set(entries)!=required:
         raise ValueError('incomplete processor receipt')
     for e in sorted(entries.values(),key=lambda item:item['address']):
         if (cursor!=e['address'] or len(e['operations'])!=e['instructions'] or

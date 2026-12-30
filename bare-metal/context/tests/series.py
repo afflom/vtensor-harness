@@ -1,5 +1,6 @@
 """Verify the complete comparison chain from firmware receipts and current admission."""
 from pathlib import Path
+from hashlib import sha256
 import argparse
 import json
 import subprocess
@@ -71,6 +72,21 @@ def verify_frames(directory, previous, live):
     subprocess.run([sys.executable,'-B',base/'tests/streaming.py',previous,directory],cwd=base,check=True)
 
 
+def physical(directory,record):
+    """Compare linked bodies under one platform across independent models."""
+    from programs import validate
+    programs=validate(directory)
+    # Only these entry points branch to an application-dependent symbol.
+    facts=record['processor']['functions']
+    local=set(facts)-{'reset','prism_worker_boot'}
+    expected={key:facts[key]['sha256'] for key in local}
+    for image in programs.values():
+        linked=image['processor']['functions']
+        if set(linked)!=set(facts) or {k:linked[k] for k in local}!=expected:
+            raise ValueError('workload altered shared board operations')
+    print('Matched',len(local),'board functions across the decoder and',len(programs),'independent images')
+
+
 def verify(linked):
     head = current()
     binding = ["node", base/"tests/bindings.mjs", head]
@@ -85,8 +101,12 @@ def verify(linked):
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
         compare('processor.py', [], head/'processor.json')
+        physical(head,json.loads((head/'processor.json').read_bytes()))
+        subprocess.run(['node',base/'tests/observations.mjs',head],cwd=base,check=True)
         compare('footprint.py', [], head/'footprint.json')
         return
+    variants=[base/'system/board.json', *checks.glob('*/board.json')]
+    boards={sha256(data).hexdigest():data for data in (file.read_bytes() for file in variants)}
     by_image = {}
     folders = {}
     for result in checks.glob('*/result.json'):
@@ -115,7 +135,17 @@ def verify(linked):
             from processor import validate
             from placement import check
             processor = json.loads((directory/'processor.json').read_bytes())
-            validate(processor,key)
+            pins=json.loads(((checks if live else directory)/'provider.json').read_bytes())
+            source=boards[pins['platformRecord']]
+            admission=json.loads(source)['admission']
+            if admission['modelKappa']!=run['platform']:
+                raise ValueError('unbound processor grant')
+            observations='observations' in admission['prismModel']['facets']['desiredState']['execution']
+            validate(processor,key,observations)
+            if observations:
+                physical(directory,processor)
+                subprocess.run(['node',base/'tests/observations.mjs',directory,'--input'],
+                               input=source,cwd=base,check=True)
             check((directory/'stream/candidate.log').read_text(),(processor['bank'],processor['stack']))
             if live:
                 subprocess.run([sys.executable,'-B',base/'tests/registers.py',directory],cwd=base,check=True)

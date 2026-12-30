@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
+    "modelKappa": "blake3:c43c68e9cfb909c9a06ff1355d4f71c6dd1d670886e48d2f0562d397af1c4359",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -103,7 +103,8 @@
             "DisjointFrame",
             "VerifiedOperand",
             "Workload",
-            "ProcessorEntry"
+            "ProcessorEntry",
+            "PhysicalObservation"
           ],
           "processes": [
             "Bind",
@@ -261,6 +262,26 @@
               "to": "ProcessorEntry",
               "from": "Settle",
               "label": "quiesces all processors before releasing ownership"
+            },
+            {
+              "to": "PhysicalObservation",
+              "label": "binds counter domain, device line and processor authority",
+              "from": "Bind"
+            },
+            {
+              "to": "PhysicalObservation",
+              "label": "resolves typed effects and orders access at physical visibility boundaries",
+              "from": "Compile"
+            },
+            {
+              "to": "PhysicalObservation",
+              "label": "observes the admitted counter or claims a pending interrupt at its owner",
+              "from": "Dispatch"
+            },
+            {
+              "to": "PhysicalObservation",
+              "label": "acknowledges a claimed source before releasing its interrupt",
+              "from": "Settle"
             }
           ]
         },
@@ -377,7 +398,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.5.0",
+          "version": "1.6.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -399,7 +420,8 @@
             "DisjointFrame": "One activation, layer and position own the exclusive head slices until the provider joins. No worker retains a borrow. Zero origin is established by the absence of predecessor memory on entry to that layer. A restored or allocated predecessor is always live.",
             "VerifiedOperand": "A verified source slice belongs to a pinned admitted extent. Its executable view cannot escape the lease. A split unit is complete only after all constituent bytes are verified. Signed grid vectors are shared by the consumers of this group. Per-consumer partial sums do not escape the block.",
             "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests.",
-            "ProcessorEntry": "Each physical processor holds its own aligned stack before entering the numerical domain. Only the primary owns zero initialization and the serial port. A secondary borrows its published lane record through shutdown."
+            "ProcessorEntry": "Each physical processor holds its own aligned stack before entering the numerical domain. Only the primary owns zero initialization and the serial port. A secondary borrows its published lane record through shutdown.",
+            "PhysicalObservation": "The timer is shared by the board. A pending interrupt belongs to one processor through device acknowledgement and ordered completion. A DMA publication orders only transfers in that domain."
           },
           "execution": {
             "capability": "platform",
@@ -605,14 +627,91 @@
               "wake": 20,
               "type": 8,
               "doorbell": 0,
-              "special": 1020
+              "special": 1020,
+              "specification": "Arm IHI 0069H.b",
+              "compatible": "arm,gic-v3",
+              "interruptCells": 3,
+              "registerBits": 32,
+              "privateLines": 32,
+              "signals": 16,
+              "trigger": {
+                "edge": 1,
+                "level": 4
+              },
+              "banks": {
+                "group": [
+                  "preserve",
+                  1,
+                  1
+                ],
+                "clear": [
+                  "pulse",
+                  1,
+                  1
+                ],
+                "enable": [
+                  "pulse",
+                  1,
+                  1
+                ],
+                "config": [
+                  "trigger",
+                  2,
+                  2
+                ],
+                "route": [
+                  "affinity",
+                  64,
+                  0
+                ]
+              },
+              "routing": {
+                "group": [
+                  "route"
+                ],
+                "clear": [
+                  "group"
+                ],
+                "enable": [
+                  "clear"
+                ],
+                "route": [
+                  "config"
+                ],
+                "config": []
+              },
+              "distributor": {
+                "type": 4,
+                "lines": [
+                  0,
+                  5
+                ],
+                "control": 0,
+                "group": 1,
+                "affinity": 4,
+                "busy": 31
+              },
+              "redistributor": {
+                "sleep": 1,
+                "asleep": 2,
+                "last": 4,
+                "vLpi": 1,
+                "affinity": [
+                  32,
+                  32
+                ],
+                "frames": [
+                  2,
+                  4
+                ]
+              }
             },
             "classOperands": [
               "size",
               "alignment",
               "pointer"
             ],
-            "implementation": "blake3:32742639e7102fa29647291b630f562335b548d141b0c37131d88e1f7fec176a",
+            "implementation": "blake3:dc2e29fe0b39beed9b7f03fae49206525816146478d462e21d1dc98aeebdaaf0",
             "notificationTest": "8bbc102e0ed824ceb5ffcf820506f976d51889aac750c48468014a78d1c7b312",
             "frames": {
               "stackBytes": 65536,
@@ -850,6 +949,222 @@
                 ]
               },
               "quiescence": "interrupt"
+            },
+            "observations": {
+              "timer": "arm,armv8-timer",
+              "facts": {
+                "instant": [
+                  "counter",
+                  "CNTVCT_EL0",
+                  [
+                    "ordered"
+                  ]
+                ],
+                "rate": [
+                  "counter",
+                  "CNTFRQ_EL0",
+                  []
+                ],
+                "ordered": [
+                  "visible",
+                  "context",
+                  []
+                ],
+                "queue": [
+                  "visible",
+                  "devices",
+                  []
+                ],
+                "delivered": [
+                  "visible",
+                  "completion",
+                  []
+                ],
+                "shared": [
+                  "visible",
+                  "stores",
+                  []
+                ],
+                "isolated": [
+                  "mask",
+                  "irq",
+                  []
+                ],
+                "safe": [
+                  "visible",
+                  "context",
+                  [
+                    "isolated"
+                  ]
+                ],
+                "awake": [
+                  "power",
+                  "redistributor",
+                  [
+                    "safe"
+                  ]
+                ],
+                "local": [
+                  "group",
+                  "doorbell",
+                  [
+                    "awake"
+                  ]
+                ],
+                "clear": [
+                  "clear",
+                  "doorbell",
+                  [
+                    "local"
+                  ]
+                ],
+                "enabled": [
+                  "enable",
+                  "doorbell",
+                  [
+                    "clear"
+                  ]
+                ],
+                "accessible": [
+                  "control",
+                  "ICC_SRE_EL1",
+                  [
+                    "enabled"
+                  ]
+                ],
+                "active": [
+                  "visible",
+                  "context",
+                  [
+                    "accessible"
+                  ]
+                ],
+                "priority": [
+                  "control",
+                  "ICC_PMR_EL1",
+                  [
+                    "active"
+                  ]
+                ],
+                "combined": [
+                  "control",
+                  "ICC_CTLR_EL1",
+                  [
+                    "active"
+                  ]
+                ],
+                "receiving": [
+                  "control",
+                  "ICC_IGRPEN1_EL1",
+                  [
+                    "priority",
+                    "combined"
+                  ]
+                ],
+                "listening": [
+                  "visible",
+                  "context",
+                  [
+                    "receiving"
+                  ]
+                ],
+                "notified": [
+                  "pend",
+                  "doorbell",
+                  [
+                    "shared"
+                  ]
+                ],
+                "ready": [
+                  "wait",
+                  "interrupt",
+                  [
+                    "delivered"
+                  ]
+                ],
+                "pending": [
+                  "claim",
+                  "ICC_IAR1_EL1",
+                  [
+                    "ready"
+                  ]
+                ],
+                "retired": [
+                  "return",
+                  "ICC_EOIR1_EL1",
+                  [
+                    "delivered"
+                  ]
+                ],
+                "released": [
+                  "visible",
+                  "context",
+                  [
+                    "retired"
+                  ]
+                ],
+                "routed": [
+                  "group",
+                  "distributor",
+                  []
+                ]
+              },
+              "interface": {
+                "ICC_SRE_EL1": [
+                  "enable",
+                  1
+                ],
+                "ICC_PMR_EL1": [
+                  "priority",
+                  255
+                ],
+                "ICC_CTLR_EL1": [
+                  "combined",
+                  0
+                ],
+                "ICC_IGRPEN1_EL1": [
+                  "group",
+                  1
+                ]
+              },
+              "demands": {
+                "ticks": [
+                  "board",
+                  "instant"
+                ],
+                "frequency": [
+                  "board",
+                  "rate"
+                ],
+                "dma": [
+                  "queue",
+                  "queue"
+                ],
+                "publish": [
+                  "distributor",
+                  "delivered"
+                ],
+                "distribute": [
+                  "distributor",
+                  "routed"
+                ],
+                "listen": [
+                  "processor",
+                  "listening"
+                ],
+                "signal": [
+                  "lane",
+                  "notified"
+                ],
+                "claim": [
+                  "processor",
+                  "pending"
+                ],
+                "complete": [
+                  "claimed",
+                  "released"
+                ]
+              }
             }
           },
           "kappaProgram": {
@@ -968,7 +1283,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7"
+      "modelKappa": "blake3:c43c68e9cfb909c9a06ff1355d4f71c6dd1d670886e48d2f0562d397af1c4359"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -977,9 +1292,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:9304fbedf1152dc599f16e9c7e0484029514054e6ab50d7679a74385aaad1f38",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjIzNWI1ZjQyMWZjMWJhZWY1ZjllODEyMTgyMWRiYmE2MjU3YjQ3MmYyYzE2YWE1YzBlY2YwOTAwZGNiY2Y4YTcAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjIzNWI1ZjQyMWZjMWJhZWY1ZjllODEyMTgyMWRiYmE2MjU3YjQ3MmYyYzE2YWE1YzBlY2YwOTAwZGNiY2Y4YTcAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:832b45fb243428ecefc31b8ce10bdf54a5d28c757f5c488bb6fcf1ddd6b3c13b",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRMLBABBBAsEAEEiC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmM0M2M2OGU5Y2ZiOTA5YzlhMDZmZjEzNTVkNGY3MWM2ZGQxZDY3MDg4NmU0OGQyZjA1NjJkMzk3YWYxYzQzNTkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRMLBABBBAsEAEEiC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmM0M2M2OGU5Y2ZiOTA5YzlhMDZmZjEzNTVkNGY3MWM2ZGQxZDY3MDg4NmU0OGQyZjA1NjJkMzk3YWYxYzQzNTkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -992,17 +1307,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
-      "outputBlake3": "blake3:9304fbedf1152dc599f16e9c7e0484029514054e6ab50d7679a74385aaad1f38",
+      "sourceModelKappa": "blake3:c43c68e9cfb909c9a06ff1355d4f71c6dd1d670886e48d2f0562d397af1c4359",
+      "outputBlake3": "blake3:832b45fb243428ecefc31b8ce10bdf54a5d28c757f5c488bb6fcf1ddd6b3c13b",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "bd93de9fc731a2f9c130a5c6285fc10a99433df69f887b8f8668abad1f198784"
+      "emissionTagSha256": "5a63242a82c9adca64a9b05f713f5e12c59c9289d89f71ac1f418c097136ecbb"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
+    "modelKappa": "blake3:c43c68e9cfb909c9a06ff1355d4f71c6dd1d670886e48d2f0562d397af1c4359",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

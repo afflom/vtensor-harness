@@ -14,7 +14,9 @@ from series import base,current
 
 
 def compare(root,alternate):
-    pinned=json.loads((root/'scratch.json').read_bytes())['admission']['modelKappa']
+    admission=json.loads((root/'scratch.json').read_bytes())['admission']
+    pinned=admission['modelKappa']
+    observations='observations' in admission['prismModel']['facets']['desiredState']['execution']
     normal=json.loads((root/'programs.json').read_bytes())
     other=alternate['programs']
     if normal['platform']==pinned or other['platform']!=pinned:
@@ -36,6 +38,17 @@ def compare(root,alternate):
         if (image['bank']<=image['stack'] or min(image['bytes'],image['stack'])<=0
                 or len(bytes.fromhex(image['sha256']))!=sha256().digest_size):
             raise ValueError('invalid detached image')
+        if observations:
+            first=original['processor']['functions']
+            second=image['processor']['functions']
+            if set(first)!=set(second):
+                raise ValueError('different physical operation set')
+            for fn in ('prism_listen','prism_signal','reset','prism_worker_boot'):
+                if first[fn]==second[fn]:
+                    raise ValueError(('physical assignment did not reach the executable',fn))
+            for fn in ('prism_dma','prism_ticks','prism_frequency','prism_complete','prism_claim'):
+                if first[fn]!=second[fn]:
+                    raise ValueError(('independent physical operation changed',fn))
         if original['sha256']==image['sha256']:
             raise ValueError('same binary across different board identities')
     normal_boot=json.loads((root/'diskless.json').read_bytes())
@@ -50,6 +63,20 @@ def compare(root,alternate):
             or 'PLATFORM '+pinned not in trial['events'] or evidence(trial)!=evidence(normal_boot)
             or addresses!=[expected] or trial['bytes']<=0 or len(bytes.fromhex(trial['sha256']))!=sha256().digest_size):
         raise ValueError('different boot grant or results')
+    if observations:
+        events=(root/'notifications.log').read_text().splitlines()
+        if events[:2]!=['Refused missing timer, undersized distributor, misaligned and empty redistributor',
+                        'Verified independent device and worker notifications']:
+            raise ValueError('unverified notification ownership')
+        cases=[json.loads(row) for row in events[2:]]
+        workers=int(trial['launch'][trial['launch'].index('-smp')+1])
+        if [c['cpus'] for c in cases]!=list(dict.fromkeys([workers,1])):
+            raise ValueError('missing processor domain')
+        for case in cases:
+            if (case['results']!=cases[0]['results'] or not case['results'] or
+                case['shutdown']!=f"DONE requests {len(case['results'])} state Cold" or
+                len(case['engaged'])!=len(case['results']) or not all(1<=v<=case['cpus'] for v in case['engaged'])):
+                raise ValueError('inconsistent notification trace')
     print('Verified',len(other['results']),'unchanged computation and transport bodies across two physical admissions')
 
 
@@ -86,7 +113,15 @@ def run(root,*,boot_guest=True):
             return json.loads(programs),json.loads(images)
         boot=json.loads(script('diskless','trial.elf'))
         launch=boot['launch']
-        script('workloads',launch[launch.index('-m')+1].removesuffix('M'),dest/'programs.json')
+        ram=launch[launch.index('-m')+1].removesuffix('M')
+        script('workloads',ram,dest/'programs.json')
+        # Check a foreign interrupt arriving while the CPU waits for a
+        # private wakeup, then compare both multi- and single-core trials.
+        observed=script('models',ram)
+        primary=subprocess.check_output([sys.executable,'-B','tests/models.py',ram],cwd=base,env=env)
+        if primary!=observed:
+            raise ValueError('different device acknowledgement or worker results')
+        (root/'notifications.log').write_bytes(primary)
         return dict(programs=json.loads(programs),images=json.loads(images),boot=boot)
 
 

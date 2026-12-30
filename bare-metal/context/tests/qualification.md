@@ -2,7 +2,7 @@
 
 Run the offline replay from the repository root with `bash bare-metal/check.sh --laws`. It verifies the typed graphs, model and board bindings, Lean terms, Rust differentials, lifecycle and integrity checks and recomputes [the measured results](../checks/indexed/result.json). The replay uses the committed guest records.
 
-For a new measurement, build a fresh firmware launcher following the [board instructions](../../README.md). Place the previous launcher beside its own sealed volume. Use a fresh directory for the candidate launcher and sealed volume. Both versions must resolve the same model and raw input. In `bare-metal/context`, run
+For the short measurement, build a fresh firmware launcher following the [board instructions](../../README.md). Place the previous launcher beside its own sealed volume. Use a fresh directory for the candidate launcher and sealed volume. Both versions must resolve the same model and raw input. In `bare-metal/context`, run
 
 ```bash
 bash tests/rebuild.sh
@@ -14,7 +14,7 @@ rustc --edition=2021 -O tests/lexical.rs -o target/test-lexical
 node tests/lexical.mjs | target/test-lexical
 ```
 
-The measurements use the raw fixture in `checks/shared/raw.txt`. Every timing trial launches a new guest with an empty prefix and generates two positions. The order is previous then candidate, followed by candidate then previous. The comparison checks the entire ordered score digests, model and weight image identities, emitted bytes, guest CPU count, clock frequency and RAM geometry. Host filesystem caching and concurrent machine usage can vary. A single inter-token interval cannot establish sustained throughput.
+For the complete current qualification, use the [extended commands](#full-guest-comparison) below with a fresh evidence directory. The measurements use the raw fixture in `checks/shared/raw.txt`. Every timing trial launches a new guest with an empty prefix and generates two positions. The order is previous then candidate, followed by candidate then previous. The comparison checks the entire ordered score digests, model and weight image identities, emitted bytes, guest CPU count, clock frequency and RAM geometry. Host filesystem caching and concurrent machine usage can vary. A single inter-token interval cannot establish sustained throughput.
 
 The separate continuity run includes exact repeats, suffix changes, extensions and resets. The pressure run sets private RAM from the live page count observed in the first run. Its shared mapped region is separate. The checkpoint test reconstructs every byte of the saved reference prefix and rejects a mutated copy before readiness. An independent reader reconciles the received byte count against the head and layer records. Full KV groups remain addressed until an observation requires them.
 
@@ -140,6 +140,8 @@ In the long trial each firmware traversed 222,972,263 reported blocks and instal
 
 The generated program table contains 635 contraction bindings across eight encodings. Five different numerical updates resolve to ten specialized worker bodies including the two shared correction realizations. The [instruction check](instructions.py) uses GNU nm, readelf and the pinned Rust distribution's shared LLVM library on Linux. It decodes the linked row worker symbols, reconciles their equation identifiers and multiplicities, checks for expected arithmetic instructions and rejects fused floating-point updates in those bodies. [Recorded counts](../checks/rows/instructions.json) describe static code, independent of iteration counts. Calls outside these symbols, dynamic paths, machine-level numerical equivalence and execution on physical hardware remain outside that check.
 
+## Full guest comparison
+
 Use a fresh candidate and evidence directory as described above. After building the current image, the following commands reproduce the guest trials and the full continuation comparison.
 
 ```bash
@@ -148,12 +150,13 @@ node tests/processor.mjs --derive > "$candidate/scratch-input.json"
 node tests/issue.mjs --record "$evidence/scratch.json" "$candidate/scratch-input.json"
 node tests/processor.mjs "$evidence/scratch.json"
 python3 -B tests/extend.py "$previous/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$evidence"
+node tests/observations.mjs "$evidence" --issue
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
 ```
 
-The detached issue step uses the public Console. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/entry/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/signals/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/signals/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -605,7 +608,7 @@ The [alternate platform](../checks/entry/scratch.json) uses the first sufficient
 
 The [entry audit](../checks/entry/processor.json) checks 58 instructions and 64 literal bytes across nine symbols. The verifier rejected every one of 2,368 individual bit changes and the independent inventory refused three additional processor operations injected elsewhere in the executable. See the [trust boundary](../../RUNTIME.md#processor-entry-and-ownership) for the limits of those checks.
 
-After building the candidate, replay from `bare-metal/context` with the same SDK and toolchain. The final command contacts Prism Console with the public models. The other checks can use committed receipts.
+To reproduce the processor entry comparison, check out `8c9f7b1`. After building the candidate, replay from `bare-metal/context` with the same SDK and toolchain. The final command contacts Prism Console with the public models. The other checks can use committed receipts.
 
 ```bash
 bash ../check.sh --laws
@@ -617,3 +620,59 @@ node tests/issue.mjs --verify system/board.json checks/entry/scratch.json system
 ```
 
 To repeat the alternate guest trial independently, copy `scratch.json`, `programs.json`, `program-images.json` and `diskless.json` from `checks/entry` into an empty directory and run `python3 -B tests/registers.py "$trial" --run` with that directory. The test isolates the candidate pins and regenerates each executable in a temporary tree. The [recorded online replay](../checks/entry/console-replay.log) verifies both board admissions and the decoder against Console 1.60.2. ELF semantics and numerical comparisons are local checks.
+
+## Physical observation comparison
+
+The control is `8c9f7b1`. The [new board](../system/board.json) supplies the interrupt, DMA and counter facts. The [52-step workflow](../checks/signals/physical-flow.json) starts from one shared board admission, then resolves nine physical observation programs and the shared interrupt routing equations. The final step binds the firmware digest, checked functions and the inventory of remaining executable bytes. Prism Console verified the queued graph with no contradictions. This receipt checks the declared dependencies. Guest traces and the independent ELF decoder supply execution evidence.
+
+Both launch orders used the [same two fresh input tokens](../checks/shared/raw.txt) on six emulated AArch64 processors with 2,349 MiB of private memory, 1,825,767,424 bytes of immutable mapping and the same external volume. All 248,320 scores per prediction and all output bytes matched. [Request durations](../checks/signals/result.json) exclude preparation and boot.
+
+| Trial | Control first | Candidate first | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control first, two predictions | 11.75 s | 13.58 s | 18.09 s | 21.12 s |
+| Candidate first, two predictions | 13.55 s | 11.91 s | 20.81 s | 18.53 s |
+| Eight predictions | 13.15 s | 12.96 s | 63.79 s | 67.08 s |
+
+The short trials favored the first guest in both orders. In the longer trial, generation after the first prediction averaged 0.138 predictions/s in the control and 0.129 predictions/s in the candidate. Preparation took 5.57 and 5.27 seconds respectively. Boot took 91 and 90 ms. The candidate took 3.29 seconds longer from request to final prediction. The comparison cannot isolate the cost of moving inlined operations behind shared physical calls.
+
+| Long request counter | Control | Candidate |
+|---|---:|---:|
+| I/O | 2.73 s | 5.11 s |
+| Verification | 6.85 s | 7.00 s |
+| Coefficient streams | 43.32 s | 43.73 s |
+| Remaining request interval | 10.89 s | 11.23 s |
+| Bytes read | 1,646,133,248 | 1,646,133,248 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+| Blocks evaluated | 222,972,263 | 222,972,263 |
+
+The remaining interval includes synchronization and other execution. Mapped view bytes measure consumption across repeated visits. The pressure comparison passed at 473 MiB private memory with the same separate mapping. The [checkpoint trial](../checks/signals/coexist.json) restored 45 positions across 40 layers and refused duplicate ownership. The [standalone matrix](../checks/signals/streaming.json) streamed 1,049,600 logical coefficient bytes with 6,144 live coefficient bytes in 1 MiB RAM and produced 81 and then 5. This guest has no block device. The full decoder still requires one.
+
+The [Linux comparison](../checks/signals/host.log) and [reverse order](../checks/signals/cpu-reverse/host.log) each processed the same two new positions with one worker and generated eight predictions. Every score digest and output byte agreed with the corresponding guest trial. The Linux executable shares the numerical decoder and uses its host timing facilities. These measurements do not exercise the A64 observation instructions.
+
+| Launch order | Linux executable | Operand and binding preparation | First text | Total after submission |
+|---|---|---:|---:|---:|
+| Candidate first | Candidate | 6.68 s | 3.82 s | 16.41 s |
+| Candidate first | Control | 7.71 s | 4.25 s | 17.02 s |
+| Control first | Control | 7.46 s | 4.16 s | 16.50 s |
+| Control first | Candidate | 6.94 s | 4.26 s | 17.95 s |
+
+One [compiler invocation](../checks/signals/planning.json) measured 405.85 ms across its six disjoint phases. Setup, dispatch, lifecycle verification, arithmetic, decoder and board compilation, and lexical lowering took 116.45, 5.83, 142.77, 2.19, 46.02 and 92.60 ms. These intervals exclude process startup, Console transport, the final compiler and linker, and the comparison with the 27 linked products.
+
+The [processor audit](../checks/signals/processor.json) covers 114 instructions in 18 functions with 64 literal bytes. The verifier refused all 4,160 single-bit changes to that region. It also refused all 17 tested duplicate system effects outside the region. The remaining executable spans 484,668 bytes, with 7 traps, 45 clear-exclusive instructions, 3 instruction synchronization barriers and 1,240 no-ops in the system instruction inventory. The previous decoder had 57 virtual counter reads outside the checked region. The new firmware has one counter read inside the shared program.
+
+The six [diskless programs](../checks/signals/program-images.json) share 16 identical board function bodies with the decoder. The two reset branches use their own linked destinations. The [alternate board](../checks/signals/registers.json) changes temporary register ownership and moves the private signal from line 0 to line 15. The signal and listener instructions must change. Claim, completion, DMA and counter instructions must remain identical. The arithmetic and transport addresses are independent of these grants.
+
+From `bare-metal/context` with the linked image and pinned dependencies, run the following checks. The final two commands contact the public Console. The other commands use local evidence.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+python3 -B tests/assignments.py
+python3 -B tests/processor.py | cmp - checks/signals/processor.json
+python3 -B tests/registers.py checks/signals
+node tests/observations.mjs checks/signals
+node tests/observations.mjs checks/signals --verify
+node tests/issue.mjs --verify system/board.json checks/signals/scratch.json system/decoder.json
+```
+
+The [register tests](interrupts.rs) check all 988 shared interrupt IDs at each trigger polarity. The [assignment test](assignments.py) assembles 240 private signal and scratch choices and checks the resulting 7,200 instructions without executing unadmitted images. To rerun both admitted boards, copy `scratch.json`, `programs.json`, `program-images.json` and `diskless.json` from `checks/signals` into an empty directory and run `python3 -B tests/registers.py "$trial" --run`. The [notification trial](../checks/signals/notifications.log) also exercises an unrelated device completion before a worker notification.

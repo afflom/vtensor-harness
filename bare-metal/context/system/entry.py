@@ -48,6 +48,66 @@ def symbols(elf):
     return start,funcs,text,(lo,hi)
 
 
+# The instruction fields below are decoded against DDI 0487 and IHI 0069,
+# independently of the register allocator and the assembler. The ABI uses
+# X0 for a single input or result and scratch registers for live MMIO values.
+OBSERVATIONS=('ticks','frequency','dma','publish','distribute','listen','signal','claim','complete')
+
+
+def observation(name,take,temp,doorbell):
+    def load(offset):
+        return temp(take(0xb9400000 | offset<<8,31)&31)
+    def store(offset,r):
+        take(0xb9000000 | offset<<8 | r)
+    def wait(offset,bit):
+        r=load(offset)
+        take(0x3707ffe0 | bit<<19 | r)   # TBNZ back to the owned read
+    def set_bit(r,bit):
+        take(0x32000000 | (-bit%32)<<16 | r<<5 | r)
+    def value(n):
+        return temp(take(0x52800000 | n<<5,31)&31)
+    isb,dsb=0xd5033fdf,0xd5033f9f
+    require(0<=doorbell<16,'invalid SGI')
+    if name=='distribute':
+        r=load(0)
+        set_bit(r,4)
+        set_bit(r,1)
+        store(0,r)
+        wait(0,31)
+    elif name=='listen':
+        take(0xd50342df)               # DAIFSet.I
+        take(isb)
+        r=load(0x14)
+        take(0x121e7800 | r<<5 | r)   # clear ProcessorSleep
+        store(0x14,r)
+        wait(0x14,2)
+        take(0x91404000)              # advance to this SGI frame
+        r=load(0x80)
+        set_bit(r,doorbell)
+        store(0x80,r)
+        store(0x280,value(1<<doorbell))
+        store(0x100,value(1<<doorbell))
+        take(0xd518cca0 | value(1))  # SRE
+        take(isb)
+        take(0xd518cc9f)             # combined EOI and deactivate
+        take(0xd5184600 | value(255))
+        take(0xd518cce0 | value(1))
+        take(isb)
+    elif name=='signal':
+        take(0xd5033a9f)             # DSB ISHST before publishing pending
+        take(0x91404000)
+        store(0x200,value(1<<doorbell))
+    else:
+        laws={'ticks':(isb,0xd53be040),'frequency':(0xd53be000,),
+              'dma':(0xd5033fbf,),'publish':(dsb,),
+              'claim':(dsb,0xd503207f,0xd538cc00,0xf100001f | 1020<<10,
+                       0x54000002 | ((-4)&0x7ffff)<<5),
+              'complete':(dsb,0xd518cc20,isb)}
+        for word in laws[name]:
+            take(word)
+    take(0xd65f03c0)
+
+
 def verify(elf,profile,layout):
     origin,funcs,text,bss = symbols(elf)
     board = profile['processor']
@@ -151,6 +211,8 @@ def verify(elf,profile,layout):
         elif name=='prism_halt':
             take(0xd503207f)
             branch(address)
+        elif name.removeprefix('prism_') in OBSERVATIONS:
+            observation(name[6:],take,temp,profile['irq']['doorbell'])
         else:
             identifier,arity={'prism_on':(0xc4000003,3),'prism_status':(0xc4000004,2),
                               'prism_off':(0x84000002,0)}[name]
@@ -167,6 +229,8 @@ def verify(elf,profile,layout):
     for label in ('reset','prism_worker_boot','prism_receive','prism_transmit','prism_affinity',
                   'prism_halt','prism_on','prism_off','prism_status'):
         check(label)
+    for label in OBSERVATIONS:
+        check('prism_'+label)
     end=origin
     for lo,size in sorted(funcs[name] for name in report):
         require(lo==end,'entry gap or overlap')

@@ -58,6 +58,7 @@ The RAM value repeats the published experiment. For a raw completion the expecte
 
 ## Source layout
 
+- [Physical observations](RUNTIME.md#physical-observations), [interrupt and counter lowering](context/system/observations.mjs) and [qualification](context/tests/qualification.md#physical-observation-comparison)
 - [Processor lowering](context/system/entry.mjs), [linked instruction verifier](context/system/entry.py), [serial ABI](src/boot.rs), [guest entry](context/src/image.rs) and [CPU scheduling](context/src/team.rs)
 - [Storage and verification](context/src/resident.rs), [residency pricing](context/src/arena.rs) and [row dispatch](context/src/projection.rs)
 - [Checkpoint records](context/src/session.rs) and [history](context/src/context.rs)
