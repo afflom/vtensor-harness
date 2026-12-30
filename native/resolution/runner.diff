@@ -1,0 +1,80 @@
+--- a/runner.rs
++++ b/runner.rs
+@@ -2755,10 +2755,9 @@
+         };
+         let [width, heads, tokens, streams] = query.ne.map(|n| n as u64);
+         let keys = key.ne[2] as u64;
+-        let matrix = |rows: u64, cols| workspace(rows.checked_mul(cols).ok_or(Overflow)?, 0.0_f32);
+-        // Qwen gather produces a contiguous f32 matrix. Borrow that exact
+-        // representation and partition the admitted score output by query.
+-        // No second decoded cache or token-by-pool result matrix is live.
++        use super::ops::radix::{Factor, reduce};
++        // The key and output spans are already admitted. A score (stream,
++        // token, key) is independent, even when there is only one query.
+         let word = size_of::<f32>();
+         let row = (width as usize).checked_mul(word).ok_or(Overflow)?;
+         let cols = keys as usize;
+@@ -2773,7 +2772,7 @@
+         super::require_tensor(destination.is_aligned())?;
+         // SAFETY: C11 excludes source aliases. The exact dense span is checked
+         // above, the scheduler owns this output through the barrier, and
+-        // fill_rows partitions it into disjoint whole query rows.
++        // fill grants disjoint intervals of the score domain.
+         let output = unsafe { std::slice::from_raw_parts_mut(destination, total/word) };
+         for stream in 0..streams {
+             let [_, base, ..] = offsets(0, 0, stream, 0)?;
+@@ -2783,26 +2782,44 @@
+             super::require_tensor(prefix.is_empty() && suffix.is_empty())?;
+             let byte = stream as usize * span;
+             let target = &mut output[byte/word..(byte+span)/word];
+-            execution.fill_rows(target, cols, |first, chunk| {
+-                let mut queries = matrix(heads, width)?;
++            execution.fill(target, |first, mut chunk| {
++                // The unexpanded key view and exact radix law are shared by
++                // all intervals. Factor only live queries, once per fragment.
++                let mut factors = workspace(heads.checked_mul(width).ok_or(Overflow)?, Factor::default())?;
++                let mut decoded = workspace(width, 0.0_f32)?;
+                 let mut weights_row = workspace(heads, 0.0_f32)?;
+                 let mut dots = workspace(heads, 0.0_f32)?;
+-                for (i, scores) in chunk.chunks_exact_mut(cols).enumerate() {
+-                    let token = first/cols + i;
++                let mut at = first;
++                while !chunk.is_empty() {
++                    let (token, column) = (at / cols, at % cols);
++                    let count = chunk.len().min(cols - column);
++                    let (scores, rest) = chunk.split_at_mut(count);
++                    chunk = rest;
++                    at += count;
++                    // C11 yields row origins for mask and output. Advance
++                    // within that row only, respecting physical mask stride.
+                     let [_, _, w, m, out] = offsets(token as u64, 0, stream, 0)?;
+                     super::require_tensor(out == (byte+token*score_bytes) as u64)?;
+-                    mask.decode(m, scores)?;
++                    let delta = column.checked_mul(mask.nb[0]).ok_or(Overflow)?;
++                    mask.decode(m.checked_add(delta as u64).ok_or(Overflow)?, scores)?;
++                    if scores.iter().all(|&score| score == f32::NEG_INFINITY) {
++                        continue;
++                    }
+                     weights.decode(w, &mut weights_row)?;
+-                    for (head, row) in queries.chunks_exact_mut(width as usize).enumerate() {
++                    for (head, row) in factors.chunks_exact_mut(width as usize).enumerate() {
+                         let [q, ..] = offsets(token as u64, head as u64, stream, 0)?;
+-                        query.decode(q, row)?;
++                        query.decode(q, &mut decoded)?;
++                        for (factor, &x) in row.iter_mut().zip(&decoded) {
++                            *factor = Factor::new(x).ok_or(InvalidTensor)?;
++                        }
+                     }
+-                    for (score, k) in scores.iter_mut().zip(cache.chunks_exact(width as usize)) {
++                    let keys = &cache[column * width as usize..(column + count) * width as usize];
++                    for (score, k) in scores.iter_mut().zip(keys.chunks_exact(width as usize)) {
+                         if *score == f32::NEG_INFINITY {
+                             continue;
+                         }
+-                        for (dot, q) in dots.iter_mut().zip(queries.chunks_exact(width as usize)) {
+-                            *dot = super::ops::contract(q, k).ok_or(InvalidTensor)?.max(0.0);
++                        for (dot, q) in dots.iter_mut().zip(factors.chunks_exact(width as usize)) {
++                            *dot = reduce(k, q, Some).ok_or(InvalidTensor)?.max(0.0);
+                         }
+                         let sum = super::ops::contract(&weights_row, &dots).ok_or(InvalidTensor)?;
+                         *score = evaluate_f32_scalar(0, sum, *score)?;
