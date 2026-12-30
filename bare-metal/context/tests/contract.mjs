@@ -75,7 +75,8 @@ const {relations}=domain;
 const runtime=await runtimeCompiler(harness);
 const signal=runtime.admit(JSON.parse(fs.readFileSync('examples/signal.json')));
 assert.equal(signal.modelKappa,fs.readFileSync('examples/signal.kappa','utf8').trim());
-const providers={signal:frameABI(signal.execution,kappa),decoder:decoderABI(relations)};
+const physical=bindBoard(runtime,contract);
+const providers={signal:frameABI(signal.execution,kappa,physical.execution.frames),decoder:decoderABI(relations)};
 const link=(models,provider,entries)=>bind(models,provider,entries,providers);
 const models=contract.execution.workloads;
 const qwen=link(models,'decoder',['stage','expert']);
@@ -263,7 +264,7 @@ const root=providerIdentity(kappa);
 import {bindBoard,boardFiles} from '../system/board.mjs';
 import {machine} from '../system/machine.mjs';
 const boardCompiler=await runtimeCompiler(harness);
-const physical=bindBoard(boardCompiler,contract);
+
 const policy=definition.execution.runtime;
 const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware);
 assert.equal(compiled.files.platform,boardFiles(physical).platform);
@@ -452,11 +453,11 @@ for(const [label,edit,expected] of [
 const missing=structuredClone(equations);
 delete missing.normalize;
 assert.throws(()=>folds(missing,kappa),/incomplete indexed ABI/);
-for(const name of ['integral','linear']) {
+for(const name of fs.readdirSync('examples').filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5))) {
   const admitted=runtime.admit(JSON.parse(fs.readFileSync('examples/'+name+'.json')));
   assert.equal(admitted.modelKappa,fs.readFileSync('examples/'+name+'.kappa','utf8').trim());
-  const x=admitted.execution, abi=frameABI(x,kappa);
-  assert.equal(x.frameSha256,physical.execution.frames[x.frame]);
+  const x=admitted.execution, abi=frameABI(x,kappa,physical.execution.frames);
+
   for(const [key,model] of Object.entries(x.workloads))
     for(const observation of Object.keys(model.observations))
       assert.ok(makeFrame(x.workloads,x.capability,key,observation,{[x.capability]:abi}));

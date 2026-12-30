@@ -25,12 +25,9 @@ for group, contract in groups.items():
 if actual != set(counts) or max(counts.values()) != 1:
     raise ValueError(('unclassified, obsolete or ambiguous source', sorted(actual ^ set(counts)),
                       [name for name,n in counts.items() if n != 1]))
-for name in ['signal','linear','integral']:
-    x = json.loads((root/f'examples/{name}.json').read_text())['admission']['prismModel']['facets']['desiredState']['execution']
-    platform = json.loads((root/'system/board.json').read_text())['admission']['prismModel']['facets']['desiredState']['execution']
-    digest = sha256((root/'examples'/(x['capability']+'.rs')).read_bytes()).hexdigest()
-    if digest != x['frameSha256'] or digest != platform['frames'][x['frame']]:
-        raise ValueError(('frame grant divergence', name))
+platform = json.loads((root/'system/board.json').read_text())['admission']['prismModel']['facets']['desiredState']['execution']
+if any((root/'examples').rglob('*.rs')):
+    raise ValueError('workload Rust source outside the frame algebra')
 if sha256((root/'tests/notifications.rs').read_bytes()).hexdigest() != platform['notificationTest']:
     raise ValueError('unbound test guest')
 print('Classified',len(actual),'executable inputs across',len(groups),'trust boundaries',file=sys.stderr)

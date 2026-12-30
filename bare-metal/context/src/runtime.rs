@@ -95,6 +95,34 @@ impl Frame {
         self.remaining -= dst.len();
         Ok(())
     }
+    // Exclusive UART input and immutable, scoped access to the remaining
+    // address space. A result cannot carry a reference into the lease.
+    #[allow(dead_code)]
+    fn borrow<T>(&mut self, n: usize, visit: impl FnOnce(&[u8]) -> T) -> Result<T, &'static str> {
+        if n > self.remaining {
+            return Err("short input");
+        }
+        if n == 0 {
+            return Ok(visit(&[]));
+        }
+        if n > heap::page_capacity(1) || n > isize::MAX as usize {
+            return Err("capacity");
+        }
+        let mut result = None;
+        // SAFETY: the boot CPU exclusively leases n bytes above all live
+        // allocations. Initialize the entire span before creating a slice.
+        // No borrower outlives visit. The team joins before release.
+        unsafe {
+            heap::pinned(1, n - 1, n, |address, len| {
+                for i in 0..len {
+                    address.add(i).write(receive());
+                }
+                self.remaining -= len;
+                result = Some(visit(core::slice::from_raw_parts(address, len)));
+            });
+        }
+        Ok(result.unwrap())
+    }
     fn discard(&mut self) {
         for _ in 0..self.remaining {
             receive();

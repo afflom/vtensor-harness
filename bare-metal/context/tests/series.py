@@ -50,6 +50,27 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_frames(directory, previous, live):
+    from programs import validate
+    from placement import check
+    disk = directory/'diskless.json'
+    if not live and not disk.exists() and not (directory/'programs.json').exists():
+        return
+    events = json.loads(disk.read_bytes())['events']
+    addresses = [line.split()[1] for line in events if line.startswith('PROGRAM ')]
+    if not addresses and not live and not (directory/'programs.json').exists():
+        return
+    programs = json.loads((directory/'programs.json').read_bytes())
+    run = json.loads((directory/'result.json').read_bytes())
+    if programs['platform'] != run['platform'] or len(addresses)!=1 or addresses[0] not in {
+            row['program'] for row in programs['results']}:
+        raise ValueError('unbound diskless program')
+    linked = validate(directory)[addresses[0]]
+    check('\n'.join(events),(linked['bank'],linked['stack']))
+    subprocess.run([sys.executable,'-B',base/'tests/frame_pressure.py',directory],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/streaming.py',previous,directory],cwd=base,check=True)
+
+
 def verify(linked):
     head = current()
     binding = ["node", base/"tests/bindings.mjs", head]
@@ -107,6 +128,7 @@ def verify(linked):
         if entry in by_image:
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
+            verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head)
     if len(visited) != len(by_image):
         raise ValueError('disconnected comparisons')
     print('Replayed',len(visited),'firmware comparisons through',head.name)
@@ -114,5 +136,13 @@ def verify(linked):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--linked', action='store_true')
-    verify(parser.parse_args().linked)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--linked', action='store_true')
+    mode.add_argument('--programs', action='store_true')
+    args = parser.parse_args()
+    if args.programs:
+        result = subprocess.check_output(['node',base/'tests/frames.mjs'],cwd=base)
+        if result != (current()/'programs.json').read_bytes():
+            raise ValueError('different workload programs')
+    else:
+        verify(args.linked)

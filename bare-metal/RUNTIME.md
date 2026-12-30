@@ -1,6 +1,6 @@
 # Linking a model to the AArch64 runtime
 
-[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. The linked frame adapter handles input transport. The admitted model supplies the indexed numerical expressions and the platform model supplies lifecycle paths. The full decoder still has additional trusted execution code. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.rs).
+[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. The linked frame adapter handles input transport. The admitted model supplies the indexed numerical expressions and the platform model supplies lifecycle paths. The full decoder still has additional trusted execution code. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.json).
 
 ## Shared platform admission
 
@@ -16,7 +16,7 @@ The [indexed compiler](context/system/indexed.mjs) accepts ports, contiguous axi
 
 The compiler emits checked integer operations, explicit floating point conversions and simultaneous carry updates. It moves invariant terms outside the loops whose coordinates they do not consume. State reads during a fold refer to the preceding iteration. Mutable results are private until the enclosing computation succeeds. A numerical failure invalidates the working output. The generated functions include the full indexed traversals. The board still supplies sigmoid, reciprocal square root and exact binary32 contraction.
 
-The [decoder](context/system/decoder.json) uses these equations for RMS normalization, both hyper-connection reductions, residual injection and both forms of recurrent correction replay. The [prefix-energy model](context/examples/integral.json) uses two simultaneous checked integer carries. It squares each new inclusive sum, then adds the square to its energy. It uses the same transport as the signed sample example and requires no new Rust entry point. The [matrix model](context/examples/linear.json) computes an ordered checked dot product against an immutably shared row. Its frame adapter still reads matrix headers and schedules rows across workers.
+The [decoder](context/system/decoder.json) uses these equations for RMS normalization, both hyper-connection reductions, residual injection and both forms of recurrent correction replay. The [prefix-energy model](context/examples/integral.json) uses two simultaneous checked integer carries. It squares each new inclusive sum, then adds the square to its energy. It uses the same transport as the signed sample example and requires no new Rust entry point. The [matrix model](context/examples/linear.json) computes an ordered checked dot product against an immutably shared row. The compiler derives acquisition and row placement from its frame and the board grant.
 
 The [protocol compiler](context/system/protocol.mjs) verifies activation, request entry, dispatch, confirmation, settlement and shutdown against the Console transition matrix. Successful completion and rejection have distinct event paths. The owner must return to readiness before a new request. The former handwritten settlement switch has been removed. The device and native code still decide when the associated physical operations complete.
 
@@ -24,7 +24,7 @@ The [protocol compiler](context/system/protocol.mjs) verifies activation, reques
 
 Run `bash bare-metal/check.sh --laws` from the repository root for the offline checks. After staging the complete model and building the image, run `bash tests/rebuild.sh` from `bare-metal/context` to regenerate in a separate directory, recompile with an empty Cargo target and compare emitted Rust, firmware, descriptor and layout. This uses the same toolchain, pinned SDK, authenticated input tables and coefficient directory. It does not duplicate the weight volume.
 
-For maintainers, the online receipt issuer accepts the public model JSON or its previous receipt. Update the desired state and model versions first. Run `node tests/issue.mjs system/board.json system/decoder.json` in that order when a platform binding changes. The issuer submits the model and digest to Prism Console, replays the returned WASM checks and updates release pins. Review the diff and run the offline checks before publishing. Builds consume the committed receipts offline.
+For maintainers, the online receipt issuer accepts the public model JSON or its previous receipt. Update the desired state and model versions first. Run `node tests/issue.mjs system/board.json examples/*.json system/decoder.json` in that order when a platform binding and the example contracts change together. A new supported diskless workload supplies its own public model document and verification cases. Run the issuer on that document to obtain the receipt and model address. The issuer submits the model and digest to Prism Console, replays the returned WASM checks and updates release pins. The Console checks model admission and emits the lifecycle WASM. The local compiler separately checks executable closure and lowers the AArch64 workload. Review the diff and run the offline checks before publishing. Builds consume the committed receipts offline.
 
 ## Model-driven execution
 
@@ -74,7 +74,7 @@ From `bare-metal/context`, build and test a single-file diskless guest with the 
 python3 -B tests/diskless.py /tmp/prism-linear.elf
 ```
 
-The test derives the smallest whole-MiB grant with room for the linked image, topology, stacks and a nonempty heap. It places the ELF alone in a temporary directory and submits a two-layer matrix computation through the serial port. The printed launch arguments identify the exact topology and filename. The file contains the linked matrix program. Matrix coefficients arrive in the input frame. The [recorded test](context/checks/layout/diskless.json) used six emulated CPUs. That grant is specific to the fixture and host.
+The test derives the smallest whole-MiB grant with room for the linked image, topology, stacks and a nonempty heap. It places the ELF alone in a temporary directory and submits a two-layer matrix computation through the serial port. The printed launch arguments identify the exact topology and filename. The file contains the linked matrix program. Matrix coefficients arrive in the input frame. The [recorded test](context/checks/frames/diskless.json) used six emulated CPUs. That grant is specific to the fixture and host.
 
 The decoder uses the same placement rule. Its weight and continuation stores are still external. The [footprint check](context/tests/footprint.py) counts the distinct encoded pages in the admitted branches and the unconditionally mapped subset from the firmware's embedded digest directory. The count measures the present page representation. Deriving a smaller exact representation requires additional equivalence evidence.
 
@@ -87,15 +87,15 @@ Use the full harness checkout with its pinned Node dependencies, Rust AArch64 ba
 ```bash
 node tests/contract.mjs
 python3 -B tests/workloads.py 128
-python3 -B system/model.py examples/signal.rs /tmp/variation.elf \
+python3 -B system/model.py /tmp/variation.elf \
   --observation signal moments variation \
   --model examples/signal.json "$(cat examples/signal.kappa)"
-python3 -B system/model.py examples/signal.rs /tmp/energy.elf \
+python3 -B system/model.py /tmp/energy.elf \
   --observation signal history output \
   --model examples/integral.json "$(cat examples/integral.kappa)"
 ```
 
-Use a trusted model address obtained independently of any untrusted evidence. The example includes its address as a release input. The guest's PROGRAM receipt binds the board and workload model addresses, capability signatures, selected result, generated calls and digest of the provider entry source. The build stages the ELF and checks that source again before publishing it. The receipt excludes transitive source dependencies and compiler inputs. Verify the complete firmware separately.
+Use a trusted model address obtained independently of any untrusted evidence. The example includes its address as a release input. The guest's PROGRAM receipt binds the lifecycle, physical platform and workload addresses, capability, selected observation, numerical signature and exact generated numerical and transport bodies. The linker takes a receipt and a result, then stages its own emitted Rust in a private build directory. The receipt excludes transitive source dependencies and compiler inputs. Verify the complete firmware separately.
 
 ```python
 from pathlib import Path
@@ -110,15 +110,30 @@ for event in run(Path('/tmp/variation.elf'), 128, b'', [(len(data), data)]):
 
 For the signed samples 2, −1, 5 and 9, the three observations are sum 15, energy 111 and variation 219. Variation is the sum of squared differences over unordered sample pairs. The model computes it from the sample count, sum and energy. The independent test uses the pairwise definition. The frame tag carries the sample count. A wrong count cancels the frame and the next request can proceed.
 
-A new graph can compose indexed expressions over admitted primitives without editing the runtime. A new physical effect or numerical primitive requires a separately verified compiler binding. Workloads are linked ahead of boot. Frames carry input data only. The diskless examples reserve the same 64 KiB minimum stack per CPU and the signal example collects each frame in RAM. The example VM size is a test setting.
+A new graph can compose indexed expressions over admitted primitives without editing the runtime. A new physical effect or numerical primitive requires a separately verified compiler binding. Workloads are linked ahead of boot. Frames carry input data only. The admitted provider grants 64 KiB of stack per CPU for these examples. This grant still requires independent stack analysis. The example VM size is a test setting.
+
+## Frame ownership and demand
+
+The [frame compiler](context/system/frames.mjs) resolves the typed relationship between a serial stream, an observation and the owner of each extent. The [board](context/system/board.json) grants operations, precision, exclusive input, disjoint parallel outputs and a joined borrow. A scalar observer consumes one span. A collection widens signed input into owned state. A map divides a stream into complete rows, and a fold replaces its carry after a successful map. The linker verifies all reachable observations against the indexed port signature and rejects unowned stream reads, unused equations, incompatible updates, unavailable precision and unresolved observations.
+
+The [bank workload](context/examples/bank.json) maps the [prefix-energy equation](context/examples/integral.json) independently over rows. The tag gives the row count and a little-endian word supplies the width. The [program receipts](context/checks/frames/programs.json) show the same numerical body for the two workloads and different transport bodies. To link the mapped observation, run
+
+```bash
+python3 -B system/model.py /tmp/bank.elf --observation bank history output \
+  --model examples/bank.json "$(cat examples/bank.kappa)"
+```
+
+For positive row width `w`, the owner first reserves the output while retaining any current carry. With `r` rows, `p` available CPUs and `b` bytes in the unallocated suffix, the largest admissible simultaneous group is `min(r,p,floor(b/w))`. Each group borrows exactly its row bytes. The boot CPU fills the pinned span directly from UART. All consumers join before the next read. The last group can be shorter. Invalid sizes, arithmetic overflow, unread input or insufficient space for a complete row reject the request. No partial results are published.
+
+The [Lean proofs](context/tests/Frames.lean) establish the bound, progress, disjointness and partition identities. They assume a pure observer and a sound byte grant. The [guest comparison](context/tests/qualification.md#diskless-frame-comparison) tests the physical implementation. This local objective maximizes simultaneous consumers and then minimizes occupied input bytes. It does not price synchronization or reclaim free blocks below the heap frontier. Scalar spans, live carries and complete result vectors still have to fit.
 
 ## Model contract
 
-An authorized frame adapter defines `App` and implements `Model`. The platform and workload both bind its SHA-256 digest. The compiler builds from a private copy of the verified bytes. The only unmodeled test guest is the separately pinned interrupt diagnostic. The model is part of the firmware and has board privileges. Only build trusted sources. This interface does not load untrusted code, infer an architecture from weights or run arbitrary holo files directly.
+The diskless compiler generates `App` and its `Model` implementation. The linker accepts no caller-supplied workload source. The separately pinned interrupt diagnostic uses an exclusive test entry. The full decoder retains its own adapter. These guests have board privileges, so build only with trusted tools and verified inputs.
 
 - `CONFIG_BYTES` describes the immutable configuration carried at boot. The diskless compiler writes the length into the ELF. The launcher checks it before starting QEMU.
 - `STACK_BYTES` is the minimum stack reservation per CPU for the linked code. Each stack must fit the board profile. The board derives execution width from the CPU affinity list.
-- `bind(config, payload)` receives the fixed configuration and a length-delimited immutable byte slice directly from the boot bank. Pass `model_data=` to the diskless launcher for optional model data. Validate its length and contents in the linked model. The Qwen launcher omits the chat prefix for raw inference. Use the launcher and firmware from the same build.
+- `bind(config, payload)` receives the fixed configuration and a length-delimited immutable byte slice directly from the boot bank. The current generated frame contracts require an empty configuration and payload. The Qwen launcher omits the chat prefix for raw inference. Use the launcher and firmware from the same build.
 - `bind` constructs the model instance once. Each call to `execute` receives one frame and the lifecycle state. Return a rejection before committing any effects of an invalid request. The runtime drains unread bytes on rejection and verifies full consumption on success. `unbind` releases the instance at orderly shutdown.
 - The wire format is two little-endian 64-bit integers, payload length and model-defined tag, followed by the payload. Two zeros request shutdown. Use `Frame::read` to consume successive pieces or `collect_bytes` for a contiguous input.
 - Dispatch before numerical work and Confirm only after the result is valid. Return an error while Running if the operation fails. The runtime settles a rejected operation through Reject and an invalid frame through CancelActive. Only a successful request receives Finish. `team::run(n, kernel)` partitions independent work into disjoint index ranges and joins before returning. Keep ordered reductions together. Workers borrow storage owned by the boot CPU. They cannot allocate, perform nested dispatch or own the devices. Additional CPUs start on demand, release all borrowed state at frame settlement, sleep across frames and power down at provider shutdown.
@@ -135,7 +150,7 @@ From the repository root on Linux, use Python 3.10+, Node 22.15+ with the pinned
 ```bash
 cd bare-metal/context
 python3 -B tests/models.py 128
-python3 -B system/model.py examples/linear.rs /tmp/prism-linear.elf \
+python3 -B system/model.py /tmp/prism-linear.elf \
   --observation linear matrix output \
   --model examples/linear.json "$(cat examples/linear.kappa)"
 ```

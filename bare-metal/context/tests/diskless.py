@@ -18,9 +18,8 @@ def trial(export):
         root = Path(boot)
         elf = root/'prism-linear.elf'
         binary = Path(build)/'matrix'
-        source = base/'examples/linear.rs'
         receipt = (base/'examples/linear.json', (base/'examples/linear.kappa').read_text().strip())
-        model.build(source, binary, observation=('linear','matrix','output'), model=receipt)
+        model.build(binary, observation=('linear','matrix','output'), model=receipt)
         # Begin with the necessary per-CPU stack and linked address span.
         # Account for the discovered topology before launching any guest.
         # This is a lower-bound experiment, with no memory retry on failure.

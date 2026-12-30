@@ -1,0 +1,501 @@
+{
+  "admission": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:bcaf2138c926b318ed739d5ffa0d700b0895d56f482073db3b7542fc34bbf0e8",
+    "prismModel": {
+      "prism": "prism-board-provider",
+      "uri": "uor://afflom/prisms/prism-board-bank",
+      "title": "Prism independent prefix energies",
+      "operator": "uor://afflom/prisms/prism-board-provider/operator",
+      "version": "1.2.0",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Compute the independent sum of squared inclusive prefixes for every record in a rectangular signed byte stream.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Bind the board provider and consume a frame of signed bytes. Confirm the requested checked integer result before returning to Ready.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "content-identity",
+            "title": "Equal byte strings share a single address independent of placement"
+          },
+          {
+            "id": "resource-admission",
+            "title": "Respect storage, transfer and work budgets separately"
+          },
+          {
+            "id": "host-capability",
+            "title": "Admit only operations implemented by the board, with checked memory ranges and a trusted model root."
+          }
+        ],
+        "threats": [
+          {
+            "id": "substitution",
+            "control": "Check the object kappa before consumption and reject mismatched extents"
+          },
+          {
+            "id": "exhaustion",
+            "control": "Reject any request whose charge exceeds remaining credit"
+          },
+          {
+            "id": "unavailable-host",
+            "control": "Refuse unknown operations and sequences outside the active checkpoint."
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Provider",
+            "Workload",
+            "Samples",
+            "Observation"
+          ],
+          "processes": [
+            "Bind",
+            "Compile",
+            "Dispatch",
+            "Settle"
+          ],
+          "links": [
+            {
+              "from": "Bind",
+              "to": "Provider",
+              "label": "activates"
+            },
+            {
+              "from": "Compile",
+              "to": "Workload",
+              "label": "links the admitted observation"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Samples",
+              "label": "reads signed signal bytes"
+            },
+            {
+              "from": "Settle",
+              "to": "Observation",
+              "label": "confirms the checked integer result"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Cold",
+          "states": [
+            "Cold",
+            "Ready",
+            "Active",
+            "Running",
+            "Draining"
+          ],
+          "transitions": [
+            {
+              "from": "Cold",
+              "event": "bind",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "open",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "dispatch",
+              "to": "Running"
+            },
+            {
+              "from": "Running",
+              "event": "confirm",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "finish",
+              "to": "Draining"
+            },
+            {
+              "from": "Active",
+              "event": "cancelActive",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "revoke",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "reject",
+              "to": "Draining"
+            },
+            {
+              "from": "Draining",
+              "event": "idle",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "unbind",
+              "to": "Cold"
+            },
+            {
+              "from": "Draining",
+              "event": "invalidate",
+              "to": "Cold"
+            }
+          ]
+        },
+        "authorization": {
+          "grants": [
+            {
+              "subject": "machineStakeholder",
+              "resource": "bind"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "open"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "dispatch"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "confirm"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "finish"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "idle"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "reject"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "invalidate"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "unbind"
+            }
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "version": "1.2.0",
+          "identity": {
+            "name": "prism-board-bank"
+          },
+          "lifetimes": {
+            "Provider": "One board activation",
+            "Workload": "One verified dependency graph bound at link time",
+            "Samples": "Immutable signed bytes of the current frame",
+            "Observation": "One confirmed result for that frame"
+          },
+          "execution": {
+            "provider": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
+            "capability": "bank",
+            "compilation": "Compile the demanded dependency closure from typed provider operations. Reject missing inputs, cycles, unbound capabilities and inconsistent ownership. Keep the observation order. Each effect consumes its own predecessor. Only equal pure expressions over identical ordered inputs may share a result.",
+            "workloads": {
+              "history": {
+                "inputs": {
+                  "x": "samples"
+                },
+                "nodes": [
+                  [
+                    [
+                      "y"
+                    ],
+                    "integrate",
+                    "x"
+                  ]
+                ],
+                "observations": {
+                  "output": "y"
+                }
+              }
+            },
+            "frame": {
+              "requires": [],
+              "result": [
+                "map",
+                "tag",
+                "littleWord",
+                "invalid record",
+                [
+                  "observe",
+                  "integer",
+                  "item"
+                ]
+              ],
+              "publish": "BANK"
+            },
+            "indexed": {
+              "integrate": {
+                "ports": [
+                  [
+                    "x",
+                    "i8",
+                    "read",
+                    [
+                      "i"
+                    ]
+                  ]
+                ],
+                "axes": [
+                  [
+                    "i",
+                    [
+                      "x"
+                    ]
+                  ]
+                ],
+                "outer": [],
+                "reduce": [
+                  "i"
+                ],
+                "write": [],
+                "state": [
+                  [
+                    "prefix",
+                    "i128",
+                    [
+                      "zero",
+                      "i128"
+                    ],
+                    [
+                      "add",
+                      "prefix",
+                      [
+                        "as_i128",
+                        "x"
+                      ]
+                    ]
+                  ],
+                  [
+                    "energy",
+                    "i128",
+                    [
+                      "zero",
+                      "i128"
+                    ],
+                    [
+                      "add",
+                      "energy",
+                      [
+                        "mul",
+                        [
+                          "add",
+                          "prefix",
+                          [
+                            "as_i128",
+                            "x"
+                          ]
+                        ],
+                        [
+                          "add",
+                          "prefix",
+                          [
+                            "as_i128",
+                            "x"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "result": "energy"
+              }
+            }
+          },
+          "kappaProgram": {
+            "expr": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "a": {
+                "op": "select",
+                "cond": {
+                  "op": "eq",
+                  "a": {
+                    "op": "y"
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 4095
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": 0
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "b": {
+                "op": "select",
+                "cond": {
+                  "op": "lt_s",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": -1
+                },
+                "b": {
+                  "op": "sub",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                }
+              }
+            }
+          },
+          "cost": [
+            "address",
+            "materialization",
+            "arithmetic",
+            "reclamation"
+          ]
+        },
+        "health": {
+          "invariant": "Report only a complete integer observation. A refused frame publishes no value or successor.",
+          "facetAdmission": {
+            "selector": -1,
+            "requiredMask": 4095,
+            "accepted": 0,
+            "denied": -1
+          }
+        },
+        "api": {
+          "uri": "uor://afflom/prisms/prism-board-bank",
+          "transport": "uart",
+          "operations": [
+            "bind",
+            "open",
+            "dispatch",
+            "confirm",
+            "finish",
+            "idle",
+            "reject",
+            "invalidate",
+            "unbind"
+          ]
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:bcaf2138c926b318ed739d5ffa0d700b0895d56f482073db3b7542fc34bbf0e8"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "surface": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:845d36323ee5944f51b7e13efbac752d3e07ae3363bf4e62df4e2f9bffcf284b",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmJjYWYyMTM4YzkyNmIzMThlZDczOWQ1ZmZhMGQ3MDBiMDg5NWQ1NmY0ODIwNzNkYjNiNzU0MmZjMzRiYmYwZTgAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWJhbms=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmJjYWYyMTM4YzkyNmIzMThlZDczOWQ1ZmZhMGQ3MDBiMDg5NWQ1NmY0ODIwNzNkYjNiNzU0MmZjMzRiYmYwZTgAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWJhbms=",
+    "bytes": 617,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionPolicyUri": "uor://uor/runtime/emission-policy",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.60.0",
+      "graphqlOp": "prism_emit_surface",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:bcaf2138c926b318ed739d5ffa0d700b0895d56f482073db3b7542fc34bbf0e8",
+      "outputBlake3": "blake3:845d36323ee5944f51b7e13efbac752d3e07ae3363bf4e62df4e2f9bffcf284b",
+      "target": "uor://afflom/prisms/prism-board-bank",
+      "emissionTagSha256": "b21b84fa6b4af6ea8d8bbad0bfe595754481d2e36eb6cf23632d1861a638945c"
+    },
+    "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+    "encoding": "base64",
+    "generatedBy": "emit_console_surface",
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:bcaf2138c926b318ed739d5ffa0d700b0895d56f482073db3b7542fc34bbf0e8",
+    "origin": "graphql-api",
+    "refused": false,
+    "rendered": true,
+    "specVersion": "1.60.0",
+    "status": 200,
+    "emitted": true,
+    "graphqlOp": "prism_emit_surface",
+    "route": "prism-shell",
+    "prismUri": "uor://afflom/prisms/prism-board-bank",
+    "title": "Prism independent prefix energies"
+  }
+}

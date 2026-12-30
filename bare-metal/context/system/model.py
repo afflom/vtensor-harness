@@ -29,26 +29,26 @@ def admitted_provider():
     return console, projection
 
 
-def build(source, output, *, observation=None, model=None):
+def build(output, *, observation=None, model=None, diagnostic=None):
     evidence, projection = admitted_provider()
     sysroot = ROOT.parent/'.local/sysroot'
     flags = ['--sysroot', str(sysroot)] if sysroot.exists() else []
     output = Path(output)
-    if source.resolve() == output.resolve():
-        raise ValueError('kernel source cannot be an output')
+    if diagnostic is not None:
+        if model is not None or observation is not None:
+            raise ValueError('unauthorized frame substitution')
+        body = diagnostic.read_bytes()
+        if hashlib.sha256(body).hexdigest() != PROFILE['notificationTest']:
+            raise ValueError('unbound diagnostic')
+    elif model is None or observation is None:
+        raise ValueError('workload admission and observation required')
+    else:
+        path, root = model
+        if Path(path).resolve() == output.resolve():
+            raise ValueError('model receipt cannot be an output')
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         candidate = Path(folder)/"image.elf"
         main = Path(folder)/'entry.rs'
-        # Use Rust's module loader. Model files are trusted build inputs, never
-        # accepted through the data channel of an executing instance.
-        bindings = ''
-        source = source.resolve()
-        body = source.read_bytes()
-        if observation is None:
-            if hashlib.sha256(body).hexdigest() != PROFILE['notificationTest']:
-                raise ValueError('missing workload admission')
-        if model is not None and observation is None:
-            raise ValueError('model requires an observation')
         harness = Path(os.environ.get('HARNESS', ROOT.parent.parent)).resolve()
         host = subprocess.check_output(['node', ROOT/'system/platform.mjs', harness], input=evidence)
         modules = json.loads(host)
@@ -58,18 +58,11 @@ def build(source, output, *, observation=None, model=None):
             (Path(folder)/(name+'.rs')).write_text(modules[name])
         if observation is not None:
             provider, workload, result = observation
-            # Compile in the provider's real module context. Check the
-            # source binding before publishing the completed ELF.
             contract = dict(console=evidence.decode(), source=projection.decode(),
-                            kernel=hashlib.sha256(body).hexdigest())
-            if model is not None:
-                path, root = model
-                contract['workload'] = dict(evidence=Path(path).read_text(), root=root)
-            program = subprocess.check_output(
+                            workload=dict(evidence=Path(path).read_text(), root=root))
+            body = subprocess.check_output(
                 ['node',ROOT/'system/link.mjs',harness,provider,workload,result],
                 input=json.dumps(contract).encode(),stderr=subprocess.PIPE)
-            (Path(folder)/'program.rs').write_bytes(program)
-            bindings = 'include!("program.rs");'
         main.write_text('''#![no_std]
 #![no_main]
 extern crate alloc;
@@ -77,7 +70,7 @@ mod platform;
 mod protocol;
 include!(env!("PRISM_RUNTIME"));
 #[path = "lifecycle.rs"] mod lifecycle;
-''' + bindings + '''
+
 include!(env!("PRISM_MODEL"));
 #[no_mangle]
 #[link_section = ".prism.config"]
@@ -91,8 +84,6 @@ pub static PRISM_CONFIG_SIZE: usize = App::CONFIG_BYTES;
                         '--remap-path-prefix', str(ROOT)+'=context', '--target=aarch64-unknown-none', *flags,
                         '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(script),
                         main, '-o', candidate], env=env, check=True)
-        if observation is not None and source.read_bytes() != body:
-            raise ValueError('provider source changed during linking')
         candidate.replace(output)
 
 
@@ -168,13 +159,12 @@ def run(image, ram, config, frames, *, model_data=b''):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('source', type=Path)
     p.add_argument('output', type=Path)
-    p.add_argument('--observation',nargs=3,metavar=('PROVIDER','WORKLOAD','RESULT'))
-    p.add_argument('--model',nargs=2,metavar=('EVIDENCE','MODEL_KAPPA'))
+    p.add_argument('--observation',nargs=3,required=True,metavar=('PROVIDER','WORKLOAD','RESULT'))
+    p.add_argument('--model',nargs=2,required=True,metavar=('EVIDENCE','MODEL_KAPPA'))
     args = p.parse_args()
     try:
-        build(args.source, args.output, observation=args.observation, model=args.model)
+        build(args.output, observation=args.observation, model=args.model)
     except subprocess.CalledProcessError as error:
         if error.stderr:
             raise SystemExit(error.stderr.decode(errors="replace")) from error

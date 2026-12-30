@@ -71,9 +71,13 @@ with tempfile.TemporaryDirectory() as tmp:
         if observations[0][key] != observations[1][key]:
             raise ValueError(('standalone boot changed', key))
     def outputs(record):
-        return [event for event in record['events'] if event.startswith(('BOOT ', 'PLATFORM ', 'VALUES ', 'DONE '))]
+        return [event for event in record['events'] if event.startswith(('BOOT ', 'PLATFORM ', 'PROGRAM ', 'EXTENT ', 'VALUES ', 'DONE '))]
     if outputs(observations[0]) != outputs(observations[1]):
         raise ValueError('standalone observations changed')
     (records/'diskless.json').write_bytes(runs[0])
+    control = args.previous.resolve().with_name('prism-linear.elf')
+    sys.stdout.buffer.write(run('programs.py','--record',records,control,paths[0]))
+    with args.candidate.resolve().with_name('prism-linear.elf').open('xb') as artifact:
+        artifact.write(paths[0].read_bytes())
 (records/'footprint.json').write_bytes(run('footprint.py'))
 run('placement.py', records, '--linked')

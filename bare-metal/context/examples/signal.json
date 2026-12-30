@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
+    "modelKappa": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
     "prismModel": {
       "prism": "prism-board-provider",
       "uri": "uor://afflom/prisms/prism-board-signal",
       "title": "Prism signed sample moments",
       "operator": "uor://afflom/prisms/prism-board-provider/operator",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Observe exact energy, signed sum or variation of an independent signed-byte signal.",
@@ -213,7 +213,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.1.0",
+          "version": "1.2.0",
           "identity": {
             "name": "prism-board-signal"
           },
@@ -287,8 +287,25 @@
                 }
               }
             },
-            "frame": "samples",
-            "frameSha256": "4883a175f155c235cb0931e8d5bb89075173e4e2ade441728a6f9e10fa5da4bc",
+            "frame": {
+              "requires": [
+                [
+                  "equal",
+                  "tag",
+                  "remaining",
+                  "sample count"
+                ]
+              ],
+              "result": [
+                "observe",
+                "integer",
+                [
+                  "span",
+                  "remaining"
+                ]
+              ],
+              "publish": "VALUE"
+            },
             "indexed": {
               "count": {
                 "ports": [
@@ -588,7 +605,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357"
+      "modelKappa": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -597,9 +614,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:ace21ff49cda99f66dafda9ba60d90de10f76ecb12bd111298d326e271a159f7",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjdjMTc3NjZiODcwN2QyNjgwMjJlZTBhMWMzNDFiNTVkMzJmYjJmYmQ1MTliMTU5MWVmMDZhOTEyYjBjZTMzNTcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjdjMTc3NjZiODcwN2QyNjgwMjJlZTBhMWMzNDFiNTVkMzJmYjJmYmQ1MTliMTU5MWVmMDZhOTEyYjBjZTMzNTcAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "blake3": "blake3:e31c3b1a9efe68121beca3fe036d899d4ff61c89f8a5b110d79bcab2ef0cade6",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjcxNzc5YjEwODQ5NWVlZjBhODA1NzVhOWVlMGRmM2RhNWI1MTZkNTA2OTZlNTFjMTNiZWIyY2ViZGMyNGYwZDkAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt5AgBBAAtHYmxha2UzOjcxNzc5YjEwODQ5NWVlZjBhODA1NzVhOWVlMGRmM2RhNWI1MTZkNTA2OTZlNTFjMTNiZWIyY2ViZGMyNGYwZDkAQYABCyZ1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLXNpZ25hbA==",
     "bytes": 619,
     "conforms": true,
     "contentType": "application/wasm",
@@ -612,17 +629,17 @@
       "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
-      "outputBlake3": "blake3:ace21ff49cda99f66dafda9ba60d90de10f76ecb12bd111298d326e271a159f7",
+      "sourceModelKappa": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
+      "outputBlake3": "blake3:e31c3b1a9efe68121beca3fe036d899d4ff61c89f8a5b110d79bcab2ef0cade6",
       "target": "uor://afflom/prisms/prism-board-signal",
-      "emissionTagSha256": "9e72a76e6beeafb107adbaca9f4245f990f50aa2d7b48ff4011dd4d7c1dba0c6"
+      "emissionTagSha256": "57dc0a0d9abe93def17aefb562044b99b3d0739eec64622ccb006df9ba1b6b82"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:7c17766b8707d268022ee0a1c341b55d32fb2fbd519b1591ef06a912b0ce3357",
+    "modelKappa": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

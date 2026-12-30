@@ -1,3 +1,4 @@
+import {adapter} from "../system/frames.mjs";
 import {meter} from '../system/extent.mjs';
 import {integers} from "../system/integer.mjs";
 import {activationPrograms} from '../system/packets.mjs';
@@ -23,9 +24,16 @@ const {admit,kappa}=await runtimeCompiler(resolve('../..'));
 const read=p=>JSON.parse(readFileSync(p));
 const board=admit(read('system/console.json'));
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
-for(const file of process.argv.slice(2)) {
+const files=process.argv.slice(2);
+const verify=files[0]==='--verify';
+if(verify)files.shift();
+assert.ok(files.length,'expected board, workload or decoder documents');
+for(const file of files) {
   const document=read(file);
-  const {modelKappa:old,...model}=document.admission?.prismModel??document;
+  // Preserve the admitted input. Recomputing provider identities must
+  // never rewrite a receipt during an independent Console replay.
+  const sealed=verify?admit(document):null;
+  const {modelKappa:old,...model}=structuredClone(document.admission?.prismModel??document);
   const x=model.facets.desiredState.execution;
   const name=model.facets.desiredState.identity.name;
   const decoder=x.capability==='decoder';
@@ -36,6 +44,7 @@ for(const file of process.argv.slice(2)) {
   }
   if(platform)x.implementation=platformIdentity(kappa);
   const prismModel={...model,modelKappa:kappa(Buffer.from(canonicalJson(model)))};
+  if(verify)assert.equal(prismModel.modelKappa,sealed.modelKappa,'implementation drift');
   const admission=await consoleCall('prism_model_graph',{action:'validate_completeness',prismModel});
   const surface=await consoleCall('prism_emit_surface',{prismModel,accept:'application/wasm'});
   const record={admission,surface};
@@ -60,15 +69,21 @@ for(const file of process.argv.slice(2)) {
     reservation(model.facets.desiredState.reservation,admit(read('system/board.json')).execution,x.continuation.wordBits);
   }
   else {
-    const abi=frameABI(x,kappa);
     const grants=admit(read('system/board.json')).execution.frames;
-    assert.equal(x.frameSha256,grants[x.frame],'unbound frame');
+    const abi=frameABI(x,kappa,grants);
+    adapter(abi.plan);
     assert.ok(Object.keys(x.workloads).length,'empty workload');
     for(const [entry,workload] of Object.entries(x.workloads)) {
       assert.ok(Object.keys(workload.observations).length,'empty observation');
       for(const name of Object.keys(workload.observations))
         frameProgram(x.workloads,x.capability,entry,name,{[x.capability]:abi});
     }
+  }
+  if(verify){
+    assert.equal(surface.blake3,document.surface.blake3,'different executable digest');
+    assert.equal(surface.bodyBase64,document.surface.bodyBase64,'different Wasm lifecycle');
+    console.log(name,modelKappa,surface.bytes,document.surface.specVersion,surface.specVersion);
+    continue;
   }
   console.log(name,modelKappa,surface.bytes);
   if(decoder||platform) {

@@ -1,3 +1,4 @@
+import {grants} from './frames.mjs';
 // The platform projection can be bound before a workload exists.
 import {linker} from './layout.mjs';
 import assert from 'node:assert/strict';
@@ -8,6 +9,7 @@ import {transport} from './transport.mjs';
 export function boardFiles(graph,policy){
   const {uart:u,irq:g,memory:m,transport:t,allocation,alignment,classOperands}=graph.execution;
   assert.equal(graph.execution.capability,'platform');
+  grants(graph.execution.frames);
   assert.equal(allocation,'binaryClass');
   assert.equal(alignment,'pointer');
   if(policy){
@@ -54,7 +56,7 @@ pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,us
 export function platformIdentity(kappa){
   const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
     'src/team.rs','src/virt.rs','system/board.mjs','system/transport.mjs','system/board.py',
-    'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/operators.mjs','system/workloads.mjs',
+    'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[
     path,kappa(readFileSync(new URL('../'+path,import.meta.url)))

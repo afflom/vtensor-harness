@@ -131,18 +131,15 @@ export function emitDecoder(programs,ports,{boundaries,groups,inputs}) {
   }
   return constants.join('\n')+'\n'+[...programs].map(([key,plan])=>emit(key,plan)).join('\n');
 }
-// The frame defines only its transport types. Every numerical operation
-// (including its arity and its result type) is supplied by the admitted DAG.
-const frames={
-  samples:{inputs:['samples'],output:'integer'},
-  matrixRow:{inputs:['samples','shared'],output:'word'}
-};
-export function frameABI(execution,kappa) {
+import {framePlan} from './frames.mjs';
+export function frameABI(execution,kappa,grant) {
+  assert.deepEqual(Object.keys(execution).sort(),['capability','compilation','frame','indexed','provider','workloads'],
+    'unknown execution definition');
   const {frame,indexed:forms}=execution;
-  assert.ok(Object.hasOwn(frames,frame),'unknown frame binding');
+  const plan=framePlan(frame,grant);
   const operations=Object.create(null);
   for(const [name,def] of Object.entries(forms)) {
-    const fold=indexed(def,['i8','i128','i64','relaxed-load'],kappa);
+    const fold=indexed(def,grant.precision,kappa);
     const args=def.ports.map(([,type,mode,shape])=>{
       if(type==='i8' && mode==='read' && shape.length===1)return 'samples';
       if(type==='i64' && mode==='atomic' && shape.length===1)return 'shared';
@@ -153,7 +150,11 @@ export function frameABI(execution,kappa) {
     operations[name]={args,returns:[fold.type==='i128'?'integer':'word'],pure:true,fold};
   }
   const types=['samples','integer','word','shared'];
-  return {frame:frames[frame],copy:types,types,operations};
+  const used=new Set(Object.values(execution.workloads).flatMap(graph=>graph.nodes.map(row=>row[1])));
+  assert.deepEqual([...used].sort(),Object.keys(operations).sort(),'unresolved indexed operation');
+  const abi={frame:plan.signature,plan,copy:types,types,operations};
+  for(const name of Object.keys(execution.workloads))link(execution.workloads,'frame',[name],{frame:abi});
+  return abi;
 }
 export function frameProgram(models,provider,name,observation,registry) {
   assert.ok(Object.hasOwn(registry,provider) && registry[provider].frame,

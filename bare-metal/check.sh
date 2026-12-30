@@ -26,6 +26,7 @@ python3 tests/handoff.py checks/handoff.json | cmp - checks/handoff.json
 echo "Layout, handoff and recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
+    python3 tests/series.py --programs
     node tests/indexed.mjs
     node tests/traversal.mjs
     cat tests/stripes.rs >target/proof/precision.rs
@@ -45,6 +46,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Placement
     lean -DwarningAsError=true -R tests -o target/proof/Precision.olean tests/Precision.lean | cmp - checks/precision-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Precision
+    lean -DwarningAsError=true -R tests -o target/proof/Frames.olean tests/Frames.lean | cmp - checks/frames-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frames
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Packets
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol

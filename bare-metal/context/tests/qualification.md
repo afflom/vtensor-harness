@@ -499,3 +499,74 @@ python3 -B tests/integer.py "$evidence" system/decoder.json
 bash ../check.sh --laws
 bash tests/rebuild.sh
 ```
+
+## Diskless frame comparison
+
+The [comparison](../checks/frames/streaming.json) uses the standalone image from `58fc99c` and the new [matrix image](../checks/frames/diskless.json). Each guest had 1,048,576 bytes of RAM, six emulated CPUs, one ELF and no storage device. The host supplied identical data by serial port. Given RAM size `R`, the fixture uses input width `floor(sqrt(R))` and one more row than the entire guest could hold at that width. A second layer consumes all first-layer outputs. Independent Python integer arithmetic supplies the expected results.
+
+| Observation | Control | Generated frame |
+|---|---:|---:|
+| Sealed ELF bytes | 990,080 | 991,912 |
+| First matrix coefficient bytes | 1,049,600 | 1,049,600 |
+| First request | Rejected for capacity | 81 |
+| Following request | 5 | 5 |
+| First request including serial transport | 14.675 s | 14.619 s |
+
+The candidate leased 6,144 bytes of input for six simultaneous row consumers. Its next matrix required 1,025 bytes. These figures measure live coefficient spans only. They exclude the input vector, outputs, CPU state, stacks, linked sections and allocator overhead. Both guests consumed the entire frame, including discarded bytes on refusal. The timings compare different outcomes.
+
+The [bank pressure trial](../checks/frames/frame-pressure.json) has 103,200 bytes between the beginning of the heap and the RAM limit. Each independent row needs 17,201 input bytes. Six rows would exceed even that initial grant. The guest processed seven rows with five simultaneous consumers and an 86,005-byte lease. A single oversized row was refused. The next request produced all seven expected prefix energies and reclaimed the same lease. The [Lean terms](Frames.lean) establish the bound for a positive width and an available byte count after existing reservations.
+
+The [programs](../checks/frames/programs.json) bind six observations from four Console admissions. The [artifact receipts](../checks/frames/program-images.json) identify their linked ELFs before installation of machine topology. The same prefix-energy computation appears under two acquisition plans. A different expression over the same input span can use the same generated transport. The pressure and matrix tests independently check linked placement, numerical output and settlement. The [workload test](workloads.py) checks program identities and raw executable digests, simultaneous carries, pair differences, overflow and recovery.
+
+### Full decoder comparison
+
+The [full trial](../checks/frames/result.json) compares the same decoder computations with the new platform binding. Each run started from two input positions and no reused positions. The eight predictions agreed on all 1,986,560 scores, emitted bytes and token IDs. Both guests evaluated 222,972,263 projection blocks, read 1,646,133,248 direct bytes and referenced 14,526,449,408 mapped bytes. The [pressure trial](../checks/frames/pressure.log) retained correctness at 473 MiB private RAM. The [restart check](../checks/frames/resume.log) restored 45 positions across 40 layers. These tests use a separate immutable mapping and block storage.
+
+| QEMU observations | Control | Candidate |
+|---|---:|---:|
+| Two predictions, control first | 35.65 s | 23.24 s |
+| Two predictions, candidate first | 33.09 s | 28.08 s |
+| Eight predictions, mapping preparation | 7.72 s | 8.93 s |
+| Boot | 0.14 s | 0.29 s |
+| First prediction | 18.30 s | 19.16 s |
+| Following predictions per second | 0.0862 | 0.0662 |
+| Eight predictions total | 99.47 s | 124.97 s |
+| Projection intervals | 66.90 s | 83.13 s |
+| I/O | 7.08 s | 10.11 s |
+| Exposed verification and join | 9.32 s | 11.19 s |
+| Other guest request time | 16.18 s | 20.56 s |
+
+The long trial took 25.6% more elapsed time for the candidate. Both short trials favored the candidate. Other workloads ran concurrently on the host, including compiler tests and separate emulated guests. The numerical work and demand counts stayed constant. These timings do not establish a decoder speedup. The [linked footprint](../checks/frames/footprint.json) includes 1,825,701,888 bytes of invariant coefficient pages and 18,045,468,672 distinct encoded bytes across admitted branches. They describe the current representation. They do not establish a lower bound on all exact representations.
+
+| Single-worker Linux order | Preparation and binding | First text | Total request |
+|---|---:|---:|---:|
+| [Candidate first](../checks/frames/host.log) | 10.29 s | 7.78 s | 31.80 s |
+| [Control second](../checks/frames/control.log) | 12.26 s | 7.57 s | 27.73 s |
+| [Control first](../checks/frames/cpu-reverse/control.log) | 11.33 s | 6.54 s | 24.55 s |
+| [Candidate second](../checks/frames/cpu-reverse/host.log) | 13.03 s | 7.15 s | 29.46 s |
+
+Both Linux pairs matched all scores and output bytes. The candidate was slower in both orders. The arithmetic workload was identical. Placement and I/O varied, including 26,005 reads in the reversed control run versus 5,374 in the reversed candidate. These Linux executables do not consume the new diskless stream grammar. The runs measure the one-worker fixture and cannot predict OpenCode latency.
+
+### Reproducing the frame tests
+
+Retain the previous `prism-linear.elf` alongside its launcher and volume. For the initial control, build that ELF with `python3 -B tests/diskless.py "$previous/prism-linear.elf"` in the `58fc99c` board checkout using the same topology and toolchain. Use fresh candidate and evidence directories. Follow the [paired commands](#ordered-row-comparison), the [Linux comparison](#ordered-release-comparison) and the [reverse Linux comparison](#integer-contraction-comparison). The extension command builds the diskless matrix twice, checks the same executable bytes and observations, qualifies all programs, runs both memory tests and preserves the sealed ELF beside the candidate launcher. Its control digest must match the archived trial.
+
+From `bare-metal/context`, the following commands replay the published evidence, regenerate the linked artifacts and run the workload checks.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+python3 -B tests/streaming.py checks/precision checks/frames
+python3 -B tests/frame_pressure.py checks/frames
+python3 -B tests/workloads.py 8
+```
+
+To rerun the diskless measurements alone, copy `result.json` and `diskless.json` from the candidate's checks into an empty trial directory. Leave the published evidence intact.
+
+```bash
+python3 -B tests/programs.py --record "$trial" "$previous/prism-linear.elf" "$candidate/prism-linear.elf"
+cmp "$trial/programs.json" checks/frames/programs.json
+cmp "$trial/program-images.json" checks/frames/program-images.json
+```
+
+For an online replay of the six public definitions against the current Prism Console, run `node tests/issue.mjs --verify system/board.json examples/*.json system/decoder.json`. This transmits the public definitions to the Console and checks the admitted addresses and actual emitted WASM bytes without rewriting any pins. The [recorded replay](../checks/frames/console-replay.log) matched across specification versions 1.60.0 and 1.60.2. Each line gives the model, address, executable byte count, pinned specification version and replayed version. The Console check covers admission and lifecycle emission. Local linking, numerical differentials and guest execution supply separate evidence.

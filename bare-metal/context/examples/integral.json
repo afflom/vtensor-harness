@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:a12dbb27b24d7cf028d8e4e4297e1ceade69d5685809f5585fc7769befd532ca",
+    "modelKappa": "blake3:ce08cff3792305fbb547c46d5d016dd825de0426be677a52110787a89385c64c",
     "prismModel": {
       "prism": "prism-board-provider",
       "uri": "uor://afflom/prisms/prism-board-integral",
       "title": "Prism ordered prefix energy",
       "operator": "uor://afflom/prisms/prism-board-provider/operator",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Compute the sum of squared inclusive prefixes of a signed byte stream with checked simultaneous state updates.",
@@ -213,7 +213,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.1.0",
+          "version": "1.2.0",
           "identity": {
             "name": "prism-board-integral"
           },
@@ -246,8 +246,25 @@
                 }
               }
             },
-            "frame": "samples",
-            "frameSha256": "4883a175f155c235cb0931e8d5bb89075173e4e2ade441728a6f9e10fa5da4bc",
+            "frame": {
+              "requires": [
+                [
+                  "equal",
+                  "tag",
+                  "remaining",
+                  "sample count"
+                ]
+              ],
+              "result": [
+                "observe",
+                "integer",
+                [
+                  "span",
+                  "remaining"
+                ]
+              ],
+              "publish": "VALUE"
+            },
             "indexed": {
               "integrate": {
                 "ports": [
@@ -439,7 +456,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:a12dbb27b24d7cf028d8e4e4297e1ceade69d5685809f5585fc7769befd532ca"
+      "modelKappa": "blake3:ce08cff3792305fbb547c46d5d016dd825de0426be677a52110787a89385c64c"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -448,9 +465,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:9481249027c726ce4915d0af82acf64402f05e5bbcb7f9ec3f61681c26ab3e46",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOmExMmRiYjI3YjI0ZDdjZjAyOGQ4ZTRlNDI5N2UxY2VhZGU2OWQ1Njg1ODA5ZjU1ODVmYzc3NjliZWZkNTMyY2EAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWludGVncmFs",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOmExMmRiYjI3YjI0ZDdjZjAyOGQ4ZTRlNDI5N2UxY2VhZGU2OWQ1Njg1ODA5ZjU1ODVmYzc3NjliZWZkNTMyY2EAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWludGVncmFs",
+    "blake3": "blake3:0e363feb418440dc9488add5efdae4c562f6ac9c454d641eef6590b7a380455d",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOmNlMDhjZmYzNzkyMzA1ZmJiNTQ3YzQ2ZDVkMDE2ZGQ4MjVkZTA0MjZiZTY3N2E1MjExMDc4N2E4OTM4NWM2NGMAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWludGVncmFs",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQQQLBABBBAsEAEEEC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt7AgBBAAtHYmxha2UzOmNlMDhjZmYzNzkyMzA1ZmJiNTQ3YzQ2ZDVkMDE2ZGQ4MjVkZTA0MjZiZTY3N2E1MjExMDc4N2E4OTM4NWM2NGMAQYABCyh1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWludGVncmFs",
     "bytes": 621,
     "conforms": true,
     "contentType": "application/wasm",
@@ -463,17 +480,17 @@
       "specVersion": "1.60.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:a12dbb27b24d7cf028d8e4e4297e1ceade69d5685809f5585fc7769befd532ca",
-      "outputBlake3": "blake3:9481249027c726ce4915d0af82acf64402f05e5bbcb7f9ec3f61681c26ab3e46",
+      "sourceModelKappa": "blake3:ce08cff3792305fbb547c46d5d016dd825de0426be677a52110787a89385c64c",
+      "outputBlake3": "blake3:0e363feb418440dc9488add5efdae4c562f6ac9c454d641eef6590b7a380455d",
       "target": "uor://afflom/prisms/prism-board-integral",
-      "emissionTagSha256": "72412d63eb2cd622c393dfb0088015eda747e42cad6d69e0557c8a62c05715cc"
+      "emissionTagSha256": "b335d9245c6d29cb2793017eb3ee5b5c287c0aafc6ceadc35b4b8c0b137149bc"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:a12dbb27b24d7cf028d8e4e4297e1ceade69d5685809f5585fc7769befd532ca",
+    "modelKappa": "blake3:ce08cff3792305fbb547c46d5d016dd825de0426be677a52110787a89385c64c",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

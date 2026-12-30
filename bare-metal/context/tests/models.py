@@ -69,13 +69,13 @@ if __name__=='__main__':
         _, topology = machine(['qemu-system-aarch64'], os.environ.copy(), tmp, ram)
         _, devices = hardware((Path(tmp)/'hardware.dtb').read_bytes())
         notifications = Path(tmp)/'notifications.elf'
-        model.build(base/'tests/notifications.rs', notifications)
+        model.build(notifications, diagnostic=base/'tests/notifications.rs')
         trace = list(model.run(notifications, ram, devices[:struct.calcsize('<Q')], []))
         if trace.count('SETTLED device then worker') != 1 or trace[-1]!='DONE requests 0 state Cold':
             raise ValueError('notification did not settle at its owner')
         print('Verified independent device and worker notifications')
         image=Path(tmp)/'linear.elf'
-        model.build(base/'examples/linear.rs',image,observation=('linear','matrix','output'),
+        model.build(image,observation=('linear','matrix','output'),
                     model=(base/'examples/linear.json',(base/'examples/linear.kappa').read_text().strip()))
         exercise(image, Path(tmp), topology, RAM+(ram<<20))
         try:

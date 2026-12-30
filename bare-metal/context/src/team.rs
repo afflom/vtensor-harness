@@ -294,15 +294,19 @@ mod smp {
 // Scoped counterpart to run for disjoint, pre-borrowed numerical tasks.
 // A task can own non-Sync data. Only its assigned lane can access it.
 pub fn each_mut<T: Send>(items: &mut [T], apply: impl Fn(&mut T) + Sync) {
+    each_indexed(items, |_, value| apply(value))
+}
+
+pub fn each_indexed<T: Send>(items: &mut [T], apply: impl Fn(usize, &mut T) + Sync) {
     struct Span<T>(*mut T);
     // SAFETY: the span stays private to the synchronous call below. The
     // scheduler gives disjoint subranges to each invocation, including
     // work taken by the owner. No mutable reference escapes apply.
     unsafe impl<T: Send> Sync for Span<T> {}
     impl<T> Span<T> {
-        unsafe fn apply(&self, part: Range<usize>, f: &impl Fn(&mut T)) {
+        unsafe fn apply(&self, part: Range<usize>, f: &impl Fn(usize, &mut T)) {
             for i in part {
-                f(unsafe { &mut *self.0.add(i) });
+                f(i, unsafe { &mut *self.0.add(i) });
             }
         }
     }
