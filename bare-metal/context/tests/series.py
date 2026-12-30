@@ -81,8 +81,10 @@ def verify(linked):
     if subprocess.check_output(carriers + (['--linked'] if linked else []), cwd=base) != (head/'carriers.json').read_bytes():
         raise ValueError('different signed integer plan')
     if linked:
+        subprocess.run(['node',base/'tests/planning.mjs',head/'planning.json'],cwd=base,check=True)
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
+        compare('processor.py', [], head/'processor.json')
         compare('footprint.py', [], head/'footprint.json')
         return
     by_image = {}
@@ -109,6 +111,17 @@ def verify(linked):
             subprocess.run([sys.executable, '-B', base/'tests/targets.py', directory,
                             '--replay', directory], cwd=base, check=True)
         key = run['candidate']['firmware']
+        if live or (directory/'processor.json').exists():
+            from processor import validate
+            from placement import check
+            processor = json.loads((directory/'processor.json').read_bytes())
+            validate(processor,key)
+            check((directory/'stream/candidate.log').read_text(),(processor['bank'],processor['stack']))
+            if live:
+                subprocess.run([sys.executable,'-B',base/'tests/registers.py',directory],cwd=base,check=True)
+            else:
+                from registers import compare as compare_registers
+                compare_registers(directory,json.loads((directory/'registers.json').read_bytes()))
         if live or (directory/'instructions.json').exists():
             evidence = json.loads((directory/'instructions.json').read_bytes())
             if evidence['firmware']!=key or evidence['decoder']!=run['decoder']:
@@ -141,6 +154,7 @@ if __name__ == '__main__':
     mode.add_argument('--programs', action='store_true')
     args = parser.parse_args()
     if args.programs:
+        subprocess.run(['node',base/'tests/planning.mjs',current()/'planning.json','--structural'],cwd=base,check=True)
         result = subprocess.check_output(['node',base/'tests/frames.mjs'],cwd=base)
         if result != (current()/'programs.json').read_bytes():
             raise ValueError('different workload programs')

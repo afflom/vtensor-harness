@@ -24,28 +24,19 @@ mod smp {
     use super::*;
     use alloc::{boxed::Box, vec::Vec};
     use core::{
-        arch::{asm, global_asm},
         hint::spin_loop,
         ptr,
         sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering::*},
     };
 
-    global_asm!(
-        r#"
-        .section .text.boot,"ax"
-        .global prism_worker_boot
-        prism_worker_boot:
-            ldr x1, [x0]
-            mov sp,x1
-            mov x1,#(3<<20)
-            msr cpacr_el1,x1
-            isb
-            bl prism_worker
-    "#
-    );
     extern "C" {
         fn prism_worker_boot();
+        fn prism_affinity() -> usize;
+        fn prism_on(affinity: usize, entry: usize, context: usize) -> usize;
+        fn prism_status(affinity: usize, level: usize) -> usize;
+        fn prism_off() -> usize;
     }
+    const _: () = assert!(core::mem::offset_of!(Lane, stack) == crate::platform::STACK_OFFSET);
     #[repr(C, align(128))]
     struct Lane {
         stack: usize,
@@ -66,12 +57,8 @@ mod smp {
     static REQUESTED: AtomicUsize = AtomicUsize::new(1);
     static DISPATCH: AtomicBool = AtomicBool::new(false);
     pub fn owner() -> bool {
-        let mpidr: usize;
-        unsafe {
-            asm!("mrs {}, mpidr_el1",out(reg) mpidr,options(nomem,nostack,preserves_flags));
-        }
-        // MPIDR_EL1 Aff3, Aff2, Aff1, Aff0. The verified primary affinity is zero.
-        mpidr & 0xff00_ffffff == 0
+        // The admitted topology binds the primary to affinity zero.
+        unsafe { prism_affinity() == 0 }
     }
     static ACTIVE: AtomicBool = AtomicBool::new(false);
     struct Job {
@@ -133,13 +120,6 @@ mod smp {
         WIDTH.store(ids.len(), Release);
         report!("TEAM cpus {} stack_bytes {}", ids.len(), span);
     }
-    // PSCI 1.0 via the QEMU virt HVC conduit.
-    unsafe fn psci(id: usize, a: usize, b: usize, c: usize) -> usize {
-        let ret;
-        asm!("hvc #0",inlateout("x0") id=>ret,in("x1")a,in("x2")b,in("x3")c,
-             clobber_abi("C"),options(nostack));
-        ret
-    }
     pub fn start() {
         assert!(owner() && !ACTIVE.swap(true, AcqRel));
     }
@@ -154,10 +134,8 @@ mod smp {
         }
         for lane in &lanes()[prev..count] {
             unsafe {
-                asm!("dsb sy", options(nostack));
                 assert_eq!(
-                    psci(
-                        0xc4000003,
+                    prism_on(
                         lane.affinity,
                         prism_worker_boot as *const () as usize,
                         ptr::from_ref(lane) as usize
@@ -200,7 +178,7 @@ mod smp {
                 spin_loop();
             }
             loop {
-                let state = unsafe { psci(0xc4000004, lane.affinity, 0, 0) };
+                let state = unsafe { prism_status(lane.affinity, 0) };
                 if state == 1 {
                     break;
                 }
@@ -229,7 +207,7 @@ mod smp {
             }
         }
         lane.running.store(false, Release);
-        psci(0x84000002, 0, 0, 0);
+        prism_off();
         panic!("CPU_OFF returned")
     }
     pub fn run<F: Fn(usize, Range<usize>) + Sync>(n: usize, body: F) {

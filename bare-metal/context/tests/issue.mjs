@@ -25,6 +25,8 @@ const read=p=>JSON.parse(readFileSync(p));
 const board=admit(read('system/console.json'));
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const files=process.argv.slice(2);
+const output=files[0]==='--record' ? files.splice(0,2)[1] : null;
+if(output!==null)assert.ok(output&&files.length===1,'one detached admission required');
 const verify=files[0]==='--verify';
 if(verify)files.shift();
 assert.ok(files.length,'expected board, workload or decoder documents');
@@ -86,6 +88,10 @@ for(const file of files) {
     continue;
   }
   console.log(name,modelKappa,surface.bytes);
+  if(output) {
+    writeFileSync(output,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
+    continue;
+  }
   if(decoder||platform) {
     const path=platform?'system/board.json':'system/decoder.json';
     writeRecord(path,record);

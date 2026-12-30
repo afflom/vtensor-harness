@@ -35,6 +35,9 @@ def seal(folder):
     g=json.loads((plan/'graph.json').read_bytes())
     elf=(BASE/'target/aarch64-unknown-none/release/prism-image').read_bytes()
     if elf_size(elf)!=len(elf):raise ValueError('unrecognized ELF trailer')
+    from board import placement,PROFILE
+    from entry import verify
+    verify(elf,PROFILE,placement(elf))
     table=encode({field:g[field] for field in ('sources','regions')})
     # Firmware linking consumes the verified image directory only. The
     # original shards are resolved exclusively when exporting their payload.

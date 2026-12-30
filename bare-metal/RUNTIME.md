@@ -1,6 +1,6 @@
 # Linking a model to the AArch64 runtime
 
-[The runtime](context/src/runtime.rs) owns the QEMU virt entry point, allocator, binary request stream, CPU team and lifecycle. The linked frame adapter handles input transport. The admitted model supplies the indexed numerical expressions and the platform model supplies lifecycle paths. The full decoder still has additional trusted execution code. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.json).
+The [processor compiler](context/system/entry.mjs) emits the QEMU virt reset and worker entries. The [runtime](context/src/runtime.rs) coordinates the allocator, binary request stream, CPU team and lifecycle. The linked frame adapter handles input transport. The admitted model supplies the indexed numerical expressions and the platform model supplies lifecycle paths. The full decoder still has additional trusted execution code. The same entry point boots the [full decoder](context/src/image.rs) and a [diskless integer model](context/examples/linear.json).
 
 ## Shared platform admission
 
@@ -9,6 +9,16 @@ The [host model](context/system/board.json) carries the Prism Console admission,
 The [launcher](context/system/board.py) reads the same admitted memory geometry. The device tree must expose the expected RAM regions, serial interface, interrupt controller and processor topology. The loader verifies the request bank and the range occupied by the sealed projection. It no longer imposes a fixed upper bound of 16 GiB on the end of private RAM. Physical addressing, available host resources and the guest machine still constrain placement.
 
 The generated host module supplies the UART and interrupt register bindings, allocation class, page capacity and lease geometry. The [storage compiler](context/system/transport.mjs) emits device discovery, feature negotiation, queue address publication, descriptor construction, notification and acknowledgement for the split queue. Discovery requires a unique device with the requested rights and geometry. The hardware adapter owns volatile reads and writes, barriers, the DMA buffers and completion checks. The [device tests](context/tests/device.rs) exercise emitted operations against an independent register file.
+
+## Processor entry and ownership
+
+The board describes two owners. The primary receives the linked stack, clears the zero section and initializes the PL011. A leased processor receives the stack from its published lane and preserves the context argument. Both must establish vector access before passing control to Rust. The linker closes these requirements over the effect dependencies and checks each owner separately. It allocates temporary registers from the admitted volatile grant while operands are live. An empty domain, overlapping rights or an unsatisfied postcondition stops compilation.
+
+The target pins Arm DDI 0487K.a, DDI 0183G, DEN 0022F and [AAPCS64 2025Q1](https://github.com/ARM-software/abi-aa/blob/2025Q1/aapcs64/aapcs64.rst). The current lowering accepts little-endian A64 at EL1 with identity addressing. Its target rules encode the supported subset of those specifications. The device tree supplies the serial and processor bindings. The boot environment must provide the declared exception level and mapping. There is no AArch32 entry in this provider.
+
+The [physical compiler](context/system/entry.mjs) emits the primary and leased entries, serial transfers, affinity read, power calls and quiescence. Rust calls the resulting ABI. A separate [ELF decoder](context/system/entry.py) checks the actual linked words, literals, destinations, stack sources, zero extent and register effects before either image can be sealed. The [proofs](context/tests/Processor.lean) cover argument placement, the zeroing interval and progression, and preservation of unmasked bits. They establish properties of the operations used by the lowering. The assembler, linker, compiler rules, ELF decoder and boot assumptions remain trusted.
+
+The [comparison](context/tests/qualification.md#processor-entry-comparison) changes the physical register grant and replays the same six diskless observations. The [instruction inventory](context/checks/entry/processor.json) separates the checked entry region from the other executable bytes. Timer reads, interrupt handling, barriers, memory management, the worker scheduling protocol and decoder execution still have independent implementations outside this region. A scan of those instructions identifies sites for further lowering and gives no general proof of their effects.
 
 ## Compilation from indexed relationships
 

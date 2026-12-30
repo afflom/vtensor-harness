@@ -1,0 +1,827 @@
+{
+  "admission": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
+    "prismModel": {
+      "prism": "prism-board-decoder",
+      "uri": "uor://afflom/prisms/prism-board-host",
+      "title": "Prism AArch64 provider",
+      "operator": "uor://afflom/prisms/prism-board-decoder/operator",
+      "version": "1.4.0",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Bind physical resources, routing and memory classes independently of workload.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "content-identity",
+            "title": "Equal byte strings share a single address independent of placement"
+          },
+          {
+            "id": "resource-admission",
+            "title": "Respect storage, transfer and work budgets separately"
+          },
+          {
+            "id": "host-capability",
+            "title": "Admit only operations implemented by the board, with checked memory ranges and a trusted model root."
+          },
+          {
+            "id": "state-precision",
+            "title": "Reuse a typed transition only when its predecessor, operation and arithmetic agree bitwise."
+          },
+          {
+            "id": "rounding",
+            "title": "A reconstructed recurrent state must match each original binary32 lane including zero sign before any new observation."
+          }
+        ],
+        "threats": [
+          {
+            "id": "substitution",
+            "control": "Check the object kappa before consumption and reject mismatched extents"
+          },
+          {
+            "id": "exhaustion",
+            "control": "Reject any request whose charge exceeds remaining credit"
+          },
+          {
+            "id": "unavailable-host",
+            "control": "Refuse unknown operations and sequences outside the active checkpoint."
+          },
+          {
+            "id": "stale-page",
+            "control": "Verify payload, view, role and range for each selected page before the CPU kernel consumes it"
+          },
+          {
+            "id": "false-continuation",
+            "control": "Match the complete parent path, stage and role under the same immutable provider and reset lifetime. Reject missing or divergent dependencies before reuse."
+          },
+          {
+            "id": "misbound-correction",
+            "control": "Keep a correction inseparable from its original key, decay, stage and exact parent. Reject incompatible shape or nonfinite data and invalidate failed transitions."
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Provider",
+            "WeightProjection",
+            "ExecutionPlan",
+            "Sequence",
+            "Activation",
+            "Receipt",
+            "Checkpoint",
+            "Vocabulary",
+            "CausalState",
+            "PreparedExtent",
+            "CausalDependency",
+            "ReadoutActivation",
+            "DeltaCorrection",
+            "DemandFrontier",
+            "DisjointFrame",
+            "VerifiedOperand",
+            "Workload"
+          ],
+          "processes": [
+            "Bind",
+            "Compile",
+            "Dispatch",
+            "Settle"
+          ],
+          "links": [
+            {
+              "from": "Bind",
+              "to": "Provider",
+              "label": "activates"
+            },
+            {
+              "from": "Compile",
+              "to": "WeightProjection",
+              "label": "validates"
+            },
+            {
+              "from": "Compile",
+              "to": "ExecutionPlan",
+              "label": "compiles"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Sequence",
+              "label": "advances"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Activation",
+              "label": "consumes"
+            },
+            {
+              "from": "Settle",
+              "to": "Receipt",
+              "label": "records"
+            },
+            {
+              "from": "Bind",
+              "to": "Checkpoint",
+              "label": "checks shard identity"
+            },
+            {
+              "from": "Compile",
+              "to": "Vocabulary",
+              "label": "binds byte merges"
+            },
+            {
+              "from": "Dispatch",
+              "to": "CausalState",
+              "label": "advances by one position"
+            },
+            {
+              "from": "Bind",
+              "to": "ExecutionPlan",
+              "label": "binds numerical implementation"
+            },
+            {
+              "from": "Dispatch",
+              "to": "WeightProjection",
+              "label": "consumes verified immutable operand"
+            },
+            {
+              "from": "Settle",
+              "to": "Provider",
+              "label": "retains provider across independent requests"
+            },
+            {
+              "from": "Compile",
+              "to": "PreparedExtent",
+              "label": "binds immutable view"
+            },
+            {
+              "from": "Dispatch",
+              "to": "PreparedExtent",
+              "label": "uses compatible numerical operand"
+            },
+            {
+              "from": "Dispatch",
+              "to": "CausalDependency",
+              "label": "resolves in prefix order"
+            },
+            {
+              "from": "Settle",
+              "to": "ReadoutActivation",
+              "label": "binds to evaluated history"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DeltaCorrection",
+              "label": "captures a rounded update in its exact causal scope"
+            },
+            {
+              "from": "Settle",
+              "to": "DeltaCorrection",
+              "label": "confirms the predecessor and numerical roles"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DemandFrontier",
+              "label": "binds observed outputs to the exact causal domain and requested rank"
+            },
+            {
+              "from": "Settle",
+              "to": "DemandFrontier",
+              "label": "releases transient witnesses and settles only changed addresses"
+            },
+            {
+              "from": "Dispatch",
+              "to": "DisjointFrame",
+              "label": "admits a single independent set of immutable inputs and disjoint mutable outputs"
+            },
+            {
+              "from": "Settle",
+              "to": "DisjointFrame",
+              "label": "joins every operation before ordered settlement and causal advancement"
+            },
+            {
+              "from": "Bind",
+              "to": "VerifiedOperand",
+              "label": "binds the admitted volume, encoding, extent and numerical surface"
+            },
+            {
+              "from": "Dispatch",
+              "to": "VerifiedOperand",
+              "label": "exposes confirmed coefficient groups to all bound activations before releasing the borrow"
+            },
+            {
+              "from": "Compile",
+              "to": "Workload",
+              "label": "resolves declared observations against typed provider capabilities"
+            },
+            {
+              "from": "Dispatch",
+              "to": "Workload",
+              "label": "realizes only demanded dependencies in causal order"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Cold",
+          "states": [
+            "Cold",
+            "Ready",
+            "Active",
+            "Running",
+            "Draining"
+          ],
+          "transitions": [
+            {
+              "from": "Cold",
+              "event": "bind",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "open",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "dispatch",
+              "to": "Running"
+            },
+            {
+              "from": "Running",
+              "event": "confirm",
+              "to": "Active"
+            },
+            {
+              "from": "Active",
+              "event": "finish",
+              "to": "Draining"
+            },
+            {
+              "from": "Active",
+              "event": "cancelActive",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "revoke",
+              "to": "Draining"
+            },
+            {
+              "from": "Running",
+              "event": "reject",
+              "to": "Draining"
+            },
+            {
+              "from": "Draining",
+              "event": "idle",
+              "to": "Ready"
+            },
+            {
+              "from": "Ready",
+              "event": "unbind",
+              "to": "Cold"
+            },
+            {
+              "from": "Draining",
+              "event": "invalidate",
+              "to": "Cold"
+            }
+          ]
+        },
+        "authorization": {
+          "grants": [
+            {
+              "subject": "machineStakeholder",
+              "resource": "bind"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "open"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "dispatch"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "confirm"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "finish"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "idle"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "reject"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "invalidate"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "unbind"
+            }
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "version": "1.4.0",
+          "identity": {
+            "name": "prism-board-host"
+          },
+          "lifetimes": {
+            "Provider": "host activation",
+            "WeightProjection": "verified model",
+            "ExecutionPlan": "compatible checked address map and scheduling dependencies",
+            "Sequence": "conversation",
+            "Activation": "live dependencies",
+            "Receipt": "settled computation",
+            "Checkpoint": "immutable weight generation",
+            "Vocabulary": "model",
+            "CausalState": "sequence",
+            "PreparedExtent": "Compatible verified coefficient generation, immutable view, codec and numerical surface within one provider activation.",
+            "CausalDependency": "Private reset scope, bound to the admitted numerical contract, parent prefix, token, stage and role. Reclaimable under measured physical pressure.",
+            "ReadoutActivation": "Verified terminal input at a confirmed causal boundary within the same reset scope.",
+            "DeltaCorrection": "Only within the confirmed parent path, token, admitted program, stage, head, row and reset scope. An observation does not establish equivalence of state.",
+            "DemandFrontier": "A request owns its exact prefix and observed outputs. Rank witnesses live for one selection. Only confirmed causal dependencies survive an observation. Dirty address words belong to their request or settlement interval.",
+            "DisjointFrame": "One activation, layer and position own the exclusive head slices until the provider joins. No worker retains a borrow. Zero origin is established by the absence of predecessor memory on entry to that layer. A restored or allocated predecessor is always live.",
+            "VerifiedOperand": "A verified source slice belongs to a pinned admitted extent. Its executable view cannot escape the lease. A split unit is complete only after all constituent bytes are verified. Signed grid vectors are shared by the consumers of this group. Per-consumer partial sums do not escape the block.",
+            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests."
+          },
+          "execution": {
+            "capability": "platform",
+            "provider": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
+            "allocation": "binaryClass",
+            "alignment": "pointer",
+            "transport": {
+              "wire": "virtio-mmio-v2",
+              "device": 2,
+              "magic": 1953655158,
+              "version": 2,
+              "sector": 512,
+              "registers": {
+                "magic": 0,
+                "version": 4,
+                "device": 8,
+                "offered": 16,
+                "offerPage": 20,
+                "accepted": 32,
+                "acceptPage": 36,
+                "select": 48,
+                "maximum": 52,
+                "size": 56,
+                "ready": 68,
+                "notify": 80,
+                "interrupt": 96,
+                "ack": 100,
+                "status": 112,
+                "descriptor": 128,
+                "available": 144,
+                "used": 160,
+                "capacity": 256,
+                "segment": 264
+              },
+              "states": [
+                [
+                  "reset",
+                  0
+                ],
+                [
+                  "acknowledge",
+                  1
+                ],
+                [
+                  "driver",
+                  2
+                ],
+                [
+                  "features",
+                  8
+                ],
+                [
+                  "active",
+                  4
+                ]
+              ],
+              "features": {
+                "sizeMax": 1,
+                "readOnly": 5,
+                "modern": 32
+              },
+              "queue": 0,
+              "tables": [
+                [
+                  "descriptor",
+                  "desc"
+                ],
+                [
+                  "available",
+                  "avail"
+                ],
+                [
+                  "used",
+                  "used"
+                ]
+              ],
+              "roles": [
+                "weights",
+                "context"
+              ],
+              "transfer": [
+                [
+                  "header",
+                  "send"
+                ],
+                [
+                  "payload",
+                  "direction"
+                ],
+                [
+                  "status",
+                  "receive"
+                ]
+              ],
+              "flags": {
+                "next": 1,
+                "write": 2
+              },
+              "events": {
+                "completed": 1
+              },
+              "commands": {
+                "read": 0,
+                "write": 1
+              },
+              "results": {
+                "pending": 255,
+                "success": 0
+              }
+            },
+            "memory": {
+              "ram": 1073741824,
+              "firmwarePrefix": 524288,
+              "alignment": 16,
+              "entry": "reset",
+              "sections": [
+                [
+                  "text",
+                  "load",
+                  [
+                    "text.boot",
+                    "text"
+                  ]
+                ],
+                [
+                  "rodata",
+                  "load",
+                  [
+                    "rodata"
+                  ]
+                ],
+                [
+                  "prism.config",
+                  "load",
+                  [
+                    "prism.config"
+                  ]
+                ],
+                [
+                  "data",
+                  "load",
+                  [
+                    "data",
+                    "got"
+                  ]
+                ],
+                [
+                  "bss",
+                  "zero",
+                  [
+                    "bss",
+                    "COMMON"
+                  ]
+                ],
+                [
+                  "prism.stack",
+                  "reserve",
+                  [
+                    "prism.stack"
+                  ]
+                ]
+              ],
+              "domain": [
+                "firmware",
+                "linked",
+                "bank",
+                "secondary",
+                "heap"
+              ],
+              "stacks": "perAffinity",
+              "bankSegment": {
+                "type": "PT_LOAD",
+                "access": "read",
+                "fields": [
+                  "limit",
+                  "configuration",
+                  "topology",
+                  "length",
+                  "payload"
+                ]
+              }
+            },
+            "uart": {
+              "base": 150994944,
+              "flags": 24,
+              "empty": 16,
+              "full": 32,
+              "format": 44,
+              "mode": 112,
+              "control": 48,
+              "enabled": 1,
+              "tx": 256,
+              "rx": 512
+            },
+            "irq": {
+              "group": 128,
+              "enable": 256,
+              "pend": 512,
+              "clear": 640,
+              "config": 3072,
+              "route": 24576,
+              "frame": 65536,
+              "wake": 20,
+              "type": 8,
+              "doorbell": 0,
+              "special": 1020
+            },
+            "classOperands": [
+              "size",
+              "alignment",
+              "pointer"
+            ],
+            "implementation": "blake3:d23a1ac77e22186504fc0bb1a2ee69feee882cc7980aacf7893fba2929e33eed",
+            "notificationTest": "8bbc102e0ed824ceb5ffcf820506f976d51889aac750c48468014a78d1c7b312",
+            "frames": {
+              "stackBytes": 65536,
+              "operators": [
+                "observe",
+                "span",
+                "collect",
+                "map",
+                "fold"
+              ],
+              "input": "ordered exclusive",
+              "output": "complete observation",
+              "team": "joined disjoint indices",
+              "borrow": "immutable to join",
+              "precision": [
+                "i8",
+                "i64",
+                "i128",
+                "relaxed-load"
+              ],
+              "window": {
+                "maximize": "simultaneous consumers",
+                "minimize": "borrowed bytes",
+                "capacity": "unallocated suffix"
+              }
+            },
+            "fault": "FAIL",
+            "protocol": {
+              "activate": [
+                "bind"
+              ],
+              "open": [
+                "open"
+              ],
+              "begin_work": [
+                "dispatch"
+              ],
+              "confirm_work": [
+                "confirm"
+              ],
+              "shutdown": [
+                "unbind"
+              ],
+              "outcomes": [
+                [
+                  "Active",
+                  true,
+                  [
+                    "finish",
+                    "idle"
+                  ]
+                ],
+                [
+                  "Active",
+                  false,
+                  [
+                    "cancelActive",
+                    "idle"
+                  ]
+                ],
+                [
+                  "Running",
+                  false,
+                  [
+                    "reject",
+                    "idle"
+                  ]
+                ]
+              ]
+            }
+          },
+          "kappaProgram": {
+            "expr": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "a": {
+                "op": "select",
+                "cond": {
+                  "op": "eq",
+                  "a": {
+                    "op": "y"
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 4095
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": 0
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "b": {
+                "op": "select",
+                "cond": {
+                  "op": "lt_s",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": -1
+                },
+                "b": {
+                  "op": "sub",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                }
+              }
+            }
+          },
+          "cost": [
+            "address",
+            "projection",
+            "contraction",
+            "materialization",
+            "synchronization",
+            "restoration",
+            "reclamation"
+          ]
+        },
+        "health": {
+          "invariant": "Only exact, complete, confirmed paths may supply causal state. Failed work publishes no successor. Every retained transition must reproduce the same subsequent score bits. Reset discards all private dependencies.",
+          "facetAdmission": {
+            "selector": -1,
+            "requiredMask": 4095,
+            "accepted": 0,
+            "denied": -1
+          }
+        },
+        "api": {
+          "uri": "uor://afflom/prisms/prism-board-host",
+          "transport": "uart",
+          "operations": [
+            "bind",
+            "open",
+            "dispatch",
+            "confirm",
+            "finish",
+            "idle",
+            "reject",
+            "invalidate",
+            "unbind"
+          ]
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "surface": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:b511bc0721677d0b33de2e14d0a7c870204c07cecabf8492b828599177fce5e5",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjk2NDk2M2U5NWYyZmRhMzE2ODcyMGU0N2NhYTIwZmVkYmIzOTg3ZjhiYjJjOWU2MzdlMjZkYzZkYThmODg3ODkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjk2NDk2M2U5NWYyZmRhMzE2ODcyMGU0N2NhYTIwZmVkYmIzOTg3ZjhiYjJjOWU2MzdlMjZkYzZkYThmODg3ODkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bytes": 617,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionPolicyUri": "uor://uor/runtime/emission-policy",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.60.0",
+      "graphqlOp": "prism_emit_surface",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
+      "outputBlake3": "blake3:b511bc0721677d0b33de2e14d0a7c870204c07cecabf8492b828599177fce5e5",
+      "target": "uor://afflom/prisms/prism-board-host",
+      "emissionTagSha256": "63768db619d926371af84a2d1427df016f6b38b0d3ccc3ba0311415ccbb20b2c"
+    },
+    "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+    "encoding": "base64",
+    "generatedBy": "emit_console_surface",
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
+    "origin": "graphql-api",
+    "refused": false,
+    "rendered": true,
+    "specVersion": "1.60.0",
+    "status": 200,
+    "emitted": true,
+    "graphqlOp": "prism_emit_surface",
+    "route": "prism-shell",
+    "prismUri": "uor://afflom/prisms/prism-board-host",
+    "title": "Prism AArch64 provider"
+  }
+}

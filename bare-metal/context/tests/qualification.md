@@ -144,11 +144,16 @@ Use a fresh candidate and evidence directory as described above. After building 
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
+node tests/processor.mjs --derive > "$candidate/scratch-input.json"
+node tests/issue.mjs --record "$evidence/scratch.json" "$candidate/scratch-input.json"
+node tests/processor.mjs "$evidence/scratch.json"
 python3 -B tests/extend.py "$previous/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$evidence"
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
 ```
+
+The detached issue step uses the public Console. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/entry/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -570,3 +575,45 @@ cmp "$trial/program-images.json" checks/frames/program-images.json
 ```
 
 For an online replay of the six public definitions against the current Prism Console, run `node tests/issue.mjs --verify system/board.json examples/*.json system/decoder.json`. This transmits the public definitions to the Console and checks the admitted addresses and actual emitted WASM bytes without rewriting any pins. The [recorded replay](../checks/frames/console-replay.log) matched across specification versions 1.60.0 and 1.60.2. Each line gives the model, address, executable byte count, pinned specification version and replayed version. The Console check covers admission and lifecycle emission. Local linking, numerical differentials and guest execution supply separate evidence.
+
+## Processor entry comparison
+
+The [firmware comparison](../checks/entry/result.json) uses `30fc656` as its control. Both images ran with six QEMU TCG processors, 2,349 MiB private RAM, a 1,825,767,424-byte immutable mapping and the same checkpoint volume. Each started with the same two fresh input tokens. The short comparisons reverse launch order. Each comparison checked all 248,320 scores per prediction and the output bytes.
+
+| Trial | Control first | Candidate first | Control through last | Candidate through last |
+|---|---:|---:|---:|---:|
+| Control first, two predictions | 14.39 s | 12.80 s | 22.02 s | 20.59 s |
+| Candidate first, two predictions | 14.15 s | 13.52 s | 21.75 s | 21.02 s |
+| Eight predictions | 14.49 s | 14.04 s | 75.79 s | 71.39 s |
+
+In the long trial, launcher preparation took 5.72 and 5.75 seconds respectively, and boot took 94 and 135 ms. Those costs are separate from the table. After the first prediction, generation averaged 0.114 and 0.122 predictions per second. Both guests reported 1,646,133,248 bytes read, 14,526,449,408 mapped bytes and 222,972,263 streamed blocks. Mapped bytes measure accesses to views, not distinct physical reads. I/O alone changed from 7.31 to 3.96 seconds, verification from 7.44 to 7.66 seconds and coefficient streams from 48.39 to 47.95 seconds. This sample cannot attribute the elapsed difference to the reset implementation. The remaining request time includes synchronization and other decoder work.
+
+The candidate prepared 27,827 invariant pages and 225 active bindings before accepting input. The [readiness record](../checks/entry/readiness.json) separates invariant, conditional and excluded demand. The 473 MiB pressure trial also requires the immutable mapping and backing volume. The [continuation check](../checks/entry/coexist.json) covers restoration at position 45 and simultaneous ownership of distinct sessions. The full decoder still depends on external storage.
+
+The [Linux CPU trial](../checks/entry/host.log) and its [reverse order](../checks/entry/cpu-reverse/host.log) used one worker and the same input. All eight readouts matched the guest in both orders. Each launch reported zero reused positions. The table separates preparation of operands and bindings from request latency. This executable shares the decoder and runs under Linux. The generated A64 entry runs only in the bare-metal trials.
+
+| Order | Build | Preparation | First text | Request total |
+|---|---|---:|---:|---:|
+| Candidate first | Candidate | 6.82 s | 4.09 s | 16.22 s |
+| Candidate first | Control | 7.11 s | 4.22 s | 17.09 s |
+| Control first | Control | 7.52 s | 4.32 s | 17.61 s |
+| Control first | Candidate | 7.23 s | 4.13 s | 16.78 s |
+
+The [planning record](../checks/entry/planning.json) covers one invocation of the host compiler. Its six measured phases total 396.14 ms. Compiler and projection setup took 128.13 ms, base and dispatch admission 9.85 ms, lifecycle compilation and replay 121.44 ms, arithmetic 3.14 ms, decoder and platform 46.70 ms and lexical lowering 86.88 ms. The timer excludes Node startup, network admission, the final Rust build, image assembly and the comparison of all 27 regenerated products with their linked sources. Source-only replay regenerates the 26 products that require no vocabulary and checks the structure of the lexical receipt. Linked replay and the independent clean build regenerate all 27, including the lexical product from authenticated checkpoint tables. Replay compares the bytes and timing dimensions without requiring identical elapsed times.
+
+The [alternate platform](../checks/entry/scratch.json) uses the first sufficient prefix of the reversed volatile register grant. This lowering needed two live temporaries, x15 and x14. Both platforms use the same architecture. All six diskless programs changed their executable addresses and binary digests while retaining their computation and transport identities. Each booted and passed its numerical checks. In the [larger frame trial](../checks/entry/streaming.json), the matrix occupied 1,049,600 logical bytes with 6,144 live coefficient bytes in a 1 MiB guest. The responses were 81 and then 5. The guest used serial input without a block device.
+
+The [entry audit](../checks/entry/processor.json) checks 58 instructions and 64 literal bytes across nine symbols. The verifier rejected every one of 2,368 individual bit changes and the independent inventory refused three additional processor operations injected elsewhere in the executable. See the [trust boundary](../../RUNTIME.md#processor-entry-and-ownership) for the limits of those checks.
+
+After building the candidate, replay from `bare-metal/context` with the same SDK and toolchain. The final command contacts Prism Console with the public models. The other checks can use committed receipts.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+node tests/planning.mjs checks/entry/planning.json
+python3 -B tests/processor.py | cmp - checks/entry/processor.json
+python3 -B tests/registers.py checks/entry
+node tests/issue.mjs --verify system/board.json checks/entry/scratch.json system/decoder.json
+```
+
+To repeat the alternate guest trial independently, copy `scratch.json`, `programs.json`, `program-images.json` and `diskless.json` from `checks/entry` into an empty directory and run `python3 -B tests/registers.py "$trial" --run` with that directory. The test isolates the candidate pins and regenerates each executable in a temporary tree. The [recorded online replay](../checks/entry/console-replay.log) verifies both board admissions and the decoder against Console 1.60.2. ELF semantics and numerical comparisons are local checks.

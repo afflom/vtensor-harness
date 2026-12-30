@@ -84,6 +84,10 @@ pub static PRISM_CONFIG_SIZE: usize = App::CONFIG_BYTES;
                         '--remap-path-prefix', str(ROOT)+'=context', '--target=aarch64-unknown-none', *flags,
                         '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(script),
                         main, '-o', candidate], env=env, check=True)
+        from board import placement
+        from entry import verify
+        binary = candidate.read_bytes()
+        verify(binary,PROFILE,placement(binary))
         candidate.replace(output)
 
 

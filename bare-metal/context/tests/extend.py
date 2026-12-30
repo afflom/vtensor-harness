@@ -52,6 +52,8 @@ control = run('instructions.py','--previous',args.previous.resolve())
 if json.loads(control)['firmware'] != stream['firmware']:
     raise ValueError('control audit differs from the replayed image')
 (records/'control-instructions.json').write_bytes(control)
+(records/'planning.json').write_bytes(subprocess.check_output(['node','tests/planning.mjs'],cwd=base))
+(records/'processor.json').write_bytes(run('processor.py'))
 instructions = run('instructions.py')
 machine = json.loads(instructions)
 if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:
@@ -77,6 +79,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (records/'diskless.json').write_bytes(runs[0])
     control = args.previous.resolve().with_name('prism-linear.elf')
     sys.stdout.buffer.write(run('programs.py','--record',records,control,paths[0]))
+    sys.stdout.buffer.write(run('registers.py',records,'--run'))
     with args.candidate.resolve().with_name('prism-linear.elf').open('xb') as artifact:
         artifact.write(paths[0].read_bytes())
 (records/'footprint.json').write_bytes(run('footprint.py'))

@@ -40,16 +40,7 @@ trait Model: Sized {
     fn unbind(self);
 }
 
-fn receive() -> u8 {
-    unsafe {
-        while core::ptr::read_volatile((BOARD.0 + platform::FLAGS) as *const u32) & platform::EMPTY != 0 {
-            core::hint::spin_loop()
-        }
-        let word = core::ptr::read_volatile(BOARD.0 as *const u32);
-        assert!(word <= u8::MAX as u32, "UART receive fault");
-        word as u8
-    }
-}
+use boot::receive;
 fn field() -> usize {
     usize::from_le_bytes(core::array::from_fn(|_| receive()))
 }
@@ -151,8 +142,6 @@ fn run(header: &'static [u8]) -> ! {
     assert!(heap_start < end, "insufficient stack memory");
     unsafe {
         heap::init(heap_start, end);
-        core::ptr::write_volatile((BOARD.0 + platform::FORMAT) as *mut u32, platform::MODE);
-        core::ptr::write_volatile((BOARD.0 + platform::CONTROL) as *mut u32, platform::DUPLEX);
     }
     let cpu_bytes = unsafe { core::slice::from_raw_parts(topo as *const u8, map - topo) };
     let ids: alloc::vec::Vec<_> = cpu_bytes

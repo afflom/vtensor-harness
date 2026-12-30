@@ -41,9 +41,11 @@ def hardware(data, regions=None):
             raise ValueError('invalid device tree token')
         pos=(pos+3)&~3
     uart = PROFILE['uart']
-    serial = [struct.unpack('>QQ', node['reg'])[0] for node in properties.values()
-              if b'arm,pl011' in node.get('compatible',b'').split(b'\0')]
-    if uart['base'] not in serial:
+    caps = PROFILE['processor']['capabilities']
+    serial = [struct.unpack('>QQ', node['reg']) for node in properties.values()
+              if caps['serial']['device'].encode() in node.get('compatible',b'').split(b'\0')]
+    if sum(base == uart['base'] and size >= uart['control']+caps['serial']['wordBits']//8
+           for base,size in serial) != 1:
         raise ValueError('unbound UART')
     if regions is not None:
         observed=sorted(struct.unpack('>QQ',node['reg']) for path,node in properties.items()
@@ -54,7 +56,11 @@ def hardware(data, regions=None):
                if path.startswith('/cpus/cpu@') and node.get('device_type')==b'cpu\0')
     if len(ids)>1:
         psci=properties['/psci']
-        if psci['method']!=b'hvc\0' or int.from_bytes(psci['cpu_on'],'big')!=0xc4000003:
+        power = caps['power']
+        width,function,_,_ = power['services']['on']
+        identifier = 1<<31 | (width==64)<<30 | power['owner']<<24 | function
+        if (psci['method']!=power['conduit'].encode()+b'\0'
+                or int.from_bytes(psci['cpu_on'],'big')!=identifier):
             raise ValueError('unsupported CPU start contract')
     if not ids or ids[0]!=0 or len(ids)!=len(set(ids)):
         raise ValueError('invalid CPU topology')

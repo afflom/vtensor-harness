@@ -1,6 +1,26 @@
 {
+  "entry": {
+    "relationship": "Primary and worker entry, serial access, affinity and power transitions",
+    "effects": "Stack establishment, zeroing, CPACR_EL1, ISB, PL011, MPIDR_EL1, DSB, HVC and WFI",
+    "precision": "Little-endian A64 at EL1, AAPCS64 argument placement, PL011 register width and status bits",
+    "depends": "Admitted physical graph, register grants, lane layout, loaded ELF, device tree and boot environment",
+    "evidence": [
+      "tests/processor.py",
+      "tests/registers.py",
+      "tests/processor.mjs",
+      "tests/Processor.lean",
+      "tests/placement.py",
+      "tests/diskless.py",
+      "tests/rebuild.sh"
+    ],
+    "sources": [
+      "system/entry.mjs",
+      "system/entry.py",
+      "../src/boot.rs"
+    ]
+  },
   "processor": {
-    "relationship": "Reset, entry, interrupts and team settlement",
+    "relationship": "Board linkage, worker scheduling, interrupts and team settlement",
     "effects": "MMIO, privileged registers, ordering and wakeups",
     "precision": "AArch64 and little-endian descriptors",
     "depends": "Board ABI, DTB, linker and affinity",
@@ -12,7 +32,6 @@
       "tests/device.rs"
     ],
     "sources": [
-      "../src/boot.rs",
       "src/irq.rs",
       "src/runtime.rs",
       "system/protocol.mjs",
@@ -244,6 +263,7 @@
     "depends": "Console, local type checker, UOR encoder and SDK",
     "evidence": [
       "tests/contract.mjs",
+      "tests/planning.mjs",
       "tests/workloads.py",
       "tests/geometry.mjs",
       "tests/layout.py"

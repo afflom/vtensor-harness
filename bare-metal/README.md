@@ -58,7 +58,7 @@ The RAM value repeats the published experiment. For a raw completion the expecte
 
 ## Source layout
 
-- [Boot and UART](src/boot.rs), [guest entry](context/src/image.rs) and [CPU scheduling](context/src/team.rs)
+- [Processor lowering](context/system/entry.mjs), [linked instruction verifier](context/system/entry.py), [serial ABI](src/boot.rs), [guest entry](context/src/image.rs) and [CPU scheduling](context/src/team.rs)
 - [Storage and verification](context/src/resident.rs), [residency pricing](context/src/arena.rs) and [row dispatch](context/src/projection.rs)
 - [Checkpoint records](context/src/session.rs) and [history](context/src/context.rs)
 - [Prism Console emission](context/system/console.json), [input digests](context/checks/generated.json) and [proofs](context/tests/Demand.lean)

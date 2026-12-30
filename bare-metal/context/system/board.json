@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
+    "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -102,7 +102,8 @@
             "DemandFrontier",
             "DisjointFrame",
             "VerifiedOperand",
-            "Workload"
+            "Workload",
+            "ProcessorEntry"
           ],
           "processes": [
             "Bind",
@@ -240,6 +241,26 @@
               "from": "Dispatch",
               "to": "Workload",
               "label": "realizes only demanded dependencies in causal order"
+            },
+            {
+              "to": "ProcessorEntry",
+              "from": "Compile",
+              "label": "resolves the required processor state and verifies the linked code"
+            },
+            {
+              "to": "ProcessorEntry",
+              "from": "Bind",
+              "label": "establishes primary ownership before exposing the boot bank"
+            },
+            {
+              "to": "ProcessorEntry",
+              "from": "Dispatch",
+              "label": "leases a published lane to a secondary"
+            },
+            {
+              "to": "ProcessorEntry",
+              "from": "Settle",
+              "label": "quiesces all processors before releasing ownership"
             }
           ]
         },
@@ -356,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.4.0",
+          "version": "1.5.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -377,7 +398,8 @@
             "DemandFrontier": "A request owns its exact prefix and observed outputs. Rank witnesses live for one selection. Only confirmed causal dependencies survive an observation. Dirty address words belong to their request or settlement interval.",
             "DisjointFrame": "One activation, layer and position own the exclusive head slices until the provider joins. No worker retains a borrow. Zero origin is established by the absence of predecessor memory on entry to that layer. A restored or allocated predecessor is always live.",
             "VerifiedOperand": "A verified source slice belongs to a pinned admitted extent. Its executable view cannot escape the lease. A split unit is complete only after all constituent bytes are verified. Signed grid vectors are shared by the consumers of this group. Per-consumer partial sums do not escape the block.",
-            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests."
+            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests.",
+            "ProcessorEntry": "Each physical processor holds its own aligned stack before entering the numerical domain. Only the primary owns zero initialization and the serial port. A secondary borrows its published lane record through shutdown."
           },
           "execution": {
             "capability": "platform",
@@ -590,7 +612,7 @@
               "alignment",
               "pointer"
             ],
-            "implementation": "blake3:d23a1ac77e22186504fc0bb1a2ee69feee882cc7980aacf7893fba2929e33eed",
+            "implementation": "blake3:32742639e7102fa29647291b630f562335b548d141b0c37131d88e1f7fec176a",
             "notificationTest": "8bbc102e0ed824ceb5ffcf820506f976d51889aac750c48468014a78d1c7b312",
             "frames": {
               "stackBytes": 65536,
@@ -660,6 +682,174 @@
                   ]
                 ]
               ]
+            },
+            "processor": {
+              "specifications": [
+                "Arm DDI 0487K.a",
+                "Arm DDI 0183G",
+                "Arm DEN 0022F",
+                "AAPCS64 2025Q1"
+              ],
+              "environment": {
+                "execution": "A64",
+                "level": "EL1",
+                "translation": "identity",
+                "byteOrder": "little",
+                "stack": "full descending"
+              },
+              "volatile": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
+              ],
+              "capabilities": {
+                "vector": {
+                  "register": "CPACR_EL1",
+                  "field": [
+                    20,
+                    2
+                  ],
+                  "value": 3,
+                  "visibility": "context synchronization",
+                  "other": "preserve"
+                },
+                "affinity": {
+                  "register": "MPIDR_EL1",
+                  "fields": [
+                    [
+                      0,
+                      8
+                    ],
+                    [
+                      8,
+                      8
+                    ],
+                    [
+                      16,
+                      8
+                    ],
+                    [
+                      32,
+                      8
+                    ]
+                  ]
+                },
+                "context": {
+                  "argument": 0,
+                  "layout": "lane",
+                  "stackOffset": 0,
+                  "access": "immutable"
+                },
+                "initial": {
+                  "section": "bss",
+                  "owner": "primary",
+                  "value": 0,
+                  "unit": "pointer"
+                },
+                "serial": {
+                  "device": "arm,pl011",
+                  "owner": "primary",
+                  "wordBits": 32,
+                  "data": 0,
+                  "profile": {
+                    "format": [
+                      "mode"
+                    ],
+                    "control": [
+                      "tx",
+                      "rx",
+                      "enabled"
+                    ]
+                  }
+                },
+                "power": {
+                  "conduit": "hvc",
+                  "immediate": 0,
+                  "kind": "fast",
+                  "owner": 4,
+                  "services": {
+                    "on": [
+                      64,
+                      3,
+                      [
+                        "affinity",
+                        "entry",
+                        "context"
+                      ],
+                      "published"
+                    ],
+                    "off": [
+                      32,
+                      2,
+                      [],
+                      "retired"
+                    ],
+                    "status": [
+                      64,
+                      4,
+                      [
+                        "affinity",
+                        "level"
+                      ],
+                      "observed"
+                    ]
+                  }
+                }
+              },
+              "entries": {
+                "primary": {
+                  "symbol": "reset",
+                  "stack": "linked",
+                  "requires": [
+                    "vector",
+                    "initial",
+                    "serial"
+                  ],
+                  "target": "start",
+                  "arguments": []
+                },
+                "secondary": {
+                  "symbol": "prism_worker_boot",
+                  "stack": "context",
+                  "requires": [
+                    "vector"
+                  ],
+                  "target": "prism_worker",
+                  "arguments": [
+                    "context"
+                  ]
+                }
+              },
+              "relations": {
+                "serial": [
+                  "initial"
+                ],
+                "vector": [],
+                "initial": []
+              },
+              "ports": {
+                "receive": [
+                  "read",
+                  "empty"
+                ],
+                "transmit": [
+                  "write",
+                  "full"
+                ]
+              },
+              "quiescence": "interrupt"
             }
           },
           "kappaProgram": {
@@ -778,7 +968,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789"
+      "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -787,9 +977,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:b511bc0721677d0b33de2e14d0a7c870204c07cecabf8492b828599177fce5e5",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjk2NDk2M2U5NWYyZmRhMzE2ODcyMGU0N2NhYTIwZmVkYmIzOTg3ZjhiYjJjOWU2MzdlMjZkYzZkYThmODg3ODkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjk2NDk2M2U5NWYyZmRhMzE2ODcyMGU0N2NhYTIwZmVkYmIzOTg3ZjhiYjJjOWU2MzdlMjZkYzZkYThmODg3ODkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:9304fbedf1152dc599f16e9c7e0484029514054e6ab50d7679a74385aaad1f38",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjIzNWI1ZjQyMWZjMWJhZWY1ZjllODEyMTgyMWRiYmE2MjU3YjQ3MmYyYzE2YWE1YzBlY2YwOTAwZGNiY2Y4YTcAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjIzNWI1ZjQyMWZjMWJhZWY1ZjllODEyMTgyMWRiYmE2MjU3YjQ3MmYyYzE2YWE1YzBlY2YwOTAwZGNiY2Y4YTcAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -799,24 +989,24 @@
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.60.0",
+      "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
-      "outputBlake3": "blake3:b511bc0721677d0b33de2e14d0a7c870204c07cecabf8492b828599177fce5e5",
+      "sourceModelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
+      "outputBlake3": "blake3:9304fbedf1152dc599f16e9c7e0484029514054e6ab50d7679a74385aaad1f38",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "63768db619d926371af84a2d1427df016f6b38b0d3ccc3ba0311415ccbb20b2c"
+      "emissionTagSha256": "bd93de9fc731a2f9c130a5c6285fc10a99433df69f887b8f8668abad1f198784"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:964963e95f2fda3168720e47caa20fedbb3987f8bb2c9e637e26dc6da8f88789",
+    "modelKappa": "blake3:235b5f421fc1baef5f9e8121821dbba6257b472f2c16aa5c0ecf0900dcbcf8a7",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
-    "specVersion": "1.60.0",
+    "specVersion": "1.60.2",
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",

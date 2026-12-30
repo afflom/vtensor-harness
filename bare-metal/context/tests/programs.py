@@ -76,9 +76,13 @@ def qualify(directory,previous,candidate):
 if __name__ == '__main__':
     from series import current
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--record',type=Path,nargs=3,metavar=('DIRECTORY','CONTROL_ELF','CANDIDATE_ELF'))
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--images',type=Path)
+    mode.add_argument('--record',type=Path,nargs=3,metavar=('DIRECTORY','CONTROL_ELF','CANDIDATE_ELF'))
     args = p.parse_args()
-    if args.record:
+    if args.images:
+        print(json.dumps(build(args.images)))
+    elif args.record:
         qualify(*(path.resolve() for path in args.record))
     else:
         folder = current()

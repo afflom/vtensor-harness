@@ -1,3 +1,4 @@
+import {entry} from './entry.mjs';
 import {grants} from './frames.mjs';
 // The platform projection can be bound before a workload exists.
 import {linker} from './layout.mjs';
@@ -23,18 +24,17 @@ export function boardFiles(graph,policy){
   linker(m);
   assert.ok(u.base<m.ram && g.doorbell<16);
   assert.ok((g.frame&(g.frame-1))===0 && g.frame>0);
-  const names={UART:u.base,STACK_ALIGNMENT:m.alignment,FLAGS:u.flags,EMPTY:u.empty,FULL:u.full,
-    FORMAT:u.format,MODE:u.mode,CONTROL:u.control,TX:u.tx|u.enabled,DUPLEX:u.tx|u.rx|u.enabled,
+  const names={UART:u.base,STACK_ALIGNMENT:m.alignment,
     IGROUPR:g.group,ISENABLER:g.enable,ISPENDR:g.pend,ICPENDR:g.clear,ICFGR:g.config,
     IROUTER:g.route,SGI_FRAME:g.frame,WAKER:g.wake,TYPER:g.type,DOORBELL:g.doorbell,SPECIAL:g.special};
-  const types={EMPTY:'u32',FULL:'u32',MODE:'u32',TX:'u32',DUPLEX:'u32',DOORBELL:'u32',SPECIAL:'u64'};
+  const types={DOORBELL:'u32',SPECIAL:'u64'};
   const defs=Object.entries(names).map(([name,v])=>{
     assert.ok(Number.isSafeInteger(v)&&v>=0);
     return 'pub const '+name+':'+(types[name]??'usize')+'='+v+';';
   });
   assert.match(graph.modelKappa,/^blake3:[0-9a-f]{64}$/);
   assert.match(graph.execution.fault,/^[A-Z][A-Z_]*$/);
-  const platform=`pub const FAULT:&str="${graph.execution.fault}";
+  const platform=entry(graph.execution)+`pub const FAULT:&str="${graph.execution.fault}";
 pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
 pub const fn region(size:usize,align:usize)->usize{
@@ -55,7 +55,7 @@ pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,us
 
 export function platformIdentity(kappa){
   const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
-    'src/team.rs','src/virt.rs','system/board.mjs','system/transport.mjs','system/board.py',
+    'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/entry.py','system/transport.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[
