@@ -84,7 +84,7 @@ for i in range(params['layers']-params['predictions']):
 require(params['layers'],prefix('output','token_embd','per_layer_token_embd'))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode())).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports)).encode())
 text[text.index(None)]='pub const PLAN:&str="'+(plan/'root').read_text()+'";'
 from immutable import identity
 key=identity((plan/'root').read_text(),PAGE,runs)

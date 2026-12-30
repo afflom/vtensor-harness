@@ -94,7 +94,13 @@ fn scatter(x: &mut [f32], y: &[f32], g: &[f32]) {
     }
 }
 
-struct Layer<'a, 'b>(&'a mut Frontier<'b>, Option<usize>);
+type WorkingSet = ports::Region<{ BINDINGS[0].len() }>;
+#[inline]
+fn binding(region: &WorkingSet, layer: Option<usize>, role: Port) -> Weight {
+    LINKED[region.resolve(&BINDINGS[layer.unwrap_or(LAYERS)], role)]
+}
+
+struct Layer<'a, 'b>(&'a mut Frontier<'b>, Option<usize>, &'static WorkingSet);
 fn packets(xs: &[V]) -> Vec<Packet<'_>> {
     xs.iter().map(|x| Packet::new(x)).collect()
 }
@@ -112,7 +118,7 @@ pub struct State {
 }
 impl Layer<'_, '_> {
     fn w(&self, port: Port) -> Weight {
-        binding(self.1, port)
+        binding(self.2, self.1, port)
     }
     fn param(&mut self, name: Port) -> alloc::rc::Rc<[f32]> {
         let w = self.w(name);
@@ -125,22 +131,19 @@ impl Layer<'_, '_> {
         value
     }
 
-    fn together<const N: usize>(
-        &mut self,
-        ports: [Port; N],
-        src: &[&Packet<'_>],
-        id: usize,
-    ) -> [Vec<V>; N] {
+    fn together<const N: usize>(&mut self, ports: [Port; N], src: &[&Packet<'_>]) -> [Vec<V>; N] {
         let weights = ports.map(|port| self.w(port));
-        let plan = self.0.plan(weights, id, [Some(src); N]);
+        let plan = self
+            .0
+            .plan(weights, demand::Selection::DENSE, [Some(src); N]);
         self.0.apply(plan, src)
     }
-    fn project(&mut self, port: Port, src: &[&Packet<'_>], id: usize) -> Vec<V> {
-        let [result] = self.together([port], src, id);
+    fn project(&mut self, port: Port, src: &[&Packet<'_>]) -> Vec<V> {
+        let [result] = self.together([port], src);
         result
     }
     fn mat(&mut self, name: Port, x: &[V]) -> Vec<V> {
-        self.project(name, &refs(&packets(x)), 0)
+        self.project(name, &refs(&packets(x)))
     }
     fn mix(&mut self, x: &[V], [normal, down, up]: [Port; 3]) -> (Vec<V>, Vec<V>) {
         let w = self.param(normal);
@@ -180,7 +183,7 @@ impl Layer<'_, '_> {
         (ys, injections)
     }
     fn condition(&mut self, xs: &mut [V], tokens: &[usize], state: &mut State) {
-        let table = binding(None, Port::per_layer_token_embd);
+        let table = binding(self.2, None, Port::per_layer_token_embd);
         let mut indices = Vec::new();
         for last in tokens.len() - xs.len()..tokens.len() {
             let tokens = &tokens[..=last];
@@ -208,7 +211,7 @@ impl Layer<'_, '_> {
             .collect();
         assert_eq!(embeddings.len(), xs.len());
         let inputs = packets(&embeddings);
-        let [keys, values] = self.together([Port::ple_key, Port::ple_value], &refs(&inputs), 0);
+        let [keys, values] = self.together([Port::ple_key, Port::ple_value], &refs(&inputs));
         for (pos, ((x, key), value)) in xs.iter_mut().zip(keys).zip(values).enumerate() {
             let k = norm(&key, H, &self.param(Port::ple_norm_key), false, self.0.db);
             let q = norm(x, H, &self.param(Port::ple_norm_query), false, self.0.db);
@@ -241,7 +244,7 @@ impl Layer<'_, '_> {
     }
     fn recurrent(&mut self, xs: &[V], s: &mut State, skip: usize) -> Vec<V> {
         let p = packets(xs);
-        let [raw, gates] = self.together([Port::attn_qkv_gate, Port::ssm_beta_alpha], &refs(&p), 0);
+        let [raw, gates] = self.together([Port::attn_qkv_gate, Port::ssm_beta_alpha], &refs(&p));
         let mut results = Vec::with_capacity(xs.len() - skip);
         for (i, (mut raw, gates)) in raw.into_iter().zip(gates).enumerate() {
             let band = GROUPS * D;
@@ -399,20 +402,20 @@ impl Layer<'_, '_> {
         let src = refs(&p);
         // K and V belong to history. Q only serves live output positions.
         let [raw, keys, values] = if skip == 0 {
-            self.together([Port::attn_q, Port::attn_k, Port::attn_v], &src, 0)
+            self.together([Port::attn_q, Port::attn_k, Port::attn_v], &src)
         } else {
             let raw = if skip == src.len() {
                 Vec::new()
             } else {
-                self.project(Port::attn_q, &src[skip..], 0)
+                self.project(Port::attn_q, &src[skip..])
             };
-            let [keys, values] = self.together([Port::attn_k, Port::attn_v], &src, 0);
+            let [keys, values] = self.together([Port::attn_k, Port::attn_v], &src);
             [raw, keys, values]
         };
         let mut output_queries = raw.into_iter();
         let group = COMPRESSION[self.1.unwrap()];
         let mut index_keys = if group != 0 {
-            self.project(Port::indexer_k_proj, &src, 0)
+            self.project(Port::indexer_k_proj, &src)
         } else {
             Vec::new()
         }
@@ -421,7 +424,7 @@ impl Layer<'_, '_> {
         let mut queries = if sparse == src.len() {
             Vec::new()
         } else {
-            self.project(Port::indexer_q_proj, &src[sparse..], 0)
+            self.project(Port::indexer_q_proj, &src[sparse..])
         }
         .into_iter();
         assert_eq!(first, s.kv.count);
@@ -514,15 +517,22 @@ impl Layer<'_, '_> {
         }
         self.mat(Port::attn_output, &results)
     }
-    fn mlp(&mut self, src: &[&Packet<'_>], ports: [Port; 3], id: usize) -> Vec<V> {
-        expert_output!(self, (src, ports, id))
+    fn mlp(
+        &mut self,
+        src: &[&Packet<'_>],
+        ports: [Port; 3],
+        selection: demand::Selection,
+    ) -> Vec<V> {
+        expert_output!(self, (src, ports, selection))
     }
     fn paired_projection(
         &mut self,
-        (src, ports, id): (&[&Packet<'_>], [Port; 3], usize),
+        (src, ports, selection): (&[&Packet<'_>], [Port; 3], demand::Selection),
     ) -> (Vec<V>, Vec<V>, Operand) {
         let weights = ports.map(|port| self.w(port));
-        let [gate, up, down] = self.0.plan(weights, id, [Some(src), Some(src), None]);
+        let [gate, up, down] = self
+            .0
+            .plan(weights, selection, [Some(src), Some(src), None]);
         let [g, u] = self.0.apply([gate, up], src);
         (g, u, down)
     }
@@ -541,6 +551,7 @@ impl Layer<'_, '_> {
         // Routing, expert projections and the shared contribution depend
         // only on this position's input. No causal state lives in this region.
         let layer = self.1.unwrap();
+        let scope = self.2;
         // Feed owns these vectors. Move their allocations into the dense
         // keys directly instead of copying each row through a second packet.
         let keys: Vec<_> = xs
@@ -565,14 +576,14 @@ impl Layer<'_, '_> {
                     // Only the final mixed vector escapes this scope. Its private
                     // intermediates have no outside consumers or independent rent.
                     f.composing = true;
-                    let out = Layer(f, Some(layer)).mixture(&refs(&inputs));
+                    let out = Layer(f, Some(layer), scope).mixture(&refs(&inputs));
                     f.composing = false;
                     out
                 }),
         )
     }
     fn mixture(&mut self, inputs: &[&Packet<'_>]) -> Vec<V> {
-        let routing = self.project(Port::ffn_gate_inp, inputs, 0);
+        let routing = self.project(Port::ffn_gate_inp, inputs);
         let mut selections = Vec::with_capacity(inputs.len());
         let mut gains = Vec::with_capacity(inputs.len());
         for mut scores in routing {
@@ -600,7 +611,7 @@ impl Layer<'_, '_> {
                 expert,
             )
         });
-        let gate = self.project(Port::ffn_gate_inp_shexp, inputs, 0);
+        let gate = self.project(Port::ffn_gate_inp_shexp, inputs);
         let shared = self.mlp(
             inputs,
             [
@@ -608,7 +619,7 @@ impl Layer<'_, '_> {
                 Port::ffn_up_shexp,
                 Port::ffn_down_shexp,
             ],
-            0,
+            demand::Selection::DENSE,
         );
         terms
             .into_iter()
@@ -629,7 +640,13 @@ impl Layer<'_, '_> {
             })
             .collect()
     }
-    fn step(&mut self, hidden: &mut [V], state: &mut State, history: &[usize], outputs: usize) {
+    fn step(
+        host: (&mut Frontier<'_>, Option<usize>),
+        hidden: &mut [V],
+        state: &mut State,
+        history: &[usize],
+        outputs: usize,
+    ) {
         let frame = StageFrame {
             hidden,
             state,
@@ -637,9 +654,9 @@ impl Layer<'_, '_> {
             outputs,
         };
         if outputs == 0 {
-            let _ = state_only!(self, frame);
+            let _ = state_only!(host, frame);
         } else {
-            stage_output!(self, frame);
+            stage_output!(host, frame);
         }
     }
     fn prepare_attention<'a>(&mut self, frame: StageFrame<'a>) -> (StageFrame<'a>, Vec<V>, Vec<V>) {
@@ -738,7 +755,10 @@ impl Sequence {
         assert!(first < self.history.len() && self.history.len() <= CONTEXT);
         f.reserve = f.reserve.saturating_mul(self.history.len() - first);
         f.db.position = first;
-        let mut hidden = f.table(binding(None, Port::token_embd), &self.history[first..]);
+        let mut hidden = f.table(
+            binding(EMBED, None, Port::token_embd),
+            &self.history[first..],
+        );
         for h in &mut hidden {
             *h = h.repeat(STREAMS)
         }
@@ -750,7 +770,7 @@ impl Sequence {
             } else {
                 hidden.len()
             };
-            Layer(f, Some(i)).step(&mut hidden, state, &self.history, outputs);
+            Layer::step((f, Some(i)), &mut hidden, state, &self.history, outputs);
         }
         f.db.position = self.history.len() - 1;
         report!(
@@ -931,7 +951,7 @@ impl Sequence {
                     first = pos;
                     continue;
                 };
-                let (mut mixed, _) = Layer(&mut f, None).mix(
+                let (mut mixed, _) = Layer(&mut f, None, HEAD).mix(
                     &[hidden],
                     [
                         Port::output_hc_norm,
@@ -971,7 +991,7 @@ impl Sequence {
     ) -> Option<usize> {
         // Resolve the vocabulary product normally, even on an exact
         // continuation. Eviction must never require a cached answer.
-        let logits = Layer(f, None)
+        let logits = Layer(f, None, PREDICT)
             .mat(Port::output, core::slice::from_ref(readout))
             .pop()
             .unwrap();

@@ -41,17 +41,7 @@ struct Weight {
     count: usize,
     pitch: usize,
 }
-impl Weight {
-    fn expert_base(self, id: usize) -> usize {
-        self.off + self.pitch * id
-    }
-}
 include!("products.rs");
-#[inline]
-fn binding(layer: Option<usize>, role: Port) -> Weight {
-    let key = BINDINGS[layer.unwrap_or(LAYERS)][role as usize];
-    LINKED[key.checked_sub(1).expect("unbound operand")]
-}
 mod arena;
 mod resident;
 use resident::{ticks, Store};

@@ -73,9 +73,34 @@ impl Partition {
     }
 }
 
+// Only Routes can create a routed selection. A single selection is consumed
+// by the entire projection group, including a deferred down projection.
+pub struct Selection(Option<(usize, usize)>);
+impl Selection {
+    pub const DENSE: Self = Self(None);
+    pub fn extent(&self, off: usize, len: usize, count: usize, pitch: usize) -> (usize, usize) {
+        let id = match self.0 {
+            None => {
+                assert!(count == 1 && pitch == 0, "routed operand needs selection");
+                0
+            }
+            Some((id, domain)) => {
+                assert!(count == domain && pitch != 0, "incompatible routing domain");
+                id
+            }
+        };
+        assert!(len > 0 && len % count == 0, "invalid operand extent");
+        let bytes = len / count;
+        assert!(pitch == 0 || pitch >= bytes, "overlapping expert extents");
+        let start = off.checked_add(id.checked_mul(pitch).unwrap()).unwrap();
+        (start, bytes)
+    }
+}
+
 // Transpose the routing relation once. A destination is (position, rank).
 // A second application of the same expert at one position is invalid.
 pub struct Routes {
+    experts: usize,
     groups: BTreeMap<usize, Vec<(usize, usize)>>,
     shape: Vec<usize>,
 }
@@ -95,12 +120,13 @@ impl Routes {
         }
         Self {
             groups,
+            experts,
             shape: selections.iter().map(Vec::len).collect(),
         }
     }
     pub fn apply<T>(
         self,
-        mut compute: impl FnMut(usize, &[(usize, usize)]) -> Vec<T>,
+        mut compute: impl FnMut(Selection, &[(usize, usize)]) -> Vec<T>,
     ) -> Vec<Vec<T>> {
         let mut slots: Vec<Vec<Option<T>>> = self
             .shape
@@ -108,7 +134,7 @@ impl Routes {
             .map(|n| (0..n).map(|_| None).collect())
             .collect();
         for (expert, uses) in self.groups {
-            let values = compute(expert, &uses);
+            let values = compute(Selection(Some((expert, self.experts))), &uses);
             assert_eq!(values.len(), uses.len(), "incomplete contraction");
             for ((i, j), value) in uses.into_iter().zip(values) {
                 assert!(slots[i][j].replace(value).is_none(), "double assignment");

@@ -149,3 +149,29 @@ alternative.moments.observations.match='energy';
 assert.equal(frameProgram(alternative,'signal','moments','match'),
              frameProgram(models,'signal','moments','energy'));
 console.log('Verified stable dependency ordering and model-independent Rust binding');
+
+// Logical rights come from live result edges. The same advance_state kernel
+// has different rights under the two observations, even on a cache hit.
+import {emitDecoder} from '../system/operators.mjs';
+const rights=(entry,op)=>qwen.get(entry).accesses.find(a=>a.op===op).reads;
+const state=rights('state_only','advance_state');
+const output=rights('stage_output','advance_state');
+for (const role of ['attn_k','attn_v','ssm_conv1d']) assert.ok(state.includes(role));
+for (const role of ['attn_q','attn_output','indexer_q_proj','ssm_norm','ssm_out']) {
+  assert.ok(!state.includes(role));
+  assert.ok(output.includes(role));
+}
+assert.doesNotMatch(qwen.get('state_only').source,/Port::(?:hc_ffn|ffn_|attn_q[,\]]|output)/);
+assert.doesNotMatch(qwen.get('stage_output').source,/_exps\b/);
+assert.ok(rights('expert_output','paired_projection').includes('ffn_down_exps'));
+assert.deepEqual(rights('expert_output','down_projection'),[]);
+const roles=[...fs.readFileSync('src/ports.rs','utf8').matchAll(/^\s+(\w+),$/gm)].map(m=>m[1]);
+const rust=emitDecoder(qwen,roles);
+assert.match(rust,/WorkingSet::new/);
+assert.equal(emitDecoder(decoderPrograms(permuted),roles),rust);
+const incomplete={...providers.decoder,reads:{...providers.decoder.reads}};
+delete incomplete.reads.attentionValues;
+assert.throws(()=>lower(models.stage,incomplete),/missing operand contract/);
+assert.throws(()=>emitDecoder(qwen,roles.slice(1)),/working set differs/);
+assert.throws(()=>emitDecoder(qwen,[...roles,'extra']),/working set differs/);
+console.log('Verified call-local working sets, output-dependent rights and complete port coverage');

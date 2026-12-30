@@ -52,7 +52,6 @@ mod projection {
     pub(super) struct Projection<'a> {
         pub db: &'a mut Store,
         pub weight: Weight,
-        pub base: usize,
         pub through: usize,
         pub consumers: usize,
     }
@@ -78,7 +77,7 @@ mod projection {
             let mut next = 0;
             let mut cost = 0;
             self.db
-                .rows(w.disk, self.base, stride, w.rows, self.through, |strip| {
+                .rows(w.disk, w.off, stride, w.rows, self.through, |strip| {
                     assert_eq!(strip.len() % stride, 0);
                     let rows = strip.len() / stride;
                     assert!(rows <= w.rows - next);

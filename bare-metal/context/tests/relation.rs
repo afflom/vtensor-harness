@@ -51,7 +51,8 @@ fn no_rank_reassociation() {
             for z in &choices {
                 let input = [x.clone(), y.clone(), z.clone()];
                 let mut claims = Claims::default();
-                let out = Routes::new(&input, 3).apply(|id, uses| {
+                let out = Routes::new(&input, 3).apply(|selected, uses| {
+                    let (id, _) = selected.extent(0, 3, 3, 1);
                     claims.claim(id);
                     uses.iter().map(|&(p, r)| (p, r, id)).collect()
                 });
@@ -125,4 +126,62 @@ fn only_confirmed_adjacent_ranges_share_transport() {
 #[should_panic(expected = "operand overflow")]
 fn invalid_extent_cannot_wrap_to_another_operand() {
     boundaries([(0, usize::MAX, 1), (0, 0, 1)]);
+}
+
+#[path = "../src/ports.rs"]
+#[allow(dead_code)]
+mod ports;
+use ports::{Port, Region};
+
+#[test]
+fn logical_access_precedes_physical_resolution() {
+    // Both slots resolve successfully, even to the same physical value.
+    // A resident alias must never grant a second logical right.
+    const N: usize = Port::ffn_gate_inp as usize + 1;
+    const STATE: Region<N> = Region::new(&[Port::attn_k]);
+    let slots = [1; N];
+    assert_eq!(STATE.resolve(&slots, Port::attn_k), 0);
+    assert!(std::panic::catch_unwind(|| STATE.resolve(&slots, Port::ffn_gate_inp)).is_err());
+    assert!(std::panic::catch_unwind(|| STATE.resolve(&[0; N], Port::attn_k)).is_err());
+}
+
+#[test]
+fn each_route_lends_only_its_segment_to_each_consumer() {
+    let choices = [vec![3, 0], vec![3, 2]];
+    let mut groups = 0;
+    let products = Routes::new(&choices, 4).apply(|selection, uses| {
+        groups += 1;
+        // Three interleaved projections, with distinct widths. A single
+        // transport can cover all three but never extends a kernel slice.
+        let spans = [(0, 8), (2, 12), (5, 16)].map(|(off, len)| selection.extent(off, len, 4, 9));
+        uses.iter().map(|_| spans).collect()
+    });
+    assert_eq!(groups, 3);
+    for (ids, row) in choices.iter().zip(products) {
+        for (&id, spans) in ids.iter().zip(row) {
+            let base = id * 9;
+            assert_eq!(spans, [(base, 2), (base + 2, 3), (base + 5, 4)]);
+        }
+    }
+}
+
+#[test]
+fn routing_domain_cannot_be_forged_by_dense_or_mismatched_weights() {
+    assert_eq!(Selection::DENSE.extent(5, 7, 1, 0), (5, 7));
+    for (count, pitch) in [(1, 7), (2, 0), (2, 7)] {
+        assert!(std::panic::catch_unwind(|| Selection::DENSE.extent(0, 14, count, pitch)).is_err());
+    }
+    for (offset, len, count, pitch) in [
+        (0, 10, 2, 0),
+        (0, 10, 1, 10),
+        (0, 9, 2, 5),
+        (0, 10, 2, 4),
+        (usize::MAX, 10, 2, 5),
+    ] {
+        assert!(std::panic::catch_unwind(|| {
+            Routes::new(&[vec![1]], 2)
+                .apply(|selection, _| vec![selection.extent(offset, len, count, pitch)])
+        })
+        .is_err());
+    }
 }

@@ -5,7 +5,29 @@ import {lower} from './workloads.mjs';
 
 const action=(args,...returns)=>({args,returns});
 const pure=(...args)=>({args,returns:['integer'],pure:true,fallible:true});
+// The kernel ABI declares logical inputs by result type, independently of
+// names in the graph, layer number, logical offsets and the transport layout.
+// A scoped receiver lives for one call. The compiler builds its set at link time.
 const decoder={
+  reads:{
+    attentionInput:[],attentionGates:[],residual:[],target:[],feedGates:[],
+    unit:[],activated:[],batch:[],
+    prepared:['per_layer_token_embd','ple_key','ple_value','ple_norm_key','ple_norm_query',
+      'ple_norm_conv','ple_conv1d','hc_attn_norm','hc_attn_down_inject','hc_attn_up'],
+    updated:['attn_qkv_gate','ssm_beta_alpha','ssm_dt_bias','ssm_a','ssm_conv1d',
+      'attn_k','attn_k_norm','attn_v','indexer_k_proj','indexer_k_norm'],
+    attentionValues:['ssm_norm','ssm_out','attn_q','attn_q_norm','attn_output',
+      'indexer_q_proj','indexer_q_norm'],
+    feedInput:['hc_ffn_norm','hc_ffn_down_inject','hc_ffn_up'],
+    terms:['ffn_gate_inp','ffn_gate_inp_shexp'],
+    gate:['ffn_gate_exps','ffn_gate_shexp'],
+    up:['ffn_up_exps','ffn_up_shexp'],
+    operand:['ffn_down_exps','ffn_down_shexp']
+  },
+  receiver(reads) {
+    const ports=reads.map(p=>'Port::'+p).join(',');
+    return 'Layer(($host).0,($host).1,const { &WorkingSet::new(&['+ports+']) })';
+  },
   // Named entry points invoked by the decoder. The model chooses the
   // dependency graph. The ABI specifies what each caller can consume.
   entries:{
@@ -67,8 +89,19 @@ function emit(symbol,plan) {
 export function decoderPrograms(models) {
   return link(models,'decoder',Object.keys(decoder.entries));
 }
-export function emitDecoder(programs) {
-  return [...programs].map(([key,plan])=>emit(key,plan)).join('\n');
+// These boundaries are owned by the session and transition codecs. They
+// never enter the graph as global grants to a stage or expert.
+const boundaries={
+  EMBED:['token_embd'], HEAD:['output_hc_norm','output_hc_down','output_hc_up'],
+  PREDICT:['output'], RESTORE:['indexer_k_norm'], CHECK_DELTA:['ssm_conv1d']
+};
+export function emitDecoder(programs,ports) {
+  const observed=new Set([...programs.values()].flatMap(p=>p.accesses.flatMap(a=>a.reads)));
+  for(const port of Object.values(boundaries).flat()) observed.add(port);
+  assert.deepEqual([...observed].sort(),[...ports].sort(),'working set differs from linked ports');
+  const constants=Object.entries(boundaries).map(([name,roles])=>
+    'const '+name+': &WorkingSet = &WorkingSet::new(&['+roles.map(r=>'Port::'+r).join(',')+']);');
+  return constants.join('\n')+'\n'+[...programs].map(([key,plan])=>emit(key,plan)).join('\n');
 }
 export function frameProgram(models,provider,name,observation) {
   assert.ok(Object.hasOwn(providers,provider) && providers[provider].frame,

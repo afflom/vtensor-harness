@@ -76,7 +76,7 @@ impl Step {
                         (raw.len(), keys.len(), corrections.len(), decays.len()),
                         (2 * GROUPS * D + INNER, GROUPS * D, INNER, HEADS)
                     );
-                    assert_eq!(binding(Some(i), Port::ssm_conv1d).n, KERNEL);
+                    assert_eq!(binding(CHECK_DELTA, Some(i), Port::ssm_conv1d).n, KERNEL);
                 }
                 Change::Attention { row, index } => {
                     assert!(!recurrent);
@@ -132,7 +132,7 @@ impl Step {
                     assert_eq!(s.kv.count, pos);
                     let (k, v) = row.split_at(context::KV);
                     s.kv.push(COMPRESSION[i].max(1), k, v);
-                    Layer(f, Some(i)).visible(index, None, s, pos, false);
+                    Layer(f, Some(i), RESTORE).visible(index, None, s, pos, false);
                 }
             }
         }

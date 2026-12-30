@@ -18,6 +18,16 @@ The linker visits each demanded operation in dependency order following the decl
 
 The checkpoint still supplies the layer schedule and numerical parameters. The decoder chooses which observation is demanded, performs routing and implements its kernels. Storage, hardware dispatch and retained histories still have provider-specific implementations.
 
+### Working sets and routed extents
+
+The decoder applies the working-set obligations [RG_1 and RG_4](https://github.com/UOR-Foundation/uor-framework/blob/v0.5.2/spec/src/namespaces/op.rs#L12088-L12168) to weight access. For each call the linker unions the operand roles declared by its live result types. The declarations belong to the trusted numerical ABI in `system/operators.mjs`. The Console graph supplies the dependency edges. The kernel receives a constant set of permissions. The binding table for the current layer determines which of these roles exist at that site. A lookup must satisfy both checks before it reaches the product cache, parameter cache or physical reader.
+
+For example, `advance_state` can produce updated state and attention values. When only state is demanded, the call retains the key, value and recurrent update roles. It cannot bind the separate query, output or feed-forward matrices. A fused coefficient block needed to update state remains accessible as one encoded operand. Embedding, head projection, prediction and checkpoint replay have separate scopes. The runtime does not interpret ontology documents or enumerate model coefficients to authorize a call.
+
+Routing further restricts each admitted expert operand. The routing relation supplies one selection for the gate, up and down projections. Planning validates the domain and stride and replaces each multi-expert descriptor with the selected offset and length. The down projection receives its planned operand through the linear graph edge. Adjacent slices may share a transfer, while each numerical consumer receives just its own rows. Residency and physical adjacency confer no additional access.
+
+The Lean checks `Prism.working_set` and `Prism.expert_separation` establish the set and interval laws under their stated assumptions. The graph tests check actual emitted roles and the Rust tests exercise binding, alias rejection and routed spans. These checks cover the decoder's operand interface. Trusted Rust providers still run with board privileges. The laws do not certify arbitrary provider code or establish a minimum physical memory requirement.
+
 ## Independently addressed diskless workload
 
 The [signal model](context/examples/signal.json) has a separate Console admission and Wasm emission. Its execution contract names the board model address and the signal capability. The diskless linker checks both addresses, validates the emitted lifecycle against the pinned SDK and resolves one observation. The signal provider implements checked integer operations over signed bytes. The declared graph composes them. No Qwen disk, weights, tokenizer, context device or Cargo build is required.

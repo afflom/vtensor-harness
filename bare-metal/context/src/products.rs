@@ -107,7 +107,6 @@ impl<'a> Packet<'a> {
 
 struct Operand {
     weight: Weight,
-    base: usize,
     through: usize,
 }
 struct Frontier<'a> {
@@ -154,16 +153,24 @@ impl<'a> Frontier<'a> {
     fn plan<const N: usize>(
         &mut self,
         weights: [Weight; N],
-        expert: usize,
+        selection: demand::Selection,
         known: [Option<&[&Packet<'_>]>; N],
     ) -> [Operand; N] {
+        // Consume the selection here. Neither the kernel nor its cache key
+        // keeps a second address or the span of the other experts.
+        let weights = weights.map(|w| {
+            let (off, len) = selection.extent(w.off, w.len, w.count, w.pitch);
+            Weight {
+                off,
+                len,
+                count: 1,
+                pitch: 0,
+                ..w
+            }
+        });
         let parts = weights.map(|w| {
-            assert!(expert < w.count);
-            let base = w.expert_base(expert);
-            let bytes = w.stride() * w.rows;
-            self.claims.claim(base);
-
-            (w.disk, base, bytes)
+            self.claims.claim(w.off);
+            (w.disk, w.off, w.len)
         });
         let mut ends = demand::boundaries(parts);
         // Never issue a speculative transfer through a product whose
@@ -188,7 +195,6 @@ impl<'a> Frontier<'a> {
         }
         core::array::from_fn(|i| Operand {
             weight: weights[i],
-            base: parts[i].1,
             through: ends[i],
         })
     }
@@ -292,7 +298,7 @@ impl<'a> Frontier<'a> {
     }
     fn contract(&mut self, op: Operand, src: &[&Key], uses: usize) -> Vec<V> {
         let w = op.weight;
-        let bytes = w.stride() * w.rows;
+        let bytes = w.len;
         let r = &mut self.db.receipt;
         r.demands += uses;
         r.consumers += src.len();
@@ -300,7 +306,7 @@ impl<'a> Frontier<'a> {
         if self.composing {
             return self.evaluate(op, src);
         }
-        self.resolve(Operator::Matrix(op.base), src, w.rows, bytes, |f, p| {
+        self.resolve(Operator::Matrix(w.off), src, w.rows, bytes, |f, p| {
             f.evaluate(op, p)
         })
     }
@@ -364,19 +370,13 @@ impl<'a> Frontier<'a> {
         restored
     }
     fn projection(db: &mut Store, op: Operand, consumers: usize) -> projection::Projection<'_> {
-        let Operand {
-            weight: w,
-            base,
-            through,
-        } = op;
-        let stride = w.stride();
+        let Operand { weight: w, through } = op;
         let r = &mut db.receipt;
         r.projections += 1;
-        r.streamed_bytes += stride * w.rows;
+        r.streamed_bytes += w.len;
         projection::Projection {
             db,
             weight: w,
-            base,
             through,
             consumers,
         }

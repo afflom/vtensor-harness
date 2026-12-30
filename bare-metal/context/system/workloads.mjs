@@ -79,7 +79,7 @@ export function lower(graph, abi) {
         for(let i=owner.args.length;i>0;) stack.push(owner.args[--i]);
       }
     }
-    const slots=new Map(), memo=new Map(), calls=[], code=[];
+    const slots=new Map(), memo=new Map(), calls=[], code=[], accesses=[];
     let serial=0;
     const fresh=()=> '_v'+serial++;
     const params=inputs.map(([key],i)=>{
@@ -96,7 +96,16 @@ export function lower(graph, abi) {
       if(!ids) {
         ids=outputs.map(fresh);
         const pattern=ids.length===1?ids[0]:'('+ids.join(',')+')';
-        code.push('let '+pattern+' = ($host).'+op+'('+operands.join(',')+')'+(call.fallible?'?':'')+';');
+        // A multi-result operation can have live state and a dead readout.
+        // Only demanded result edges contribute logical operand rights.
+        const live=call.returns.filter((_,i)=>used.has(outputs[i]));
+        const reads=abi.receiver ? [...new Set(live.flatMap(type=>{
+          assert.ok(Object.hasOwn(abi.reads,type),'missing operand contract');
+          return abi.reads[type];
+        }))] : [];
+        accesses.push({op,live,reads});
+        const receiver=abi.receiver ? abi.receiver(reads) : '($host)';
+        code.push('let '+pattern+' = '+receiver+'.'+op+'('+operands.join(',')+')'+(call.fallible?'?':'')+';');
         calls.push(op);
         if(shared) memo.set(key,ids);
       }
@@ -104,7 +113,7 @@ export function lower(graph, abi) {
     }
     code.push(slots.get(root));
     const source=' { ($host:ident,'+params.join(',')+') => {{\n'+code.join('\n')+'\n}}; }\n';
-    result.set(observation,{source,calls,root:port(root).type,inputs:inputs.map(([,type])=>type)});
+    result.set(observation,{source,calls,accesses,root:port(root).type,inputs:inputs.map(([,type])=>type)});
   }
   assert.equal(reachable.size,nodes.length,'operation without observation');
   assert.equal(usedInputs.size,inputs.length,'input without observation');

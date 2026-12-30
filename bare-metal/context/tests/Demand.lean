@@ -260,3 +260,26 @@ theorem signed_pairs {Key : Type} (address : Int × Int → Key)
 
 #print axioms signed_pairs
 end Prism
+
+namespace Prism
+
+/- For an operation with several outputs, union just the live outputs'
+   declared dependencies. Deduplication can neither add nor lose a right. -/
+theorem working_set {Result Role : Type} [DecidableEq Role]
+    (live : List Result) (reads : Result → List Role) (role : Role) :
+    role ∈ owners (live.flatMap reads) ↔ ∃ r ∈ live, role ∈ reads r := by
+  rw [exact_owners, List.mem_flatMap]
+
+/- Interleaved projection slices. Even a transport that covers later
+   experts cannot make their bytes part of the selected numerical span. -/
+theorem expert_separation (base width pitch i j address : Nat)
+    (fit : width ≤ pitch) (ordered : i < j)
+    (inside : address < base + i * pitch + width) :
+    address < base + j * pitch := by
+  have h := Nat.mul_le_mul_right pitch (show i + 1 ≤ j from ordered)
+  rw [Nat.add_mul, Nat.one_mul] at h
+  omega
+
+#print axioms working_set
+#print axioms expert_separation
+end Prism
