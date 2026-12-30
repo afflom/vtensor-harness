@@ -113,22 +113,33 @@ struct Frontier<'a> {
     db: &'a mut Store,
     claims: demand::Claims,
     reserve: usize,
+    history_charge: usize,
     composing: bool,
     capture: Vec<decode::Step>,
 }
 impl Drop for Frontier<'_> {
     fn drop(&mut self) {
-        let available = self.db.arena.discretionary().saturating_sub(self.reserve);
+        let available = self.product_budget();
         self.db.products.settle(available);
         self.db.arena.settle();
     }
 }
 impl<'a> Frontier<'a> {
+    // All optional consumers draw on one provider budget. A reserved
+    // transition becomes a history charge on confirmation, never both.
+    fn product_budget(&self) -> usize {
+        self.db
+            .arena
+            .discretionary()
+            .saturating_sub(self.reserve)
+            .saturating_sub(self.history_charge)
+    }
     fn new(db: &'a mut Store) -> Self {
         Self {
             db,
             claims: Default::default(),
             reserve: context::position_workspace(),
+            history_charge: 0,
             composing: false,
             capture: Vec::new(),
         }
@@ -177,7 +188,8 @@ impl<'a> Frontier<'a> {
         // activation has not been resolved yet (notably a routed down leg).
         for i in 1..N {
             let base = parts[i].1;
-            if ends[i - 1] > base
+            if !self.composing
+                && ends[i - 1] > base
                 && self.db.products.contains(Operator::Matrix(base))
                 && known[i].is_none_or(|packets| {
                     packets.iter().all(|p| {
@@ -257,10 +269,7 @@ impl<'a> Frontier<'a> {
         // expression and the current provider can admit its live storage.
         if self.composing && ops.iter().all(|op| dispatch::affine(op.weight.fmt)) {
             let available = self
-                .db
-                .arena
-                .discretionary()
-                .saturating_sub(self.reserve)
+                .product_budget()
                 .saturating_sub(self.db.products.charged);
             let blocks = ops[0].weight.n / prism_products::LANES;
             if packed::Terms::admit(
@@ -346,7 +355,11 @@ impl<'a> Frontier<'a> {
         let cost = (db.receipt.stream - start) / inputs.len() as u64;
         for (&p, y) in inputs.iter().zip(&out) {
             assert_eq!(y.len(), rows);
-            let budget = db.arena.discretionary().saturating_sub(self.reserve);
+            let budget = db
+                .arena
+                .discretionary()
+                .saturating_sub(self.reserve)
+                .saturating_sub(self.history_charge);
             if db.products.retain(base, p, y, cost, budget, |size, ticks| {
                 db.price.worth(size, ticks)
             }) {

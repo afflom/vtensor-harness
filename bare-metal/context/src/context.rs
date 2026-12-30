@@ -327,25 +327,10 @@ impl Index {
     }
 }
 
-// Estimate live scalar storage from actual operand shapes. A routed operand
-// contributes only its selected experts. Respect allocator size classes.
-pub(crate) fn position_workspace() -> usize {
-    STAGES
-        .iter()
-        .map(|&(i, _, _)| {
-            let mut bytes = H * STREAMS * size_of::<f32>();
-            // Optional factorizations are charged when their users resolve.
-            for &binding in BINDINGS[i].iter().filter(|&&n| n != 0) {
-                let w = LINKED[binding - 1];
-                let uses = if w.count > 1 { SLOT } else { 1 };
-                bytes += uses
-                    * ((w.rows * size_of::<f32>()).next_power_of_two()
-                        + (w.n * size_of::<f32>()).next_power_of_two());
-            }
-            bytes
-        })
-        .max()
-        .unwrap()
+// Derived from the linked live roles, shapes and selected multiplicities.
+// Physical capacity changes as the state, archive and resident products grow.
+pub(crate) const fn position_workspace() -> usize {
+    OBSERVE_WORKSPACE
 }
 pub fn batch() -> usize {
     (virt::page_capacity(PAGE) * PAGE / position_workspace()).max(1)

@@ -178,6 +178,17 @@ fn check_products() {
     let dense = |a| Key::Dense(Rc::new(vec![a]));
     let group = |d, code| Key::Grouped(Rc::new(vec![packed::group(d, [code; LANES])]));
     let eight = |d| Key::Eight(Rc::new(vec![(d, [i8::MIN; Q8_WIDTH])]));
+    // Two unrelated input frontiers may both fit. The last frontier's
+    // size does not entitle it to discard another valid exact result.
+    let mut independent = Products::default();
+    for id in 0..2 {
+        assert!(independent.retain(Matrix(id), &dense(id as f32), &[1.], 1, usize::MAX, |_,_|true));
+        independent.settle(usize::MAX);
+    }
+    assert_eq!(independent.inventory().0,2);
+    assert_eq!(independent.get(Matrix(0), &dense(0.)).unwrap(), [1.]);
+    independent.settle(0);
+    assert_eq!(independent.charged,0);
     let mut p = Products::default();
     let key = group(0.5, -3);
     let second = group(0.25, -3);

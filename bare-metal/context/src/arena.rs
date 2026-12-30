@@ -18,6 +18,34 @@ pub struct Extent {
     pub slot: usize,
     pub count: usize,
 }
+// Logical pages of a confirmed demand and their position in a packed
+// physical lease. The offset has no effect on numerical addressing.
+#[cfg(any(test, target_os = "none"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub first: usize,
+    pub count: usize,
+    pub offset: usize,
+}
+#[cfg(any(test, target_os = "none"))]
+impl Span {
+    pub fn leased(parts: &[Self], run: &Extent, index: usize, limit: usize) -> Option<Extent> {
+        let i = parts.partition_point(|p| p.first + p.count <= index);
+        let p = parts.get(i)?;
+        let within = index.checked_sub(p.first)?;
+        let slot = run.slot - (p.offset + within);
+        if slot >= virt::page_capacity(PAGE) {
+            return None;
+        }
+        Some(Extent {
+            slot,
+            count: limit.min(p.count - within),
+        })
+    }
+    pub fn end(self) -> usize {
+        self.offset + self.count
+    }
+}
 // A block of page addresses enters the frontier exactly once when
 // its first bit is set. Empty requests do no work proportional to volume.
 struct Touched {
@@ -80,6 +108,7 @@ pub struct Arena {
     epochs: Vec<Epoch>,
     observed: Touched,
     pending: Touched,
+    schedules: usize,
     spans: BTreeMap<usize, usize>,
     range: core::ops::Range<usize>,
     borrowed: Option<(usize, Extent, Epoch)>,
@@ -99,6 +128,7 @@ impl Arena {
             least: BinaryHeap::with_capacity(capacity),
             observed: Touched::new(pages),
             pending: Touched::new(pages),
+            schedules: 0,
             borrowed: None,
             spans: BTreeMap::new(),
             range: 0..0,
@@ -132,6 +162,10 @@ impl Arena {
     }
     fn present(&self, slot: usize, index: usize) -> bool {
         slot < self.capacity() && self.pages[slot] == index
+    }
+    #[cfg(any(test, target_os = "none"))]
+    pub fn free_pages(&self) -> usize {
+        self.capacity().saturating_sub(self.pages.len())
     }
     pub fn discretionary(&self) -> usize {
         self.capacity().saturating_sub(self.shared) * PAGE
@@ -173,6 +207,7 @@ impl Arena {
     }
     pub fn settle(&mut self) {
         self.spans.clear();
+        self.schedules = 0;
         self.range = 0..0;
         self.pending.drain(|i, mut mask| {
             while mask != 0 {
@@ -364,6 +399,148 @@ impl Arena {
         let end = run.slot + 1;
         let epochs = &mut self.epochs[end - run.count..end];
         Some((run, epochs))
+    }
+
+    // Accept ordered, possibly overlapping logical ranges. Never expand
+    // a gap, reread a live identity, or cross the device's descriptor limit.
+    #[cfg(any(test, target_os = "none"))]
+    pub fn gaps(
+        &self,
+        out: &mut Vec<Span>,
+        first: usize,
+        end: usize,
+        staged: Option<usize>,
+        maximum: usize,
+    ) -> usize {
+        let mut protected = 0;
+        assert!(first <= end && end <= self.slot.len() && maximum > 0);
+        let mut at = first.max(out.last().map_or(0, |s| s.first + s.count));
+        while at < end {
+            if let Some(hit) = self.hit(at, end - at) {
+                protected = protected.max(hit.slot + 1);
+                at += hit.count;
+            } else if let Some((lease, _)) = self.borrow(at, end - at) {
+                protected = protected.max(lease.slot + 1);
+                at += lease.count;
+            } else if staged == Some(at) {
+                at += 1;
+            } else {
+                if let Some(last) = out.last_mut() {
+                    if last.first + last.count == at && last.count < maximum {
+                        last.count += 1;
+                        at += 1;
+                        continue;
+                    }
+                }
+                out.push(Span {
+                    first: at,
+                    count: 1,
+                    offset: out.last().map_or(0, |s| s.end()),
+                });
+                at += 1;
+            }
+        }
+        protected
+    }
+
+    // When the resident directory is full, quote the same measured
+    // displacement price as a single contiguous lease. Only complete
+    // requests count. Existing rights and live numerical workspace win.
+    #[cfg(any(test, target_os = "none"))]
+    pub fn schedule(
+        &mut self,
+        parts: &[Span],
+        workspace: usize,
+        protected: usize,
+        price: &Costs,
+    ) -> Option<(Extent, usize, bool)> {
+        if parts.len() < 2 {
+            return None;
+        }
+        let reserve = workspace.div_ceil(PAGE);
+        let free = self.free_pages().saturating_sub(reserve);
+        let n = parts.partition_point(|s| s.end() <= free);
+        if n > 1 {
+            return Some((self.reserve_group(&parts[..n], workspace).unwrap(), n, true));
+        }
+        let physical = virt::page_capacity(PAGE).saturating_sub(reserve);
+        if physical <= protected {
+            return None;
+        }
+        let minimum = self
+            .least
+            .peek()
+            .map_or(u64::MAX, |&Reverse((cost, _))| cost);
+        // A candidate entitled to compete for a durable slot must go
+        // through ordinary placement. Do not bury it in a temporary run.
+        let eligible = parts
+            .iter()
+            .take_while(|s| {
+                self.demand[s.first..s.first + s.count]
+                    .iter()
+                    .all(|&d| d <= minimum)
+            })
+            .count();
+        if eligible < 2 {
+            return None;
+        }
+        self.schedules += 1;
+        let width = price.width(
+            parts[eligible - 1].end(),
+            physical.saturating_sub(self.capacity()),
+            physical - protected,
+            self.schedules,
+        );
+        let n = parts[..eligible].partition_point(|s| s.end() <= width);
+        if n < 2 {
+            return None;
+        }
+        let count = parts[n - 1].end();
+        self.borrowed = None;
+        self.ceiling = self.ceiling.min(physical - count);
+        Some((
+            Extent {
+                slot: physical - 1,
+                count,
+            },
+            n,
+            false,
+        ))
+    }
+
+    // Take only free slots beyond the numerical workspace. In-flight
+    // pages have no directory entry. Consumption of a verified prefix may
+    // precede demand placement of the suffix on a constrained provider.
+    #[cfg(any(test, target_os = "none"))]
+    pub fn reserve_group(&mut self, spans: &[Span], workspace: usize) -> Option<Extent> {
+        let pages = spans.last()?.end();
+        let available = self.capacity().saturating_sub(self.pages.len());
+        if pages > available.saturating_sub(workspace.div_ceil(PAGE)) {
+            return None;
+        }
+        let slot = self.pages.len() + pages - 1;
+        for part in spans.iter().rev() {
+            let run = self
+                .reserve(part.first, part.count)
+                .expect("lost free lease");
+            assert_eq!((run.slot, run.count), (slot - part.offset, part.count));
+        }
+        Some(Extent { slot, count: pages })
+    }
+
+    #[cfg(any(test, target_os = "none"))]
+    pub fn publish_group(&mut self, lease: Extent, parts: &[Span], epoch: Epoch) {
+        assert_eq!(parts.last().unwrap().end(), lease.count);
+        for part in parts {
+            self.publish(
+                part.first,
+                Extent {
+                    slot: lease.slot - part.offset,
+                    count: part.count,
+                },
+                epoch,
+            );
+        }
     }
 
     // Never speculate beyond the requested range, read across a hit,

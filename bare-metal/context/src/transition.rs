@@ -161,12 +161,19 @@ fn budget(db: &Store, reserved: usize) -> usize {
         .saturating_sub(db.products.charged)
 }
 impl Recording<'_> {
-    fn begin(&self, f: &mut Frontier<'_>, count: usize) {
+    fn begin(&self, f: &mut Frontier<'_>, count: usize, predict: bool) {
+        f.history_charge = self.paths.bytes;
         if self.tip.is_none() || count == 0 {
             return;
         }
-        let room = budget(f.db, f.reserve.saturating_mul(count));
+        let workspace = if predict {
+            OBSERVE_WORKSPACE
+        } else {
+            ADVANCE_WORKSPACE
+        };
+        let room = budget(f.db, workspace.saturating_mul(count)).saturating_sub(self.paths.bytes);
         let take = count.min(room / self.charge);
+        f.history_charge += take * self.charge;
         f.capture = (0..take).map(|_| Step::new()).collect();
     }
     fn confirm(&mut self, f: &mut Frontier<'_>, ids: &[usize], terminal: Option<&V>, ticks: u64) {
@@ -202,6 +209,7 @@ impl Recording<'_> {
                 .publish(parent, token, step, readout, self.charge, f.db.request);
             confirmed += 1;
         }
+        f.history_charge = self.paths.bytes;
         self.tip = (confirmed == ids.len()).then_some(parent);
     }
 }

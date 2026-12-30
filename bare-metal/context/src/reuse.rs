@@ -65,7 +65,6 @@ pub enum Operator {
 // serves all operators, even when a later packet has a different allocation.
 struct Input {
     bytes: usize,
-    last: usize,
     results: BTreeMap<Operator, Product>,
 }
 struct Product {
@@ -81,8 +80,6 @@ pub struct Products {
     operators: BTreeMap<Operator, usize>,
     shared_bytes: usize,
     pub charged: usize,
-    observed: usize,
-    demand: usize,
     epoch: usize,
 }
 impl Products {
@@ -101,14 +98,7 @@ impl Products {
         let input = self.inputs.get_mut(x)?;
         let p = input.results.get_mut(&base)?;
         p.uses = p.uses.saturating_add(1);
-        if input.last != self.epoch {
-            self.demand += input.bytes;
-            input.last = self.epoch;
-        }
-        if p.last != self.epoch {
-            self.demand += p.bytes;
-            p.last = self.epoch;
-        }
+        p.last = self.epoch;
         Some(p.output.clone())
     }
     // Estimate the allocator classes of the payload and its descriptors.
@@ -152,13 +142,8 @@ impl Products {
         }
         let input = entry.or_insert_with(|| Input {
             bytes: extra,
-            last: self.epoch,
             results: BTreeMap::new(),
         });
-        if extra != 0 || input.last != self.epoch {
-            self.demand += input.bytes;
-            input.last = self.epoch;
-        }
         input.results.insert(
             base,
             Product {
@@ -172,15 +157,12 @@ impl Products {
         *self.operators.entry(base).or_default() += 1;
         self.shared_bytes += extra;
         self.charged += bytes + extra;
-        self.demand += bytes;
         true
     }
-    // Keep the most valuable products within actual admitted working demand.
+    // A past request size cannot bound future reuse. Reclaim on actual pressure.
     // Multiple, nonconsecutive activations of the same operand may coexist.
     // Released vectors go back to the allocator for later activations.
-    pub fn settle(&mut self, physical: usize) {
-        self.observed = self.observed.max(core::mem::take(&mut self.demand));
-        let capacity = self.observed.min(physical);
+    pub fn settle(&mut self, capacity: usize) {
         self.epoch = self.epoch.checked_add(1).unwrap();
         if self.charged <= capacity {
             return;

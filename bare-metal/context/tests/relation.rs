@@ -185,3 +185,11 @@ fn routing_domain_cannot_be_forged_by_dense_or_mismatched_weights() {
         .is_err());
     }
 }
+
+#[test]
+fn plans_have_one_owner_and_keep_original_routing_order() {
+    let choices = [vec![7, 1, 4], vec![4, 7, 6], vec![1, 6]];
+    let schedule = Routes::new(&choices, 8).prepare(|s| s.extent(0, 8, 8, 1).0);
+    assert_eq!(schedule.plans().copied().collect::<Vec<_>>(), [1, 4, 6, 7]);
+    assert_eq!(schedule.apply(|id, uses| vec![id; uses.len()]), choices);
+}

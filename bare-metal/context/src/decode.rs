@@ -517,22 +517,17 @@ impl Layer<'_, '_> {
         }
         self.mat(Port::attn_output, &results)
     }
-    fn mlp(
-        &mut self,
-        src: &[&Packet<'_>],
-        ports: [Port; 3],
-        selection: demand::Selection,
-    ) -> Vec<V> {
-        expert_output!(self, (src, ports, selection))
+    fn expert_plan(&mut self, ports: [Port; 3], selection: demand::Selection) -> [Operand; 3] {
+        // The mixture cache has already resolved every hit. No private
+        // projection can independently satisfy or cancel this demand.
+        assert!(self.0.composing);
+        let weights = ports.map(|p| binding(EXPERT_INPUT, self.1, p));
+        self.0.plan(weights, selection, [None; 3])
     }
     fn paired_projection(
         &mut self,
-        (src, ports, selection): (&[&Packet<'_>], [Port; 3], demand::Selection),
+        (src, [gate, up, down]): (&[&Packet<'_>], [Operand; 3]),
     ) -> (Vec<V>, Vec<V>, Operand) {
-        let weights = ports.map(|port| self.w(port));
-        let [gate, up, down] = self
-            .0
-            .plan(weights, selection, [Some(src), Some(src), None]);
         let [g, u] = self.0.apply([gate, up], src);
         (g, u, down)
     }
@@ -602,18 +597,24 @@ impl Layer<'_, '_> {
             gains.push(ids.iter().map(|&id| scores[id] / total).collect::<V>());
             selections.push(ids);
         }
-        let routes = demand::Routes::new(&selections, EXPERT);
-        let terms = routes.apply(|expert, uses| {
-            let active: Vec<_> = uses.iter().map(|&(pos, _)| inputs[pos]).collect();
-            self.mlp(
-                &active,
+        let routes = demand::Routes::new(&selections, EXPERT).prepare(|expert| {
+            self.expert_plan(
                 [Port::ffn_gate_exps, Port::ffn_up_exps, Port::ffn_down_exps],
                 expert,
             )
         });
+        #[cfg(target_os = "none")]
+        self.0
+            .db
+            .realize(routes.plans().flatten().map(|op| op.weight), self.0.reserve);
+        let terms = routes.apply(|plan, uses| {
+            let active: Vec<_> = uses.iter().map(|&(pos, _)| inputs[pos]).collect();
+            expert_output!(self, (active.as_slice(), plan))
+        });
+        #[cfg(target_os = "none")]
+        self.0.db.end_schedule();
         let gate = self.project(Port::ffn_gate_inp_shexp, inputs);
-        let shared = self.mlp(
-            inputs,
+        let plan = self.expert_plan(
             [
                 Port::ffn_gate_shexp,
                 Port::ffn_up_shexp,
@@ -621,6 +622,7 @@ impl Layer<'_, '_> {
             ],
             demand::Selection::DENSE,
         );
+        let shared = expert_output!(self, (inputs, plan));
         terms
             .into_iter()
             .zip(gains)
@@ -753,7 +755,12 @@ impl Sequence {
     // State transitions within the layer remain ordered by causal position.
     fn advance(&mut self, f: &mut Frontier<'_>, first: usize, predict: bool) -> Option<V> {
         assert!(first < self.history.len() && self.history.len() <= CONTEXT);
-        f.reserve = f.reserve.saturating_mul(self.history.len() - first);
+        let per_position = if predict {
+            OBSERVE_WORKSPACE
+        } else {
+            ADVANCE_WORKSPACE
+        };
+        f.reserve = per_position.saturating_mul(self.history.len() - first);
         f.db.position = first;
         let mut hidden = f.table(
             binding(EMBED, None, Port::token_embd),
@@ -806,6 +813,7 @@ impl Sequence {
         } else {
             0
         };
+        let path_bytes = paths.bytes;
         let paths::Resolution {
             matched,
             mut tip,
@@ -828,6 +836,7 @@ impl Sequence {
             while let Some((current, readout)) = next {
                 life.step(lifecycle::Event::Dispatch).unwrap();
                 let mut f = Frontier::new(db);
+                f.history_charge = path_bytes;
                 f.db.position = input.len() - 1;
                 last = Self::predict(&mut f, readout, input.len(), life, &mut emit);
                 observations += 1;
@@ -856,6 +865,7 @@ impl Sequence {
                 let started = ticks();
                 life.step(lifecycle::Event::Dispatch).unwrap();
                 let mut f = Frontier::new(db);
+                f.history_charge = path_bytes;
                 let start = self.history.len();
                 let mut parent = if start == 0 { paths::ROOT } else { anchor };
                 for (pos, &token) in input[..boundary].iter().enumerate().skip(start) {
@@ -929,7 +939,7 @@ impl Sequence {
         let mut pending = ids;
         loop {
             if !pending.is_empty() {
-                let n = pending.len().min(db.batch);
+                let n = pending.len().min(context::batch());
                 let (part, rest) = pending.split_at(n);
                 self.history.extend_from_slice(part);
                 pending = rest;
@@ -940,7 +950,7 @@ impl Sequence {
             let started = ticks();
             if first < pos {
                 if let Some(r) = &recording {
-                    r.begin(&mut f, pos - first);
+                    r.begin(&mut f, pos - first, pending.is_empty());
                 }
                 self.readout = None;
                 let Some(hidden) = self.advance(&mut f, first, pending.is_empty()) else {

@@ -96,6 +96,9 @@ pub struct Receipt {
     pub stream: u64,
     pub reads: usize,
     extents: usize,
+    batches: usize,
+    grouped_reads: usize,
+    grouped_pages: usize,
     sealed: usize,
     mapped_bytes: usize,
     pipelined: usize,
@@ -204,7 +207,6 @@ enum Source {
 }
 pub struct Store {
     pub archive: context::Archive,
-    pub batch: usize,
     drive: virt::Drive,
     #[cfg(target_os = "none")]
     shared: crate::mapping::Mapping,
@@ -221,6 +223,10 @@ pub struct Store {
     scratch: Vec<u8>,
     staging: Vec<u8>,
     staged: Option<(usize, Epoch)>,
+    #[cfg(target_os = "none")]
+    gaps: Vec<crate::arena::Span>,
+    #[cfg(target_os = "none")]
+    loan: Option<crate::arena::Extent>,
 }
 impl Store {
     pub fn new() -> Self {
@@ -231,8 +237,11 @@ impl Store {
             blake3::Hash::from_bytes(SURFACE_ID).to_hex(),
             team::width()
         );
-        report!("EQUATIONS activation {} reduction {}",prism_products::dispatch::ACTIVATION,
-            prism_products::dispatch::REDUCTION);
+        report!(
+            "EQUATIONS activation {} reduction {}",
+            prism_products::dispatch::ACTIVATION,
+            prism_products::dispatch::REDUCTION
+        );
         let engine = Provider::activate(
             Board {
                 admitted,
@@ -263,8 +272,11 @@ impl Store {
             paths: Default::default(),
             price: Default::default(),
             archive: context::Archive::new(),
-            batch: context::batch(),
             staged: None,
+            #[cfg(target_os = "none")]
+            gaps: Vec::new(),
+            #[cfg(target_os = "none")]
+            loan: None,
             engine,
             totals,
             drive,
@@ -298,6 +310,111 @@ impl Store {
     }
     pub fn capacity(&self) -> usize {
         self.arena.capacity()
+    }
+    // Project the actual selected byte ranges through the immutable
+    // mapping. Plan the union of missing pages before issuing any DMA.
+    // The linear operands still determine the order and extent of each read.
+    #[cfg(target_os = "none")]
+    pub fn realize(&mut self, weights: impl Iterator<Item = Weight>, workspace: usize) {
+        let max = self.drive.max_read() / PAGE;
+        let mut gaps = core::mem::take(&mut self.gaps);
+        gaps.clear();
+        let mut previous = 0;
+        let mut protected = 0;
+        self.loan = None;
+        for w in weights {
+            let mut at = w.off;
+            let end = at.checked_add(w.len).unwrap();
+            assert!(at >= previous && end <= WEIGHT_BYTES);
+            previous = end;
+            while at < end {
+                match self.shared.resolve(at, end) {
+                    crate::mapping::Span::Mapped(data) => at += data.len(),
+                    crate::mapping::Span::Raw(stop) => {
+                        protected = protected.max(self.arena.gaps(
+                            &mut gaps,
+                            at / PAGE,
+                            stop.div_ceil(PAGE),
+                            self.staged.map(|x| x.0),
+                            max,
+                        ));
+                        at = stop;
+                    }
+                }
+            }
+        }
+        if let Some((run, n, resident)) =
+            self.arena
+                .schedule(&gaps, workspace, protected, &self.price)
+        {
+            gaps.truncate(n);
+            let batch = &gaps[..];
+            let start = ticks();
+            let mut io = 0;
+            let mut waves = 0;
+            let bad = AtomicUsize::new(usize::MAX);
+            // SAFETY: the arena assigned a distinct private destination to
+            // every span. All transfers complete before a shared read and
+            // the team joins before the pin ends. No slot is yet published.
+            unsafe {
+                virt::pinned(PAGE, run.slot, run.count, |ptr, len| {
+                    for wave in batch.chunks(self.drive.parallel_reads()) {
+                        let t = ticks();
+                        self.drive.gather(BASE.load(Ordering::Relaxed), ptr, wave);
+                        io += ticks() - t;
+                        waves += 1;
+                    }
+                    let bytes = core::slice::from_raw_parts(ptr, len);
+                    team::run(run.count, |_, range| {
+                        let mut j = batch.partition_point(|s| s.end() <= range.start);
+                        for page in range {
+                            if page == batch[j].end() {
+                                j += 1;
+                            }
+                            let span = batch[j];
+                            let index = span.first + (page - span.offset);
+                            let data = &bytes[page * PAGE..][..PAGE];
+                            if Sha256::digest(data)[..] != DIGESTS[index * 32..][..32] {
+                                bad.fetch_min(index, Ordering::Relaxed);
+                                break;
+                            }
+                        }
+                    });
+                });
+            }
+            let failure = bad.into_inner();
+            assert!(
+                failure == usize::MAX,
+                "invalid coefficient page {}",
+                failure
+            );
+            let verify = ticks() - start - io;
+            self.price.observe(run.count, io, verify);
+            let pages = run.count;
+            if resident {
+                self.arena.publish_group(run, batch, self.epoch());
+                self.receipt.installed += pages;
+            } else {
+                self.loan = Some(run);
+                self.receipt.overflow += pages;
+            }
+            let r = &mut self.receipt;
+            r.batches += waves;
+            r.grouped_reads += batch.len();
+            r.grouped_pages += pages;
+            r.reads += batch.len();
+            r.required_reads += batch.len();
+            r.extents += batch.len();
+
+            r.fills += pages;
+            r.io += io;
+            r.verify += verify;
+        }
+        self.gaps = gaps;
+    }
+    #[cfg(target_os = "none")]
+    pub fn end_schedule(&mut self) {
+        self.loan = None;
     }
     // Precondition: the caller reserved an exclusive run, or resolved a
     // live verified hit. The pin spans all transfers and every consumer.
@@ -343,6 +460,18 @@ impl Store {
             if held > index {
                 available = available.min(held - index);
                 limit = limit.min(available);
+            }
+        }
+        #[cfg(target_os = "none")]
+        if let Some(lease) = &self.loan {
+            if let Some(run) = crate::arena::Span::leased(&self.gaps, lease, index, limit) {
+                self.receipt.borrowed += run.count;
+                // SAFETY: the lease is above the directory ceiling, its
+                // extent is verified and its highest slot remains live.
+                unsafe {
+                    self.pinned(&run, Source::Resident, visit);
+                }
+                return run.count;
             }
         }
         if let Some((run, previous)) = self.arena.borrow(index, limit) {
@@ -391,6 +520,10 @@ impl Store {
             // Contiguous confirmed operands may share one verified
             // transfer even when they do not win persistent placement.
             if let Some(run) = self.arena.transient(index, available, &self.price) {
+                #[cfg(target_os = "none")]
+                {
+                    self.loan = None;
+                }
                 // SAFETY: transient excluded the entire span from all
                 // live slot lookups before this DMA. Nothing escapes.
                 unsafe {
@@ -546,8 +679,12 @@ impl Store {
             self.receipt.skipped_bytes
         );
         let (inputs, input_bytes) = self.products.inventory();
-        report!("RETAINED inputs {} input_charge {} result_charge {}", inputs,
-            input_bytes, self.products.charged - input_bytes);
+        report!(
+            "RETAINED inputs {} input_charge {} result_charge {}",
+            inputs,
+            input_bytes,
+            self.products.charged - input_bytes
+        );
         let r = &self.receipt;
         report!(
             "PARTIAL built_blocks {} shared_blocks {} terms {} uses {} bytes {} bind_ticks {}",
@@ -600,6 +737,13 @@ impl Store {
             r.borrowed
         );
         report!("WORKSPACE transient_pages {}", self.arena.workspace());
+        report!(
+            "SCHEDULE waves {} reads {} pages {} submissions {}",
+            r.batches,
+            r.grouped_reads,
+            r.grouped_pages,
+            r.reads - r.grouped_reads + r.batches
+        );
         assert_eq!(r.installed + r.covered + r.overflow, r.fills);
         report!(
             "INTEGRITY sealed_pages {} checked_pages {}",

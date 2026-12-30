@@ -175,3 +175,12 @@ assert.throws(()=>lower(models.stage,incomplete),/missing operand contract/);
 assert.throws(()=>emitDecoder(qwen,roles.slice(1)),/working set differs/);
 assert.throws(()=>emitDecoder(qwen,[...roles,'extra']),/working set differs/);
 console.log('Verified call-local working sets, output-dependent rights and complete port coverage');
+
+import {footprint} from '../system/operators.mjs';
+const extent=footprint(qwen,'stage_output');
+assert.deepEqual(footprint(qwen,'state_only'),[...new Set(
+  qwen.get('state_only').accesses.flatMap(c=>c.reads))].sort());
+assert.ok(!footprint(qwen,'state_only').some(p=>p.startsWith('ffn_')));
+assert.ok(footprint(qwen,'expert_output').every(p=>extent.includes(p)));
+assert.equal(new Set(extent).size,extent.length);
+console.log('Verified nested expert coverage without duplicated role charges');

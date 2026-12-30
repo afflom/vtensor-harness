@@ -1,6 +1,6 @@
 //! QEMU virt board. MMU off, identity DMA, interrupt-driven split queues.
 
-use alloc::boxed::Box;
+use alloc::{vec, vec::Vec};
 use core::{
     arch::asm,
     ptr::{read_volatile as load, write_volatile as store},
@@ -14,7 +14,7 @@ fn set(base: usize, r: usize, v: u32) {
 fn fence() {
     unsafe { asm!("dmb sy", options(nostack, preserves_flags)) }
 }
-#[repr(C)]
+#[repr(C, align(16))]
 #[derive(Clone, Copy, Default)]
 struct Desc {
     addr: u64,
@@ -22,19 +22,43 @@ struct Desc {
     flags: u16,
     next: u16,
 }
-const N: usize = 4; // smallest split queue containing header, body and status
-#[repr(C, align(4096))]
-struct Ring {
-    desc: [Desc; N],
-    avail: [u16; 2 + N],
-    used: [u32; 1 + 2 * N],
+// One virtio-blk chain is the request header, data and status byte.
+// The device advertises the available number of split-ring descriptors.
+const CHAIN: usize = 3;
+#[derive(Clone, Copy, Default)]
+struct Request {
     header: [u64; 2],
     status: u8,
+    expected: u32,
+}
+struct Ring {
+    desc: Vec<Desc>,
+    avail: Vec<u16>,
+    used: Vec<u32>,
+    requests: Vec<Request>,
+}
+impl Ring {
+    fn new(max: usize) -> Self {
+        // Virtio split rings use power-of-two sizes and 16-bit wrapping
+        // indices. No two outstanding entries may alias across a wrap.
+        let n = max
+            .min(1 << (u16::BITS - 1))
+            .checked_ilog2()
+            .map(|k| 1usize << k)
+            .unwrap();
+        assert!(n >= CHAIN);
+        Self {
+            desc: vec![Desc::default(); n],
+            avail: vec![0; 2 + n],
+            used: vec![0; 1 + 2 * n],
+            requests: vec![Request::default(); n / CHAIN],
+        }
+    }
 }
 pub struct Drive {
     base: usize,
     irq: u32,
-    queue: Box<Ring>,
+    queue: Ring,
     submitted: u16,
     writable: bool,
     bytes: usize,
@@ -64,13 +88,6 @@ impl Drive {
         if let Some(size) = size {
             assert_eq!(bytes, size);
         }
-        let mut q = Box::new(Ring {
-            desc: [Desc::default(); N],
-            avail: [0; 2 + N],
-            used: [0; 1 + 2 * N],
-            header: [0; 2],
-            status: 0,
-        });
         set(base, 0x70, 0);
         while get(base, 0x70) != 0 {
             core::hint::spin_loop()
@@ -100,8 +117,8 @@ impl Drive {
         set(base, 0x70, 11);
         assert_eq!(get(base, 0x70), 11);
         set(base, 0x30, 0);
-        assert!(get(base, 0x34) >= N as u32);
-        set(base, 0x38, N as u32);
+        let mut q = Ring::new(get(base, 0x34) as usize);
+        set(base, 0x38, q.desc.len() as u32);
         for (r, a) in [
             (0x80, q.desc.as_mut_ptr() as usize),
             (0x90, q.avail.as_mut_ptr() as usize),
@@ -147,66 +164,95 @@ impl Drive {
         assert!(self.writable);
         unsafe { self.transfer(offset, buf.as_mut_ptr(), buf.len(), true) }
     }
-    // The destination may be uninitialized until the device returns the
-    // exact used length and success status. No Rust slice aliases the DMA.
+    pub fn parallel_reads(&self) -> usize {
+        self.queue.requests.len()
+    }
     unsafe fn transfer(&mut self, offset: usize, ptr: *mut u8, len: usize, write: bool) {
-        assert!(len <= self.max_data && offset.checked_add(len).unwrap() <= self.bytes);
-        assert_eq!(offset % super::context::SECTOR, 0);
-        assert_eq!(len % super::context::SECTOR, 0);
-        let q = &mut *self.queue;
-        q.header = [write as u64, (offset / super::context::SECTOR) as u64];
-        q.status = 0xff;
-        q.desc = [
-            Desc {
-                addr: q.header.as_ptr() as u64,
-                len: 16,
+        self.submit(1, write, |_| (offset, ptr, len))
+    }
+    // Caller owns the entire packed destination until every chain settles.
+    pub unsafe fn gather(&mut self, base: usize, ptr: *mut u8, parts: &[crate::arena::Span]) {
+        self.submit(parts.len(), false, |i| {
+            let part = &parts[i];
+            (
+                base + part.first * super::PAGE,
+                ptr.add(part.offset * super::PAGE),
+                part.count * super::PAGE,
+            )
+        });
+    }
+    unsafe fn submit(
+        &mut self,
+        count: usize,
+        write: bool,
+        mut part: impl FnMut(usize) -> (usize, *mut u8, usize),
+    ) {
+        assert!(count != 0 && count <= self.parallel_reads());
+        let q = &mut self.queue;
+        let n = q.desc.len();
+        for j in 0..count {
+            let (offset, ptr, len) = part(j);
+            assert!(len <= self.max_data && offset.checked_add(len).unwrap() <= self.bytes);
+            assert_eq!(offset % super::context::SECTOR, 0);
+            assert_eq!(len % super::context::SECTOR, 0);
+            let req = &mut q.requests[j];
+            req.header = [write as u64, (offset / super::context::SECTOR) as u64];
+            req.status = 0xff;
+            req.expected = if write { 1 } else { len as u32 + 1 };
+            let head = j * CHAIN;
+            q.desc[head] = Desc {
+                addr: req.header.as_ptr() as u64,
+                len: size_of_val(&req.header) as u32,
                 flags: 1,
-                next: 1,
-            },
-            Desc {
+                next: (head + 1) as u16,
+            };
+            q.desc[head + 1] = Desc {
                 addr: ptr as u64,
                 len: len as u32,
                 flags: if write { 1 } else { 3 },
-                next: 2,
-            },
-            Desc {
-                addr: core::ptr::addr_of_mut!(q.status) as u64,
+                next: (head + 2) as u16,
+            };
+            q.desc[head + 2] = Desc {
+                addr: core::ptr::addr_of_mut!(req.status) as u64,
                 len: 1,
                 flags: 2,
                 next: 0,
-            },
-            Desc::default(),
-        ];
-        let slot = self.submitted as usize % N;
-        q.avail[2 + slot] = 0;
-        self.submitted = self.submitted.wrapping_add(1);
+            };
+            q.avail[2 + (self.submitted as usize + j) % n] = head as u16;
+        }
+        let mut consumed = self.submitted;
+        self.submitted = self.submitted.wrapping_add(count as u16);
         fence();
-        unsafe { store(&mut q.avail[1], self.submitted) }
+        store(&mut q.avail[1], self.submitted);
         fence();
         set(self.base, 0x50, 0);
-        // Only one outstanding chain, interrupt suppression disabled.
-        // Accept ownership back only after both the interrupt and used index.
-        loop {
+        // Interrupts can be coalesced and device completion order is free.
+        // Each head must settle exactly once before the region is readable.
+        while consumed != self.submitted {
             let reason = crate::irq::wait(self.irq, || {
                 let status = get(self.base, 0x60);
                 set(self.base, 0x64, status);
                 status
             });
             assert_eq!(reason & 2, 0, "block geometry changed");
-            if reason & 1 != 0 {
-                break;
+            fence();
+            let done = (load(&q.used[0]) >> 16) as u16;
+            assert!(done.wrapping_sub(consumed) <= self.submitted.wrapping_sub(consumed));
+            fence();
+            while consumed != done {
+                let slot = consumed as usize % n;
+                let head = load(&q.used[1 + slot * 2]) as usize;
+                assert!(head % CHAIN == 0 && head / CHAIN < count);
+                let req = &mut q.requests[head / CHAIN];
+                assert_ne!(req.expected, 0, "duplicate completion");
+                assert_eq!(load(&req.status), 0);
+                assert_eq!(load(&q.used[2 + slot * 2]), req.expected);
+                req.expected = 0;
+                consumed = consumed.wrapping_add(1);
             }
         }
-        assert_eq!((unsafe { load(&q.used[0]) } >> 16) as u16, self.submitted);
         fence();
-        assert_eq!(unsafe { load(&q.status) }, 0);
-        assert_eq!(unsafe { load(&q.used[1 + slot * 2]) }, 0);
-        assert_eq!(
-            unsafe { load(&q.used[2 + slot * 2]) },
-            if write { 1 } else { len as u32 + 1 }
-        );
     }
 }
-
 pub use super::heap::page_capacity;
 pub use super::heap::pinned;

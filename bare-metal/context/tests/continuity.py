@@ -58,6 +58,16 @@ def validate_delivery(maximum, required, extents, pipelined, workers, reads, ver
         raise ValueError('inconsistent verified delivery')
 
 
+def validate_schedule(part, reads, verified):
+    schedule, = re.findall(
+        r'^SCHEDULE waves (\d+) reads (\d+) pages (\d+) submissions (\d+)$', part, re.M)
+    waves, grouped, pages, submissions = map(int, schedule)
+    if (not waves <= grouped <= reads or not grouped <= pages <= verified
+            or submissions != reads-grouped+waves or bool(waves) != bool(grouped)
+            or bool(grouped) != bool(pages)):
+        raise ValueError(('inconsistent queue settlement', schedule, reads, verified))
+
+
 def check_delivery_contract():
     # Synthetic devices exercise boundaries that the current QEMU descriptor
     # may never reach. These fixtures do not set the guest transfer size.
@@ -174,6 +184,7 @@ def validate(trace):
         plan, = re.findall(r'^READ_PLAN max_pages (\d+) required_reads (\d+)$',part,re.M)
         maximum, required = map(int,plan)
         validate_delivery(maximum, required, extents, pipelined, workers, reads, verified)
+        validate_schedule(part, reads, verified)
         if verified != int(fills) or (not added and verified):
             raise ValueError(('unaccounted transfer', i, delivery, physical))
         products, = re.findall(r'^PRODUCTS .* charge_bytes (\d+) ',part,re.M)

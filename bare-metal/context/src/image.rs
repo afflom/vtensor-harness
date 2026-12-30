@@ -95,7 +95,7 @@ impl Model for App {
         report!(
             "CONTEXT declared {} batch {} archive_bytes {}",
             CONTEXT,
-            db.batch,
+            context::batch(),
             db.archive.device_capacity()
         );
         report!("PREFIX {} positions", session.sequence.history.len());

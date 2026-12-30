@@ -95,11 +95,22 @@ const boundaries={
   EMBED:['token_embd'], HEAD:['output_hc_norm','output_hc_down','output_hc_up'],
   PREDICT:['output'], RESTORE:['indexer_k_norm'], CHECK_DELTA:['ssm_conv1d']
 };
+// The outer mixture owns the nested expert demand. Bind the same rights
+// for address planning and for execution before consulting any storage.
+export function footprint(programs,entry) {
+  const reads=new Set();
+  for(const call of programs.get(entry).accesses) {
+    for(const role of call.reads) reads.add(role);
+    if(call.live.includes('terms'))
+      for(const role of footprint(programs,'expert_output')) reads.add(role);
+  }
+  return [...reads].sort();
+}
 export function emitDecoder(programs,ports) {
   const observed=new Set([...programs.values()].flatMap(p=>p.accesses.flatMap(a=>a.reads)));
   for(const port of Object.values(boundaries).flat()) observed.add(port);
   assert.deepEqual([...observed].sort(),[...ports].sort(),'working set differs from linked ports');
-  const constants=Object.entries(boundaries).map(([name,roles])=>
+  const constants=Object.entries({...boundaries,EXPERT_INPUT:footprint(programs,'expert_output')}).map(([name,roles])=>
     'const '+name+': &WorkingSet = &WorkingSet::new(&['+roles.map(r=>'Port::'+r).join(',')+']);');
   return constants.join('\n')+'\n'+[...programs].map(([key,plan])=>emit(key,plan)).join('\n');
 }

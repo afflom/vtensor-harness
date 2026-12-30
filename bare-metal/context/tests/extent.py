@@ -104,3 +104,32 @@ with tempfile.TemporaryDirectory() as tmp, Image(dest / 'prism.img', stamp) as s
         else:
             raise AssertionError('invalid selected page received shared authority')
         print('Guest refused damaged selected page', target, 'with sealed projections attached')
+
+        # Restore only the demanded embedding and the bytes preceding the
+        # first expert bank. Leave the entire bank sparse. Whatever the
+        # router selects must be verified before any member is published.
+        import re
+        first_gate = bindings[f"blk.{first['layer']}.ffn_gate_exps.weight"]
+        start, _, _, _, _, experts, pitch = first_gate
+        begin = start // page
+        end = (start + experts*pitch + page - 1)//page
+        first_layer = min(v[0] for k,v in bindings.items() if k.startswith(f"blk.{first['layer']}."))
+        with damaged_volume.open('r+b') as f:
+            for lo,hi in [(target,target+1),(first_layer//page,(start+page-1)//page)]:
+                pos = src.base + lo*page
+                f.seek(pos)
+                data = os.pread(src.fd,(hi-lo)*page,pos)
+                assert len(data) == (hi-lo)*page
+                f.write(data)
+        trace = io.StringIO()
+        try:
+            _run(sparse, code, lease[0], int((checks/'ram.mib').read_text()),
+                 [(case['prompt'].encode(),1)], b'', True, None, True,
+                 lambda *args: print(*args, file=trace))
+        except RuntimeError:
+            failed = re.findall(r'^FAIL invalid coefficient page (\d+)$',trace.getvalue(),re.M)
+            if len(failed)!=1 or not begin <= int(failed[0]) < end or 'prediction ' in trace.getvalue():
+                raise RuntimeError(trace.getvalue())
+        else:
+            raise AssertionError('corrupt expert group reached prediction')
+        print('Guest refused damaged routed group before prediction',failed[0])

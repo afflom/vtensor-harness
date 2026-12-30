@@ -124,17 +124,43 @@ impl Routes {
             shape: selections.iter().map(Vec::len).collect(),
         }
     }
+    // The same relation determines the physical demands and the order of
+    // numerical consumption. Transfer completion order cannot reorder ranks.
+    pub fn prepare<P>(self, mut plan: impl FnMut(Selection) -> P) -> Scheduled<P> {
+        Scheduled {
+            shape: self.shape,
+            groups: self
+                .groups
+                .into_iter()
+                .map(|(expert, uses)| (plan(Selection(Some((expert, self.experts)))), uses))
+                .collect(),
+        }
+    }
+    #[cfg(test)]
     pub fn apply<T>(
         self,
-        mut compute: impl FnMut(Selection, &[(usize, usize)]) -> Vec<T>,
+        compute: impl FnMut(Selection, &[(usize, usize)]) -> Vec<T>,
     ) -> Vec<Vec<T>> {
+        self.prepare(|s| s).apply(compute)
+    }
+}
+pub struct Scheduled<P> {
+    groups: Vec<(P, Vec<(usize, usize)>)>,
+    shape: Vec<usize>,
+}
+impl<P> Scheduled<P> {
+    #[cfg(any(test, target_os = "none"))]
+    pub fn plans(&self) -> impl Iterator<Item = &P> {
+        self.groups.iter().map(|(p, _)| p)
+    }
+    pub fn apply<T>(self, mut compute: impl FnMut(P, &[(usize, usize)]) -> Vec<T>) -> Vec<Vec<T>> {
         let mut slots: Vec<Vec<Option<T>>> = self
             .shape
             .into_iter()
             .map(|n| (0..n).map(|_| None).collect())
             .collect();
-        for (expert, uses) in self.groups {
-            let values = compute(Selection(Some((expert, self.experts))), &uses);
+        for (plan, uses) in self.groups {
+            let values = compute(plan, &uses);
             assert_eq!(values.len(), uses.len(), "incomplete contraction");
             for ((i, j), value) in uses.into_iter().zip(values) {
                 assert!(slots[i][j].replace(value).is_none(), "double assignment");

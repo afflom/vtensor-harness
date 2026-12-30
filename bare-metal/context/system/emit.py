@@ -85,6 +85,25 @@ require(params['layers'],prefix('output','token_embd','per_layer_token_embd'))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 subprocess.run(['node','system/emit.mjs',harness],check=True,
                input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports)).encode())
+# Project the admitted live roles onto the actual checkpoint once. Price
+# allocator classes at link time. Only the last stage may omit its output.
+regions=json.loads((plan/'regions.json').read_text())
+geometry=list(graph['bindings'].values())
+def workspace(stage,observation):
+    total=params['h']*params['streams']
+    def size(n):return 1 << (n-1).bit_length()
+    for role in regions[observation]:
+        binding=slots[stage['layer']][ports.index(role)]
+        if not binding:continue
+        _,_,_,n,m,count,pitch=geometry[binding-1]
+        uses=params['slot'] if pitch else 1
+        if not 0<uses<=count:raise ValueError('invalid selection geometry')
+        total+=uses*(size(n)+size(m))
+    return total
+trunk=[workspace(stage,'stage_output') for stage in stages]
+for name,tail in [('ADVANCE','state_only'),('OBSERVE','stage_output')]:
+    peak=max([*trunk[:-1],workspace(stages[-1],tail)])
+    text.append(f'pub const {name}_WORKSPACE:usize={peak}*size_of::<f32>();')
 text[text.index(None)]='pub const PLAN:&str="'+(plan/'root').read_text()+'";'
 from immutable import identity
 key=identity((plan/'root').read_text(),PAGE,runs)

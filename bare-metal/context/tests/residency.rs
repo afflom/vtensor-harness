@@ -527,3 +527,89 @@ fn mapped_ranges_neither_compete_for_ram_nor_create_placement_demand() {
     assert_eq!(arena.mapped(0, n, 2), n);
     assert_eq!(arena.dirty_words().1, 0);
 }
+
+#[test]
+fn grouped_delivery_is_exact_and_invisible_until_commit() {
+    // Exhaust all overlapping selections around an existing hit and a
+    // separately staged page, for each possible descriptor length.
+    for mask in 1usize..1 << 7 {
+        for max in 1..=7 {
+            virt::init(9);
+            let mut a = Arena::new(9, 9);
+            install(&mut a, 3);
+            let mut plan = Vec::new();
+            let mut expected = std::collections::BTreeSet::new();
+            for start in 0..7 {
+                if mask >> start & 1 != 0 {
+                    a.gaps(&mut plan, start, start + 2, Some(5), max);
+                    expected.extend((start..start + 2).filter(|&p| p != 3 && p != 5));
+                }
+            }
+            let pages: Vec<_> = plan
+                .iter()
+                .flat_map(|s| s.first..s.first + s.count)
+                .collect();
+            assert_eq!(pages, expected.into_iter().collect::<Vec<_>>());
+            assert!(plan.iter().all(|s| s.count <= max));
+            assert!(plan.windows(2).all(|s| s[0].end() == s[1].offset));
+            assert!(a.reserve_group(&plan, 9 * PAGE).is_none());
+            assert_eq!(a.free_pages(), 8);
+            let run = a.reserve_group(&plan, PAGE).unwrap();
+            for (i, &page) in pages.iter().enumerate() {
+                assert!(a.hit(page, 1).is_none());
+                unsafe {
+                    std::ptr::write_bytes(virt::page_pointer(run.slot - i, PAGE), page as u8, PAGE);
+                }
+            }
+            a.publish_group(run, &plan, Epoch::default());
+            for page in pages {
+                assert!(get(&mut a, page));
+            }
+            assert!(get(&mut a, 3));
+            assert!(!get(&mut a, 5));
+            let mut repeated = Vec::new();
+            for s in plan {
+                a.gaps(&mut repeated, s.first, s.first + s.count, None, max);
+            }
+            assert!(repeated.is_empty());
+        }
+    }
+}
+
+#[test]
+fn pressure_prices_one_lease_across_nonadjacent_selected_extents() {
+    virt::init(12);
+    let mut a = Arena::new(32, 12);
+    for i in 0..12 {
+        install(&mut a, i);
+    }
+    let mut costs = arena::Costs::default();
+    costs.observe(1, 120, 0);
+    costs.observe(4, 120, 0);
+    let mut work = Vec::new();
+    for i in [16, 19, 22] {
+        a.gaps(&mut work, i, i + 1, None, 4);
+    }
+    // A pinned earlier demand excludes the tail from this bid.
+    assert!(a.schedule(&work, PAGE, 11, &costs).is_none());
+    // A single use does not cover displacement. Repetition changes the bid.
+    assert!(a.schedule(&work, PAGE, 1, &costs).is_none());
+    let (run, n, durable) = a.schedule(&work, PAGE, 1, &costs).unwrap();
+    assert!(!durable && n >= 2 && run.slot < 11);
+    assert!(get(&mut a, 0));
+    for (i, part) in work[..n].iter().enumerate() {
+        let lease = arena::Span::leased(&work[..n], &run, part.first, 2).unwrap();
+        assert_eq!((lease.slot, lease.count), (run.slot - i, 1));
+        assert!(a.hit(part.first, 1).is_none());
+        assert!(arena::Span::leased(&work[..n], &run, part.first + 1, 1).is_none());
+    }
+    virt::CAP.set(run.slot);
+    assert!(arena::Span::leased(&work[..n], &run, 16, 1).is_none());
+    assert!(arena::Span::leased(&work[..n], &run, 19, 1).is_some());
+    a.revoke_tail();
+    virt::CAP.set(12);
+    for i in run.slot + 1 - run.count..12 {
+        assert!(a.hit(i, 1).is_none());
+    }
+    assert!(get(&mut a, 0));
+}
