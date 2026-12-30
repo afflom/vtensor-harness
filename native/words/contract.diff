@@ -1,0 +1,143 @@
+--- a/rows.rs
++++ b/rows.rs
+@@ -55,7 +55,7 @@
+     }
+     table
+ };
+-const fn project_half(bits: u32) -> f32 {
++pub(super) const fn project_half(bits: u32) -> f32 {
+     const FRAC: u32 = 10;
+     const BIAS: u32 = 15;
+     let sign = (bits >> (u16::BITS - 1)) << (u32::BITS - 1);
+@@ -65,7 +65,12 @@
+     let magnitude = match exponent {
+         0 => (fraction as f32 * f32::from_bits((f32::MAX_EXP as u32 - BIAS - FRAC) << mantissa))
+             .to_bits(),
+-        x if x > BIAS * 2 => return f32::NAN,
++        // Storage conversion preserves sign and payload and quiets signaling
++        // NaNs. The weight scale contract still rejects non-finite values.
++        x if x > BIAS * 2 => {
++            let quiet = if fraction == 0 { 0 } else { 1 << (mantissa - 1) };
++            f32::INFINITY.to_bits() | quiet | (fraction << (mantissa - FRAC))
++        }
+         x => ((x + f32::MAX_EXP as u32 - 1 - BIAS) << mantissa) | (fraction << (mantissa - FRAC)),
+     };
+     f32::from_bits(sign | magnitude)
+--- a/runner.rs
++++ b/runner.rs
+@@ -1608,30 +1608,9 @@
+     .ok_or(BackendError::InvalidTensor)
+ }
+ 
+-// The complete BF16 alphabet is finite. Materialize the certified
+-// conversion once, including its result for every exceptional bit pattern.
+-// No weight row, tensor pointer or model-dependent value is retained.
+ const BF16_STORAGE: u64 = declarations::GGML_TYPE_BF16 as u64;
+-fn floating_alphabet(storage: i32) -> Result<&'static [Result<f32, BackendError>], BackendError> {
+-    type Alphabet = Result<Vec<Result<f32, BackendError>>, BackendError>;
+-    static F16: OnceLock<Alphabet> = OnceLock::new();
+-    static BF16: OnceLock<Alphabet> = OnceLock::new();
+-    let table = match storage {
+-        declarations::GGML_TYPE_F16 => &F16,
+-        declarations::GGML_TYPE_BF16 => &BF16,
+-        _ => return Err(BackendError::InvalidTensor),
+-    };
+-    table
+-        .get_or_init(|| {
+-            let mut values = reserved(usize::from(u16::MAX) + 1)?;
+-            for code in u16::MIN..=u16::MAX {
+-                values.push(decode_float(storage as u64, code.into()));
+-            }
+-            Ok(values)
+-        })
+-        .as_deref()
+-        .map_err(|e| *e)
+-}
++#[path = "view.rs"]
++mod view;
+ 
+ fn decode_float(storage: u64, word: u64) -> Result<f32, BackendError> {
+     convert(storage, 0, word).map(|bits| f32::from_bits(bits as u32))
+@@ -3111,22 +3090,25 @@
+             }
+         }
+ 
++        fn word_view(&self) -> Result<Option<super::view::View>, BackendError> {
++            if self.nb[0] != size_of::<u16>() { return Ok(None); }
++            let view = match self.ty {
++                super::declarations::GGML_TYPE_F16 => super::view::View::Half,
++                super::declarations::GGML_TYPE_BF16 => super::view::View::Brain,
++                _ => return Ok(None),
++            };
++            super::require_tensor(self.block_lanes == 1 && self.block_bytes == self.nb[0])?;
++            Ok(Some(view))
++        }
++
+         pub(super) fn decode(&self, offset: u64, out: &mut [f32]) -> Result<(), BackendError> {
+             if self.ty == 0 && (self.nb[0] == size_of::<f32>() || out.len() == 1) {
+                 let bytes = self.region(offset, size_of_val(out))?;
+                 float_bytes(out).copy_from_slice(bytes);
+                 return Ok(());
+             }
+-            if matches!(self.ty, super::declarations::GGML_TYPE_BF16 | super::declarations::GGML_TYPE_F16)
+-                && self.nb[0] == size_of::<u16>()
+-            {
+-                super::require_tensor(self.block_lanes == 1 && self.block_bytes == self.nb[0])?;
+-                let bytes = self.blocks(offset, out.len())?;
+-                let table = super::floating_alphabet(self.ty)?;
+-                for (dst, word) in out.iter_mut().zip(bytes.as_chunks::<2>().0) {
+-                    *dst = table[usize::from(u16::from_ne_bytes(*word))]?;
+-                }
+-                return Ok(());
++            if let Some(view) = self.word_view()? {
++                return view.decode(self.blocks(offset, out.len())?, out).ok_or(InvalidTensor);
+             }
+             super::require_tensor(out.len().is_multiple_of(self.block_lanes))?;
+             for (index, block) in out.chunks_exact_mut(self.block_lanes).enumerate() {
+@@ -3148,6 +3130,7 @@
+     use linear::{AffineQ8Block, SymmetricQ8Block};
+ 
+     enum KeyRows {
++        Words(super::view::View, [u64; 4]),
+         Scalar(Vec<f32>, [u64; 4]),
+         Grouped(linear::GroupedWeightEncoding, Vec<linear::GroupedQ8Block>),
+         Symmetric(BlockDot<SymmetricQ8Block<32>>, Vec<SymmetricQ8Block<32>>),
+@@ -3217,7 +3200,10 @@
+                     let response = request(Request::C15(k.ty as u64))?;
+                     tensor_fields!(Response::C15(product, widen, add, narrow) = response);
+                     let stages = [product, widen, add, narrow];
+-                    KeyRows::Scalar(workspace(query.len() as u64, 0.0)?, stages)
++                    match k.word_view()? {
++                        Some(view) => KeyRows::Words(view, stages),
++                        None => KeyRows::Scalar(workspace(query.len() as u64, 0.0)?, stages),
++                    }
+                 }
+             };
+             let mut value = workspace(value_width, 0.0)?;
+@@ -3246,7 +3232,7 @@
+                     (KeyRows::Grouped(_, blocks), 15) => {
+                         prepare_blocks(&query, blocks, linear::encode_grouped_q8_block)?
+                     }
+-                    (KeyRows::Scalar(..), 0 | 30) => {
++                    (KeyRows::Words(..) | KeyRows::Scalar(..), 0 | 30) => {
+                         super::round_activations(&mut query, dot_type)?
+                     }
+                     _ => return Err(InvalidTensor),
+@@ -3264,7 +3250,7 @@
+                             if vtensor_attention_mask::run(u64::from(half), slope_word) {
+                                 continue;
+                             }
+-                            let word = super::decode_float(1, half.into())?;
++                            let word = super::rows::project_half(half.into());
+                             match slope {
+                                 Some(slope) => scalar(2, slope, word)?,
+                                 None => word,
+@@ -3280,6 +3266,8 @@
+                         KeyRows::Grouped(kind, blocks) => {
+                             linear::dot_grouped_weight_row(packed()?, blocks, *kind)?
+                         }
++                        KeyRows::Words(view, stages) =>
++                            view.dot(*stages, packed()?, &query).ok_or(InvalidTensor)?,
+                         KeyRows::Scalar(key, stages) => {
+                             k.dot(key_offset, &query, key, Some(*stages))?
+                         }

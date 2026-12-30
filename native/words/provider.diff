@@ -1,0 +1,19 @@
+--- a/production.sh
++++ b/production.sh
+@@ -59,6 +59,8 @@
+ patch --batch --fuzz=0 -d "$src" -p1 < native/share.patch
+ cp native/panels.rs "$src/"
+ patch --batch --fuzz=0 -d "$src" -p1 < native/panels.patch
++cp native/words/view.rs "$src/"
++patch --batch --fuzz=0 -d "$src" -p1 < native/words/contract.diff
+ export CARGO_TARGET_DIR=$base/provider
+ export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup"
+ # Keep the downloaded checkout immutable. Expose the
+@@ -129,6 +131,7 @@
+   --extern "vtensor_vector_swiglu=$library" "$base/check-vector.rs" -o "$base/compare"
+ "$base/compare"
+ reference=$(artifact verdant_tensor)
++(cd "$repo" && bash tools/words/check.sh "$root/words" "$src" "$reference") | tee "$base/words.jsonl"
+ mkdir "$root/panels"
+ cp "$src/"{panels.rs,rows.rs,consequence.rs,dense.rs,grid.bin} "$repo/native/check-panels.rs" "$root/panels/"
+ sed -n '/^fn exact_codebook_product/,/^}/p' "$src/runner.rs" > "$root/panels/exact.rs"
