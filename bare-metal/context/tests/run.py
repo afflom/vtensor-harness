@@ -37,9 +37,10 @@ with TemporaryDirectory() as temp:
     width.write_text(str(max(widths)))
     print(len(widths),'tensors, signed row fixture SHA256',hashlib.sha256(cases.read_bytes()).hexdigest(),flush=True)
     lib,=deps.glob('libprism_products-*.rlib')
+    libm,=deps.glob('liblibm-*.rlib')
     half,=deps.glob('libhalf-*.rlib')
     exe=temp/'exact.elf'
     env=dict(os.environ,TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
-    cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','half='+str(half),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
+    cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','libm='+str(libm),'--extern','half='+str(half),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
     subprocess.run(cmd,cwd=base,env=env,check=True)
     subprocess.run([exe],check=True)

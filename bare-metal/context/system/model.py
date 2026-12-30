@@ -25,7 +25,7 @@ def admitted_provider():
     sdk = json.loads((ROOT/'checks/generated.json').read_text())['products/lifecycle.rs']
     observed = dict(console=hashlib.sha256(console).hexdigest(),
                     lifecycle=hashlib.sha256(projection).hexdigest())
-    if observed != pins or observed['lifecycle'] != sdk:
+    if observed != {k:pins[k] for k in observed} or observed['lifecycle'] != sdk:
         raise ValueError('unbound Console or lifecycle projection')
     return console, projection
 

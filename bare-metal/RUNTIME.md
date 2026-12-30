@@ -16,7 +16,7 @@ The linker visits each demanded operation in dependency order following the decl
 | `stage_output` | Advance state, apply attention, prepare and evaluate feed-forward work, then apply the result |
 | `expert_output` | Project gate and up together, compute the gated product and project down |
 
-The checkpoint still supplies the layer schedule and numerical parameters. The decoder chooses which observation is demanded, performs routing and implements its kernels. Storage, hardware dispatch and retained histories still have provider-specific implementations.
+The checkpoint still supplies the layer schedule and numerical parameters. The decoder requests an observation and supplies ordered operands to the [compiled numerical program](context/README.md#numerical-projection-contract). The Console board model binds the activation and reduction laws. A separately admitted [arithmetic model](context/system/arithmetic.json) names that board, the decoder capability and both numerical identities. The linker checks the lifecycle and numerical ABI before generating Rust. An independent workload can supply a different arithmetic implementation without inheriting Qwen's operators. Storage, hardware dispatch and retained histories still have provider-specific implementations.
 
 ### Working sets and routed extents
 
@@ -104,6 +104,8 @@ for event in run(Path('/tmp/prism-linear.elf'), 128, b'', [(2, payload)]):
 The expected result is `VALUES [1, 2]`. The host and model must agree on the frame grammar. The supplied launcher is sequential and expects the model to consume its input before emitting a large response.
 
 ## Qwen checkpoint compatibility
+
+`ARITHMETIC` identifies the admitted arithmetic model. `EQUATIONS` identifies the packet and reduction programs. The generated Rust and its compiler participate in `SURFACE`. Use a new session after updating this firmware. A previous firmware's checkpoint has a different continuation identity even when both versions produce equal scores.
 
 `ADMITTED` records the physical provider including available CPU count. `CONTRACT` binds the model, addressed weight plan and compiled numerical surface under the versioned continuation domain. A new provider must pass its own admission and verify the checkpoint contract and extents. CPU count may change between boots. Existing checkpoints from the earlier width-bound format require their original build. The contract still pins the compiled surface, so a source change requires a new compatibility decision. This test exercises a restart, not live migration.
 

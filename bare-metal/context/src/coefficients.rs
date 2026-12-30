@@ -1,3 +1,4 @@
+use prism_products::dispatch::{encode, reduce};
 // Integer correction has one minimum per full group. Form the dual
 // activation once, before any projection or expert consumes the packet.
 pub type Group = (f32, [i8; LANES], Dual);
@@ -5,6 +6,34 @@ const _: () = {
     assert!(GROUP_SIZE * (-(i8::MIN as i32)) as usize <= i16::MAX as usize);
     assert!(LANES * (-(i8::MIN as i32)) as usize * FACTOR_MASK as usize <= i32::MAX as usize);
 };
+// These adapters unpack the decoder's generated activation ABI into the
+// native register layout. Packing, tie handling and sums come from Prism.
+pub fn symmetric(x: &[f32; Q8_WIDTH]) -> Packet {
+    let mut packet = [0u8; Q8_BYTES];
+    encode::symmetric(x, &mut packet, |v| {
+        let d = half::f16::from_f32(v);
+        d.is_finite().then_some(d.to_bits())
+    })
+    .expect("invalid symmetric activation");
+    (
+        scale(&packet),
+        core::array::from_fn(|i| packet[HALF_BYTES + i] as i8),
+    )
+}
+pub fn grouped(x: &[f32; LANES]) -> Group {
+    const HEAD: usize = size_of::<f32>();
+    let mut packet = [0u8; HEAD + LANES + size_of::<[i16; SUMS]>()];
+    encode::grouped::<LANES, SUMS>(x, &mut packet).expect("invalid grouped activation");
+    let d = f32::from_le_bytes(packet[..HEAD].try_into().unwrap());
+    let codes = core::array::from_fn(|i| packet[HEAD + i] as i8);
+    let sums = packet[HEAD + LANES..].as_chunks::<{ size_of::<i16>() }>().0;
+    (
+        d,
+        codes,
+        dual(core::array::from_fn(|i| i16::from_le_bytes(sums[i]))),
+    )
+}
+#[cfg(not(target_os = "none"))]
 pub fn group(scale: f32, codes: [i8; LANES]) -> Group {
     let sums = codes.as_chunks::<GROUP_SIZE>().0;
     (
@@ -89,11 +118,11 @@ impl Coefficients for Eight {
     }
     #[inline(always)]
     fn apply(&self, sum: &mut f32, (d, x): &Packet) {
-        *sum += (self.0 * d) * product(self.1, x) as f32;
+        *sum = reduce::scaled(*sum, self.0, *d, product(self.1, x));
     }
     #[inline(always)]
     fn finish(sum: f32) -> f32 {
-        sum
+        reduce::direct(sum)
     }
 }
 
@@ -207,18 +236,21 @@ impl<const KIND: u32, I: ResidueInput> Coefficients for Residues<KIND, I> {
     fn apply(&self, (total, acc): &mut Self::Sum, input: &I) {
         let (d, x, _) = input.group();
         let partial = residues::<KIND>(&self.weights, &self.factors, x);
-        let mul = self.scale * d;
         for (v, a) in acc.iter_mut().zip(partial) {
-            *v += mul * a as f32;
+            *v = reduce::residue(*v, self.scale, *d, a);
         }
         if KIND != Q6_K {
             let corr = input.minimum(&self.minima);
-            *total -= (self.minimum * d) * corr as f32;
+            *total = reduce::correct(*total, self.minimum, *d, corr);
         }
     }
     #[inline(always)]
     fn finish((total, acc): Self::Sum) -> f32 {
-        acc.into_iter().fold(total, |a, b| a + b)
+        if KIND == Q6_K {
+            reduce::signed(acc)
+        } else {
+            reduce::affine(total, acc)
+        }
     }
 }
 
@@ -342,13 +374,12 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
     fn apply(&self, sum: &mut f32, (d, x, _): &Group) {
         // ISA-specific integer reductions end at the same scale boundary.
         let s = grid_product(self.groups.iter().copied(), x);
-        *sum += (self.scale * d) * s as f32;
+        *sum = reduce::scaled(*sum, self.scale, *d, s);
     }
     #[inline(always)]
     fn direct(b: &[u8], sum: &mut f32, (d, x, _): &Group) {
-        let factor = scale(b) * d;
         let exact = grid_product((0..SUMS).map(|g| Self::group(b, g)), x);
-        *sum += factor * exact as f32;
+        *sum = reduce::scaled(*sum, scale(b), *d, exact);
     }
     #[inline(always)]
     fn paired(b: &[u8], acc: &mut [f32; 2], x: [&Group; 2]) {
@@ -362,11 +393,17 @@ impl<const EXPLICIT: bool> Coefficients for Dictionary<EXPLICIT> {
             }
         }
         for i in 0..x.len() {
-            acc[i] += (scale * x[i].0) * exact[i] as f32;
+            acc[i] = reduce::scaled(acc[i], scale, x[i].0, exact[i]);
         }
     }
     #[inline(always)]
     fn finish(sum: f32) -> f32 {
-        Self::GRID.normalize(sum).expect("nonfinite IQ3")
+        let value = if EXPLICIT {
+            reduce::direct(sum)
+        } else {
+            reduce::indexed(sum)
+        };
+        assert!(value.is_finite(), "nonfinite IQ3");
+        value
     }
 }

@@ -13,7 +13,7 @@ const BOARD: (usize, usize, usize) = (0x09000000, 0x44000000, WORD + App::CONFIG
 
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
-    report!("FAIL {}", info.message());
+    report!("FAIL {}", info);
     boot::halt()
 }
 

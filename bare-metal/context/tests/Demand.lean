@@ -283,3 +283,39 @@ theorem expert_separation (base width pitch i j address : Nat)
 #print axioms working_set
 #print axioms expert_separation
 end Prism
+
+namespace Prism
+
+/- The packed provider can keep the correction in a register and
+   the independent residue lanes in a vector. Projecting either state
+   component must preserve every update and the declared final fold.
+   No rewriting of a floating-point operation is assumed. -/
+theorem split_registers {Block Scalar Lanes Output : Type}
+    (correct : Scalar → Block → Scalar) (update : Lanes → Block → Lanes)
+    (finish : Scalar → Lanes → Output) (blocks : List Block)
+    (total : Scalar) (lanes : Lanes) :
+    (let result := blocks.foldl
+        (fun s b => (correct s.1 b, update s.2 b)) (total, lanes)
+     finish result.1 result.2) =
+    finish (blocks.foldl correct total) (blocks.foldl update lanes) := by
+  induction blocks generalizing total lanes with
+  | nil => rfl
+  | cons b bs ih => exact ih (correct total b) (update lanes b)
+
+/- The same step can serve distinct observations. Equality on the
+   observations actually supplied suffices. The result still uses the
+   consumer's own finalizer, including any final grid normalization. -/
+theorem shared_update {Block S Output : Type}
+    (step impl : S → Block → S) (finish : S → Output)
+    (blocks : List Block) (init : S)
+    (agrees : ∀ b ∈ blocks, ∀ s, impl s b = step s b) :
+    finish (blocks.foldl impl init) = finish (blocks.foldl step init) := by
+  induction blocks generalizing init with
+  | nil => rfl
+  | cons b bs ih =>
+    rw [List.foldl_cons, List.foldl_cons, agrees b (by simp)]
+    exact ih _ (fun x hx => agrees x (by simp [hx]))
+
+#print axioms split_registers
+#print axioms shared_update
+end Prism

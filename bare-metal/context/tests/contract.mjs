@@ -7,7 +7,7 @@ import {compiler,replay} from '../system/contract.mjs';
 
 const harness = resolve(process.env.HARNESS || '../..');
 const {canonicalJson} = await import(pathToFileURL(resolve(harness,'node_modules/prism-code/src/archive.mjs')));
-const {admit,kappa}=await compiler(harness);
+const {admit,kappa,linkArithmetic}=await compiler(harness);
 const evidence=JSON.parse(fs.readFileSync('system/console.json'));
 const sdk=fs.readFileSync('../inputs/products/lifecycle.rs','utf8');
 const contract=admit(evidence);
@@ -198,3 +198,46 @@ assert.deepEqual(sharedRuns(qwen,cover,16),[[1,4],[10,11]]);
 assert.throws(()=>sharedRuns(qwen,[['unknown',0,1,1,0]],16),/outside decoder/);
 assert.throws(()=>sharedRuns(qwen,[['output',0,1,2,0]],16),/invalid binding/);
 assert.throws(()=>sharedRuns(qwen,cover,0),/invalid page/);
+
+// The arithmetic model is separately admitted and then linked to this
+// board. Replaying unrelated (even valid) Wasm must fail.
+import {arithmetic, reductions} from '../system/numerics.mjs';
+import {runtimeCompiler} from '../system/contract.mjs';
+const numeric=JSON.parse(fs.readFileSync('system/arithmetic.json'));
+const linked=linkArithmetic(contract,numeric);
+const law=(await runtimeCompiler(harness)).admit(numeric);
+assert.equal(linked.source,arithmetic(contract,law));
+assert.throws(()=>linkArithmetic(contract,evidence),/unreleased arithmetic/);
+assert.throws(()=>linkArithmetic(contract,{admission:numeric.admission,surface:evidence.surface}));
+const staleLaw=structuredClone(numeric);
+staleLaw.admission.prismModel.facets.desiredState.execution.functions.mass.result[0]='sub32';
+assert.throws(()=>linkArithmetic(contract,staleLaw),/unbound Prism/);
+// The typed compiler derives the actual body. A valid different equation
+// changes the program even though its argument types stay unchanged.
+const alternate=structuredClone(law);
+alternate.execution.functions.mass.result[0]='sub32';
+assert.notEqual(arithmetic(contract,alternate),linked.source);
+assert.equal(law.execution.constants.minimum,domain.minimum);
+for(const edit of [
+  g=>g.execution.provider=null,
+  g=>g.execution.wide.sum=[],
+  g=>g.execution.wideResults=[],
+  g=>g.execution.constants.minimum=Number.NaN,
+  g=>g.execution.functions.frequency.result=['round',['div32','base','width']],
+  g=>g.execution.reduction=null,
+  g=>g.cells[0].reverse(),
+  g=>g.execution.semantics.contraction='fused',
+  g=>delete g.execution.functions.gate,
+  g=>g.execution.functions.route.ports.reverse(),
+  g=>g.execution.functions.mass.result=['add64','total','prior'],
+  g=>g.execution.functions.mass.result=['add32','total','prior'],
+  g=>g.execution.functions.mass.result=['add32','total',['eval','weight','prior']],
+  g=>g.execution.functions.mass.result=['mul32','weight','total','prior'],
+  g=>g.execution.functions.mass.result=['mul32','total','foreign'],
+]) {
+  const copy=structuredClone(law);
+  edit(copy);
+  assert.throws(()=>arithmetic(contract,copy));
+}
+assert.throws(()=>reductions({}));
+console.log('Verified arithmetic binding, ordered ports, precision, completeness and effect scope',linked.id);

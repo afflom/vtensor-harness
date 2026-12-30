@@ -5,3 +5,12 @@
 'Context.no_rewrite' depends on axioms: [propext]
 'Context.selected_order' depends on axioms: [propext, Quot.sound]
 'Prism.shared_preparation' depends on axioms: [propext, Quot.sound]
+'Prism.dual_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prism.dual_recovery' depends on axioms: [propext, Quot.sound]
+'Prism.partial_contraction' depends on axioms: [propext, Quot.sound]
+'Prism.unpack_dual' depends on axioms: [propext, Quot.sound]
+'Prism.signed_pairs' depends on axioms: [propext, Quot.sound]
+'Prism.working_set' depends on axioms: [propext, Quot.sound]
+'Prism.expert_separation' depends on axioms: [propext, Quot.sound]
+'Prism.split_registers' does not depend on any axioms
+'Prism.shared_update' depends on axioms: [propext]

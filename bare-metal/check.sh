@@ -20,5 +20,6 @@ python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
 echo "Layout and three recorded result sets match"
 if (( $# )); then
+    node tests/contract.mjs
     bash system/laws.sh
 fi

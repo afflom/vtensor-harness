@@ -10,7 +10,7 @@ import tempfile
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base/'system'))
 import model
-from topology import physical_cores
+from topology import hardware, machine, physical_cores
 
 
 def sample(values, shapes):
@@ -61,6 +61,16 @@ def verify(path, ram):
 if __name__=='__main__':
     ram=int(sys.argv[1])
     with tempfile.TemporaryDirectory() as tmp:
+        # Use the same machine description as the runtime. An unrelated
+        # device completion must never satisfy a worker wait.
+        machine(['qemu-system-aarch64'], os.environ.copy(), tmp, ram)
+        _, devices = hardware((Path(tmp)/'hardware.dtb').read_bytes())
+        notifications = Path(tmp)/'notifications.elf'
+        model.build(base/'tests/notifications.rs', notifications)
+        trace = list(model.run(notifications, ram, devices[:struct.calcsize('<Q')], []))
+        if trace.count('SETTLED device then worker') != 1 or trace[-1]!='DONE requests 0 state Cold':
+            raise ValueError('notification did not settle at its owner')
+        print('Verified independent device and worker notifications')
         image=Path(tmp)/'linear.elf'
         model.build(base/'examples/linear.rs',image)
         try:

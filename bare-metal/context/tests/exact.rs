@@ -478,7 +478,99 @@ fn check_projection() {
     }
     println!("Verified projection classes, product boundaries, capacity and overflow");
 }
+#[allow(unused_parens)]
+#[path = "../.local/system/arithmetic.rs"]
+mod law;
+#[allow(dead_code)]
+#[path = "../src/math.rs"]
+mod math;
+
+fn check_numerical_program() {
+    use dispatch::{encode, reduce};
+    use half::{bf16, f16};
+    // Preserve the rounding point between multiplication and accumulation.
+    let eps = f32::EPSILON;
+    let a = 1.0 + eps;
+    let b = 1.0 - eps;
+    assert_ne!(a.mul_add(b, -1.0), 0.0);
+    assert_eq!(reduce::scaled(-1.0, a, b, 1), 0.);
+    assert_eq!(reduce::wide(-1.0, a, b), 0.);
+    assert_eq!(law::accumulate(-1., a, b), 0.);
+    assert_eq!(law::mass(a, b, -1.), 0.);
+    assert_eq!(law::attend(a, b, -1., 1.), 0.);
+    assert_eq!(law::rotary_real(a, 1., b, 1.), 0.);
+    assert_eq!(law::rotary_imag(a, 1., -1., b), 0.);
+    assert_eq!(law::attention_output(3., 3., 0.), 0.5);
+    assert_eq!(law::attenuation(a, a), 1.);
+    assert_eq!(law::attenuation(a, b), law::attenuation(b, a));
+    assert_eq!(law::route(a, a), 1.);
+    assert_eq!(law::maximum(a, b), a);
+    assert_eq!(law::gain(0.), 0.5);
+    assert_eq!(law::gate(2., 0.), 1.);
+    assert_eq!(law::inject(0.), 1.);
+    assert_eq!(law::conditioning(-0.), 0.5);
+    assert_eq!(law::conditioning(-4.), law::gain(-2.));
+    assert_eq!(
+        law::conditioning(f32::MIN_POSITIVE),
+        law::gain(libm::sqrtf(1e-6))
+    );
+    assert_eq!(law::decay(1., -1., -2.), -2. * math::smooth(0.));
+    assert_eq!(law::frequency(16., 4.), 0.25);
+    assert_eq!(law::scale(4.), 0.5);
+    assert_eq!(law::unit_norm(4.), 0.5);
+    assert_eq!(law::reciprocal(4.), 0.25);
+    assert_eq!(law::normalize(2., 4.), 0.5);
+    assert_eq!(law::selected_mass(0.), f16::MIN_POSITIVE.to_f32());
+    assert_eq!(law::inverse_mass(4.), 0.25);
+    assert_eq!(law::sum(16777216., 1.), 16777217.);
+    assert_eq!(law::pool(16777216., 1.), 16777216.);
+    assert_eq!(law::product(-0., 1.).to_bits(), (-0f32).to_bits());
+    let mut terms = [0.; SUMS];
+    terms[..3].copy_from_slice(&[f32::MAX, -f32::MAX, 1.]);
+    assert_eq!(reduce::signed(terms), 1.);
+    assert_eq!(reduce::affine(1., terms), 1.);
+    assert_eq!(reduce::indexed(1.), Grid::Indexed.normalize(1.).unwrap());
+    for v in [
+        0.,
+        -0.,
+        1.,
+        -1.,
+        a,
+        b,
+        f32::MIN_POSITIVE,
+        f32::from_bits(1),
+        f32::from_bits(0x3f80_8000),
+        f32::from_bits(0x3f81_8000),
+    ] {
+        let mut bytes = [0; size_of::<f32>()];
+        encode::plain(&[v], &mut bytes).unwrap();
+        assert_eq!(bytes, v.to_le_bytes());
+        encode::bfloat(&[v], &mut bytes).unwrap();
+        assert_eq!(bytes, bf16::from_f32(v).to_f32().to_le_bytes());
+    }
+    for bad in [f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
+        assert!(encode::plain(&[bad], &mut [0; size_of::<f32>()]).is_none());
+        assert!(encode::bfloat(&[bad], &mut [0; size_of::<f32>()]).is_none());
+    }
+    assert_eq!(packed::symmetric(&[0.; Q8_WIDTH]), (0., [0; Q8_WIDTH]));
+    assert_eq!(packed::grouped(&[0.; LANES]), packed::group(0., [0; LANES]));
+    for sign in [1., -1.] {
+        let mut x = [0.; LANES];
+        x[0] = sign * i8::MAX as f32;
+        x[1] = -x[0];
+        for (i, v) in x[2..].iter_mut().enumerate() {
+            *v = ((i % i8::MAX as usize) as f32 + 0.5) * sign;
+        }
+        let q = packed::symmetric(x[..Q8_WIDTH].try_into().unwrap());
+        assert_eq!(q.0, f16::from_f32(1.).to_f32());
+        assert_eq!(q.1, core::array::from_fn(|i| x[i].round() as i8));
+        let expected = packed::group(-sign, x.map(|v| (-sign * v).round_ties_even() as i8));
+        assert_eq!(packed::grouped(&x), expected);
+    }
+    println!("Verified packet rounding, signed ties, finite inputs and ordered reductions");
+}
 fn main() {
+    check_numerical_program();
     check_projection();
     iq3::sweep::<false>();
     iq3::sweep::<true>();

@@ -239,6 +239,7 @@ impl Store {
             blake3::Hash::from_bytes(SURFACE_ID).to_hex(),
             team::width()
         );
+        report!("ARITHMETIC {}", prism_products::dispatch::ARITHMETIC);
         report!(
             "EQUATIONS activation {} reduction {}",
             prism_products::dispatch::ACTIVATION,

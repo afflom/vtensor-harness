@@ -26,7 +26,14 @@ fn put(addr: usize, x: u32) {
 fn word(bytes: &[u8]) -> usize {
     usize::from_le_bytes(bytes[..8].try_into().unwrap())
 }
+// Registration belongs to the board lifetime. A late completion can
+// only be acknowledged by the device that owns this interrupt.
+struct Source {
+    address: usize,
+    acknowledge: fn(usize),
+}
 struct Map {
+    sources: alloc::boxed::Box<[AtomicPtr<Source>]>,
     dist: usize,
     regions: &'static [u8],
     ports: &'static [u8],
@@ -41,7 +48,11 @@ pub fn init(data: &'static [u8]) {
     let dist = word(data);
     let (regions, ports) = data[16..].split_at(word(&data[8..]).checked_mul(16).unwrap());
     assert!(ports.len() % 24 == 0 && !regions.is_empty());
+    let interrupts = 32 * ((get(dist + 4) & 31) + 1);
     let config = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(Map {
+        sources: (0..interrupts)
+            .map(|_| AtomicPtr::new(core::ptr::null_mut()))
+            .collect(),
         dist,
         regions,
         ports,
@@ -114,13 +125,26 @@ pub fn wait<T>(id: u32, ack: impl FnOnce() -> T) -> T {
         if pending >= SPECIAL {
             continue;
         }
-        assert_eq!(pending, id as u64);
-        // Deassert level-triggered sources before deactivating the IRQ.
-        let value = ack();
-        unsafe {
-            asm!("dsb sy","msr icc_eoir1_el1, {}","isb",in(reg) pending,options(nostack));
+        // The final used-ring entry may already have been consumed when
+        // its coalesced interrupt arrives. Acknowledge its source before
+        // EOI, but only the requested interrupt can satisfy this wait.
+        if pending != u64::from(id) {
+            let p = map().sources[pending as usize].load(Acquire);
+            assert!(!p.is_null(), "unowned interrupt {}", pending);
+            // SAFETY: route publishes an immutable board-lifetime source.
+            let source = unsafe { &*p };
+            (source.acknowledge)(source.address);
+            finish(pending);
+            continue;
         }
+        let value = ack();
+        finish(pending);
         return value;
+    }
+}
+fn finish(pending: u64) {
+    unsafe {
+        asm!("dsb sy","msr icc_eoir1_el1, {}","isb",in(reg) pending,options(nostack));
     }
 }
 pub fn park() {
@@ -134,9 +158,19 @@ pub fn ports() -> impl Iterator<Item = (usize, u32, usize)> {
         .map(|p| (word(p), word(&p[8..]).try_into().unwrap(), word(&p[16..])))
 }
 #[allow(dead_code)]
-pub fn route(id: u32, trigger: usize) {
+pub fn route(address: usize, id: u32, trigger: usize, acknowledge: fn(usize)) {
     let base = map().dist;
-    assert!(id >= 32 && id < 32 * ((get(base + 4) & 31) + 1));
+    assert!(id >= 32 && ports().any(|port| port == (address, id, trigger)));
+    let source = alloc::boxed::Box::into_raw(alloc::boxed::Box::new(Source {
+        address,
+        acknowledge,
+    }));
+    assert!(
+        map().sources[id as usize]
+            .compare_exchange(core::ptr::null_mut(), source, Release, Relaxed)
+            .is_ok(),
+        "duplicate interrupt owner"
+    );
     let cfg = base + ICFGR + (id as usize / 16) * 4;
     let edge = 2 << (2 * (id % 16));
     put(

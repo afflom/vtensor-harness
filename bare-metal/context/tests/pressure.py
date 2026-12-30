@@ -38,8 +38,8 @@ if not args.check_only:
 trace = log.read_text()
 if number(r'^PHYSICAL ram_bytes (\d+)', trace) != mib << 20:
     raise ValueError('pressure allocation differs from control prescription')
-if re.findall(r'^(?:firmware|image|SURFACE|EQUATIONS) .+$',trace,re.M) != re.findall(
-        r'^(?:firmware|image|SURFACE|EQUATIONS) .+$',control,re.M):
+if re.findall(r'^(?:firmware|image|SURFACE|EQUATIONS|ARITHMETIC) .+$',trace,re.M) != re.findall(
+        r'^(?:firmware|image|SURFACE|EQUATIONS|ARITHMETIC) .+$',control,re.M):
     raise ValueError('changed provider or weight identity under pressure')
 if predictions(trace) != predictions(control)[:3] or len(predictions(trace)) != 3:
     raise ValueError('changed numerical result under pressure')

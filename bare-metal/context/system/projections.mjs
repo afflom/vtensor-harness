@@ -1,6 +1,7 @@
 // Resolve the decoder's published packet equations with the harness's
 // canonical identity implementation. The decoder is vendored without its
 // own copy of the harness. Keep module resolution local to this build.
+import {reductions} from './numerics.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,cpSync,mkdirSync,copyFileSync,symlinkSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -21,14 +22,14 @@ export async function resolveProjection(harness) {
     mkdirSync(tools);
     for(const name of ['derive-packing.mjs','derive-contractions.mjs'])
       copyFileSync(join(decoder,'tools',name),join(tools,name));
-    const {dispatch}=await load(join(tools,'derive-packing.mjs'));
+    const {dispatch,lowerPacket}=await load(join(tools,'derive-packing.mjs'));
     const {packetPlan}=await load(join(src,'activation-packets.mjs'));
     const {contracts,reductionIdentity}=await load(join(src,'contractions.mjs'));
     const {identity}=await load(join(root,'src/prism/intent.mjs'));
     const {bindLifecycle}=await load(join(root,'src/prism/execution.mjs'));
     const read=path=>JSON.parse(readFileSync(path,'utf8'));
     const model=name=>bindLifecycle(read(join(root,'prism',name+'.json'))).modelKappa;
-    const {subject,consumers}=packetPlan();
+    const {subject,consumers,groups}=packetPlan();
     const record=read(join(decoder,'prism/lowering.json'));
     assert.equal(subject,record.activation,'unreleased packet definition');
     assert.equal(reductionIdentity,record.reductionIdentity,'unreleased reduction');
@@ -44,7 +45,16 @@ export async function resolveProjection(harness) {
     assert.equal(new Set(tags.map(([,n])=>n)).size,consumers.size);
     assert.equal(new Map(tags).size,tags.length);
     const programs=Object.fromEntries(Object.values(contracts).flatMap(c=>Object.entries(c.programs)));
-    return {binding,domain:{
+    // Compile in the same scope as the released packet definitions. Keep
+    // each equation keyed by its content address, never by traversal order.
+    const packets=new Map([...groups].map(([id,g])=>[id,lowerPacket(g.equation)]));
+    const reduced=reductions(programs);
+    const {tokenConditioning}=await load(join(src,'decoders.mjs'));
+    const roots=tokenConditioning().program.plan.map(p=>JSON.parse(p.meaning))
+      .filter(m=>m.primitive==='signedRootGate');
+    assert.equal(roots.length,1,'ambiguous conditioning law');
+    assert.equal(roots[0].attrs.width,'h');
+    return {binding,packets,reduced,minimum:roots[0].attrs.minimum,domain:{
       provider:model('provider'),settlement:model('fulfillment'),
       activation:subject,reduction:reductionIdentity,
       consumers:Object.fromEntries([...consumers].map(([name,packet])=>
@@ -98,6 +108,10 @@ export function lowerProjection(plan, resolved) {
     'pub const PACKET_CLASSES:usize='+classes.length+';',
     'pub const fn slot(format:u32)->usize {packet(format) as usize}',
     'pub const ACTIVATION:&str="'+domain.activation+'";',
+    '#[allow(unused_parens,non_snake_case)] pub mod encode {',
+    ...classes.map((keys,i)=>'#[inline(always)] pub fn '+owner[i].toLowerCase()+
+      resolved.packets.get(consumers[binding[keys[0]]].packet)),
+    '}',resolved.reduced,
     'pub const REDUCTION:&str="'+domain.reduction+'";',''
   ].join('\n');
 }

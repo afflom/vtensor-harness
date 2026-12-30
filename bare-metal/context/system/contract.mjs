@@ -1,8 +1,9 @@
+import {arithmetic} from './numerics.mjs';
 import {resolveProjection,lowerProjection} from './projections.mjs';
 // Verify a Console admission and its executable projection before linking.
 // The harness owns the facet ABI, canonical encoding and SIMD predicates.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -135,7 +136,13 @@ export function replay({states, events, initial, cells}, source) {
 export async function compiler(harness) {
   const runtime=await runtimeCompiler(harness);
   const projection=await resolveProjection(harness);
-  return {...runtime,admit(evidence) {
+  const pins=JSON.parse(readFileSync(new URL('../checks/provider.json',import.meta.url)));
+  return {...runtime,linkArithmetic(board,evidence) {
+    const graph=runtime.admit(evidence);
+    assert.equal(graph.modelKappa,pins.arithmetic,'unreleased arithmetic');
+    assert.equal(graph.execution.constants.minimum,projection.minimum,'conditioning law mismatch');
+    return {id:graph.modelKappa,source:arithmetic(board,graph)};
+  },admit(evidence) {
     const graph=runtime.admit(evidence);
     const dispatch=lowerProjection(graph.execution.projection,projection);
     return {...graph,dispatch};

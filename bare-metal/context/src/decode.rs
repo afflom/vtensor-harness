@@ -13,10 +13,12 @@ struct StageFrame<'a> {
 use half::f16;
 use prism_products::{ops, provider::Operation};
 
-fn sig(x: f32) -> f32 {
-    ops::sigmoid(x).unwrap()
-}
+#[allow(unused_parens)]
+#[path = "../.local/system/arithmetic.rs"]
+mod law;
 use crate::vtensor_vector_swiglu;
+use law::gain as sig;
+use prism_products::dispatch::reduce;
 #[derive(Debug)]
 enum BackendError {
     InvalidTensor,
@@ -40,7 +42,7 @@ fn activate(x: &mut [f32], up: Option<&[f32]>) {
     }
 }
 fn scale(n: usize) -> f32 {
-    (1. / libm::sqrt(n as f64)) as f32
+    law::scale(n as f64)
 }
 fn norm(x: &[f32], n: usize, w: &[f32], l2: bool, db: &mut Store) -> V {
     assert_eq!(x.len() % n, 0);
@@ -51,16 +53,21 @@ fn norm(x: &[f32], n: usize, w: &[f32], l2: bool, db: &mut Store) -> V {
         db.engine
             .compute(Operation::Rms {
                 input: row,
-                epsilon: if l2 { EPSILON / n as f32 } else { EPSILON },
+                epsilon: if l2 {
+                    law::normalize(EPSILON, n as f32)
+                } else {
+                    EPSILON
+                },
                 output: dest,
             })
             .unwrap();
         for (i, v) in dest.iter_mut().enumerate() {
-            *v *= if l2 {
-                1. / libm::sqrtf(n as f32)
+            let factor = if l2 {
+                law::unit_norm(n as f32)
             } else {
                 w[(j * n + i) % w.len()]
             };
+            *v = law::product(*v, factor);
         }
     }
     y
@@ -74,7 +81,7 @@ fn conv(history: &mut Vec<V>, raw: V, w: &[f32], stride: usize) -> V {
         let lag = (taps - j - 1) * stride;
         if lag < history.len() {
             for (i, &v) in history[history.len() - lag - 1].iter().enumerate() {
-                out[i] += v * w[i * taps + j]
+                out[i] = law::accumulate(out[i], v, w[i * taps + j])
             }
         }
     }
@@ -87,9 +94,9 @@ fn conv(history: &mut Vec<V>, raw: V, w: &[f32], stride: usize) -> V {
 fn scatter(x: &mut [f32], y: &[f32], g: &[f32]) {
     assert_eq!(x.len(), y.len() * g.len());
     for (row, &a) in x.chunks_mut(y.len()).zip(g) {
-        let factor = 2. * sig(a);
+        let factor = law::inject(a);
         for (v, &b) in row.iter_mut().zip(y) {
-            *v += factor * b
+            *v = law::accumulate(*v, factor, b)
         }
     }
 }
@@ -155,7 +162,7 @@ impl Layer<'_, '_> {
         let mut injections = Vec::with_capacity(x.len());
         for row in &mut low {
             for v in row.iter_mut() {
-                *v /= STREAMS as f32
+                *v = law::normalize(*v, STREAMS as f32)
             }
             injections.push(row.split_off(LO));
             activate(row, None);
@@ -173,7 +180,7 @@ impl Layer<'_, '_> {
                         input: a,
                         weights: &gate,
                         gated: true,
-                        scale: 1. / STREAMS as f32,
+                        scale: law::reciprocal(STREAMS as f32),
                         output: &mut y,
                     })
                     .unwrap();
@@ -217,15 +224,16 @@ impl Layer<'_, '_> {
             let q = norm(x, H, &self.param(Port::ple_norm_query), false, self.0.db);
             let mut y = V::with_capacity(x.len());
             for (a, b) in k.chunks_exact(H).zip(q.chunks_exact(H)) {
-                let s =
-                    a.iter().zip(b).map(|(v, w)| f64::from(v * w)).sum::<f64>() as f32 * scale(H);
-                let root = if s == 0. {
-                    0.
-                } else {
-                    libm::sqrtf(s.abs().max(1e-6)).copysign(s)
-                };
-                let beta = sig(root);
-                y.extend(value.iter().map(|v| v * beta))
+                let s = law::product(
+                    reduce::narrow(
+                        a.iter()
+                            .zip(b)
+                            .fold(0.0_f64, |total, (&v, &w)| reduce::wide(total, v, w)),
+                    ),
+                    scale(H),
+                );
+                let beta = law::conditioning(s);
+                y.extend(value.iter().map(|&v| law::product(v, beta)))
             }
             let a = norm(&y, H, &self.param(Port::ple_norm_conv), false, self.0.db);
             if let Some(step) = self.0.capture.get_mut(pos) {
@@ -238,7 +246,7 @@ impl Layer<'_, '_> {
                 EMBEDDING_NGRAM,
             );
             for i in 0..x.len() {
-                x[i] += y[i] + branch[i]
+                x[i] = law::pool(x[i], law::pool(y[i], branch[i]))
             }
         }
     }
@@ -266,7 +274,7 @@ impl Layer<'_, '_> {
                 .map(|_| (vec![0.; HEADS], vec![0.; INNER]));
             let mut scratch = [0.; HEADS];
             let logs: [f32; HEADS] =
-                core::array::from_fn(|h| crate::math::smooth(gates[HEADS + h] + bias[h]) * a[h]);
+                core::array::from_fn(|h| law::decay(gates[HEADS + h], bias[h], a[h]));
             let mut memory = s.memory.chunks_exact_mut(D * D);
             let mut outputs = out.as_mut().map(|y| y.chunks_exact_mut(D));
             let (decay, mut corrections) = match &mut recorded {
@@ -330,7 +338,7 @@ impl Layer<'_, '_> {
             let Some(out) = out else { continue };
             let mut y = norm(&out, D, &self.param(Port::ssm_norm), false, self.0.db);
             for (v, g) in y.iter_mut().zip(z) {
-                *v *= sig(g)
+                *v = law::gate(*v, g)
             }
 
             results.push(y);
@@ -349,11 +357,11 @@ impl Layer<'_, '_> {
         let keep = ATTENTION_TOP / group;
         s.partial.resize(ATTENTION_IDX, 0.);
         for (v, &r) in s.partial.iter_mut().zip(raw) {
-            *v += r
+            *v = law::pool(*v, r)
         }
         if (pos + 1) % group == 0 {
             for v in &mut s.partial {
-                *v /= group as f32
+                *v = law::normalize(*v, group as f32)
             }
             let mut pooled = norm(
                 &s.partial,
@@ -479,16 +487,15 @@ impl Layer<'_, '_> {
                     let mass = masses[h];
                     let key = &k[start..][..d];
                     let value = &v[start..][..d];
-                    let score = a
+                    let sum = a
                         .iter()
                         .zip(key)
-                        .map(|(a, b)| f64::from(a * b.to_f32()))
-                        .sum::<f64>() as f32
-                        * factor;
+                        .fold(0.0_f64, |total, (&x, y)| reduce::wide(total, x, y.to_f32()));
+                    let score = law::product(reduce::narrow(sum), factor);
                     let w = if mass == 0. {
                         0.
                     } else {
-                        ops::exponential(-(pivot - score).abs()).unwrap()
+                        law::attenuation(pivot, score)
                     };
                     let (prior, new) = if score > pivot {
                         pivots[h] = score;
@@ -496,15 +503,15 @@ impl Layer<'_, '_> {
                     } else {
                         (1., w)
                     };
-                    masses[h] = mass * prior + new;
+                    masses[h] = law::mass(mass, prior, new);
                     for (v, b) in row.iter_mut().zip(value) {
-                        *v = *v * prior + b.to_f32() * new
+                        *v = law::attend(*v, prior, b.to_f32(), new)
                     }
                 }
             }
             for (h, (row, mass)) in y.chunks_exact_mut(d).zip(masses).enumerate() {
                 for (i, v) in row.iter_mut().enumerate() {
-                    *v = (*v * (1. / mass)) * sig(gate[h * d + i])
+                    *v = law::attention_output(*v, mass, gate[h * d + i])
                 }
             }
 
@@ -582,19 +589,22 @@ impl Layer<'_, '_> {
         let mut selections = Vec::with_capacity(inputs.len());
         let mut gains = Vec::with_capacity(inputs.len());
         for mut scores in routing {
-            let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let max = scores.iter().copied().fold(f32::NEG_INFINITY, law::maximum);
             for v in &mut scores {
-                *v = ops::exponential(*v - max).unwrap()
+                *v = law::route(*v, max)
             }
-            let factor = (1. / scores.iter().map(|&v| v as f64).sum::<f64>()) as f32;
+            let factor = law::inverse_mass(scores.iter().copied().fold(-0.0, law::sum));
             for v in &mut scores {
-                *v *= factor
+                *v = law::product(*v, factor)
             }
             let ids = selection::ranked(&scores, SLOT);
-            let total = (ids.iter().map(|&id| scores[id] as f64).sum::<f64>() as f32)
-                .max(f16::MIN_POSITIVE.to_f32());
+            let total = law::selected_mass(ids.iter().map(|&id| scores[id]).fold(-0.0, law::sum));
 
-            gains.push(ids.iter().map(|&id| scores[id] / total).collect::<V>());
+            gains.push(
+                ids.iter()
+                    .map(|&id| law::normalize(scores[id], total))
+                    .collect::<V>(),
+            );
             selections.push(ids);
         }
         let routes = demand::Routes::new(&selections, EXPERT).prepare(|expert| {
@@ -635,7 +645,7 @@ impl Layer<'_, '_> {
                     .chain(core::iter::once((last, sig(g[0]))))
                 {
                     for (v, a) in y.iter_mut().zip(term) {
-                        *v += a * gain
+                        *v = law::accumulate(*v, a, gain)
                     }
                 }
                 y
@@ -722,15 +732,15 @@ impl Layer<'_, '_> {
 }
 fn rotate(x: &mut [f32], width: usize, pos: usize) {
     let r = ATTENTION_ROTARY;
-    let ratio = libm::pow(ATTENTION_THETA as f64, -2. / r as f64) as f32;
+    let ratio = law::frequency(ATTENTION_THETA as f64, r as f64);
     let mut theta = pos as f32;
     for j in 0..r / 2 {
         let (s, c) = crate::math::rotation(theta);
-        theta *= ratio;
+        theta = law::product(theta, ratio);
         for block in x.chunks_exact_mut(width) {
             let (a, b) = (block[j], block[j + r / 2]);
-            block[j] = a * c - b * s;
-            block[j + r / 2] = a * s + b * c;
+            block[j] = law::rotary_real(a, b, c, s);
+            block[j + r / 2] = law::rotary_imag(a, b, c, s);
         }
     }
 }

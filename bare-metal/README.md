@@ -14,7 +14,7 @@ From the repository root, use Python 3.10 or newer and Bash.
 bash bare-metal/check.sh
 ```
 
-The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker.
+The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Console admission tests, Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Node 22.15+, the repository's pinned Node dependencies, Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker. This check works offline without model shards.
 
 ## Build and boot from local model shards
 

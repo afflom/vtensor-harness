@@ -13,6 +13,9 @@ def verify_projection(trace):
     admission = json.loads((ROOT/'system/console.json').read_text())['admission']
     plan = admission['prismModel']['facets']['desiredState']['execution']['projection']
     domain = plan['domain']
+    arithmetic, = re.findall(r'^ARITHMETIC (blake3:\S+)$',trace,re.M)
+    if arithmetic != json.loads((ROOT/'checks/provider.json').read_text())['arithmetic']:
+        raise ValueError('unbound scalar arithmetic')
     model, = re.findall(r'^Prism (blake3:\S+) ', trace, re.M)
     equations, = re.findall(r'^EQUATIONS activation (\S+) reduction (\S+)$', trace, re.M)
     if model != admission['modelKappa'] or equations != (domain['activation'], domain['reduction']):
@@ -115,6 +118,12 @@ def validate(trace):
         if position != reused + added:
             raise ValueError('invalid continuation boundary')
         rows.append((reused, added, prediction))
+    # Comparing a replay with its source alone misses a consistent error
+    # on every path. Also bind each full prediction to the previous build.
+    reference = json.loads((ROOT/'checks/continuity.json').read_text())
+    image, = re.findall(r'^image (\S+) ', trace, re.M)
+    if image != reference['image'] or [r[2] for r in rows] != reference['predictions']:
+        raise ValueError('score regression against ' + reference['revision'])
     n, m = rows[0][1], rows[6][1]
     if not m > n > 0 or [r[:2] for r in rows] != [
         (0,n), (n,0), (n-1,1), (0,rows[3][1]), (n,0), (n,m-n), (0,m), (n-1,1), (0,n)

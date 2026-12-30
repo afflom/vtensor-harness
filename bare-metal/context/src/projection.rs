@@ -141,14 +141,10 @@ mod projection {
                     }
                 }
                 for (i, &input) in inputs.iter().enumerate() {
-                    output.write(
-                        i,
-                        weights
-                            .iter()
-                            .zip(input)
-                            .map(|(a, b)| f64::from(a * b))
-                            .sum::<f64>() as f32,
-                    );
+                    let sum = weights.iter().zip(input).fold(0.0_f64, |total, (&a, &b)| {
+                        dispatch::reduce::wide(total, a, b)
+                    });
+                    output.write(i, dispatch::reduce::narrow(sum));
                 }
             })
         }

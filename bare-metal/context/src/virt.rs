@@ -11,6 +11,11 @@ fn get(base: usize, r: usize) -> u32 {
 fn set(base: usize, r: usize, v: u32) {
     unsafe { store((base + r) as *mut u32, v) }
 }
+fn acknowledge(base: usize) {
+    let reason = get(base, 0x60);
+    set(base, 0x64, reason);
+    assert_eq!(reason & !1, 0, "block configuration changed");
+}
 fn fence() {
     unsafe { asm!("dmb sy", options(nostack, preserves_flags)) }
 }
@@ -129,7 +134,7 @@ impl Drive {
         }
         fence();
         set(base, 0x44, 1);
-        crate::irq::route(irq, trigger);
+        crate::irq::route(base, irq, trigger, acknowledge);
         set(base, 0x70, 15);
         report!(
             "disk {} sectors {}",
@@ -229,12 +234,7 @@ impl Drive {
         // Interrupts can be coalesced and device completion order is free.
         // Each head must settle exactly once before the region is readable.
         while consumed != self.submitted {
-            let reason = crate::irq::wait(self.irq, || {
-                let status = get(self.base, 0x60);
-                set(self.base, 0x64, status);
-                status
-            });
-            assert_eq!(reason & 2, 0, "block geometry changed");
+            crate::irq::wait(self.irq, || acknowledge(self.base));
             fence();
             let done = (load(&q.used[0]) >> 16) as u16;
             assert!(done.wrapping_sub(consumed) <= self.submitted.wrapping_sub(consumed));

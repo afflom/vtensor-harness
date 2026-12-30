@@ -27,13 +27,24 @@ impl<'a> Packet<'a> {
                 r.packets += 1;
             }
             match class {
-                PacketClass::Plain => Key::Dense(Shared::new(self.x.to_vec())),
-                PacketClass::Bfloat => Key::Dense(Shared::new(
-                    self.x
+                PacketClass::Plain | PacketClass::Bfloat => {
+                    let values = self
+                        .x
                         .iter()
-                        .map(|&v| half::bf16::from_f32(v).to_f32())
-                        .collect(),
-                )),
+                        .map(|lane| {
+                            let mut bytes = [0; size_of::<f32>()];
+                            let x = core::slice::from_ref(lane);
+                            if class == PacketClass::Plain {
+                                dispatch::encode::plain(x, &mut bytes)
+                            } else {
+                                dispatch::encode::bfloat(x, &mut bytes)
+                            }
+                            .expect("invalid dense activation");
+                            f32::from_le_bytes(bytes)
+                        })
+                        .collect();
+                    Key::Dense(Shared::new(values))
+                }
                 PacketClass::Symmetric => Key::Eight(Shared::new(self.q())),
                 PacketClass::Grouped => {
                     let blocks = self.groups();
@@ -65,43 +76,16 @@ impl Weight {
     }
 }
 
-impl<'a> Packet<'a> {
+impl Packet<'_> {
     fn q(&self) -> Vec<packed::Packet> {
-        use prism_products::*;
-        let x = self.x;
-        x.as_chunks::<Q8_WIDTH>()
-            .0
-            .iter()
-            .map(|a| {
-                let d = a.iter().fold(0f32, |m, v| m.max(v.abs())) / (i8::MAX as f32);
-                let inv = if d == 0. { 0. } else { 1. / d };
-                (
-                    layout::scale(&half::f16::from_f32(d).to_bits().to_le_bytes()),
-                    a.map(|v| libm::roundf(v * inv) as i8),
-                )
-            })
-            .collect()
+        let (rows, tail) = self.x.as_chunks::<{ prism_products::Q8_WIDTH }>();
+        assert!(tail.is_empty());
+        rows.iter().map(packed::symmetric).collect()
     }
     fn groups(&self) -> Vec<packed::Group> {
-        use prism_products::*;
-        let x = self.x;
-        x.as_chunks::<LANES>()
-            .0
-            .iter()
-            .map(|a| {
-                let peak = a
-                    .iter()
-                    .copied()
-                    .fold(0f32, |m, v| if v.abs() > m.abs() { v } else { m });
-                let inv = if peak == 0. {
-                    0.
-                } else {
-                    -(i8::MAX as f32) / peak
-                };
-                let codes = a.map(|v| libm::rintf(v * inv) as i8);
-                packed::group(if inv == 0. { 0. } else { 1. / inv }, codes)
-            })
-            .collect()
+        let (rows, tail) = self.x.as_chunks::<{ prism_products::LANES }>();
+        assert!(tail.is_empty());
+        rows.iter().map(packed::grouped).collect()
     }
 }
 
