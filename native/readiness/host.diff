@@ -1,0 +1,230 @@
+--- a/llama.cpp/ggml/include/ggml-alloc.h
++++ b/llama.cpp/ggml/include/ggml-alloc.h
+@@ -47,6 +47,9 @@
+ 
+ GGML_API ggml_gallocr_t ggml_gallocr_new(ggml_backend_buffer_type_t buft);
+ GGML_API ggml_gallocr_t ggml_gallocr_new_n(ggml_backend_buffer_type_t * bufts, int n_bufs);
++// Release measurement scratch and retain only the unbound allocation plan.
++GGML_API size_t ggml_gallocr_seal(ggml_gallocr_t plan);
++GGML_API bool ggml_gallocr_bind(ggml_gallocr_t dst, ggml_gallocr_t plan, bool retain);
+ GGML_API void           ggml_gallocr_free(ggml_gallocr_t galloc);
+ 
+ // pre-allocate buffers from a measure graph - does not allocate or modify the graph
+--- a/llama.cpp/ggml/src/ggml-alloc.c
++++ b/llama.cpp/ggml/src/ggml-alloc.c
+@@ -542,6 +542,63 @@
+     return ggml_gallocr_new_n(&buft, 1);
+ }
+ 
++size_t ggml_gallocr_seal(ggml_gallocr_t plan) {
++    // No graph, tensor, hash key or physical mapping survives measurement.
++    ggml_hash_set_free(&plan->hash_set);
++    plan->hash_set = (struct ggml_hash_set){0};
++    free(plan->hash_values);
++    plan->hash_values = NULL;
++    for (int i = 0; i < plan->n_buffers; ++i) {
++        GGML_ASSERT(!plan->buffers[i]);
++#ifdef GGML_ALLOCATOR_DEBUG
++        memset(plan->buf_tallocs[i]->allocated_tensors, 0, sizeof(plan->buf_tallocs[i]->allocated_tensors));
++#endif
++    }
++    return plan->n_nodes*sizeof(struct node_alloc) + plan->n_leafs*sizeof(struct leaf_alloc);
++}
++
++bool ggml_gallocr_bind(ggml_gallocr_t dst, ggml_gallocr_t plan, bool retain) {
++    if (!plan || dst->n_buffers != plan->n_buffers || dst->node_allocs || dst->leaf_allocs) return false;
++    for (int i = 0; i < dst->n_buffers; ++i) {
++        if (dst->bufts[i] != plan->bufts[i] || dst->buffers[i] || plan->buffers[i]) return false;
++        for (int j = 0; j < i; ++j) {
++            if (dst->bufts[j] == dst->bufts[i]) {
++                dst->buffers[i] = dst->buffers[j];
++                break;
++            }
++        }
++        if (dst->buffers[i]) continue;
++        dst->buffers[i] = ggml_vbuffer_alloc(dst->bufts[i], plan->buf_tallocs[i], GGML_BACKEND_BUFFER_USAGE_COMPUTE);
++        if (!dst->buffers[i]) return false;
++    }
++
++    // The executing allocator may change when real views become known.
++    // Keep the model's immutable descriptors separate from that mutation.
++    dst->n_nodes = plan->n_nodes;
++    dst->n_leafs = plan->n_leafs;
++    if (retain) {
++        if (plan->n_nodes) {
++            size_t bytes = plan->n_nodes*sizeof(struct node_alloc);
++            dst->node_allocs = malloc(bytes);
++            if (!dst->node_allocs) return false;
++            memcpy(dst->node_allocs, plan->node_allocs, bytes);
++        }
++        if (plan->n_leafs) {
++            size_t bytes = plan->n_leafs*sizeof(struct leaf_alloc);
++            dst->leaf_allocs = malloc(bytes);
++            if (!dst->leaf_allocs) return false;
++            memcpy(dst->leaf_allocs, plan->leaf_allocs, bytes);
++        }
++    } else {
++        dst->node_allocs = plan->node_allocs;
++        dst->leaf_allocs = plan->leaf_allocs;
++        plan->node_allocs = NULL;
++        plan->leaf_allocs = NULL;
++        plan->n_nodes = plan->n_leafs = 0;
++    }
++    return true;
++}
++
+ void ggml_gallocr_free(ggml_gallocr_t galloc) {
+     if (galloc == NULL) {
+         return;
+--- a/llama.cpp/ggml/include/ggml-backend.h
++++ b/llama.cpp/ggml/include/ggml-backend.h
+@@ -354,6 +354,8 @@
+     GGML_API void                 ggml_backend_sched_free(ggml_backend_sched_t sched);
+ 
+     // Initialize backend buffers from a measure graph
++    GGML_API ggml_gallocr_t ggml_backend_sched_take_plan(ggml_backend_sched_t sched, size_t * descriptors);
++    GGML_API bool ggml_backend_sched_bind_plan(ggml_backend_sched_t sched, ggml_gallocr_t plan, bool retain);
+     GGML_API void                 ggml_backend_sched_reserve_size(ggml_backend_sched_t sched, struct ggml_cgraph * measure_graph, size_t * sizes);
+     GGML_API bool                 ggml_backend_sched_reserve(ggml_backend_sched_t sched, struct ggml_cgraph * measure_graph); // returns success
+ 
+--- a/llama.cpp/ggml/src/ggml-backend.cpp
++++ b/llama.cpp/ggml/src/ggml-backend.cpp
+@@ -2416,6 +2416,18 @@
+     sched->is_alloc = false;
+ }
+ 
++ggml_gallocr_t ggml_backend_sched_take_plan(ggml_backend_sched_t sched, size_t * descriptors) {
++    ggml_gallocr_t plan = sched->galloc;
++    *descriptors = ggml_gallocr_seal(plan);
++    sched->galloc = ggml_gallocr_new_n(sched->bufts, sched->n_backends);
++    ggml_backend_sched_reset(sched);
++    return plan;
++}
++
++bool ggml_backend_sched_bind_plan(ggml_backend_sched_t sched, ggml_gallocr_t plan, bool retain) {
++    return ggml_gallocr_bind(sched->galloc, plan, retain);
++}
++
+ void ggml_backend_sched_reserve_size(ggml_backend_sched_t sched, struct ggml_cgraph * measure_graph, size_t * sizes) {
+     GGML_ASSERT(sched);
+     GGML_ASSERT((int)sched->hash_set.size >= measure_graph->n_nodes + measure_graph->n_leafs);
+--- a/llama.cpp/src/llama-context.h
++++ b/llama.cpp/src/llama-context.h
+@@ -513,4 +513,14 @@
+ 
+     // Physical graph geometry is independent of the logical context.
+     uint32_t prism_width = 0;
++    struct input_layout {
++        ggml_gallocr_ptr plan;
++        uint64_t bytes = 0;
++        size_t descriptors = 0;
++        uint32_t width = 0;
++        uint32_t inputs = 0;
++        bool logits = false;
++    };
++    // Valid only for this model, backend set and graph configuration.
++    input_layout prism_position;
+ };
+--- a/llama.cpp/src/llama-context.cpp
++++ b/llama.cpp/src/llama-context.cpp
+@@ -810,6 +810,7 @@
+         return;
+     }
+ 
++    if (sched_need_reserve) prism_position = {};
+     sched_need_reserve = false;
+ 
+     LLAMA_LOG_INFO("%s: reserving ...\n", __func__);
+@@ -860,41 +861,71 @@
+ 
+     resolve_fused_ops(mctx.get(), n_seqs);
+     if (managed) {
++        // The smallest causal input is a structural consequence of n_seqs.
++        // Measure without setting any input values or evaluating the model.
+         std::vector<size_t> sizes(backend_buf_exp_size.size());
+-        auto quote = [&](uint32_t width) {
++        uint32_t measured = 0;
++        auto compile = [&](uint32_t width) {
+             auto * graph = graph_reserve(width,n_seqs,std::min(width,cparams.n_outputs_max),
+                                          mctx.get(),true,sizes.data());
+             if (!graph) throw std::runtime_error("Unmeasurable Prism graph");
+-            uint64_t bytes = 0;
++            input_layout layout;
++            layout.plan.reset(ggml_backend_sched_take_plan(sched.get(), &layout.descriptors));
++            layout.width = width;
++            layout.inputs = n_input_tensors;
++            layout.logits = get_gf_res_reserve()->get_logits() != nullptr;
+             for (size_t size : sizes) {
+                 if (!size) continue;
+                 const uint64_t physical = prism_pages(size);
+-                if (physical > std::numeric_limits<uint64_t>::max() - bytes)
++                if (physical > std::numeric_limits<uint64_t>::max() - layout.bytes)
+                     throw std::runtime_error("Workspace overflow");
+-                bytes += physical;
+-            }
+-            return bytes;
++                layout.bytes += physical;
++            }
++            ++measured;
++            return layout;
+         };
+-        const auto minimum = quote(1);
+-        const auto requested_bytes = n_tokens == 1 ? minimum : quote(n_tokens);
+-        const auto capacity = prism_claim(minimum, std::max(minimum,requested_bytes),n_tokens);
+-        uint64_t selected = requested_bytes;
+-        if (selected > capacity) {
+-            // Partition only the physical execution. The batch allocator
+-            // visits every position in causal order, with no input clipping.
+-            uint32_t lo = 1, hi = n_tokens;
+-            selected = minimum;
++        const bool reuse = bool(prism_position.plan);
++        if (!reuse) prism_position = compile(n_seqs);
++        const auto minimum = prism_position.bytes;
++        input_layout batch;
++        if (requested != prism_position.width) batch = compile(requested);
++        const auto capacity = prism_claim(minimum,std::max(minimum,batch.bytes),requested);
++        if (batch.bytes > capacity) {
++            uint32_t lo = prism_position.width, hi = requested;
++            batch = {};
+             while (hi-lo > 1) {
+                 const uint32_t mid = lo+(hi-lo)/2;
+-                const auto bytes = quote(mid);
+-                if (bytes <= capacity) {
++                auto trial = compile(mid);
++                if (trial.bytes <= capacity) {
+                     lo = mid;
+-                    selected = bytes;
++                    batch = std::move(trial);
+                 } else hi = mid;
+             }
+-            n_tokens = lo;
+-        }
+-        prism_plan(capacity,std::max(selected,minimum),0,n_tokens);
++        }
++        // Commit exactly the measured placement. A successor with a
++        // different demand must acquire a fresh lease, even on a plan hit.
++        auto & selected = batch.plan ? batch : prism_position;
++        if (!ggml_backend_sched_bind_plan(sched.get(),selected.plan.get(),!batch.plan))
++            throw std::runtime_error("Cannot bind Prism input layout");
++        prism_width = selected.width;
++        graph_has_logits = selected.logits;
++        n_input_tensors = selected.inputs;
++        uint64_t remaining = capacity;
++        for (size_t i = 0; i < backend_ptrs.size(); ++i) {
++            const size_t bytes = ggml_backend_sched_get_buffer_size(sched.get(),backend_ptrs[i]);
++            backend_buf_exp_size[i] = bytes;
++            if (!bytes) continue;
++            const uint64_t physical = prism_pages(bytes);
++            if (physical > remaining) throw std::runtime_error("Prism placement exceeds grant");
++            remaining -= physical;
++            LLAMA_LOG_INFO("%s: %10s compute buffer size = %8.2f MiB\n", __func__,
++                           ggml_backend_buft_name(backend_buft[i]), bytes / 1024.0 / 1024.0);
++        }
++        prism_plan(capacity,std::max(selected.bytes,minimum),0,prism_width);
++        std::fprintf(stderr,"PRISM_LAYOUT %u %u %u %zu %" PRId64 "\n",
++                     prism_width,measured,unsigned(reuse),prism_position.descriptors,
++                     int64_t(ggml_time_us()-t_start_us));
++        return;
+     }
+     prism_width = n_tokens;
+ 

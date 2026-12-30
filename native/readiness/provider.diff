@@ -1,0 +1,111 @@
+--- a/src/host/llama-server.mjs
++++ b/src/host/llama-server.mjs
+@@ -194,6 +194,8 @@
+       if (e.code !== 'ENOENT') stopped.abort(e);
+     }
+   }
++  // A lease is not evidence that the measured layout was installed.
++  let layoutWidth, admittedLayout;
+   const projections = projectionStream();
+   log.on('line', line => {
+     if (line.startsWith('PRISM_LEAVES ')) {
+@@ -205,6 +207,7 @@
+       try{
+         const [min,target,width,...extra]=line.slice('PRISM_NEED '.length).split(' ').map(Number);
+         if(extra.length)throw Error('Unexpected graph request');
++        if(layoutWidth!==undefined)throw Error('Unsettled input layout');
+         minimum=min;
+         const demand=lease.request(minimum,target,width);
+         graphBytes=demand.granted;
+@@ -220,11 +223,27 @@
+         const [capacity,graph,scratch,batch,...extra]=line.slice('PRISM_PLAN '.length).split(' ').map(Number);
+         if(extra.length||scratch!==0)throw Error('Invalid native workspace');
+         lease.commit(capacity,graph,batch);
++        layoutWidth=batch;
+         graphBytes=graph;
+         if(graph<previousGraph||graph<capacity)graphs.dispatchEvent(new Event('capacity'));
+         previousGraph=graph;
+         sdk.providerMemory?.({capacity,graph},config.activation);
+         observeMemory();
++      }catch(error){stopped.abort(error);child.stdin.destroy();child.kill('SIGTERM');}
++      return;
++    }
++    if (line.startsWith('PRISM_LAYOUT ')) {
++      try{
++        const fields=line.slice('PRISM_LAYOUT '.length).split(' ');
++        if(fields.length!==5||fields.some(s=>!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))))
++          throw Error('Invalid input layout receipt');
++        const [width,compiled,reused,descriptors,us]=fields.map(Number);
++        if(width!==layoutWidth||!width||!descriptors||reused>1||
++           (!reused&&!compiled)||(reused&&descriptors!==admittedLayout?.descriptors))
++          throw Error('Unbound input layout receipt');
++        admittedLayout={width,compiled,reused,descriptors,us};
++        layoutWidth=undefined;
++        sdk.providerLayout(admittedLayout,config.activation);
+       }catch(error){stopped.abort(error);child.stdin.destroy();child.kill('SIGTERM');}
+       return;
+     }
+@@ -252,6 +271,7 @@
+   try {
+     const {info,defaults} = await sdk.run('inference.initialize', async op => {
+       await once(listening, 'ready', { signal: lifetime });
++      if(!admittedLayout||layoutWidth!==undefined)throw Error('Missing initialized input layout');
+       if (!['model','compute','KV'].every(name => evidence.has(name))) throw Error('Missing vTensor allocation evidence');
+       const health = await inspect(config.socketPath, '/health', lifetime);
+       const { data } = await inspect(config.socketPath, '/v1/models', lifetime);
+--- a/src/telemetry.mjs
++++ b/src/telemetry.mjs
+@@ -88,6 +88,17 @@
+       if (!Number.isSafeInteger(value) || value < 0) throw Error('Invalid provider memory');
+       footprint.record(value,{'prism.provider.kappa':activation.providerKappa,'vtensor.memory.kind':kind});
+     }
++  }
++  const layouts=meter.createCounter('vtensor.layout.count',{unit:'{event}'});
++  const planning=meter.createCounter('vtensor.layout.duration',{unit:'s'});
++  const positions=meter.createGauge('vtensor.layout.width',{unit:'{position}'});
++  function providerLayout({width,compiled,reused,descriptors,us},activation){
++    const labels={'prism.provider.kappa':activation.providerKappa};
++    layouts.add(compiled,{...labels,'prism.layout':'compiled'});
++    layouts.add(reused,{...labels,'prism.layout':'position.reused'});
++    planning.add(us/1e6,labels);
++    positions.record(width,labels);
++    providerMemory({'layout.descriptors':descriptors},activation);
+   }
+   const projectionCount = meter.createCounter('vtensor.projection.count',{unit:'{event}'});
+   const projectionTime = meter.createCounter('vtensor.projection.duration',{unit:'s'});
+@@ -400,7 +411,7 @@
+   }
+ 
+   return {
+-    begin, run, providerTeam, providerCosts, providerLeaves, providerMemory, providerActivity, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
++    begin, run, providerTeam, providerCosts, providerLeaves, providerMemory, providerActivity, providerLayout, exporting: Boolean(endpoint), signals: Object.freeze(['traces', 'metrics']),
+     async snapshot() {
+       const { resourceMetrics } = await local.collect();
+       return { service, spans: spans.slice(), metrics: resourceMetrics.scopeMetrics.flatMap(s => s.metrics) };
+--- a/tools/check-teams.mjs
++++ b/tools/check-teams.mjs
+@@ -25,9 +25,13 @@
+ const fixtures=[{prompt:coding.prompt,n_predict:5},{prompt:[0],n_predict:2}];
+ const sdk=createTelemetry();
+ const events=[],snapshots=[],start=performance.now();
+-const demands=[],owners=new Map();
++const layouts=[],demands=[],owners=new Map();
+ const plans=new Map(),activity=new Map();
+-const trace={...sdk,providerMemory(sample,activation){
++const trace={...sdk,providerLayout(layout,activation){
++  sdk.providerLayout(layout,activation);
++  assert(owners.has(activation));
++  layouts.push({owner:owners.get(activation),...layout});
++},providerMemory(sample,activation){
+   sdk.providerMemory(sample,activation);
+   if(sample.capacity!==undefined||sample.requested!==undefined){
+     if(!owners.has(activation))owners.set(activation,owners.size);
+@@ -104,7 +108,7 @@
+     for(const fixture of fixtures)isolated.push(await evaluate(fixture));
+     await pool.join();
+     assert.ok(!pool.busy&&!pool.queued);
+-    const trial={...verified,demands,maximum,snapshots,events,overlap,isolated,workspace};
++    const trial={...verified,layouts,demands,maximum,snapshots,events,overlap,isolated,workspace};
+     checkTeams(trial);
+     console.log(JSON.stringify(trial,null,2));
+   }});
