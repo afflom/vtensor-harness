@@ -1,0 +1,94 @@
+--- a/llama.cpp/tools/server/server-context.cpp
++++ b/llama.cpp/tools/server/server-context.cpp
+@@ -2682,10 +2682,44 @@
+         return true;
+     }
+ 
++    // Value only the additional causal work since the last restorable cut.
++    // A producer transition discloses an opportunity, never proof of reuse.
++    bool worth_preserving(const server_slot & slot, int64_t end) const {
++        const auto & history = slot.prompt.checkpoints;
++        const int64_t prior = history.empty() ? 0 : history.back()->n_tokens;
++        return end > prior && (end - prior) * prompt_us > checkpoint_us + restore_us;
++    }
++
++    // The sampled token is an unresolved successor. The worker still owns
++    // exactly the state of the input which produced it. Retain that state
++    // before the next decode can overwrite it. Do not segment text by name.
++    void preserve_predecessor(server_slot & slot, llama_token successor) {
++        if (!admits_frontier(slot) || ctx_dft || slot.task->is_stateless() ||
++                !(llama_model_is_recurrent(model_tgt) || llama_model_is_hybrid(model_tgt))) {
++            return;
++        }
++        const auto & preserved = slot.task->params.sampling.preserved_tokens;
++        const int64_t count = slot.prompt.n_tokens();
++        const bool producer_change = count == slot.task->n_tokens() ||
++            llama_vocab_is_control(vocab, successor) || preserved.count(successor);
++        if (!producer_change || !worth_preserving(slot, count)) {
++            return;
++        }
++        const auto memory = llama_get_memory(ctx_tgt);
++        const auto first = llama_memory_seq_pos_min(memory, slot.id);
++        const auto last = llama_memory_seq_pos_max(memory, slot.id);
++        if (first >= 0 && last == count - 1) {
++            create_checkpoint(slot, 0, first, last);
++        }
++    }
++
+     // n_tokens_cur: the number of tokens added to the batch for the current slot
+     void create_checkpoint(server_slot & slot, const int64_t n_tokens_cur, llama_pos pos_min, llama_pos pos_max) {
+         const int id_task = slot.task->id;
+ 
++        const int64_t resolved = slot.prompt.n_tokens() - n_tokens_cur;
++        const auto & history = slot.prompt.checkpoints;
++        if (resolved <= 0 || (!history.empty() && history.back()->n_tokens >= resolved)) return;
+         const auto start = ggml_time_us();
+         const size_t need = llama_state_seq_get_size_ext(ctx_tgt, slot.id, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+         size_t grant = 0;
+@@ -4618,10 +4652,9 @@
+ 
+                     // note: we create the checkpoint before calling llama_decode(), so the current batch is not
+                     //       yet processed and therefore it is not part of the checkpoint.
+-                    // A disclosed user turn (or the terminal suffix of an unsegmented
+-                    // input) can start a different causal history. Preserve the last
+-                    // already executed cut before it. Do not split a fresh decode or
+-                    // infer token equality from a message boundary.
++                    // Every disclosed message span can start a different causal
++                    // history. Preserve an already executed cut without splitting
++                    // fresh work or inferring token equality from a role.
+                     const auto & forks = slot.prompt.checkpoints;
+                     const int64_t previous = forks.empty() ? 0 : forks.back()->n_tokens;
+                     const bool eligible = !do_checkpoint && !slot.branch_at && n_tokens_cur > 0 &&
+@@ -4632,11 +4665,10 @@
+                         pos_max == n_tokens_start - 1 &&
+                         (llama_model_is_recurrent(model_tgt) || llama_model_is_hybrid(model_tgt));
+                     if (eligible) {
+-                        const bool disclosed = last_user_pos < 0
++                        const bool disclosed = spans.spans.empty()
+                             ? slot.prompt.n_tokens() == slot.task->n_tokens()
+                             : std::any_of(spans.spans.begin(), spans.spans.end(), [&](const auto & span) {
+-                                return span.role == COMMON_CHAT_ROLE_USER &&
+-                                    span.pos >= size_t(n_tokens_start) && span.pos < size_t(slot.prompt.n_tokens());
++                                return span.pos >= size_t(n_tokens_start) && span.pos < size_t(slot.prompt.n_tokens());
+                             });
+                         if (disclosed) {
+                             // Price only completed prefill. A first observation measures
+@@ -4645,9 +4677,7 @@
+                                 llama_synchronize(ctx_tgt);
+                                 metrics_flush_prompt();
+                             }
+-                            const double saved_us = (n_tokens_start - previous) * prompt_us;
+-                            do_checkpoint = saved_us > 0 && (checkpoint_us == 0 ||
+-                                saved_us > checkpoint_us + restore_us);
++                            do_checkpoint = worth_preserving(slot, n_tokens_start);
+                         }
+                     }
+                     if (slot.branch_at && n_tokens_start == slot.branch_at && pos_max + 1 == slot.branch_at) {
+@@ -4933,6 +4963,7 @@
+             return;
+         }
+ 
++        preserve_predecessor(slot, id);
+         slot.print_timings_tg();
+     }
+ 
