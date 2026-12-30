@@ -59,8 +59,13 @@ for i,body in enumerate(schedule(params,link)):
                        recurrent=params['recurrent'][i],ports=sorted(roles)))
 require(params['layers'],set(map(symbol,link['readout']+link['input'])))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
+# Shape inputs are indexed by admitted roles, independent of tensor names.
+table=list(graph['bindings'].values())
+geometry=dict(hidden=params['h'],streams=params['streams'],selected=params['slot'],
+              stages=[{role:table[i-1][3:] for role,i in zip(ports,slots[stage['layer']]) if i}
+                      for stage in stages])
 subprocess.run(['node','system/emit.mjs',harness],check=True,
-               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text)).encode())
+               input=json.dumps(dict(console=evidence.decode(),source=projection.decode(),ports=ports,bindings=bindings,page=PAGE,catalog=text,geometry=geometry)).encode())
 runs=json.loads((plan/"shared.json").read_text())
 # Each entry maps a logical byte interval to the packed payload, excluding
 # its identity page. The same page union is used by both providers.
@@ -73,25 +78,9 @@ text.append('#[cfg(target_os="none")] static ROM_INTERVALS:&[(usize,usize,usize)
 text.append('#[cfg(target_os="linux")] static SHARED_RANGES:&[(usize,usize)]=&'+str([(a*PAGE,(b-a)*PAGE) for a,b in runs])+';')
 
 
-# Project the admitted live roles onto the actual checkpoint once. Price
-# allocator classes at link time. Only the last stage may omit its output.
-regions=json.loads((plan/'regions.json').read_text())
-geometry=list(graph['bindings'].values())
-def workspace(stage,observation):
-    total=params['h']*params['streams']
-    def size(n):return 1 << (n-1).bit_length()
-    for role in regions[observation]:
-        binding=slots[stage['layer']][ports.index(role)]
-        if not binding:continue
-        _,_,_,n,m,count,pitch=geometry[binding-1]
-        uses=params['slot'] if pitch else 1
-        if not 0<uses<=count:raise ValueError('invalid selection geometry')
-        total+=uses*(size(n)+size(m))
-    return total
-trunk=[workspace(stage,'stage_output') for stage in stages]
-for name,tail in [('ADVANCE','state_only'),('OBSERVE','stage_output')]:
-    peak=max([*trunk[:-1],workspace(stages[-1],tail)])
-    text.append(f'pub const {name}_WORKSPACE:usize={peak}*size_of::<f32>();')
+profiles=json.loads((plan/'profiles.json').read_text())
+for name in ('advance','observe'):
+    text.append(f'pub const {name.upper()}_WORKSPACE:usize={profiles["peaks"][name]};')
 text[text.index(None)]='pub const PLAN:&str="'+(plan/'root').read_text()+'";'
 from immutable import identity
 key=identity((plan/'root').read_text(),PAGE,runs)

@@ -16,7 +16,7 @@ node tests/lexical.mjs | target/test-lexical
 
 The measurements use the raw fixture in `checks/shared/raw.txt`. Every timing trial launches a new guest with an empty prefix and generates two positions. The order is previous then candidate, followed by candidate then previous. The comparison checks the entire ordered score digests, model and weight image identities, emitted bytes, guest CPU count, clock frequency and RAM geometry. Host filesystem caching and concurrent machine usage can vary. A single inter-token interval cannot establish sustained throughput.
 
-The separate continuity run includes exact repeats, suffix changes, extensions and resets. The pressure run sets private RAM from the live page count observed in the first run. Its shared mapped region is separate. The checkpoint test reconstructs every byte of the saved reference prefix and rejects a mutated copy before readiness. Save a new checkpoint per version. Checkpoints still include the physical surface address, so changes to the compiler or provider may prevent restoration even when numerical dependencies survive.
+The separate continuity run includes exact repeats, suffix changes, extensions and resets. The pressure run sets private RAM from the live page count observed in the first run. Its shared mapped region is separate. The checkpoint test reconstructs every byte of the saved reference prefix and rejects a mutated copy before readiness. An independent reader reconciles the received byte count against the head and layer records. Full KV groups remain addressed until an observation requires them.
 
 The evidence directory contains only the public fixture traces, byte outputs and computed summary. Keep the original session data local. The Python extractor removes launcher tracebacks and QEMU process information. The evidence cannot prove the integrity of a machine that produced it. Repeat the live tests to check a different machine.
 
@@ -36,3 +36,23 @@ Mean time from request to first prediction increased from 22.56 to 25.82 seconds
 Every full score digest and the emitted bytes matched across all four trials. In the separate [pressure trial](../checks/indexed/pressure.log), 542 MiB of private RAM plus the sealed mapping produced matching fresh, repeat and divergent results. The [restore trace](../checks/indexed/resume.log) recovered 45 positions from a 40-layer prefix. Independent reconstruction matched all 67,153,183 serialized bytes. The [corruption test](../checks/indexed/corrupt.log) rejected a modified extent before readiness.
 
 The measured scope excludes physical board execution, sustained throughput, independent concurrent conversations and restoration between different numerical surface identities. A full repeat uses prior state. Its latency should never be used to describe fresh inference.
+
+## Reproducing the cross-build continuation
+
+The [controlled handoff](../checks/handoff.json) uses the writer at `e08a75f` and its successor with the admitted workspace expression. Place each launcher beside its sealed volume in a separate writable directory. Use empty session paths for this test. The one-token limit is a measurement fence at a causal boundary.
+
+```bash
+ram=$(cat checks/ram.mib)
+turn() {
+    python3 "$1/prism-board-chat.pyz" --trace --ram "$ram" --tokens 1 \
+        --session "$1/$2.ctx" "$3" /quit >"$1/$2.out" 2>"$1/$2.log"
+}
+turn "$writer" chat hi
+cp --reflink=auto "$writer/chat.ctx" "$writer/control.ctx"
+cp --reflink=auto "$writer/chat.ctx" "$reader/restored.ctx"
+turn "$writer" control ok
+turn "$reader" restored ok
+python3 tests/handoff.py "$writer" "$reader"
+```
+
+The writer evaluated eight positions after the 45-position prefix. Both follow-ups recovered all 53 positions, evaluated 14 new positions and emitted the same token. The bit patterns of all 248,320 scores were compared through the guest's full-vector digest. The independent verifier hashes the complete resulting files, excluding only the producer slot and the dependent footer digest. Both also read 67,343,872 bytes from the context device, including deferred groups once demanded. The comparison exercises two different compiled firmware identities with the same numerical dependencies. One timing per implementation gives no reliable speedup estimate. Offline replay checks consistency of the recorded summary. Only a live run re-reads the actual files.

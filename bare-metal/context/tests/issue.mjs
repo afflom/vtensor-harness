@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {canonicalJson} from '../../../node_modules/prism-code/src/archive.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {boardFiles,platformIdentity} from '../system/board.mjs';
+import {reservation} from '../system/geometry.mjs';
 import {codec} from '../system/continuity.mjs';
 import {folds,providerIdentity} from '../system/realize.mjs';
 import assert from 'node:assert/strict';
@@ -38,7 +39,11 @@ for(const file of process.argv.slice(2)) {
   for(const field of ['states','events','initial','cells'])
     assert.deepEqual(graph[field],board[field],'different lifecycle');
   if(platform)boardFiles(graph);
-  else if(decoder){codec(x.continuation);folds(x.indexed,kappa);}
+  else if(decoder){
+    codec(x.continuation);
+    folds(x.indexed,kappa);
+    reservation(model.facets.desiredState.reservation,admit(read('system/board.json')).execution,x.continuation.wordBits);
+  }
   else {
     const abi=frameABI(x,kappa);
     const grants=admit(read('system/board.json')).execution.frames;

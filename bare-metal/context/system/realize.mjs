@@ -37,7 +37,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     maps:maps(x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
-  return {id:graph.modelKappa,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

@@ -1,0 +1,40 @@
+// Differential against independently rounded allocations, with different
+// dense and indexed shapes and no dependence on the reference checkpoint.
+import assert from 'node:assert/strict';
+import {profiles,reservation} from '../system/geometry.mjs';
+
+export function checkGeometry(desired,platform) {
+  const form=desired.reservation;
+  const compile=(expr,board=platform)=>reservation(expr,board,desired.execution.continuation.wordBits);
+  const quote=compile(form);
+  const programs=new Map([['out',{accesses:[{reads:['a','b'],live:[]}]}],
+    ['state',{accesses:[{reads:['a'],live:[]}]}]]);
+  const path={intermediate:'out',terminal:{advance:'state',observe:'out'}};
+  const small={a:[3,1,1,0],b:[5,7,6,8]};
+  const large={a:[4,2,1,0],b:[17,12,4,16]};
+  const shape={hidden:3,streams:2,selected:3,stages:[small,small,large]};
+  let calls=0;
+  const prices=profiles((...args)=>{calls++;return quote(...args)},programs,path,shape);
+  assert.deepEqual(prices,{peaks:{advance:248,observe:632},distinctLayouts:3,stages:3});
+  assert.equal(calls,prices.distinctLayouts);
+  const dense={...shape,stages:[{a:small.a}]};
+  assert.deepEqual(profiles(quote,programs,path,dense).peaks,{advance:56,observe:56});
+  for(const n of [1,2,3,7,8,9,255,256,257]) {
+    const bytes=x=>{let size=8;while(size<4*x)size*=2;return size};
+    assert.equal(quote([{operands:[{input:n,output:n+1,copies:n}]}],n,2),
+      bytes(n*2)+n*(bytes(n)+bytes(n+1)));
+  }
+  assert.throws(()=>profiles(quote,programs,path,{...shape,selected:5}),/multiplicity/);
+  assert.throws(()=>profiles(quote,programs,path,{...shape,stages:[]}),/empty schedule/);
+  assert.throws(()=>profiles(quote,programs,path,{...shape,hidden:Number.MAX_SAFE_INTEGER}),/overflowing/);
+  assert.throws(()=>profiles(quote,programs,{...path,intermediate:'missing'},shape),/undefined observation/);
+  assert.throws(()=>compile(form,{...platform,allocation:'other'}));
+  for(const bad of [
+    ['sum','operands','input'], ['peak','stages','copies'],
+    ['peak','stages',['add','hidden','streams']],
+    ['peak','stages',['bytes','f64','hidden']],
+    ['peak','stages',['sum','operands','unknown']],
+    ['peak','stages',['bytes','f32','hidden']]
+  ])assert.throws(()=>compile(bad));
+  console.log('Verified shape reuse, causal peaks, allocator units, checked widths and selection domains');
+}

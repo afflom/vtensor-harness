@@ -463,3 +463,6 @@ for(const [compatible,edit] of [
   assert.equal(identify(altered)===origin,compatible);
 }
 console.log('Checked record domains, causal dependencies, authority and producer independence');
+
+import {checkGeometry} from './geometry.mjs';
+checkGeometry(receipt.admission.prismModel.facets.desiredState,physical.execution);

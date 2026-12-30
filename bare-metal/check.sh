@@ -20,7 +20,8 @@ python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
 python3 tests/qualification.py checks/indexed --archive | cmp - checks/indexed/result.json
-echo "Layout and four recorded result sets match"
+python3 tests/handoff.py checks/handoff.json | cmp - checks/handoff.json
+echo "Layout, handoff and recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
     node tests/indexed.mjs
