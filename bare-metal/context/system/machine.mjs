@@ -263,5 +263,18 @@ function mixture(program){
   assert.deepEqual(entry.inputs,['packets']);
   assert.equal(entry.root,'output');
   assert.deepEqual([...entry.calls].sort(),Object.keys(operations).sort(),'incomplete expert operation');
-  return 'macro_rules! mixture'+entry.source;
+  // The checked linear graph gives the routed value and gains exactly
+  // one common consumer. Move the gains edge to the producer and replace
+  // its private value by the prefix carry. Recheck ownership and liveness.
+  const fused=structuredClone(program);
+  const producer=fused.nodes.find(n=>n[1]==='selected_products');
+  const consumer=fused.nodes.find(n=>n[1]==='combine_experts');
+  assert.equal(consumer[2],producer[0][0]);
+  producer.push(...consumer.splice(3,1));
+  operations.selected_products.args.push('gains');
+  operations.selected_products.returns=['carry'];
+  operations.combine_experts.args=['carry','shared','gate'];
+  const scheduled=lower(fused,{operations,types:[...types,'carry'],copy:['packets']}).get('mixture');
+  assert.deepEqual(scheduled.calls,entry.calls,'changed physical issue order');
+  return 'macro_rules! mixture'+scheduled.source;
 }

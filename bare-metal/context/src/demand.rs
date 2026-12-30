@@ -102,38 +102,73 @@ impl Selection {
     }
 }
 
-// Transpose the routing relation once. A destination is (position, rank).
-// A second application of the same expert at one position is invalid.
+include!("../.local/system/release.rs");
+
+// Group a relation by physical producer. Each run of equal release
+// coordinates starts with its last arriving value. Earlier arrivals have
+// a single destination in the run, independent of the producer's layout.
+enum Delivery {
+    Hold(usize),
+    Drain(core::ops::Range<usize>),
+}
+pub struct Use {
+    pub position: usize,
+    rank: usize,
+    delivery: Delivery,
+}
 pub struct Routes {
     experts: usize,
-    groups: BTreeMap<usize, Vec<(usize, usize)>>,
+    groups: BTreeMap<usize, Vec<Use>>,
     shape: Vec<usize>,
+    slots: usize,
 }
 impl Routes {
     pub fn new(selections: &[Vec<usize>], experts: usize) -> Self {
-        let mut groups: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
+        let mut groups: BTreeMap<usize, Vec<Use>> = BTreeMap::new();
+        let mut slots = 0;
         for (position, ids) in selections.iter().enumerate() {
-            for (rank, &expert) in ids.iter().enumerate() {
-                assert!(expert < experts, "unknown expert");
-                let group = groups.entry(expert).or_default();
-                assert!(
-                    group.last().is_none_or(|&(i, _)| i != position),
-                    "duplicate expert"
-                );
-                group.push((position, rank));
+            let mut first = 0;
+            while first < ids.len() {
+                let leader = ids[first];
+                let mut end = first + 1;
+                while end < ids.len() && release(leader, ids[end]) == leader {
+                    end += 1;
+                }
+                let start = slots;
+                slots += end - first - 1;
+                for (delta, &expert) in ids[first..end].iter().enumerate() {
+                    assert!(expert < experts, "unknown expert");
+                    let group = groups.entry(expert).or_default();
+                    assert!(
+                        group.last().is_none_or(|u| u.position != position),
+                        "duplicate expert"
+                    );
+                    let delivery = if delta == 0 {
+                        Delivery::Drain(start..slots)
+                    } else {
+                        Delivery::Hold(start + delta - 1)
+                    };
+                    group.push(Use {
+                        position,
+                        rank: first + delta,
+                        delivery,
+                    });
+                }
+                first = end;
             }
         }
         Self {
             groups,
             experts,
+            slots,
             shape: selections.iter().map(Vec::len).collect(),
         }
     }
-    // The same relation determines the physical demands and the order of
-    // numerical consumption. Transfer completion order cannot reorder ranks.
+
     pub fn prepare<P>(self, mut plan: impl FnMut(Selection) -> P) -> Scheduled<P> {
         Scheduled {
             shape: self.shape,
+            slots: self.slots,
             groups: self
                 .groups
                 .into_iter()
@@ -141,45 +176,119 @@ impl Routes {
                 .collect(),
         }
     }
-    #[cfg(test)]
-    pub fn apply<T>(
-        self,
-        compute: impl FnMut(Selection, &[(usize, usize)]) -> Vec<T>,
-    ) -> Vec<Vec<T>> {
-        self.prepare(|s| s).apply(compute)
-    }
 }
 pub struct Scheduled<P> {
-    groups: Vec<(P, Vec<(usize, usize)>)>,
+    groups: Vec<(P, Vec<Use>)>,
     shape: Vec<usize>,
+    slots: usize,
+}
+#[derive(Default)]
+pub struct Traffic {
+    pub terms: usize,
+    pub held: usize,
+    pub carries: usize,
+    pub full: usize,
+    pub peak: usize,
 }
 impl<P> Scheduled<P> {
     #[cfg(any(test, target_os = "none"))]
     pub fn plans(&self) -> impl Iterator<Item = &P> {
         self.groups.iter().map(|(p, _)| p)
     }
-    pub fn apply<T>(self, mut compute: impl FnMut(P, &[(usize, usize)]) -> Vec<T>) -> Vec<Vec<T>> {
-        let mut slots: Vec<Vec<Option<T>>> = self
-            .shape
-            .into_iter()
-            .map(|n| (0..n).map(|_| None).collect())
-            .collect();
+    pub fn shape(&self) -> &[usize] {
+        &self.shape
+    }
+    // One owned carry per nonempty partition. Count complete output rows
+    // at producer return, before releasing any of that producer's values.
+    // This excludes provider-private intermediate and projection scratch.
+    pub fn fold<T>(
+        self,
+        mut compute: impl FnMut(P, &[Use]) -> Vec<T>,
+        mut update: impl FnMut(&mut Option<T>, usize, usize, T),
+        traffic: &mut Traffic,
+    ) -> Vec<Option<T>> {
+        let mut waiting: Vec<Option<T>> = (0..self.slots).map(|_| None).collect();
+        let mut result: Vec<Option<T>> = self.shape.iter().map(|_| None).collect();
+        let mut held = 0;
+        let mut carries = 0;
+        let mut count = 0;
         for (plan, uses) in self.groups {
             let values = compute(plan, &uses);
             assert_eq!(values.len(), uses.len(), "incomplete contraction");
-            for ((i, j), value) in uses.into_iter().zip(values) {
-                assert!(slots[i][j].replace(value).is_none(), "double assignment");
+            traffic.peak = traffic.peak.max(held + carries + values.len());
+            for (u, value) in uses.into_iter().zip(values) {
+                let i = u.position;
+                match u.delivery {
+                    Delivery::Hold(index) => {
+                        assert!(waiting[index].replace(value).is_none(), "double assignment");
+                        held += 1;
+                    }
+                    Delivery::Drain(range) => {
+                        let acc = &mut result[i];
+                        assert_eq!(acc.is_none(), u.rank == 0);
+                        carries += usize::from(u.rank == 0);
+                        held -= range.len();
+                        count += range.len() + 1;
+                        update(acc, i, u.rank, value);
+                        for (j, index) in range.enumerate() {
+                            let next = waiting[index].take().expect("missing contribution");
+                            update(acc, i, u.rank + j + 1, next);
+                        }
+                        assert!(acc.is_some(), "unsettled carry");
+                    }
+                }
             }
         }
-        slots
-            .into_iter()
-            .map(|row| {
-                row.into_iter()
-                    .map(|v| v.expect("missing contribution"))
-                    .collect()
-            })
-            .collect()
+        assert_eq!(held, 0);
+        assert_eq!(count, self.shape.iter().sum::<usize>());
+        traffic.terms += count;
+        traffic.carries += carries;
+        traffic.held += self.slots;
+        traffic.full = traffic.full.max(count);
+        result
     }
+}
+
+// The first update owns the term and may reuse its allocation. Subsequent
+// updates have an exclusive accumulator and a read-only contribution.
+pub fn push<T, S>(
+    carry: &mut Option<Vec<T>>,
+    mut row: Vec<T>,
+    scale: S,
+    begin: fn(&mut [T], S),
+    step: fn(&mut [T], &[T], S),
+) {
+    match carry {
+        None => {
+            begin(&mut row, scale);
+            *carry = Some(row);
+        }
+        Some(out) => {
+            assert_eq!(out.len(), row.len());
+            step(out, &row, scale);
+        }
+    }
+}
+
+pub fn finish<T, S>(
+    carries: Vec<Option<Vec<T>>>,
+    rows: Vec<Vec<T>>,
+    scalars: Vec<Vec<S>>,
+    begin: fn(&mut [T], S),
+    step: fn(&mut [T], &[T], S),
+) -> Vec<Vec<T>> {
+    assert_eq!(carries.len(), rows.len());
+    assert_eq!(carries.len(), scalars.len());
+    carries
+        .into_iter()
+        .zip(rows)
+        .zip(scalars)
+        .map(|((mut carry, row), mut s)| {
+            assert_eq!(s.len(), 1, "expected one scalar per terminal term");
+            push(&mut carry, row, s.pop().unwrap(), begin, step);
+            carry.unwrap()
+        })
+        .collect()
 }
 
 // Compiled operand spans are disjoint within one verified volume. Claims

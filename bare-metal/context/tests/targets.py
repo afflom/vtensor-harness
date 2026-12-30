@@ -12,11 +12,11 @@ def lines(trace, name):
     return re.findall('^' + name + ' (.+)$', trace, re.M)
 
 
-def compare(records, trace, output):
-    board = (records/'stream/candidate.log').read_text()
+def compare(records, trace, output, *, tag='candidate'):
+    board = (records/'stream'/(tag+'.log')).read_text()
     result = json.loads((records/'result.json').read_text())
-    candidate = result['stream']['candidate']
-    if lines(trace, 'DECODER') != [result['decoder']]:
+    candidate = result['stream'][tag]
+    if tag == 'candidate' and lines(trace, 'DECODER') != [result['decoder']]:
         raise ValueError('foreign decoder')
     image, = re.findall(r'^image (blake3:[a-f0-9]{64}) coefficients ', board, re.M)
     plan, = re.findall(r'^ADMITTED [a-f0-9]{64} PLAN (blake3:[a-f0-9]{64}) pages ', trace, re.M)
@@ -39,7 +39,7 @@ def compare(records, trace, output):
         raise ValueError('incomplete numerical readout')
     if [m[3] for m in scores] != candidate['scoreDigests']:
         raise ValueError('readout mismatch')
-    if output != (records/'stream/candidate.out').read_bytes():
+    if output != (records/'stream'/(tag+'.out')).read_bytes():
         raise ValueError('different emitted bytes')
     if lines(trace, 'DONE') != ['requests 1 state Cold']:
         raise ValueError('unsettled execution')
@@ -48,20 +48,34 @@ def compare(records, trace, output):
     print('Matched', len(events)*candidate['scoresPerReadout'], 'scores across CPU targets')
 
 
-def run(records, image, dest):
-    board = json.loads((records/'result.json').read_text())['stream']['candidate']
+def run(records, image, dest, *, executable, tag):
+    board = json.loads((records/'result.json').read_text())['stream'][tag]
     ram, remainder = divmod(board['privateBytes'], 1 << 20)
     if remainder:
         raise ValueError('inexact cache grant')
     text = (base/'checks/shared/raw.txt').read_text().strip()
-    proc = subprocess.run([base/'target/release/prism-chat', '--image', image,
+    proc = subprocess.run([executable, '--image', image,
                            '--raw', '--trace', '--ram', str(ram),
                            '--tokens', str(len(board['scoreDigests']))],
                           input=(text+'\n/quit\n').encode(), capture_output=True, check=True)
-    dest.mkdir()
-    (dest/'host.log').write_bytes(proc.stderr)
-    (dest/'host.out').write_bytes(proc.stdout)
-    compare(records, proc.stderr.decode(), proc.stdout)
+    compare(records, proc.stderr.decode(), proc.stdout, tag=tag)
+    if tag=='candidate':
+        dest.mkdir()
+    stem = 'host' if tag=='candidate' else 'control'
+    for suffix,data in [('.log',proc.stderr),('.out',proc.stdout)]:
+        with (dest/(stem+suffix)).open('xb') as f:
+            f.write(data)
+
+
+def controls(records, folder):
+    trace = (folder/'control.log').read_text()
+    compare(records, trace, (folder/'control.out').read_bytes(), tag='previous')
+    current = (folder/'host.log').read_text()
+    for pattern in [r'^SURFACE .* workers (\d+)$',r'^ADMITTED .* pages (\d+)$',
+                    r'^CONTRACTIONS .* streamed_bytes (\d+) ', r'^SHARING evaluated (\d+) ']:
+        value, = re.findall(pattern,current,re.M)
+        if re.findall(pattern,trace,re.M) != [value]:
+            raise ValueError('different host workload or grant')
 
 
 if __name__ == '__main__':
@@ -69,16 +83,23 @@ if __name__ == '__main__':
     parser.add_argument('records', type=Path)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--run', nargs=2, type=Path, metavar=('IMAGE', 'NEW_DIRECTORY'))
+    group.add_argument('--control', nargs=3, type=Path, metavar=('PREVIOUS_BINARY','IMAGE','HOST_RESULTS'))
     group.add_argument('--replay', type=Path)
     args = parser.parse_args()
     if args.run:
         from preinput import verify
         verify(args.run[0])
-        run(args.records, *args.run)
+        run(args.records, *args.run, executable=base/'target/release/prism-chat', tag='candidate')
+    elif args.control:
+        binary,image,results=args.control
+        run(args.records,image,results,executable=binary.resolve(),tag='previous')
+        controls(args.records,results)
     else:
         trace = (args.replay/'host.log').read_text()
         output = (args.replay/'host.out').read_bytes()
         compare(args.records, trace, output)
+        if lines(trace,'ORDERED'):
+            controls(args.records,args.replay)
         changes = ['SURFACE ', ' PLAN ', 'DECODER ', 'EQUATIONS ', 'prediction ',
                    'CONTINUATION reused ', 'SETTLED 1 prior ', 'DONE requests ']
         cases = [(trace.replace(label, label+'0', 1), output) for label in changes]

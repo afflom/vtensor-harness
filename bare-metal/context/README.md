@@ -192,7 +192,7 @@ For a measured cross-operand count, run `python3 -B tests/partials.py /path/to/p
 
 The [execution compiler](system/machine.mjs) links the [host contract](system/board.json), [decoder contract](system/decoder.json) and the released programs. The forward pass selects the live stage result from the observation. Replaying a retained branch first resolves the exact parent and token. Within each stage, the released successor edges determine which history, recurrent memory, KV row and pooled index updates are required. A missing effect, duplicate producer or reordered operand fails the link. The parent path is checked before the restored state can serve a fresh position.
 
-The expert operation uses the same typed workload linker as the outer stage. The router and the shared expert gate borrow a single input and use one joint projection plan. The selected branch consumes the routed rows, while the shared branch consumes the original activation. The final reduction receives the selected terms in their original ranking order and the shared contribution last. The verifier rejects missing terms, duplicate ownership and incorrect input types. Permuting node declarations leaves the generated program unchanged.
+The expert operation uses the same typed workload linker as the outer stage. The router and the shared expert gate borrow a single input and use one joint projection plan. The selected branch consumes the routed rows, while the shared branch consumes the original activation. The [ordered reduction](../RUNTIME.md#ordered-release-of-routed-contributions) consumes each available rank prefix during projection and applies the shared contribution last. The verifier rejects missing terms, duplicate ownership and incorrect input types. Permuting node declarations leaves the generated program unchanged.
 
 The transition schema supplies both the payload checks and the allocation charge. Rust computes the charge once at compile time from the linked dimensions and layout of the target types. Retention is still an estimate. The charge reserves space for a possible readout and the provider owns allocator bookkeeping. The generated cost expressions use observed transport and verification work. Capacity, active workspaces and product ownership constrain retention.
 
@@ -211,6 +211,7 @@ The [Console record](system/decoder.json) contains the admitted decoder model an
 | Input | Build result | Check |
 | --- | --- | --- |
 | Ordered program dependencies and successor states | Port bindings, working sets, projection groups and disk schedule | Every port resolves and every dependency contributes to the result or a successor |
+| Ordered release and terminal expression | Fused carry transitions, delayed destinations and terminal update | Independent prefix maxima, first-term ownership, rounded operations and full score agreement |
 | Common expert selector | Gate, up and down extent bindings | All three consume the same selection |
 | Rank program and routing equations | Expert gains, winner selection and streamed candidate ranking | Ties, underflow, selected probability mass and ordinal order |
 | Ordered row expressions | Checked operations over scalars, rows, half precision rows and strided columns | All operands consumed, precision and arity checked, shape checked before mutation |

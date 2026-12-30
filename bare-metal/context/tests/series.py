@@ -54,6 +54,8 @@ def verify(linked):
         run = json.loads(result.read_bytes())
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'ordered' in model['facets']['desiredState']['execution']:
+            subprocess.run([sys.executable, '-B', base/'tests/ordered.py', directory], cwd=base, check=True)
         if 'activations' in model['facets']['desiredState']['execution']:
             subprocess.run([sys.executable, '-B', base/'tests/targets.py', directory,
                             '--replay', directory], cwd=base, check=True)

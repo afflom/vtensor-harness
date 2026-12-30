@@ -347,7 +347,57 @@ for(const edit of [
 assert.throws(()=>routing(definition.execution.routing.slice(1)));
 assert.throws(()=>routing(definition.execution.routing.slice(0,-1)));
 const rows=definition.execution.maps;
-assert.equal(maps(rows,linked.execution),compiled.files.maps);
+import {ordered as orderedMaps} from '../system/ordered.mjs';
+const order=definition.execution.ordered;
+const compileOrder=(s,m=rows,a=linked.execution)=>orderedMaps(s,m,a);
+const sequence=compileOrder(order);
+for(const k of ['maps','release'])assert.equal(sequence[k],compiled.files[k]);
+const renamedOrder=structuredClone(order);
+renamedOrder.address=['i','j'];
+renamedOrder.axis='j';
+renamedOrder.partition=['i'];
+renamedOrder.available.splice(1,2,'predecessor','producer');
+const renamedMaps=structuredClone(rows);
+renamedMaps.fold=renamedMaps[renamedOrder.transition];
+delete renamedMaps[renamedOrder.transition];
+renamedOrder.transition='fold';
+assert.deepEqual(compileOrder(renamedOrder,renamedMaps),sequence);
+for(const edit of [
+  s=>s.seed='one',
+  s=>s.address.reverse(),
+  s=>s.axis=s.partition[0],
+  s=>s.delivery='descending',
+  s=>s.available[0]='min',
+  s=>s.available[2]=s.available[1],
+  s=>s.trailing=['gain',1],
+  s=>s.transition='missing',
+  s=>s.ownership='borrow',
+  s=>s.settlement='first'
+]) {
+  const altered=structuredClone(order);
+  edit(altered);
+  assert.throws(()=>compileOrder(altered));
+}
+for(const edit of [
+  x=>x.maps.mixture[1].reverse(),
+  x=>x.maps.mixture[0][0]='half',
+  x=>x.maps.begin_ordered=x.maps.mixture,
+  x=>x.abi.functions.gain.result=['abs','logit'],
+  x=>x.abi.functions.accumulate.result[0]='add64',
+]) {
+  const altered=structuredClone({maps:rows,abi:linked.execution});
+  edit(altered);
+  assert.throws(()=>compileOrder(order,altered.maps,altered.abi));
+}
+for(const name of ['recurrent','attention','indexed']) {
+  const altered=JSON.parse(JSON.stringify(domain.plans));
+  const stage=altered[name].plan;
+  const index=stage.findIndex(n=>JSON.parse(n.meaning).primitive==='renormalize');
+  const weighted=stage.findIndex(n=>n.deps.includes(index));
+  stage.find(n=>n.deps.includes(weighted)).deps.reverse();
+  assert.throws(()=>relationships(altered,domain.rank,()=>null),/reordered mixture/);
+}
+console.log('Verified rank release, reduction fusion, linear ownership and ordered trailing terms');
 for(const invalid of [
   [['row'],['gate',0,2]],
   [['row'],['gate',0,0]],
@@ -358,7 +408,7 @@ for(const invalid of [
 ])assert.throws(()=>maps({example:invalid},linked.execution));
 const reversed=structuredClone(rows);
 reversed.branch[1]=['pool',['pool',0,1],2];
-assert.notEqual(maps(reversed,linked.execution),compiled.files.maps);
+assert.notEqual(compileOrder(order,reversed).maps,compiled.files.maps);
 console.log('Verified ordered row programs, views, arity and scalar precision');
 console.log('Verified decoder plans, storage order, rights, rank and provider',compiled.id);
 

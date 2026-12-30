@@ -591,16 +591,27 @@ impl Layer<'_, '_> {
         &mut self,
         inputs: &[&Packet<'_>],
         selected: demand::Routes,
-    ) -> Vec<Vec<V>> {
+        gains: Vec<V>,
+    ) -> Vec<Option<V>> {
         let routes = selected.prepare(|expert| self.expert_plan(ROUTED_PORTS, expert));
+        assert_eq!(routes.shape().len(), inputs.len());
+        assert!(routes.shape().iter().copied().eq(gains.iter().map(Vec::len)));
         #[cfg(target_os = "none")]
         self.0
             .db
             .realize(routes.plans().flatten().map(|op| op.weight), self.0.reserve);
-        let terms = routes.apply(|plan, uses| {
-            let active: Vec<_> = uses.iter().map(|&(pos, _)| inputs[pos]).collect();
-            expert_output!(self, (active.as_slice(), plan))
-        });
+        let mut traffic = core::mem::take(&mut self.0.db.receipt.ranked);
+        let terms = routes.fold(
+            |plan, uses| {
+                let active: Vec<_> = uses.iter().map(|u| inputs[u.position]).collect();
+                expert_output!(self, (active.as_slice(), plan))
+            },
+            |carry, i, rank, value| {
+                demand::push(carry, value, gains[i][rank], mapped::begin_ordered, mapped::update_ordered)
+            },
+            &mut traffic,
+        );
+        self.0.db.receipt.ranked = traffic;
         #[cfg(target_os = "none")]
         self.0.db.end_schedule();
         terms
@@ -611,31 +622,11 @@ impl Layer<'_, '_> {
     }
     fn combine_experts(
         &self,
-        terms: Vec<Vec<V>>,
-        gains: Vec<V>,
+        terms: Vec<Option<V>>,
         shared: Vec<V>,
         gate: Vec<V>,
     ) -> Vec<V> {
-        assert_eq!(terms.len(), gains.len());
-        assert_eq!(terms.len(), shared.len());
-        assert_eq!(terms.len(), gate.len());
-        terms
-            .into_iter()
-            .zip(gains)
-            .zip(shared.into_iter().zip(gate))
-            .map(|((parts, gains), (last, g))| {
-                assert_eq!(parts.len(), gains.len());
-                let mut y = vec![0.; H];
-                for (term, gain) in parts
-                    .into_iter()
-                    .zip(gains)
-                    .chain(core::iter::once((last, sig(g[0]))))
-                {
-                    mapped::mixture(&mut y, &term, gain);
-                }
-                y
-            })
-            .collect()
+        demand::finish(terms, shared, gate, mapped::only_ordered, mapped::finish_ordered)
     }
     fn apply_attention<'a>(
         &mut self,

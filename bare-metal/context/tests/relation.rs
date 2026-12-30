@@ -2,6 +2,34 @@ extern crate alloc;
 #[path = "../src/demand.rs"]
 mod demand;
 use demand::*;
+
+// Collect in the test observer only, through the production delivery path.
+impl Routes {
+    fn apply<T>(self, compute: impl FnMut(Selection, &[Use]) -> Vec<T>) -> Vec<Vec<T>> {
+        self.prepare(|s| s).apply(compute)
+    }
+}
+impl<P> Scheduled<P> {
+    fn apply<T>(self, mut compute: impl FnMut(P, &[Use]) -> Vec<T>) -> Vec<Vec<T>> {
+        let shape = self.shape().to_vec();
+        let mut traffic = Traffic::default();
+        let result: Vec<_> = self
+            .fold(
+                |plan, uses| compute(plan, uses).into_iter().map(|v| vec![v]).collect(),
+                |state, i, rank, mut item| {
+                    let row = state.get_or_insert_with(|| Vec::with_capacity(shape[i]));
+                    assert_eq!(rank, row.len());
+                    row.append(&mut item);
+                },
+                &mut traffic,
+            )
+            .into_iter()
+            .map(Option::unwrap_or_default)
+            .collect();
+        assert!(shape.iter().copied().eq(result.iter().map(Vec::len)));
+        result
+    }
+}
 #[test]
 fn partition_is_exact() {
     for n in 0..=7 {
@@ -60,7 +88,12 @@ fn no_rank_reassociation() {
                 let out = Routes::new(&input, 3).apply(|selected, uses| {
                     let (id, _) = selected.extent(0, 3, 3, 1);
                     claims.claim(id);
-                    uses.iter().map(|&(p, r)| (p, r, id)).collect()
+                    uses.iter()
+                        .map(|u| {
+                            let p = u.position;
+                            (p, input[p].iter().position(|&k| k == id).unwrap(), id)
+                        })
+                        .collect()
                 });
                 assert_eq!(claims.len(), 3);
                 for (i, row) in out.iter().enumerate() {
@@ -198,4 +231,81 @@ fn plans_have_one_owner_and_keep_original_routing_order() {
     let schedule = Routes::new(&choices, 8).prepare(|s| s.extent(0, 8, 8, 1).0);
     assert_eq!(schedule.plans().copied().collect::<Vec<_>>(), [1, 4, 6, 7]);
     assert_eq!(schedule.apply(|id, uses| vec![id; uses.len()]), choices);
+}
+
+#[test]
+fn release_equals_latest_actual_dependency_for_every_ordered_subset() {
+    use core::cell::Cell;
+    // Include the empty subset, holes, and every permutation of each subset.
+    fn visit(remaining: &mut Vec<usize>, ids: &mut Vec<usize>, n: usize) {
+        let choices = [ids.clone(), ids.iter().rev().copied().collect(), vec![]];
+        let mut traffic = Traffic::default();
+        let at = Cell::new(None);
+        let mut prefixes = [0; 3];
+        let mut expected_peak = 0;
+        let mut expected_held = 0;
+        let values = Routes::new(&choices, n)
+            .prepare(|s| s.extent(0, n, n, 1).0)
+            .fold(
+                |producer, uses| {
+                    assert!(at.get().is_none_or(|p| p < producer));
+                    at.set(Some(producer));
+                    // Count arrived rows and replace each already folded
+                    // nonempty prefix by its single live accumulator.
+                    let live: usize = choices
+                        .iter()
+                        .map(|row| {
+                            let arrived = row.iter().filter(|&&p| p <= producer).count();
+                            let done = row.iter().take_while(|&&p| p < producer).count();
+                            arrived - done + usize::from(done > 0)
+                        })
+                        .sum();
+                    expected_peak = expected_peak.max(live);
+                    vec![producer; uses.len()]
+                },
+                |value, i, j, producer| {
+                    assert_eq!(j, prefixes[i]);
+                    prefixes[i] += 1;
+                    assert_eq!(choices[i][j], producer);
+                    let expected = *choices[i][..=j].iter().max().unwrap();
+                    assert_eq!(at.get(), Some(expected));
+                    expected_held += usize::from(producer != expected);
+                    *value = Some(producer);
+                },
+                &mut traffic,
+            );
+        for (row, last) in choices.iter().zip(values) {
+            assert_eq!(row.last().copied(), last);
+        }
+        assert_eq!(traffic.held, expected_held);
+        assert_eq!(traffic.peak, expected_peak);
+        assert_eq!(
+            traffic.carries,
+            choices.iter().filter(|row| !row.is_empty()).count()
+        );
+        assert_eq!(traffic.terms, choices.iter().map(Vec::len).sum());
+        for i in 0..remaining.len() {
+            ids.push(remaining.remove(i));
+            visit(remaining, ids, n);
+            remaining.insert(i, ids.pop().unwrap());
+        }
+    }
+    let n = 7;
+    visit(&mut (0..n).collect(), &mut Vec::new(), n);
+}
+
+#[test]
+fn mismatched_trailing_dimensions_are_rejected() {
+    let run = |s| {
+        finish(
+            vec![Some(vec![0.0])],
+            vec![vec![1.]],
+            s,
+            |_, _: f32| (),
+            |_, _, _| (),
+        )
+    };
+    for scalars in [vec![], vec![vec![]], vec![vec![0., 1.]]] {
+        assert!(std::panic::catch_unwind(|| run(scalars)).is_err());
+    }
 }

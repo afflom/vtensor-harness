@@ -254,3 +254,49 @@ The [candidate](../checks/bound/stream/candidate.log) spent 130,902 guest ticks,
 The [Linux CPU reference](../checks/bound/host.log) bound the same parameters in 56.65 ms including I/O and verification, retaining 6,859,264 numerical bytes. It took 11.15 s from submission to first text and 23.40 s for the measured response. Every score vector matched the guest by digest, covering 1,986,560 scores, and emitted bytes were identical. This is a Linux reference CLI trial. It does not measure the browser, OpenCode, the inference service or physical AArch64 hardware.
 
 Repeat the [activation comparison](#activation-comparison) using `15f7ab0` as the control. The Linux live command now also runs [the zero-input check](preinput.py). A sparse anonymous volume contains the authenticated header and only the 229 independently identified parameter pages. With no cache pages and no prompt, the provider must bind the parameters and settle zero requests. Flipping a bit on the first or last required page must prevent admission. This test never writes to the checkpoint. Check the linked coordinates and both CPU receipts with `node tests/bindings.mjs "$evidence" --linked` after copying the host results. The current continuation identity differs from the control, so retain the matching executable for existing sessions.
+
+## Ordered release comparison
+
+The [candidate](../checks/ordered/result.json) and `4a5b664` use the same model, empty prefix, public two-position input, six emulated AArch64 CPUs, 2,349 MiB private guest RAM and 1,825,767,424-byte sealed mapping. The [compiler](../../RUNTIME.md#ordered-release-of-routed-contributions) rewrites the private routed result into an ordered carry before the terminal projection. A carry owns the first selected row's allocation.
+
+The [delivery test](relation.rs) covers all 13,700 ordered subsets of seven distinct producers, each paired with its reverse and an empty consumer. It compares every release with the latest producer of the required rank prefix and counts live rows independently. The [arithmetic differential](exact.rs) compares 96 outputs with an ordered reference loop, including cancellation, signed zero and an empty selected domain. [Lean](Rows.lean) checks prefix readiness, the run boundary and accumulation through ordered segments. These tests do not rely on floating-point associativity.
+
+| Short run order | Previous first | New first | Previous following | New following |
+|---|---:|---:|---:|---:|
+| Previous first | 13.12 s | 10.61 s | 6.73 s | 5.68 s |
+| New first | 12.70 s | 10.77 s | 6.58 s | 6.63 s |
+
+The [continuity fixture](../checks/ordered/board.log) starts with 632 selected rows over 79 mixture consumers. Of those, 425 had to wait for a preceding rank. The shared computation began with 79 live carries. One layer still reached all 16 selected rows concurrently. The three-position input peaked at 23 of 24 rows. Repeating the same observation generated no new selected rows. A later branch hit 39 mixtures and required just eight selected contributions. The [pressure trial](../checks/ordered/pressure.log) matched the first three predictions and release counts at 521 MiB private RAM. The [receipt checker](ordered.py) reconciles the public fixture demands with layer geometry, terminal omissions and recorded mixture hits.
+
+| Eight predictions, one additional pair per target | Previous | New |
+|---|---:|---:|
+| Sealed mapping preparation | 4.82 s | 4.46 s |
+| Guest boot | 0.075 s | 0.080 s |
+| Guest first prediction | 9.77 s | 10.11 s |
+| Guest mean subsequent interval | 6.15 s | 6.23 s |
+| Guest request duration | 52.84 s | 53.74 s |
+| Guest projection intervals | 35.06 s | 36.15 s |
+| Guest I/O | 3.01 s | 2.33 s |
+| Guest exposed verification and join | 5.20 s | 5.57 s |
+| Guest other request time | 9.57 s | 9.69 s |
+| Linux reference parameter binding before input | 53.22 ms | 52.72 ms |
+| Linux reference first text | 10.30 s | 9.69 s |
+| Linux reference request duration | 22.09 s | 20.52 s |
+
+The [new guest](../checks/ordered/stream/candidate.log) and [Linux CLI](../checks/ordered/host.log) agreed on 2,872 selected terms. Of those, 1,923 waited for an earlier rank. The provider released 2,513 rows before the corresponding terminal projections, carrying only 359 accumulators across those boundaries in total. Each row contains 8,192 numerical bytes. This cuts the number of rows surviving to that phase by 87.5%. The peak for completed routed rows still reached 131,072 bytes. These are phase-specific lifetimes. They exclude allocator metadata, pending slot descriptors, other activations and projection workspaces.
+
+All 1,986,560 scores matched by digest, together with token identities and emitted bytes. The [previous guest](../checks/ordered/stream/previous.log) and new guest both streamed 222,972,263 projection blocks, consumed 14,526,449,408 logical mapped bytes and transferred 1,646,198,784 direct bytes. The [previous Linux CLI](../checks/ordered/control.log) and new CLI also performed the same projection work and each filled 62,920 pages. The Linux candidate ran first. The two longer comparisons moved in opposite directions, so they establish no general acceleration. Both Linux CLIs used the file-backed reference path with one worker. Neither is the deployed OpenCode service.
+
+For reproduction, use the [guest comparison](#ordered-row-comparison) with `4a5b664` as the previous build. After the extended guest run, measure each native executable with its own matched surface. Run from `bare-metal/context` with a fresh host results directory. The host grant and trajectory length come from the guest receipts.
+
+```bash
+python3 -B tests/run.py "$candidate/prism.img"
+python3 -B tests/targets.py "$evidence" --run "$candidate/prism.img" "$host_results"
+python3 -B tests/targets.py "$evidence" --control "$previous/prism-chat" "$candidate/prism.img" "$host_results"
+python3 -B tests/targets.py "$evidence" --replay "$host_results"
+cp "$host_results"/{host,control}.{log,out} "$evidence/"
+python3 -B tests/ordered.py "$evidence"
+node tests/bindings.mjs "$evidence" --linked
+```
+
+The comparison uses the candidate's continuation contract for save and restore. Retain prior executables with their existing sessions.

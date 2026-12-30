@@ -750,8 +750,87 @@ fn check_maps() {
     check(&|a| mapped::readout(a, 3.0, &z), &|i| {
         (x[i] * (1.0 / 3.0)) * sigmoid(z[i])
     });
-    check(&|a| mapped::mixture(a, &y, -0.5), &|i| x[i] + y[i] * -0.5);
+    check(&|a| mapped::update_ordered(a, &y, -0.5), &|i| {
+        x[i] + y[i] * -0.5
+    });
+    check(&|a| mapped::begin_ordered(a, 1.0), &|i| 0.0 + x[i] * 1.0);
+    check(&|a| mapped::finish_ordered(a, &y, -0.5), &|i| {
+        x[i] + y[i] * sigmoid(-0.5)
+    });
+    check(&|a| mapped::only_ordered(a, 0.25), &|i| {
+        0.0 + x[i] * sigmoid(0.25)
+    });
     println!("Verified scalar, row, half and strided column programs bit for bit");
+}
+
+fn check_ordered() {
+    use demand::{finish, push, Routes, Traffic};
+    // Unequal ranks, signed zero and rounding where association is observable.
+    let values = [
+        vec![16777216., -0.0, 1.0, 0.125],
+        vec![-16777216., -0.0, -1.0, 0.375],
+        vec![1.0, -0.0, f32::EPSILON, 0.5],
+        vec![1.0, -0.0, f32::MIN_POSITIVE, -1.0],
+    ];
+    let mut cases = 0;
+    for a in 0..values.len() {
+        for b in 0..values.len() {
+            for c in 0..values.len() {
+                if a == b || b == c || a == c {
+                    continue;
+                }
+                let routes = [vec![a, b, c], vec![c, a], vec![a], vec![]];
+                let scales = [vec![1., 1., 1.], vec![0.5, 0.75], vec![1.], vec![]];
+                let tail: Vec<_> = (0..routes.len()).map(|i| values[i].clone()).collect();
+                let logits = vec![vec![0.], vec![-1.], vec![1.], vec![-0.]];
+                let mut first = vec![std::ptr::null(); routes.len()];
+                let mut traffic = Traffic::default();
+                let carries = Routes::new(&routes, values.len())
+                    .prepare(|s| s.extent(0, values.len(), values.len(), 1).0)
+                    .fold(
+                        |id, uses| vec![values[id].clone(); uses.len()],
+                        |state, i, j, v| {
+                            if j == 0 {
+                                first[i] = v.as_ptr();
+                            }
+                            push(
+                                state,
+                                v,
+                                scales[i][j],
+                                mapped::begin_ordered,
+                                mapped::update_ordered,
+                            )
+                        },
+                        &mut traffic,
+                    );
+                let out = finish(
+                    carries,
+                    tail.clone(),
+                    logits.clone(),
+                    mapped::only_ordered,
+                    mapped::finish_ordered,
+                );
+                assert_eq!(out.len(), routes.len());
+                for (i, ids) in routes.iter().enumerate() {
+                    if !ids.is_empty() {
+                        assert_eq!(first[i], out[i].as_ptr());
+                    }
+                    let sigmoid = prism_products::ops::sigmoid(logits[i][0]).unwrap();
+                    let mut expected = vec![0.0_f32; tail[i].len()];
+                    for (&id, &weight) in ids.iter().zip(&scales[i]) {
+                        for (lane, &v) in expected.iter_mut().zip(&values[id]) {
+                            *lane += v * weight;
+                        }
+                    }
+                    for (k, &v) in expected.iter().enumerate() {
+                        assert_eq!(out[i][k].to_bits(), (v + tail[i][k] * sigmoid).to_bits());
+                    }
+                    cases += 1;
+                }
+            }
+        }
+    }
+    println!("ORDERED verified {cases} bit-exact outputs and first-term ownership");
 }
 
 fn check_routing() {
@@ -796,6 +875,7 @@ fn check_routing() {
 
 fn main() {
     check_maps();
+    check_ordered();
     check_routing();
     check_numerical_program();
     check_projection();

@@ -12,6 +12,7 @@ import {contractions,readiness} from '../system/rows.mjs';
 import {resolveProjection} from '../system/projections.mjs';
 import {representations} from '../system/fields.mjs';
 import {codec} from '../system/continuity.mjs';
+import {ordered} from '../system/ordered.mjs';
 import {folds,providerIdentity} from '../system/realize.mjs';
 import assert from 'node:assert/strict';
 import {frameABI,frameProgram} from '../system/operators.mjs';
@@ -51,6 +52,7 @@ for(const file of process.argv.slice(2)) {
     activationPrograms(x.activations,resolved,layouts,kappa);
     codec(x.continuation);
     folds(x.indexed,kappa);
+    ordered(x.ordered,x.maps,admit(read('system/arithmetic.json')).execution);
     reservation(model.facets.desiredState.reservation,admit(read('system/board.json')).execution,x.continuation.wordBits);
   }
   else {

@@ -6,7 +6,8 @@ import {machine} from './machine.mjs';
 // identifies the exact executable sources admitted to realize that graph.
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
-import {routing,sparse,maps} from './numerics.mjs';
+import {ordered} from './ordered.mjs';
+import {routing,sparse} from './numerics.mjs';
 import {decoderPrograms,emitDecoder} from './operators.mjs';
 
 export function providerIdentity(kappa) {
@@ -43,7 +44,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
     // The released rank module is already embedded in a no_std crate.
     rank:rank.rust.replace(/^#!\[no_std\]\n/m,''),
-    maps:maps(x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
+    ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
   return {id:graph.modelKappa,units,uses,needs,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};

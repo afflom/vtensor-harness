@@ -80,6 +80,24 @@ function stage(g) {
   }
   const routed=expert(true), dense=expert(false);
   const extra=only(minus(projections.flatMap(n=>n.weights),routed,dense));
+  // Only fuse a closed rank reduction. The selected down output and
+  // normalized coefficients have a single consumer. The shared projection
+  // and sigmoid form the trailing term, after every selected contribution.
+  const gains=step('renormalize');
+  const byWeight=w=>only(projections.filter(n=>n.weights.includes(w)));
+  const referenced=n=>nodes.filter(m=>m.deps.includes(n.i));
+  const down=byWeight(routed.at(-1));
+  const weighted=only(referenced(gains));
+  assert.equal(weighted.op,'reduceWeighted');
+  assert.deepEqual(weighted.deps,[down.i,gains.i],'misbound rank reduction');
+  for(const producer of [down,gains])assert.equal(only(referenced(producer)),weighted);
+  const gate=only(referenced(byWeight(extra)));
+  assert.equal(gate.op,'sigmoid');
+  const last=only(referenced(gate)), join=only(referenced(weighted));
+  assert.equal(last.op,'mul');
+  assert.deepEqual(last.deps,[byWeight(dense.at(-1)).i,gate.i]);
+  assert.equal(join.op,'add');
+  assert.deepEqual(join.deps,[weighted.i,last.i],'reordered mixture');
   const terms=[only(router.weights),extra];
   const feed=minus(input.closure,residual.closure);
   const values=minus(residual.closure,state);

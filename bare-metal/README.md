@@ -18,6 +18,8 @@ The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection con
 
 [Parameter binding](RUNTIME.md#binding-invariant-parameters-before-readiness) prepares model-defined whole values before the provider accepts input. The board borrows compatible values from the sealed mapping. The Linux reference owns values decoded from its file cache. [Binding measurements](context/tests/qualification.md#parameter-binding-comparison) separate startup, execution and transportation.
 
+[Ordered release](RUNTIME.md#ordered-release-of-routed-contributions) consumes selected expert outputs as soon as the preceding ranks are available. The [qualification](context/tests/qualification.md#ordered-release-comparison) compares memory lifetimes, numerical outputs and timing across the two firmware builds.
+
 ## Indexed execution and lifecycle
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.

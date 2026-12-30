@@ -236,6 +236,7 @@ export function maps(program,{functions,wide,wideResults}) {
     }
     const used=new Set(),invariants=new Map();
     function lower(node) {
+      if(node==='zero')return {text:'0.0_f32',constant:true};
       if(Number.isSafeInteger(node)) {
         assert.ok(node>=0 && node<operands.length,'unbound map input');
         used.add(node);

@@ -88,6 +88,7 @@ pub struct Receipt {
     pub ahead: usize,
     pub required_bytes: usize,
     pub streamed_bytes: usize,
+    pub ranked: demand::Traffic,
     pub params: usize,
     pub bytes: usize,
     pub io: u64,
@@ -763,6 +764,11 @@ impl Store {
             self.products.charged - input_bytes
         );
         let r = &self.receipt;
+        report!(
+            "ORDERED terms {} held {} carries {} peak_rows {} full_rows {} row_bytes {}",
+            r.ranked.terms, r.ranked.held, r.ranked.carries,
+            r.ranked.peak, r.ranked.full, H * size_of::<f32>()
+        );
         report!(
             "PARTIAL built_blocks {} shared_blocks {} terms {} uses {} bytes {} bind_ticks {}",
             r.partial_built,

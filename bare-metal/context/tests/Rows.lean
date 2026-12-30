@@ -92,6 +92,77 @@ theorem activation {I D S A : Type}
     | inl i => simp [stable initial i]
     | inr d => rfl
 
+/- Earliest release in a monotone producer stream. A time admits this
+   entire prefix iff it admits every producer and the preceding carry. -/
+theorem release (producers : List Nat) (prior time : Nat) :
+    producers.foldl max prior ≤ time ↔
+    prior ≤ time ∧ ∀ p ∈ producers, p ≤ time := by
+  induction producers generalizing prior with
+  | nil => simp
+  | cons p ps ih =>
+    simp only [List.foldl_cons, ih, Nat.max_le, List.mem_cons]
+    constructor
+    · rintro ⟨⟨hp, hx⟩, hs⟩
+      refine ⟨hp, ?_⟩
+      intro x h
+      rcases h with h | h
+      · exact h.symm ▸ hx
+      · exact hs x h
+    · rintro ⟨hp, hs⟩
+      exact ⟨⟨hp, hs p (.inl rfl)⟩, fun x h => hs x (.inr h)⟩
+
+/- One leader followed by previously arrived terms has one release
+   coordinate. Subsequent leaders cannot release earlier. -/
+theorem runRelease (leader : Nat) (waiting : List Nat)
+    (early : ∀ p ∈ waiting, p < leader) :
+    waiting.foldl max leader = leader := by
+  have h := release waiting leader leader
+  have k := release waiting leader (waiting.foldl max leader)
+  exact Nat.le_antisymm (h.mpr ⟨Nat.le_refl _, fun p hp => Nat.le_of_lt (early p hp)⟩)
+    (k.mp (Nat.le_refl _)).1
+
+/- Consume a sequence of released runs, then the final term. Even the
+   first update is evaluated with the seed. No associativity assumption. -/
+theorem ordered {B S : Type} (step : S → B → S)
+    (runs : List (List B)) (seed : S) (last : B) :
+    step (runs.foldl (fun carry run => run.foldl step carry) seed) last =
+      (runs.flatten ++ [last]).foldl step seed := by
+  induction runs generalizing seed with
+  | nil => rfl
+  | cons run rest ih =>
+    simp only [List.foldl_cons, List.flatten_cons, List.append_assoc]
+    rw [List.foldl_append]
+    exact ih _
+
+/- Relate the physical run cut to the mathematical prefix join at
+   every rank, including the cut's successor in an arbitrary suffix. -/
+def times (prior : Nat) : List Nat → List Nat
+  | [] => []
+  | x :: xs => max prior x :: times (max prior x) xs
+
+theorem runCut (leader : Nat) (tail : List Nat) :
+    let early := fun p => decide (max leader p = leader)
+    times leader tail =
+      List.replicate (tail.takeWhile early).length leader ++
+      times leader (tail.dropWhile early) := by
+  induction tail with
+  | nil => rfl
+  | cons x xs ih =>
+    by_cases h : max leader x = leader
+    · simp [times, List.takeWhile, List.dropWhile, h, List.replicate_succ, ih]
+    · simp [List.takeWhile, List.dropWhile, h]
+
+theorem runBoundary (leader next : Nat) (xs suffix : List Nat)
+    (cut : xs.dropWhile (fun p => decide (max leader p = leader)) = next :: suffix) :
+    leader < next := by
+  induction xs with
+  | nil => simp at cut
+  | cons x xs ih =>
+    by_cases h : max leader x = leader
+    · exact ih (by simpa [List.dropWhile, h] using cut)
+    · simp [List.dropWhile, h] at cut
+      omega
+
 end Rows
 #print axioms Rows.transpose
 #print axioms Rows.stream
@@ -100,3 +171,8 @@ end Rows
 #print axioms Rows.allocation
 #print axioms Rows.disjoint
 #print axioms Rows.activation
+#print axioms Rows.release
+#print axioms Rows.runRelease
+#print axioms Rows.ordered
+#print axioms Rows.runCut
+#print axioms Rows.runBoundary
