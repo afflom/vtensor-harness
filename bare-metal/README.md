@@ -6,6 +6,10 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+## Indexed execution and lifecycle
+
+The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.
+
 ## Check the recorded runs without weights
 
 From the repository root, use Python 3.10 or newer and Bash.

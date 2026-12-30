@@ -43,12 +43,16 @@ if __name__ == '__main__':
     parser.add_argument('candidate', type=Path)
     parser.add_argument('directory', type=Path)
     parser.add_argument('prompt')
+    parser.add_argument('--reverse',action='store_true',help='run candidate before previous firmware')
     parser.add_argument('--tokens', type=int, default=2)
     parser.add_argument('--ram', type=int, default=int((Path(__file__).resolve().parents[1] / 'checks/ram.mib').read_text()))
     args = parser.parse_args()
     args.directory.mkdir(parents=True, exist_ok=True)
-    previous = run(args.previous, args, 'previous')
-    candidate = run(args.candidate, args, 'candidate')
-    if previous != candidate:
+    order = ['previous','candidate']
+    if args.reverse:
+        order.reverse()
+    results = {tag:run(getattr(args,tag), args, tag) for tag in order}
+    candidate = results['candidate']
+    if results['previous'] != candidate:
         raise ValueError('model identity, prediction digest or output bytes changed')
     print('Matched', len(candidate[2]), 'successive score vectors and emitted bytes')

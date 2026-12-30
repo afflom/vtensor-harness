@@ -31,11 +31,13 @@ with redirect_stdout(sys.stderr):
     continuity.validate(read('board'))
     subprocess.run([sys.executable, '-B', base/'tests/pressure.py', data, '--check-only'],
                    stdout=sys.stderr, check=True)
-    require(continuation.inspect(data,'candidate') == continuation.inspect(data,'previous'),
-            'continuation changed')
+    reference = continuation.inspect(data,'previous')
+    for folder in (data,data/'reverse'):
+        for tag in ('candidate','previous'):
+            require(continuation.inspect(folder,tag)==reference,'continuation changed')
 pins = json.loads((base/'checks/provider.json').read_text())
 identity = one(r'firmware (\w+)',read('board'))
-for tag in ('board','pressure','candidate','save','resume','corrupt'):
+for tag in ('board','pressure','candidate','save','resume','corrupt','reverse/candidate'):
     trace = read(tag)
     require(one(r'firmware (\w+)',trace)==identity, 'firmware mismatch')
     for label in ('platform','decoder'):
@@ -45,10 +47,15 @@ require('FAIL ' in read('corrupt') and 'context identity mismatch' in read('corr
 saved = int(one(r'PREFIX (\d+) positions',read('save')))
 require(saved == int(one(r'RESUMED (\d+) positions',read('resume'))) > 0, 'restore failed')
 require('DONE requests 0 state Cold' in read('resume'), 'unclean resume')
+require(one(r'CONTRACT (\w+)',read('save'))==one(r'CONTRACT (\w+)',read('resume')), 'changed state contract')
+require(one(r'HISTORY reads \d+ writes \d+ received \d+ sent (\d+)',read('save')) ==
+        one(r'HISTORY reads \d+ writes 0 received (\d+) sent 0',read('resume')), 'checkpoint byte mismatch')
 
 
 def metrics(trace):
     private, shared = map(int,one(r'PHYSICAL ram_bytes (\d+) rom_bytes (\d+)',trace))
+    require(one(r'PREFIX (\d+) positions', trace)=='0', 'nonempty initial prefix')
+    require(one(r'CONTINUATION reused (\d+) added', trace)=='0', 'unexpected replay')
     hz = int(one(r'ADMITTED \w+ ticks_per_second (\d+)',trace))
     total, io, verify = map(int,one(r'TIME ticks (\d+) io (\d+) verify (\d+)',trace))
     first = float(one(r'first_seconds (\S+)',trace))
@@ -70,8 +77,15 @@ def metrics(trace):
 
 
 previous, current = [metrics(read(tag)) for tag in ('previous','candidate')]
+require(previous['firmware']!=current['firmware'], 'no independent comparison')
 for key in ('privateBytes','sharedBytes','cpus','scoresPerReadout','scoreDigests','guestTicksPerSecond'):
     require(previous[key]==current[key],'different provider or result')
+reverse = {tag:metrics(read('reverse/'+tag)) for tag in ('previous','candidate')}
+for tag, report in reverse.items():
+    forward = current if tag=='candidate' else previous
+    for key in ('firmware','privateBytes','sharedBytes','cpus','guestTicksPerSecond','scoresPerReadout',
+                'scoreDigests','streamedBlocks'):
+        require(report[key]==forward[key],'changed execution contract')
 runs = {}
 for tag in ('board','pressure'):
     trace = read(tag)
@@ -80,4 +94,4 @@ for tag in ('board','pressure'):
                      requests=[dict(reused=int(a),added=int(b),seconds=float(t))
                      for a,b,t in re.findall(r'^CONTINUATION reused (\d+) added (\d+).*?^first_seconds (\S+)',trace,re.M|re.S)])
 print(json.dumps(dict(platform=pins['platform'],decoder=pins['decoder'],
-                      checkpointPositions=saved,previous=previous,candidate=current,**runs),indent=2))
+                      checkpointPositions=saved,previous=previous,candidate=current,reverse=reverse,**runs),indent=2))

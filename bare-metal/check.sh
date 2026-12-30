@@ -19,9 +19,11 @@ python3 system/prepare.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
-echo "Layout and three recorded result sets match"
+python3 tests/qualification.py checks/indexed | cmp - checks/indexed/result.json
+echo "Layout and four recorded result sets match"
 if (( $# )); then
     bash system/laws.sh
+    node tests/indexed.mjs
     lean -DwarningAsError=true -R tests -o target/proof/Indexed.olean tests/Indexed.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol

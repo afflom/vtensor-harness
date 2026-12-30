@@ -1,0 +1,38 @@
+# Indexed execution qualification
+
+Run the offline replay from the repository root with `bash bare-metal/check.sh --laws`. It verifies the typed graphs, model and board bindings, Lean terms, Rust differentials, lifecycle and integrity checks and recomputes [the measured results](../checks/indexed/result.json). The replay uses the committed guest records.
+
+For a new measurement, build a fresh firmware launcher following the [board instructions](../../README.md). Place the previous launcher beside its own sealed volume. Use a fresh directory for the candidate launcher and sealed volume. Both versions must resolve the same model and raw input. In `bare-metal/context`, run
+
+```bash
+bash tests/rebuild.sh
+bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
+python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
+python3 -B tests/models.py 128
+python3 -B tests/workloads.py 128
+rustc --edition=2021 -O tests/lexical.rs -o target/test-lexical
+node tests/lexical.mjs | target/test-lexical
+```
+
+The measurements use the raw fixture in `checks/shared/raw.txt`. Every timing trial launches a new guest with an empty prefix and generates two positions. The order is previous then candidate, followed by candidate then previous. The comparison checks the entire ordered score digests, model and weight image identities, emitted bytes, guest CPU count, clock frequency and RAM geometry. Host filesystem caching and concurrent machine usage can vary. A single inter-token interval cannot establish sustained throughput.
+
+The separate continuity run includes exact repeats, suffix changes, extensions and resets. The pressure run sets private RAM from the live page count observed in the first run. Its shared mapped region is separate. The checkpoint test reconstructs every byte of the saved reference prefix and rejects a mutated copy before readiness. Save a new checkpoint per version. Checkpoints still include the physical surface address, so changes to the compiler or provider may prevent restoration even when numerical dependencies survive.
+
+The evidence directory contains only the public fixture traces, byte outputs and computed summary. Keep the original session data local. The Python extractor removes launcher tracebacks and QEMU process information. The evidence cannot prove the integrity of a machine that produced it. Repeat the live tests to check a different machine.
+
+## Recorded comparison
+
+The [results](../checks/indexed/result.json) compare the launcher from `35dab49` with the firmware from `b1a0265`. QEMU 8.2.2 emulated six AArch64 CPUs on x86-64. The build used Rust 1.97.1, Node 22.23.2 and Python 3.12.3. Each paired run used 2,349 MiB of private guest RAM and a separate 1,825,767,424-byte sealed mapping.
+
+| Elapsed seconds | Previous first | Candidate second | Candidate first | Previous second |
+|---|---:|---:|---:|---:|
+| Prepare mapping | 5.83 | 9.55 | 16.42 | 8.02 |
+| Guest boot | 0.10 | 0.13 | 0.40 | 0.09 |
+| First prediction | 17.02 | 29.87 | 21.76 | 28.09 |
+| Following prediction | 11.73 | 11.23 | 10.61 | 7.11 |
+
+Mean time from request to first prediction increased from 22.56 to 25.82 seconds. Mean time through the second prediction increased from 31.97 to 36.74 seconds. The first-prediction winner changed with execution order. These runs establish no speedup. Each run traversed 72,264,311 coefficient blocks and reported 841,154,560 direct read bytes. The candidate spent about 62% of its recorded request ticks in block streams. Guest counters measure execution intervals and logical access within the provider. They cannot establish physical disk traffic or isolate host scheduling costs.
+
+Every full score digest and the emitted bytes matched across all four trials. In the separate [pressure trial](../checks/indexed/pressure.log), 542 MiB of private RAM plus the sealed mapping produced matching fresh, repeat and divergent results. The [restore trace](../checks/indexed/resume.log) recovered 45 positions from a 40-layer prefix. Independent reconstruction matched all 67,153,183 serialized bytes. The [corruption test](../checks/indexed/corrupt.log) rejected a modified extent before readiness.
+
+The measured scope excludes physical board execution, sustained throughput, independent concurrent conversations and restoration between different numerical surface identities. A full repeat uses prior state. Its latency should never be used to describe fresh inference.
