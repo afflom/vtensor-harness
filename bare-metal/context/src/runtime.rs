@@ -8,7 +8,19 @@ mod heap;
 mod irq;
 mod team;
 const WORD: usize = size_of::<usize>();
-const BOARD: (usize, usize, usize) = (platform::UART, platform::BANK, WORD + App::CONFIG_BYTES + WORD);
+const STRIDE: usize = App::STACK_BYTES.next_multiple_of(platform::STACK_ALIGNMENT);
+const _: () = assert!(STRIDE > 0);
+#[used]
+#[link_section = ".prism.stack"]
+static mut BOOT_STACK: [u8; STRIDE] = [0; STRIDE];
+extern "C" {
+    static __stack_top: u8;
+}
+const BOARD: (usize, *const u8, usize) = (
+    platform::UART,
+    core::ptr::addr_of!(__stack_top),
+    WORD + App::CONFIG_BYTES + WORD,
+);
 
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
@@ -95,7 +107,7 @@ fn run(header: &'static [u8]) -> ! {
     use lifecycle::State;
     let end = usize::from_le_bytes(header[..WORD].try_into().unwrap());
     let width = usize::from_le_bytes(header[BOARD.2 - WORD..].try_into().unwrap());
-    let topo = BOARD.1 + BOARD.2;
+    let topo = (BOARD.1 as usize).checked_add(BOARD.2).unwrap();
     let map = topo.checked_add(width.checked_mul(WORD).unwrap()).unwrap();
     let begin = map.checked_add(WORD).unwrap();
     assert!(begin <= end);
@@ -106,8 +118,11 @@ fn run(header: &'static [u8]) -> ! {
     let size = unsafe { (size_at as *const usize).read_unaligned() };
     let input = data.checked_add(size).unwrap();
     assert!(width != 0 && input < end);
+    let secondary = input.checked_next_multiple_of(platform::STACK_ALIGNMENT).unwrap();
+    let heap_start = secondary.checked_add((width - 1).checked_mul(STRIDE).unwrap()).unwrap();
+    assert!(heap_start < end, "insufficient stack memory");
     unsafe {
-        heap::init(input, end);
+        heap::init(heap_start, end);
         core::ptr::write_volatile((BOARD.0 + platform::FORMAT) as *mut u32, platform::MODE);
         core::ptr::write_volatile((BOARD.0 + platform::CONTROL) as *mut u32, platform::DUPLEX);
     }
@@ -121,7 +136,9 @@ fn run(header: &'static [u8]) -> ! {
     // The loader owns the immutable bank below the heap, including the device map.
     let devices = unsafe { core::slice::from_raw_parts(begin as *const u8, len) };
     irq::init(devices);
-    team::init(&ids, App::STACK_BYTES);
+    report!("BOOT bank {} input_end {} secondary {} heap {} limit {}",
+            BOARD.1 as usize, input, secondary, heap_start, end);
+    team::init(&ids, secondary, STRIDE);
     drop(ids);
     let mut life = State::default();
     let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };

@@ -12,7 +12,7 @@ import {routing,sparse} from './numerics.mjs';
 import {decoderPrograms,emitDecoder} from './operators.mjs';
 
 export function providerIdentity(kappa) {
-  const files=['system/board.json','../src/boot.rs','virt.ld','Cargo.toml','Cargo.lock','checkpoint.json','checks/generated.json',
+  const files=['system/board.json','../src/boot.rs','Cargo.toml','Cargo.lock','checkpoint.json','checks/generated.json',
     ...readdirSync('src').map(f=>'src/'+f),
     ...readdirSync('system').filter(f=>/\.(mjs|patch|py|sh)$/.test(f)).map(f=>'system/'+f)];
   const entries=files.sort().map(path=>[path,kappa(readFileSync(path))]);

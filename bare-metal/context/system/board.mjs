@@ -1,4 +1,5 @@
 // The platform projection can be bound before a workload exists.
+import {linker} from './layout.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {protocol} from './protocol.mjs';
@@ -17,9 +18,10 @@ export function boardFiles(graph,policy){
   assert.deepEqual([...classOperands].sort(),Object.keys(values).sort());
   const [first,...rest]=classOperands.map(k=>values[k]);
   const floor=['let n='+first+';',...rest.map(v=>'let n=if n>'+v+' {n} else {'+v+'};')].join('\n');
-  assert.ok(m.ram<m.bank && u.base<m.ram && g.doorbell<16);
+  linker(m);
+  assert.ok(u.base<m.ram && g.doorbell<16);
   assert.ok((g.frame&(g.frame-1))===0 && g.frame>0);
-  const names={UART:u.base,BANK:m.bank,FLAGS:u.flags,EMPTY:u.empty,FULL:u.full,
+  const names={UART:u.base,STACK_ALIGNMENT:m.alignment,FLAGS:u.flags,EMPTY:u.empty,FULL:u.full,
     FORMAT:u.format,MODE:u.mode,CONTROL:u.control,TX:u.tx|u.enabled,DUPLEX:u.tx|u.rx|u.enabled,
     IGROUPR:g.group,ISENABLER:g.enable,ISPENDR:g.pend,ICPENDR:g.clear,ICFGR:g.config,
     IROUTER:g.route,SGI_FRAME:g.frame,WAKER:g.wake,TYPER:g.type,DOORBELL:g.doorbell,SPECIAL:g.special};
@@ -53,7 +55,7 @@ export function platformIdentity(kappa){
   const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
     'src/team.rs','src/virt.rs','system/board.mjs','system/transport.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/operators.mjs','system/workloads.mjs',
-    'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','virt.ld'];
+    'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[
     path,kappa(readFileSync(new URL('../'+path,import.meta.url)))
   ]))));

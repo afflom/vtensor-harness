@@ -14,7 +14,7 @@ for name, digest in json.loads((checks/'generated.json').read_text()).items():
         if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
             raise ValueError('unbound input ' + name)
         items.append(source)
-items.extend(root/name for name in 'Cargo.toml Cargo.lock lean-toolchain README.md checkpoint.json inputs.py index.py virt.ld'.split())
+items.extend(root/name for name in 'Cargo.toml Cargo.lock lean-toolchain README.md checkpoint.json inputs.py index.py'.split())
 # Keep the complete admitted compiler, source adapters and Console records.
 items.extend(p for p in (root/'system').iterdir()
              if p.is_file() and p.suffix in {'.mjs','.py','.sh','.patch','.json'})

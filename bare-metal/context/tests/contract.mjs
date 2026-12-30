@@ -300,6 +300,12 @@ for(const edit of [
 for(const edit of [
   p=>p.classOperands.pop(),
   p=>p.memory.bank=p.memory.ram,
+  p=>p.memory.alignment=0,
+  p=>p.memory.sections.reverse(),
+  p=>p.memory.sections[0][2].reverse(),
+  p=>p.memory.sections.pop(),
+  p=>p.memory.sections[0][2].push('other'),
+  p=>p.memory.domain.reverse(),
   p=>p.irq.doorbell=p.irq.special,
   p=>p.transport.states.reverse(),
   p=>p.transport.registers.ack=p.transport.registers.interrupt,
@@ -317,7 +323,7 @@ permutation.mixture.nodes.reverse();
 assert.equal(generate(permutation).mixture,compiled.files.mixture);
 assert.equal(compiled.files.mixture.match(/\.project_routes\(/g).length,1);
 const staleHost=JSON.parse(fs.readFileSync('system/board.json'));
-staleHost.admission.prismModel.facets.desiredState.execution.memory.bank++;
+staleHost.admission.prismModel.facets.desiredState.execution.memory.firmwarePrefix++;
 assert.throws(()=>boardCompiler.admit(staleHost),/unbound Prism/);
 console.log('Verified platform binding, state effects, admission, scanning and device transactions');
 assert.throws(()=>realize(contract,linked,definition,domain,null,physical),/unauthorized implementation/);

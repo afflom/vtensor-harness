@@ -9,10 +9,10 @@ import struct
 import subprocess
 import tempfile
 
-from topology import machine, write_bank
+from topology import machine, write_image
 
 ROOT = Path(__file__).resolve().parents[1]
-from board import BANK, RAM, PROFILE
+from board import RAM, PROFILE
 
 
 def admitted_provider():
@@ -52,6 +52,8 @@ def build(source, output, *, observation=None, model=None):
         harness = Path(os.environ.get('HARNESS', ROOT.parent.parent)).resolve()
         host = subprocess.check_output(['node', ROOT/'system/platform.mjs', harness], input=evidence)
         modules = json.loads(host)
+        script = Path(folder)/'virt.ld'
+        script.write_text(modules['script'])
         for name in ('platform', 'protocol'):
             (Path(folder)/(name+'.rs')).write_text(modules[name])
         if observation is not None:
@@ -87,7 +89,7 @@ pub static PRISM_CONFIG_SIZE: usize = App::CONFIG_BYTES;
         env = dict(os.environ, PRISM_RUNTIME=str(ROOT/'src/runtime.rs'), PRISM_MODEL=str(frozen))
         subprocess.run(['rustc', '--edition=2021', '--remap-path-prefix', folder+'=frame',
                         '--remap-path-prefix', str(ROOT)+'=context', '--target=aarch64-unknown-none', *flags,
-                        '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(ROOT/'virt.ld'),
+                        '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(script),
                         main, '-o', candidate], env=env, check=True)
         if observation is not None and source.read_bytes() != body:
             raise ValueError('provider source changed during linking')
@@ -123,10 +125,10 @@ def run(image, ram, config, frames, *, model_data=b''):
     with tempfile.TemporaryDirectory() as tmp:
         cmd, topology = machine(['qemu-system-aarch64'], env, tmp, ram)
         end = RAM + (ram << 20)
-        bank = Path(tmp)/'config'
-        write_bank(bank, BANK, end, config, topology, model_data)
+        kernel = Path(tmp)/'boot.elf'
+        write_image(kernel, Path(image).read_bytes(), end, config, topology, model_data)
         cmd += ['-chardev','stdio,id=board,signal=off','-serial','chardev:board',
-                '-kernel',str(image),'-device',f'loader,file={bank},addr={BANK:#x},force-raw=on']
+                '-kernel',str(kernel)]
         frames = iter(frames)
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as proc:
             closing = False

@@ -19,7 +19,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def classify(graph, stages, parameters, relations):
+def classify(graph, stages, parameters, relations, *, domains=None):
     # Identify demand through stage membership and declared selection. In
     # particular a stride is a physical property, not evidence of routing.
     active = {s['layer']: set(s['ports']) for s in stages}
@@ -79,6 +79,8 @@ def classify(graph, stages, parameters, relations):
         names.add(name)
         entry['bytes'] += hi-lo
         for i in range(lo//page, (hi-1)//page+1):
+            if domains is not None:
+                domains[kind].add(i)
             if i in pages:
                 entry['mappedBytes'] += min(hi, (i+1)*page) - max(lo, i*page)
     require(sum(x['bytes'] for x in charges.values()) == graph['bytes'], 'unaccounted data')

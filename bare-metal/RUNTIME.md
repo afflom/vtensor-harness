@@ -60,6 +60,24 @@ Routing further restricts each admitted expert operand. The routing relation sup
 
 The Lean checks `Prism.working_set` and `Prism.expert_separation` establish the set and interval laws under their stated assumptions. The graph tests check actual emitted roles and the Rust tests exercise binding, alias rejection and routed spans. These checks cover the decoder's operand interface. Trusted Rust providers still run with board privileges. The laws do not certify arbitrary provider code or establish a minimum physical memory requirement.
 
+## Image placement from linked demand
+
+Both build paths lower the platform's section and ownership relations through [the same linker generator](context/system/layout.mjs). The QEMU virt ABI supplies the RAM origin, the reserved firmware prefix, AAPCS64 stack alignment and the reset entry. The loadable sections determine the rest. The linker reserves a zero-file-byte primary stack for reset. Its upper boundary is the end of the last loadable memory segment, including zero-fill. The [launcher](context/system/board.py) checks the executable entry, ordered extents and stack section. The [topology binding](context/system/topology.py) adds one read-only ELF load segment for the limit, configuration, actual CPU and device map, and length-delimited payload. The block contents belong to that boot and topology. A different machine must bind its own bank. The ELF read-only flag describes the loader contract. The guest does not enable hardware memory protection.
+
+Let E be the first address after the immutable bank, A the ABI alignment, D the linked stack demand and W the discovered CPU count. Round E and D upward to multiples of A. The heap starts at the rounded E plus (W−1) times the rounded D. Worker stacks occupy that interval in affinity order. The owner is already executing on the linked stack. A grant that leaves no heap is refused before launch. The CPU team still starts secondary processors only as independent work appears.
+
+[Lean](context/tests/Placement.lean) proves non-overlap and minimal extent in this aligned per-affinity domain. [Independent checks](context/tests/placement.py) compare the ELF program headers with the stack symbol, linked section size and physical trace. The proof assumes the workload's declared stack size suffices. It does not infer maximum machine-code call depth or bounds for future heap demand. The allocator can introduce alignment gaps after boot.
+
+From `bare-metal/context`, build and test a single-file diskless guest with the same prerequisites as the [diskless test](#reproduce-the-diskless-test). Choose an unused output path.
+
+```bash
+python3 -B tests/diskless.py /tmp/prism-linear.elf
+```
+
+The test derives the smallest whole-MiB grant with room for the linked image, topology, stacks and a nonempty heap. It places the ELF alone in a temporary directory and submits a two-layer matrix computation through the serial port. The printed launch arguments identify the exact topology and filename. The file contains the linked matrix program. Matrix coefficients arrive in the input frame. The [recorded test](context/checks/layout/diskless.json) used six emulated CPUs. That grant is specific to the fixture and host.
+
+The decoder uses the same placement rule. Its weight and continuation stores are still external. The [footprint check](context/tests/footprint.py) counts the distinct encoded pages in the admitted branches and the unconditionally mapped subset from the firmware's embedded digest directory. The count measures the present page representation. Deriving a smaller exact representation requires additional equivalence evidence.
+
 ## Independently addressed diskless workload
 
 The [signal model](context/examples/signal.json) has a separate Console admission and Wasm emission. Its execution contract names the board model address and the signal capability. The diskless linker checks both addresses, validates the emitted lifecycle against the pinned SDK and resolves one observation. The signal model declares its own checked integer operations over signed bytes. The same compiler derives the operations and composes the selected graph. No Qwen disk, weights, tokenizer, context device or Cargo build is required.

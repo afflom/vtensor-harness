@@ -38,9 +38,12 @@ def verify(linked):
     head = current()
     binding = ["node", base/"tests/bindings.mjs", head]
     subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
+    subprocess.run([sys.executable, '-B', base/'tests/placement.py', head] +
+                   (['--linked'] if linked else []), cwd=base, check=True)
     if linked:
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
+        compare('footprint.py', [], head/'footprint.json')
         return
     by_image = {}
     for result in checks.glob('*/result.json'):

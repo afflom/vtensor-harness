@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp/context/.local/system" "$tmp/.local"
 cp -R ../inputs ../src "$tmp/"
-cp -R checks system examples tests src Cargo.toml Cargo.lock virt.ld index.py inputs.py checkpoint.json "$tmp/context/"
+cp -R checks system examples tests src Cargo.toml Cargo.lock index.py inputs.py checkpoint.json "$tmp/context/"
 if [[ -d ../.local/sysroot ]]; then
     ln -s "$(realpath ../.local/sysroot)" "$tmp/.local/sysroot"
 fi
@@ -21,7 +21,7 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     bash system/build.sh
     python3 tests/series.py --linked
 )
-for file in .local/system/*.rs .local/system/continuation.json .local/system/profiles.json image/{identity,kernel.elf,layout.json}; do
+for file in .local/system/virt.ld .local/system/*.rs .local/system/continuation.json .local/system/profiles.json image/{identity,kernel.elf,layout.json}; do
     cmp "$file" "$tmp/context/$file"
 done
 echo "Matched emitted Rust, linked AArch64 firmware, descriptor and layout"

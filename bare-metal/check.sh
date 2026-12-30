@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/context"
 cp -R ../inputs ../src "$tmp/"
-cp -R checks system tests examples src Cargo.toml Cargo.lock virt.ld lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
+cp -R checks system tests examples src Cargo.toml Cargo.lock lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
 python3 tests/boundary.py
 python3 tests/leases.py
@@ -37,6 +37,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fields
     lean -DwarningAsError=true -R tests -o target/proof/Rows.olean tests/Rows.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Rows
+    lean -DwarningAsError=true -R tests -o target/proof/Placement.olean tests/Placement.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Placement
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Packets
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol

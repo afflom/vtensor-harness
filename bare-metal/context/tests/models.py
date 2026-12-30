@@ -10,6 +10,8 @@ import tempfile
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base/'system'))
 import model
+from placement import exercise, check, symbol
+from board import RAM
 from topology import hardware, machine, physical_cores
 
 
@@ -39,6 +41,7 @@ def verify(path, ram):
         sample([(i%17)-8 for i in range(127)], [257,7,1]),
     ]
     lines = list(model.run(path,ram,b'',(frame for frame,_ in cases)))
+    check("\n".join(lines), symbol(path))
     got = [s for s in lines if s.startswith(('VALUES ','REJECT '))]
     if got != [s for _,s in cases]:
         raise ValueError((got, cases[-1][1]))
@@ -63,7 +66,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
         # Use the same machine description as the runtime. An unrelated
         # device completion must never satisfy a worker wait.
-        machine(['qemu-system-aarch64'], os.environ.copy(), tmp, ram)
+        _, topology = machine(['qemu-system-aarch64'], os.environ.copy(), tmp, ram)
         _, devices = hardware((Path(tmp)/'hardware.dtb').read_bytes())
         notifications = Path(tmp)/'notifications.elf'
         model.build(base/'tests/notifications.rs', notifications)
@@ -74,6 +77,7 @@ if __name__=='__main__':
         image=Path(tmp)/'linear.elf'
         model.build(base/'examples/linear.rs',image,observation=('linear','matrix','output'),
                     model=(base/'examples/linear.json',(base/'examples/linear.kappa').read_text().strip()))
+        exercise(image, Path(tmp), topology, RAM+(ram<<20))
         try:
             list(model.run(image,ram,b'wrong config',[]))
         except ValueError as e:

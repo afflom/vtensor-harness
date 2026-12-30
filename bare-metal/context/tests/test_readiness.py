@@ -36,6 +36,28 @@ class Readiness(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing operand'):
             self.classify()
 
+    def test_shared_pages_have_one_physical_identity(self):
+        from collections import defaultdict
+        domains = defaultdict(set)
+        classify(self.graph, [], dict(layers=0, predictions=0), self.relations, domains=domains)
+        self.assertEqual(dict(domains), dict(invariant={0,1}, conditional={0,1}, selected={1,2}))
+        self.assertEqual(set().union(*domains.values()), {0,1,2})
+
+    def test_malformed_boot_extents(self):
+        from placement import check
+        trace = (current()/'save.log').read_text()
+        expected = check(trace)
+        for field in ('BOOT bank', 'secondary', 'heap', 'TEAM cpus', 'stack_bytes'):
+            changed = re.sub(field+r' (\d+)', lambda m: field+' '+str(int(m[1])+1),
+                             trace, count=1)
+            self.assertNotEqual(changed, trace)
+            with self.assertRaises(ValueError):
+                check(changed, expected)
+        with self.assertRaises(ValueError):
+            check(trace+trace)
+        with self.assertRaises(ValueError):
+            check(trace, (expected[0]+expected[1], expected[1]))
+
     def test_cost_units(self):
         trace = (current()/'candidate.log').read_text()
         bill = read(current()/'readiness.json')

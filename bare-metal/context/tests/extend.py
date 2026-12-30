@@ -53,3 +53,21 @@ if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] !=
 (records/'instructions.json').write_bytes(instructions)
 (records/'readiness.json').write_bytes(mapping)
 (records/'result.json').write_bytes(report)
+# Reproduce the standalone image on this host. Core scheduling can differ
+# between trials, so compare the actual ELFs and their numerical observations.
+with tempfile.TemporaryDirectory() as tmp:
+    paths = [Path(tmp)/name for name in ('first.elf','second.elf')]
+    runs = [run('diskless.py', path) for path in paths]
+    if paths[0].read_bytes() != paths[1].read_bytes():
+        raise ValueError('standalone boot image changed')
+    observations = [json.loads(record) for record in runs]
+    for key in ('sha256','bytes','launch'):
+        if observations[0][key] != observations[1][key]:
+            raise ValueError(('standalone boot changed', key))
+    def outputs(record):
+        return [event for event in record['events'] if event.startswith(('BOOT ', 'PLATFORM ', 'VALUES ', 'DONE '))]
+    if outputs(observations[0]) != outputs(observations[1]):
+        raise ValueError('standalone observations changed')
+    (records/'diskless.json').write_bytes(runs[0])
+(records/'footprint.json').write_bytes(run('footprint.py'))
+run('placement.py', records, '--linked')

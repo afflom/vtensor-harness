@@ -6,6 +6,8 @@
     "depends": "Board ABI, DTB, linker and affinity",
     "evidence": [
       "tests/models.py",
+      "tests/placement.py",
+      "tests/Placement.lean",
       "tests/frames.rs",
       "tests/device.rs"
     ],
@@ -20,7 +22,7 @@
       "system/platform.mjs",
       "system/topology.py",
       "tests/notifications.rs",
-      "virt.ld"
+      "system/layout.mjs"
     ]
   },
   "placement": {
@@ -34,6 +36,7 @@
       "tests/mapping.rs",
       "tests/bindings.mjs",
       "tests/preinput.py",
+      "tests/footprint.py",
       "tests/pressure.py"
     ],
     "sources": [
@@ -210,6 +213,7 @@
     "evidence": [
       "tests/workloads.py",
       "tests/models.py",
+      "tests/diskless.py",
       "tests/admission.py"
     ],
     "sources": [

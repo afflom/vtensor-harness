@@ -1,0 +1,43 @@
+{
+  "sha256": "6ef2fd880489fa04f73bec4ccc601910b137a48b634ecddd5026e3406f7d9c97",
+  "bytes": 990080,
+  "launch": [
+    "qemu-system-aarch64",
+    "-accel",
+    "tcg,thread=multi",
+    "-cpu",
+    "max",
+    "-smp",
+    "6",
+    "-m",
+    "1M",
+    "-nodefaults",
+    "-no-reboot",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-M",
+    "virt,gic-version=3",
+    "-chardev",
+    "stdio,id=board,signal=off",
+    "-serial",
+    "chardev:board",
+    "-kernel",
+    "prism-linear.elf"
+  ],
+  "events": [
+    "BOOT bank 1074359168 input_end 1074360048 secondary 1074360048 heap 1074687728 limit 1074790400",
+    "TEAM cpus 6 stack_bytes 65536",
+    "PLATFORM blake3:26c09666edd8f08699cdda31bcc5032f25606d23b5e813792cd1a2dd12d7a94b",
+    "READY Ready",
+    "VALUES [-45]",
+    "TEAM joined 2 worker_batches 1 available 6",
+    "SETTLED 1 Ready",
+    "READY Ready",
+    "TEAM offline 1",
+    "DONE requests 1 state Cold"
+  ]
+}

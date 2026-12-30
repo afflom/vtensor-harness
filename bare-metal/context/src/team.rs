@@ -45,8 +45,6 @@ mod smp {
     );
     extern "C" {
         fn prism_worker_boot();
-        static __stack_top: u8;
-        static __bss_end: u8;
     }
     #[repr(C, align(128))]
     struct Lane {
@@ -114,20 +112,14 @@ mod smp {
     pub fn width() -> usize {
         WIDTH.load(Acquire)
     }
-    pub fn init(ids: &[usize], stack_bytes: usize) {
+    pub fn init(ids: &[usize], secondary: usize, span: usize) {
         assert!(!ids.is_empty() && ids[0] == 0 && ids.windows(2).all(|x| x[0] < x[1]));
-        let top = ptr::addr_of!(__stack_top) as usize;
-        let bottom = ptr::addr_of!(__bss_end) as usize;
-        let span = ((top - bottom) / ids.len()) & !15;
-        assert!(
-            stack_bytes != 0 && span >= stack_bytes,
-            "insufficient stack memory"
-        );
         let table: Vec<_> = ids
             .iter()
             .enumerate()
             .map(|(i, &affinity)| Lane {
-                stack: top - i * span,
+                // The owner is already running on the linked stack.
+                stack: if i == 0 { crate::BOARD.1 as usize } else { secondary + i * span },
                 affinity,
                 redist: crate::irq::redistributor(affinity),
                 index: i,

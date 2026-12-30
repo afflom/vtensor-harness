@@ -6,6 +6,8 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+The [boot layout](RUNTIME.md#image-placement-from-linked-demand) is generated from the platform contract, linked sections and discovered CPU topology. The [standalone test](context/tests/diskless.py) builds and executes a matrix workload from one ELF with no attached storage. The [placement comparison](context/tests/qualification.md#linked-boot-placement) reports the separate decoder footprint, usable page capacity and remaining external storage.
+
 ## Readiness and continuation
 
 The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#reproducing-the-cross-build-continuation) tests the same conversation across two different firmware builds. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.

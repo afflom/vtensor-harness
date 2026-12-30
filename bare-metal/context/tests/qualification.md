@@ -384,3 +384,65 @@ Repeat the [ordered comparison](#ordered-release-comparison) against `7091df3`. 
 node tests/bindings.mjs "$evidence" --linked
 node tests/contract.mjs
 ```
+
+## Linked boot placement
+
+The [platform contract](../system/board.json) and [linked layout](../../RUNTIME.md#image-placement-from-linked-demand) replace the fixed 64 MiB input-bank boundary. The public control for the [decoder comparison](../checks/layout/result.json) is `60f696c`. The firmware prefix at the QEMU RAM origin still belongs to the board ABI. The heap begins after the actual linked image, primary stack, boot data and secondary stacks.
+
+### Single-file test
+
+[The independent matrix workload](../checks/layout/diskless.json) booted from a directory containing one 990,080-byte ELF. The test derives the smallest whole-MiB grant leaving a nonempty heap. For the six-CPU topology in this run the heap started 945,904 bytes above RAM origin, leaving 102,672 bytes in a 1 MiB guest. The input supplied the vector and matrices via UART. The answer was `[-45]` and the guest reached orderly shutdown. Repeated builds produced identical ELF bytes. Worker claims may differ with scheduling.
+
+[The independent verifier](placement.py) checks the memory extent reported by readelf against the stack symbol, the appended segment against the expected boot bytes, and the guest against the linked addresses. A grant ending exactly at the last stack is refused. Damaged ELF headers and inconsistent guest boundaries are also rejected. [Lean](Placement.lean) verifies disjointness and minimality for a declared aligned per-CPU reservation. Neither test derives the workload's maximum stack usage from its instruction stream.
+
+### Decoder measurements
+
+| Quantity | Control | Candidate |
+|---|---:|---:|
+| Bank offset from RAM origin | 67,108,864 B | 18,601,952 B |
+| Stack reservation per CPU | 8,095,600 B | 65,536 B |
+| Page capacity after first raw prediction | 34,319 | 35,087 |
+| Page capacity after checkpoint save | 33,356 | 34,124 |
+| Pressure trial private grant | 521 MiB | 473 MiB |
+| Separate immutable mapping | 1,825,767,424 B | 1,825,767,424 B |
+
+The [raw trial](../checks/layout/board.log) and [checkpoint trial](../checks/layout/save.log) each gained 768 usable 65,536-byte slots compared with the [raw control](../checks/operands/board.log) and [save control](../checks/operands/save.log). This measures page capacity after allocator rounding. The [pressure test](../checks/layout/pressure.log) derives a smaller grant from the measured first live page set. It checks fresh execution, an identical request with zero new reads, and a divergent request. These are guest capacity measurements. Host peak RSS was not measured.
+
+The [linked footprint](../checks/layout/footprint.json) independently reconstructs which coefficient pages belong to each dependency class, resolves overlapping page identities once and counts distinct SHA-256 leaves. All 27,858 invariant pages are distinct, requiring 1,825,701,888 bytes before the directory. The union over all admitted branches contains 275,352 distinct pages, or 18,045,468,672 bytes. This union includes conditional and expert choices across possible requests. It is larger than a single request's live set. Deduplication at the current page granularity alone cannot fit this representation in 1 GiB. This calculation places no lower bound on a different exact encoding. Full inference still requires an external sealed mapping, coefficient volume and history device.
+
+| Two-prediction QEMU trial | Control first prediction | Candidate first prediction | Control second interval | Candidate second interval |
+|---|---:|---:|---:|---:|
+| Control first | 20.68 s | 17.07 s | 12.48 s | 7.34 s |
+| Candidate first | 17.93 s | 15.93 s | 8.86 s | 9.09 s |
+
+Both orders read 841,154,560 direct bytes per execution and matched every score digest. These intervals start after activation. Each guest had six emulated CPUs, 2,349 MiB private RAM and the separate mapping. The two-position input had no reused history.
+
+| Eight-prediction QEMU trial | Control | Candidate |
+|---|---:|---:|
+| Mapping preparation | 8.69 s | 5.40 s |
+| Boot | 0.12 s | 0.09 s |
+| First prediction | 22.34 s | 10.50 s |
+| Mean following interval | 9.00 s | 7.16 s |
+| Total request duration | 85.34 s | 60.59 s |
+| Inclusive projection interval | 55.64 s | 41.15 s |
+| Direct reads | 1,646,133,248 B | 1,646,133,248 B |
+| Page verifications | 25,119 | 25,119 |
+
+All eight score digests and emitted bytes matched. The same control executable previously took 117.43 seconds on this input. The new comparison does not isolate host load. A change in page capacity is established independently of the timings.
+
+| Linux reference order | Preparation | First text after admission | Request total |
+|---|---:|---:|---:|
+| [Candidate first](../checks/layout/host.log) | 9.47 s | 7.27 s | 25.25 s |
+| [Control second](../checks/layout/control.log) | 9.50 s | 5.97 s | 24.84 s |
+| [Control first](../checks/layout/cpu-reverse/control.log) | 16.02 s | 9.41 s | 38.71 s |
+| [Candidate second](../checks/layout/cpu-reverse/host.log) | 14.17 s | 6.67 s | 28.84 s |
+
+Preparation sums the recorded OPERANDS and BINDINGS intervals. The one-worker Linux reference does not use the AArch64 boot layout. All four executions matched the eight predictions, emitted bytes and score digests covering 1,986,560 scores. This comparison does not measure OpenCode, the browser or physical AArch64.
+
+Repeat the [ordered release comparison](#ordered-release-comparison) against `60f696c`, including the [reverse Linux trial](#integer-contraction-comparison) before checking bindings. The extended run also builds and boots the standalone ELF twice. After linking, verify the evidence from the context directory.
+
+```bash
+python3 -B tests/placement.py "$evidence" --linked
+python3 -B tests/footprint.py | cmp - "$evidence/footprint.json"
+node tests/bindings.mjs "$evidence" --linked
+```

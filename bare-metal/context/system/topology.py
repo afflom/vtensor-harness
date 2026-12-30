@@ -1,7 +1,7 @@
 """Discover virtual CPU affinity IDs from the exact QEMU machine description."""
 import os
 from pathlib import Path
-from board import PROFILE, RAM
+from board import PROFILE, RAM, ALIGNMENT, placement
 import struct
 import subprocess
 
@@ -77,13 +77,38 @@ def hardware(data, regions=None):
              *(x for port in sorted(ports) for x in port)]
     return ids, struct.pack('<'+'Q'*len(words),*words)
 
-def write_bank(path, base, end, config, topology, payload):
-    # Write each part once, including any model-owned immutable data.
-    parts = (struct.pack('<Q', end), config, topology, struct.pack('<Q', len(payload)), payload)
-    if base + sum(map(len, parts)) >= end:
+def write_image(path, code, end, config, topology, payload):
+    """Resolve the admitted immutable boot bank as a loadable ELF segment."""
+    base, stride = placement(code)
+    fields = dict(limit=struct.pack('<Q', end), configuration=config, topology=topology,
+                  length=struct.pack('<Q', len(payload)), payload=payload)
+    segment = PROFILE['memory']['bankSegment']
+    parts = [fields[k] for k in segment['fields']]
+    size = sum(map(len, parts))
+    width, = struct.unpack_from('<Q', topology)
+    first = (base + size + ALIGNMENT - 1) // ALIGNMENT * ALIGNMENT
+    if not width or first + (width-1)*stride >= end:
         raise ValueError('insufficient RAM for boot bank')
-    with path.open('wb') as bank:
-        bank.writelines(parts)
+    # Extend the loader directory out of line. Existing sections, addresses
+    # and offsets remain valid. The linked file is never modified in place.
+    record = struct.Struct('<II6Q')
+    offset, = struct.unpack_from('<Q', code, 32)
+    count, = struct.unpack_from('<H', code, 56)
+    table = (len(code) + 7) & ~7
+    data = table + (count+1)*record.size
+    header = bytearray(code[:64])
+    struct.pack_into('<Q', header, 32, table)
+    struct.pack_into('<H', header, 56, count+1)
+    extra = record.pack({'PT_LOAD':1}[segment['type']], {'read':4}[segment['access']],
+                        data, base, base, size, size, 1)
+    with path.open('xb') as image:
+        image.write(header)
+        image.write(memoryview(code)[len(header):])
+        image.seek(table)
+        image.write(code[offset:offset+count*record.size])
+        image.write(extra)
+        image.writelines(parts)
+
 
 def machine(cmd,env,tmp,ram,projection=None):
     width=physical_cores()

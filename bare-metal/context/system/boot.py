@@ -6,8 +6,8 @@ from volume import mount
 from immutable import projections, directory, check
 
 REBOOT = object()
-from topology import machine, write_bank
-from board import BANK, RAM, PROFILE
+from topology import machine, write_image
+from board import RAM, PROFILE
 
 def serve(path,expected,ram,requests,firmware,prefix_state,trace,session=None,raw_mode=False):
     def log(*args):
@@ -43,23 +43,21 @@ def _run(image,code,fd,ram,requests,prefix_state,trace,session,raw_mode,log):
         cmd=[prefix/'bin'/exe,'-L',prefix/'share/qemu']
         env['LD_LIBRARY_PATH']=str(prefix/'lib/x86_64-linux-gnu')
     end=RAM+(ram<<20)
-    if end<=BANK or (end+os.fstat(fd).st_size).bit_length()>struct.calcsize('Q')*8:
+    if end<=RAM or (end+os.fstat(fd).st_size).bit_length()>struct.calcsize('Q')*8:
         raise ValueError('request bank outside virt RAM')
     start=time.monotonic()
     with tempfile.TemporaryDirectory() as tmp,mount(session) as context:
         kernel=Path(tmp)/'boot'
-        kernel.write_bytes(code)
-        bank=Path(tmp)/'board'
         mode=2 if raw_mode else int(session is not None)
         cmd,topology=machine(cmd,env,tmp,ram,projection=(fd,end))
         log('PHYSICAL ram_bytes',ram<<20,'rom_bytes',os.fstat(fd).st_size,'rom_base',end)
         config=struct.pack('<QQ',image.base,mode)+context.root
-        write_bank(bank,BANK,end,config,topology,prefix_state)
+        write_image(kernel,code,end,config,topology,prefix_state)
         tape=str(context.path).replace(',',',,')
         drive=f'/proc/self/fd/{image.fd}'
         cmd+=['-chardev','stdio,id=board,signal=off','-serial','chardev:board',
               '-global','virtio-mmio.force-legacy=false',
-              '-kernel',kernel,'-device',f'loader,file={bank},addr={BANK:#x},force-raw=on',
+              '-kernel',kernel,
               '-drive',f'if=none,id=prism,file={drive},format=raw,readonly=on',
               '-device','virtio-blk-device,drive=prism',
               '-drive',f'if=none,id=history,file={tape},format=raw,werror=report,rerror=report',

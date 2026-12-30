@@ -1,3 +1,4 @@
+import {linker} from './layout.mjs';
 import {placement} from './extent.mjs';
 import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
 import {strides} from './fields.mjs';
@@ -46,6 +47,7 @@ fs.writeFileSync(dir+'linked.rs',linked);
 assert.deepEqual(ports,relations.ports);
 decoder.files.language=compileLanguage(decoder.grammar,decoder.language);
 writePrograms(dir,decoder);
+fs.writeFileSync(dir+'virt.ld',linker(decoder.platform.memory));
 console.log('Admitted decoder',decoder.id, 'implementation', relations.ports.length, 'ports');
 console.log('Admitted arithmetic',numerical.id);
 fs.writeFileSync(dir+'arithmetic.rs',numerical.source);
