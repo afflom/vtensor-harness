@@ -40,9 +40,6 @@ const _: () = {
     assert!(GROUP_SIZE == V * 2 && H * 2 == V && Q8_WIDTH == GROUP_SIZE);
     assert!(LANES == GROUP_SIZE * SUMS && PARTS * V == LANES);
     assert!(GROUP_SIZE / H * (1 << (FACTOR_BITS - 1)) * 128 <= i16::MAX as usize);
-    assert!(
-        LANES as i64 * i8::MIN as i64 * i8::MIN as i64 * (2 * MASK as i64 + 1) <= i32::MAX as i64
-    );
 };
 #[inline(always)]
 unsafe fn bytes(x: &[u8]) -> __m128i {
@@ -93,8 +90,8 @@ fn pair(w: &[u8]) -> Pair {
     unsafe { [bytes(w), bytes(&w[V..])] }
 }
 #[inline(always)]
-fn partial_dot(w: Pair, x: &[i8; GROUP_SIZE]) -> __m256i {
-    unsafe { _mm256_add_epi32(dot(w[0], load(x)), dot(w[1], load(&x[V..]))) }
+fn accumulate(sum: __m256i, weight: Lane, x: &[i8]) -> __m256i {
+    unsafe { _mm256_add_epi32(sum, dot(weight, load(x))) }
 }
 #[inline(always)]
 fn partial_zero() -> __m256i {

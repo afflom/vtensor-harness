@@ -1,5 +1,6 @@
 // Alien packet geometry, split integer accumulator, counted coefficient
 // borrows and a flat i64 oracle independent of the planner's loop order.
+const V: usize = 1;
 const GROUP_SIZE: usize = 5;
 const GROUPS: usize = 3;
 const WIDTH: usize = GROUP_SIZE * GROUPS;
@@ -9,12 +10,8 @@ type Partial = [i32; 2];
 fn partial_zero() -> Partial {
     [0; 2]
 }
-fn partial_dot(w: Pair, x: &Pair) -> Partial {
-    let mut acc = partial_zero();
-    for (i, a) in w.into_iter().enumerate() {
-        acc[i % 2] += i32::from(a) * i32::from(x[i]);
-    }
-    acc
+fn accumulate(acc: Partial, w: i8, x: &[i8]) -> Partial {
+    [acc[1]+i32::from(w)*i32::from(x[0]),acc[0]]
 }
 fn partial_scale(x: Partial, m: i32) -> Partial {
     x.map(|a| a * m)

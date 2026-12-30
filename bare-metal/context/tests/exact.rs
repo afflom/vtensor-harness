@@ -7,6 +7,8 @@ use prism_products::layout::{FACTOR_MASK, GROUP_SIZE};
 mod board_dual;
 mod packed {
     include!("../src/host_rows.rs");
+    fn lane(values: [i8; V]) -> Lane { load(&values) }
+    include!(env!("PRECISION_TRIALS"));
     pub mod iq3 {
         include!("signed_basis.rs");
     }
@@ -874,6 +876,8 @@ fn check_routing() {
 }
 
 fn main() {
+    packed::check_precision();
+    println!("Verified widened and segmented integer reductions");
     check_maps();
     check_ordered();
     check_routing();

@@ -10,7 +10,6 @@ const keys=obj=>Object.keys(obj).sort();
 const exact=(obj,names)=>assert.deepEqual(keys(obj),names.split(' ').sort(),'unbound row field');
 const ports={
   element:{coefficient:'f32',activation:'f32'},
-  dot:{scale:'f32',factor:'f32',integer:'i32'},
   signed:{scale:'f32',factor:'f32',partial:'[i32;SUMS]'},
   affine:{scale:'f32',factor:'f32',partial:'[i32;SUMS]',minimum:'f32',correction:'i32'}
 };
@@ -18,16 +17,21 @@ const ports={
 // Each primitive names only its observed fields and the Rust type that
 // provides them. Scale application, rounding and finalization are derived
 // separately. Instruction selection cannot provide its own accumulator.
-function primitive(unit,tag) {
+function primitive(unit,tag,outputs) {
+  const dot=()=>{
+    const integer=outputs.get(unit.basis);
+    assert.ok(integer,'unbound signed reduction');
+    return {scale:'f32',factor:'f32',integer};
+  };
   switch(unit.basis) {
     case 'element':
       assert.ok(unit.scalar&&unit.lanes===1&&unit.read,'non-scalar projection');
       return ['Element'+tag,'Dense',ports.element];
-    case 'pair': return ['Eight','Eight',ports.dot];
+    case 'pair': return ['Eight','Eight',dot()];
     case 'affine': return ['Affine<'+tag+'>','Grouped',ports.affine];
     case 'signed': return ['Signed<'+tag+'>','Grouped',ports.signed];
     case 'signedGrid': case 'parityGrid':
-      return ['Dictionary<'+(unit.basis==='signedGrid')+'>','Grouped',ports.dot];
+      return ['Dictionary<'+(unit.basis==='signedGrid')+'>','Grouped',dot()];
     default: assert.fail('no admitted realization of coefficient observation');
   }
 }
@@ -76,7 +80,7 @@ function transition(symbol,law,inputs) {
   ].join('\n');
 }
 
-export function contractions(spec,resolved,units) {
+export function contractions(spec,resolved,units,outputs) {
   exact(spec,'traversal coefficient input accumulator settlement equations flow');
   const {traversal:t,equations}=spec;
   exact(t,'outer independent ordered write');
@@ -104,7 +108,7 @@ export function contractions(spec,resolved,units) {
     const law=equations[reduction];
     assert.equal(identity(law.transition),reduction,'changed reduction identity');
     assert.deepEqual(law.transition,programs[method],'incompatible numerical program');
-    const [basis,view,inputs]=primitive(unit,tag);
+    const [basis,view,inputs]=primitive(unit,tag,outputs);
     const layout={lanes:unit.lanes,view};
     assert.ok(Number.isSafeInteger(unit.lanes)&&unit.lanes>0,'invalid packet width');
     if(layouts.has(packet))assert.deepEqual(layouts.get(packet),layout,'incompatible packet consumers');

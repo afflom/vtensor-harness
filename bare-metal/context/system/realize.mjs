@@ -33,10 +33,11 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units);
+  const integer=integers(x.integer,units,kappa);
+  const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
-    rows,kinds,joins,fields,table,values,integer:integers(x.integer,units,kappa),
+    rows,kinds,joins,fields,table,values,integer:integer.source,
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
@@ -48,7 +49,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
-  return {id:graph.modelKappa,units,uses,needs,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

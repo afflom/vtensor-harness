@@ -22,7 +22,7 @@ The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection con
 
 [Ordered release](RUNTIME.md#ordered-release-of-routed-contributions) consumes selected expert outputs as soon as the preceding ranks are available. The [qualification](context/tests/qualification.md#ordered-release-comparison) compares memory lifetimes, numerical outputs and timing across the two firmware builds.
 
-[Integer contraction planning](RUNTIME.md#integer-contractions-before-input) resolves signed byte products, coefficient sharing and checked reduction domains before any input. The [paired measurements](context/tests/qualification.md#integer-contraction-comparison) separate compiled geometry from work each new activation still requires.
+[Integer contraction planning](RUNTIME.md#integer-contractions-before-input) resolves signed byte products, coefficient sharing and checked reduction domains before any input. The [precision comparison](context/tests/qualification.md#precision-and-simd-joins) covers derived result widths, SIMD joins, numerical agreement and the timing of fresh inference.
 
 ## Indexed execution and lifecycle
 
@@ -30,13 +30,13 @@ The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relation
 
 ## Check the recorded runs without weights
 
-From the repository root, use Python 3.10 or newer and Bash.
+From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies.
 
 ```bash
 bash bare-metal/check.sh
 ```
 
-The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Console admission tests, Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Node 22.15+, the repository's pinned Node dependencies, Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker. This check works offline without model shards.
+The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Console admission tests, Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker. This check works offline without model shards.
 
 ## Build and boot from local model shards
 

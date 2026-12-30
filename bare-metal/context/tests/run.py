@@ -42,7 +42,26 @@ with TemporaryDirectory() as temp:
     exe=temp/'exact.elf'
     oracle=temp/'reference.rs'
     oracle.write_bytes(subprocess.check_output(['node','tests/packet-reference.mjs'],cwd=base))
-    env=dict(os.environ,PACKET_ORACLE=str(oracle),TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
+    trials=temp/'precision.rs'
+    trials.write_bytes(subprocess.check_output(['node','tests/precision.mjs'],cwd=base))
+    env=dict(os.environ,PRECISION_TRIALS=str(trials),PACKET_ORACLE=str(oracle),TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
     cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','libm='+str(libm),'--extern','half='+str(half),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
     subprocess.run(cmd,cwd=base,env=env,check=True)
     subprocess.run([exe],check=True)
+    # Replay real encoded operands through every admitted carrier, including
+    # typed row consumers. Private copies isolate these tests from the linker.
+    variants=json.loads(subprocess.check_output(['node','tests/carriers.mjs'],cwd=base))
+    sandbox=temp/'carriers'
+    for folder in ('src','tests','.local','.local/system','.local/products'):
+        dest=sandbox/folder
+        dest.mkdir(parents=True,exist_ok=True)
+        for path in (base/folder).glob('*.rs'):
+            (dest/path.name).write_bytes(path.read_bytes())
+    for carrier,files in variants.items():
+        if all((base/'.local/system'/(name+'.rs')).read_text()==source for name,source in files.items()):
+            continue
+        for name,source in files.items():
+            (sandbox/'.local/system'/(name+'.rs')).write_text(source)
+        print('Checking ordered row consumers with',carrier,flush=True)
+        subprocess.run(cmd,cwd=sandbox,env=env,check=True)
+        subprocess.run([exe],check=True)

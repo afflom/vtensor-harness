@@ -48,11 +48,11 @@ for(const file of process.argv.slice(2)) {
   if(platform)boardFiles(graph);
   else if(decoder){
     const {units}=representations(x.representations,board.execution.projection);
-    integers(x.integer,units,kappa);
+    const integer=integers(x.integer,units,kappa);
     meter(x.runtime.storage.measurement);
     const resolved=await resolveProjection(resolve('../..'));
     readiness(x.readiness,resolved.plans,resolved.relations);
-    const {layouts}=contractions(x.contractions,resolved,units);
+    const {layouts}=contractions(x.contractions,resolved,units,integer.outputs);
     activationPrograms(x.activations,resolved,layouts,kappa);
     codec(x.continuation);
     folds(x.indexed,kappa);

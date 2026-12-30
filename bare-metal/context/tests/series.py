@@ -24,6 +24,22 @@ def compare(script, args, receipt):
         raise ValueError(('changed qualification', receipt.name, receipt.parent.name))
 
 
+def compare_instructions(path, previous):
+    audit = path/'control-instructions.json'
+    report = path/'instructions.json'
+    if report.exists() and any('horizontalAdds' in w for w in json.loads(report.read_bytes())['workers']):
+        control = json.loads(audit.read_bytes())
+        prior = json.loads((previous/'instructions.json').read_bytes())
+        if any(control[k] != prior[k] for k in ['firmware','decoder']):
+            raise ValueError('different control binding')
+        for old,new in zip(prior['workers'],control['workers'],strict=True):
+            if any(new[k] != value for k,value in old.items()):
+                raise ValueError('different control instructions')
+            for field in ['horizontalAdds','vectorGainAdds']:
+                if not 0 <= new[field] <= new['instructions']:
+                    raise ValueError('impossible instruction count')
+
+
 def compare_control(run, earlier):
     # Ordered scores and numerical demand belong to the control firmware.
     # Timing and load are observations of the new run.
@@ -40,12 +56,16 @@ def verify(linked):
     subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
     subprocess.run([sys.executable, '-B', base/'tests/placement.py', head] +
                    (['--linked'] if linked else []), cwd=base, check=True)
+    carriers = ['node', base/'tests/carriers.mjs', '--evidence']
+    if subprocess.check_output(carriers + (['--linked'] if linked else []), cwd=base) != (head/'carriers.json').read_bytes():
+        raise ValueError('different signed integer plan')
     if linked:
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
         compare('footprint.py', [], head/'footprint.json')
         return
     by_image = {}
+    folders = {}
     for result in checks.glob('*/result.json'):
         directory = result.parent
         live = directory == head
@@ -75,6 +95,7 @@ def verify(linked):
         if key in by_image:
             raise ValueError('ambiguous comparison')
         by_image[key] = run
+        folders[key] = directory
     entry = json.loads((head/'result.json').read_bytes())['candidate']['firmware']
     visited = []
     while entry in by_image:
@@ -85,6 +106,7 @@ def verify(linked):
         entry = run['previous']['firmware']
         if entry in by_image:
             compare_control(run, by_image[entry])
+            compare_instructions(folders[visited[-1]], folders[entry])
     if len(visited) != len(by_image):
         raise ValueError('disconnected comparisons')
     print('Replayed',len(visited),'firmware comparisons through',head.name)

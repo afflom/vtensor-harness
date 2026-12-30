@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {integers,network} from '../system/integer.mjs';
+import {integers,network,carrier} from '../system/integer.mjs';
 
 export function checkIntegers(spec,{files,units},kappa) {
-  const lower=(s,u=units)=>integers(s,u,kappa);
+  const lower=(s,u=units)=>integers(s,u,kappa).source;
   const start=process.hrtime.bigint();
   const actual=lower(spec);
   const elapsed=process.hrtime.bigint()-start;
@@ -23,7 +23,10 @@ export function checkIntegers(spec,{files,units},kappa) {
       ['mul',['read','weight','group','lane'],['read','gain','group']]]]];
   assert.equal(lower(exchanged),actual);
   for(const edit of [
-    d=>d.domain='binary32',d=>d.ownership='exclusive',d=>d.overflow='wrap',
+    d=>d.domain='binary32',d=>d.realization.signed.push('f64'),
+    d=>d.realization.subtotal='i16',d=>d.realization.rounding='before scale',
+    d=>d.realization.reduction='unordered',d=>d.realization.operand='u8',
+    d=>d.realization.select.reverse(),d=>d.realization.signed=[],d=>d.realization.estimate=1,d=>d.ownership='exclusive',d=>d.overflow='wrap',
     d=>delete d.bindings.parityGrid,d=>d.bindings.pair='weighted',
     d=>d.bindings.extra='contraction',d=>delete d.equations.weighted,
     d=>d.equations.dead=d.equations.weighted,
@@ -46,7 +49,18 @@ export function checkIntegers(spec,{files,units},kappa) {
     for(const u of copy.values())if(u.integer?.gain)edit(u);
     return copy;
   };
-  assert.throws(()=>lower(spec,mutate(u=>u.integer.gain=2**30)),/unrepresentable/);
+  const extended=mutate(u=>u.integer.gain=2**30);
+  const wide=integers(spec,extended,kappa);
+  assert.equal(wide.outputs.get('parityGrid'),'i64');
+  assert.equal(wide.evidence.get('parityGrid').join,'group');
+  const narrow=structuredClone(spec);
+  narrow.realization.signed=['i32'];
+  assert.throws(()=>lower(narrow,extended),/unrepresentable/);
+  assert.throws(()=>lower(spec,mutate(u=>u.integer.gain=2**31)),/unrepresentable integer gain/);
+  const large=mutate(u=>{u.integer.gain=2**30;u.lanes=2**20;});
+  const split=integers(spec,large,kappa);
+  assert.equal(split.outputs.get('parityGrid'),'i128');
+  assert.equal(split.evidence.get('parityGrid').join,'instruction');
   assert.throws(()=>lower(spec,mutate(u=>u.lanes++)),/invalid extent/);
   assert.throws(()=>lower(spec,mutate(u=>{if(u.basis==='signedGrid')u.integer.gain--})),/incompatible shared/);
   // Square domains conceal an index exchange from a shape-only checker.
@@ -56,7 +70,17 @@ export function checkIntegers(spec,{files,units},kappa) {
   assert.throws(()=>lower(swapped,square),/permuted/);
   const dot=bound=>network(spec.equations.contraction,new Map([
     ['weight',{shape:[1],bound}],['activation',{shape:[null,1],bound:1}]]));
-  assert.equal(dot(2**31-1).maximum,2**31-1);
-  assert.throws(()=>dot(2**31),/unrepresentable/);
+  assert.equal(dot(2**31-1).maximum,String(2**31-1));
+  assert.equal(dot(2**31).maximum,String(2**31));
+  const carriers=['i128','i64','i32'];
+  for(const [bits,next] of [[32,'i64'],[64,'i128'],[128,null]]) {
+    const boundary=2n**BigInt(bits-1);
+    assert.equal(carrier(boundary-1n,carriers),'i'+bits);
+    if(next)assert.equal(carrier(boundary,carriers),next);
+    else assert.throws(()=>carrier(boundary,carriers),/unrepresentable/);
+  }
+  const exact=network(spec.equations.contraction,new Map([
+    ['weight',{shape:[3],bound:Number.MAX_SAFE_INTEGER}],['activation',{shape:[null,3],bound:3}]]));
+  assert.equal(exact.maximum,(BigInt(Number.MAX_SAFE_INTEGER)*9n).toString());
   console.log('Verified integer domains, exact reassociation, coordinate identity and SIMD bounds');
 }

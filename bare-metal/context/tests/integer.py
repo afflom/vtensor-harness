@@ -1,5 +1,6 @@
 """Independent reconstruction of demanded integer work from real provider receipts."""
 from pathlib import Path
+import copy
 import json
 import math
 import re
@@ -43,6 +44,86 @@ def domains(decoder):
     return result
 
 
+def gain_bound(record):
+    # Unsigned fields and monotone integer operators attain their
+    # joint maximum on the all-ones record, even with repeated fields.
+    def leaves(items):
+        for field in items:
+            if len(field) == 2:
+                yield field
+            else:
+                yield from leaves(field[2])
+
+    fields = dict(leaves(record['fields']))
+
+    def evaluate(term):
+        if isinstance(term, int) and term >= 0:
+            return term
+        op, *args = term
+        if op == 'unsigned':
+            name, = args
+            return (1 << fields[name])-1
+        a, b = map(evaluate, args)
+        if op == 'add':
+            return a+b
+        if op == 'mul':
+            return a*b
+        raise ValueError('unverified gain')
+
+    return evaluate(record['gain'])
+
+
+def precision(decoder, receipt):
+    geometry = domains(decoder)
+    projection = model(root/'system/console.json')['projection']
+    codes = {projection['domain']['wire'][wire]:name for wire,name in projection['binding'].items()}
+    target = decoder['integer']['realization']
+    if (target['operand'],target['subtotal'],target['gain']) != ('i8','i32','i32'):
+        raise ValueError('unaudited physical arithmetic')
+    product = 128**2
+    limit = (1 << 31)-1
+    signed = sorted(int(t[1:]) for t in target['signed'])
+    expected = {}
+    for tag,(groups,width) in geometry.items():
+        axes = [1] if groups is None else [1,2]
+        shape = [None,width] if groups is None else [None,groups,width]
+        incidence = dict(weight=axes,activation=[0]+axes)
+        maximum = width*product
+        lanes = width
+        if groups is not None:
+            gain = gain_bound(decoder['representations']['grids'][codes[tag]])
+            if gain > limit:
+                raise ValueError('unrepresentable gain')
+            maximum *= groups*gain
+            lanes *= groups
+            incidence['gain'] = [1]
+        result = min(bits for bits in signed if bits > maximum.bit_length())
+        join = 'output' if maximum <= limit else 'group' if width*product <= limit else 'instruction'
+        expected[str(tag)] = dict(graph=dict(incidence=incidence,shape=shape,maximum=str(maximum)),
+                                  width=width,folds=axes[:-1],free=0,lanes=lanes,
+                                  result='i'+str(result),join=join,instructionCapacity=str(limit//product))
+
+    def verify(data):
+        if {k:v['plan'] for k,v in data.items()} != expected:
+            raise ValueError('unjustified integer realization')
+        for a in data.values():
+            for b in data.values():
+                if (a['identity']==b['identity']) != (a['plan']==b['plan']):
+                    raise ValueError('inconsistent integer program sharing')
+
+    verify(receipt)
+    for key in receipt:
+        for field in ['join','result','instructionCapacity','width','lanes']:
+            altered = copy.deepcopy(receipt)
+            altered[key]['plan'][field] = None
+            try:
+                verify(altered)
+            except ValueError:
+                continue
+            raise AssertionError('accepted changed '+field)
+    print('Reconstructed', len(expected), 'signed arithmetic domains and join bounds')
+
+
 def observed(pattern, trace):
     event, = re.findall('^'+pattern+'$', trace, re.M)
     return tuple(map(int, event))
@@ -82,6 +163,8 @@ def work(trace, geometry):
 
 def check(folder, decoder):
     geometry = domains(decoder)
+    if 'realization' in decoder['integer']:
+        precision(decoder, json.loads((folder/'carriers.json').read_bytes()))
 
     def run(path):
         trace = (folder/(path+'.log')).read_text()

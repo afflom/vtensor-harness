@@ -32,7 +32,7 @@ const domains=[
   ...['parityGrid','signedGrid'].map(basis=>({basis,lanes:15,integer:{groups:3,gain:7}}))
 ];
 source.push(['mod independent {',readFileSync('tests/integer.rs','utf8'),
-  integers(facets.desiredState.execution.integer,domains,kappa),'}'].join('\n'));
+  integers(facets.desiredState.execution.integer,domains,kappa).source,'}'].join('\n'));
 const file='target/proof/traversal';
 writeFileSync(file+'.rs',readFileSync('tests/observation.rs','utf8')+'\n'+source.join('\n'));
 execFileSync('rustc',['--edition=2021','--test',file+'.rs','-o',file],{stdio:'inherit'});

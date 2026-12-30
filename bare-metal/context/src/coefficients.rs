@@ -115,7 +115,7 @@ include!("../.local/system/integer.rs");
 pub struct Eight(f32, Pair);
 impl Basis for Eight {
     type Input = Packet;
-    type Atom = (f32, f32, i32);
+    type Atom = (f32, f32, PairProduct);
     const BYTES: usize = Q8_BYTES;
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
@@ -282,7 +282,7 @@ impl<const EXPLICIT: bool> Dictionary<EXPLICIT> {
 }
 impl<const EXPLICIT: bool> Basis for Dictionary<EXPLICIT> {
     type Input = Group;
-    type Atom = (f32, f32, i32);
+    type Atom = (f32, f32, WeightedProduct);
     const BYTES: usize = Self::GRID.bytes();
     const GRID_GROUPS: usize = SUMS;
     #[inline(always)]

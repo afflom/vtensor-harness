@@ -4,7 +4,7 @@ import {contractions,consumers,linkRows} from '../system/rows.mjs';
 
 export function checkRows(spec,resolved,compiled) {
   const {units,files,uses,tags}=compiled;
-  const lower=d=>contractions(d,resolved,units);
+  const lower=d=>contractions(d,resolved,units,compiled.integer.outputs);
   const actual=lower(spec);
   for(const key of ['rows','kinds','joins'])assert.equal(actual[key],files[key]);
   const equations=Object.keys(spec.equations);

@@ -4,7 +4,7 @@ import {contractions} from '../system/rows.mjs';
 import {lowerProjection} from '../system/projections.mjs';
 
 export function checkActivations(execution,resolved,compiled,kappa,projection) {
-  const {layouts}=contractions(execution.contractions,resolved,compiled.units);
+  const {layouts}=contractions(execution.contractions,resolved,compiled.units,compiled.integer.outputs);
   const spec=execution.activations;
   const lower=s=>activationPrograms(s,resolved,layouts,kappa);
   const result=lower(spec);
@@ -66,7 +66,7 @@ export function checkActivations(execution,resolved,compiled,kappa,projection) {
   const members=Object.entries(resolved.binding).filter(([,method])=>
     resolved.domain.consumers[method].packet===grouped);
   a.get(resolved.domain.wire[members[0][0]]).lanes++;
-  assert.throws(()=>contractions(execution.contractions,resolved,a),/incompatible packet consumers/);
+  assert.throws(()=>contractions(execution.contractions,resolved,a,compiled.integer.outputs),/incompatible packet consumers/);
   // Consumer spelling never supplies a numerical instruction.
   const renamed=structuredClone(projection);
   const programs={};

@@ -15,10 +15,6 @@ const _: () = {
         GROUP_SIZE / H * (1 << (FACTOR_BITS - 1)) * (-(i8::MIN as i32)) as usize
             <= i16::MAX as usize
     );
-    // Even allowing arbitrary signed grid magnitudes, integer sums fit.
-    assert!(
-        LANES as i64 * i8::MIN as i64 * i8::MIN as i64 * (2 * MASK as i64 + 1) <= i32::MAX as i64
-    );
     assert!(
         (LANES / H) as i64 * (1i64 << (FACTOR_BITS - 1)) * i8::MIN as i64 * i8::MIN as i64
             <= i32::MAX as i64
@@ -86,27 +82,24 @@ fn pair(w: &[u8]) -> Pair {
     }
 }
 #[inline(always)]
-fn partial_dot(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
-    unsafe {
-        let a = dot(vdupq_n_s32(0), w[0], load(x));
-        vaddvq_s32(dot(a, w[1], load(&x[V..])))
-    }
+fn accumulate(sum: int32x4_t, weight: Lane, x: &[i8]) -> int32x4_t {
+    unsafe { dot(sum, weight, load(x)) }
 }
 #[inline(always)]
-fn partial_zero() -> i32 {
-    0
+fn partial_zero() -> int32x4_t {
+    unsafe { vdupq_n_s32(0) }
 }
 #[inline(always)]
-fn partial_scale(x: i32, m: i32) -> i32 {
-    x * m
+fn partial_scale(x: int32x4_t, m: i32) -> int32x4_t {
+    unsafe { vmulq_n_s32(x, m) }
 }
 #[inline(always)]
-fn partial_add(x: i32, y: i32) -> i32 {
-    x + y
+fn partial_add(x: int32x4_t, y: int32x4_t) -> int32x4_t {
+    unsafe { vaddq_s32(x, y) }
 }
 #[inline(always)]
-fn horizontal(x: i32) -> i32 {
-    x
+fn horizontal(x: int32x4_t) -> i32 {
+    unsafe { vaddvq_s32(x) }
 }
 #[inline(always)]
 fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> Lane {

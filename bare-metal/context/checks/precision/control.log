@@ -1,0 +1,52 @@
+SURFACE 4eee790d31f89655bc5de480af2f4ddbb1da8ec37ecfd918c6bfb21fe9384144 workers 1
+DECODER blake3:04c9a172f85dc18179f324d267d96bd50d4f6512a1ca50ac4567fb10052034c0
+RANK blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7
+ARITHMETIC blake3:a516e746c26f0f4e281b8c73a82f1b218555e9188701b3f1002fdfc569af46cc
+EQUATIONS activation blake3:001b322329d01902b601757213acf35d2fdfd6527802792f2da106f7d5b7fcee reduction blake3:75e3f963d574a6aec56169d0b638109520ebefe4b43982e16dd94b0850d68189
+OPERANDS required 27827 resident 27827 reads 82 fills 27827 io 834586390 verify 6875128955 ticks 7711280937
+BINDINGS active 225 guarded 20 source_bytes 6793728 view_bytes 0 owned_bytes 6859264 fills 31 io 427163 verify 9052677 ticks 16234792
+Prism  •  raw  •  /new to reset, /quit to exit
+ADMITTED 66fb53a28e28db62bbf62f8aa5ac58cc304497cbdeb3e13223d60edb62bebaeb PLAN blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf pages 37584
+CONTINUATION reused 0 added 2
+frontier 0..2 stages 40 claims 2027 fills 10169
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+frontier 2..3 stages 40 claims 1479 fills 12895
+prediction 2 token 2688 scores 248320 blake3:154c5070ef1f1e50398a31c29d25bf646340377974b87fe9f70551c7673a1604 bytes [39, 109]
+frontier 3..4 stages 40 claims 1479 fills 16197
+prediction 3 token 3221 scores 248320 blake3:22cd1778eb21014a59837ec1e6bfd50ec4145f89371c682de18252029ce960a7 bytes [32, 108, 111, 111, 107, 105, 110, 103]
+frontier 4..5 stages 40 claims 1479 fills 19944
+prediction 4 token 364 scores 248320 blake3:8d6ea450932d7e496c81afae0e02eb85dabe6b485f7a58a52e3125df98571f13 bytes [32, 102, 111, 114]
+frontier 5..6 stages 40 claims 1479 fills 23833
+prediction 5 token 264 scores 248320 blake3:b651857a0ce36774bfdb866db50500671df8e9b371a63818f44ca8eb5046633f bytes [32, 97]
+frontier 6..7 stages 40 claims 1479 fills 27787
+prediction 6 token 1603 scores 248320 blake3:b03e6066188a52fa56dcebd78a15fb93ed21f56e2c12f3bf9568d3e08d5e1062 bytes [32, 103, 111, 111, 100]
+frontier 7..8 stages 40 claims 1479 fills 31436
+prediction 7 token 1925 scores 248320 blake3:ef9f88c7b8d0398823377a3cc8256813500b2e06202dc82117e7fe82a5a59113 bytes [32, 112, 108, 97, 99, 101]
+frontier 8..9 stages 40 claims 1479 fills 35251
+prediction 8 token 310 scores 248320 blake3:3be8f7bff0eacdbd10869ddb4585bffeae7d406d99ac5b9f19268f6b7fa9fc8e bytes [32, 116, 111]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 9 bytes 16155072
+CONTRACTIONS demands 13149 distinct 13149 streams 12251 unshared_bytes 19607869440 streamed_bytes 18009661440 fills 35251 distinct_pages 52946
+REDUCTION scores 1986560 ticks 5785798
+PRODUCTS reused 0 mixtures 0 retained 2905 charge_bytes 75226880 skipped_matrix_bytes 0
+RETAINED inputs 2717 input_charge 22255232 result_charge 52971648
+PRICING singles 25528 single_ticks 6452336538 runs 477 pages 9723 run_ticks 3198267364
+ORDERED terms 2872 held 1923 carries 359 peak_rows 16 full_rows 16 row_bytes 8192
+PARTIAL built_blocks 2872 shared_blocks 2872 terms 1470464 uses 23527424 bytes 5881856 bind_ticks 1336442
+GRID direct_groups 255787008 shared_groups 13271040
+TABLE source_bytes 18080 borrowed_bytes 18080 stitched_bytes 0
+DELTA frames 270 heads 32 initial_rows 122880 ticks 1290431674
+CORRECTIONS captured_rows 1105920 restored_rows 0 replay_ticks 0
+GROUPS projections 12251 partitions 665 joined_reads 477 following_pages 6264
+RESIDENCY shared_pages 27827 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 26005
+INTEGRITY sealed_pages 0 checked_pages 35251
+SOURCE mapped_bytes 0 raw_bytes 18009679520
+READ_PLAN max_pages 140737488355327 required_reads 26005
+DELIVERY extents 26005 pipelined 0 worker_pages 0
+EXTENTS reads 26005 verified 35251 direct_bytes 872087552 transient_bytes 1438121984 resident_pages 37584
+SHARING evaluated 222972263 prepared 203118912 avoided 19853351 borrowed_bytes 17993537732 stitched_bytes 16123708
+length   2 new input tokens, 0 positions reused, 5.21s to first text, 18.59s total
+SETTLED 1 prior 0 input 2 stop false fills 35251 logical 18009679520 blocks 222972263 state Ready
+DONE requests 1 state Cold

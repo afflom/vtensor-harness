@@ -1,7 +1,10 @@
 """Read the linked AArch64 row workers through the build toolchain's LLVM disassembler."""
 from collections import Counter
 from contextlib import contextmanager
+import argparse
 import os
+import tempfile
+import zipfile
 import ctypes as c
 from hashlib import sha256
 import json
@@ -83,12 +86,12 @@ def dependencies(term):
             yield from dependencies(child)
 
 
-def check(path):
+def check(path, decoder_path):
     data = path.read_bytes()
     stamp = sha256(data).hexdigest()
     if stamp != (path.parent/'identity').read_text().strip():
         raise ValueError('firmware identity mismatch')
-    decoder = json.loads((base/'system/decoder.json').read_bytes())['admission']['prismModel']
+    decoder = json.loads(decoder_path.read_bytes())['admission']['prismModel']
     equations = decoder['facets']['desiredState']['execution']['contractions']['equations']
     counts = Counter()
     report = []
@@ -110,7 +113,9 @@ def check(path):
             counts[address] += 1
             report.append(dict(reduction=address,instructions=len(assembly),
                                stackReferences=sum('[sp' in line for line in assembly),
-                               signedDots=ops['sdot'],adds=ops['fadd'],products=ops['fmul']))
+                               signedDots=ops['sdot'],adds=ops['fadd'],products=ops['fmul'],
+                               horizontalAdds=sum(line.split()[0]=='addv' and '.4s' in line for line in assembly),
+                               vectorGainAdds=sum(line.split()[0]=='mla' and '.4s' in line for line in assembly)))
     projection = json.loads((base/'system/console.json').read_bytes())['admission']['prismModel']
     consumers = projection['facets']['desiredState']['execution']['projection']['domain']['consumers']
     expected = Counter()
@@ -126,5 +131,35 @@ def check(path):
     return dict(firmware=stamp,decoder=decoder['modelKappa'],workers=report)
 
 
+def previous(bundle):
+    # Read data members only. Require agreement with the archived decoder
+    # and with every preexisting per-worker field before adding observations.
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(bundle) as source:
+        root = Path(tmp)
+        stamp = source.read('firmware.sha256').decode().strip()
+        matches = []
+        for path in (base/'checks').glob('*/instructions.json'):
+            record = json.loads(path.read_bytes())
+            if record['firmware'] == stamp:
+                matches.append((path,record))
+        (path,record), = matches
+        decoder = path.parent/'decoder.json'
+        if decoder.read_bytes() != source.read('decoder.json'):
+            raise ValueError('different archive decoder')
+        (root/'identity').write_text(stamp)
+        (root/'kernel.elf').write_bytes(source.read('firmware'))
+        report = check(root/'kernel.elf', decoder)
+        if report['decoder'] != record['decoder']:
+            raise ValueError('different model receipt')
+        for old, updated in zip(record['workers'], report['workers'], strict=True):
+            if any(updated[key] != value for key,value in old.items()):
+                raise ValueError('different archived worker')
+        return report
+
+
 if __name__=='__main__':
-    print(json.dumps(check(base/'image/kernel.elf'),indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--previous', type=Path)
+    args = parser.parse_args()
+    audit = previous(args.previous) if args.previous else check(base/'image/kernel.elf',base/'system/decoder.json')
+    print(json.dumps(audit,indent=2))

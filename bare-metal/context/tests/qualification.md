@@ -446,3 +446,56 @@ python3 -B tests/placement.py "$evidence" --linked
 python3 -B tests/footprint.py | cmp - "$evidence/footprint.json"
 node tests/bindings.mjs "$evidence" --linked
 ```
+
+## Precision and SIMD joins
+
+The [decoder admission](../system/decoder.json) and [linked integer plans](../checks/precision/carriers.json) bind three encoded formats to two exact programs. The two dictionary formats share a weighted calculation. Each retains its own encoded fields and page identities. [Independent reconstruction](integer.py) derives the gain extrema from the record bits, recovers the index domains, checks the selected width and join, and rejects changes to the recorded plan. The [Lean laws](Precision.lean) cover disjoint partial sums, scale bounds, the largest safe count of complete instructions and the result of joining segments.
+
+[Seven generated trials](precision.mjs) exercised three independent activations on both sides of the 32-bit and 64-bit boundaries. An independent flat integer sum checked signed extremes and mixed coordinates. The scalar test used overflow checks. The AVX2 trial used the physical byte-dot instructions. The [checkpoint row checks](../checks/precision/rows.log) also exercised each of the three admitted result widths separately through the ordered floating-point consumers. Each run checked 4,400 packed cases from six formats. Only the 32-bit results were required by the actual checkpoint. The wider trials used isolated test realizations without changing the published firmware.
+
+The [control audit](../checks/precision/control-instructions.json) uses the exact archived firmware from `b22b681`. It checks the decoder bytes and every previously recorded worker field before reporting the additional instruction counts. In the [candidate](../checks/precision/instructions.json) the two affected AArch64 worker bodies each retain 22 signed dot instructions. Each now has four horizontal integer sums instead of eleven, with ten vector multiply-add instructions. The third signed dot worker has four horizontal sums in both builds. These are static counts. They do not establish how many times a loop ran or how long it took.
+
+[Two-prediction trials](../checks/precision/result.json) started with no reused positions, six emulated CPUs, 2,349 MiB private RAM and a separate 1,825,767,424-byte sealed mapping. Each run read 841,154,560 direct bytes. The predictions, all 248,320 scores per prediction by digest and emitted bytes agreed. Times begin after admission.
+
+| QEMU order | Control first prediction | Candidate first prediction | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control first | 18.41 s | 21.36 s | 26.98 s | 36.52 s |
+| Candidate first | 33.42 s | 32.19 s | 44.82 s | 42.42 s |
+
+The [pressure trial](../checks/precision/pressure.log) used 473 MiB private RAM plus the same separate mapping. It matched fresh, repeated and divergent requests. The [restoration trial](../checks/precision/resume.log) restored 45 positions across 40 layers. The [independent diskless matrix test](../checks/precision/diskless.json) still runs with 1 MiB. The [full decoder](../checks/precision/footprint.json) still needs external weight and context storage. The arithmetic transformation leaves the unique coefficient pages unchanged.
+
+The [long control](../checks/precision/stream/previous.log) and [candidate](../checks/precision/stream/candidate.log) produced identical bytes, token IDs and eight full score digests covering 1,986,560 scores. Each evaluated 222,972,263 projection blocks, used 14,526,449,408 logical mapped bytes and read 1,646,133,248 direct bytes.
+
+| Eight predictions under QEMU | Control | Candidate |
+|---|---:|---:|
+| Mapping preparation | 6.23 s | 9.61 s |
+| Boot | 0.10 s | 0.17 s |
+| First prediction | 17.32 s | 21.13 s |
+| Following predictions per second | 0.0993 | 0.0957 |
+| Total request duration | 87.82 s | 94.25 s |
+| Projection intervals | 56.63 s | 59.92 s |
+| Of which signed dot formats | 26.83 s | 28.39 s |
+| I/O | 7.44 s | 9.39 s |
+| Exposed verification and join | 9.03 s | 9.32 s |
+| Other guest request time | 14.73 s | 15.63 s |
+
+The longer request took 7.3% more elapsed time in this run. The three signed formats accounted for 1.56 s of the 6.43 s increase. The remaining projection formats and I/O also took longer. These intervals include the cost of interpreting each block. Host contention varied across the trials, and the shorter comparisons changed direction with execution order. The evidence supports exact execution across the declared widths. It does not establish a speedup.
+
+| Linux reference order | Operand preparation and binding | First text | Total request |
+|---|---:|---:|---:|
+| [Candidate first](../checks/precision/host.log) | 8.86 s | 5.69 s | 21.49 s |
+| [Control second](../checks/precision/control.log) | 7.73 s | 5.21 s | 18.59 s |
+| [Control first](../checks/precision/cpu-reverse/control.log) | 7.08 s | 4.09 s | 16.74 s |
+| [Candidate second](../checks/precision/cpu-reverse/host.log) | 7.14 s | 4.04 s | 16.84 s |
+
+All four one-worker Linux reference trials matched the guest predictions, scores and bytes. Each started with two input positions and zero reused positions. Preparation sums the OPERANDS and BINDINGS intervals. The three signed formats required 13,063,389,184 logical byte products in each execution. Existing sharing avoided 13,271,040 group preparations. The short raw prompt and emulated CPU trials provide no measure of physical AArch64 or of a tool-enabled OpenCode request.
+
+To reproduce, retain the previous board and Linux executables from `b22b681`. Follow the [paired guest and audit commands](#ordered-row-comparison), [host checks](#ordered-release-comparison) and [reverse host comparison](#integer-contraction-comparison). The extended guest trial now records the control audit and linked plans. The checkpoint row checks build each width in a temporary tree. The recorded row log contains the numerical checks and format counts with the per-run timing samples. Compare the plans and audit exactly, and rerun timing measurements on the target system.
+
+```bash
+node tests/carriers.mjs --evidence --linked | cmp - "$evidence/carriers.json"
+python3 -B tests/instructions.py --previous "$previous/prism-board-chat.pyz" | cmp - "$evidence/control-instructions.json"
+python3 -B tests/integer.py "$evidence" system/decoder.json
+bash ../check.sh --laws
+bash tests/rebuild.sh
+```

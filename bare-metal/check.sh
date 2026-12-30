@@ -28,6 +28,10 @@ if (( $# )); then
     bash system/laws.sh
     node tests/indexed.mjs
     node tests/traversal.mjs
+    cat tests/stripes.rs >target/proof/precision.rs
+    node tests/precision.mjs >>target/proof/precision.rs
+    rustc --edition=2021 -O -Coverflow-checks=yes target/proof/precision.rs -o target/proof/precision
+    target/proof/precision
     node tests/archives.mjs
     rustc --edition 2021 --test tests/records.rs -o target/test-records
     target/test-records
@@ -39,6 +43,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Rows
     lean -DwarningAsError=true -R tests -o target/proof/Placement.olean tests/Placement.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Placement
+    lean -DwarningAsError=true -R tests -o target/proof/Precision.olean tests/Precision.lean | cmp - checks/precision-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Precision
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Packets
     rustc --edition 2021 --test tests/protocol.rs -o target/test-protocol

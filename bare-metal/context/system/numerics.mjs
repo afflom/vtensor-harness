@@ -60,7 +60,7 @@ export function expression(term,ports,type,used) {
   if(op==='round') {
     arity(1);
     const from=Array.isArray(args[0])?wide:ports[args[0]];
-    assert.ok(from===wide||from===integer,'invalid rounding source');
+    assert.ok(from===wide||from===integer||from==='i64'||from==='i128','invalid rounding source');
     return '('+emit(args[0],from)+' as f32)';
   }
   if(op==='max32') {
