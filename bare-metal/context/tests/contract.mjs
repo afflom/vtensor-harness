@@ -516,6 +516,8 @@ checkGeometry(receipt.admission.prismModel.facets.desiredState,physical.executio
 
 import {checkFields} from './fields.mjs';
 checkFields(definition.execution.representations,projection,compiled);
+import {checkIntegers} from "./integer.mjs";
+checkIntegers(definition.execution.integer,compiled,kappa);
 import {checkRows,checkReadiness} from './rows.mjs';
 import {checkActivations} from './activations.mjs';
 checkActivations(definition.execution,domain,compiled,kappa,projection);

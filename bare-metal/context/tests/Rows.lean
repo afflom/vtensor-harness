@@ -163,7 +163,33 @@ theorem runBoundary (leader next : Nat) (xs suffix : List Nat)
     · simp [List.dropWhile, h] at cut
       omega
 
+/- A fixed group gain is independent of the lane. SIMD may partition
+   the integer terms and delay the horizontal sum across groups.
+   Bounds for every subtotal are checked separately during admission. -/
+theorem gain (m : Int) (xs : List Int) :
+    m * xs.sum = (xs.map (fun x => m * x)).sum := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih => simp only [List.sum_cons, Int.mul_add, ih, List.map_cons]
+
+theorem horizontal {A : Type} (lane : A → Int × Int) (gainAt : A → Int)
+    (xs : List A) (s t : Int) :
+    let acc := xs.foldl (fun p x =>
+      (p.1 + gainAt x * (lane x).1, p.2 + gainAt x * (lane x).2)) (s,t)
+    acc.1 + acc.2 = xs.foldl (fun a x =>
+      a + gainAt x * ((lane x).1 + (lane x).2)) (s+t) := by
+  induction xs generalizing s t with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.foldl_cons, Int.mul_add]
+    rw [ih]
+    simp only [Int.mul_add]
+    congr 1
+    omega
+
 end Rows
+#print axioms Rows.gain
+#print axioms Rows.horizontal
 #print axioms Rows.transpose
 #print axioms Rows.stream
 #print axioms Rows.segmented

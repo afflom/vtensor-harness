@@ -86,20 +86,27 @@ fn pair(w: &[u8]) -> Pair {
     }
 }
 #[inline(always)]
-fn product(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
+fn partial_dot(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
     unsafe {
         let a = dot(vdupq_n_s32(0), w[0], load(x));
         vaddvq_s32(dot(a, w[1], load(&x[V..])))
     }
 }
 #[inline(always)]
-fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i32 {
-    // On the board, reduce each SDOT pair before applying its own
-    // scalar multiplier. This avoids splatting and multiplying every lane.
-    groups
-        .zip(x.as_chunks::<GROUP_SIZE>().0)
-        .map(|((pair, factor), a)| product(pair, a) * factor)
-        .sum()
+fn partial_zero() -> i32 {
+    0
+}
+#[inline(always)]
+fn partial_scale(x: i32, m: i32) -> i32 {
+    x * m
+}
+#[inline(always)]
+fn partial_add(x: i32, y: i32) -> i32 {
+    x + y
+}
+#[inline(always)]
+fn horizontal(x: i32) -> i32 {
+    x
 }
 #[inline(always)]
 fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> Lane {
@@ -121,7 +128,7 @@ fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> 
 }
 #[inline(always)]
 fn union(a: Lane, b: Lane) -> Lane {
-    unsafe { vorrq_s8(a,b) }
+    unsafe { vorrq_s8(a, b) }
 }
 #[inline(always)]
 fn translate(v: Lane, bias: u8) -> Lane {

@@ -273,7 +273,7 @@ function grid(d,explicit) {
     address.max+'<GRID_BYTES/VECTOR',selector.max+'<'+(explicit?'NEGATE':'PARITY')+'.len()',
     gain.max+'<=2*MASK as usize+1',layout.bytes+'==Grid::'+(explicit?'Explicit':'Indexed')+'.bytes()'
   ];
-  return {unit:layout.bytes,scale,signs:orientation(d.orientation,explicit,selector.max),check:'const _:()=assert!('+guard.join('&&')+');',
+  return {unit:layout.bytes,integer:{groups,gain:gain.max},scale,signs:orientation(d.orientation,explicit,selector.max),check:'const _:()=assert!('+guard.join('&&')+');',
     coordinates:'{let indices:[usize;'+vectors+']=core::array::from_fn(|j|'+address.code+');'+
       'let signs=core::array::from_fn(|j|'+selector.code+' as u8);'+
       '(indices,signs,'+gain.code+' as i32)}'};
@@ -325,7 +325,7 @@ export function representations(spec,projection) {
     const tag=wire[key];
     assert.ok(!units.has(tag)&&!seen.has(method),'repeated format');
     seen.add(method);
-    units.set(tag,{unit:layout.unit,lanes:layout.lanes,basis:layout.basis});
+    units.set(tag,{unit:layout.unit,lanes:layout.lanes,basis:layout.basis,integer:layout.integer});
     checks.push('const _:()=assert!('+layout.lanes+'=='+lanes+'&&'+layout.unit+'=='+bytes+');');
   }
   const pair=(a,b)=>'if EXPLICIT {'+a+'}else{'+b+'}';
@@ -353,7 +353,7 @@ export function representations(spec,projection) {
     if(packed)checks.push(packed.check);
     const views=fields.map(name=>view(r,name));
     r.close();
-    bind(key,{unit:r.bytes,lanes:r.shape(d.order),basis:packed?'signed':'pair'},lanes,bytes);
+    bind(key,{unit:r.bytes,lanes:r.shape(d.order),basis:packed?'signed':'pair',integer:packed?undefined:{groups:1}},lanes,bytes);
     return {views:'('+views.join(',')+')',packed};
   }
   const six=vector('SignedSix',['factor','scale'],'LANES','Encoding::SignedSix.bytes()',true);

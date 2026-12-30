@@ -104,6 +104,9 @@ def check(path):
                 raise ValueError(('missing ordered arithmetic',symbol))
             if any(s['precision']=='f64' for s in state.values()) and not ops['fcvt']:
                 raise ValueError(('missing precision change',symbol))
+            terms = equations[address]['transition']['state'].values()
+            if any('integer' in dependencies(t) for t in terms) and not ops['sdot']:
+                raise ValueError(('missing admitted signed dot',symbol))
             counts[address] += 1
             report.append(dict(reduction=address,instructions=len(assembly),
                                stackReferences=sum('[sp' in line for line in assembly),

@@ -59,8 +59,6 @@ def run(records, image, dest, *, executable, tag):
                            '--tokens', str(len(board['scoreDigests']))],
                           input=(text+'\n/quit\n').encode(), capture_output=True, check=True)
     compare(records, proc.stderr.decode(), proc.stdout, tag=tag)
-    if tag=='candidate':
-        dest.mkdir()
     stem = 'host' if tag=='candidate' else 'control'
     for suffix,data in [('.log',proc.stderr),('.out',proc.stdout)]:
         with (dest/(stem+suffix)).open('xb') as f:
@@ -84,12 +82,20 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--run', nargs=2, type=Path, metavar=('IMAGE', 'NEW_DIRECTORY'))
     group.add_argument('--control', nargs=3, type=Path, metavar=('PREVIOUS_BINARY','IMAGE','HOST_RESULTS'))
+    group.add_argument('--reverse', nargs=3, type=Path, metavar=('PREVIOUS_BINARY','IMAGE','NEW_DIRECTORY'))
     group.add_argument('--replay', type=Path)
     args = parser.parse_args()
     if args.run:
         from preinput import verify
         verify(args.run[0])
+        args.run[1].mkdir()
         run(args.records, *args.run, executable=base/'target/release/prism-chat', tag='candidate')
+    elif args.reverse:
+        binary,image,results=args.reverse
+        results.mkdir()
+        run(args.records,image,results,executable=binary.resolve(),tag='previous')
+        run(args.records,image,results,executable=base/'target/release/prism-chat',tag='candidate')
+        controls(args.records,results)
     elif args.control:
         binary,image,results=args.control
         run(args.records,image,results,executable=binary.resolve(),tag='previous')

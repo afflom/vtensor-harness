@@ -20,6 +20,8 @@ The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection con
 
 [Ordered release](RUNTIME.md#ordered-release-of-routed-contributions) consumes selected expert outputs as soon as the preceding ranks are available. The [qualification](context/tests/qualification.md#ordered-release-comparison) compares memory lifetimes, numerical outputs and timing across the two firmware builds.
 
+[Integer contraction planning](RUNTIME.md#integer-contractions-before-input) resolves signed byte products, coefficient sharing and checked reduction domains before any input. The [paired measurements](context/tests/qualification.md#integer-contraction-comparison) separate compiled geometry from work each new activation still requires.
+
 ## Indexed execution and lifecycle
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.

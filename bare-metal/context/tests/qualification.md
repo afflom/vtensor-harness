@@ -300,3 +300,55 @@ node tests/bindings.mjs "$evidence" --linked
 ```
 
 The comparison uses the candidate's continuation contract for save and restore. Retain prior executables with their existing sessions.
+
+## Integer contraction comparison
+
+The [new model](../system/decoder.json) and the [control](../checks/ordered/decoder.json) at `87e5233` use the same checkpoint, public raw input and empty prefix. Both [guest trials](../checks/integer/result.json) used six emulated AArch64 CPUs, 2,349 MiB private RAM and a separate 1,825,767,424-byte sealed mapping. All times below exclude the creation of that mapping unless explicitly labeled.
+
+The [integer compiler](../../RUNTIME.md#integer-contractions-before-input) emitted two programs for three coefficient bases. A local replay took 0.62 ms to lower the equations and produce 944 source bytes from already resolved field descriptions. This sample excludes admission, field compilation, Rust compilation, model binding and all execution. Reproduce it with `node tests/contract.mjs`. There is no corresponding planner call on input.
+
+| Short run order | Control first prediction | New first prediction | Control next interval | New next interval |
+|---|---:|---:|---:|---:|
+| Control first | 10.24 s | 10.11 s | 5.90 s | 5.85 s |
+| Candidate first | 9.64 s | 10.39 s | 5.19 s | 6.23 s |
+
+The [AArch64 audit](../checks/integer/instructions.json) finds signed dots in all three workers consuming the integer result. Their combined static instruction count changed from 3,117 to 3,112. This counts instructions in their compiled bodies, independent of how often control reaches each instruction. The [instrumented tests](integer.rs) count coefficient reads on a separate provider with a different geometry. They also compare one, two and five active consumers, including coincident and extreme byte values, with an independent 64-bit computation.
+
+A [pressure run](../checks/integer/pressure.log) at 521 MiB private RAM reproduced the same first three predictions and integer demand as the corresponding [continuity run](../checks/integer/board.log). The latter covers exact replay, extension, branching and reset. A 45-position save and restore matched the full checkpoint. The provider refused a corrupted required record before readiness and a corrupted deferred KV record at first demand. Keep previous executables with their matching sessions because this admission adds the integer equations to the numerical contract.
+
+| Eight predictions in one additional QEMU pair | Control | Candidate |
+|---|---:|---:|
+| Mapping preparation | 4.57 s | 4.98 s |
+| Guest boot | 76 ms | 80 ms |
+| Parameter binding within boot | 2.09 ms | 2.27 ms |
+| Request to first prediction | 10.92 s | 11.79 s |
+| Subsequent predictions per second | 0.166 | 0.185 |
+| Request duration | 53.09 s | 49.56 s |
+| Projection intervals | 35.34 s | 33.98 s |
+| Within projections, three affected formats | 17.06 s | 16.37 s |
+| I/O | 2.86 s | 0.99 s |
+| Exposed verification and join | 5.35 s | 5.43 s |
+| Other request time | 9.54 s | 9.16 s |
+
+The [control](../checks/integer/stream/previous.log) and [candidate](../checks/integer/stream/candidate.log) each used 14,526,449,408 logical mapped bytes and 1,646,198,784 direct bytes. The decrease in I/O time accounts for more than half the request time difference. Row times include coefficient interpretation and ordered reductions. They cannot isolate the integer arithmetic.
+
+The [independent counter check](integer.py) reconstructs the byte product and coefficient group domains from the encoded record shapes and the per-format block counts. Both builds still required 13,063,389,184 logical byte products across the three affected formats. Each received 282,329,088 signed group demands and acquired 269,058,048 groups. The 13,271,040 repeat preparations avoided were already shared by the control. These observations describe an established reuse property preserved by the compiler.
+
+All eight score digests covering 1,986,560 scores, predicted tokens and emitted bytes matched across the guest and the one-worker Linux reference CLI. The [pre-input check](preinput.py) booted the CPU provider with only the authenticated header and 229 required pages, no prompt and no prediction. Corrupting the first or last required page prevented admission.
+
+| Linux CLI trial | Binding before input | First text | Total | Reads |
+|---|---:|---:|---:|---:|
+| [Candidate first](../checks/integer/host.log) | 55.49 ms | 10.28 s | 21.64 s | 26,469 |
+| [Control second](../checks/integer/control.log) | 51.93 ms | 9.88 s | 20.37 s | 7,614 |
+| [Control first](../checks/integer/cpu-reverse/control.log) | 50.90 ms | 9.46 s | 20.31 s | 26,469 |
+| [Candidate second](../checks/integer/cpu-reverse/host.log) | 53.98 ms | 9.77 s | 20.14 s | 8,516 |
+
+All four Linux trials verified 62,920 pages. Read coalescing varied even for the same binary. The candidate was slower to first text in both orders and total times moved in opposite directions. Neither this comparison nor the guest trials establish a general speedup. This is a change to the reference runtime. It does not measure physical AArch64, browser execution or the service used by OpenCode.
+
+Repeat the [ordered release comparison](#ordered-release-comparison) with `87e5233` as the control. Then run the reverse Linux trial and the independent geometry check. Use fresh results directories for each trial.
+
+```bash
+python3 -B tests/targets.py "$evidence" --reverse "$previous/prism-chat" "$candidate/prism.img" "$evidence/cpu-reverse"
+python3 -B tests/targets.py "$evidence" --replay "$evidence/cpu-reverse"
+python3 -B tests/integer.py "$evidence" system/decoder.json
+```

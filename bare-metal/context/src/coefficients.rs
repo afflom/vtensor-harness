@@ -111,6 +111,7 @@ mod instruction {
     include!("../.local/system/fields.rs");
 }
 use instruction::*;
+include!("../.local/system/integer.rs");
 pub struct Eight(f32, Pair);
 impl Basis for Eight {
     type Input = Packet;
@@ -123,7 +124,7 @@ impl Basis for Eight {
     }
     #[inline(always)]
     fn observe(&self, (d, x): &Packet) -> Self::Atom {
-        (self.0, *d, product(self.1, x))
+        (self.0, *d, pair_product(|| self.1, [x])[0])
     }
 }
 
@@ -294,24 +295,17 @@ impl<const EXPLICIT: bool> Basis for Dictionary<EXPLICIT> {
     }
     #[inline(always)]
     fn observe(&self, (d, x, _): &Group) -> Self::Atom {
-        (self.scale, *d, grid_product(self.groups.iter().copied(), x))
+        (self.scale, *d, weighted_product(|g| self.groups[g], [x])[0])
     }
     #[inline(always)]
     fn direct(b: &[u8], (d, x, _): &Group) -> Self::Atom {
-        let exact = grid_product((0..SUMS).map(|g| Self::group(b, g)), x);
+        let exact = weighted_product(|g| Self::group(b, g), [x])[0];
         (grid_scale::<EXPLICIT>(b), *d, exact)
     }
     #[inline(always)]
     fn paired(b: &[u8], x: [&Group; 2]) -> [Self::Atom; 2] {
         let scale = grid_scale::<EXPLICIT>(b);
-        let mut exact = [0i32; 2];
-        for g in 0..SUMS {
-            let (w, factor) = Self::group(b, g);
-            for (i, p) in x.iter().enumerate() {
-                let codes = &p.1.as_chunks::<GROUP_SIZE>().0[g];
-                exact[i] += product(w, codes) * factor;
-            }
-        }
+        let exact = weighted_product(|g| Self::group(b, g), x.map(|p| &p.1));
         core::array::from_fn(|i| (scale, x[i].0, exact[i]))
     }
 }

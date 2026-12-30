@@ -21,6 +21,18 @@ const source=subsets.map((implementations,i)=>{
     '}}'
   ].join('\n');
 });
+// Substitute only the physical types and geometry. Reuse the admitted
+// equations with a scalar provider that reports every coefficient read.
+import {integers} from '../system/integer.mjs';
+import {runtimeCompiler} from '../system/contract.mjs';
+import {resolve} from 'node:path';
+const {kappa}=await runtimeCompiler(resolve(process.env.HARNESS||'../..'));
+const domains=[
+  {basis:'pair',lanes:5,integer:{groups:1}},
+  ...['parityGrid','signedGrid'].map(basis=>({basis,lanes:15,integer:{groups:3,gain:7}}))
+];
+source.push(['mod independent {',readFileSync('tests/integer.rs','utf8'),
+  integers(facets.desiredState.execution.integer,domains,kappa),'}'].join('\n'));
 const file='target/proof/traversal';
 writeFileSync(file+'.rs',readFileSync('tests/observation.rs','utf8')+'\n'+source.join('\n'));
 execFileSync('rustc',['--edition=2021','--test',file+'.rs','-o',file],{stdio:'inherit'});

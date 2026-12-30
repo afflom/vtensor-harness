@@ -1,3 +1,4 @@
+import {integers} from "../system/integer.mjs";
 import {activationPrograms} from '../system/packets.mjs';
 // Run from bare-metal/context. Only publishes the public model definition
 // and its address to Console. Independently replay both receipts before use.
@@ -46,6 +47,7 @@ for(const file of process.argv.slice(2)) {
   if(platform)boardFiles(graph);
   else if(decoder){
     const {units}=representations(x.representations,board.execution.projection);
+    integers(x.integer,units,kappa);
     const resolved=await resolveProjection(resolve('../..'));
     readiness(x.readiness,resolved.plans,resolved.relations);
     const {layouts}=contractions(x.contractions,resolved,units);

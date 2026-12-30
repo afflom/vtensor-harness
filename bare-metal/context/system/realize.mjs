@@ -1,3 +1,4 @@
+import {integers} from "./integer.mjs";
 import {activationPrograms} from './packets.mjs';
 import {representations} from './fields.mjs';
 import {codec} from './continuity.mjs';
@@ -35,7 +36,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
-    rows,kinds,joins,fields,table,values,
+    rows,kinds,joins,fields,table,values,integer:integers(x.integer,units,kappa),
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),

@@ -93,24 +93,24 @@ fn pair(w: &[u8]) -> Pair {
     unsafe { [bytes(w), bytes(&w[V..])] }
 }
 #[inline(always)]
-fn product(w: Pair, x: &[i8; GROUP_SIZE]) -> i32 {
-    unsafe {
-        sum(_mm256_add_epi32(
-            dot(w[0], load(x)),
-            dot(w[1], load(&x[V..])),
-        ))
-    }
+fn partial_dot(w: Pair, x: &[i8; GROUP_SIZE]) -> __m256i {
+    unsafe { _mm256_add_epi32(dot(w[0], load(x)), dot(w[1], load(&x[V..]))) }
 }
 #[inline(always)]
-fn grid_product(groups: impl Iterator<Item = (Pair, i32)>, x: &[i8; LANES]) -> i32 {
-    unsafe {
-        let mut acc = _mm256_setzero_si256();
-        for ((pair, factor), a) in groups.zip(x.as_chunks::<GROUP_SIZE>().0) {
-            let partial = _mm256_add_epi32(dot(pair[0], load(a)), dot(pair[1], load(&a[V..])));
-            acc = _mm256_add_epi32(acc, _mm256_mullo_epi32(partial, _mm256_set1_epi32(factor)));
-        }
-        sum(acc)
-    }
+fn partial_zero() -> __m256i {
+    unsafe { _mm256_setzero_si256() }
+}
+#[inline(always)]
+fn partial_scale(x: __m256i, m: i32) -> __m256i {
+    unsafe { _mm256_mullo_epi32(x, _mm256_set1_epi32(m)) }
+}
+#[inline(always)]
+fn partial_add(x: __m256i, y: __m256i) -> __m256i {
+    unsafe { _mm256_add_epi32(x, y) }
+}
+#[inline(always)]
+fn horizontal(x: __m256i) -> i32 {
+    unsafe { sum(x) }
 }
 #[inline(always)]
 fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> Lane {
@@ -133,7 +133,7 @@ fn plane<const BITS: usize, const PLACE: usize>(source: &[u8], shift: usize) -> 
 }
 #[inline(always)]
 fn union(a: Lane, b: Lane) -> Lane {
-    unsafe { _mm_or_si128(a,b) }
+    unsafe { _mm_or_si128(a, b) }
 }
 #[inline(always)]
 fn translate(v: Lane, bias: u8) -> Lane {
