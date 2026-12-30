@@ -8,7 +8,7 @@ import {canonicalJson} from '../../../node_modules/prism-code/src/archive.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {boardFiles,platformIdentity} from '../system/board.mjs';
 import {reservation} from '../system/geometry.mjs';
-import {contractions} from '../system/rows.mjs';
+import {contractions,readiness} from '../system/rows.mjs';
 import {resolveProjection} from '../system/projections.mjs';
 import {representations} from '../system/fields.mjs';
 import {codec} from '../system/continuity.mjs';
@@ -46,6 +46,7 @@ for(const file of process.argv.slice(2)) {
   else if(decoder){
     const {units}=representations(x.representations,board.execution.projection);
     const resolved=await resolveProjection(resolve('../..'));
+    readiness(x.readiness,resolved.plans,resolved.relations);
     const {layouts}=contractions(x.contractions,resolved,units);
     activationPrograms(x.activations,resolved,layouts,kappa);
     codec(x.continuation);

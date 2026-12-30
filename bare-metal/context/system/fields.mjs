@@ -169,7 +169,12 @@ function tables(defs,units) {
     body=prefix+body;
     layout.close();
     const unit=layout.bytes, variant='U'+tag;
-    units.set(+tag,{lanes,unit,scalar:true,...(d.order.length?{}:{basis:'element',read:prefix+scalar})});
+    // A native borrow requires the identity observation of a whole
+    // little-endian binary32 record. Width alone cannot prove that.
+    const nativeFloat=unit===Float32Array.BYTES_PER_ELEMENT && !d.order.length
+      && d.fields.length===1 && d.fields[0][1]===32
+      && d.value.length===2 && d.value[0]==='f32' && d.value[1]===d.fields[0][0];
+    units.set(+tag,{lanes,unit,scalar:true,nativeFloat,...(d.order.length?{}:{basis:'element',read:prefix+scalar})});
     bind.push(tag+'=>Self::'+variant+',');
     size.push('Self::'+variant+'=>('+unit+','+lanes+'),');
     emit.push('Self::'+variant+'=>{for b in bytes.as_chunks::<'+unit+'>().0 {'+body+'}},');

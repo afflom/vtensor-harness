@@ -57,3 +57,19 @@ fn rejects_aliases_holes_wrong_identity_and_wrong_lengths() {
     }
     assert!(std::panic::catch_unwind(|| Mapping::bind(ROM, b"fake", 4, RANGES, 24)).is_err());
 }
+
+#[test]
+fn immutable_native_views_preserve_bits_and_cannot_cross_the_grant() {
+    #[repr(align(4))]
+    struct Bytes([u8; 16]);
+    static DATA: Bytes = Bytes([0, 0, 0, 0, 0, 0, 0, 128, 1, 0, 192, 127, 255, 255, 255, 255]);
+    let map = Mapping::bind(&DATA.0, &[0; 4], 4, RANGES, 24);
+    let view = map.floats(4, 8);
+    assert_eq!(view.as_ptr().cast::<u8>(), DATA.0[4..].as_ptr());
+    assert_eq!(view[0].to_bits(), (-0.0f32).to_bits());
+    assert_eq!(view[1].to_bits(), 0x7fc00001);
+    assert_eq!(map.floats(16, 4)[0].to_bits(), u32::MAX);
+    for (off, len) in [(4, 12), (5, 4), (4, 3), (12, 4), (16, 8), (usize::MAX, 1)] {
+        assert!(std::panic::catch_unwind(|| map.floats(off, len)).is_err());
+    }
+}

@@ -194,3 +194,73 @@ export function linkRows(uses,roles,slots,operands,units,tags) {
     return 'None';
   });
 }
+
+// Binding-time analysis is about the coordinates a consumer needs, not
+// the tensor's size, name, numerical format or the number of callers.
+// Resolve the same SSA uses as linkRows, retaining the individual proofs
+// until aliases have been joined at the physical operand.
+export function readiness(spec,plans,relations) {
+  exact(spec,'demands constraints atActivation view settle');
+  assert.deepEqual(spec.constraints,{conditional:'guard',selected:'selection'});
+  assert.deepEqual(spec.atActivation,['binding','integrity']);
+  assert.deepEqual(spec.view,{value:'binary32',access:'immutable',coverage:'whole',lifetime:'provider'});
+  assert.equal(spec.settle,'beforeReady');
+  const uses=consumers(plans),live=new Set(),needs=new Map();
+  const conditional=new Set(relations.conditional);
+  for(const name of conditional)assert.ok(uses.has(name),'unknown guard');
+  for(const p of Object.values(plans)) {
+    const nodes=new Map(p.plan.map(n=>[n.key,n]));
+    for(const port of p.ports)for(const use of port.uses) {
+      const role=symbol(port.role),node=nodes.get(use.key);
+      const op=JSON.parse(node.meaning).primitive;
+      live.add(op);
+      const requirements=spec.demands[op];
+      // Check the coordinate contract independently of the proposed schedule.
+      assert.deepEqual(requirements,op==='lookup'?['index']:op==='dot'?['activation']:[],
+        'incompatible input dependency '+op);
+      const unresolved=new Set(requirements);
+      if(node.select)unresolved.add(spec.constraints.selected);
+      if(conditional.has(role))unresolved.add(spec.constraints.conditional);
+      if(!needs.has(role))needs.set(role,[]);
+      needs.get(role).push(unresolved);
+    }
+  }
+  assert.deepEqual([...live].sort(),keys(spec.demands),'unbound readiness operation');
+  return needs;
+}
+
+export function parameterPlan(needs,roles,slots,operands,units) {
+  assert.deepEqual(keys(Object.fromEntries(needs)),[...roles].sort(),'unbound readiness role');
+  const demands=operands.map(()=>[]);
+  for(const stage of slots) {
+    assert.equal(stage.length,roles.length,'incomplete binding domain');
+    for(const [i,index] of stage.entries()) {
+      assert.ok(Number.isSafeInteger(index)&&index>=0&&index<=operands.length,'invalid binding');
+      if(index)demands[index-1].push(...needs.get(roles[i]));
+    }
+  }
+  const activation=[],deferred=[];
+  for(const [i,all] of demands.entries()) {
+    const whole=all.filter(d=>[...d].every(v=>v==='guard'));
+    if(!whole.length)continue;
+    const [off,len,tag,n,rows,count,pitch]=operands[i];
+    const u=units.get(tag);
+    assert.ok(u?.scalar&&count===1&&pitch===0,'unresolved constant operand');
+    assert.ok([off,len,n,rows,n*rows,len+off].every(Number.isSafeInteger)&&off>=0&&len>0
+      &&n>0&&rows>0&&len%u.unit===0&&len/u.unit*u.lanes===n*rows,'invalid constant shape');
+    (whole.some(d=>!d.size)?activation:deferred).push(i);
+  }
+  const ordered=activation.sort((a,b)=>operands[a][0]-operands[b][0]);
+  const indices=operands.map(()=>null);
+  for(const [slot,i] of [...ordered,...deferred].entries())indices[i]=slot;
+  return {indices,activation:ordered,views:ordered.map(i=>units.get(operands[i][2]).nativeFloat && operands[i][0]%Float32Array.BYTES_PER_ELEMENT===0)};
+}
+
+export function parameterBindings({indices,activation,views}) {
+  const entries=activation.map((i,s)=>'('+i+','+views[s]+')');
+  return [
+    'static PARAMETERS:&[Option<usize>]=&['+indices.map(s=>s===null?'None':'Some('+s+')').join(',')+'];',
+    'const PARAMETER_COUNT:usize='+indices.filter(s=>s!==null).length+';',
+    'static AT_ACTIVATION:&[(usize,bool)]=&['+entries.join(',')+'];'
+  ].join('\n');
+}

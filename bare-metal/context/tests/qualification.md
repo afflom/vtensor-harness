@@ -220,3 +220,37 @@ cp "$host_results/host.log" "$host_results/host.out" "$evidence/"
 ```
 
 The offline comparison chain requires the host trace for every decoder with admitted activation equations. The offline law suite also replays both platform admissions. Retain the prior launcher for sessions bound to its numerical implementation.
+
+## Parameter binding comparison
+
+The [binding compiler](../../RUNTIME.md#binding-invariant-parameters-before-readiness) consumes the admitted SSA uses before a prompt exists. The [candidate](../checks/bound/result.json) was compared with `15f7ab0` from the same raw two-position input, empty history, six emulated AArch64 CPUs and 2,349 MiB private guest RAM. Both builds used the same 1,825,767,424-byte sealed projection.
+
+The board bound 225 unconditional whole parameters before readiness. It borrowed 6,728,192 bytes directly and converted 65,536 encoded bytes into 131,072 owned bytes. The previous provider decoded these parameters on their first use and stored their values by offset. Both implementations defer the 20 guarded values. The [independent witness](bindings.mjs) reconstructed the 27,858-page sealed union. The first projection workload visited 27,827 of those pages. The remaining 31 belong exclusively to pre-input consumption within that union. Adding both page counts would double count shared boundaries.
+
+The first [continuity request](../checks/bound/board.log) consumed 2,880 scalar table bytes during inference, down from [6,796,608](../checks/packets/board.log). The full difference of 6,793,728 bytes is accounted for at activation. The two-prediction trials used 4,320 request-time table bytes, down from 6,798,048. These are logical scalar reader counts. A typed view still requires loads when used, and the projection work has a separate account.
+
+| Order | Previous first | New first | Previous following | New following |
+|---|---:|---:|---:|---:|
+| Previous first | 12.69 s | 9.63 s | 6.53 s | 4.86 s |
+| New first | 11.21 s | 12.61 s | 5.71 s | 6.92 s |
+
+In both short trials the second build to run was faster. These results do not establish a repeatable latency gain. The [pressure run](../checks/bound/pressure.log) also completed fresh, repeated and divergent predictions with 521 MiB of private guest RAM in addition to the mapping.
+
+| Eight predictions, one additional pair | Previous | New |
+|---|---:|---:|
+| Mapping preparation | 4.58 s | 4.86 s |
+| Guest boot including parameter binding | 0.074 s | 0.080 s |
+| Request to first prediction | 10.46 s | 13.37 s |
+| Mean subsequent interval | 7.22 s | 7.48 s |
+| Subsequent predictions per second | 0.139 | 0.134 |
+| Guest request duration | 60.97 s | 65.70 s |
+| Projection intervals | 40.87 s | 43.71 s |
+| Device I/O | 3.67 s | 3.62 s |
+| Exposed verification and join | 6.00 s | 6.87 s |
+| Other request time | 10.44 s | 11.51 s |
+
+The [candidate](../checks/bound/stream/candidate.log) spent 130,902 guest ticks, about 2.09 ms, binding parameters before accepting input. That interval is included in boot. The request used 18,080 scalar source bytes. The [control](../checks/bound/stream/previous.log) used 6,811,808. The candidate resolved 1,953 uses from prepared parameter slots compared with 1,728 prior hits. The earlier implementation also reused values after first access. Both runs still evaluated 222,972,263 projection blocks and filled 25,119 pages in 1,349 reads for 1,646,198,784 direct bytes. The longer candidate trial took 7.8% more request time. Timing variation and this single longer pair leave the cause unresolved.
+
+The [Linux CPU reference](../checks/bound/host.log) bound the same parameters in 56.65 ms including I/O and verification, retaining 6,859,264 numerical bytes. It took 11.15 s from submission to first text and 23.40 s for the measured response. Every score vector matched the guest by digest, covering 1,986,560 scores, and emitted bytes were identical. This is a Linux reference CLI trial. It does not measure the browser, OpenCode, the inference service or physical AArch64 hardware.
+
+Repeat the [activation comparison](#activation-comparison) using `15f7ab0` as the control. The Linux live command now also runs [the zero-input check](preinput.py). A sparse anonymous volume contains the authenticated header and only the 229 independently identified parameter pages. With no cache pages and no prompt, the provider must bind the parameters and settle zero requests. Flipping a bit on the first or last required page must prevent admission. This test never writes to the checkpoint. Check the linked coordinates and both CPU receipts with `node tests/bindings.mjs "$evidence" --linked` after copying the host results. The current continuation identity differs from the control, so retain the matching executable for existing sessions.

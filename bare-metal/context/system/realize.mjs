@@ -17,7 +17,7 @@ export function providerIdentity(kappa) {
   return kappa(Buffer.from(JSON.stringify(entries)));
 }
 
-import {contractions,consumers} from './rows.mjs';
+import {contractions,consumers,readiness} from './rows.mjs';
 
 export function realize(board,arithmetic,graph,projection,identity,platform,kappa) {
   const x=graph.execution;
@@ -32,7 +32,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units);
-  const uses=consumers(projection.plans);
+  const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
     rows,kinds,joins,fields,table,values,
     ...activationPrograms(x.activations,projection,layouts,kappa),
@@ -46,7 +46,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     maps:maps(x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:emitDecoder(programs,relations.ports,relations)
   };
-  return {id:graph.modelKappa,units,uses,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,units,uses,needs,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

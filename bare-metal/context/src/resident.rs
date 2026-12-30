@@ -207,6 +207,25 @@ enum Source {
     Reserved(usize),
     Transient(usize),
 }
+// A file read owns its decoded allocation. A native view borrows only
+// immutable ROM, never a lease, staging slot or replaceable arena page.
+#[derive(Clone)]
+pub enum Parameter {
+    #[cfg(target_os = "none")]
+    View(&'static [f32]),
+    Owned(Rc<V>),
+}
+impl core::ops::Deref for Parameter {
+    type Target = [f32];
+    fn deref(&self) -> &[f32] {
+        match self {
+            #[cfg(target_os = "none")]
+            Self::View(v) => v,
+            Self::Owned(v) => v,
+        }
+    }
+}
+
 pub struct Store {
     pub archive: context::Archive,
     drive: virt::Drive,
@@ -214,7 +233,7 @@ pub struct Store {
     shared: crate::mapping::Mapping,
     pub engine: Provider<Board>,
     pub totals: Rc<core::cell::Cell<[usize; 3]>>,
-    pub params: alloc::collections::BTreeMap<usize, Rc<[f32]>>,
+    params: Vec<Option<Parameter>>,
     pub request: usize,
     pub position: usize,
     pub receipt: Receipt,
@@ -271,7 +290,7 @@ impl Store {
             let rom = unsafe { crate::heap::rom((SHARED_PAGES + 1) * PAGE) };
             crate::mapping::Mapping::bind(rom, &SHARED_ID, PAGE, ROM_INTERVALS, pages * PAGE)
         };
-        Self {
+        let mut store = Self {
             arena,
             products: Default::default(),
             paths: Default::default(),
@@ -287,13 +306,56 @@ impl Store {
             drive,
             #[cfg(target_os = "none")]
             shared,
-            params: Default::default(),
+            params: vec![None; PARAMETER_COUNT],
             request: 0,
             position: 0,
             receipt: Receipt::default(),
             scratch: Vec::new(),
             staging: vec![0; PAGE],
+        };
+        store.bind_parameters();
+        store
+    }
+    fn bind_parameters(&mut self) {
+        let start = ticks();
+        let mut source = 0usize;
+        let mut values = 0usize;
+        for (slot, &(index, native)) in AT_ACTIVATION.iter().enumerate() {
+            let w = LINKED[index];
+            assert_eq!(PARAMETERS[index], Some(slot));
+            source += w.len;
+            values += w.n * w.rows;
+            let value = self.realize_parameter(w, native);
+            assert_eq!(value.len(), w.n * w.rows);
+            self.params[slot] = Some(value);
         }
+        let r = core::mem::take(&mut self.receipt);
+        report!(
+            "BINDINGS active {} guarded {} source_bytes {} view_bytes {} owned_bytes {} fills {} io {} verify {} ticks {}",
+            AT_ACTIVATION.len(), PARAMETER_COUNT - AT_ACTIVATION.len(),
+            source, source - r.bytes, values * size_of::<f32>() - (source - r.bytes),
+            r.fills, r.io, r.verify, ticks() - start
+        );
+    }
+    fn realize_parameter(&mut self, w: Weight, native: bool) -> Parameter {
+        #[cfg(target_os = "none")]
+        if native {
+            return Parameter::View(self.shared.floats(w.off, w.len));
+        }
+        #[cfg(target_os = "linux")]
+        let _ = native;
+        Parameter::Owned(Rc::new(w.get(self, None)))
+    }
+    pub fn parameter(&mut self, index: usize) -> Parameter {
+        let slot = PARAMETERS[index].expect("operand has no whole-value demand");
+        if let Some(value) = &self.params[slot] {
+            self.receipt.params += 1;
+            return value.clone();
+        }
+        assert!(slot >= AT_ACTIVATION.len(), "incomplete activation");
+        let value = self.realize_parameter(LINKED[index], false);
+        self.params[slot] = Some(value.clone());
+        value
     }
     // The operation array owns the split mutable state. Only the owner
     // holds the provider, executes lifecycle transitions and emits receipts.

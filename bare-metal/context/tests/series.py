@@ -36,6 +36,8 @@ def compare_control(run, earlier):
 
 def verify(linked):
     head = current()
+    binding = ["node", base/"tests/bindings.mjs", head]
+    subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
     if linked:
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')

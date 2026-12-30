@@ -1,4 +1,4 @@
-import {linkRows} from './rows.mjs';
+import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
 import {strides} from './fields.mjs';
 import {profiles,reservation} from './geometry.mjs';
 import {stateIdentity} from './continuity.mjs';
@@ -24,12 +24,19 @@ const decoder=linkDecoder(graph,numerical,issued);
 const {programs,relations}=decoder;
 const rowBytes=strides(decoder.units,operands);
 const rowPlans=linkRows(decoder.uses,ports,slots,operands,decoder.units,decoder.tags);
+const constants=parameterPlan(decoder.needs,ports,slots,operands,decoder.units);
+const shared=sharedRuns(programs,bindings,page,relations);
+for(const i of constants.activation) {
+  const [off,len]=operands[i];
+  assert.ok(shared.some(([lo,hi])=>lo*page<=off&&off+len<=hi*page),
+    'activation operand outside immutable domain');
+}
 const weights=operands.map(([off,len,fmt,n,rows,count,pitch],i)=>
   'Weight{disk:0,off:'+off+',len:'+len+',fmt:'+fmt+',n:'+n+',rows:'+rows+
   ',count:'+count+',pitch:'+pitch+',stride:'+rowBytes[i]+',program:'+rowPlans[i]+',scalar:'+
   (decoder.units.get(fmt).scalar?'Some(table::Table::bind('+[fmt,rowBytes[i],n].join(',')+'))':'None')+'}');
 assert.equal(catalog.filter(x=>x==='LINKED').length,1);
-const linked=decoder.files.kinds+'static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
+const linked=decoder.files.kinds+parameterBindings(constants)+'\n'+'static LINKED:&[Weight]=&['+weights.join(',\n')+'];';
 catalog[catalog.indexOf('LINKED')]=linked;
 fs.writeFileSync(dir+'linked.rs',linked);
 assert.deepEqual(ports,relations.ports);
@@ -42,7 +49,7 @@ fs.writeFileSync(dir+'lifecycle.rs',source);
 fs.writeFileSync(dir+'dispatch.rs',graph.dispatch+
   'pub const DECODER:&str="'+decoder.id+'";\n'+
   'pub const ARITHMETIC:&str="'+numerical.id+'";\n');
-fs.writeFileSync(dir+'shared.json',JSON.stringify(sharedRuns(programs,bindings,page,relations)));
+fs.writeFileSync(dir+'shared.json',JSON.stringify(shared));
 fs.writeFileSync(dir+'regions.json',JSON.stringify(Object.fromEntries(
   [...programs.keys()].map(key=>[key,footprint(programs,key)]))));
 for (const [key,p] of programs) console.log('Demand',key,p.calls.join(' '));

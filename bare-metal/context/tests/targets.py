@@ -72,6 +72,8 @@ if __name__ == '__main__':
     group.add_argument('--replay', type=Path)
     args = parser.parse_args()
     if args.run:
+        from preinput import verify
+        verify(args.run[0])
         run(args.records, *args.run)
     else:
         trace = (args.replay/'host.log').read_text()

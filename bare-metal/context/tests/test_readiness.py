@@ -57,6 +57,18 @@ class Readiness(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'comparison baseline changed'):
             compare_control(followup,baseline)
 
+    def test_rejects_missing_or_recounted_activation(self):
+        from continuity import validate
+        trace = (current()/'board.log').read_text()
+        for field, message in [('BINDINGS active', 'invalid activation coverage'),
+                               ('RESIDENCY shared_pages', 'incomplete activation and projection union'),
+                               ('INTEGRITY sealed_pages', 'missing or duplicated integrity coverage')]:
+            changed = re.sub(r'^'+field+r' (\d+)', lambda m: field+' '+str(int(m[1])+1),
+                             trace, count=1, flags=re.M)
+            self.assertNotEqual(changed, trace)
+            with self.assertRaisesRegex(ValueError, message):
+                validate(changed)
+
     def test_unbound_mapping(self):
         trace = (current()/'board.log').read_text()
         with self.assertRaisesRegex(ValueError, 'unbound physical mapping'):

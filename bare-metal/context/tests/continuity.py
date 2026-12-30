@@ -104,6 +104,18 @@ def check_delivery_contract():
 def validate(trace, *, archive=None):
     check_delivery_contract()
     methods, affine_methods = verify_projection(trace, archive=archive)
+    # Before binding-time lowering, the first request visited every ROM
+    # page. Whole immutable views now settle before input. Reconstruct the
+    # union and the projection subset from SSA, including shared boundaries.
+    path = (archive or ROOT/'system')/'decoder.json'
+    execution = json.loads(path.read_bytes())['admission']['prismModel']['facets']['desiredState']['execution']
+    cover = None
+    if 'readiness' in execution:
+        cover = json.loads(subprocess.check_output(
+            ['node', 'tests/bindings.mjs', '--coverage', path.resolve()], cwd=ROOT))
+        receipt, = re.findall(r'^BINDINGS active (\d+) guarded (\d+) source_bytes (\d+) view_bytes (\d+) owned_bytes (\d+) fills 0 io 0 verify 0 ticks \d+$', trace, re.M)
+        if list(map(int, receipt)) != [cover[key] for key in ('active','guarded','bytes','views','owned')]:
+            raise ValueError('invalid activation coverage')
     if 'DONE requests 11 state Cold' not in trace or 'FAIL' in trace or 'REJECT' in trace:
         raise ValueError('incomplete ownership run')
     parts = re.split(r'^CONTINUATION reused ', trace, flags=re.M)[1:]
@@ -208,7 +220,10 @@ def validate(trace, *, archive=None):
         sources, = re.findall(r'^SOURCE mapped_bytes (\d+) raw_bytes (\d+)$',part,re.M)
         mapped, raw = map(int, sources)
         sealed, checked = map(int, integrity)
-        if (copies or sealed > capacity or checked != verified or (i == 0 and sealed != capacity)
+        if cover and capacity != cover['mapped']:
+            raise ValueError('incomplete activation and projection union')
+        first = cover['projections'] if cover else capacity
+        if (copies or sealed > capacity or checked != verified or (i == 0 and sealed != first)
                 or bool(mapped) != bool(sealed) or mapped + raw != int(logical)
                 or (i == 0 and not mapped) or (not added and (mapped or raw))):
             raise ValueError(('missing or duplicated integrity coverage', i, integrity, verified))

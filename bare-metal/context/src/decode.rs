@@ -119,15 +119,9 @@ impl Layer<'_, '_> {
     fn w(&self, port: Port) -> Weight {
         binding(self.2, self.1, port)
     }
-    fn param(&mut self, name: Port) -> alloc::rc::Rc<[f32]> {
-        let w = self.w(name);
-        if let Some(value) = self.0.db.params.get(&w.off) {
-            self.0.db.receipt.params += 1;
-            return value.clone();
-        }
-        let value: alloc::rc::Rc<[f32]> = w.get(self.0.db, None).into();
-        self.0.db.params.insert(w.off, value.clone());
-        value
+    fn param(&mut self, name: Port) -> resident::Parameter {
+        let index = self.2.resolve(&BINDINGS[self.1.unwrap_or(LAYERS)], name);
+        self.0.db.parameter(index)
     }
 
     fn together<const N: usize>(&mut self, ports: [Port; N], src: &[&Packet<'_>]) -> [Vec<V>; N] {

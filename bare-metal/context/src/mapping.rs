@@ -43,3 +43,19 @@ impl Mapping {
         }
     }
 }
+
+impl Mapping {
+    pub fn floats(&self, at: usize, bytes: usize) -> &'static [f32] {
+        let end = at.checked_add(bytes).unwrap();
+        let Span::Mapped(data) = self.resolve(at, end) else {
+            panic!("immutable view outside mapped domain");
+        };
+        assert_eq!(data.len(), bytes, "incomplete immutable view");
+        assert!(cfg!(target_endian = "little"));
+        // SAFETY: ROM is immutable for the whole provider lifetime and
+        // every bit pattern is a valid f32. Refuse partial or unaligned views.
+        let (left, values, right) = unsafe { data.align_to::<f32>() };
+        assert!(left.is_empty() && right.is_empty(), "misaligned immutable view");
+        values
+    }
+}

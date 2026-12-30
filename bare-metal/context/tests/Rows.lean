@@ -72,6 +72,26 @@ theorem disjoint (a b width i j : Nat) (lt : a < b) (inside : i < width) :
   rw [Nat.add_mul, Nat.one_mul] at h
   omega
 
+/- A use stream may interleave arbitrary guarded computations and
+   immutable operands. Agreement is required at every admitted address,
+   including aliases. No hypothesis on order, reachability or effects of
+   the dynamic steps, which still receive the actual evolving state. -/
+theorem activation {I D S A : Type}
+    (linked : I → A) (observe : S → I → A)
+    (stable : ∀ s i, linked i = observe s i)
+    (consume : S → A → S) (dynamic : S → D → S)
+    (uses : List (Sum I D)) (initial : S) :
+    uses.foldl (fun s use => Sum.elim (fun i => consume s (linked i)) (dynamic s) use) initial =
+    uses.foldl (fun s use => Sum.elim (fun i => consume s (observe s i)) (dynamic s) use) initial := by
+  induction uses generalizing initial with
+  | nil => rfl
+  | cons use rest ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    cases use with
+    | inl i => simp [stable initial i]
+    | inr d => rfl
+
 end Rows
 #print axioms Rows.transpose
 #print axioms Rows.stream
@@ -79,3 +99,4 @@ end Rows
 #print axioms Rows.equivalent
 #print axioms Rows.allocation
 #print axioms Rows.disjoint
+#print axioms Rows.activation

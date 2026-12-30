@@ -85,3 +85,50 @@ export function checkRows(spec,resolved,compiled) {
   assert.throws(()=>consumers(other),/unresolved operand/);
   console.log('Verified',tags.size,'projection bindings and',equations.length,'ordered reductions');
 }
+
+import {readiness,parameterPlan} from '../system/rows.mjs';
+export function checkReadiness(spec,resolved,compiled) {
+  const lower=s=>readiness(s,resolved.plans,resolved.relations);
+  assert.deepEqual(lower(spec),compiled.needs);
+  for(const edit of [
+    s=>s.demands.lookup=[],
+    s=>s.demands.dot=[],
+    s=>s.demands.conv=['activation'],
+    s=>s.demands.unused=[],
+    s=>s.constraints.selected='binding',
+    s=>s.constraints.conditional='binding',
+    s=>s.atActivation.pop(),
+    s=>s.view.value='binary16',
+    s=>s.view.access='mutable',
+    s=>s.view.lifetime='request',
+    s=>s.view.coverage='prefix',
+    s=>s.settle='onRequest'
+  ]) {
+    const changed=structuredClone(spec);
+    edit(changed);
+    assert.throws(()=>lower(changed),String(edit));
+  }
+  const tag=[...compiled.units].find(([,unit])=>unit.nativeFloat)[0];
+  const cast=[...compiled.units].find(([,u])=>u.scalar&&!u.nativeFloat&&u.lanes===1)[0];
+  const width=compiled.units.get(cast).unit;
+  const requirements=[[],['guard'],['index'],['selection','activation'],['activation'],[]];
+  const needs=new Map(requirements.map((d,i)=>['x'+i,[new Set(d)]]));
+  const one=(at)=>[at,4,tag,1,1,1,0];
+  const inputs=[one(12),one(4),one(16),one(20),one(24),[0,width,cast,1,1,1,0],one(28)];
+  const bind=(slots,ops=inputs)=>parameterPlan(needs,[...needs.keys()],slots,ops,compiled.units);
+  // The second consumer aliases a guarded input with an unconditional
+  // demand. A shared operand receives only one slot, even across layers.
+  const rows=[[1,2,3,4,5,6],[2,0,0,0,0,6]];
+  const expected={indices:[2,1,null,null,null,0,null],activation:[5,1,0],views:[false,true,true]};
+  assert.deepEqual(bind(rows),expected);
+  assert.deepEqual(bind(rows.toReversed()),expected);
+  assert.deepEqual(bind([rows[0]]),{indices:[1,2,null,null,null,0,null],
+    activation:[5,0],views:[false,true]});
+  assert.equal(bind(rows,[one(13),...inputs.slice(1)]).views.at(-1),false);
+  for(const patch of [{1:3},{2:null},{3:2},{4:0},{5:2},{6:1}]) {
+    const operands=structuredClone(inputs);
+    Object.assign(operands[0],patch);
+    assert.throws(()=>bind(rows,operands));
+  }
+  console.log('Checked activation closure, aliasing, guards and borrowed representations');
+}
