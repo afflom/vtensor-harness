@@ -1,0 +1,18 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -10,6 +10,7 @@
+ crate-type = ["rlib", "cdylib"]
+ 
+ [dependencies]
++vtensor_index = { version = "0.1.0", path = "../../generated/index/packages/rust-core/vtensor_index" }
+ libc = "0.2"
+ vtensor_attention = { version = "=0.1.0", path = "../../generated/attention/packages/rust-core/vtensor_attention" }
+ vtensor_attention_mask = { version = "=0.1.0", path = "../../generated/attention/packages/rust-core/vtensor_attention_mask" }
+@@ -35,7 +36,6 @@
+ vtensor_spatial = { version = "0.1.0", path = "../../generated/spatial/packages/rust-core/vtensor_spatial" }
+ vtensor_arithmetic = { version = "0.1.0", path = "../../generated/arithmetic/packages/rust-core/vtensor_arithmetic" }
+ vtensor_fixture_stream = { version = "0.1.0", path = "../../generated/fixtures/packages/rust-core/vtensor_fixture_stream" }
+-vtensor_index = { version = "0.1.0", path = "../../generated/index/packages/rust-core/vtensor_index" }
+ repo-model = { workspace = true }
+ prism-kernel = { workspace = true }
+ sha2 = "0.11.1"

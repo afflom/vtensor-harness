@@ -1,0 +1,160 @@
+--- a/runner.rs
++++ b/runner.rs
+@@ -2265,15 +2265,16 @@
+     use BackendError::{InvalidTensor, Overflow};
+     fn row_offset(index: usize, ne: [usize; 4], nb: [usize; 4]) -> Option<usize> {
+         let mut rest = index;
+-        let mut at = 0usize;
++        let mut indices = [0; 4];
+         for d in 1..ne.len() {
+-            at = at.checked_add((rest % ne[d]).checked_mul(nb[d])?)?;
++            indices[d] = rest % ne[d];
+             rest /= ne[d];
+         }
+-        (rest == 0).then_some(at)
++        if rest != 0 { return None; }
++        coordinates::element(indices, nb)
+     }
+-    fn read(input: &TensorInput<'_>, base: usize, i: usize) -> Option<f32> {
+-        let at = base.checked_add(i.checked_mul(input.nb[0])?)? as u64;
++    fn read(input: &TensorInput<'_>, at: usize) -> Option<f32> {
++        let at = at as u64;
+         match input.ty {
+             GGML_TYPE_F32 => Some(f32::from_ne_bytes(input.word(at).ok()?)),
+             GGML_TYPE_BF16 => Some(f32::from_bits(
+@@ -2299,14 +2300,13 @@
+     if t.op == declarations::GGML_OP_RMS_NORM {
+         require_tensor(x.ne == t.ne && weights.is_none())?;
+         // Each worker owns whole rows. Never reorder a square or partial sum.
+-        let mut rows: Vec<_> = result.chunks_exact_mut(n).collect();
+-        execution.fill(&mut rows,|first,part| {
+-        for (index, row) in part.iter_mut().enumerate() {
+-            let at = row_offset(first+index, ne, x.nb).ok_or(Overflow)?;
++        execution.fill_rows(&mut result, n, |first, part| {
++        for (index, row) in part.chunks_exact_mut(n).enumerate() {
++            let at = row_offset(first/n+index, ne, x.nb).ok_or(Overflow)?;
+             ops::rms(
+                 n,
+                 parameter,
+-                |i| read(&x, at, i),
++                |i| read(&x, coordinates::element([at, i, 0, 0], [1, x.nb[0], 0, 0])?),
+                 |i, y| {
+                     row[i] = y;
+                     Some(())
+@@ -2330,20 +2330,11 @@
+         execution.fill(&mut result, |start, chunk| {
+             for (j, out) in chunk.iter_mut().enumerate() {
+                 let (lane, token) = ((start + j) % n, (start + j) / n);
+-                let base = token.checked_mul(x.nb[2]).ok_or(Overflow)?;
+                 *out = ops::hyper(hc as usize, gated, parameter, |h| {
+-                    let value = read(&x, base.checked_add(h.checked_mul(x.nb[1])?)?, lane)?;
+-                    let gate = if gated {
+-                        read(
+-                            &w,
+-                            token
+-                                .checked_mul(w.nb[2])?
+-                                .checked_add(h.checked_mul(w.nb[1])?)?,
+-                            lane,
+-                        )?
+-                    } else {
+-                        read(&w, token.checked_mul(w.nb[1])?, h)?
+-                    };
++                    let channel = [lane, h, token, 0];
++                    let weight = if gated { channel } else { [h, token, 0, 0] };
++                    let value = read(&x, coordinates::element(channel, x.nb)?)?;
++                    let gate = read(&w, coordinates::element(weight, w.nb)?)?;
+                     Some((value, gate))
+                 })
+                 .ok_or(InvalidTensor)?;
+@@ -2359,9 +2350,7 @@
+     for (index, row) in result.chunks_exact(n).enumerate() {
+         let at = row_offset(index, ne, t.nb).ok_or(Overflow)?;
+         for (i, &v) in row.iter().enumerate() {
+-            let offset = at
+-                .checked_add(i.checked_mul(t.nb[0]).ok_or(Overflow)?)
+-                .ok_or(Overflow)?;
++            let offset = coordinates::element([at, i, 0, 0], [1, t.nb[0], 0, 0]).ok_or(Overflow)?;
+             let tail = dst.get_mut(offset..).ok_or(InvalidTensor)?;
+             if t.ty == GGML_TYPE_F32 {
+                 tail.get_mut(..size_of::<f32>())
+@@ -2632,7 +2621,10 @@
+     }
+ }
+ 
++mod coordinates;
++
+ mod attention {
++    use super::coordinates::advance;
+     use super::{
+         decode_block, float_bytes, graph_tensor_data, workspace, BackendError, Tensor,
+         TensorDescriptor, TensorInput,
+@@ -2774,12 +2766,8 @@
+         // above, the scheduler owns this output through the barrier, and
+         // fill grants disjoint intervals of the score domain.
+         let output = unsafe { std::slice::from_raw_parts_mut(destination, total/word) };
++        let output_stride = tensor.nb;
+         for stream in 0..streams {
+-            let [_, base, ..] = offsets(0, 0, stream, 0)?;
+-            let data = key.region(base, cols.checked_mul(row).ok_or(Overflow)?)?;
+-            // SAFETY: all f32 bit patterns are valid. Reject a partial view.
+-            let (prefix, cache, suffix) = unsafe { data.align_to::<f32>() };
+-            super::require_tensor(prefix.is_empty() && suffix.is_empty())?;
+             let byte = stream as usize * span;
+             let target = &mut output[byte/word..(byte+span)/word];
+             execution.fill(target, |first, mut chunk| {
+@@ -2798,10 +2786,11 @@
+                     at += count;
+                     // C11 yields row origins for mask and output. Advance
+                     // within that row only, respecting physical mask stride.
+-                    let [_, _, w, m, out] = offsets(token as u64, 0, stream, 0)?;
+-                    super::require_tensor(out == (byte+token*score_bytes) as u64)?;
+-                    let delta = column.checked_mul(mask.nb[0]).ok_or(Overflow)?;
+-                    mask.decode(m.checked_add(delta as u64).ok_or(Overflow)?, scores)?;
++                    let [_, key_at, w, m, out] = offsets(token as u64, 0, stream, column as u64)?;
++                    let origin = super::coordinates::element([0, token, 0, stream as usize], output_stride)
++                        .ok_or(Overflow)?;
++                    super::require_tensor(out == origin as u64)?;
++                    mask.decode(advance(m, column as u64, mask.nb[0] as u64)?, scores)?;
+                     if scores.iter().all(|&score| score == f32::NEG_INFINITY) {
+                         continue;
+                     }
+@@ -2813,7 +2802,11 @@
+                             *factor = Factor::new(x).ok_or(InvalidTensor)?;
+                         }
+                     }
+-                    let keys = &cache[column * width as usize..(column + count) * width as usize];
++                    let data = key.region(key_at, count.checked_mul(row).ok_or(Overflow)?)?;
++                    // SAFETY: C11 supplies the first row, contiguous storage
++                    // was admitted above, and every bit pattern is valid.
++                    let (prefix, keys, suffix) = unsafe { data.align_to::<f32>() };
++                    super::require_tensor(prefix.is_empty() && suffix.is_empty())?;
+                     for (score, k) in scores.iter_mut().zip(keys.chunks_exact(width as usize)) {
+                         if *score == f32::NEG_INFINITY {
+                             continue;
+@@ -3210,7 +3203,7 @@
+                     let bias = match &mask {
+                         Some(m) => {
+                             let half = u16::from_ne_bytes(
+-                                m.word(moff + column as u64 * m.nb[0] as u64)?,
++                                m.word(advance(moff, column as u64, m.nb[0] as u64)?)?,
+                             );
+                             if vtensor_attention_mask::run(u64::from(half), slope_word) {
+                                 continue;
+@@ -3223,7 +3216,7 @@
+                         }
+                         None => 0.0,
+                     };
+-                    let key_offset = koff + row * ks;
++                    let key_offset = advance(koff, row, ks)?;
+                     let packed = || k.blocks(key_offset, query.len());
+                     let dot = match &mut keys {
+                         KeyRows::Symmetric(dot, blocks) => dot(packed()?, blocks)?,
+@@ -3237,7 +3230,7 @@
+                             k.dot(key_offset, &query, key, Some(*stages))?
+                         }
+                     };
+-                    v.decode(voff + row * vs, &mut value)?;
++                    v.decode(advance(voff, row, vs)?, &mut value)?;
+                     let mut scaled = scalar(2, dot, scale)?;
+                     if let Some(cap) = cap {
+                         scaled = scalar(2, cap, linear::tanh_f32(scaled)?)?;
