@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:33b6b3ec541c556c85c9e0552dc2ffa27801df1d833c2ffcc71771f287a15c8f",
+    "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -105,7 +105,8 @@
             "Workload",
             "ProcessorEntry",
             "PhysicalObservation",
-            "InterruptOwnership"
+            "InterruptOwnership",
+            "TransportGrant"
           ],
           "processes": [
             "Bind",
@@ -303,6 +304,26 @@
               "to": "InterruptOwnership",
               "label": "releases the observed source and resumes until the requested line retires",
               "from": "Settle"
+            },
+            {
+              "to": "TransportGrant",
+              "label": "identifies a unique port and coherent capacity observation",
+              "from": "Bind"
+            },
+            {
+              "to": "TransportGrant",
+              "label": "derives feature banks, queue extents and causal transport closures",
+              "from": "Compile"
+            },
+            {
+              "to": "TransportGrant",
+              "label": "lends disjoint DMA spans until the corresponding used identities settle",
+              "from": "Dispatch"
+            },
+            {
+              "to": "TransportGrant",
+              "label": "withdraws the queue and confirms visibility before releasing its backing",
+              "from": "Settle"
             }
           ]
         },
@@ -419,7 +440,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.7.0",
+          "version": "1.8.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -443,7 +464,8 @@
             "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests.",
             "ProcessorEntry": "Each physical processor holds its own aligned stack before entering the numerical domain. Only the primary owns zero initialization and the serial port. A secondary borrows its published lane record through shutdown.",
             "PhysicalObservation": "The timer is shared by the board. A pending interrupt belongs to one processor through device acknowledgement and ordered completion. A DMA publication orders only transfers in that domain.",
-            "InterruptOwnership": "An exclusive grant preserves the device binding through pending and coalesced completion until board shutdown. No mutable device ownership is needed before first use."
+            "InterruptOwnership": "An exclusive grant preserves the device binding through pending and coalesced completion until board shutdown. No mutable device ownership is needed before first use.",
+            "TransportGrant": "Every chain holds its request and borrowed data through exact completion. Ring addresses survive until confirmed withdrawal. A configuration observation requires one generation."
           },
           "execution": {
             "capability": "platform",
@@ -476,7 +498,8 @@
                 "available": 144,
                 "used": 160,
                 "capacity": 256,
-                "segment": 264
+                "segment": 264,
+                "generation": 252
               },
               "states": [
                 [
@@ -543,7 +566,8 @@
                 "write": 2
               },
               "events": {
-                "completed": 1
+                "completed": 1,
+                "changed": 2
               },
               "commands": {
                 "read": 0,
@@ -552,6 +576,296 @@
               "results": {
                 "pending": 255,
                 "success": 0
+              },
+              "standard": "OASIS Virtio 1.2",
+              "negotiation": {
+                "modern": "required",
+                "readOnly": "storageRight",
+                "sizeMax": "advertised"
+              },
+              "split": {
+                "index": "u16",
+                "descriptor": [
+                  "u64",
+                  "u32",
+                  "u16",
+                  "u16"
+                ],
+                "available": [
+                  "u16",
+                  2,
+                  1
+                ],
+                "used": [
+                  "u32",
+                  1,
+                  2
+                ],
+                "order": "powerOfTwo",
+                "occupancy": "whole chains",
+                "counter": "wrapping"
+              },
+              "transactions": {
+                "probe": {
+                  "owner": "candidate",
+                  "result": "observed.bytes",
+                  "facts": {
+                    "identity.magic": [],
+                    "identity.version": [
+                      "identity.magic"
+                    ],
+                    "identity.device": [
+                      "identity.version"
+                    ],
+                    "selected.readOnly": [
+                      "identity.device"
+                    ],
+                    "matches.readOnly": [
+                      "selected.readOnly"
+                    ],
+                    "stable.capacity": [
+                      "matches.readOnly"
+                    ],
+                    "matches.extent": [
+                      "stable.capacity"
+                    ],
+                    "observed.bytes": [
+                      "matches.extent"
+                    ]
+                  }
+                },
+                "activate": {
+                  "owner": "exclusive",
+                  "result": "granted.device",
+                  "facts": {
+                    "status.reset": [],
+                    "observed.reset": [
+                      "status.reset"
+                    ],
+                    "status.acknowledge": [
+                      "observed.reset"
+                    ],
+                    "status.driver": [
+                      "status.acknowledge"
+                    ],
+                    "indexed.banks": [
+                      "status.driver"
+                    ],
+                    "status.features": [
+                      "indexed.banks"
+                    ],
+                    "observed.features": [
+                      "status.features"
+                    ],
+                    "stable.limits": [
+                      "observed.features"
+                    ],
+                    "matches.capacity": [
+                      "stable.limits"
+                    ],
+                    "selected.queue": [
+                      "matches.capacity"
+                    ],
+                    "observed.free": [
+                      "selected.queue"
+                    ],
+                    "observed.maximum": [
+                      "observed.free"
+                    ],
+                    "bound.slots": [
+                      "observed.maximum"
+                    ],
+                    "allocated.ring": [
+                      "bound.slots"
+                    ],
+                    "published.size": [
+                      "allocated.ring"
+                    ],
+                    "published.descriptor": [
+                      "published.size"
+                    ],
+                    "published.available": [
+                      "published.size"
+                    ],
+                    "published.used": [
+                      "published.size"
+                    ],
+                    "visible.tables": [
+                      "published.descriptor",
+                      "published.available",
+                      "published.used"
+                    ],
+                    "published.ready": [
+                      "visible.tables"
+                    ],
+                    "bound.signal": [
+                      "published.ready"
+                    ],
+                    "status.active": [
+                      "bound.signal"
+                    ],
+                    "granted.device": [
+                      "status.active"
+                    ]
+                  }
+                },
+                "banks": {
+                  "owner": "featurePage",
+                  "result": "accepted.bits",
+                  "facts": {
+                    "selected.offer": [],
+                    "observed.offer": [
+                      "selected.offer"
+                    ],
+                    "bound.bits": [
+                      "observed.offer"
+                    ],
+                    "matches.offer": [
+                      "bound.bits"
+                    ],
+                    "selected.accept": [
+                      "matches.offer"
+                    ],
+                    "accepted.bits": [
+                      "selected.accept"
+                    ]
+                  }
+                },
+                "withdraw": {
+                  "owner": "drained",
+                  "result": "visible.release",
+                  "facts": {
+                    "selected.queue": [],
+                    "published.stopped": [
+                      "selected.queue"
+                    ],
+                    "observed.stopped": [
+                      "published.stopped"
+                    ],
+                    "visible.release": [
+                      "observed.stopped"
+                    ]
+                  }
+                },
+                "submit": {
+                  "owner": "borrow",
+                  "result": "visible.results",
+                  "facts": {
+                    "bound.batch": [],
+                    "indexed.chains": [
+                      "bound.batch"
+                    ],
+                    "bound.consumer": [
+                      "indexed.chains"
+                    ],
+                    "advanced.producer": [
+                      "bound.consumer"
+                    ],
+                    "visible.descriptors": [
+                      "advanced.producer"
+                    ],
+                    "published.producer": [
+                      "visible.descriptors"
+                    ],
+                    "visible.producer": [
+                      "published.producer"
+                    ],
+                    "notified.queue": [
+                      "visible.producer"
+                    ],
+                    "until.drained": [
+                      "notified.queue"
+                    ],
+                    "visible.results": [
+                      "until.drained"
+                    ]
+                  }
+                },
+                "chains": {
+                  "owner": "ordinal",
+                  "result": "published.head",
+                  "facts": {
+                    "resolved.span": [],
+                    "bounded.payload": [
+                      "resolved.span"
+                    ],
+                    "aligned.payload": [
+                      "bounded.payload"
+                    ],
+                    "bound.head": [
+                      "aligned.payload"
+                    ],
+                    "encoded.header": [
+                      "bound.head"
+                    ],
+                    "pending.status": [
+                      "encoded.header"
+                    ],
+                    "expected.length": [
+                      "pending.status"
+                    ],
+                    "addresses.chain": [
+                      "expected.length"
+                    ],
+                    "published.head": [
+                      "addresses.chain"
+                    ]
+                  }
+                },
+                "drained": {
+                  "owner": "outstanding",
+                  "result": "until.caughtUp",
+                  "facts": {
+                    "observed.signal": [],
+                    "visible.cursor": [
+                      "observed.signal"
+                    ],
+                    "observed.cursor": [
+                      "visible.cursor"
+                    ],
+                    "bounded.cursor": [
+                      "observed.cursor"
+                    ],
+                    "visible.entries": [
+                      "bounded.cursor"
+                    ],
+                    "until.caughtUp": [
+                      "visible.entries"
+                    ]
+                  }
+                },
+                "caughtUp": {
+                  "owner": "completed",
+                  "result": "advanced.consumer",
+                  "facts": {
+                    "bound.slot": [],
+                    "observed.head": [
+                      "bound.slot"
+                    ],
+                    "bounded.head": [
+                      "observed.head"
+                    ],
+                    "resolved.request": [
+                      "bounded.head"
+                    ],
+                    "outstanding.request": [
+                      "resolved.request"
+                    ],
+                    "observed.success": [
+                      "outstanding.request"
+                    ],
+                    "observed.length": [
+                      "outstanding.request"
+                    ],
+                    "retired.request": [
+                      "observed.success",
+                      "observed.length"
+                    ],
+                    "advanced.consumer": [
+                      "retired.request"
+                    ]
+                  }
+                }
               }
             },
             "memory": {
@@ -733,7 +1047,7 @@
               "alignment",
               "pointer"
             ],
-            "implementation": "blake3:b1954e719a23728cbfde8083634ac23460874f885d06eac47ee40000771810e7",
+            "implementation": "blake3:68bacfc2e5c9e80a7c88e271b13914c97a9fa7c69e6ea29b469b3875810850a9",
             "notificationTest": "695519a5a672e25b9678c79f18d628690a28e1e81e2b9c6fbec3fee42d62cda0",
             "frames": {
               "stackBytes": 65536,
@@ -1345,7 +1659,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:33b6b3ec541c556c85c9e0552dc2ffa27801df1d833c2ffcc71771f287a15c8f"
+      "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -1354,9 +1668,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:852fc8d0399c536d193a535aa8a8d7e66449df12f612c90031fffe3ff3de7413",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRQLBABBBAsEAEEmC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjMzYjZiM2VjNTQxYzU1NmM4NWM5ZTA1NTJkYzJmZmEyNzgwMWRmMWQ4MzNjMmZmY2M3MTc3MWYyODdhMTVjOGYAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRQLBABBBAsEAEEmC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjMzYjZiM2VjNTQxYzU1NmM4NWM5ZTA1NTJkYzJmZmEyNzgwMWRmMWQ4MzNjMmZmY2M3MTc3MWYyODdhMTVjOGYAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:eb95fd62ed37c7060e43e7b71c5138ef26f08b7c1a5e088eec14f467f091074b",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRULBABBBAsEAEEqC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjQ1ZTRkYTA0NDRiNmJkOGRhZDExNTcxYWVmNjRiYjI3OTc4ZjgwNjkwYTg0NDM0NjQzNTk3NTE0NTJkNDRkNzAAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRULBABBBAsEAEEqC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjQ1ZTRkYTA0NDRiNmJkOGRhZDExNTcxYWVmNjRiYjI3OTc4ZjgwNjkwYTg0NDM0NjQzNTk3NTE0NTJkNDRkNzAAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -1369,17 +1683,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:33b6b3ec541c556c85c9e0552dc2ffa27801df1d833c2ffcc71771f287a15c8f",
-      "outputBlake3": "blake3:852fc8d0399c536d193a535aa8a8d7e66449df12f612c90031fffe3ff3de7413",
+      "sourceModelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
+      "outputBlake3": "blake3:eb95fd62ed37c7060e43e7b71c5138ef26f08b7c1a5e088eec14f467f091074b",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "ecc9b307087e2a12cda633a10350915810b032e768fa93e82d788dec889a4398"
+      "emissionTagSha256": "937d5b2a764490d66a6244d2c7e7652aec888730a772e803288ba357497fa65a"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:33b6b3ec541c556c85c9e0552dc2ffa27801df1d833c2ffcc71771f287a15c8f",
+    "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

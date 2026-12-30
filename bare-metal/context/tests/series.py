@@ -102,6 +102,7 @@ def verify(linked):
         compare('instructions.py', [], head/'instructions.json')
         compare('processor.py', [], head/'processor.json')
         compare('dispatch.py', [], head/'dispatch.json')
+        compare('dma.py', [], head/'dma.json')
         physical(head,json.loads((head/'processor.json').read_bytes()))
         subprocess.run(['node',base/'tests/observations.mjs',head],cwd=base,check=True)
         compare('footprint.py', [], head/'footprint.json')

@@ -155,9 +155,10 @@ python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
 python3 -B tests/dispatch.py | cmp - "$evidence/dispatch.json"
+python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/claims/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/claims/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/transport/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/transport/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -733,7 +734,7 @@ The first run used a different read plan. The [reverse run](../checks/claims/cpu
 
 ### Reproduction
 
-Run the [full guest comparison](#full-guest-comparison) with the `e8d1025` control, then the Linux comparisons in both orders. For the current linked firmware run the following commands in `bare-metal/context`. The last two contact the public Console.
+At `1a1a2c0`, run the [full guest comparison](#full-guest-comparison) with the `e8d1025` control, then the Linux comparisons in both orders. For the current linked firmware run the following commands in `bare-metal/context`. The last two contact the public Console.
 
 ```bash
 bash ../check.sh --laws
@@ -744,4 +745,69 @@ python3 -B tests/registers.py checks/claims
 node tests/observations.mjs checks/claims
 node tests/observations.mjs checks/claims --verify
 node tests/issue.mjs --verify system/board.json checks/claims/scratch.json system/decoder.json
+```
+
+## Transport ownership comparison
+
+The control is `1a1a2c0`. The [board](../system/board.json) now declares the dependency graph from stable device observation through queue withdrawal. The [177-step Console workflow](../checks/transport/physical-flow.json) binds the platform, projections and audited regions. Local closure checks rejected 437 invalid contracts. All six permitted publication orders for the three address tables compiled and ran against an [independent bus](device.rs). For the test queue with five live chains, the oracle ran all 120 completion orders and all 16 partitions of each order into notifications across cursor wrap. Bad status, head, length, credits, role and capacity observations have separate refusal cases.
+
+The [Lean proofs](Queue.lean) cover the arithmetic and single-use laws. The [linked record](../checks/transport/dma.json) covers 2,924 bytes of activation, 1,668 of submission and 712 of withdrawal. Removing each of 53 selected instructions individually made the checker reject the image. The [dispatch check](../checks/transport/dispatch.json) covers 206 instructions and refused 18 more substitutions. These are targeted checks of the linked compiler output. In particular, the submission checker tracks visibility across both edges of conditional branches. It relies on the bound on whole chains to rule out the compiler's zero-count exit after notification. It does not prove that bound from machine instructions. Rust pointer validity, device conformance and liveness remain assumptions.
+
+### Guest observations
+
+The [paired runs](../checks/transport/result.json) start with two fresh input positions under QEMU TCG with six AArch64 CPUs, 2,349 MiB private RAM and a separate 1,825,767,424-byte immutable mapping. First text and total exclude launcher preparation and boot.
+
+| Trial | Control first text | Candidate first text | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control first, two predictions | 11.89 s | 11.80 s | 18.57 s | 18.70 s |
+| Candidate first, two predictions | 12.83 s | 12.46 s | 20.33 s | 19.79 s |
+| Eight predictions | 13.43 s | 14.20 s | 71.75 s | 57.11 s |
+
+Output bytes and the digests of all 248,320 scores agreed at every prediction. The seven subsequent predictions averaged 0.120 predictions/s in the control and 0.163 in the candidate. The longer run took 20.4% less elapsed time, with a slower first result. The short comparisons changed direction across launch orders. One longer pair cannot establish a sustained improvement or isolate the effect of transport changes.
+
+| Eight-prediction demand | Control | Candidate |
+|---|---:|---:|
+| Launcher preparation | 5.43 s | 5.85 s |
+| Boot | 91 ms | 101 ms |
+| Coefficient streams | 46.03 s | 38.55 s |
+| I/O | 6.35 s | 2.47 s |
+| Verification | 7.19 s | 6.30 s |
+| Remaining request interval | 12.20 s | 9.79 s |
+| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+| Blocks | 222,972,263 | 222,972,263 |
+
+Guest counters measure elapsed intervals. The remainder includes synchronization and other work. Mapped bytes count repeated visits. The [planning phases](../checks/transport/planning.json) summed to 393.22 ms for 27 artifacts, excluding remote admission, process startup, Rust compilation and linking.
+
+The [pressure run](../checks/transport/pressure.log) kept the mapping and reduced private memory to 473 MiB. Repeat, extension, reset and truncation matched. The [continuation test](../checks/transport/coexist.json) resumed 45 positions across 40 layers and rejected a duplicate session. The [standalone matrix](../checks/transport/diskless.json) booted from a reproducible 997,464-byte ELF in 1 MiB with no attached storage. The full decoder still requires [external operands](../checks/transport/footprint.json) and block devices.
+
+The [readiness partition](../checks/transport/readiness.json) assigns 730 invariant operands before receiving any prompt. Their current representation alone spans 1,822,419,456 logical bytes, exceeding 1 GiB. This is a property of that encoding and demand set. It establishes no information-theoretic lower bound for another verified encoding. The remaining conditional and selected operands still require input-dependent resolution. A [corrupted continuation](../checks/transport/corrupt.log) failed its identity check.
+
+### Host reference
+
+The [Linux reference](../checks/transport/host.log) exercises the numerical program directly on one worker. It bypasses the guest device path. Preparation sums operand and binding intervals. Each trial compared 1,986,560 scores by digest and checked output bytes.
+
+| Order | Build | Preparation | First text | Eight predictions | Reader calls |
+|---|---|---:|---:|---:|---:|
+| Candidate first | Candidate | 7.19 s | 4.19 s | 16.90 s | 5,438 |
+| Candidate first | Control | 7.28 s | 4.15 s | 16.32 s | 26,005 |
+| Control first | Control | 6.59 s | 3.79 s | 15.18 s | 26,005 |
+| Control first | Candidate | 6.87 s | 3.91 s | 16.28 s | 26,005 |
+
+The [second order](../checks/transport/cpu-reverse/host.log) did not repeat the first run's lower read count. Both Linux candidate runs took longer than their controls. No native speedup is established.
+
+### Reproducing the queue checks
+
+Use the [full guest comparison](#full-guest-comparison) with the `1a1a2c0` control and the Linux comparisons in both launch orders. From `bare-metal/context`, with the linked candidate in place, replay the checks below. The last two commands contact the public Console.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+python3 -B tests/dma.py | cmp - checks/transport/dma.json
+python3 -B tests/dispatch.py | cmp - checks/transport/dispatch.json
+python3 -B tests/placement.py checks/transport --linked
+python3 -B tests/registers.py checks/transport
+node tests/observations.mjs checks/transport
+node tests/observations.mjs checks/transport --verify
+node tests/issue.mjs --verify system/board.json checks/transport/scratch.json system/decoder.json
 ```

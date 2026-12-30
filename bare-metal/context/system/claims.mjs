@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 
 export function claims({claims:c,transport:t}) {
   const {interrupt,ack}=t.registers;
-  const {completed}=t.events;
+  const {completed,changed}=t.events;
   // Virtio 1.2 §4.2.2, modern MMIO, used-buffer notification.
-  assert.deepEqual([t.wire,interrupt,ack,completed],['virtio-mmio-v2',0x60,0x64,1]);
+  assert.deepEqual([t.wire,interrupt,ack,completed,changed],['virtio-mmio-v2',0x60,0x64,1,2]);
   assert.deepEqual(Object.keys(c).sort(),['cases','ownership','publish','until']);
   assert.equal(c.ownership,'exclusive discovered ordinal');
   assert.equal(c.until,'requested line retired');
@@ -24,7 +24,7 @@ export function claims({claims:c,transport:t}) {
     bound:['same device','source','let base=wanted.address;'],
     resolve:['other device','indexed','let (rank,base,_)=lookup(line);'],
     owned:['indexed','source','assert!(active(rank),"unowned interrupt");'],
-    status:['source','reason','let reason=get(base+'+interrupt+');'],
+    status:['source','reason','let reason=get(base+'+interrupt+') & '+(completed|changed)+'u32;'],
     validate:['reason','completion','assert_eq!(reason & !'+completed+'u32,0,"block configuration changed");'],
     acknowledge:['completion','clear','put(base+'+ack+',reason);'],
     retire:['clear','retired','unsafe {platform::prism_complete(pending)};'],

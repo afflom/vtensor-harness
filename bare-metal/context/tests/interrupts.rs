@@ -150,7 +150,10 @@ mod platform {
                 let ack = (port + 0x64) as *mut u32;
                 let value = core::ptr::read_volatile(ack);
                 if i as u64 + 32 == id {
-                    assert_eq!(value, core::ptr::read_volatile((port + 0x60) as *const u32));
+                    assert_eq!(
+                        value,
+                        core::ptr::read_volatile((port + 0x60) as *const u32) & 1
+                    );
                     LOG.with(|log| log.borrow_mut().push(Access::Ack(port)));
                     core::ptr::write_volatile(ack, u32::MAX);
                 } else {
@@ -190,7 +193,7 @@ fn claims_settle_at_their_owners() {
     for index in 0..n {
         let addr = space(512);
         unsafe {
-            core::ptr::write_volatile((addr + 0x60) as *mut u32, (index % 2) as u32);
+            core::ptr::write_volatile((addr + 0x60) as *mut u32, (index % 2) as u32 | !3u32);
             core::ptr::write_volatile((addr + 0x64) as *mut u32, u32::MAX);
         }
         ports.push(addr);

@@ -6,6 +6,8 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+The [transport contract](RUNTIME.md#transport-ownership) governs how the board grants a queue, settles outstanding transfers and releases storage. The [firmware comparison](context/tests/qualification.md#transport-ownership-comparison) reports first text, sustained throughput and the limits of the linked checks.
+
 The [boot layout](RUNTIME.md#image-placement-from-linked-demand) is generated from the platform contract, linked sections and discovered CPU topology. The [standalone test](context/tests/diskless.py) builds and executes a matrix workload from one ELF with no attached storage. The [placement comparison](context/tests/qualification.md#linked-boot-placement) reports the separate decoder footprint, usable page capacity and remaining external storage.
 
 The [interrupt contract](RUNTIME.md#interrupt-ownership) binds device completion to the discovered owner. The [guest comparison](context/tests/qualification.md#interrupt-ownership-comparison) covers the full decoder, a diskless model and a second board assignment.

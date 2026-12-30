@@ -51,6 +51,10 @@
     "depends": "Physical ownership and I/O capabilities",
     "evidence": [
       "tests/device.rs",
+      "tests/transport.mjs",
+      "tests/transport.py",
+      "tests/Queue.lean",
+      "tests/dma.py",
       "tests/ownership.rs",
       "tests/mapping.rs",
       "tests/bindings.mjs",
@@ -65,7 +69,8 @@
       "src/resident.rs",
       "src/virt.rs",
       "system/immutable.py",
-      "system/transport.mjs"
+      "system/transport.mjs",
+      "system/transactions.mjs"
     ]
   },
   "history": {

@@ -6,7 +6,7 @@ const keys=(obj,expected)=>equal(Object.keys(obj).sort(),expected.split(' ').sor
 const tuple=(a,n)=>assert.ok(Array.isArray(a)&&a.length===n);
 const unique=a=>assert.ok(Array.isArray(a)&&a.every(v=>typeof v==='string')&&new Set(a).size===a.length);
 
-function closure(relations,root,meaning) {
+export function closure(relations,root,meaning) {
   const live=new Map(),visiting=new Set();
   function demand(id) {
     assert.ok(typeof id==='string'&&Object.hasOwn(relations,id),'unresolved physical dependency');

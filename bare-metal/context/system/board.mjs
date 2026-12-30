@@ -52,7 +52,7 @@ pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,us
 
 export function platformIdentity(kappa){
   const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
-    'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/board.py',
+    'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/transactions.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];
   return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[

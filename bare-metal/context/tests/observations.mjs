@@ -100,6 +100,72 @@ if(Object.hasOwn(execution,'claims')) {
   }
   services.push(bind('dispatch.linked',proof,outcomes));
 }
+// Independently unfold the demand graph. A feature page is a finite
+// configuration identity. Runtime request counts and completion batches
+// stay symbolic, including their complete indexed bodies.
+if(Object.hasOwn(execution.transport,'transactions')){
+  const {transactions,features,...wire}=execution.transport;
+  const {artifacts}=read(join(directory,'planning.json'));
+  const origin=bind('transport.domain',{wire,features},[admitted]);
+  const covered=new Set(),stack=new Set();
+  const pages=[...new Set(Object.values(features).map(bit=>Math.floor(bit/32)))].sort((a,b)=>a-b);
+  function demand(name,parents,index=null){
+    assert.ok(Object.hasOwn(transactions,name)&&!stack.has(name));
+    covered.add(name);
+    stack.add(name);
+    const {owner,result,facts}=transactions[name];
+    const prefix='transport.'+name+(index===null?'':'.'+index);
+    const grant=bind(prefix+'.owner',{owner,index},parents);
+    const seen=new Map();
+    function fact(id){
+      assert.ok(Object.hasOwn(facts,id));
+      if(seen.has(id)){
+        assert.ok(seen.get(id),'recursive transport fact');
+        return seen.get(id);
+      }
+      seen.set(id,null);
+      const deps=facts[id].map(fact).sort();
+      if(!deps.length)deps.push(grant);
+      if(id.startsWith('visible.'))deps.push('dma.linked');
+      if(id==='bound.signal')deps.push('grant.'+(execution.claims.publish.length-1));
+      if(id==='observed.signal')deps.push('dispatch.linked');
+      const [kind,domain]=id.split('.');
+      if(kind==='indexed'||kind==='until'){
+        if(domain==='banks'){
+          // All selectors access the same MMIO words.
+          for(const page of pages)deps.splice(0,deps.length,demand(domain,deps.slice(),page));
+        } else deps.push(demand(domain,deps.slice()));
+      }
+      const bound=bind(prefix+'.'+id,{id,owner,index},deps);
+      seen.set(id,bound);
+      return bound;
+    }
+    const output=fact(result);
+    assert.equal(seen.size,Object.keys(facts).length);
+    stack.delete(name);
+    return output;
+  }
+  const candidate=demand('probe',[origin]);
+  const service=demand('activate',[candidate]);
+  const release=demand('withdraw',[demand('submit',[service])]);
+  assert.equal(covered.size,Object.keys(transactions).length);
+  assert.ok(artifacts.device.bytes>0&&artifacts.storage.bytes>0);
+  const dma=read(join(directory,'dma.json'));
+  assert.equal(dma.firmware,code.firmware);
+  assert.deepEqual(Object.keys(dma.regions).sort(),['activation','submission','withdrawal']);
+  const physical=[];
+  for(const [name,region] of Object.entries(dma.regions).sort()){
+    assert.match(region.digest,/^[0-9a-f]{64}$/);
+    assert.ok(Number.isSafeInteger(region.start)&&region.start>0&&region.start%4===0);
+    assert.ok(Number.isSafeInteger(region.bytes)&&region.bytes>0&&region.bytes%4===0);
+    assert.ok(region.refused.length>0);
+    assert.deepEqual(region.refused,[...new Set(region.refused)].sort((a,b)=>a-b));
+    for(const site of region.refused)assert.ok(Number.isSafeInteger(site)&&site%4===0&&
+        region.start<=site&&site<region.start+region.bytes);
+    physical.push(bind('transport.checked.'+name,region,[release]));
+  }
+  services.push(bind('transport.linked',{device:artifacts.device,storage:artifacts.storage},physical));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');

@@ -1,0 +1,283 @@
+{
+  "firmware": "e9fae236d40fd6111fd1f068ecabf5ef09221ea6966b3ba4b0f082d62c695512",
+  "processor": {
+    "functions": {
+      "reset": {
+        "address": 1074266112,
+        "instructions": 19,
+        "sha256": "f0f637c9d490193cdcb6cb6b422377d1a7c038f1a1b2490aea00b7fb2b49d693",
+        "operations": [
+          "ldr",
+          "mov",
+          "ldr",
+          "ldr",
+          "cmp",
+          "b.hs",
+          "str",
+          "b",
+          "ldr",
+          "str",
+          "mov",
+          "str",
+          "mov",
+          "str",
+          "mrs",
+          "orr",
+          "msr",
+          "isb",
+          "b"
+        ]
+      },
+      "prism_worker_boot": {
+        "address": 1074266188,
+        "instructions": 7,
+        "sha256": "8ca07aa3bae2e7186f241023511ea27f91ba7df79aaa127a2af418d30a0d2b9d",
+        "operations": [
+          "ldr",
+          "mov",
+          "mrs",
+          "orr",
+          "msr",
+          "isb",
+          "b"
+        ]
+      },
+      "prism_receive": {
+        "address": 1074266216,
+        "instructions": 5,
+        "sha256": "29786f112b05b5c4cd080e954e14a4f4d17b8f7488dba29489ddbbc26d139727",
+        "operations": [
+          "ldr",
+          "ldr",
+          "tbnz",
+          "ldr",
+          "ret"
+        ]
+      },
+      "prism_transmit": {
+        "address": 1074266236,
+        "instructions": 5,
+        "sha256": "c5db0c615fc76ea35928f3489afc158756846ad547f217f41089d706b78e0417",
+        "operations": [
+          "ldr",
+          "ldr",
+          "tbnz",
+          "str",
+          "ret"
+        ]
+      },
+      "prism_affinity": {
+        "address": 1074266264,
+        "instructions": 4,
+        "sha256": "76aca9f7aa8e1db87d8a1b72422e77dfae1d530b6807a2c5ec78d11c94feed75",
+        "operations": [
+          "mrs",
+          "ldr",
+          "and",
+          "ret"
+        ]
+      },
+      "prism_halt": {
+        "address": 1074266256,
+        "instructions": 2,
+        "sha256": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+        "operations": [
+          "wfi",
+          "b"
+        ]
+      },
+      "prism_on": {
+        "address": 1074266296,
+        "instructions": 7,
+        "sha256": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+        "operations": [
+          "mov",
+          "mov",
+          "mov",
+          "ldr",
+          "dsb",
+          "hvc",
+          "ret"
+        ]
+      },
+      "prism_off": {
+        "address": 1074266280,
+        "instructions": 4,
+        "sha256": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+        "operations": [
+          "ldr",
+          "dsb",
+          "hvc",
+          "ret"
+        ]
+      },
+      "prism_status": {
+        "address": 1074266324,
+        "instructions": 5,
+        "sha256": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+        "operations": [
+          "mov",
+          "mov",
+          "ldr",
+          "hvc",
+          "ret"
+        ]
+      },
+      "prism_ticks": {
+        "address": 1074266556,
+        "instructions": 3,
+        "sha256": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+        "operations": [
+          "isb",
+          "mrs",
+          "ret"
+        ]
+      },
+      "prism_frequency": {
+        "address": 1074266420,
+        "instructions": 2,
+        "sha256": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+        "operations": [
+          "mrs",
+          "ret"
+        ]
+      },
+      "prism_dma": {
+        "address": 1074266412,
+        "instructions": 2,
+        "sha256": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+        "operations": [
+          "dmb",
+          "ret"
+        ]
+      },
+      "prism_publish": {
+        "address": 1074266528,
+        "instructions": 2,
+        "sha256": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+        "operations": [
+          "dsb",
+          "ret"
+        ]
+      },
+      "prism_distribute": {
+        "address": 1074266384,
+        "instructions": 7,
+        "sha256": "78145705908896d65a94d1d276c936147807dbcfa01151bf42424a2fd08aa13a",
+        "operations": [
+          "ldr",
+          "orr",
+          "orr",
+          "str",
+          "ldr",
+          "tbnz",
+          "ret"
+        ]
+      },
+      "prism_listen": {
+        "address": 1074266428,
+        "instructions": 25,
+        "sha256": "4926c5695d779a199536d6a82599a5564df60cc57cffe345dacbbab7dcacddd5",
+        "operations": [
+          "msr",
+          "isb",
+          "ldr",
+          "and",
+          "str",
+          "ldr",
+          "tbnz",
+          "add",
+          "ldr",
+          "orr",
+          "str",
+          "mov",
+          "str",
+          "mov",
+          "str",
+          "mov",
+          "msr",
+          "isb",
+          "msr",
+          "mov",
+          "msr",
+          "mov",
+          "msr",
+          "isb",
+          "ret"
+        ]
+      },
+      "prism_signal": {
+        "address": 1074266536,
+        "instructions": 5,
+        "sha256": "2e5f4de075629277c30219bb47a57302b3738579efe9a301857d244279ed6828",
+        "operations": [
+          "dsb",
+          "add",
+          "mov",
+          "str",
+          "ret"
+        ]
+      },
+      "prism_claim": {
+        "address": 1074266344,
+        "instructions": 6,
+        "sha256": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+        "operations": [
+          "dsb",
+          "wfi",
+          "mrs",
+          "cmp",
+          "b.hs",
+          "ret"
+        ]
+      },
+      "prism_complete": {
+        "address": 1074266368,
+        "instructions": 4,
+        "sha256": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697",
+        "operations": [
+          "dsb",
+          "msr",
+          "isb",
+          "ret"
+        ]
+      }
+    },
+    "zeroBytes": 608,
+    "literalBytes": 64,
+    "literalSha256": "016d9b6158d896cce306eb5399ec9a3af3cb161cb3476c65c6c52b5d343f9ee2"
+  },
+  "outside": {
+    "bytes": 484972,
+    "sha256": "e97f815017af3deebe924153e99eb3fcbc137c2e5b07aa604fcbd871f82fa6a3",
+    "systemSites": {
+      "brk #0x1": 7,
+      "clrex": 44,
+      "isb": 3,
+      "nop": 1182
+    },
+    "refusedDuplicates": [
+      "0xd4000002",
+      "0xd503207f",
+      "0xd5033a9f",
+      "0xd5033f9f",
+      "0xd5033fbf",
+      "0xd50342df",
+      "0xd5181041",
+      "0xd5184601",
+      "0xd518cc20",
+      "0xd518cc9f",
+      "0xd518cca1",
+      "0xd518cce1",
+      "0xd53800a0",
+      "0xd5381041",
+      "0xd538cc00",
+      "0xd53be000",
+      "0xd53be040"
+    ]
+  },
+  "bank": 1092328256,
+  "stack": 65536,
+  "origin": 1074266112,
+  "refusals": 4160
+}
