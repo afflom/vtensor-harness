@@ -44,6 +44,7 @@ def check(path,trace=None):
     out.extend(ids)
     positions=len(ids)//8-1
     need(head.word()==0)
+    groups=[]
     for stage in stages:
         length=head.word()
         received+=aligned(length)
@@ -62,6 +63,7 @@ def check(path,trace=None):
         data=bytearray()
         for _ in range(count//group):
             start=s.addr()
+            groups.append(start)
             data.extend(disk[start:start+2*width*group])
         data.extend(s.take(count%group*2*width))
         for i in (0,1):
@@ -77,5 +79,7 @@ def check(path,trace=None):
         need(re.findall(r'^HISTORY reads (\d+) writes 0 received (\d+) sent 0 ', trace.read_text(), re.M)
              ==[(str(len(stages)+1),str(received))])
     print('Exact prefix round trip:',positions,'positions,',len(out),'bytes,',len(stages),'layers. Admission',admission)
+
+    return groups
 
 if __name__=='__main__':check(*map(Path,sys.argv[1:]))

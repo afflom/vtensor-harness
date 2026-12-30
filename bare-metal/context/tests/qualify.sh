@@ -29,6 +29,8 @@ for name in save resume; do
 done
 python3 tests/checkpoint.py "$session" "$d/resume.log"
 bash tests/reject.sh "$candidate" "$session" "$d/corrupt.log"
+python3 tests/deferred.py "$candidate" "$session" "$out/deferred.log"
+python3 tests/coexist.py "$candidate" > "$out/coexist.json"
 python3 tests/continuity.py "$d"
 python3 tests/pressure.py "$d"
 python3 tests/continuation.py "$previous" "$candidate" "$d" "$(cat checks/shared/raw.txt)"

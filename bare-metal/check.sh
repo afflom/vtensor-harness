@@ -15,11 +15,13 @@ cp -R ../inputs ../src "$tmp/"
 cp -R checks system tests examples src Cargo.toml Cargo.lock virt.ld lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
 python3 tests/boundary.py
+python3 tests/leases.py
 python3 system/prepare.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
 python3 tests/sharing.py | cmp - checks/shared/results.json
 python3 tests/qualification.py checks/indexed --archive | cmp - checks/indexed/result.json
+python3 tests/qualification.py checks/activation | cmp - checks/activation/result.json
 python3 tests/handoff.py checks/handoff.json | cmp - checks/handoff.json
 echo "Layout, handoff and recorded result sets match"
 if (( $# )); then

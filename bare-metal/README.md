@@ -6,6 +6,10 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+## Readiness and continuation
+
+The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#reproducing-the-cross-build-continuation) tests the same conversation across two different firmware builds. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.
+
 ## Indexed execution and lifecycle
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.

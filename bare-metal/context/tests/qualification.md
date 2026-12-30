@@ -56,3 +56,18 @@ python3 tests/handoff.py "$writer" "$reader"
 ```
 
 The writer evaluated eight positions after the 45-position prefix. Both follow-ups recovered all 53 positions, evaluated 14 new positions and emitted the same token. The bit patterns of all 248,320 scores were compared through the guest's full-vector digest. The independent verifier hashes the complete resulting files, excluding only the producer slot and the dependent footer digest. Both also read 67,343,872 bytes from the context device, including deferred groups once demanded. The comparison exercises two different compiled firmware identities with the same numerical dependencies. One timing per implementation gives no reliable speedup estimate. Offline replay checks consistency of the recorded summary. Only a live run re-reads the actual files.
+
+## Checking activation and deferred ownership
+
+The [current trial](../checks/activation/result.json) compares the indexed firmware from `b453d68` with the decoder whose admission is pinned in [provider.json](../checks/provider.json). The [launcher test](coexist.py) starts two guests with different named contexts in the same directory. The first guest waits at its input boundary while the second publishes. A third process must fail to acquire the first destination before readiness. The test checks both clean commits and release of temporary resources. This demonstrates independent session ownership. It does not measure concurrent generation or sharing of weights across VMs.
+
+In the [startup trace](../checks/activation/resume.log) the guest read 41 records and 66,268,672 bytes from a 67,169,792-byte checkpoint payload. The difference of 901,120 bytes is deferred KV transportation. The independent reader reconstructs the full prefix and derives the exact number of startup reads and aligned bytes from its serialized records. A [damaged layer](../checks/activation/corrupt.log) fails before readiness. A [damaged deferred group](../checks/activation/deferred.log) fails when a query first requires it. The launcher never publishes either failed transaction.
+
+Reproduce with the commands above. The launcher and the sealed volume must come from the same linked layout. The two-session check requires sufficient host RAM for overlapping VMs and their mappings. The reported guest memory geometry excludes the host filesystem cache and QEMU overhead.
+
+| QEMU trial | Previous first token | Current first token | Previous next token | Current next token |
+|---|---:|---:|---:|---:|
+| Previous first | 15.99 s | 13.15 s | 10.18 s | 5.14 s |
+| Current first | 10.07 s | 10.46 s | 5.35 s | 5.55 s |
+
+Both generations began from zero positions. Every run read 841,154,560 direct bytes and traversed 72,264,311 coefficient blocks. The current build spent 62–64% of its measured request ticks in block streams. The first pair overlapped other host work. The timing advantage reversed with trial order. These measurements establish numerical agreement and unchanged fresh arithmetic demand. They do not establish a speedup.

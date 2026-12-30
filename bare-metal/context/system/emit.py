@@ -5,6 +5,8 @@ from model import admitted_provider
 import subprocess
 os.chdir(base)
 validate()
+from volume import session_plan
+session_plan()
 evidence,projection=admitted_provider()
 console=json.loads(evidence)
 if projection!=(out/'products/lifecycle.rs').read_bytes():

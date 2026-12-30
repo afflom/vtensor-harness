@@ -56,6 +56,17 @@ received = int(one(r'HISTORY reads \d+ writes 0 received (\d+) sent 0',read('res
 if 'PRODUCER ' in read('resume'):
     require(one(r'PRODUCER (\w+)',read('resume')) == one(r'SURFACE (\w+)',read('save')), 'unknown origin')
     require(0 < received < sent, 'unexpected full history read')
+    fault=read('deferred')
+    require(one(r'firmware (\w+)',fault)==identity and
+            one(r'DECODER (\S+)',fault)==pins['decoder'] and
+            one(r'CONTRACT (\w+)',fault)==one(r'CONTRACT (\w+)',read('save')) and
+            re.search(r'^READY Ready\n.*?^TURN .*?^FAIL .*context identity mismatch',fault,re.M|re.S)
+            and not re.search(r'^(prediction |CHECKPOINT )',fault,re.M),'invalid lazy integrity check')
+    overlap=json.loads((data/'coexist.json').read_text())
+    require(overlap == dict(firmware=identity,decoder=pins['decoder'],
+            contract=one(r'CONTRACT (\w+)',read('save')),position=saved,
+            physical=one(r'PHYSICAL (.+)',read('save')),checkpoint=one(r'CHECKPOINT (.+)',read('save')),
+            overlap=True,duplicateRefused=True),'independent session settlement mismatch')
 else:
     require(archive and received == sent, 'checkpoint byte mismatch')
 
