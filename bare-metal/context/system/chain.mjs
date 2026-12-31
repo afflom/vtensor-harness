@@ -79,6 +79,14 @@ export function terms(abi,used,trace){
       case 'collect':return done(output,'('+a+').map(|_|'+b+').collect()');
       case 'group':return done(output,'('+a+')');
       case 'singleton':return done(output,'&['+a+']');
+      case 'oneResult':return done(output,a+'.'+name+'('+rest+').pop().unwrap()');
+      case 'digest':return done(output,'*'+name+'(&'+a+').as_bytes()');
+      case 'array':return done(output,'['+args(xs)+']');
+      case 'vector':return done(output,'vec!['+args(xs)+']');
+      case 'cast':return done(output,a+' as '+name);
+      case 'invoke':return done(output,a+'('+rest+')');
+      case 'check':return done(output,'assert!('+a+','+JSON.stringify(name)+','+rest+')');
+      case 'unwrap':return done(output,a+'.expect('+JSON.stringify(name)+')');
       case 'tuple':return done(output,call);
       case 'attempt':return done(output,a+'.ok_or('+b+')?');
       case 'head':return done(output,'&'+a+'[..'+b+']');

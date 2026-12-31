@@ -63,10 +63,12 @@ for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection',
 consumer=(root/'src/decode.rs').read_text()
 if consumer.count('include!("../.local/system/frontier.rs");')!=1:
     raise ValueError('missing sequence projection')
+if (root/'src/selection.rs').read_text().count('include!("../.local/system/winner.rs");')!=1:
+    raise ValueError('missing ordered observation')
 # tests/origins.py checks method ownership across all parsed receiver types.
 # These additional checks exclude lowered operations from the adapter.
 for token in ('paths.resolve(', 'paths.terminal(', 'self.restore_path(', 'self.generate(', 'context::batch(',
-              'h.repeat(STREAMS)', 'self.traverse(', 'pending.split_at('):
+              'h.repeat(STREAMS)', 'self.traverse(', 'pending.split_at(', 'selection::winner(', 'Operator::Observation('):
     if token in consumer:
         raise ValueError(('independent frontier instruction',token))
 

@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control at `753cef6`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control at `5ea56c0`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -152,6 +152,7 @@ node tests/processor.mjs "$evidence/scratch.json"
 node tests/issue.mjs --verify system/board.json "$evidence/scratch.json" system/decoder.json > "$evidence/console-replay.log"
 bash tests/compare.sh "$previous" "$candidate" "$writer" "$foreign" "$evidence"
 node tests/observations.mjs "$evidence" --issue
+node tests/observations.mjs "$evidence" --verify
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
@@ -162,7 +163,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It captures the row differential in `rows.log` and replays both the stream and phase checks before returning success. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/branch/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/branch/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/answer/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/answer/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1967,7 +1968,7 @@ At [423 MiB of private guest RAM](../checks/front/lease/) each of four runs veri
 
 ## Request branch comparison
 
-The [control](../checks/front/decoder.json) is `753cef6`. The [new decoder](../system/decoder.json) adds the absolute request and direct continuation entry points to the same sequence projection. The [compiler receipt](../checks/branch/planning.json) records 6,487 bytes of generated sequence methods and 405.65 ms across the six timed compiler phases in one invocation. All 34 other compiler projections remain identical. The [continuation evidence](../checks/branch/continuation.json) retains the existing eight state contracts.
+The [control](../checks/front/decoder.json) is `753cef6`. The [new decoder](../checks/branch/decoder.json) adds the absolute request and direct continuation entry points to the same sequence projection. The [compiler receipt](../checks/branch/planning.json) records 6,487 bytes of generated sequence methods and 405.65 ms across the six timed compiler phases in one invocation. All 34 other compiler projections remain identical. The [continuation evidence](../checks/branch/continuation.json) retains the existing eight state contracts.
 
 The [inverse reader](frontier-flow.mjs) reconciled 1,654 lexical units with the authenticated predecessor. It reconstructed 310 primitive occurrences and 107 dependency nodes across five methods. The [negative tests](frontier.mjs) include a type-correct change to the predecessor coordinate with a recomputed resolution digest. Source equivalence refused it. The [syntax check](origins.py) verifies sole ownership of the admitted sequence and traversal methods across parsed Rust inputs. Its inventory includes inactive configurations, unexpanded macro declarations and source locations. It does not prove behavior inside unexpanded macros.
 
@@ -1997,3 +1998,33 @@ A [separate writer](../checks/branch/transfer.json) at `5f92fee` supplied 67,343
 The [activation evidence](../checks/branch/affinity.json) covers 27,858 pages at one, six and twelve available CPUs in both orders. The largest per-worker assignments were 27,858, 4,643 and 2,322 pages respectively. This is parallel preparation within one provider. Independent conversations were exercised sequentially in the branch differential.
 
 In [four pressure trials](../checks/branch/lease/) with 423 MiB of private guest RAM, fresh inputs required 543 reads and 666,435,584 verified bytes. Exact replay required zero reads. Extension required 266 reads and 294,977,536 verified bytes. The guest also used the independent immutable mapping and block device. The two longer guest comparisons had no change in allocation grants, placement visits, peak live bytes, peak occupied bytes or extent. These checks do not establish diskless full-model execution, physical hardware behavior or long-running memory stability. The AArch64 guest ran under QEMU.
+
+
+## Conditional observation comparison
+
+The [control](../checks/branch/decoder.json) is `5ea56c0`. The [candidate](../system/decoder.json) derives the score observation, conditional evaluation, ordered readout and delivery from the admitted graph. The [planning record](../checks/answer/planning.json) covers 36 emitted units. Six disjoint phases took 415.19 ms in one compiler invocation. The sequence projection occupies 8,213 bytes of Rust and the reduction entry point occupies 155 bytes. The other 34 projections are byte-identical. [Lineage replay](series.py) checks both original callers, the existing projection prefix, the unchanged state contracts and the physical identity change.
+
+The [independent inverse](frontier-flow.mjs) reconciled 2,160 sequence tokens and 43 reduction tokens against the prior sources. It reconstructed 128 outer nodes and seven conditional nodes. The [workflow](../checks/answer/physical-flow.json) covers 705 relationships and 28 outputs. Five 128-step checkpoints and one 70-step checkpoint include five links. Console replay verified all six without contradictions. Local replay rejected 1,319 changed payloads and dependency omissions. The [admission guard](guard.mjs) rejected 82 invalid certificates and 24 reader substitutions.
+
+Run `bash tests/frontier.sh` after staging. The [finite test](readout.rs) links the production demand resolver, product store, lifecycle, ranking code and digest library. It supplies identity coefficients and a small symbol table so the original inputs provide an independent oracle for the score bytes. The tests cover 3,905 finite vectors with ties, signed zeros and subnormals, nonfinite refusal, wrong extents, invalid symbols, end markers and reuse. Every subset of a four-input batch is separately established before submission. The test checks that only the missing subsequence runs, then reclaims the entire product budget and checks the same outputs with no retention. The [proof](Frontier.lean) generalizes composition to arbitrary lengths under the premise that each hit is valid. A separate checked subtraction uses the same conditional region grammar without numerical projection or sequence operations.
+
+The [comparison](../checks/answer/result.json) used two new input positions and zero reused positions. Each compared trajectory covered eight readouts of 248,320 scores. All 1,986,560 scores matched by ordered digest. First denotes first prediction in the guest and first text on Linux. All times are seconds.
+
+| Execution order | Control first | Candidate first | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| [QEMU, control first](../checks/answer/stream/candidate.log) | 8.35 | 8.91 | 40.68 | 38.83 |
+| [QEMU, candidate first](../checks/answer/stream-reverse/candidate.log) | 10.80 | 8.22 | 45.62 | 39.33 |
+| [Linux, candidate first](../checks/answer/host.log) | 3.43 | 3.70 | 13.98 | 15.28 |
+| [Linux, control first](../checks/answer/cpu-reverse/host.log) | 4.30 | 3.63 | 15.47 | 14.34 |
+
+Over all four paired guest trials, including the short trials, [startup replay](preparation.py) measured 1.554 seconds of preparation, 0.084 seconds of boot and 9.620 seconds to first prediction for the candidate. The sum was 11.258 seconds versus 11.180 seconds for the control. Run `python3 tests/preparation.py checks/answer` from the context directory.
+
+In the two longer trials the six-CPU guest averaged 39.08 seconds for the candidate and 43.15 for the control. Subsequent predictions per second were 0.234 and 0.225 versus 0.217 and 0.201. Candidate preparation took 1.53 and 1.39 seconds and boot took 0.075 and 0.080 seconds. I/O took 0.247 and 0.248 seconds. Verification took 4.78 and 4.86 seconds. The two streams took 25.16 and 25.50 seconds. Each guest run read 1,646,198,784 bytes in 1,349 reads.
+
+Linux averaged 14.81 seconds for the candidate and 14.73 for the control. The candidate acquired 2,310,209,536 bytes in 26,005 reads in both runs. Acquisition took 7.83 and 7.32 seconds versus 7.12 and 8.00 seconds for the control. All eight trials evaluated 222,972,263 blocks, preparing 203,118,912 and avoiding 19,853,351 repeated preparations. The comparison establishes preservation of numerical demand across the change in derivation. The timing differences vary by launch order and target. They do not establish a portable latency improvement.
+
+The [transfer](../checks/answer/transfer.json) resumed 67,343,872 bytes from the compatible writer at `5f92fee`. The restored guest and control each reused 53 positions, evaluated 14 new positions and produced token 9764 with equal score and successor evidence. First prediction took 45.27 seconds after transfer versus 44.90 on the control. The [negative case](../checks/answer/transfer/denied.log) refused the state from `eb36e18` before readiness without altering its contents.
+
+Both guest orders measured 156,163,355 peak live bytes, 156,321,760 peak occupied bytes, 156,612,480 bytes of peak extent and 104,750 heap grants. Placement visits rose from 13,777,994 to 13,777,999. The [physical allocation](../checks/answer/footprint.json) also includes memory outside the guest heap. These runs used a block device and an immutable mapping. The separate [diskless program](../checks/answer/diskless.json) does not establish self-contained execution of the full checkpoint. Physical board performance and sustained concurrent use remain unverified.
+
+In [four pressure trials](../checks/answer/lease/) with 423 MiB of private RAM, fresh evaluation took 543 reads and verified 666,435,584 bytes. Repeating the identical request took zero reads. Extension took 266 reads and verified 294,977,536 bytes. The [affinity runs](../checks/answer/affinity.json) exercised one, six and twelve available processors in both orders. Maximum assigned pages were 27,858, 4,643 and 2,322 respectively. These measurements distinguish parallel preparation from concurrent user requests.

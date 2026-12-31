@@ -57,7 +57,9 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   };
   const sources={plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')};
   linkEvents(graph,x.equivalence.substitutions.frontier.domain.lifecycle);
-  files.frontier=frontierBinding(x,kappa,sources).code;
+  const observationProgram=frontierBinding(x,kappa,sources);
+  files.frontier=observationProgram.code;
+  files.winner=observationProgram.winner;
   recordBinding(x,kappa,sources);
   return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,regions:traversal.regions,files,grammar:x.grammar,language:projection.language};
 }

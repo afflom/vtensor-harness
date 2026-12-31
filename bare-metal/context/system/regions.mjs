@@ -45,7 +45,7 @@ export function exclusiveEffects({take,give,uses},protocol,entry){
 
 // Optional values carry their projected type. A write requires a unique
 // binding; target mutability is inferred from observed uses.
-export function regions(graph,parameters,result,abi,transitions,authority){
+export function regions(graph,parameters,result,abi,transitions,authority,settlement=authority,exactInputs=false){
   const trace=[],events=[],needed=new Set(),units=new Set(),locals=new Set();
   const term=terms(abi,needed,trace);
   const env=new Map(Object.entries(parameters).map(([text,type])=>[text,{text,type}]));
@@ -113,9 +113,37 @@ export function regions(graph,parameters,result,abi,transitions,authority){
       path.push(key);
       const exact=keys=>check(node,keys);
       if(owns(node,'value')){
-        exact('value outputs');
+        if(owns(node,'demand')){
+          exact('value outputs demand');
+          const {port,bind:slot,inputs,captures,graph}=node.demand;
+          check(node.demand,'port bind inputs captures graph');
+          const [arguments_,type,form]=get(abi,port);
+          assert.equal(form,'demand','unadmitted nested demand');
+          assert.ok(Array.isArray(inputs)&&Array.isArray(captures));
+          const params=arguments_.split(' ');
+          assert.equal(inputs.length,params.length);
+          const names=[...inputs,...captures].map(identifier);
+          assert.equal(names.length,new Set(names).size,'ambiguous dependency');
+          const argumentsByName=Object.fromEntries(inputs.map((v,i)=>[v,params[i]]));
+          for(const capture of captures){
+            assert.ok(scope.has(capture),'unknown captured operand');
+            argumentsByName[capture]=scope.get(capture).type;
+            needed.add(scope.get(capture).binding??capture);
+          }
+          // Resolve only from declared inputs. A child must return its
+          // capabilities before its result can reach the parent operation.
+          const nested=regions(graph,argumentsByName,type,abi,transitions,live,live,true);
+          const invocation=get(abi,node.value[0]);
+          const arg=invocation[0].split(' ').indexOf('demand:'+port);
+          assert.ok(arg>=0&&node.value[arg+1]===slot,'unbound demand port');
+          assert.ok(!scope.has(identifier(slot)),'duplicate demand');
+          scope.set(slot,{type:'demand:'+port,text:'|'+inputs.join(',')+'|{\n'+
+            nested.source.split('\n').map(line=>indent+tab+line.trimStart()).join('\n')+'\n'+indent+'}'});
+          trace.push([port,type,nested.trace,nested.events]);
+        }else exact('value outputs');
         assert.ok(Array.isArray(node.outputs));
         const expression=evaluate(node.value);
+        if(owns(node,'demand'))scope.delete(node.demand.bind);
         const type=trace.length>at?trace.at(-1)[1]:scope.get(node.value).type;
         if(!node.outputs.length){
           assert.equal(type,'effect','unobserved value');
@@ -128,6 +156,7 @@ export function regions(graph,parameters,result,abi,transitions,authority){
           const pattern=Array.isArray(node.value)&&abi[node.value[0]]?.[6];
           put(()=>{
             const bindings=names.map((n,i)=>n===null?'_':(mutable.has(slots[i])?'mut ':'')+n);
+            if(pattern==='array')return 'let ['+bindings.join(',')+']='+expression+';';
             if(pattern){
               const [record,...keys]=pattern;
               assert.equal(keys.length,names.length);
@@ -137,6 +166,37 @@ export function regions(graph,parameters,result,abi,transitions,authority){
             return 'let '+(bindings.length===1?bindings[0]:'('+bindings.join(',')+')')+'='+expression+';';
           });
         }
+      }else if(owns(node,'wire')){
+        exact('wire input bind consume output');
+        // One immutable, initialized contiguous vector. Its byte extent
+        // and address must come from the same lexical binding. Native
+        // order can borrow the source. Opposite order needs conversion.
+        const {element,order}=node.wire;
+        check(node.wire,'element order');
+        assert.ok(['f32','f64','u16','u32','u64','i16','i32','i64'].includes(element));
+        assert.ok(['little','big'].includes(order));
+        const src=evaluate(identifier(node.input),'vector:'+element);
+        const out=identifier(node.bind);
+        bind(scope,out,'wire:'+order);
+        const other=order==='little'?'big':'little';
+        const convert=order==='little'?'to_le_bytes':'to_be_bytes';
+        put('#[cfg(target_endian="'+order+'")]');
+        // SAFETY: typed primitive vectors have no padding. This shared
+        // borrow ends inside the source scope. The pointer and extent
+        // originate from the same immutable value, including length zero.
+        put('let '+out+'=unsafe {core::slice::from_raw_parts('+
+          src+'.as_ptr().cast::<u8>(),core::mem::size_of_val('+src+'.as_slice()))};');
+        put('#[cfg(target_endian="'+other+'")]');
+        put('let '+out+':Vec<u8> ='+src+'.iter().flat_map(|v|v.'+convert+'()).collect();');
+        trace.push(['wire','wire:'+order,element]);
+        // No wire value can escape, be retained, or reach another
+        // operation after a move or mutation of its backing vector.
+        const sink=get(abi,node.consume);
+        assert.equal(sink[2],'digest','unowned byte view');
+        const value=evaluate([node.consume,out],sink[1]);
+        scope.delete(out);
+        bind(scope,node.output,sink[1]);
+        put('let '+node.output+'='+value+';');
       }else if(owns(node,'update')){
         exact('update successor');
         writable(node.update);
@@ -247,7 +307,7 @@ export function regions(graph,parameters,result,abi,transitions,authority){
         const observation=evaluate(node.observe,result);
         observations++;
         put(unit.length===1?observation:'return '+observation+';');
-        exit(authority);
+        exit(settlement);
       }
       path.pop();
       const id=unit.join('.');
@@ -259,6 +319,7 @@ export function regions(graph,parameters,result,abi,transitions,authority){
   }
   const block=emit(graph,env,authority,tab+tab,null,[]);
   assert.ok(block.closed,'missing observation');
+  if(exactInputs)for(const key of env.keys())assert.ok(needed.has(key),'undemanded operand '+key);
   for(const name of locals)assert.ok(needed.has(name),'unobserved binding '+name.description);
   return {source:block.lines.map(line=>typeof line==='function'?line():line).join('\n'),events,trace};
 }

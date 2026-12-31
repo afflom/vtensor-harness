@@ -7,7 +7,7 @@ import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
 import {resolveEffects,effectIdentity} from './successors.mjs';
 import {writers,inlineWriters} from './records.mjs';
-import {verifyExtraction,projectFrontier,caller,unit} from './frontier.mjs';
+import {verifyExtraction,projectFrontier,caller,unit,selector,choiceUnit,verifyChoice} from './frontier.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
@@ -248,11 +248,17 @@ export function frontierBinding(program,kappa,{plans,producer}){
   assert.equal(reference.modelKappa,program.provider,'foreign traversal authority');
   const previous=address(kappa,old);
   assert.equal(previous,reference.artifacts[caller],'unauthenticated caller');
-  const {code,resolution:checked}=projectFrontier(program,plans,kappa);
+  const {code,winner,resolution:checked}=projectFrontier(program,plans,kappa);
   assert.equal(checked,resolution,'different causal resolution');
   const count=verifyExtraction(old,producer,code);
   const proof={previous,caller:address(kappa,producer),projection:address(kappa,code),count,resolution};
-  return {old,code,proof};
+  const source=readFileSync('checks/branch/selection.rs','utf8');
+  const adapter=readFileSync(selector,'utf8');
+  const prior=address(kappa,source);
+  assert.equal(prior,reference.artifacts[selector],'unauthenticated rank implementation');
+  proof.choice={prior,adapter:address(kappa,adapter),unit:address(kappa,winner),
+    count:verifyChoice(source,adapter,winner)};
+  return {old,code,winner,proof};
 }
 
 export function recordBinding(program,kappa,{plans,body,producer}){
@@ -320,6 +326,10 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   // the original module for state identity only, never for execution.
   const logical={...artifacts,[caller]:frontier.previous};
   delete logical[unit];
+  assert.equal(artifacts[choiceUnit],frontier.choice.unit,'unbound rank projection');
+  assert.equal(artifacts[selector],frontier.choice.adapter,'unbound rank adapter');
+  logical[selector]=frontier.choice.prior;
+  delete logical[choiceUnit];
   for(const [path,id] of Object.entries(recording.after))
     assert.equal(artifacts[path],id,'unbound physical writer');
   const digest=value=>address(kappa,value);

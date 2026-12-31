@@ -34,14 +34,31 @@ export function recover(kappa,domain,files,receipt){
   assert.ok(section<next&&next<begin&&begin<end);
   const extended=Object.hasOwn(domain.domain.graphs,'complete');
   const kept=extended?'':origin.slice(next,begin);
-  assert.equal(resume,origin.slice(0,section)+kept+origin.slice(end),'unverified caller edit');
+  const readout=domain.domain.readout;
+  const stop=origin.indexOf('\n}\n',end)+3;
+  if(readout){
+    assert.ok(stop>end&&extended);
+    assert.equal(resume,origin.slice(0,section-declaration.length)+origin.slice(stop));
+  }else assert.equal(resume,origin.slice(0,section)+kept+origin.slice(end),'unverified caller edit');
   const extra=extended?origin.slice(next,begin):'';
-  const originals=(origin.slice(section,next)+origin.slice(begin,end)+extra)
+  const originals=(origin.slice(section,next)+origin.slice(begin,end)+extra+(readout?origin.slice(end,stop-2):''))
     .replace(/^ +\/\/[^\n]*$/gm,'');
   const linked=lex(program);
   assert.deepEqual(linked,lex(declaration+originals+'}'),'changed region tokens');
   const proof={previous:history.artifacts[file],caller:digest(kappa,actual),
     projection:digest(kappa,program),count:linked.length,resolution};
+  if(readout){
+    const adapter='src/selection.rs',unit='.local/system/winner.rs';
+    const old=readFileSync('checks/branch/selection.rs','utf8');
+    assert.equal(digest(kappa,old),history.artifacts[adapter]);
+    const [body]=old.match(/^pub fn winner\([^]*?^\}/m);
+    assert.equal(files[adapter],old.replace(body,'include!("../'+unit+'");'));
+    assert.deepEqual(lex(files[unit]),lex(body));
+    proof.choice={prior:history.artifacts[adapter],adapter:digest(kappa,files[adapter]),
+      unit:digest(kappa,files[unit]),count:lex(body).length};
+    assert.equal(receipt.artifacts[unit],proof.choice.unit);
+    assert.equal(receipt.artifacts[adapter],proof.choice.adapter);
+  }
   assert.deepEqual(receipt.witness.frontier,proof);
   assert.equal(receipt.artifacts[physical],proof.projection);
   assert.equal(receipt.artifacts[file],proof.caller);
@@ -105,23 +122,55 @@ const branches={
   recorder:{observeWrites:'&mut @'},'optional:recorder':{logged:'Some(@)',unlogged:'None'},
   outcome:{settled:'(@,@,@)'}
 };
-for(const [type,ops] of Object.entries(branches))Object.assign(vocabulary[type]??={},ops);
+const observation={
+  packet:{encode:'Packet::new(@)'},oneWeight:{weights:'[@]'},selection:{dense:'demand::Selection::DENSE'},
+  packetRef:{packetRef:'&@'},packetGroup:{lanesOf:'&[@]'},'optional:group':{presentGroup:'Some(@)'},
+  oneGroup:{demandList:'[@]'},operand:{plan:'@.plan(@,@,@)'},kernel:{kernel:'@.kernel()'},
+  class:{kind:'@.class()'},counters:{accounting:'&mut @'},key:{coordinate:'@.key(@,@)'},
+  extent:{demands:'@.demands',consumers:'@.consumers',rows:'@.rows',reduced:'@.reduced',
+    cardinality:'@.len()',total:'@.count',vocabularySize:'lex::count()'},
+  bytes:{required:'@.required_bytes',width:'@.len'},offset:{offset:'@.off'},
+  operator:{operation:'Operator::Observation(@)'},keys:{coordinates:'&[@]'},
+  score:{resolveOne:'@.resolve(@,@,@,@,@).pop().unwrap()',outcome:'reuse::Scores{count:@,@,@}'},
+  'vector:f32':{evaluate:'@.evaluate(@,@).pop().unwrap()'},scores:{logitsRef:'&@'},
+  token:{choose:'selection::winner(@)',selected:'@.winner',token:'@ as usize'},
+  duration:{reductionTicks:'@.reduction_ticks'},results:{results:'vec![@]'},
+  digest:{fingerprintOf:'@.digest'},hash:{hash:'blake3::Hash::from(@)'},hex:{hex:'@.to_hex()'},
+  piece:{piece:'lex::piece(@)'},flag:{terminal:'lex::end(@)',unbound:'@.is_empty()'},
+  effect:{addBytes:'@+=@',same:'assert_eq!(@,@)',send:'@(@)',valid:'@.expect("invalid vocabulary domain")',
+    prediction:'report!("prediction {} token {} scores {} blake3:{} bytes {:?}",@,@,@,@,@)',
+    requireBound:'assert!(@,"unbound control token {}",@)'},
+  ordinal:{firstIndex:'0',ordinal:'@[@]'},cell:{resultCell:'[@]'},oneIndex:{writeCell:'&mut @'},
+  validation:{indexed:'indexed(@,@)'}
+};
+for(const group of [branches,observation])for(const [type,ops] of Object.entries(group))Object.assign(vocabulary[type]??={},ops);
 vocabulary.extent.replay='@.restore_path(@,@,@,@,@)';
-const grammar=new Map(Object.entries(vocabulary).flatMap(([type,ops])=>
+const commonGrammar=new Map(Object.entries(vocabulary).flatMap(([type,ops])=>
   Object.entries(ops).map(([id,syntax])=>[id,{type,syntax}])));
 const compact=code=>code.replace(/"[^"]*"|\s+/g,v=>v.startsWith('"')?v:'');
 
-export function inspect(graphs,program,contract,bind,root){
+export function inspect(graphs,program,contract,bind,root,readout,rank){
+  const grammar=new Map(commonGrammar);
+  if(readout){
+    grammar.set('scoreGrant',{type:'grant',syntax:readout.grant});
+    grammar.set('scorePort',{type:'port',syntax:'INPUT_'+readout.port.toUpperCase()});
+  }
   const methods=contract.custody?[...stages,'complete','infer']:stages;
   const src=program.split(/\n    (?:pub )?fn /);
   assert.equal(src.shift(),'impl Sequence {');
   const proof=[],ends=[];
+  if(readout)methods.push('predict');
   assert.deepEqual(Object.keys(graphs).sort(),methods.toSorted());
   assert.equal(src.length,methods.length);
+  if(readout){
+    assert.ok(rank.startsWith('pub fn winner(')&&rank.endsWith('\n}\n'));
+    src.push(rank.slice('pub fn '.length));
+    methods.push('winner');
+  }
   for(const [i,fragment] of src.entries()){
     const name=methods[i];
     assert.ok(fragment.startsWith(name+'('));
-    const code=compact(fragment.slice(fragment.indexOf('{')+1,fragment.indexOf('\n    }')));
+    const code=compact(fragment.slice(fragment.indexOf('{')+1,fragment.indexOf(name==='winner'?'\n}':'\n    }')));
     const lease=contract.custody?.owner===name?contract.custody:null;
     const held=phase=>JSON.stringify([lease.take,phase]);
     const phase=state=>lease&&state!==contract.entry[name]?JSON.parse(state)[1]:state;
@@ -139,7 +188,9 @@ export function inspect(graphs,program,contract,bind,root){
       assert.equal(state,lease?held(before):before);
       return lease?held(after):after;
     };
-    let cursor=0;
+    const initial=contract.entry[name==='winner'?'predict':name];
+    const final=contract.returns?.[name]??initial;
+    let cursor=0,pending=null;
     const trace=[],events=[];
     const match=fragment=>{
       const pattern=compact(fragment);
@@ -147,6 +198,20 @@ export function inspect(graphs,program,contract,bind,root){
       cursor+=pattern.length;
     };
     function term(value,authority){
+      if(pending&&value===pending.bind){
+        const {port,inputs,captures,graph,needs,offset}=pending;
+        pending=null;
+        assert.equal(port,'missing');
+        assert.deepEqual(inputs,['f','inputs']);
+        assert.deepEqual(captures,['op']);
+        match('|'+inputs.join(',')+'|{');
+        const partial=trace.splice(offset),start=events.length;
+        const sub=scan(graph,authority,needs[0],'',null,authority,port);
+        assert.ok(sub.closed);
+        needs.push(sub.link);
+        trace.push([port,'results',trace.splice(offset),events.splice(start)],...partial);
+        return match('}');
+      }
       if(typeof value==='string')return match(value);
       assert.ok(Array.isArray(value));
       const [op,...args]=value;
@@ -161,6 +226,7 @@ export function inspect(graphs,program,contract,bind,root){
       if(op==='attempt')assert.equal(authority,contract.entry[name]);
       if(Object.hasOwn(contract.requires,op))assert.equal(phase(authority),contract.requires[op],
         'unauthorized primitive '+op);
+      if(op==='outcome')assert.deepEqual(args.slice(1),['winner','digest']);
       const {type,syntax}=grammar.get(op);
       const parts=syntax.split('@');
       assert.equal(parts.length,args.length+1);
@@ -168,7 +234,7 @@ export function inspect(graphs,program,contract,bind,root){
       args.forEach((v,n)=>{term(v,authority);match(parts[n+1])});
       trace.push([op,op==='select'&&trace.at(-1)[1]==='extent'?'extent':type]);
     }
-    function scan(region,initial,origin,path,loop){
+    function scan(region,initial,origin,path,loop,expected=final,scope=name){
       const next=new Map();
       for(const [id,node] of Object.entries(region.nodes)){
         assert.ok(!next.has(node.prior),'forked effect');
@@ -182,13 +248,16 @@ export function inspect(graphs,program,contract,bind,root){
         const id=path+identifier,node=region.nodes[identifier],entry=state;
         const needs=[link];
         function child(block,label,iteration=loop){
-          const sub=scan(block,state,link,id+'.'+label+'.',iteration);
+          const sub=scan(block,state,link,id+'.'+label+'.',iteration,expected,scope);
           needs.push(sub.link);
           return sub;
         }
         if('value' in node){
           const variables=node.outputs;
-          if(node.value[0]==='resolve'){
+          if(node.value[0]==='plan'){
+            assert.deepEqual(variables,['op']);
+            match('let [op]=');
+          }else if(node.value[0]==='resolve'){
             assert.deepEqual(variables,['matched','tip','anchor','readout']);
             match('let paths::Resolution{matched,mut tip,live:mut anchor,readout}=');
           }else if(variables.length){
@@ -202,9 +271,21 @@ export function inspect(graphs,program,contract,bind,root){
             if(variables.length>1)match(')');
             match('=');
           }
+          if(node.demand)pending={...node.demand,needs,offset:trace.length};
           term(node.value,state);
+          assert.equal(pending,null);
           match(';');
           if(Array.isArray(node.value))state=move(state,node.value[0]);
+        }else if('wire' in node){
+          assert.deepEqual(node.wire,{element:'f32',order:'little'});
+          assert.equal(node.consume,'fingerprint');
+          assert.equal(phase(state),contract.requires.fingerprint,'unauthorized primitive fingerprint');
+          const {input,bind:bytes,output}=node;
+          match('#[cfg(target_endian="little")] let '+bytes+'=unsafe {core::slice::from_raw_parts('+
+            input+'.as_ptr().cast::<u8>(),core::mem::size_of_val('+input+'.as_slice()))};');
+          match('#[cfg(target_endian="big")] let '+bytes+':Vec<u8>='+input+'.iter().flat_map(|v|v.to_le_bytes()).collect();');
+          match('let '+output+'=*blake3::hash(&'+bytes+').as_bytes();');
+          trace.push(['wire','wire:little','f32'],['fingerprint','digest']);
         }else if('update' in node){
           match(node.update+'=');term(node.successor,state);match(';');
           if(Array.isArray(node.successor))state=move(state,node.successor[0]);
@@ -261,19 +342,19 @@ export function inspect(graphs,program,contract,bind,root){
           if(path)match('return');
           term(node.observe,state);
           if(path)match(';');
-          assert.equal(state,contract.entry[name]);
+          assert.equal(state,expected);
           closed=true;
         }
         const event=[id,last,entry,state,closed];
         events.push(event);
-        link=bind('frontier.'+name+'.'+id,{event,node},needs);
+        link=bind('frontier.'+scope+'.'+id,{event,node},needs);
         last=identifier;
       }
       assert.equal(next.size,0);
       assert.equal(last,region.root);
       return {state,closed,link};
     }
-    const end=scan(graphs[name],contract.entry[name],root,'');
+    const end=scan(name==='winner'?readout.rank:graphs[name],initial,root,'');
     assert.ok(end.closed);
     assert.equal(cursor,code.length);
     proof.push([name,trace,events]);
@@ -297,9 +378,40 @@ export function frontierFlow(bind,kappa,decoder,plans,files,receipt){
   assert.deepEqual(plan[1].sources,[plan[0].key]);
   const origin=[inputs[0].key,ports[0].key,...plan.map(n=>[n.operation,n.key,n.type,n.axes])];
   const bindings=[origin,plans[sequence.observation].definition,plans[sequence.choice].definition];
+  const {readout}=rule.domain;
+  const rank=files['.local/system/winner.rs'];
+  if(readout){
+    const output=plans[sequence.observation],choice=plans[sequence.choice];
+    const matrix=output.ports.at(-1),dot=output.plan.find(v=>v.key===output.definition);
+    const source=output.plan.find(v=>v.key===dot.sources[1]);
+    const [score]=choice.inputs,[index]=choice.plan;
+    const scope=equivalence.substitutions.scope.domain;
+    assert.ok(scope.activation.includes(readout.grant));
+    assert.deepEqual(output.ports.slice(0,-1).map(p=>p.role),
+      relations.boundaries[scope.boundaryGroups[target.group]].map(v=>v+'.weight'));
+    assert.deepEqual(relations.boundaries[readout.grant],[relations.inputs[readout.port]]);
+    assert.equal(matrix.role,relations.inputs[readout.port]+'.weight');
+    assert.deepEqual([choice.inputs.length,choice.plan.length,source.axes.length,dot.axes.length,
+      index.axes.length,score.axes.length],[1,1,1,1,1,1]);
+    assert.deepEqual(matrix.axes,[...dot.reduction,...dot.axes]);
+    assert.notEqual(matrix.axes[0],matrix.axes[1]);
+    assert.deepEqual(dot.reduction,source.axes);
+    assert.deepEqual(dot.sources,[matrix.key,source.key]);
+    assert.deepEqual(index.sources,[score.key]);
+    assert.equal(index.key,choice.definition);
+    assert.deepEqual([dot.type,score.type],[source.type,source.type]);
+    assert.deepEqual([dot.kind,score.kind,index.kind],['number','number','index']);
+    assert.deepEqual([index.reduction,choice.ports,choice.successors,output.successors],[[],[],[],[]]);
+    for(const [v,primitive] of [[dot,'dot'],[index,'argmax']]){
+      assert.deepEqual(JSON.parse(v.meaning),{primitive,arithmetic:JSON.parse(dot.meaning).arithmetic,attrs:{}});
+      assert.deepEqual([v.select,v.state],[null,[]]);
+    }
+    assert.deepEqual(readout.order,{relation:relations.rank,program:relations.rankProgram});
+    bindings.push([matrix.key,source.key,dot.operation,dot.type,index.operation,index.type,readout.order]);
+  }
   const entry=bind('frontier.domain',{lifecycle,bindings,source,target,rule:rule.evidence},
     ['continuity.frontier','walk.closed']);
-  const {proof,ends}=inspect(graphs,files[physical],lifecycle,bind,entry);
-  assert.equal(digest(kappa,JSON.stringify([bindings,proof,files[physical]])),rule.resolution);
+  const {proof,ends}=inspect(graphs,files[physical],lifecycle,bind,entry,readout,rank);
+  assert.equal(digest(kappa,JSON.stringify([bindings,proof,files[physical],...(readout?[rank]:[])])),rule.resolution);
   return bind('frontier.closed',receipt.witness.frontier,ends);
 }

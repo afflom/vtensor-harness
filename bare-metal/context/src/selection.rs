@@ -29,11 +29,7 @@ pub fn ranked(scores: &[f32], count: usize) -> Vec<usize> {
     indexed(scores, &mut ids).expect("invalid selection domain");
     ids.into_iter().map(|i| i as usize).collect()
 }
-pub fn winner(scores: &[f32]) -> usize {
-    let mut id = [0];
-    indexed(scores, &mut id).expect("invalid vocabulary domain");
-    id[0] as usize
-}
+include!("../.local/system/winner.rs");
 #[cfg(test)]
 pub fn selected(scores: &[f32], count: usize) -> Vec<usize> {
     causal(scores.iter().copied(), scores.len(), count)

@@ -98,7 +98,7 @@ The owner CPU binds each table once to its live activation. Completed products r
 
 The [request compiler](../RUNTIME.md#request-resolution-and-path-ownership) combines phase and resource ownership. The generated entry points decide whether to reuse a live history, follow a chain of verified readouts, restore a prefix or execute a new suffix. The [branch trial](tests/qualification.md#request-branch-comparison) measures this change.
 
-The [sequence graph](../RUNTIME.md#sequence-construction-and-generation) governs when to consume input, carry state, observe an output and confirm each dispatch. Run `bash ../check.sh --laws` from this directory to verify the linked methods, the [transition evidence](checks/branch/continuation.json) and an independent bounded integer recurrence.
+The [sequence graph](../RUNTIME.md#sequence-construction-and-generation) governs when to consume input, carry state, observe an output and confirm each dispatch. Run `bash ../check.sh --laws` from this directory to verify the linked methods, the [transition evidence](checks/answer/continuation.json) and independent integer workloads. The [observation contract](../RUNTIME.md#conditional-demand-and-evidence) separates work on a missing result from evidence required on every delivery.
 
 For IQ3_XXS and IQ3_S, one consumer reads signed dictionary groups directly from the verified unit. Multiple consumers prepare the block once and reuse its groups while preserving each independent reduction. The GRID receipt counts each group once at dispatch. FORMAT counts blocks per consumer, so a shared group contributes more than once to the applied work.
 

@@ -8,7 +8,8 @@ const read=name=>readFileSync(name,'utf8');
 const body='.local/system/machine.rs',caller='src/decode.rs';
 export function sources(){
   const projection='.local/system/frontier.rs';
-  return {[body]:read(body),[caller]:read(caller),[projection]:read(projection)};
+  return {[body]:read(body),[caller]:read(caller),[projection]:read(projection),
+    'src/selection.rs':read('src/selection.rs'),'.local/system/winner.rs':read('.local/system/winner.rs')};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   assert.deepEqual(process.argv.slice(2),['--capture']);

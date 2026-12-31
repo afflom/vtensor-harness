@@ -54,6 +54,8 @@ def verify(rows,modules):
     includes = defaultdict(list)
     for row in rows:
         origin = row['file']
+        if row['kind']=='function' and origin in ('src/selection.rs','.local/system/winner.rs'):
+            owners['selection',row['name']].append(origin)
         if row['kind']=='method':
             owners[row['receiver'],row['name']].append(origin)
         if row['kind']=='include':
@@ -83,10 +85,19 @@ def audit(work, inventory):
     rules=execution['equivalence']['substitutions']
     units={'.local/system/'+name+'.rs':rules[rule]['domain']['graphs']
            for name,rule in [('frontier','frontier'),('machine','walk')]}
+    units['.local/system/winner.rs']={'winner':rules['frontier']['domain']['readout']['rank']}
     for unit in units:
         sources[unit]='generated'
     rows=parse(reader,sources)
     protected=verify(rows,units)
+    extra=dict(file='src/selection.rs',kind='function',name='winner')
+    try:
+        verify([*rows,extra],units)
+    except ValueError as failure:
+        if failure.args[0][0]!='nonexclusive method':
+            raise
+    else:
+        raise ValueError('duplicate free function')
     for row in rows:
         row['boundary']=sources[row['file']]
     # Whitespace, annotations, paths and raw identifiers cannot hide an

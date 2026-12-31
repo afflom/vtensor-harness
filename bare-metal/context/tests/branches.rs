@@ -128,7 +128,7 @@ fn ticks() -> u64 {
 macro_rules! report { ($($args:tt)*)=>{let _=format_args!($($args)*);} }
 include!(env!("RECORD_METHODS"));
 include!(env!("RESTORE_METHOD"));
-include!("../.local/system/frontier.rs");
+include!(env!("BRANCH_METHODS"));
 impl Sequence {
     fn traverse(&mut self, f: &mut Frontier<'_>, hidden: &mut [V], _: bool) {
         let s = &mut self.states[0].0;

@@ -61,6 +61,12 @@ const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
   b=>delete b.program.equivalence.substitutions.frontier,
+  b=>delete b.program.equivalence.substitutions.frontier.domain.graphs.predict,
+  b=>b.program.equivalence.substitutions.frontier.domain.graphs.predict.nodes.resolution.demand.captures.pop(),
+  b=>b.program.equivalence.substitutions.frontier.domain.graphs.predict.nodes.resolution.demand.graph.nodes.provenance.wire.order='big',
+  b=>b.program.equivalence.substitutions.frontier.domain.readout.rank.nodes.reduce.value.pop(),
+  b=>b.artifacts['.local/system/winner.rs']=altered,
+  b=>b.artifacts['src/selection.rs']=altered,
   b=>b.program.equivalence.substitutions.frontier.resolution=altered,
   b=>b.program.equivalence.substitutions.frontier.evidence=altered,
   b=>b.program.equivalence.substitutions.frontier.domain.graphs.advance.nodes.operands.value.reverse(),

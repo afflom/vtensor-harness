@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:988e340502f232238fb31205404f4285a5c2e1e500893f3680b15a54dbae1df7",
+    "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.39.0",
+      "version": "1.40.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.39.0",
+          "version": "1.40.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:195c3585506a8e5d6a4c619c4e9502837ae0b3f35108f3d2bcddbdc00aca6d4d",
+            "implementation": "blake3:99af374433eeb04da4cfa6c33ccd1c38c43a863ccbf1de651ff99d0bea1d3d27",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -5493,7 +5493,8 @@
                         "advance": "Running",
                         "generate": "Active",
                         "infer": "Active",
-                        "complete": "Active"
+                        "complete": "Active",
+                        "predict": "Running"
                       },
                       "requires": {
                         "open": "Running",
@@ -5502,7 +5503,13 @@
                         "traverse": "Running",
                         "seal": "Active",
                         "replay": "Running",
-                        "generate": "Active"
+                        "generate": "Active",
+                        "resolveOne": "Running",
+                        "evaluate": "Running",
+                        "choose": "Running",
+                        "fingerprint": "Running",
+                        "prediction": "Active",
+                        "send": "Active"
                       },
                       "transitions": {
                         "dispatch": [
@@ -5532,6 +5539,9 @@
                           "trim",
                           "generate"
                         ]
+                      },
+                      "returns": {
+                        "predict": "Active"
                       }
                     },
                     "graphs": {
@@ -7286,11 +7296,491 @@
                             ]
                           }
                         }
+                      },
+                      "predict": {
+                        "root": "output",
+                        "nodes": {
+                          "coefficient": {
+                            "prior": null,
+                            "outputs": [
+                              "w"
+                            ],
+                            "value": [
+                              "parameter",
+                              [
+                                "scoreGrant"
+                              ],
+                              [
+                                "global"
+                              ],
+                              [
+                                "scorePort"
+                              ]
+                            ]
+                          },
+                          "activation": {
+                            "prior": "coefficient",
+                            "outputs": [
+                              "packet"
+                            ],
+                            "value": [
+                              "encode",
+                              "readout"
+                            ]
+                          },
+                          "demand": {
+                            "prior": "activation",
+                            "outputs": [
+                              "op"
+                            ],
+                            "value": [
+                              "plan",
+                              "f",
+                              [
+                                "weights",
+                                "w"
+                              ],
+                              [
+                                "dense"
+                              ],
+                              [
+                                "demandList",
+                                [
+                                  "presentGroup",
+                                  [
+                                    "lanesOf",
+                                    [
+                                      "packetRef",
+                                      "packet"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "coordinate": {
+                            "prior": "demand",
+                            "outputs": [
+                              "key"
+                            ],
+                            "value": [
+                              "coordinate",
+                              "packet",
+                              [
+                                "kind",
+                                [
+                                  "kernel",
+                                  "w"
+                                ]
+                              ],
+                              [
+                                "accounting",
+                                [
+                                  "receipt",
+                                  [
+                                    "database",
+                                    "f"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "issued": {
+                            "prior": "coordinate",
+                            "outputs": [],
+                            "value": [
+                              "increment",
+                              [
+                                "demands",
+                                [
+                                  "receipt",
+                                  [
+                                    "database",
+                                    "f"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "unit"
+                              ]
+                            ]
+                          },
+                          "consumers": {
+                            "prior": "issued",
+                            "outputs": [],
+                            "value": [
+                              "increment",
+                              [
+                                "consumers",
+                                [
+                                  "receipt",
+                                  [
+                                    "database",
+                                    "f"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "unit"
+                              ]
+                            ]
+                          },
+                          "size": {
+                            "prior": "consumers",
+                            "outputs": [],
+                            "value": [
+                              "addBytes",
+                              [
+                                "required",
+                                [
+                                  "receipt",
+                                  [
+                                    "database",
+                                    "f"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "width",
+                                "w"
+                              ]
+                            ]
+                          },
+                          "resolution": {
+                            "prior": "size",
+                            "outputs": [
+                              "scores"
+                            ],
+                            "value": [
+                              "resolveOne",
+                              "f",
+                              [
+                                "operation",
+                                [
+                                  "offset",
+                                  "w"
+                                ]
+                              ],
+                              [
+                                "coordinates",
+                                "key"
+                              ],
+                              [
+                                "rows",
+                                "w"
+                              ],
+                              [
+                                "width",
+                                "w"
+                              ],
+                              "derive"
+                            ],
+                            "demand": {
+                              "port": "missing",
+                              "bind": "derive",
+                              "inputs": [
+                                "f",
+                                "inputs"
+                              ],
+                              "captures": [
+                                "op"
+                              ],
+                              "graph": {
+                                "root": "outcome",
+                                "nodes": {
+                                  "evaluate": {
+                                    "prior": null,
+                                    "outputs": [
+                                      "logits"
+                                    ],
+                                    "value": [
+                                      "evaluate",
+                                      "f",
+                                      "op",
+                                      "inputs"
+                                    ]
+                                  },
+                                  "start": {
+                                    "prior": "evaluate",
+                                    "outputs": [
+                                      "start"
+                                    ],
+                                    "value": [
+                                      "now"
+                                    ]
+                                  },
+                                  "select": {
+                                    "prior": "start",
+                                    "outputs": [
+                                      "winner"
+                                    ],
+                                    "value": [
+                                      "choose",
+                                      [
+                                        "logitsRef",
+                                        "logits"
+                                      ]
+                                    ]
+                                  },
+                                  "provenance": {
+                                    "prior": "select",
+                                    "wire": {
+                                      "element": "f32",
+                                      "order": "little"
+                                    },
+                                    "input": "logits",
+                                    "bind": "bytes",
+                                    "consume": "fingerprint",
+                                    "output": "digest"
+                                  },
+                                  "rows": {
+                                    "prior": "provenance",
+                                    "outputs": [],
+                                    "value": [
+                                      "increment",
+                                      [
+                                        "reduced",
+                                        [
+                                          "receipt",
+                                          [
+                                            "database",
+                                            "f"
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "cardinality",
+                                        "logits"
+                                      ]
+                                    ]
+                                  },
+                                  "duration": {
+                                    "prior": "rows",
+                                    "outputs": [],
+                                    "value": [
+                                      "contribute",
+                                      [
+                                        "reductionTicks",
+                                        [
+                                          "receipt",
+                                          [
+                                            "database",
+                                            "f"
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "elapsed",
+                                        [
+                                          "now"
+                                        ],
+                                        "start"
+                                      ]
+                                    ]
+                                  },
+                                  "outcome": {
+                                    "prior": "duration",
+                                    "observe": [
+                                      "results",
+                                      [
+                                        "outcome",
+                                        [
+                                          "cardinality",
+                                          "logits"
+                                        ],
+                                        "winner",
+                                        "digest"
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "extent": {
+                            "prior": "resolution",
+                            "outputs": [],
+                            "value": [
+                              "same",
+                              [
+                                "total",
+                                "scores"
+                              ],
+                              [
+                                "vocabularySize"
+                              ]
+                            ]
+                          },
+                          "choice": {
+                            "prior": "extent",
+                            "outputs": [
+                              "id"
+                            ],
+                            "value": [
+                              "selected",
+                              "scores"
+                            ]
+                          },
+                          "settle": {
+                            "prior": "choice",
+                            "outputs": [],
+                            "value": [
+                              "confirm",
+                              "life"
+                            ]
+                          },
+                          "evidence": {
+                            "prior": "settle",
+                            "outputs": [],
+                            "value": [
+                              "prediction",
+                              [
+                                "difference",
+                                "pos",
+                                [
+                                  "unit"
+                                ]
+                              ],
+                              "id",
+                              [
+                                "total",
+                                "scores"
+                              ],
+                              [
+                                "hex",
+                                [
+                                  "hash",
+                                  [
+                                    "fingerprintOf",
+                                    "scores"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "piece",
+                                "id"
+                              ]
+                            ]
+                          },
+                          "stop": {
+                            "prior": "evidence",
+                            "select": [
+                              "terminal",
+                              "id"
+                            ],
+                            "yes": {
+                              "root": "edge_0",
+                              "nodes": {
+                                "edge_0": {
+                                  "prior": null,
+                                  "observe": [
+                                    "absent"
+                                  ]
+                                }
+                              }
+                            },
+                            "no": null
+                          },
+                          "bytes": {
+                            "prior": "stop",
+                            "outputs": [
+                              "piece"
+                            ],
+                            "value": [
+                              "piece",
+                              "id"
+                            ]
+                          },
+                          "defined": {
+                            "prior": "bytes",
+                            "outputs": [],
+                            "value": [
+                              "requireBound",
+                              [
+                                "negate",
+                                [
+                                  "unbound",
+                                  "piece"
+                                ]
+                              ],
+                              "id"
+                            ]
+                          },
+                          "publish": {
+                            "prior": "defined",
+                            "outputs": [],
+                            "value": [
+                              "send",
+                              "emit",
+                              "piece"
+                            ]
+                          },
+                          "output": {
+                            "prior": "publish",
+                            "observe": [
+                              "result",
+                              "id"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "readout": {
+                      "grant": "PREDICT",
+                      "port": "vocabulary",
+                      "order": {
+                        "relation": "blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7",
+                        "program": "blake3:93302bd2fd0e4c1aa43a6e07db7c6217c121b7988f07ca34d063cee0a6bd5130"
+                      },
+                      "rank": {
+                        "root": "coordinate",
+                        "nodes": {
+                          "output": {
+                            "prior": null,
+                            "outputs": [
+                              "id"
+                            ],
+                            "value": [
+                              "resultCell",
+                              [
+                                "firstIndex"
+                              ]
+                            ]
+                          },
+                          "reduce": {
+                            "prior": "output",
+                            "outputs": [],
+                            "value": [
+                              "valid",
+                              [
+                                "indexed",
+                                "scores",
+                                [
+                                  "writeCell",
+                                  "id"
+                                ]
+                              ]
+                            ]
+                          },
+                          "coordinate": {
+                            "prior": "reduce",
+                            "observe": [
+                              "token",
+                              [
+                                "ordinal",
+                                "id",
+                                [
+                                  "zero"
+                                ]
+                              ]
+                            ]
+                          }
+                        }
                       }
                     }
                   },
                   "evidence": "blake3:f970f268a907e684eda398226dc7736bb3ef9dc5b6690e911a2572118cd546ad",
-                  "resolution": "blake3:9e04ca7ae99d943c7713095dfd49a0cd593f6d85b9dd93fa5d292e122d5f68ee"
+                  "resolution": "blake3:5dbbeb86cfaa3c231029f1a7ef5b258baa392a83513d2b4880104a119a9a1a5d"
                 }
               }
             }
@@ -7541,7 +8031,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:988e340502f232238fb31205404f4285a5c2e1e500893f3680b15a54dbae1df7"
+      "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -7550,9 +8040,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:e8cffe9a1f37ff404255a7ac050dd1efca6331f7fc9e5f743697fee7a7c4485c",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjk4OGUzNDA1MDJmMjMyMjM4ZmIzMTIwNTQwNGY0Mjg1YTVjMmUxZTUwMDg5M2YzNjgwYjE1YTU0ZGJhZTFkZjcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjk4OGUzNDA1MDJmMjMyMjM4ZmIzMTIwNTQwNGY0Mjg1YTVjMmUxZTUwMDg5M2YzNjgwYjE1YTU0ZGJhZTFkZjcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:54b009abf69f21ab37098c25a714a541e8c0841c2614876e479f0bf9cda98324",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZlNTE3YzUzMTdmY2JlY2NjYmNmNTNmMzFhZjVkZDkxNTU0YWUxMTcwNTAxNDA2MjRmNDkwMzkyZWM3MWY3ZWYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZlNTE3YzUzMTdmY2JlY2NjYmNmNTNmMzFhZjVkZDkxNTU0YWUxMTcwNTAxNDA2MjRmNDkwMzkyZWM3MWY3ZWYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -7565,17 +8055,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:988e340502f232238fb31205404f4285a5c2e1e500893f3680b15a54dbae1df7",
-      "outputBlake3": "blake3:e8cffe9a1f37ff404255a7ac050dd1efca6331f7fc9e5f743697fee7a7c4485c",
+      "sourceModelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
+      "outputBlake3": "blake3:54b009abf69f21ab37098c25a714a541e8c0841c2614876e479f0bf9cda98324",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "97b16b2e8e29bd30df0e955ace692cadacd26c65a9576d3475eb6268d1f65a67"
+      "emissionTagSha256": "a1425a3dfac89b8620c6d550ed336295c7b0e12ab55b390fcfb8561f5dc6f506"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:988e340502f232238fb31205404f4285a5c2e1e500893f3680b15a54dbae1df7",
+    "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

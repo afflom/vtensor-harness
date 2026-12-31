@@ -13,10 +13,63 @@ const methods={
   complete:[{self:'sequence',db:'store',ids:'slice',limit:'optional:extent',life:'life',emit:'sink'},
     'result:failure',"pub fn complete(&mut self,db:&mut Store,ids:&[usize],limit:Option<usize>,life:&mut lifecycle::State,mut emit:impl FnMut(&[u8]))->Result<(usize,usize,bool),&'static str>"],
   infer:[{self:'sequence',db:'store',ids:'slice',limit:'extent',life:'life',emit:'sink'},
-    'optional:token',"pub fn infer(&mut self,db:&mut Store,ids:&[usize],limit:usize,life:&mut lifecycle::State,emit:impl FnMut(&[u8]))->Option<usize>"]
+    'optional:token',"pub fn infer(&mut self,db:&mut Store,ids:&[usize],limit:usize,life:&mut lifecycle::State,emit:impl FnMut(&[u8]))->Option<usize>"],
+  predict:[{f:'frontier',readout:'view',pos:'extent',life:'life',emit:'sink'},
+    'optional:token',"fn predict(f:&mut Frontier<'_>,readout:&V,pos:usize,life:&mut lifecycle::State,mut emit:impl FnMut(&[u8]))->Option<usize>"]
 };
 
 const abi={
+  encode:['view','packet','call','Packet::new'],
+  weights:['weight','oneWeight','array'],
+  dense:['','selection','literal','demand::Selection::DENSE'],
+  packetRef:['packet','packetRef','borrow','&'],
+  lanesOf:['packetRef','packetGroup','singleton'],
+  presentGroup:['packetGroup','optional:group','call','Some'],
+  demandList:['optional:group','oneGroup','array'],
+  plan:['frontier oneWeight selection oneGroup','operand','method','plan',null,[],'array'],
+  kernel:['weight','kernel','method','kernel'],
+  kind:['kernel','class','method','class'],
+  accounting:['receipt','counters','borrow','&mut '],
+  coordinate:['packet class counters','key','method','key'],
+  demands:['receipt','extent','field','demands'],
+  consumers:['receipt','extent','field','consumers'],
+  required:['receipt','bytes','field','required_bytes'],
+  addBytes:['bytes bytes','effect','assign','+='],
+  width:['weight','bytes','field','len'],
+  rows:['weight','extent','field','rows'],
+  offset:['weight','offset','field','off'],
+  operation:['offset','operator','call','Operator::Observation'],
+  coordinates:['key','keys','singleton'],
+  missing:['frontier keys','results','demand'],
+  resolveOne:['frontier operator keys extent bytes demand:missing','score','oneResult','resolve'],
+  evaluate:['frontier operand keys','vector:f32','oneResult','evaluate'],
+  logitsRef:['vector:f32','scores','borrow','&'],
+  choose:['scores','token','call','selection::winner'],
+  fingerprint:['wire:little','digest','digest','blake3::hash'],
+  reduced:['receipt','extent','field','reduced'],
+  cardinality:['vector:f32','extent','method','len'],
+  reductionTicks:['receipt','duration','field','reduction_ticks'],
+  outcome:['extent token digest','score','record','reuse::Scores',['count','winner','digest']],
+  results:['score','results','vector'],
+  total:['score','extent','field','count'],
+  vocabularySize:['','extent','call','lex::count'],
+  selected:['score','token','field','winner'],
+  fingerprintOf:['score','digest','field','digest'],
+  hash:['digest','hash','call','blake3::Hash::from'],
+  hex:['hash','hex','method','to_hex'],
+  piece:['token','piece','call','lex::piece'],
+  prediction:['extent token extent hex piece','effect','report','prediction {} token {} scores {} blake3:{} bytes {:?}'],
+  terminal:['token','flag','call','lex::end'],
+  unbound:['piece','flag','method','is_empty'],
+  requireBound:['flag token','effect','check','unbound control token {}'],
+  send:['sink piece','effect','invoke'],
+  firstIndex:['','ordinal','literal','0'],
+  resultCell:['ordinal','cell','array'],
+  writeCell:['cell','oneIndex','borrow','&mut ',null,[0]],
+  indexed:['scores oneIndex','validation','call','indexed'],
+  valid:['validation','effect','unwrap','invalid vocabulary domain'],
+  ordinal:['cell extent','ordinal','at'],
+  token:['ordinal','token','cast','usize'],
   error:['','failure','literal','"context exhausted"'],
   remaining:['extent extent','optional:extent','method','checked_sub'],
   attempt:['optional:extent failure','extent','attempt'],
@@ -196,15 +249,59 @@ export function sourceRelation(projection,role){
   return [inputs[0].key,port.key,...[inner,root].map(n=>[n.operation,n.key,n.type,n.axes])];
 }
 
+// The readout is a contraction over the activation axis followed
+// by an index-valued observation. Bind the coefficient, input, reduction
+// and ordered rank program before any request can enter this provider.
+export function scoreRelation(output,selection,readout,relations,activation){
+  fields(readout,'grant port rank order');
+  const {grant,port,order}=readout;
+  assert.ok(activation.includes(grant),'unadmitted readout');
+  assert.deepEqual(relations.boundaries[grant],[relations.inputs[port]]);
+  const matrix=output.ports.at(-1);
+  assert.equal(matrix.role,relations.inputs[port]+'.weight');
+  const projected=output.plan.find(n=>n.key===output.definition);
+  const source=output.plan.find(n=>n.key===projected.sources[1]);
+  assert.deepEqual(projected.sources,[matrix.key,source.key]);
+  assert.equal(projected.kind,'number');
+  assert.equal(projected.type,source.type);
+  assert.equal(projected.axes.length,1);
+  assert.equal(source.axes.length,1);
+  assert.deepEqual(projected.reduction,source.axes);
+  assert.deepEqual(matrix.axes,[...source.axes,...projected.axes]);
+  assert.notEqual(matrix.axes[0],matrix.axes[1]);
+  const [scores]=selection.inputs,[index]=selection.plan;
+  assert.equal(output.successors.length,0);
+  assert.equal(index.axes.length,1);
+  assert.equal(selection.inputs.length,1);
+  assert.equal(selection.plan.length,1);
+  assert.equal(scores.kind,'number');
+  assert.equal(scores.axes.length,1);
+  assert.equal(scores.type,projected.type);
+  assert.equal(index.key,selection.definition);
+  assert.equal(index.kind,'index');
+  assert.deepEqual(index.sources,[scores.key]);
+  assert.deepEqual(index.reduction,[]);
+  assert.deepEqual(selection.ports,[]);
+  assert.deepEqual(selection.successors,[]);
+  const law=JSON.parse(projected.meaning).arithmetic;
+  for(const [node,primitive] of [[projected,'dot'],[index,'argmax']]){
+    assert.deepEqual(JSON.parse(node.meaning),{primitive,attrs:{},arithmetic:law});
+    assert.deepEqual(node.state,[]);
+    assert.equal(node.select,null);
+  }
+  assert.deepEqual(order,{relation:relations.rank,program:relations.rankProgram});
+  return [matrix.key,source.key,projected.operation,projected.type,index.operation,index.type,order];
+}
+
 export function projectFrontier(program,plans,kappa){
   const {runtime,relations,equivalence}=program;
   const {domain}=equivalence.substitutions.frontier;
-  fields(domain,'source target lifecycle graphs');
+  fields(domain,'source target lifecycle graphs readout');
   const {source,target,lifecycle,graphs}=domain;
   fields(source,'grant port');
   fields(target,'group');
-  fields(lifecycle,'entry transitions requires custody');
-  fields(graphs,'new advance generate complete infer');
+  fields(lifecycle,'entry transitions requires custody returns');
+  fields(graphs,'new advance generate complete infer predict');
   const {sequence}=runtime;
   const {inputs,boundaries}=relations;
   const {boundaryGroups,activation}=equivalence.substitutions.scope.domain;
@@ -215,35 +312,43 @@ export function projectFrontier(program,plans,kappa){
   const output=plans[sequence.observation],selection=plans[sequence.choice];
   assert.deepEqual(output.ports.slice(0,-1).map(p=>p.role),boundaries[head].map(p=>p+'.weight'));
   assert.equal(output.plan.at(-1).type,selection.inputs[0].type);
+  const {grant,port}=domain.readout;
+  const read=scoreRelation(output,selection,domain.readout,relations,activation);
   const provider={...abi,
+    scoreGrant:constant(grant,'grant'),scorePort:constant('INPUT_'+port.toUpperCase(),'port'),
     embedding:constant(source.grant,'grant'),operand:constant('INPUT_'+source.port.toUpperCase(),'port'),
     head:constant(head,'grant'),ports:constant(target.group.toUpperCase()+'_PORTS','ports')};
   for(const mode of Object.keys(sequence.terminal))
     provider[mode+'Rate']=constant(mode.toUpperCase()+'_WORKSPACE','rate');
   const {transitions,entry,requires}=lifecycle;
   fields(transitions,'dispatch confirm observe');
-  fields(entry,'new advance generate complete infer');
-  fields(requires,'open capture advance traverse seal replay generate');
+  fields(entry,'new advance generate complete infer predict');
+  fields(requires,'open capture advance traverse seal replay generate resolveOne evaluate choose fingerprint prediction send');
   const [active,running]=transitions.dispatch;
   assert.notEqual(active,running);
   assert.deepEqual(transitions.confirm,[running,active]);
   assert.deepEqual(transitions.observe,transitions.confirm);
-  assert.deepEqual(entry,{new:active,advance:running,generate:active,complete:active,infer:active});
-  assert.deepEqual(requires,{open:running,capture:running,advance:running,traverse:running,seal:active,replay:running,generate:active});
+  assert.deepEqual(entry,{new:active,advance:running,generate:active,complete:active,infer:active,predict:running});
+  assert.deepEqual(lifecycle.returns,{predict:active});
+  assert.deepEqual(requires,{open:running,capture:running,advance:running,traverse:running,seal:active,replay:running,generate:active,
+    resolveOne:running,evaluate:running,choose:running,fingerprint:running,prediction:active,send:active});
   const capabilities={...transitions,...Object.fromEntries(Object.entries(requires).map(([op,s])=>[op,[s,s]]))};
   const {custody}=lifecycle;
   assert.deepEqual(custody,{owner:'complete',take:'acquire',give:'release',
     uses:['bytes','resolve','successor','replay','record','entries','trim','generate']});
-  const bindings=[origin,output.definition,selection.definition],proof=[],parts=[];
+  const bindings=[origin,output.definition,selection.definition,read],proof=[],parts=[];
   for(const [name,[parameters,type,signature]] of Object.entries(methods)){
     const effects=name===custody.owner
       ?exclusiveEffects(custody,capabilities,entry[name]):capabilities;
-    const {source,trace,events}=regions(graphs[name],parameters,type,provider,effects,entry[name]);
+    const {source,trace,events}=regions(graphs[name],parameters,type,provider,effects,entry[name],lifecycle.returns[name]??entry[name]);
     parts.push('    '+signature+'{',source,'    }');
     proof.push([name,trace,events]);
   }
   const code=['impl Sequence {',...parts,'}',''].join('\n');
-  return {code,proof,bindings,resolution:addr(kappa,[bindings,proof,code])};
+  const rank=regions(domain.readout.rank,{scores:'scores'},'token',provider,capabilities,running);
+  const winner=['pub fn winner(scores:&[f32])->usize{',rank.source,'}',''].join('\n');
+  proof.push(['winner',rank.trace,rank.events]);
+  return {code,winner,proof,bindings,resolution:addr(kappa,[bindings,proof,code,winner])};
 }
 
 export function linkEvents({states,events,cells},lifecycle){
@@ -260,7 +365,7 @@ export function linkEvents({states,events,cells},lifecycle){
 // decimal literals, attributes or macro definitions. Keep joint operators
 // and string contents intact, including spaces in the reporting format.
 function tokens(body){
-  const lex=/\s+|"[^"\\\n]*"|'_|'static|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+|::|->|&&|\|\||==|<=|>=|!=|\+=|\.\.|[!|&*(){}.,:;?<>+=\[\]-]/y;
+  const lex=/\s+|"[^"\\\n]*"|'_|'static|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+|::|->|&&|\|\||==|<=|>=|!=|\+=|\.\.|[#!|&*(){}.,:;?<>+=\[\]-]/y;
   const out=[];
   let pos=0;
   while(pos<body.length){
@@ -313,6 +418,8 @@ export function detach(source){
   const tag='impl Sequence {\n';
   const start=residual.indexOf(tag);
   assert.ok(start>=0);
+  assert.equal(residual.slice(start,start+tag.length+2),tag+'}\n');
+  residual=residual.slice(0,start)+residual.slice(start+tag.length+2);
   const include='include!("../'+unit+'");\n';
   return {residual:residual.slice(0,start)+include+residual.slice(start),bodies};
 }
@@ -324,4 +431,21 @@ export function verifyExtraction(prior,remaining,projection){
     items(body.replace(/^    +\/\/[^\n]*$/gm,''))),'}'];
   assert.deepEqual(items(projection),reference,'changed frontier program');
   return reference.length;
+}
+
+export const selector='src/selection.rs',choiceUnit='.local/system/winner.rs';
+export function extractChoice(source){
+  const start=source.indexOf('pub fn winner(');
+  const end=source.indexOf('\n}',start)+2;
+  assert.ok(start>=0&&end>start&&source.lastIndexOf('pub fn winner(')===start);
+  return {remaining:source.slice(0,start)+'include!("../'+choiceUnit+'");'+source.slice(end),
+    body:source.slice(start,end)};
+}
+
+export function verifyChoice(prior,adapter,projection){
+  const {remaining,body}=extractChoice(prior);
+  assert.equal(remaining,adapter,'unverified rank adapter');
+  const proof=items(body);
+  assert.deepEqual(items(projection),proof,'changed rank program');
+  return proof.length;
 }

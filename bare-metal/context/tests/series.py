@@ -68,17 +68,28 @@ def verify_branch_transition(directory, previous):
     if not all('frontier' in r.get('witness',{}) for r in (old,new)):
         return
     origin, candidate = domain(previous),domain(directory)
-    if 'custody' not in candidate['lifecycle'] or 'custody' in origin['lifecycle']:
+    observation='readout' in candidate and 'readout' not in origin
+    if observation:
+        if 'choice' in old['witness']['frontier'] or 'choice' not in new['witness']['frontier']:
+            raise ValueError('unbound readout transition')
+        candidate.pop('readout')
+        if candidate['lifecycle'].pop('returns')!={'predict':'Active'}:
+            raise ValueError('unsettled observation')
+        for op in ('resolveOne','evaluate','choose','fingerprint','prediction','send'):
+            candidate['lifecycle']['requires'].pop(op)
+        added={'predict'}
+    elif 'custody' in candidate['lifecycle'] and 'custody' not in origin['lifecycle']:
+        candidate['lifecycle'].pop('custody')
+        for op in ('generate','replay'):
+            candidate['lifecycle']['requires'].pop(op)
+        added={'infer','complete'}
+    else:
         return
-    added = set(candidate['graphs'])-set(origin['graphs'])
-    if added!={'infer','complete'}:
-        raise ValueError('incomplete request entry points')
+    if set(candidate['graphs'])-set(origin['graphs'])!=added:
+        raise ValueError('incomplete sequence projection')
     for name in added:
         candidate['graphs'].pop(name)
         candidate['lifecycle']['entry'].pop(name)
-    candidate['lifecycle'].pop('custody')
-    for op in ('generate','replay'):
-        candidate['lifecycle']['requires'].pop(op)
     if candidate!=origin:
         raise ValueError('original sequence graph changed during branch extraction')
     unit,caller='.local/system/frontier.rs','src/decode.rs'
@@ -94,6 +105,21 @@ def verify_branch_transition(directory, previous):
             raise ValueError('unbound sequence methods')
         if proof['caller']!=r['witness']['recording']['after'].pop(caller):
             raise ValueError('unbound request caller')
+        if observation:
+            adapter,rank='src/selection.rs','.local/system/winner.rs'
+            address=r['artifacts'].pop(adapter)
+            if d==previous:
+                if address!=new['witness']['frontier']['choice']['prior']:
+                    raise ValueError('incorrect rank predecessor')
+            else:
+                choice=proof['choice']
+                if address!=choice['adapter'] or choice['unit']!=r['artifacts'].pop(rank):
+                    raise ValueError('unbound rank artifact')
+                actual=d/'selection.rs' if (d/'selection.rs').exists() else base/adapter
+                if record.pop(adapter)!=actual.read_text():
+                    raise ValueError('unbound selection adapter')
+                if plan.pop('winner')!=dict(bytes=len(record.pop(rank).encode()),address=choice['unit']):
+                    raise ValueError('unbound rank projection')
         plans.append(plan)
         records.append((body,record.pop(caller),record,proof))
     first,second=records
@@ -108,7 +134,7 @@ def verify_branch_transition(directory, previous):
             raise ValueError(('unchanged physical identity',key))
     if old!=new:
         raise ValueError('unexpected continuation change during branch extraction')
-    print('Bound both request entry points to',len(new['witness']['members']),'unchanged state contracts')
+    print('Bound observation to' if observation else 'Bound both request entry points to',len(new['witness']['members']),'unchanged state contracts')
 
 
 def verify_frontier_transition(directory, previous):

@@ -125,6 +125,102 @@ theorem suffixAdmission (capacity prompt count observed : Nat)
     count - observed ≤ capacity - (prompt + observed) + 1 := by
   omega
 
+-- Sharing is conditional on the whole observation (including its
+-- evidence), even if a consumer asks only for the chosen coordinate.
+def demand (saved : Option Item) (run : Unit → Item) : Item × Nat :=
+  match saved with
+  | none => (run (), 1)
+  | some v => (v, 0)
+
+theorem resolution (saved : Option Item) (run : Unit → Item)
+    (valid : ∀ v, saved = some v → v = run ()) (consume : Item → State) :
+    consume (demand saved run).1 = consume (run ()) ∧
+    (demand saved run).2 = if saved.isSome then 0 else 1 := by
+  cases saved with
+  | none => exact ⟨rfl, rfl⟩
+  | some v => exact ⟨congrArg consume (valid v rfl), rfl⟩
+
+-- The comparator is a total preorder on the admitted numerical domain.
+-- Membership precludes invented coordinates. Dominance includes the
+-- coordinate tie break, which distinguishes equal numerical values.
+def select (prior : Item → Item → Bool) (a b : Item) :=
+  if prior b a then b else a
+
+theorem orderedChoice (prior : Item → Item → Bool)
+    (total : ∀ x y, prior x y = true ∨ prior y x = true)
+    (trans : ∀ x y z, prior x y = true → prior y z = true → prior x z = true)
+    (first : Item) (rest : List Item) :
+    let w := rest.foldl (select prior) first
+    w ∈ first :: rest ∧ ∀ x ∈ first :: rest, prior w x = true := by
+  induction rest generalizing first with
+  | nil =>
+    exact ⟨List.mem_cons_self, by
+      intro x hx
+      simp only [List.mem_singleton] at hx
+      subst x
+      exact (total first first).elim id id⟩
+  | cons b bs ih =>
+    let next := select prior first b
+    have facts : (next = first ∨ next = b) ∧ prior next first = true ∧ prior next b = true := by
+      dsimp only [next, select]
+      split
+      · exact ⟨Or.inr rfl, by assumption, (total b b).elim id id⟩
+      · exact ⟨Or.inl rfl, (total first first).elim id id,
+          (total first b).resolve_right (by assumption)⟩
+    obtain ⟨member, wins⟩ := ih next
+    have chosen := wins next List.mem_cons_self
+    constructor
+    · rcases List.mem_cons.mp member with h|h
+      · exact List.mem_cons.mpr (facts.1.imp (h.trans ·) (fun e => List.mem_cons.mpr (Or.inl (h.trans e))))
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl|hx
+      · exact trans _ _ _ chosen facts.2.1
+      rcases List.mem_cons.mp hx with rfl|hx
+      · exact trans _ _ _ chosen facts.2.2
+      exact wins x (List.mem_cons_of_mem _ hx)
+
+-- A batch can contain both established and unresolved values. Correctness
+-- requires the realization of the missing subsequence in demand order.
+-- An exhausted or surplus result stream cannot discharge that obligation.
+def missing (known : Item → Option State) (xs : List Item) :=
+  xs.filter fun x => (known x).isNone
+
+def compose (known : Item → Option State) :
+    List Item → List State → Option (List State)
+  | [], [] => some []
+  | [], _ :: _ => none
+  | x :: xs, ys =>
+    match known x with
+    | some v => (compose known xs ys).map (List.cons v)
+    | none => match ys with
+      | [] => none
+      | v :: vs => (compose known xs vs).map (List.cons v)
+
+theorem orderedResolution (known : Item → Option State) (run : Item → State)
+    (valid : ∀ x v, known x = some v → v = run x)
+    (xs : List Item) (ys : List State) :
+    compose known xs ys = some (xs.map run) ↔ ys = (missing known xs).map run := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp [compose, missing]
+  | cons x xs ih =>
+    cases h : known x with
+    | none =>
+      cases ys with
+      | nil => simp [compose, h, missing]
+      | cons y ys =>
+        specialize ih ys
+        unfold missing at *
+        simp [compose, h, Option.map_eq_some_iff, ih]
+        exact and_comm
+    | some v =>
+      specialize ih ys
+      unfold missing at *
+      simp [compose, h, valid x v h, Option.map_eq_some_iff, ih]
+
+#print axioms orderedResolution
+#print axioms resolution
+#print axioms orderedChoice
 #print axioms retainedPrefix
 #print axioms coverage
 #print axioms suffixAdmission

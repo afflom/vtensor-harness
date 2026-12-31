@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {resolveProjection} from '../system/projections.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {exclusiveEffects,regions} from '../system/regions.mjs';
-import {linkEvents,projectFrontier,caller,unit} from '../system/frontier.mjs';
+import {linkEvents,projectFrontier,caller,unit,selector,choiceUnit} from '../system/frontier.mjs';
 import {frontierBinding} from '../system/equivalence.mjs';
 import {frontierFlow,inspect,recover} from './frontier-flow.mjs';
 
@@ -14,14 +14,15 @@ const {admit,kappa}=await runtimeCompiler(root);
 const model=admit(JSON.parse(readFileSync('system/decoder.json')));
 const x=model.execution;
 const {frontier:rule}=x.equivalence.substitutions;
-const {graphs,lifecycle}=rule.domain;
-const {code,proof,resolution}=projectFrontier(x,plans,kappa);
+const {graphs,lifecycle,readout}=rule.domain;
+const {code,winner,proof,resolution}=projectFrontier(x,plans,kappa);
 const producer=readFileSync(caller,'utf8');
-const files={[caller]:producer,[unit]:readFileSync(unit,'utf8')};
+const files=Object.fromEntries([caller,unit,choiceUnit,selector].map(path=>[path,readFileSync(path,'utf8')]));
+assert.equal(winner,files[choiceUnit]);
 assert.equal(code,files[unit]);
 assert.equal(resolution,rule.resolution);
 assert.deepEqual(proof.map(([name,terms,nodes])=>[name,terms.length,nodes.length]),
-  [['new',9,1],['advance',51,10],['generate',94,38],['complete',154,57],['infer',2,1]]);
+  [['new',9,1],['advance',51,10],['generate',94,38],['complete',154,57],['infer',2,1],['predict',61,18],['winner',8,3]]);
 const records=readdirSync('checks').map(k=>'checks/'+k+'/').filter(dir=>
   existsSync(dir+'result.json')&&JSON.parse(readFileSync(dir+'result.json')).decoder===model.modelKappa);
 assert.equal(records.length,1,'missing or ambiguous recording evidence');
@@ -35,13 +36,13 @@ const link=(key,payload,deps)=>{
   return key;
 };
 assert.equal(frontierFlow(link,kappa,model,plans,files,receipt),'frontier.closed');
-assert.equal(seen.size,111);
-const inverse=body=>inspect(graphs,body,lifecycle,name=>name,'root');
+assert.equal(seen.size,139);
+const inverse=body=>inspect(graphs,body,lifecycle,name=>name,'root',readout,winner);
 assert.deepEqual(inverse(code).proof,proof);
 for(const op of Object.keys(lifecycle.requires)){
   const bad=structuredClone(lifecycle);
   bad.requires[op]=bad.requires[op]==='Running'?'Active':'Running';
-  assert.throws(()=>inspect(graphs,code,bad,name=>name,'root'),/unauthorized primitive/);
+  assert.throws(()=>inspect(graphs,code,bad,name=>name,'root',readout,winner),/unauthorized primitive/);
 }
 for(const [i,line] of code.split('\n').entries()){
   if(!line.trim())continue;
@@ -53,7 +54,9 @@ for(const [a,b] of [['begin_work','confirm_work'],['pending.is_empty()','true'],
   ['checked_add','wrapping_add'],['pos-end+1','end-pos+1'],['first=pos','first=end'],
   ['paths.terminal(current,id,','paths.terminal(anchor,id,'],
   ['count-observations','count'],['matched==ids.len()','live==ids.len()'],
-  ['self.restore_path','self.restore_unchecked'],['db.paths=paths','db.paths=Default::default()']]){
+  ['logits.as_ptr()','inputs.as_ptr()'],['size_of_val(logits.as_slice())','1'],
+  ['to_le_bytes','to_be_bytes'],['f.evaluate(op,inputs)','f.evaluate(op,key)'],
+  ['emit(piece)','emit(&[])'],['self.restore_path','self.restore_unchecked'],['db.paths=paths','db.paths=Default::default()']]){
   const change=code.replace(a,b);
   assert.notEqual(change,code);
   assert.throws(()=>inverse(change));
@@ -75,7 +78,7 @@ const edit=change=>{
 };
 assert.deepEqual(edit(d=>{
   for(const g of Object.values(d.graphs))g.nodes=Object.fromEntries(Object.entries(g.nodes).reverse());
-}),{code,proof,resolution,bindings:projectFrontier(x,plans,kappa).bindings});
+}),{code,winner,proof,resolution,bindings:projectFrontier(x,plans,kappa).bindings});
 for(const mutation of [
   (d,n)=>n.acquire.prior='scope',
   (d,n)=>n.successor.prior='absent',
@@ -127,6 +130,39 @@ for(const change of [
   change(p);
   assert.throws(()=>projectFrontier(x,{...plans,[key]:p},kappa));
 }
+
+for(const change of [
+  d=>d.readout.order.program=null,
+  d=>d.readout.grant=d.source.grant,
+  d=>d.readout.port=d.source.port,
+  d=>d.lifecycle.returns.predict='Running',
+  (_,r)=>r.captures.push('w'),
+  (_,r)=>r.captures.pop(),
+  (_,r)=>r.captures.push('unknown'),
+  (_,r)=>r.inputs[0]='op',
+  (_,r)=>r.graph.nodes.provenance.wire.order='native',
+  (_,r)=>r.graph.nodes.provenance.input='winner',
+  (_,r)=>r.graph.nodes.provenance.consume='choose',
+  (_,r)=>r.graph.nodes.outcome.observe='bytes'
+])assert.throws(()=>edit(d=>change(d,d.graphs.predict.nodes.resolution.demand)));
+for(const [id,change] of [
+  ['observation',p=>p.ports.at(-1).axes.reverse()],
+  ['observation',p=>p.plan.find(v=>v.key===p.definition).sources.reverse()],
+  ['choice',p=>p.plan[0].meaning='{}'],
+  ['choice',p=>p.inputs[0].type='other']
+]){
+  const key=x.runtime.sequence[id],p={...plans[key]};
+  for(const field of ["ports","plan","inputs"])p[field]=structuredClone(p[field]);
+  change(p);
+  assert.throws(()=>projectFrontier(x,{...plans,[key]:p},kappa));
+}
+for(const [key,change] of [[choiceUnit,winner.replace('id[0]','id[1]')],[selector,files[selector]+' ']]){
+  assert.notEqual(change,files[key]);
+  const wrong=structuredClone(receipt);
+  wrong.artifacts[key]=wrong.witness.frontier.choice[key===selector?'adapter':'unit']=kappa(Buffer.from(change));
+  assert.throws(()=>recover(kappa,rule,{...files,[key]:change},wrong));
+}
+assert.throws(()=>inspect(graphs,code,lifecycle,name=>name,'root',readout,winner.replace('indexed','unchecked')));
 
 // Independent bounded integer recurrence. No provider, layer or token operations.
 const abi={
@@ -183,10 +219,26 @@ for(const change of [
   change(invalid.nodes);
   assert.throws(()=>borrow(invalid),/unsettled/);
 }
+// An independently supplied computation and its evidence share one domain.
+// An already known difference must not evaluate the checked subtraction.
+const demandGrammar={...abi,
+  delta:['uint','uint','demand'],
+  satisfy:['known uint demand:delta','uint','call','resolve']
+};
+const subtract=regions({root:'done',nodes:{
+  difference:{prior:null,outputs:['value'],value:['satisfy','prior','lhs','request'],
+    demand:{port:'delta',bind:'request',inputs:['source'],captures:['rhs'],
+      graph:{root:'answer',nodes:{answer:{prior:null,observe:['decrease','source','rhs']}}}}},
+  done:{prior:'difference',observe:'value'}
+}},{prior:'known',lhs:'uint',rhs:'uint'},'uint',demandGrammar,{},'free');
 writeFileSync(process.argv[2],[
+  'fn resolve(known:Option<u32>,x:u32,f:impl FnOnce(u32)->u32)->u32{',
+  'known.unwrap_or_else(||f(x))}',
+  'fn delta(prior:Option<u32>,lhs:u32,rhs:u32)->u32{',subtract.source,'}',
   'fn triangular(mut left:u32)->u32{',sample.source,'}',
   'fn consume(input:&mut Vec<u32>)->u32{',scan.source,'}',
   'fn main(){for n in 0..=1024 {',
+  'assert_eq!(delta(None,2*n,n),n);assert_eq!(delta(Some(n),2*n,n),n);',
   'assert_eq!(triangular(n),n*(n+1)/2);',
   'let mut xs=vec![n,0];xs.extend(1..=n);',
   'assert_eq!(consume(&mut xs),n*(n+1)/2);assert_eq!(xs,[n]);',
