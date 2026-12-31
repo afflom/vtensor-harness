@@ -14,6 +14,26 @@ export function select(models) {
 }
 const exec=(name,args)=>execFileSync(name,args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});
 const git=(...args)=>exec('git',args).trim();
+// Only transfer checked counters. Neither weight addresses nor individual
+// activations belong in a peer review.
+export function sharedTrials(record){
+  assert.equal(record.linux.output,record.browser.output);
+  return Object.fromEntries(['linux','browser'].map(host=>{
+    const {results,matchedRows}=record[host];
+    assert(Number.isSafeInteger(matchedRows)&&matchedRows>0&&results.length);
+    const trials=results.map(run=>{
+      const metric=name=>run['prism.frontier.'+name];
+      const counts=['completed','traversals','operand_bytes','logical_bytes','workspace_peak_bytes'];
+      assert(counts.every(k=>Number.isSafeInteger(metric(k))&&metric(k)>0));
+      assert.equal(metric('failed'),0);
+      assert.equal(typeof run.shared,'boolean');
+      assert(Number.isFinite(run.totalMs)&&run.totalMs>=run.executorMs&&run.executorMs>0);
+      return {shared:run.shared,totalMs:run.totalMs,executorMs:run.executorMs,
+        ...Object.fromEntries(counts.map(k=>[k,metric(k)]))};
+    });
+    return [host,{matchedRows,trials}];
+  }));
+}
 export async function review(){
   assert.match(git('remote','get-url','origin'),/^(?:https:\/\/github\.com\/|git@github\.com:)afflom\/vtensor-harness(?:\.git)?$/i);
   const revision=git('rev-parse','refs/remotes/origin/main');
@@ -51,12 +71,14 @@ export async function review(){
     assert(parent);
     comparisons.push({path,parent:parent[0],...comparison(data,history.map(([,r])=>r))});
   }
+  const shared=files.filter(path=>path==='prism/frontier/observations.json')
+    .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,equations,timings,comparisons,demand};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,equations,timings,comparisons,demand,shared};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
-  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
+  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));
   const answer=exec('agy',['--model',model,'--effort','high','--mode','plan','--print',prompt]).trim();
   assert(answer && !/^agy:|no output produced|permission.*denied/im.test(answer),'Neon review did not complete');
