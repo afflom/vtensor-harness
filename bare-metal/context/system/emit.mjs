@@ -79,7 +79,7 @@ const profile=profiles(resolveExtent,programs,desired.execution.runtime.sequence
 fs.writeFileSync(dir+'profiles.json',JSON.stringify(profile,null,2)+'\n');
 const digest=(paths)=>kappa(Buffer.from(JSON.stringify(paths.map(path=>[path,kappa(fs.readFileSync(path))]))));
 const root=digest([dir+'graph.json',dir+'image.pages',dir+'stages.json']);
-const binding=digest(['system/decoder.json','system/relations.mjs','system/realize.mjs',...Object.keys(decoder.files).map(name=>dir+name+'.rs'),'system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/scope.mjs','system/workloads.mjs',dir+'regions.json',dir+'profiles.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
+const binding=digest(['system/decoder.json','system/relations.mjs','system/realize.mjs',...Object.keys(decoder.files).map(name=>dir+name+'.rs'),'system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/scope.mjs','system/successors.mjs','system/records.mjs','system/workloads.mjs',dir+'regions.json',dir+'profiles.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
 const surfaceId=kappa(Buffer.from(JSON.stringify([binding,substrateKappa,kappa(Buffer.from(evidence))])));
 const {canonicalJson}=await import(pathToFileURL(resolve(process.argv[2],'node_modules/prism-code/src/archive.mjs')));
 const {facets}=issued.admission.prismModel;
@@ -98,7 +98,8 @@ const state={model:modelKappa,weights:root,program:facets.desiredState.execution
   authority:{...facets.authorization,
     platform:JSON.parse(fs.readFileSync('system/board.json')).admission.prismModel.facets.authorization,
     operator:issued.admission.prismModel.operator},artifacts};
-const {continuation,witness,guard}=closure(state,decoder.units,kappa,canonicalJson,graph.execution.workloads);
+const {continuation,witness,guard}=closure(state,decoder.units,kappa,canonicalJson,graph.execution.workloads,
+  {plans:decoder.plans,body:decoder.files.machine,producer:fs.readFileSync('src/decode.rs','utf8')});
 fs.writeFileSync(dir+'continuation.json',JSON.stringify({continuation,modelKappa,root,surfaceId,artifacts,witness},null,2)+'\n');
 const fields=[modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
 // Activation::encode appends available and active workers as LE u32s.

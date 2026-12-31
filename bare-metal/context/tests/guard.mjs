@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
-import {runtimeCompiler} from '../system/contract.mjs';
+import {compiler,runtimeCompiler} from '../system/contract.mjs';
 import {codec} from '../system/continuity.mjs';
 import {representations} from '../system/fields.mjs';
 import {equivalence,closure,lift} from '../system/equivalence.mjs';
@@ -16,9 +16,9 @@ const folder=process.argv[2];
 const harness=resolve(process.env.HARNESS||'../..');
 const {canonicalJson}=await import(pathToFileURL(join(harness,'node_modules/prism-code/src/archive.mjs')));
 const read=p=>JSON.parse(readFileSync(p));
-const {admit,kappa}=await runtimeCompiler(harness);
+const {admit,kappa,linkDecoder,linkArithmetic}=await compiler(harness);
 const graph=read('system/decoder.json');
-const {execution:program}=admit(graph);
+const {execution:program}=(await runtimeCompiler(harness)).admit(graph);
 const {facets,operator}=graph.admission.prismModel;
 const authority={...facets.authorization,operator,platform:read('system/board.json').admission.prismModel.facets.authorization};
 const {projection,workloads}=admit(read('system/console.json')).execution;
@@ -26,7 +26,10 @@ const {units}=representations(program.representations,projection);
 const receipt=read(join(folder,'continuation.json'));
 const {witness,artifacts,modelKappa:model,root:weights}=receipt;
 const state={authority,model,weights,artifacts,program};
-const proof=x=>closure(x,units,kappa,canonicalJson,workloads);
+const contract=admit(read('system/console.json'));
+const linked=linkDecoder(contract,linkArithmetic(contract,read('system/arithmetic.json')),graph);
+const sources={plans:linked.plans,body:linked.files.machine,producer:readFileSync('src/decode.rs','utf8')};
+const proof=x=>closure(x,units,kappa,canonicalJson,workloads,sources);
 const {guard,witness:computed}=proof(state);
 assert.deepEqual(computed,witness);
 assert.equal(receipt.continuation,witness.normal);
@@ -57,6 +60,13 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.successors,
+  b=>b.program.equivalence.substitutions.successors.resolution=altered,
+  b=>b.program.equivalence.substitutions.successors.evidence=altered,
+  b=>b.program.equivalence.substitutions.successors.domain.records.Delta.selector=false,
+  b=>b.program.runtime.changes.Attention.row.reverse(),
+  b=>b.artifacts['src/decode.rs']=altered,
+  b=>b.artifacts['.local/system/machine.rs']=altered,
   b=>delete b.program.equivalence.substitutions.scope,
   b=>b.program.equivalence.substitutions.scope.evidence=altered,
   b=>b.program.equivalence.substitutions.scope.resolution=altered,
@@ -118,7 +128,6 @@ for(const edit of refusal){
 const invalidate=[
   b=>b.model=altered,b=>b.weights=altered,
   b=>b.authority.grants.push('unapproved'),b=>b.authority.platform.grants.pop(),
-  b=>b.program.runtime.changes.Attention.row.reverse(),
   b=>b.program.evolution={},
   b=>b.program.grammar={},
   b=>b.artifacts['src/session.rs']=altered,

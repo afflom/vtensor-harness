@@ -54,6 +54,31 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_recording_transition(directory, previous):
+    """Check the inverse against the immediate control on first introduction."""
+    if not (directory/'recording.json').exists() or (previous/'recording.json').exists():
+        return
+    old=json.loads((previous/'continuation.json').read_bytes())
+    now=json.loads((directory/'continuation.json').read_bytes())
+    proof=now['witness']['recording']
+    if set(old['artifacts']) != set(now['artifacts']):
+        raise ValueError('different execution inputs across recording proof')
+    changed={k for k,v in old['artifacts'].items() if v!=now['artifacts'][k]}
+    for field,version in [('before',old),('after',now)]:
+        if proof[field]!={k:version['artifacts'][k] for k in changed}:
+            raise ValueError('incomplete state recording evidence')
+    inherited=[]
+    for entry in now['witness']['members']:
+        row=dict(entry)
+        if not row.pop('captured'):
+            inherited.append(row)
+        elif entry['contract']!=now['continuation']:
+            raise ValueError('unexpected recording implementation')
+    if inherited!=old['witness']['members'] or old['continuation']==now['continuation']:
+        raise ValueError('inconsistent recording lineage')
+    print('Reconciled',len(changed),'recording substitutions with',len(inherited),'earlier contracts')
+
+
 def verify_boot_transition(directory, previous):
     """A changed physical ABI must preserve precisely the certified class."""
     old=json.loads((previous/'continuation.json').read_bytes())
@@ -301,6 +326,7 @@ def verify(linked):
         if entry in by_image:
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
+            verify_recording_transition(folders[visited[-1]], folders[entry])
             if folders[visited[-1]] in projected and run['platform']!=by_image[entry]['platform']:
                 verify_boot_transition(folders[visited[-1]],folders[entry])
             verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head, ordered)

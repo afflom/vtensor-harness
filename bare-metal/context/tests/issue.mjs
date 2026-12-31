@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process';
-import {equivalence} from '../system/equivalence.mjs';
+import {machine} from '../system/machine.mjs';
+import {equivalence,recordBinding} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -51,7 +52,12 @@ for(const file of files) {
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
+    const {scope}=equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
+    const projection=await resolveProjection(resolve('../..'));
+    const rules=x.equivalence.substitutions;
+    const lowered=machine(x.runtime,projection.relations,scope.programs,projection,admit(read('system/board.json')),
+      rules.fold.domain,x.ordered,scope.domain.traversal,rules.successors.domain);
+    recordBinding(x,kappa,{plans:projection.plans,body:lowered.machine,producer:readFileSync('src/decode.rs','utf8')});
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);

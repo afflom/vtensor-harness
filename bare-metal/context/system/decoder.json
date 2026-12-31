@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
+    "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.35.0",
+      "version": "1.36.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.35.0",
+          "version": "1.36.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:1a3b222172ab436fbbf0afb64caf2eca784d4365909c60796e0a8498ae8236cd",
+            "implementation": "blake3:d9fb0e9ca99ea4ce7eb956204b2fd0dfaf85f14042cabc091df47db6c3a24aa1",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -4694,6 +4694,247 @@
                     }
                   },
                   "resolution": "blake3:53d5f314a6e51e9dc1a9ccd274e6af18dcbd3584080b0c501cb6b42818c193bd"
+                },
+                "successors": {
+                  "relation": "causal product",
+                  "evidence": "blake3:7526f963f88dbdb9f663e6c76f77cc2baedaab48a9fb088a6e5d5719b927eb6c",
+                  "domain": {
+                    "records": {
+                      "condition": {
+                        "selector": "conditional",
+                        "bindings": {
+                          "condition": {
+                            "tokenHistory": "lineage",
+                            "shift": "conditioning"
+                          }
+                        },
+                        "base": "condition",
+                        "refinements": [],
+                        "payload": {
+                          "value": {
+                            "mode": "copy",
+                            "domain": [
+                              "f32",
+                              [
+                                "mul",
+                                "h",
+                                "streams"
+                              ]
+                            ],
+                            "parts": [
+                              "normalized"
+                            ]
+                          }
+                        },
+                        "guards": []
+                      },
+                      "Delta": {
+                        "selector": true,
+                        "bindings": {
+                          "recurrent": {
+                            "shift": "convolution",
+                            "delta": "innovation"
+                          }
+                        },
+                        "base": "recurrent",
+                        "refinements": [],
+                        "payload": {
+                          "raw": {
+                            "mode": "move",
+                            "domain": [
+                              "f32",
+                              [
+                                "add",
+                                [
+                                  "mul",
+                                  "groups",
+                                  "d"
+                                ],
+                                [
+                                  "mul",
+                                  "groups",
+                                  "d"
+                                ],
+                                "inner"
+                              ]
+                            ],
+                            "parts": [
+                              "preimage"
+                            ]
+                          },
+                          "keys": {
+                            "mode": "move",
+                            "domain": [
+                              "f32",
+                              [
+                                "mul",
+                                "groups",
+                                "d"
+                              ]
+                            ],
+                            "parts": [
+                              "normalizedKey"
+                            ]
+                          },
+                          "corrections": {
+                            "mode": "move",
+                            "domain": [
+                              "f32",
+                              "inner"
+                            ],
+                            "parts": [
+                              "residual"
+                            ]
+                          },
+                          "decays": {
+                            "mode": "move",
+                            "domain": [
+                              "f32",
+                              "heads"
+                            ],
+                            "parts": [
+                              "discount"
+                            ]
+                          }
+                        },
+                        "guards": [
+                          {
+                            "grant": "CHECK_DELTA",
+                            "operand": "recurrenceKernel",
+                            "dimension": "kernel"
+                          }
+                        ]
+                      },
+                      "Attention": {
+                        "selector": false,
+                        "bindings": {
+                          "attention": {
+                            "append": "pair"
+                          },
+                          "indexed": {
+                            "append": "pair",
+                            "poolKeys": "pool"
+                          }
+                        },
+                        "base": "attention",
+                        "refinements": [
+                          {
+                            "program": "indexed",
+                            "when": "compressed"
+                          }
+                        ],
+                        "payload": {
+                          "row": {
+                            "mode": "join",
+                            "domain": [
+                              "f16",
+                              "kvPair"
+                            ],
+                            "parts": [
+                              "key",
+                              "value"
+                            ]
+                          },
+                          "index": {
+                            "mode": "copy",
+                            "domain": [
+                              "f32",
+                              "indexWidth"
+                            ],
+                            "parts": [
+                              "coordinate"
+                            ]
+                          }
+                        },
+                        "guards": []
+                      }
+                    },
+                    "effects": {
+                      "lineage": {
+                        "operation": "blake3:b5aa2ee8931ebe48e66abbda691d8d1094f4293469a3c2575cc7d12bf1895305",
+                        "state": "blake3:b8c108521a6159a968a64feb087631f9f41352cbb0c5ae7a43d5a05f3495fee4",
+                        "realization": {
+                          "target": "sequence",
+                          "kind": "predecessor"
+                        },
+                        "operands": []
+                      },
+                      "conditioning": {
+                        "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+                        "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+                        "realization": {
+                          "target": "ple",
+                          "kind": "window",
+                          "extent": [
+                            "times",
+                            [
+                              "past",
+                              "embeddingKernel"
+                            ],
+                            "ngram"
+                          ]
+                        },
+                        "operands": [
+                          "value"
+                        ]
+                      },
+                      "convolution": {
+                        "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+                        "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+                        "realization": {
+                          "target": "history",
+                          "kind": "window",
+                          "extent": [
+                            "past",
+                            "kernel"
+                          ]
+                        },
+                        "operands": [
+                          "raw"
+                        ]
+                      },
+                      "innovation": {
+                        "operation": "blake3:d4396a70bbb52087a393e61cc73f4a30b2a8da4fb358c12dbadb03295e5c9769",
+                        "state": "blake3:b9c13251bef3183c0e97afe503ac64116b4a09bf38adb1878b51015a22e0c666",
+                        "realization": {
+                          "target": "memory",
+                          "kind": "rankUpdate"
+                        },
+                        "operands": [
+                          "keys",
+                          "decays",
+                          "corrections"
+                        ]
+                      },
+                      "pair": {
+                        "operation": "blake3:f318c1674a24d1503cfe7082ecd53ea54097d77d677b481f0f0a93e7d76be572",
+                        "state": "blake3:49380acd2104fec61f559ea3d2a0e954a90e8fab8c935b1195736db62328caaa",
+                        "realization": {
+                          "target": "kv",
+                          "kind": "orderedPair",
+                          "boundary": "kvWidth",
+                          "origin": "position",
+                          "packing": "group"
+                        },
+                        "operands": [
+                          "row"
+                        ]
+                      },
+                      "pool": {
+                        "operation": "blake3:f30721d11e250971a6fd4924a10586818a33f87a33a44825582aaa9be9548425",
+                        "state": "blake3:88ae0391fadab9737276a37f69d22c7524f39f8d74ddc7c6ae991ce36a7c448a",
+                        "realization": {
+                          "target": "partial",
+                          "kind": "indexUpdate",
+                          "grant": "RESTORE"
+                        },
+                        "operands": [
+                          "index"
+                        ]
+                      }
+                    }
+                  },
+                  "resolution": "blake3:2f07d9dcb0373b7bbb25aaaf7d2a1ea51c767ad93151c317c5b8e8802f3f5461"
                 }
               }
             }
@@ -4944,7 +5185,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd"
+      "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -4953,9 +5194,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:6e114178357c0ebd7e2db6f9b4a2404a18992f98d40063e1ba5056353fab17d0",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQwMGI1ZGVkNjQzZTljMzVjZmI1MTIzMzA2YzczZGRlYzI3MjJhYWVjYmI3YTNmNDFlZmEzN2ZkYTFjM2JlY2QAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQwMGI1ZGVkNjQzZTljMzVjZmI1MTIzMzA2YzczZGRlYzI3MjJhYWVjYmI3YTNmNDFlZmEzN2ZkYTFjM2JlY2QAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:2bb2dc50b63bd9af3f4c2762f5ad741f31366a4ca4970f39a50b368651a2a8e4",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjYyYzVlMDNmZDE3Yzg3M2E5YzRkNzYwNWQ4NDA4ZDM2MjYzZWExNTcyMmYzOGI1OTZhMTYxMmEwNGRlZmIxZTcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjYyYzVlMDNmZDE3Yzg3M2E5YzRkNzYwNWQ4NDA4ZDM2MjYzZWExNTcyMmYzOGI1OTZhMTYxMmEwNGRlZmIxZTcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -4968,17 +5209,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
-      "outputBlake3": "blake3:6e114178357c0ebd7e2db6f9b4a2404a18992f98d40063e1ba5056353fab17d0",
+      "sourceModelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
+      "outputBlake3": "blake3:2bb2dc50b63bd9af3f4c2762f5ad741f31366a4ca4970f39a50b368651a2a8e4",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "63b3f2666010e7a9f5633aaba1015b1f77310a1a624463af470744b8813b0ce5"
+      "emissionTagSha256": "b3caf2540d36e72341f6f63c66059496e77fee62d891ec336af493da390a57a1"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
+    "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

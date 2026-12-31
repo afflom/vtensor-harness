@@ -5,6 +5,8 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {platformProgram,processorProgram} from './board.mjs';
 import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
+import {resolveEffects,effectIdentity} from './successors.mjs';
+import {writers,inlineWriters} from './records.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -230,8 +232,29 @@ function scopeBinding(program,rule,kappa,models){
   return {source,programs,domain};
 }
 
+// Rebind only the two files changed by factoring product construction.
+// The body preceding the constructors, and the expanded use sites, must
+// independently give the old authenticated bytes. No historical address
+// authorizes a continuation on its own.
+export function recordBinding(program,kappa,{plans,body,producer}){
+  const {domain,evidence,resolution,...law}=program.equivalence.substitutions.successors;
+  assert.deepEqual(law,{relation:'causal product'});
+  const previous=JSON.parse(readFileSync(precedent(evidence,kappa)));
+  const plan=resolveEffects(program.runtime,plans,domain);
+  assert.equal(effectIdentity(plan,kappa),resolution,'unverified successor graph');
+  const methods=writers(plan);
+  assert.ok(body.endsWith(methods),'unverified state producer');
+  const original=inlineWriters(plan,producer);
+  const consumer='src/decode.rs',machine='.local/system/machine.rs';
+  const before={[consumer]:address(kappa,original),[machine]:address(kappa,body.slice(0,-methods.length))};
+  for(const [file,digest] of Object.entries(before))
+    assert.equal(previous.artifacts[file],digest,'unproven recording substitution');
+  return {before,after:{[consumer]:address(kappa,producer),[machine]:address(kappa,body)},resolution};
+}
+
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.equal(record.relation,'causal product');
   const scope=scopeBinding(program,access,kappa,models);
   const fold=foldBinding(program,contraction,kappa);
   const platform=platformBinding(stamp,program.runtime.platform,kappa);
@@ -255,9 +278,12 @@ export function equivalence(program,units,kappa,models){
 // Project the class onto its normal form. Every member is recomputed with
 // this installation's operands, authority, codec and other executable inputs.
 // No recorded digest, version, sample output or external caller grants access.
-export function closure(state,units,kappa,canonicalJson,models){
+export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program,artifacts}=state;
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope}=equivalence(program,units,kappa,models);
+  const recording=recordBinding(program,kappa,sources);
+  for(const [path,id] of Object.entries(recording.after))
+    assert.equal(artifacts[path],id,'unbound physical writer');
   const digest=value=>address(kappa,value);
   const field=key=>'.local/system/'+key+'.rs';
   const wire=codec(program.continuation);
@@ -276,23 +302,24 @@ export function closure(state,units,kappa,canonicalJson,models){
     assert.equal(artifacts[file],current,'unbound physical reader');
   const readers=new Map(platform.predecessors.map(p=>[p.stamp,p.readers]));
   readers.set(platform.linked,{});
-  function instantiate(law,source,product,prior,stamp){
+  function instantiate(law,source,product,prior,stamp,captured=false){
     const {selection,...storage}=base.runtime.storage;
     const runtime=prior?{...base.runtime,storage}:base.runtime;
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...artifacts,...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...artifacts,...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
-    return {contract,projection,dictionary,prior,platform:stamp};
+    return {contract,projection,dictionary,prior,platform:stamp,captured};
   }
   // Invert placement, dictionary packing and ordered coordinates successively.
-  const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked);
+  const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked,true);
+  const previous=instantiate(base.residues,active.source,integer.source,false,platform.linked);
   const lineage=platform.predecessors.map(({stamp})=>
     instantiate(base.residues,active.source,integer.source,false,stamp));
   const first=lineage.at(-1).platform;
-  const members=[normal,...lineage,
+  const members=[normal,previous,...lineage,
     instantiate(base.residues,active.source,integer.source,true,first),
     instantiate(base.residues,active.source,packet.source,true,first),
     instantiate(abstract.law,abstract.source,packet.source,true,first)];
@@ -305,7 +332,7 @@ export function closure(state,units,kappa,canonicalJson,models){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

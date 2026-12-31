@@ -1,3 +1,5 @@
+import {recordingFlow} from './recording-flow.mjs';
+import {resolveProjection} from '../system/projections.mjs';
 import {scopeFlow} from './scope-flow.mjs';
 import {foldFlow} from './fold-flow.mjs';
 import {bankFlow} from './bank-flow.mjs';
@@ -397,6 +399,11 @@ if(decoder.execution.equivalence){
     read(join(directory,'planning.json')),read(join(directory,'residues.json')),
     read(join(directory,'continuation.json')),alphabet));
 }
+if(decoder.execution.equivalence?.substitutions.successors){
+  const {plans}=await resolveProjection(harness);
+  services.push(recordingFlow(bind,kappa,decoder,plans,read(join(directory,'recording.json')),
+    read(join(directory,'continuation.json'))));
+}
 if(decoder.execution.equivalence?.substitutions.scope){
   services.push(scopeFlow(bind,kappa,decoder,admit(read('system/console.json')).execution.workloads,
     read(join(directory,'continuation.json')),read(join(directory,'planning.json')),
@@ -453,7 +460,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('scope.')&&!step.id.startsWith('fold.')&&!step.id.startsWith('bank.')&&!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
+    if(!step.id.startsWith('record.')&&!step.id.startsWith('scope.')&&!step.id.startsWith('fold.')&&!step.id.startsWith('bank.')&&!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

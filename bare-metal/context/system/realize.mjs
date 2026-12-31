@@ -1,4 +1,4 @@
-import {equivalence} from './equivalence.mjs';
+import {equivalence,recordBinding} from './equivalence.mjs';
 import {evolution,heads} from './evolution.mjs';
 import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
@@ -46,7 +46,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
-    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered,domain.traversal),
+    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered,domain.traversal,x.equivalence.substitutions.successors.domain),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
     // The released rank module is already embedded in a no_std crate.
@@ -54,7 +54,8 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:scope.source
   };
-  return {id:graph.modelKappa,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,files,grammar:x.grammar,language:projection.language};
+  recordBinding(x,kappa,{plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')});
+  return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

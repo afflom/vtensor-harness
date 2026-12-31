@@ -87,7 +87,14 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     assert.equal(witness.platform.linked,plan.artifacts.platform.address);
     dependencies.push(bind('continuity.platform.identity',{rebinding,proof:witness.platform},[input,representation]));
   }
-  for(const {contract,projection:source,dictionary,prior,platform:stamp} of witness.members){
+  const recording=equivalence.substitutions.successors;
+  if(recording){
+    assert.equal(witness.recording.resolution,recording.resolution);
+    assert.deepEqual(Object.keys(witness.recording.before).sort(),['.local/system/machine.rs','src/decode.rs']);
+    for(const path of Object.keys(witness.recording.before))assert.equal(witness.recording.after[path],data[path]);
+    dependencies.push(bind('continuity.recording',{recording,proof:witness.recording},[representation]));
+  }
+  for(const {contract,projection:source,dictionary,prior,platform:stamp,captured} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);
     const direct=source===normal;
@@ -141,6 +148,14 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
         operands['.local/system/platform.rs']=stamp;
       }
     }
+    if(recording){
+      assert.equal(typeof captured,'boolean');
+      if(captured)assert.equal(key,'current');
+      else{
+        Object.assign(operands,witness.recording.before);
+        if(key==='current')key='previous';
+      }
+    }
     assert.ok(!members.has(key));
     const identity={model:projection.modelKappa,weights:root,semantics,relations,authority,artifacts:operands};
     assert.equal(hash(identity),contract,'continuation mismatch');
@@ -148,6 +163,7 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     members.set(key,bind('continuity.member.'+members.size,{contract},[dependency]));
     if(key===(rebinding?'current':placement?'active':packing?'aligned':true))assert.equal(continuation,contract);
   }
+  if(recording)assert.ok(members.has('previous'));
   if(rebinding)assert.ok(members.has('current'));
   if(rebinding?.bindings)for(const {stamp} of witness.platform.predecessors.slice(0,-1))
     assert.ok(members.has(stamp),'missing predecessor');

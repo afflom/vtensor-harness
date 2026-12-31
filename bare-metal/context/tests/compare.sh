@@ -44,6 +44,7 @@ python3 tests/targets.py "$records" --replay "$records/cpu-reverse"
 python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/continuation.json "$records/"
+node tests/recording-flow.mjs --capture >"$records/recording.json"
 node tests/guard.mjs "$records" --linked
 cp .local/system/mixture.rs "$records/fold.rs"
 cp .local/system/{regions.json,workloads.rs} "$records/"

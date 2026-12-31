@@ -15,14 +15,52 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
+def counters(trace,key):
+    row, = re.findall('^'+key+r' (.+)$', trace, re.M)
+    parts = row.split()
+    values = dict(zip(parts[::2], map(int, parts[1::2]), strict=True))
+    require(2*len(values)==len(parts) and all(n>=0 for n in values.values()),
+            'ambiguous or negative '+key)
+    return values
+
+
+def price(trace, guest):
+    """Reconcile one active measurement without mixing bytes and ticks."""
+    measured = counters(trace,'PRICING')
+    require(set(measured)=={'singles','single_ticks','runs','pages','run_ticks'},
+            'unrecognized pricing evidence')
+    single, groups = measured['singles'], measured['runs']
+    pages = measured['pages']
+    single_ticks, group_ticks = measured['single_ticks'], measured['run_ticks']
+    require(pages >= groups+groups and bool(pages)==bool(groups),'multi-page geometry')
+    require((single or not single_ticks) and (groups or not group_ticks),'phantom duration')
+    schedule = counters(trace,'SCHEDULE')
+    extent = counters(trace,'EXTENTS')
+    require(single+groups==schedule['submissions'],'unpriced submission')
+    require(single+pages==extent['verified'],'unpriced page')
+    require(single+groups<=extent['reads']==counters(trace,'DELIVERY')['extents'],
+            'unaccounted delivery')
+    elapsed = single_ticks+group_ticks
+    observed = dict(singleIssues=single,groupIssues=groups,groupPages=pages,
+                    singleTicks=single_ticks,groupTicks=group_ticks,
+                    acquisitionTicks=elapsed)
+    if guest:
+        timing = counters(trace,'TIME')
+        frequency, = re.findall(r'^ADMITTED \w+ ticks_per_second (\d+)$',trace,re.M)
+        require(int(frequency)>0 and elapsed==timing['io']+timing['verify']<=timing['ticks'],
+                'acquisition clock mismatch')
+        observed.update(clock='guest',ticksPerSecond=int(frequency),ioTicks=timing['io'],
+                        exposedVerificationTicks=timing['verify'])
+    else:
+        # The Linux provider reads Instant::elapsed().as_nanos(). The trace
+        # records the combined cost and cannot identify the two components.
+        observed.update(clock='monotonicNanoseconds')
+    return observed
+
+
 def account(trace, page):
     def fields(key):
-        row, = re.findall('^'+key+r' (.+)$', trace, re.M)
-        parts = row.split()
-        values = dict(zip(parts[::2], map(int, parts[1::2]), strict=True))
-        require(2*len(values)==len(parts) and all(n>=0 for n in values.values()),
-                'ambiguous or negative '+key)
-        return values
+        return counters(trace,key)
 
     extent, source = fields('EXTENTS'), fields('SOURCE')
     table, work = fields('TABLE'), fields('CONTRACTIONS')
@@ -65,7 +103,20 @@ def compare(folder):
             label=anchor+name
             trace=(folder/(label+'.log')).read_text()
             observed=account(trace,page)
-            if name in ('previous','candidate'):
+            guest = name in ('previous','candidate')
+            observed['pricing']=price(trace,guest)
+            for label_change in ['singles','pages','submissions']+(['single_ticks','run_ticks'] if guest else []):
+                key = 'SCHEDULE' if label_change=='submissions' else 'PRICING'
+                pattern = '^'+key+r' .*?\b'+label_change+r' (\d+)'
+                changed,n=re.subn(pattern,lambda m:m[0][:-len(m[1])]+str(int(m[1])+1),
+                                  trace,count=1,flags=re.M)
+                require(n==1,'missing price counter '+label_change)
+                try:
+                    price(changed,guest)
+                except ValueError:
+                    continue
+                raise ValueError('unaccounted pricing change '+label_change)
+            if guest:
                 case=result[anchor.rstrip('/')] if anchor else result
                 receipt=case[name]
                 if 'installedBytes' in receipt:

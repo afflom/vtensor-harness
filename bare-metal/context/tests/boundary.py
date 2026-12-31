@@ -57,6 +57,14 @@ for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection',
         if bypass in source:
             raise ValueError(('bypassed stream lowering', path, bypass))
 
+# Product constructors belong to the admitted lowering. Direct writes
+# would introduce an independent state schema in the numerical producer.
+for path in (root/'src').glob('*.rs'):
+    source = path.read_text()
+    for bypass in ('Change::', '.conditioning.push(', '.stages.push('):
+        if bypass in source:
+            raise ValueError(('unverified state construction',path,bypass))
+
 if (root/'src/decode.rs').read_text().count('include!("../.local/system/heads.rs");') != 1:
     raise ValueError('missing head relation')
 for path in ('system/capture.patch', 'src/correction.rs'):

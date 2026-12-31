@@ -1,3 +1,5 @@
+import {resolveEffects} from './successors.mjs';
+import {writers,guards,lowerWrites,layout} from './records.mjs';
 import {validateTraversal} from './scope.mjs';
 import {selection} from './selection.mjs';
 // Lower the provider facets at link time. Never splice unchecked names from
@@ -47,9 +49,8 @@ export function accounting(s) {
 
 // A single schema describes both the storage charge and the frame checked
 // before publication. Empty arrays have no backing allocation.
-function changes(s,events) {
-  exact(events,'condition Delta Attention');
-  const fields={condition:'value',Delta:'raw keys corrections decays',Attention:'row index'};
+function changes(s,plan,relations) {
+  const {side,variants:arms}=layout(plan);
   const scope={one:'1usize',stages:'STAGES.len()',conditions:'EMBEDDING_LAYERS.len()',
     h:'H',streams:'STREAMS',groups:'GROUPS',d:'D',inner:'INNER',heads:'HEADS',
     kvPair:'context::ROW',indexWidth:'if COMPRESSION[i]==0 {0usize} else {ATTENTION_IDX}'};
@@ -63,23 +64,20 @@ function changes(s,events) {
   });
   assert.equal(types.size,0);
   const variants=[],verify=[],prices={};
-  for(const [name,layout] of Object.entries(events)){
-    exact(layout,fields[name]);
+  for(const product of [side,...arms]){
+    const {key:name,columns,selector}=product;
     const vars=[],checks=[],names=[];
-    for(const [key,field] of Object.entries(layout)){
-      assert.equal(field.length,2);
-      const [type,n]=field;
-      assert.equal(type,key==='row'?'f16':'f32','state precision mismatch');
+    for(const {field:key,shape:[type,n]} of columns){
+      assert.ok(['f16','f32'].includes(type),'unsupported scalar');
       vars.push(key+':Vec<'+type+'>');
       checks.push('assert_eq!('+key+'.len(),'+width(n)+');');
       names.push(key);
     }
-    prices[name]=Object.values(layout).map(charge).join('+');
-    if(name==='condition')continue;
+    prices[name]=columns.map(c=>charge(c.shape)).join('+');
+    if(product===side)continue;
     variants.push(name+'{'+vars.join(',')+'}');
-    const delta=name==='Delta';
-    verify.push('Change::'+name+'{'+names.join(',')+'}=>{assert_eq!(recurrent,'+delta+');'+checks.join('')+
-      (delta?'assert_eq!(binding(CHECK_DELTA,Some(i),INPUT_RECURRENCE_KERNEL).n,KERNEL);':'')+'}');
+    verify.push('Change::'+name+'{'+names.join(',')+'}=>{assert_eq!(recurrent,'+selector+');'+
+      checks.join('')+guards(product,relations)+'}');
   }
   const reserve={workspace:'reserved',products:'db.products.charged',history:'history'};
   return `enum Change { ${variants.join(',')} }
@@ -96,8 +94,8 @@ impl Step {
         let mut cursor=0;
         while cursor<STAGES.len(){
             let (i,conditional,recurrent)=STAGES[cursor];
-            if conditional { result+=${prices.condition}; }
-            result+=if recurrent { ${prices.Delta} } else { ${prices.Attention} };
+            if conditional { result+=${prices[side.key]}; }
+            result+=if recurrent { ${prices[arms[0].key]} } else { ${prices[arms[1].key]} };
             cursor+=1;
         }
         result
@@ -105,7 +103,7 @@ impl Step {
     fn check(&self){
         assert_eq!(self.stages.len(),STAGES.len());
         assert_eq!(self.conditioning.len(),EMBEDDING_LAYERS.len());
-        assert!(self.conditioning.iter().all(|v|v.len()==${width(events.condition.value[1])}));
+        assert!(self.conditioning.iter().all(|v|v.len()==${width(side.columns[0].shape[1])}));
         for (&(i,_,recurrent),state) in STAGES.iter().zip(&self.stages){
             match state { ${verify.join(',')} }
         }
@@ -118,9 +116,8 @@ function sequence(x,definitions,programs,traversal) {
   assert.deepEqual(x.traversal,['position','stage']);
   assert.deepEqual(x.path,['parent','token']);
   assert.equal(x.publish,'afterSuccess');
-  assert.deepEqual(x.steps,{recurrent:'Delta',attention:'Attention',indexed:'Attention'});
   const used=[x.source,x.prelude,...Object.keys(x.steps),x.observation,x.choice];
-  assert.deepEqual(used,['input','condition','recurrent','attention','indexed','readout','winner']);
+  assert.ok(used.every(name=>/^[a-z][a-z_0-9]*$/.test(name)));
   assert.deepEqual([...used].sort(),Object.keys(definitions).sort());
   validateTraversal(programs,x,traversal);
   return `impl Sequence {
@@ -174,70 +171,44 @@ impl Layer<'_, '_> {
 }`;
 }
 
-export function machine(x,relations,programs,projection,platform,domain,order,traversal) {
+export function machine(x,relations,programs,projection,platform,domain,order,traversal,records) {
   exact(x,'sequence storage changes platform lexical successors mixture');
   assert.equal(x.platform,platform.modelKappa,'unbound platform');
+  const plan=resolveEffects(x,projection.plans,records);
+
   return {
     mixture:scheduleFold(x.mixture,domain,order).source,
-    machine:sequence(x.sequence,relations.definitions,programs,traversal)+'\n'+changes(x.storage,x.changes)+'\n'+restoration(x,projection.plans)+'\n',
+    machine:sequence(x.sequence,relations.definitions,programs,traversal)+'\n'+changes(x.storage,plan,relations)+'\n'+restoration(plan,relations)+'\n'+writers(plan),
     costs:accounting(x.storage)+'\n',
     partition:partition(x.lexical,relations.lexical,projection.language),
     ...boardFiles(platform,x.storage)
   };
 }
-// Lower only declared successor writes. The order is inherited from the
-// addressed program and each state input must have a single producer.
-function restoration(spec,plans){
-  const bindings={
-    tokenHistory:[[],()=>''],
-    shift:[['value'],v=>'remember(&mut state.ple,'+v+',(EMBEDDING_KERNEL-1)*EMBEDDING_NGRAM,remaining);'],
-    delta:[['keys','decays','corrections'],(...args)=>'restore_delta(f,state,'+args.join(',')+');'],
-    append:[['row'],v=>'assert_eq!(state.kv.count,pos);let (k,v)='+v+'.split_at(context::KV);state.kv.push(COMPRESSION[i].max(1),k,v);'],
-    poolKeys:[['index'],v=>'Layer(f,Some(i),RESTORE).visible('+v+',None,state,pos,false,&[]);']
-  };
-  const kernel={shift:[['raw'],v=>'remember(&mut state.history,'+v+',KERNEL-1,remaining);']};
-  const coupled=Object.keys(plans).filter(k=>plans[k].successors.length);
-  assert.deepEqual(Object.keys(spec.successors).sort(),coupled.sort());
-  function compile(name){
-    const program=plans[name],contract=spec.successors[name];
-    const inputs=new Set(),effects=new Set(),fields=new Set(),statements=[];
-    for(const {step,input} of program.successors){
-      assert.ok(program.inputs[input]&&!inputs.has(input),'duplicate state write');
-      inputs.add(input);
-      const op=JSON.parse(program.plan[step].meaning).primitive;
-      assert.ok(Object.hasOwn(contract,op)&&!effects.has(op),'unbound successor');
-      effects.add(op);
-      const [args,emit]=name==='recurrent'&&op==='shift'?kernel.shift:bindings[op];
-      assert.deepEqual(contract[op],args,'wrong effect inputs');
-      for(const f of args){
-        assert.ok(!fields.has(f),'duplicate operand');
-        fields.add(f);
-      }
-      statements.push(emit(...args));
-    }
-    assert.equal(effects.size,Object.keys(contract).length);
-    const variant=name==='condition'?name:spec.sequence.steps[name];
-    const required=Object.keys(spec.changes[variant]).filter(f=>name!=='attention'||f!=='index');
-    assert.deepEqual([...fields].sort(),required.sort(),'unconsumed transition payload');
-    return statements.join('\n');
-  }
-  const ordinary=compile('attention'),full=compile('indexed');
-  assert.ok(full.startsWith(ordinary),'inconsistent shared state');
+function restoration(plan,relations){
+  const {side,variants}=layout(plan);
+  const emit=actions=>lowerWrites(actions,plan.effects,relations);
+  const branches=variants.map(product=>{
+    const intro='Change::'+product.key+'{'+product.fields.join(',')+'}=>{';
+    const common=emit(product.actions);
+    if(!product.branches.length)return intro+' '+common+' }';
+    const conditions={compressed:'COMPRESSION[i]!=0'};
+    const extra=product.branches.map(({when,suffix})=>{
+      assert.ok(Object.hasOwn(conditions,when),'unsupported physical discriminator');
+      return 'if '+conditions[when]+' { \n'+emit(suffix)+' }';
+    });
+    return intro+'\n                    '+[common,...extra].join('\n                    ')+'\n                }';
+  });
   return `impl Step {
     fn apply(&self,f:&mut Frontier<'_>,states:&mut [State],pos:usize,remaining:usize){
         assert_eq!(states.len(),self.stages.len());
         let mut conditioning=self.conditioning.iter();
         for ((&(i,conditional,_),state),change) in STAGES.iter().zip(states).zip(&self.stages){
             if conditional {
-                let value=conditioning.next().unwrap();
-                ${compile('condition')}
+                let ${side.fields[0]}=conditioning.next().unwrap();
+                ${emit(side.actions)}
             }
             match change {
-                Change::Delta{raw,keys,decays,corrections}=>{ ${compile('recurrent')} }
-                Change::Attention{row,index}=>{
-                    ${ordinary}
-                    if COMPRESSION[i]!=0 { ${full.slice(ordinary.length)} }
-                }
+                ${branches.join('\n                ')}
             }
         }
         assert!(conditioning.next().is_none());

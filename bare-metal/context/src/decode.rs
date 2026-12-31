@@ -247,7 +247,7 @@ impl Layer<'_, '_> {
                 self.0.db,
             );
             if let Some(step) = self.0.capture.get_mut(pos) {
-                step.conditioning.push(a.clone());
+                step.record_condition(&a);
             }
             let branch = conv(
                 &mut state.ple,
@@ -342,12 +342,7 @@ impl Layer<'_, '_> {
             if let Some(raw) = snapshot {
                 let (decays, corrections) = recorded.unwrap();
                 self.0.db.receipt.captured_rows += corrections.len();
-                self.0.capture[i].stages.push(Change::Delta {
-                    raw,
-                    keys: k,
-                    corrections,
-                    decays,
-                });
+                self.0.capture[i].record_delta(raw, k, corrections, decays);
             }
             let Some(out) = out else { continue };
             let mut y = norm(&out, D, &self.param(INPUT_STATE_NORM), false, self.0.db);
@@ -469,10 +464,7 @@ impl Layer<'_, '_> {
             let query = (offset >= sparse).then(|| queries.next().unwrap());
             if let Some(step) = self.0.capture.get_mut(offset) {
                 let (k, v) = s.kv.row(group.max(1), pos);
-                step.stages.push(Change::Attention {
-                    row: [k, v].concat(),
-                    index: index.clone(),
-                });
+                step.record_attention(k, v, &index);
             }
             self.visible(&index, query, s, pos, offset >= skip, &phases[..=offset]);
             if offset < skip {
