@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {readFileSync,writeFileSync} from 'node:fs';
 
-export async function custody({directory,mode,seal,firmware,platform,kappa,hash,issue,check,consoleCall}){
+export async function custody({directory,mode,seal,firmware,platform,kappa,hash,issue,prepareCheck,consoleCall}){
   const bytes=name=>readFileSync(join(directory,name));
   const record=JSON.parse(bytes('custody.json'));
   const {contract}=record;
@@ -39,7 +39,8 @@ export async function custody({directory,mode,seal,firmware,platform,kappa,hash,
   const path=join(directory,'custody-flow.json');
   if(mode==='--issue')writeFileSync(path,JSON.stringify(await issue(plan),null,2)+'\n',{flag:'wx'});
   const proof=JSON.parse(readFileSync(path));
-  const address=check(plan,proof);
+  const verify=prepareCheck(proof);
+  const address=verify(plan);
   if(mode==='--verify')for(const {checkpoint} of [...(proof.prior??[]),proof]){
     const result=await consoleCall('prism_flow_verify',{flowRun:checkpoint});
     assert.equal(result.verified,true);
@@ -49,7 +50,7 @@ export async function custody({directory,mode,seal,firmware,platform,kappa,hash,
     const edits=[{...s,payloadKappa:hash({missing:s.id})},...s.requires.map((_,j)=>
       ({...s,requires:s.requires.toSpliced(j,1)}))];
     for(const replacement of edits)
-      assert.throws(()=>check({...plan,steps:steps.with(i,replacement)},proof),{code:'ERR_ASSERTION'});
+      assert.throws(()=>verify({...plan,steps:steps.with(i,replacement)}),{code:'ERR_ASSERTION'});
   }
   console.log('Verified physical custody',steps.length,'at',address);
 }

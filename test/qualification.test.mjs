@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {qualify,order} from '../tools/qualification.mjs';
-import {issue,resultOf,check} from '../tools/qualify-flows.mjs';
+import {issue,resultOf,check,prepareCheck} from '../tools/qualify-flows.mjs';
 import {requests} from '../tools/leaf-contract.mjs';
 import production from '../prism/production-flow.json' with {type:'json'};
 
@@ -119,4 +119,94 @@ test('a concurrent trial is limited by physical workspace, not a previous peak',
   assert.deepEqual(quote(210),{bytes:200,graph:80});
   prior.observed.peakAnonBytes=50;
   assert.deepEqual(quote(210),{bytes:200,graph:80});
+});
+
+test('an issued snapshot owns its evidence and checks every candidate afresh',()=>{
+  const record=structuredClone(production);
+  const plan=structuredClone(requests.production);
+  const verify=prepareCheck(record);
+  const seal=production.checkpoint.checkpointKappa;
+  assert.equal(verify(plan),seal);
+  const parent=record.prior[0].checkpoint;
+  const edge=parent.steps.find(s=>s.requires.length);
+  const consumer=plan.steps.find(s=>s.id===edge.id);
+  // A caller may edit both graphs together, even through a shared array.
+  consumer.requires=edge.requires;
+  consumer.requires.pop();
+  assert.throws(()=>verify(plan));
+  assert.throws(()=>prepareCheck(record));
+  record.checkpoint.checkpointKappa=parent.checkpointKappa;
+  record.capacity.contradictions.length=0;
+  assert.equal(verify(requests.production),seal);
+  for(const change of [
+    p=>p.action='resume',
+    p=>p.initialCredits++,
+    p=>p.steps.shift(),
+    p=>p.steps.pop(),
+    p=>p.steps.push({...p.steps[0],id:'suffix'}),
+    p=>p.steps.at(-1).requires.reverse(),
+    p=>p.steps.at(-1).requires.shift(),
+    p=>p.steps.at(-1).payloadKappa=p.steps[0].payloadKappa
+  ]){
+    const edited=structuredClone(requests.production);
+    change(edited);
+    assert.throws(()=>verify(edited));
+    assert.equal(verify(requests.production),seal);
+  }
+});
+
+test('a new verification snapshot rechecks every part and issuer condition',()=>{
+  for(const change of [
+    r=>r.capacity.contradictions.length=0,
+    r=>r.capacity.contradictions.push({code:'OTHER'}),
+    r=>r.capacity.contradictions[0].prism='other',
+    r=>r.capacity.code='OTHER',
+    r=>delete r.capacity,
+    r=>r.prior.length=0,
+    r=>r.prior[0].checkpoint.specVersion+='-different',
+    r=>r.prior[0].verification.verified=false,
+    r=>r.prior[0].verification.admissionKernelVersion+='-changed',
+    r=>r.verification.contradictions.push({}),
+    r=>r.checkpoint.emissionReceipt.sourceModelKappa=r.prior[0].checkpoint.checkpointKappa,
+    r=>r.checkpoint.steps[0].payloadKappa=r.prior[0].checkpoint.steps[0].payloadKappa
+  ]){
+    const record=structuredClone(production);
+    change(record);
+    assert.throws(()=>prepareCheck(record));
+  }
+});
+
+test('edition, steps and returned seal come from one observation of each checkpoint',()=>{
+  const {checkpoint,verification,capacity,prior}=structuredClone(production);
+  let reads=0;
+  const verify=prepareCheck({prior,capacity,verification,get checkpoint(){
+    assert.equal(++reads,1);
+    return checkpoint;
+  }});
+  assert.equal(verify(requests.production),production.checkpoint.checkpointKappa);
+  assert.equal(reads,1);
+});
+
+test('imports preserve the positions of remote edges among local operands',()=>{
+  const verify=prepareCheck(production);
+  const plan=structuredClone(requests.production);
+  const completed=new Set();
+  let swaps=0;
+  for(const {checkpoint} of [...production.prior,production]){
+    const local=checkpoint.steps.slice(Number(completed.size>0)).map(s=>s.id);
+    for(const id of local){
+      const step=plan.steps.find(s=>s.id===id);
+      for(let i=1;i<step.requires.length;i++){
+        const [a,b]=step.requires.slice(i-1,i+1);
+        if(completed.has(a)===completed.has(b))continue;
+        step.requires.splice(i-1,2,b,a);
+        assert.throws(()=>verify(plan),{code:'ERR_ASSERTION'});
+        step.requires.splice(i-1,2,a,b);
+        swaps++;
+      }
+    }
+    for(const id of local)completed.add(id);
+  }
+  assert(swaps>0);
+  assert.equal(verify(plan),production.checkpoint.checkpointKappa);
 });

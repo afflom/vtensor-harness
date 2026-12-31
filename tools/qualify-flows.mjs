@@ -5,7 +5,7 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {renameSync,rmSync,writeFileSync} from 'node:fs';
-import {next,limit} from './flow-parts.mjs';
+import {next,limit,prepareReceipts} from './flow-parts.mjs';
 
 export async function consoleCall(name,args) {
   const id=randomUUID();
@@ -41,26 +41,38 @@ export function writeRecord(path,value){
   }finally{rmSync(part,{force:true});}
 }
 
-export function check(plan,record){
-  const bound=record.capacity?limit(record.capacity):plan.steps.length+1;
-  const receipts=[...(record.prior??[]),record];
-  for(const {checkpoint} of receipts){
-    assert.equal(checkpoint.specVersion,record.checkpoint.specVersion,'Mixed Console editions');
-    assert.equal(checkpoint.admissionKernelVersion,record.checkpoint.admissionKernelVersion);
-  }
+function checkHeader(plan){
   assert(plan.steps.length>0);
-  assert.equal(next(plan,receipts,bound),null,'Unverified suffix');
-  return record.checkpoint.checkpointKappa;
+  assert.deepEqual(Object.keys(plan).sort(),['action','initialCredits','steps']);
+  assert.equal(plan.action,'create');
+  assert(Number.isSafeInteger(plan.initialCredits)&&plan.initialCredits>0);
+}
+
+export function check(plan,record){
+  return prepareCheck(record)(plan);
+}
+
+// This verifies local correspondence to one particular issuance. A new
+// receipt, kernel or authority requires another verification snapshot.
+export function prepareCheck(record){
+  const {capacity,prior=[]}=record;
+  assert(Array.isArray(prior));
+  assert.equal(Boolean(capacity),prior.length>0,'Unjustified receipt partition');
+  const bound=capacity?limit(capacity):null;
+  const {resolve,seal}=prepareReceipts([...prior,record]);
+  return plan=>{
+    checkHeader(plan);
+    if(bound!==null)assert(bound<plan.steps.length,'Contradictory verification capacity');
+    assert.equal(resolve(plan,bound??plan.steps.length+1),null,'Unverified suffix');
+    return seal;
+  };
 }
 
 // A changed verifier may admit a different number of steps. Only its
 // explicit capacity refusal authorizes a partition. Every bridge binds the
 // actual preceding checkpoint and all incoming cross-partition edges.
 export async function issue(plan,call=consoleCall){
-  assert(plan.steps.length>0);
-  assert.deepEqual(Object.keys(plan).sort(),['action','initialCredits','steps']);
-  assert.equal(plan.action,'create');
-  assert(Number.isSafeInteger(plan.initialCredits)&&plan.initialCredits>0);
+  checkHeader(plan);
   for(const step of plan.steps){
     assert.deepEqual(Object.keys(step).sort(),['id','payloadKappa','requires']);
     assert.match(step.id,/^[A-Za-z0-9_.-]+$/);

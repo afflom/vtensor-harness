@@ -52,6 +52,13 @@ test('bind measured review to both executable identities and both orders',()=>{
   assert.deepEqual(pair.commitments.receipts.map(c=>c.steps),pair.checkpoints);
   assert.equal(pair.commitments.scores.length,1+pair.timings.stream.previous.followingSeconds.length);
   assert.throws(()=>comparison(control,load,name=>read(name).replace('prediction 1 ','prediction 2 ')));
+  for(const part of [...load('physical-flow').prior,load('physical-flow'),load('custody-flow')]){
+    const step=part.checkpoint.steps.at(-1);
+    const before=step.payloadKappa;
+    step.payloadKappa=part.checkpoint.steps[0].payloadKappa;
+    assert.throws(()=>comparison(control,load,read),/Inconsistent flow/);
+    step.payloadKappa=before;
+  }
   const custody=load('custody');
   custody.split.tight.free++;
   assert.throws(()=>comparison(control,load,read));

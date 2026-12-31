@@ -1,3 +1,4 @@
+import {reconstruct} from './imports.mjs';
 import {grantFlow,disclosures} from './grant-flow.mjs';
 import {ingressFlow} from './ingress-flow.mjs';
 import {ancestryFlow} from './ancestry-flow.mjs';
@@ -23,14 +24,17 @@ import {existsSync,mkdirSync,readFileSync,unlinkSync,writeFileSync} from 'node:f
 import {join,resolve} from 'node:path';
 import {runtimeCompiler} from '../system/contract.mjs';
 const harness=resolve(process.env.HARNESS||'../..');
-const {issue,check,consoleCall,writeRecord}=await import(join(harness,'tools/qualify-flows.mjs'));
+const {issue,prepareCheck,consoleCall,writeRecord}=await import(join(harness,'tools/qualify-flows.mjs'));
 const {canonicalJson}=await import(join(harness,'node_modules/prism-code/src/archive.mjs'));
 const {admit,kappa}=await runtimeCompiler(harness);
 const hash=x=>kappa(Buffer.from(canonicalJson(x)));
 const read=name=>JSON.parse(readFileSync(name));
-const [directory,mode]=process.argv.slice(2);
-assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit','--plan','--custody-plan'].includes(mode));
-const platformRecord=read(mode==='--input'?0:'system/board.json');
+const [directory,...args]=process.argv.slice(2);
+const supplied=args[0]==='--input';
+if(supplied)args.shift();
+const [mode]=args;
+assert.ok(directory&&args.length<=1&&[undefined,'--issue','--verify','--audit','--plan','--custody-plan'].includes(mode));
+const platformRecord=read(supplied?0:'system/board.json');
 const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
 const {observations:{facts,demands},irq}=execution;
@@ -366,7 +370,7 @@ if(execution.frameUnit){
   }
 }
 const archive=join(directory,'decoder.json');
-const decoderRecord=read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json');
+const decoderRecord=read(supplied&&existsSync(archive)?archive:'system/decoder.json');
 const decoder=admit(decoderRecord);
 import {reconcile,certify} from './observation-flow.mjs';
 const captured=name=>read(join(directory,name+'.json'));
@@ -579,10 +583,12 @@ if(mode==='--issue') {
 assert.ok(existsSync(path),'Missing Console physical workflow receipt at '+path+
   '. Inspect the local plan with --audit. Release verification requires the issuer receipt.');
 const record=read(path);
-const seal=check(plan,record);
+const verifyPlan=prepareCheck(record);
+const seal=verifyPlan(plan);
+assert.equal(reconstruct(plan,record,hash),seal);
 if(decoder.execution.equivalence?.substitutions.grants){
   const {custody}=await import('./custody.mjs');
-  await custody({directory,mode,seal,firmware:code.firmware,platform,kappa,hash,issue,check,consoleCall});
+  await custody({directory,mode,seal,firmware:code.firmware,platform,kappa,hash,issue,prepareCheck,consoleCall});
   if(mode==='--custody-plan')process.exit(0);
 }
 if(mode==='--verify')for(const {checkpoint} of [...(record.prior??[]),record]){
@@ -595,18 +601,27 @@ if(mode==='--verify')for(const {checkpoint} of [...(record.prior??[]),record]){
 function refuse(i,change){
   const candidate={...steps.at(i),...change};
   const edited={...plan,steps:steps.with(i,candidate)};
-  assert.throws(()=>check(edited,record),{code:'ERR_ASSERTION'});
+  assert.throws(()=>verifyPlan(edited),{code:'ERR_ASSERTION'});
 }
 refuse(-1,{requires:steps.at(-1).requires.slice(0,-1)});
 refuse(-1,{payloadKappa:hash({platform})});
-let count=0;
+let count=0,swaps=0;
 for(const [i,step] of steps.entries()){
   refuse(i,{payloadKappa:hash({platform,unbound:step.id})});
   count++;
+  // Adjacent transpositions generate every permutation. An imported
+  // edge may straddle a local one even when both subsequences agree.
+  for(let k=1;k<step.requires.length;k++){
+    const a=step.requires[k-1],b=step.requires[k];
+    if(a===b)continue;
+    refuse(i,{requires:step.requires.toSpliced(k-1,2,b,a)});
+    swaps++;
+  }
   for(const k of step.requires.keys()){
     refuse(i,{requires:step.requires.toSpliced(k,1)});
     count++;
   }
 }
 console.log('Refused',count,'workflow substitutions and dependency omissions');
+console.log('Refused',swaps,'adjacent dependency transpositions');
 console.log('Verified',steps.length,'physical relationships and',services.length,'outputs at',seal);

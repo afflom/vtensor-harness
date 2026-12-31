@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {select} from '../../prism-host-performance/scripts/review.mjs';
 import {kappa} from '../../../../node_modules/prism-code/src/blake3.mjs';
 import {canonicalJson} from '../../../../node_modules/prism-code/src/archive.mjs';
+import {prepareReceipts} from '../../../../tools/flow-parts.mjs';
 import {consoleCall} from '../../../../tools/qualify-flows.mjs';
 
 const run=(app,...args)=>execFileSync(app,args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
@@ -42,20 +43,18 @@ export function nativeTrials(result,read){
   return orders;
 }
 export function measurement(load,read){
-  const {checkpoint,verification,prior}=load('physical-flow');
+  const {checkpoint,verification,prior=[]}=load('physical-flow');
   const flow=[...prior,{checkpoint,verification}];
-  const checkpoints=flow.map(({verification:v,checkpoint:c})=>{
-    assert.equal(v.verified,true);
-    assert.deepEqual(v.contradictions,[]);
-    assert.equal(c.totalSteps,c.steps.length);
+  // Replay transport integrity before sending either arm to the peer.
+  // Full graph reconstruction remains a separate gate in observations.mjs.
+  const {seal}=prepareReceipts(flow);
+  const checkpoints=flow.map(({checkpoint:c})=>{
     assert(Number.isSafeInteger(c.totalSteps)&&c.totalSteps>0);
     return c.totalSteps;
   });
-  const receipts=flow.map(({checkpoint:c,verification:v})=>{
-    assert.match(c.checkpointKappa,/^blake3:[0-9a-f]{64}$/);
-    assert.equal(v.admissionKernelVersion,c.admissionKernelVersion);
-    return {checkpointKappa:c.checkpointKappa,verified:v.verified,steps:c.totalSteps};
-  });
+  const receipts=flow.map(({checkpoint:c,verification:v})=>({
+    checkpointKappa:c.checkpointKappa,verified:v.verified,steps:c.totalSteps
+  }));
   const control=load('control'), inputs=load('compiler-inputs');
   assert.equal(control.image,inputs.firmware);
   const result=load('result');
@@ -84,17 +83,17 @@ export function measurement(load,read){
   const scores=result.stream.candidate.scoreDigests;
   for(const address of scores)assert.match(address,/^blake3:[0-9a-f]{64}$/);
   // A custody refinement must be available for both sides of a comparison.
-  const custody=ownership(load,firmware,result.platform,checkpoint.checkpointKappa);
+  const custody=ownership(load,firmware,result.platform,seal);
   // One public digest vector suffices after all eight full trials agree.
   return {firmware,predecessor,checkpoints,timings,native:nativeTrials(result,read),
     commitments:{receipts,scores,custody}};
 }
 function ownership(load,firmware,platform,parent){
   const {contract,declined,split}=load('custody');
-  const {checkpoint,verification}=load('custody-flow');
+  const proof=load('custody-flow');
   assert.equal(contract.elf,firmware);
-  assert(verification.verified&&!verification.contradictions.length);
-  assert.equal(verification.admissionKernelVersion,checkpoint.admissionKernelVersion);
+  const {checkpoint}=proof;
+  const {seal}=prepareReceipts([proof]);
   function verify(id,evidence){
     const steps=checkpoint.steps.filter(s=>s.id===id);
     assert.equal(steps.length,1);
@@ -109,7 +108,7 @@ function ownership(load,firmware,platform,parent){
     assert(inline<=requests&&tight.free>=0&&tight.free===tight.suffix-tight.unpublished-tight.pinned);
     return {requests,retirements,inline,alignment,tight,leases,pressure,workspaceReleases};
   };
-  return {parent,seal:checkpoint.checkpointKappa,declined:summary('declined',declined),split:summary('split',split)};
+  return {parent,seal,declined:summary('declined',declined),split:summary('split',split)};
 }
 export function evidence(revision){
   const root='bare-metal/context/';

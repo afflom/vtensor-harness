@@ -163,7 +163,7 @@ export async function flows(){
   const {execution,flowControl}=model.facets.desiredState;
   const wasm=read(path('emission')).wasm;
   const sequence=execution.sequence.steps;
-  check({initialCredits:flowControl.initialCredits,steps:sequence.map((id,i)=>({
+  check({action:'create',initialCredits:flowControl.initialCredits,steps:sequence.map((id,i)=>({
     id,payloadKappa:i?wasm.blake3:modelKappa,requires:i?[sequence[i-1]]:[]
   }))},read(path('flow')));
   const files=new Map();

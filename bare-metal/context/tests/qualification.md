@@ -2394,3 +2394,15 @@ The guest completed sooner in both launch orders. First text changed in opposite
 | [Control first](../checks/quotient/replication/control-first/) | 3.48 s | 3.70 s | 14.22 s | 14.65 s |
 
 Run `python3 tests/targets.py checks/quotient --replay checks/quotient/replication/candidate-first` and repeat with `control-first`. The replay verifies the scores, output bytes, execution identities and workload counters. Timing varies with placement, host load and execution strategy. These results support the storage change. They do not establish a general latency improvement.
+
+## Ordered verification across checkpoints
+
+A Console capacity refusal can split a dependency graph between a producer and its consumer. The earlier projection kept the order within each of the local and imported lists but lost their interleaving. In the service graph, exchanging the `responses` and `protocol-profile` inputs to `open-responses` still passed. The [issuer adapter](../../../tools/flow-parts.mjs) now binds each imported predecessor to its producer checkpoint, producer ID, consumer ID and original operand position.
+
+[Imports.lean](Imports.lean) proves that the ordered list can be reconstructed uniquely for arbitrary lengths, cuts and repeated values. The proof covers the list transformation before hashing. The [inverse replay](imports.mjs) uses the admitted relation to recover the insertion slots, checks the bridge commitment and compares all reconstructed ordered dependencies with the original graph. The verifier also challenges each adjacent pair of distinct inputs. The verifier requires the complete checkpoint sequence in causal order.
+
+The 30 split physical workflows were renewed with the same operations, payloads and projected dependencies. Both dependent custody workflows were linked to their new parent seals. The [previous receipts](https://github.com/afflom/vtensor-harness/tree/10c823eb892bd90d4fd6a339d53c5beaaacacb8c/bare-metal/context/checks) remain available for comparison. Recorded firmware bytes, execution trials and measurements are unchanged by renewal.
+
+The local verifier checks a private snapshot of the Console checkpoints once per record. Each proposed graph still goes through dependency resolution, including rebuilding all applicable imports. This checks correspondence to the supplied evidence. Fresh issuer verification requires Console. No local digest proves issuance.
+
+The ordered readout workflow rejected 2,807 individual payload and edge changes plus 582 adjacent operand swaps. In a paired experiment, repeated preparation and snapshot reuse each evaluated 16,489 parts and rebuilt 13,050 bridges, including the custody challenges. Snapshot reuse checked 10 receipt bodies instead of 30,575. This comparison concerns offline qualification only. Reproduce the structural checks with `node tests/observations.mjs checks/quotient` from this directory and the complete archive with `bash bare-metal/check.sh --laws` from the repository root.

@@ -61,6 +61,8 @@ if (( $# )); then
     node tests/archives.mjs
     lean -DwarningAsError=true -R tests -o target/proof/Indexed.olean tests/Indexed.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
+    lean -DwarningAsError=true -R tests -o target/proof/Imports.olean tests/Imports.lean | cmp - checks/import-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Imports
     lean -DwarningAsError=true -R tests -o target/proof/Fields.olean tests/Fields.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fields
     lean -DwarningAsError=true -R tests -o target/proof/Alphabet.olean tests/Alphabet.lean | cmp - checks/alphabet-axioms.log
