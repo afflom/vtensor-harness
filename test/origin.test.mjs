@@ -78,6 +78,9 @@ test('the published first grant comparison binds individual scores and physical 
   const {coding}=read('origin');
   const prior=read('chain').coding;
   const hosts=coding.map(r=>r.host);
+  const {consumers}=await import("../.agents/skills/prism-host-performance/scripts/review.mjs");
+  assert.equal(consumers({coding})[0].length,coding.length);
+  assert.throws(()=>consumers({coding:coding.slice(0,2)}));
   await verify('prism/origin');
   for(const alter of [
     run=>run.order.reverse(),

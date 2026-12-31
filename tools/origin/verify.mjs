@@ -47,6 +47,7 @@ export function validate(runs,hosts,reference){
 }
 export async function plan(dir,live=false){
   const {site,point,coding}=read(dir,'trials'),browser=read(dir,'browser');
+  assert.deepEqual(coding.map(s=>s.host),[coding[0].host,coding[1].host,coding[1].host,coding[0].host]);
   const {compiled,...binding}=await lower();
   const hosts=[identity((await prior()).compiled),identity(compiled)];
   assert.deepEqual(browser.binding,binding);
