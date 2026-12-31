@@ -45,7 +45,6 @@ python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/{continuation,profiles}.json "$records/"
 python3 -B tests/grant_receipt.py "$records"
-python3 -B tests/grant_receipt.py "$records" --report >"$records/admission.md"
 python3 -B tests/grant_isa.py "$records" --capture
 cp .local/system/partition.rs "$records/partition.rs"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
@@ -63,6 +62,9 @@ python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
 python3 tests/pressure_pair.py "$records" "$control" "$candidate"
 # Separate instrumented replays leave the measured guest runs untouched.
 python3 tests/indirect.py "$records" --record "$candidate"
+python3 tests/extent_trace.py "$records" "$candidate/prism-board-chat.pyz"
+python3 tests/extent_replay.py "$records" --linked
+python3 -B tests/grant_receipt.py "$records" --report >"$records/admission.md"
 python3 tests/delivery.py "$records" "$candidate/prism-board-chat.pyz"
 python3 tests/preparation.py "$records"
 python3 tests/placement.py "$records" --linked

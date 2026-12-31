@@ -618,11 +618,15 @@ def verify(linked):
                 challenge_delivery(directory)
             if 'grants' in model['facets']['desiredState']['execution'].get('equivalence',{}).get('substitutions',{}):
                 from grant_receipt import verify as verify_refusal, report as admission_report
-                if (directory/'admission.md').read_bytes() != admission_report(directory).encode():
+                if (directory/'admission.md').read_bytes() != admission_report(directory, recorded=True).encode():
                     raise ValueError('admission measurements differ from physical traces')
                 from grant_isa import verify as verify_arithmetic
                 print('Verified unsigned grant quotient', verify_arithmetic(directory, live and linked))
                 print('Verified physical refusal and recovery', verify_refusal(directory))
+                from extent_replay import evidence as custody
+                report = custody(directory, live and linked)
+                print('Reconciled',report['split']['requests'],'allocator grants and',
+                      sum(report['split']['leases'].values()),'scoped leases')
                 if live and linked and (directory/'profiles.json').read_bytes() != (base/'.local/system/profiles.json').read_bytes():
                     raise ValueError('unbound live workspace profiles')
             if observations:

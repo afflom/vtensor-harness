@@ -29,7 +29,7 @@ const {admit,kappa}=await runtimeCompiler(harness);
 const hash=x=>kappa(Buffer.from(canonicalJson(x)));
 const read=name=>JSON.parse(readFileSync(name));
 const [directory,mode]=process.argv.slice(2);
-assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit','--plan'].includes(mode));
+assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit','--plan','--custody-plan'].includes(mode));
 const platformRecord=read(mode==='--input'?0:'system/board.json');
 const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
@@ -568,6 +568,11 @@ assert.ok(existsSync(path),'Missing Console physical workflow receipt at '+path+
   '. Inspect the local plan with --audit. Release verification requires the issuer receipt.');
 const record=read(path);
 const seal=check(plan,record);
+if(decoder.execution.equivalence?.substitutions.grants){
+  const {custody}=await import('./custody.mjs');
+  await custody({directory,mode,seal,firmware:code.firmware,platform,kappa,hash,issue,check,consoleCall});
+  if(mode==='--custody-plan')process.exit(0);
+}
 if(mode==='--verify')for(const {checkpoint} of [...(record.prior??[]),record]){
   const result=await consoleCall('prism_flow_verify',{flowRun:checkpoint});
   assert.equal(result.verified,true);

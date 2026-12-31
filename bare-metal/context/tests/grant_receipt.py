@@ -101,7 +101,7 @@ def split(reference, trace):
     if remaining < 0:
         raise ValueError('exceeded heap')
     return dict(bytes=ram, positions=n, intervals=spans, growth=growth,
-                readoutSlack=quoted, peakSlack=remaining)
+                readoutSlack=quoted, beforeAlignment=remaining)
 
 
 def refusal(directory, trace, extra=0):
@@ -186,7 +186,7 @@ def verify(directory):
     return rejected
 
 
-def report(directory):
+def report(directory, *, recorded=False):
     """Render only observed measurements, retaining the two launch orders."""
     bounds = verify(directory)
     evidence = json.loads((directory/'result.json').read_text())
@@ -238,9 +238,23 @@ def report(directory):
     rows += ['', f"The split guest completed {bounds['split']['positions']} positions in "
              f"{len(bounds['split']['intervals'])} intervals. Its score digest and published bytes match the first pressure request.", '']
     predicted = bounds['split']['readoutSlack']
-    observed = bounds['split']['peakSlack']
+    observed = bounds['split']['beforeAlignment']
+    # The first sealed report measured from the raw boot address. Preserve
+    # that issued projection for verification. All new reports start at
+    # the aligned partition base of their own uninstrumented split guest.
+    label = 'aligned'
+    if recorded and 'above the recorded peak heap extent' in (directory/'admission.md').read_text():
+        label = 'recorded'
+    else:
+        contract = json.loads((directory/'custody.json').read_bytes())['contract']
+        measured = (directory/'split.log').read_text()
+        first, last = map(int,one(r'BOOT .* heap (\d+) limit (\d+)',measured))
+        stride = contract['word']*len(contract['record'])
+        observed -= -first % stride
+        if not 0 <= observed <= last-first:
+            raise ValueError('invalid aligned peak')
     rows += [f'The readout cut left {predicted:,} bytes after its quoted charges. '
-             f'The smallest remaining interval above the recorded peak heap extent was {observed:,} bytes. '
+             f'The smallest remaining interval above the {label} peak heap extent was {observed:,} bytes. '
              f'The difference was {predicted-observed:,} bytes. These measurements span different phases. '
              'A grant for the declared intervals does not bound the whole heap.', '']
     return '\n'.join(rows)

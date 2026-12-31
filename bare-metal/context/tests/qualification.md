@@ -2339,7 +2339,7 @@ Neon High identified two counterexamples to an earlier workspace-only grant. The
 
 The [independent linked check](grant_isa.py) traces the staged deductions, comparison with readout plus transfer, feedback condition, reciprocal multiplication, minimum and refusal edge. The check removes each of 32 contributing instructions in turn and requires rejection. The [Lean proofs](Grant.lean) cover positive cuts and their composition, staged subtraction, window bounds and the high-product division condition. The verifier assumes the linked ABI, boundary word order, compiler spill discipline, call preservation and LLVM decoding. It does not establish the origin of every memory value.
 
-The readout cut at 87 MiB left 280,800 bytes after modeled charges. The recorded peak heap extent left only 97,616 bytes. The 183,184-byte difference spans distinct phases. It cannot be used as a padding constant. These receipts do not prove admission safety for arbitrary fragmentation, archive replacement, growing container metadata, cancellation or repeated feedback. The split run also cannot establish the minimum size of every admissible execution.
+The readout cut at 87 MiB left 280,800 bytes after modeled charges. The [original report](../checks/grant/admission.md) measured from the raw boot address, overstating free space by 16 bytes. The aligned peak left 97,600 bytes. The 183,200-byte difference spans distinct phases. It cannot be used as a padding constant. These receipts do not prove admission safety for arbitrary fragmentation, archive replacement, growing container metadata, cancellation or repeated feedback. The split run also cannot establish the minimum size of every admissible execution.
 
 ### Measured coverage
 
@@ -2351,6 +2351,25 @@ The candidate needed four additional allocations and 58,586 additional allocator
 
 ### Replaying admission
 
-From this directory, regenerate the [ordered report](../checks/grant/admission.md) with `python3 -B tests/grant_receipt.py checks/grant --report`. Run `node tests/observations.mjs checks/grant --audit` to reconstruct the plan locally. The command `node tests/observations.mjs checks/grant --verify` asks the issuer to verify each checkpoint again. The model check is `node tests/issue.mjs --verify system/board.json checks/grant/scratch.json system/decoder.json`.
+From this directory, generate the alignment-corrected report with `python3 -B tests/grant_receipt.py checks/grant --report`. Run `node tests/observations.mjs checks/grant --audit` to reconstruct the plan locally. The command `node tests/observations.mjs checks/grant --verify` asks the issuer to verify each checkpoint again. The model check is `node tests/issue.mjs --verify system/board.json checks/grant/scratch.json system/decoder.json`.
 
 The connector and HTTPS interface take the same public model. For a connector exchange, `node tests/issue.mjs --request --verify system/decoder.json` writes one JSON document. Pass it as the prismModel argument to prism_model_graph with action validate_completeness and to prism_emit_surface with accept application/wasm. Store the two structured responses under admission and surface in one JSON file. Run `node tests/issue.mjs --response FILE --verify system/decoder.json` to check the returned model address, lifecycle, admission and emitted surface against the local inputs. A saved response alone supplies no fresh issuer observation.
+
+### Observed physical ownership
+
+The [Console receipt](../checks/grant/custody-flow.json) links 18 additional steps to the original seal. The [86 MiB guest](../checks/grant/custody-declined.log) refused before readout, opened no sampled leases and returned to Ready. The [87 MiB guest](../checks/grant/custody-split.log) matched the score digest, delivered bytes and both partition snapshots of the original split run.
+
+The [replay](../checks/grant/custody.json) found nine acquisition sites outside the allocator wrapper. These accounted for 319 of 20,738 grants. There were 20,735 retirements and 4,529 paired suffix reservations. Three owners with 832 payload bytes remained at the last sample.
+
+| Bytes | At admission | At peak extent | At tightest sampled lease |
+| --- | ---: | ---: | ---: |
+| Live payload | 4,921,648 | 71,999,736 | 68,249,004 |
+| Rounding | 272 | 6,344 | 1,428 |
+| Interior holes | 1,152 | 177,920 | 56,704 |
+| Retired suffix awaiting publication | 0 | 0 | 40,960 |
+| Suffix excluded by pin | 0 | 0 | 3,932,160 |
+| Remaining interval | 67,358,528 | 97,600 | 1,344 |
+
+At peak extent, payload growth exceeded the matrix, successor and score quotes by 65,896 bytes. Rounding grew by 6,072 bytes and interior holes by 176,768 bytes. Subtracting the separate 65,536-byte transfer quote yields 183,200 bytes. A pin can exclude multiple pages even when the active transfer uses fewer. None of these measurements is a safe constant for another request.
+
+After building the image, run `python3 tests/extent_replay.py checks/grant --linked` to recover the linked sites and replay both compressed metadata streams. Run `python3 tests/test_custody.py` for negative controls. The comparison script collects fresh observations and the normal workflow issuance binds them after the parent seal. For connector issuance, `node tests/observations.mjs checks/grant --custody-plan` emits the child graph once the parent has been verified.

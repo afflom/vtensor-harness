@@ -92,7 +92,8 @@ export function evidence(revision){
   const {prismModel}=read('system/decoder').admission;
   const decoder=prismModel.modelKappa;
   assert.equal(read('checks/provider').decoder,decoder);
-  const records=git('ls-tree','-r','--name-only',revision,root+'checks').split('\n')
+  const files=git('ls-tree','--full-tree','-r','--name-only',revision,root+'checks').split('\n');
+  const records=files
     .filter(path=>/^bare-metal\/context\/checks\/[^/]+\/result\.json$/.test(path))
     .map(path=>path.slice(root.length,-'/result.json'.length))
     .filter(path=>read(path+'/result').decoder===decoder);
@@ -100,6 +101,24 @@ export function evidence(revision){
   const path=records[0], load=k=>read(path+'/'+k);
   const {checkpoints,firmware,predecessor,timings,native,commitments}=measurement(load,name=>source(path+'/'+name));
   const control=load('control');
+  // Published custody observations can refine an existing firmware comparison.
+  // Bind the supplementary receipt to the same linked artifact and parent seal.
+  const custodyFiles=['custody','custody-flow'].filter(k=>files.includes(root+path+'/'+k+'.json'));
+  if(custodyFiles.length){
+    assert.equal(custodyFiles.length,2);
+    const {contract,declined,split}=load('custody');
+    const {checkpoint,verification}=load('custody-flow');
+    assert.equal(contract.elf,firmware);
+    assert(verification.verified&&!verification.contradictions.length);
+    const parent=load('physical-flow').checkpoint.checkpointKappa;
+    const summary=trial=>{
+      const {requests,retirements,inline,alignment,tight,leases,pressure,final}=trial;
+      assert.equal(requests-retirements,final.owners);
+      assert(inline<=requests&&tight.free===tight.suffix-tight.unpublished-tight.pinned);
+      return {requests,retirements,inline,alignment,tight,leases,pressure};
+    };
+    commitments.custody={parent,seal:checkpoint.checkpointKappa,declined:summary(declined),split:summary(split)};
+  }
   const {equivalence,...relationships}=prismModel.facets.desiredState.execution;
   const substitutions=Object.keys(equivalence.substitutions);
   const sources=Object.fromEntries(['chat','lex','session'].map(name=>[name,source('src/'+name+'.rs')]));
@@ -127,7 +146,7 @@ export async function review(){
   assert.equal(result.prismModel.modelKappa,publicData.decoder);
   const meta={revision,model,decoder:publicData.decoder,spec,kernel,facets:result.facetBitmask};
   console.error(JSON.stringify(meta));
-  const answer=ask(model,'Independently derive a complete general-purpose model-driven runtime architecture and acceptance criteria. Cover numerical and state derivation, physical effects, compiler trust, minimal admissible workspace even below one position, exact shared dependencies, authorization, continuous input through cancellation and settlement, and linked execution coverage. Identify missing contracts, exact equivalences, counterexamples, and decisive falsification experiments. The incremental grammar is qualified independently but the firmware currently takes complete messages. Explain how to close that gap without hidden handwritten algorithms.',{...publicData,...meta,decisions});
+  const answer=ask(model,'Independently derive a complete general-purpose model-driven runtime architecture and acceptance criteria. Cover numerical and state derivation, physical effects, compiler trust, minimal admissible workspace even below one position, exact shared dependencies, authorization, continuous input through cancellation and settlement, and linked execution coverage. Identify missing contracts, exact equivalences, counterexamples, and decisive falsification experiments. Determine which incremental grammar and provider admission relationships are actually integrated. Derive the remaining physical and semantic contracts from the supplied revision.',{...publicData,...meta,decisions});
   return {...meta,stage:'review',answer};
 }
 if(import.meta.main)console.log(JSON.stringify(await review(),null,2));

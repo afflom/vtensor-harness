@@ -17,6 +17,7 @@ cd "$tmp/context"
 python3 tests/boundary.py
 python3 tests/test_control.py
 python3 tests/test_indirect.py
+python3 tests/test_custody.py
 python3 tests/test_compiler_inputs.py
 node tests/test-partition.mjs
 rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/observer.rs -o "$tmp/test-observer"
@@ -84,6 +85,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frontier
     lean -DwarningAsError=true -R tests -o target/proof/Grant.olean tests/Grant.lean | cmp - checks/grant-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Grant
+    lean -DwarningAsError=true -R tests -o target/proof/Custody.olean tests/Custody.lean | cmp - checks/custody-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Custody
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log
