@@ -44,7 +44,8 @@ function layout(type) {
 
 // The SDK requires typed slots. Their order on the wire is declared separately
 // so a permutation changes both directions and the checkpoint identity.
-export function codec(contract) {
+export function codec(contract,observation) {
+  if(observation!==undefined)assert.deepEqual(observation,['authority','contract']);
   assert.deepEqual(names(contract),['domain','endian','records','types','wordBits']);
   assert.match(contract.domain,/^uor:\/\/.+/);
   assert.equal(contract.endian,'little','unsupported byte order');
@@ -71,9 +72,13 @@ export function codec(contract) {
     const args=slots.map(({type},i)=>'a'+i+':&'+type);
     write.push('fn '+method+'(&mut self,'+args.join(',')+'){',
       ...order.map(i=>slots[i].encode('a'+i)),'}');
+    const output=roles.map((role,i)=>{
+      const value='a'+i;
+      return method===observation?.[0]&&role===observation[1]?'resident::resolve_contract('+value+')':value;
+    });
     read.push('fn '+method+'(&mut self)->('+slots.map(x=>x.type).join(',')+',){',
       ...order.map(i=>'let a'+i+'='+slots[i].decode+';'),
-      '('+slots.map((_,i)=>'a'+i).join(',')+',)}');
+      '('+output.join(',')+',)}');
   }
   return ['const _:()=assert!(usize::BITS=='+contract.wordBits+');',
     'impl Record {',...write,'}',"impl Scan<'_> {",...read,'}',''].join('\n');

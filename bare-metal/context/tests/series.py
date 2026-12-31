@@ -102,7 +102,13 @@ def verify(linked):
     carriers = ['node', base/'tests/carriers.mjs', '--evidence']
     if subprocess.check_output(carriers + (['--linked'] if linked else []), cwd=base) != (head/'carriers.json').read_bytes():
         raise ValueError('different signed integer plan')
+    subprocess.run(['node',base/'tests/guard.mjs',head] + (['--linked'] if linked else []),cwd=base,check=True)
     if linked:
+        from transfer import check as verify_transfer, provenance
+        verify_transfer(head)
+        by_firmware = {json.loads(file.read_bytes())['candidate']['firmware']:file.parent
+                       for file in checks.glob('*/result.json')}
+        provenance(head,by_firmware)
         subprocess.run(['node',base/'tests/planning.mjs',head/'planning.json'],cwd=base,check=True)
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
@@ -134,6 +140,9 @@ def verify(linked):
             accounted += len(request_costs(directory)['requests'])
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'equivalence' in model['facets']['desiredState']['execution']:
+            from transfer import check as verify_transfer
+            verify_transfer(directory)
         if 'residues' in model['facets']['desiredState']['execution']:
             subprocess.run([sys.executable,'-B',base/'tests/residues.py',directory,model_dir/'decoder.json'],
                            cwd=base,check=True)
@@ -194,6 +203,10 @@ def verify(linked):
             raise ValueError('ambiguous comparison')
         by_image[key] = run
         folders[key] = directory
+    from transfer import provenance
+    for directory in folders.values():
+        if (directory/'transfer.json').exists():
+            provenance(directory, folders)
     entry = json.loads((head/'result.json').read_bytes())['candidate']['firmware']
     visited = []
     while entry in by_image:

@@ -1,0 +1,116 @@
+// Audit the actual continuation guard separately from the compiler's
+// source projection. Rebuild the finite decision and exercise it in Rust.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {runtimeCompiler} from '../system/contract.mjs';
+import {codec} from '../system/continuity.mjs';
+import {representations} from '../system/fields.mjs';
+import {equivalence,closure,lift} from '../system/equivalence.mjs';
+import {pathToFileURL} from 'node:url';
+
+const folder=process.argv[2];
+const harness=resolve(process.env.HARNESS||'../..');
+const {canonicalJson}=await import(pathToFileURL(join(harness,'node_modules/prism-code/src/archive.mjs')));
+const read=p=>JSON.parse(readFileSync(p));
+const {admit,kappa}=await runtimeCompiler(harness);
+const graph=read('system/decoder.json');
+const {execution:program}=admit(graph);
+const {facets,operator}=graph.admission.prismModel;
+const authority={...facets.authorization,operator,platform:read('system/board.json').admission.prismModel.facets.authorization};
+const {units}=representations(program.representations,admit(read('system/console.json')).execution.projection);
+const receipt=read(join(folder,'continuation.json'));
+const {witness,artifacts,modelKappa:model,root:weights}=receipt;
+const state={authority,model,weights,artifacts,program};
+const proof=x=>closure(x,units,kappa,canonicalJson);
+const {guard,witness:computed}=proof(state);
+assert.deepEqual(computed,witness);
+assert.equal(receipt.continuation,witness.normal);
+if(process.argv.includes('--linked')){
+  assert.deepEqual(read('.local/system/continuation.json'),receipt);
+  for(const [path,digest] of Object.entries(artifacts))if(path.includes('/'))
+    assert.equal(kappa(readFileSync(path)),digest,'linked input '+path);
+  const activation=readFileSync('.local/system/activation.rs','utf8');
+  assert.ok(activation.endsWith(guard));
+  const [,bytes]=activation.match(/^const CONTINUATION_ID: .*?=\[([0-9,]+)\];$/m);
+  assert.equal('blake3:'+Buffer.from(bytes.split(',').map(Number)).toString('hex'),witness.normal);
+}
+const altered=kappa(Buffer.from('substitution'));
+const refusal=[
+  b=>delete b.program.equivalence,
+  b=>b.program.equivalence.normal='any',
+  b=>b.program.equivalence.observation.reverse(),
+  b=>b.program.equivalence.substitutions.residues.preserve.pop(),
+  b=>b.program.equivalence.substitutions.residues.axis='consumer',
+  b=>b.program.equivalence.substitutions.unknown={},
+  b=>b.program.equivalence.contract=altered,
+  b=>b.program.residues.realization.gain='u16',
+  b=>b.program.residues.expression.free.reverse(),
+  b=>b.artifacts['.local/system/checkpoint.rs']=witness.wire,
+  b=>b.artifacts['.local/system/residues.rs']=witness.members.at(-1).projection
+];
+for(const edit of refusal){
+  const x=structuredClone(state);
+  edit(x);
+  assert.throws(()=>proof(x),String(edit));
+}
+const invalidate=[
+  b=>b.model=altered,b=>b.weights=altered,
+  b=>b.authority.grants.push('unapproved'),b=>b.authority.platform.grants.pop(),
+  b=>b.program.runtime.changes.Attention.row.reverse(),
+  b=>b.program.evolution={},
+  b=>b.program.grammar={},
+  b=>b.artifacts['src/session.rs']=altered,
+  b=>b.artifacts['.local/system/rows.rs']=altered,
+  b=>b.artifacts.catalog=altered
+];
+for(const edit of invalidate){
+  const x=structuredClone(state);
+  edit(x);
+  const changed=proof(x);
+  for(const prior of witness.members)
+    assert.ok(!changed.witness.members.some(m=>m.contract===prior.contract),String(edit));
+}
+const different=structuredClone(state);
+different.program.implementation=altered;
+assert.deepEqual(proof(different).witness,witness);
+const {active,abstract}=equivalence(program,units,kappa);
+let rejected=0;
+for(const view of [active,abstract]){
+  const {source,evidence}=view;
+  const corruptions=[['read(','read_other('],['w[0]','w[1]'],['inputs[c]','inputs[0]'],
+    ['acc[c]','acc[0]'],['residue_join(','residue_join_unknown('],['residue_finish','residue_zero'],
+    ['gains.as_flattened()[0]','gains.as_flattened()[1]'],['gains[g][0]','gains[g][1]'],
+    ['&x[0*V','&x[1*V'],['&inputs[c][0..','&inputs[c][1..'],['0..N','1..N'],
+    ['acc.map','acc.reverse();acc.map'],['read(0)','read(1)'],['read(g)','read(0)']];
+  for(const [a,b] of corruptions){
+    const changed=source.replace(a,b);
+    if(source===changed)continue;
+    assert.throws(()=>lift(changed,evidence,units),a);
+    rejected++;
+  }
+  assert.throws(()=>lift(source+'unbound',evidence,units));
+  rejected++;
+}
+const array=x=>'['+[...Buffer.from(x.slice(7),'hex')].join(',')+']';
+const work=mkdtempSync(join(tmpdir(),'prism-projection-'));
+try{
+  const input=join(work,'test.rs'),output=join(work,'test');
+  const checkpoint=join(work,'checkpoint.rs');
+  const code=codec(program.continuation,program.equivalence.observation);
+  assert.equal(kappa(Buffer.from(code)),artifacts['.local/system/checkpoint.rs']);
+  writeFileSync(checkpoint,code);
+  writeFileSync(input,[
+    'type Kappa=[u8;32];macro_rules! report{($($t:tt)*)=>{()}}',
+    'const CONTINUATION_ID:Kappa='+array(receipt.continuation)+';',
+    'const MEMBERS:&[Kappa]=&['+witness.members.map(m=>array(m.contract)).join(',')+'];',
+    'mod resident {use super::*;',guard,'}','use resident::resolve_contract;',
+    readFileSync('tests/guard.rs','utf8'),readFileSync('tests/records.rs','utf8')
+  ].join('\n'));
+  execFileSync('rustc',['--edition=2021','--test',input,'-o',output],{stdio:'inherit',env:{...process.env,PRISM_CHECKPOINT:checkpoint}});
+  execFileSync(output,[],{stdio:'inherit'});
+}finally{rmSync(work,{recursive:true,force:true})}
+console.log('Rejected',rejected,'emitted read substitutions and',refusal.length,
+  'invalid certificates. Confirmed invalidation under',invalidate.length,'dependency changes');

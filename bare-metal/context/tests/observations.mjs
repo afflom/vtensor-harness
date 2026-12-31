@@ -1,3 +1,4 @@
+import {transferFlow} from './equivalence-flow.mjs';
 import {residueFlow} from './residue-flow.mjs';
 import {evolutionFlow} from './evolution-flow.mjs';
 import {streamFlow} from './stream-flow.mjs';
@@ -17,7 +18,8 @@ const hash=x=>kappa(Buffer.from(canonicalJson(x)));
 const read=name=>JSON.parse(readFileSync(name));
 const [directory,mode]=process.argv.slice(2);
 assert.ok(directory&&[undefined,'--issue','--verify','--input'].includes(mode));
-const board=admit(read(mode==='--input'?0:'system/board.json'));
+const platformRecord=read(mode==='--input'?0:'system/board.json');
+const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
 const {observations:{facts,demands},irq}=execution;
 const code=read(join(directory,'processor.json'));
@@ -283,7 +285,8 @@ if(execution.frameUnit){
   services.push(bind('unit.closure',{platform},compiled));
 }
 const archive=join(directory,'decoder.json');
-const decoder=admit(read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json'));
+const decoderRecord=read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json');
+const decoder=admit(decoderRecord);
 if(decoder.execution.scalars) {
   assert.equal(decoder.execution.runtime.platform,platform);
   services.push(scalarFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
@@ -301,6 +304,12 @@ if(decoder.execution.residues){
   const provider=admit(read('system/console.json'));
   assert.equal(decoder.execution.provider,provider.modelKappa);
   services.push(residueFlow(bind,admitted,decoder,provider,read(join(directory,'planning.json'))));
+}
+if(decoder.execution.equivalence){
+  services.push(transferFlow(bind,hash,platformRecord.admission.prismModel,
+    read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
+    read(join(directory,'planning.json')),read(join(directory,'residues.json')),
+    read(join(directory,'continuation.json'))));
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
@@ -325,7 +334,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('residue.'))continue;
+    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

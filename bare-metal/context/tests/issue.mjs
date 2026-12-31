@@ -1,4 +1,4 @@
-import {residues} from '../system/residues.mjs';
+import {equivalence} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -48,7 +48,7 @@ for(const file of files) {
   if(decoder) {
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    residues(x.residues,representations(x.representations,board.execution.projection).units,kappa);
+    equivalence(x,representations(x.representations,board.execution.projection).units,kappa);
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);
@@ -75,7 +75,7 @@ for(const file of files) {
     readiness(x.readiness,resolved.plans,resolved.relations);
     const {layouts}=contractions(x.contractions,resolved,units,integer.outputs);
     activationPrograms(x.activations,resolved,layouts,kappa);
-    codec(x.continuation);
+    codec(x.continuation,x.equivalence.observation);
     folds(x.indexed,kappa);
     scalars(x.scalars,admit(read('system/arithmetic.json')).execution,kappa);
     ordered(x.ordered,x.maps,admit(read('system/arithmetic.json')).execution);

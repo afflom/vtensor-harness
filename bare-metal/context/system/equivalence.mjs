@@ -1,0 +1,171 @@
+// A closed specialization rule. The inverse exists only if lifting the
+// coordinates of both physical programs yields the same ordered accesses.
+import assert from 'node:assert/strict';
+import {factor,residues} from './residues.mjs';
+import {codec,stateIdentity} from './continuity.mjs';
+
+const address=(kappa,value)=>kappa(Buffer.from(value));
+const indices=n=>Array.from({length:n},(_,i)=>i);
+
+// Read back the emitted subset. N is free. Verify one universal consumer c,
+// including the exact nesting of the gain multiplications and narrow joins.
+// A packet, never a whole model, bounds the finite part of this comparison.
+export function lift(source,evidence,units){
+  const lines=source.split('\n');
+  let cursor=0;
+  function take(re){
+    const row=lines[cursor++];
+    assert.ok(typeof row==='string'&&re.test(row),'unknown contraction statement at '+cursor);
+    return row.match(re).slice(1);
+  }
+  const counts=new Map(),bodies=new Map(),result=[];
+  for(const [tag,{plan}] of evidence){
+    counts.set(units.get(tag).basis,plan.segments);
+  }
+  for(const [basis,n] of counts){
+    const [key,value]=take(/^const ([A-Z]+)_GAINS:usize=(\d+);$/);
+    assert.equal(key,basis.toUpperCase());assert.equal(+value,n);
+  }
+  for(const [tag,{id,plan}] of evidence){
+    const {groups,width,count}=units.get(tag).residue;
+    const {lanes,segments,paired,vectors,span,taps}=plan;
+    assert.equal(count,groups*segments);
+    assert.equal(width,lanes*segments*taps);
+    assert.equal(taps,paired*vectors);
+    const program=id.slice('blake3:'.length);
+    if(!bodies.has(program)){
+      const shape=take(/^const _:\(\)=assert!\(H==(\d+)&&SUMS==(\d+)&&V==H\*(\d+)&&GROUP_SIZE==H\*(\d+)\*(\d+)&&LANES==SUMS\*GROUP_SIZE&&size_of::<Pair>\(\)==GROUP_SIZE\);$/);
+      const [name]=take(/^#\[inline\(always\)\] fn residue_([a-f0-9]{64})<const N:usize,const G:usize>\(read:impl Fn\(usize\)->Pair,$/);
+      assert.equal(name,program);
+      take(/^gains:&\[\[i16;G\];SUMS\],inputs:\[&\[i8;LANES\];N\]\)->\[\[i32;SUMS\];N\]\{$/);
+      const [gainWidth]=take(/^assert_eq!\(G,(\d+)\);let mut acc=\[residue_zero\(\);N\];$/);
+      const symbolic=lines[cursor].startsWith('for ');
+      function readGroup(g){
+        if(symbolic){
+          const [extent]=take(/^for g in 0\.\.(\d+)\{let w=read\(g\);for c in 0\.\.N\{$/);
+          assert.equal(+extent,groups);
+          take(/^let x=&inputs\[c\]\.as_chunks::<GROUP_SIZE>\(\)\.0\[g\];$/);
+        }else{
+          const [read]=take(/^\{let w=read\((\d+)\);for c in 0\.\.N\{$/);
+          assert.equal(+read,g);
+        }
+        const updates=[];
+        while(lines[cursor]?.startsWith('residue_mac(')){
+          const [expression,multiplier]=take(/^residue_mac\(&mut acc\[c\],(.+),gains(.*)\);$/);
+          const gain=multiplier.match(symbolic?/^\[g\]\[(\d+)\]$/:/^\.as_flattened\(\)\[(\d+)\]$/);
+          assert.ok(gain);
+          let rest=expression;
+          function product(){
+            if(rest.startsWith('residue_join(')){
+              rest=rest.slice('residue_join('.length);
+              const left=product();
+              assert.equal(rest[0],',');rest=rest.slice(1);
+              const right=product();
+              assert.equal(rest[0],')');rest=rest.slice(1);
+              return [left,right];
+            }
+            const leaf=rest.match(symbolic?
+              /^residue_pair\(w\[(\d+)\],&x\[(\d+)\*V\.\.\]\)/:
+              /^residue_pair\(w\[(\d+)\],&inputs\[c\]\[(\d+)\.\.\]\)/);
+            assert.ok(leaf,'unbound ordered product');
+            rest=rest.slice(leaf[0].length);
+            return {vector:+leaf[1],activation:symbolic?g*width+(+leaf[2])*paired*lanes:+leaf[2]};
+          }
+          const tree=product();
+          assert.equal(rest,'');
+          updates.push({gain:(symbolic?g*segments:0)+Number(gain[1]),tree});
+        }
+        return updates;
+      }
+      const begin=cursor;
+      const visits=indices(groups).map(g=>{
+        if(symbolic)cursor=begin;
+        const updates=readGroup(g);
+        if(!symbolic)take(/^\}\}$/);
+        return updates;
+      });
+      take(symbolic?/^\}\}acc\.map\(residue_finish\)\}$/:/^acc\.map\(residue_finish\)\}$/);
+      bodies.set(program,{visits,shape:shape.map(Number),gainWidth:+gainWidth});
+    }
+    const body=bodies.get(program);
+    assert.deepEqual(body.shape,[lanes,groups,paired,taps,segments]);
+    assert.equal(body.gainWidth,segments);
+    // Recover the required updates by partitioning the flat input. A
+    // multiplier boundary always terminates the current subtotal.
+    const expected=indices(groups).map(g=>{
+      const updates=[];
+      const block=lanes*paired;
+      for(let start=g*width;start<(g+1)*width;){
+        const gain=Math.floor(start*count/(groups*width));
+        const stop=Math.min((gain+1)*width/segments,start+span*block);
+        const leaves=[];
+        for(;start<stop;start+=block)leaves.push({activation:start,vector:(start%width)/block});
+        updates.push({gain,tree:leaves.reduce((a,b)=>[a,b])});
+      }
+      return updates;
+    });
+    assert.deepEqual(body.visits,expected,'coordinate or ordered update changed');
+    result.push({tag,graph:plan.graph,subtotal:plan.subtotal,...body});
+  }
+  take(/^#\[inline\(always\)\] fn residue_product<const KIND:u32,const N:usize,const G:usize>\($/);
+  take(/^read:impl Fn\(usize\)->Pair,gains:&\[\[i16;G\];SUMS\],inputs:\[&\[i8;LANES\];N\]\)->\[\[i32;SUMS\];N\]\{$/);
+  take(/^match KIND\{$/);
+  for(const [wire,{id}] of evidence){
+    const [tag,name]=take(/^(\d+)=>residue_([0-9a-f]{64})\(read,gains,inputs\),$/);
+    assert.equal(+tag,wire);assert.equal('blake3:'+name,id);
+  }
+  take(/^_=>unreachable!\(\)\}\}$/);
+  take(/^$/);assert.equal(cursor,lines.length);
+  return result;
+}
+
+export function equivalence(program,units,kappa){
+  const {observation,normal,substitutions,...rest}=program.equivalence;
+  assert.deepEqual(rest,{});
+  assert.deepEqual(observation,['authority','contract']);
+  assert.equal(normal,'immutable view');
+  const basis=program.residues;
+  assert.deepEqual(substitutions,{residues:{relation:'finite specialization',axis:basis.coordinates[0],
+    preserve:['group','consumer','coefficient','activation','gain','lane','ordered joins','bounds']}});
+  const active=residues(basis,units,kappa);
+  const abstract=factor(basis,units,kappa);
+  const ordered=lift(active.source,active.evidence,units);
+  assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
+  return {active,abstract,ordered,observation};
+}
+
+// Project the class onto its normal form. Every member is recomputed with
+// this installation's operands, authority, codec and other executable inputs.
+// No recorded digest, version, sample output or external caller grants access.
+export function closure(state,units,kappa,canonicalJson){
+  const {program,artifacts}=state;
+  const {active,abstract,ordered,observation}=equivalence(program,units,kappa);
+  const digest=value=>address(kappa,value);
+  const field=key=>'.local/system/'+key+'.rs';
+  const wire=codec(program.continuation);
+  assert.equal(artifacts[field('checkpoint')],digest(codec(program.continuation,observation)),
+    'unverified observation binding');
+  assert.equal(artifacts[field('residues')],digest(active.source),'unverified specialization');
+  const {equivalence:rule,...base}=program;
+  function instantiate(law,source){
+    const projection=digest(source);
+    const contract=stateIdentity({...state,program:{...base,residues:law},
+      artifacts:{...artifacts,[field('checkpoint')]:digest(wire),[field('residues')]:projection}},
+      kappa,canonicalJson);
+    return {contract,projection};
+  }
+  const normal=instantiate(base.residues,active.source);
+  const members=[normal,instantiate(abstract.law,abstract.source)];
+  const continuation=normal.contract;
+  const contracts=[...new Set(members.map(m=>m.contract))].sort();
+  const cases=contracts.map(c=>'['+[...Buffer.from(c.slice(7),'hex')].join(',')+']');
+  // Lower finite set membership. Failure occurs before the first causal
+  // field is read. The producer field is never rewritten by this projection.
+  const guard=['pub fn resolve_contract(observed:Kappa)->Kappa{',
+    'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
+    'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
+    'CONTINUATION_ID','}',''].join('\n');
+  const witness={rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+    wire:digest(wire),members,normal:continuation,guard:digest(guard)};
+  return {continuation,witness,guard};
+}

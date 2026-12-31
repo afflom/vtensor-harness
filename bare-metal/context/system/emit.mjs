@@ -5,7 +5,7 @@ import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
 import {strides} from './fields.mjs';
 import {planeScan} from './scalars.mjs';
 import {profiles,reservation} from './geometry.mjs';
-import {stateIdentity} from './continuity.mjs';
+import {closure} from './equivalence.mjs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {compileLanguage} from './language.mjs';
@@ -98,8 +98,8 @@ const state={model:modelKappa,weights:root,program:facets.desiredState.execution
   authority:{...facets.authorization,
     platform:JSON.parse(fs.readFileSync('system/board.json')).admission.prismModel.facets.authorization,
     operator:issued.admission.prismModel.operator},artifacts};
-const continuation=stateIdentity(state,kappa,canonicalJson);
-fs.writeFileSync(dir+'continuation.json',JSON.stringify({continuation,modelKappa,root,surfaceId,artifacts},null,2)+'\n');
+const {continuation,witness,guard}=closure(state,decoder.units,kappa,canonicalJson);
+fs.writeFileSync(dir+'continuation.json',JSON.stringify({continuation,modelKappa,root,surfaceId,artifacts,witness},null,2)+'\n');
 const fields=[modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
 // Activation::encode appends available and active workers as LE u32s.
 const serial = {available:1,workers:1};
@@ -107,5 +107,5 @@ const lanes=Buffer.alloc(Object.keys(serial).length*Uint32Array.BYTES_PER_ELEMEN
 Object.values(serial).forEach((n,i)=>lanes.writeUInt32LE(n,i*Uint32Array.BYTES_PER_ELEMENT));
 const id=kappa(Buffer.concat([...fields,lanes]));
 fs.writeFileSync(dir+'root',root);
-fs.writeFileSync(dir+'activation.rs',[...fields,Buffer.from(id.slice('blake3:'.length),'hex'),Buffer.from(continuation.slice(7),'hex')].map((v,i)=>'const '+['MODEL_ID','WEIGHT_ID','SURFACE_ID','SERIAL_ID','CONTINUATION_ID'][i]+': [u8;32]=['+[...v].join()+'];').join('\n'));
+fs.writeFileSync(dir+'activation.rs',[...fields,Buffer.from(id.slice('blake3:'.length),'hex'),Buffer.from(continuation.slice(7),'hex')].map((v,i)=>'const '+['MODEL_ID','WEIGHT_ID','SURFACE_ID','SERIAL_ID','CONTINUATION_ID'][i]+': [u8;32]=['+[...v].join()+'];').join('\n')+'\n'+guard);
 console.log(root,id,states.length*events.length,'lifecycle checks');

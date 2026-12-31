@@ -26,7 +26,7 @@ The [interrupt contract](RUNTIME.md#interrupt-ownership) binds device completion
 
 ## Readiness and continuation
 
-The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#reproducing-the-cross-build-continuation) tests the same conversation across two different firmware builds. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.
+The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#verified-continuation-comparison) tests restoration across two different realizations of the same ordered projection. The compiler derives [compatible contracts](RUNTIME.md#continuation-across-equivalent-representations) before boot. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.
 
 The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.
 

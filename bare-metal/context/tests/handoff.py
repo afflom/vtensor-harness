@@ -16,7 +16,7 @@ def need(ok, message):
         raise ValueError(message)
 
 
-def inspect(base, name):
+def inspect(base, name, *, representative=None):
     trace = (base/(name+'.log')).read_text()
     def one(pattern):
         item, = re.findall('^'+pattern,trace,re.M)
@@ -38,9 +38,15 @@ def inspect(base, name):
         need(tag==MAGIC and offset+aligned(length)+FOOTER.size==len(disk),'incorrect checkpoint geometry')
         need(one(r'CHECKPOINT (.+)$')==f'{offset} {length} {digest.hex()}','unbound root')
         need(disk[offset:offset+64].hex()==contract+producer,'wrong state provenance')
-        # Only the producer slot and the dependent root digest may differ.
+        # Compare a canonical record only after checking its actual raw
+        # contract and origin. Never modify the source or its root.
         witness=hashlib.sha256()
-        witness.update(memoryview(disk)[:offset+32])
+        witness.update(memoryview(disk)[:offset])
+        if representative is None:
+            witness.update(memoryview(disk)[offset:offset+32])
+        else:
+            need(contract in representative,'unproved continuation')
+            witness.update(bytes.fromhex(representative[contract]))
         witness.update(memoryview(disk)[offset+64:-len(digest)])
     return dict(firmware=one(r'firmware (\w+)'),surface=producer,contract=contract,
                 decoder=one(r'DECODER (\S+)'),model=one(r'image (\S+)'),

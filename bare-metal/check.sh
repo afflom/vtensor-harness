@@ -40,8 +40,6 @@ if (( $# )); then
     rustc --edition=2021 -O -Coverflow-checks=yes target/proof/precision.rs -o target/proof/precision
     target/proof/precision
     node tests/archives.mjs
-    rustc --edition 2021 --test tests/records.rs -o target/test-records
-    target/test-records
     lean -DwarningAsError=true -R tests -o target/proof/Indexed.olean tests/Indexed.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
     lean -DwarningAsError=true -R tests -o target/proof/Fields.olean tests/Fields.lean
@@ -54,6 +52,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Precision
     lean -DwarningAsError=true -R tests -o target/proof/Residues.olean tests/Residues.lean | cmp - checks/residue-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Residues
+    LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Continuation.olean tests/Continuation.lean | cmp - checks/continuation-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Continuation
     lean -DwarningAsError=true -R tests -o target/proof/Scalars.olean tests/Scalars.lean | cmp - checks/scalar-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Scalars
     lean -DwarningAsError=true -R tests -o target/proof/Streams.olean tests/Streams.lean | cmp - checks/stream-axioms.log

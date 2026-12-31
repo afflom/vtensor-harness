@@ -142,7 +142,7 @@ The demanded outputs determine which position-local projections execute. Interio
 
 The guest borrows complete rows from pinned coefficient memory. Only rows spanning physical extents use the reusable contiguous scratch space. The SHARING trace records block applications, preparations, avoided preparations and bytes borrowed or stitched at this boundary. It counts one unit per dense row or packed block. Avoided preparations are relative to individually decoding each distinct packet. Bytes borrowed still require reading and verifying the underlying page on a miss.
 
-The command above uses the test RAM size. The guest derives the active set from the supplied memory. The full model disk remains unchanged and the launcher verifies the replacement firmware and its coefficient table at boot. Saved sessions from a different firmware identity require the original launcher. Use a fresh session name for this build.
+The command above uses the test RAM size. The guest derives the active set from the supplied memory. The full model disk remains unchanged and the launcher verifies the replacement firmware and its coefficient table at boot. Saved sessions can cross firmware builds when their [continuation contracts](../RUNTIME.md#continuation-across-equivalent-representations) resolve to the same verified class. A refusal leaves the session intact. Keep the original launcher for incompatible sessions.
 
 ## Context contract
 

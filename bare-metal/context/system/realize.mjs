@@ -1,4 +1,4 @@
-import {residues} from './residues.mjs';
+import {equivalence} from './equivalence.mjs';
 import {evolution,heads} from './evolution.mjs';
 import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
@@ -37,13 +37,14 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
+  const {active,observation}=equivalence(x,units,kappa);
   const integer=integers(x.integer,units,kappa);
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
-    rows,kinds,joins,fields,table,values,integer:integer.source,residues:residues(x.residues,units,kappa).source,
+    rows,kinds,joins,fields,table,values,integer:integer.source,residues:active.source,
     ...activationPrograms(x.activations,projection,layouts,kappa),
-    checkpoint:codec(x.continuation),
+    checkpoint:codec(x.continuation,observation),
     indexed:folds(x.indexed,kappa),
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),

@@ -150,6 +150,7 @@ node tests/processor.mjs --derive > "$candidate/scratch-input.json"
 node tests/issue.mjs --record "$evidence/scratch.json" "$candidate/scratch-input.json"
 node tests/processor.mjs "$evidence/scratch.json"
 python3 -B tests/extend.py "$previous/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$evidence"
+cp .local/system/continuation.json "$evidence/"
 node tests/observations.mjs "$evidence" --issue
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
@@ -159,9 +160,9 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/ordinal/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/ordinal/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/fiber/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/fiber/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
-The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
+The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
 ## Traversal comparison
 
@@ -1413,10 +1414,93 @@ rm -- "$work/prior.ctx" "$work/before.sha" "$work/read.log"
 rmdir "$work"
 ```
 
-Offline replay uses `bash ../check.sh --laws`. To inspect the placement records and reverify the current public receipts online, run the following from `bare-metal/context`.
+Offline replay uses `bash ../check.sh --laws`. At `c0729c9`, inspect the placement records and reverify the corresponding public receipts online from `bare-metal/context`.
 
 ```bash
 python3 -B tests/settlement.py checks/ordinal
 node tests/observations.mjs checks/ordinal --verify
 node tests/issue.mjs --verify system/board.json checks/ordinal/scratch.json system/decoder.json
+```
+
+## Verified continuation comparison
+
+The [writer](../checks/stripe/candidate.log) from `4875d96` traverses packet groups symbolically. The current guest uses the immutable views introduced in `c0729c9`. That earlier release refused the writer's contract. The [new witness](../checks/fiber/continuation.json) establishes that both programs perform the same ordered updates. The reader derives the two addresses from its own admitted dependencies. It checks the observed address before decoding the causal fields. The producer remains separately identifiable.
+
+### Restart with a new representation
+
+The [first guest](../checks/fiber/transfer/chat.log) reused its 45-position system prefix and processed eight new positions for `hi`. It emitted `Hi` in 37.82 seconds, saved 53 positions and shut down. Two independent guests received copies of that file and the follow-up `ok`. Each turn stopped at one prediction to compare the same frontier. The visible fragment `Let` is only the first prediction.
+
+| [Restart trial](../checks/fiber/transfer.json) | [Original writer](../checks/fiber/transfer/control.log) | [Replacement](../checks/fiber/transfer/restored.log) |
+|---|---:|---:|
+| Positions restored | 53 | 53 |
+| New positions | 14 | 14 |
+| New recurrent frames | 420 | 420 |
+| Block products | 310,590,243 | 310,590,243 |
+| Coefficient preparations | 37,664,040 | 37,664,040 |
+| Verified fill bytes | 1,791,295,488 | 1,791,295,488 |
+| History bytes received | 67,343,872 | 67,343,872 |
+| Assigned bytes including mapping | 3,877,038,768 | 3,877,054,832 |
+| Seconds to first prediction | 53.37 | 60.11 |
+
+Both guests emitted token 9764 with the same digest over all 248,320 scores. The [successor comparison](handoff.py) verifies the raw contract, producer, footer geometry and reported root before using the normal contract for the comparison digest. It excludes the producer and dependent digest. Every other byte participates. Separately, the first 67,341,312 bytes preceding the old directory had identical digests in all three files. The writer replaces that directory at its original offset in each staged copy. Both successors wrote 66,581,504 bytes from that offset. The resulting normalized successor SHA-256 was `bd6d5b69b3f9626d1e52706e7b7b18a2bdfc72dae63a3da808caffb9ad012ef5` on both paths. This trial demonstrates numerical and causal continuity. Both processes still loaded coefficient extents. The replacement was slower in this pair.
+
+The [negative writer](../checks/fiber/transfer/foreign.log) from `eb36e18` used the same model image. The [reader](../checks/fiber/transfer/denied.log) rejected its unproved contract before readiness. The checkpoint SHA-256 remained unchanged. Authentication of the input root still depends on trusted storage. No session files are published.
+
+### Admission and execution
+
+The [Console workflow](../checks/fiber/physical-flow.json) contains 409 original steps with 19 outputs. Four checkpoints include three connecting steps. The local replay refused 566 changes. The [guard test](guard.mjs) checks both programs, 512 one-bit neighbors, 24 changes to emitted reads and control, 11 invalid certificates and ten changes to dependencies. The [Lean proofs](Continuation.lean) cover the ordered observation and substitution rules under their stated hypotheses. These checks do not prove every linked instruction. The six timed [compiler phases](../checks/fiber/planning.json) took 836.63 ms in this run, excluding startup, remote verification, Rust compilation and linking.
+
+The [fresh guest trials](../checks/fiber/result.json) compare `c0729c9` with the current guest on [the public raw fixture](../checks/shared/raw.txt), without a prior conversation. Each guest had six emulated AArch64 CPUs, 2,349 MiB private RAM and 1,825,767,424 mapped bytes. Times are seconds. Rate counts predictions per second after first text. Preparation and boot precede submission. Residue time is included in projection time. Other time covers remaining computation and synchronization. Each short trial has one following interval.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 5.10 | 0.081 | 11.28 | 0.153 | 17.80 | 5.48 | 11.48 | 0.37 | 2.83 | 3.13 |
+| Control first | Candidate | 4.90 | 0.082 | 12.57 | 0.130 | 20.28 | 6.19 | 12.84 | 0.74 | 3.17 | 3.54 |
+| Candidate first | Candidate | 6.20 | 0.102 | 13.75 | 0.153 | 20.29 | 6.17 | 13.15 | 0.18 | 3.34 | 3.63 |
+| Candidate first | Control | 4.64 | 0.084 | 11.68 | 0.148 | 18.43 | 5.87 | 12.14 | 0.14 | 2.99 | 3.17 |
+
+The longer trials each covered eight predictions. All 1,986,560 scores matched by full-vector digest. Each trial required 15,765,340,160 logical residue products. The following rate spans the seven intervals after first text.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.48 | 0.079 | 10.14 | 0.179 | 49.34 | 15.21 | 32.71 | 2.24 | 5.02 | 9.38 |
+| Control first | Candidate | 4.94 | 0.089 | 10.60 | 0.161 | 54.10 | 16.41 | 34.84 | 3.96 | 5.22 | 10.08 |
+| Candidate first | Candidate | 4.54 | 0.078 | 11.63 | 0.156 | 56.54 | 17.33 | 36.95 | 3.55 | 5.77 | 10.28 |
+| Candidate first | Control | 4.80 | 0.083 | 13.28 | 0.162 | 56.50 | 17.50 | 37.09 | 3.64 | 5.81 | 9.97 |
+
+The two longer responses averaged 52.92 seconds on the control and 55.32 seconds on the candidate. First text averaged 11.71 and 11.11 seconds respectively. Both short responses were slower on the candidate. The [control](../checks/fiber/control-residue-isa.json) and [candidate](../checks/fiber/residue-isa.json) each have 13,423 static instructions in the five residue workers. These samples do not isolate the cost of any individual change.
+
+The [pressure run](../checks/fiber/pressure.log) used 423 MiB of private RAM in addition to the mapping. The [full decoder](../checks/fiber/footprint.json) still needs 27,858 distinct invariant pages in this representation. The [diskless workload](../checks/fiber/diskless.json) reproduced its 1,000,416-byte image on two builds with the same observed result. Its operands arrive in the input frame.
+
+### Linux execution
+
+Each process used the same raw fixture as the longer guest trial. Activation includes binding the operands and parameters. Rate uses the seven intervals after the first text, derived from rounded times. Fill bytes combine direct and transient reads. The counts describe traffic through the provider reader.
+
+| Launch order | Decoder | Activation | First text | Following per second | Response | Recurrent | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.48 s | 3.57 s | 0.587 | 15.49 s | 1.005 s | 2,311,847,936 | 5,410 |
+| Candidate first | Control | 6.48 s | 3.64 s | 0.627 | 14.80 s | 0.989 s | 2,311,847,936 | 5,432 |
+| Control first | Control | 6.89 s | 3.62 s | 0.608 | 15.14 s | 1.035 s | 2,310,209,536 | 10,088 |
+| Control first | Candidate | 6.12 s | 3.60 s | 0.634 | 14.64 s | 1.002 s | 2,310,275,072 | 7,300 |
+
+The guest and Linux processes agreed on every prediction, emitted byte and score digest. Linux response time went up by 0.69 seconds in one order and down by 0.50 seconds in the other. These runs use a single Linux worker. They establish no sustained speedup and provide no physical-board, browser or installed-service measurement.
+
+### Reproducing the verified continuation comparison
+
+Build the control at `c0729c9`, the writer at `4875d96` and the negative control at `eb36e18` with identical admitted operands. Set `previous`, `writer`, `foreign` and `candidate` to their respective build directories. Follow [the guest steps](#full-guest-comparison) with a new evidence directory and run [the Linux comparison](#reproducing-the-scalar-and-scan-comparison) in both orders. Preserve the prefix beside each launcher. The following live trial runs from `bare-metal/context` with QEMU available. The final path must be new. It holds local checkpoint files for inspection.
+
+```bash
+work=$(mktemp -d)
+python3 -B tests/transfer.py "$evidence" \
+  "$writer/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" \
+  "$foreign/prism-board-chat.pyz" "$work/session"
+node tests/guard.mjs "$evidence" --linked
+python3 -B tests/transfer.py "$evidence"
+```
+
+Remove the temporary session directory after inspection. The [trial verifier](transfer.py) publishes only controlled fixture events and digests. To replay the archived measurements and proofs without weights, run `bash ../check.sh --laws`. To compare a complete build against the linked evidence, run `bash tests/rebuild.sh`. The online checks for these receipts are as follows.
+
+```bash
+node tests/observations.mjs checks/fiber --verify
+node tests/issue.mjs --verify system/board.json checks/fiber/scratch.json system/decoder.json
 ```

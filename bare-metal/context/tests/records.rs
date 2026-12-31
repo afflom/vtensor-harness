@@ -32,18 +32,34 @@ mod lex {
         300
     }
 }
-include!("../.local/system/checkpoint.rs");
+include!(env!("PRISM_CHECKPOINT"));
+
+#[test]
+fn original_producer_and_authorized_contract() {
+    for &contract in MEMBERS {
+        let mut r = Record(Vec::new());
+        let producer = [85; 32];
+        r.authority(&contract, &producer);
+        for end in 0..r.0.len() {
+            assert!(std::panic::catch_unwind(|| Scan(&r.0[..end]).authority()).is_err());
+        }
+        let mut s = Scan(&r.0);
+        assert_eq!(s.authority(), (CONTINUATION_ID, producer));
+        assert!(s.0.is_empty());
+        assert_eq!(&r.0[..contract.len()], &contract);
+    }
+}
 
 #[test]
 fn independent_records() {
     let mut r = Record(Vec::new());
-    r.authority(&[1; 32], &[2; 32]);
+    r.authority(&CONTINUATION_ID, &[2; 32]);
     r.sequence(&vec![299, 0], &vec![6]);
-    let mut expected = [vec![1; 32], vec![2; 32]].concat();
+    let mut expected = [CONTINUATION_ID.to_vec(), vec![2; 32]].concat();
     expected.extend([2u64, 299, 0, 1, 6].into_iter().flat_map(u64::to_le_bytes));
     assert_eq!(r.0, expected);
     let mut s = Scan(&r.0);
-    assert_eq!(s.authority(), ([1; 32], [2; 32]));
+    assert_eq!(s.authority(), (CONTINUATION_ID, [2; 32]));
     assert_eq!(s.sequence(), (vec![299, 0], vec![6]));
     assert!(s.0.is_empty());
     let v = vec![f32::from_bits(1), -0.0, 1.];
