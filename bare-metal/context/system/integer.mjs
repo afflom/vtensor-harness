@@ -36,9 +36,11 @@ const identifier=id=>assert.ok(typeof id==='string'&&id.length,'missing coordina
 // sum of absolute products also covers every SIMD subtotal and prefix.
 export function network(form,ports) {
   exact(form,'free value');
-  identifier(form.free);
-  const variables=new Map([[form.free,'free']]),dimensions=new Map(),reads=new Map();
-  const active=new Set([form.free]);
+  const free=Array.isArray(form.free)?form.free:[form.free];
+  free.forEach(identifier);
+  assert.ok(free.length&&new Set(free).size===free.length,'aliased free axes');
+  const variables=new Map(free.map(a=>[a,'free'])),dimensions=new Map(),reads=new Map();
+  const active=new Set(free);
   function visit(term) {
     assert.ok(Array.isArray(term),'invalid integer term');
     const [op,...args]=term;
@@ -72,10 +74,11 @@ export function network(form,ports) {
     return value*BigInt(extent(dimensions.get(a)));
   }
   const maximum=visit(form.value).toString();
-  assert.equal(dimensions.get(form.free),null,'missing free domain');
+  assert.equal(dimensions.get(free[0]),null,'missing free domain');
+  for(const a of free)assert.ok(dimensions.has(a),'unused free coordinate');
   assert.equal(reads.size,ports.size,'missing operand');
   // Canonicalize by physical port incidence, never by binder spelling.
-  const order=[form.free];
+  const order=[...free];
   for(const name of ports.keys())for(const a of reads.get(name))if(!order.includes(a))order.push(a);
   const incidence=Object.fromEntries([...ports.keys()].map(p=>[p,reads.get(p).map(a=>order.indexOf(a))]));
   return {incidence,shape:order.map(a=>dimensions.get(a)),maximum};

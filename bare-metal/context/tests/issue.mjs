@@ -1,3 +1,4 @@
+import {residues} from '../system/residues.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -47,6 +48,7 @@ for(const file of files) {
   if(decoder) {
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
+    residues(x.residues,representations(x.representations,board.execution.projection).units,kappa);
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);

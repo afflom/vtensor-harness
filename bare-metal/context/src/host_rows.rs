@@ -39,7 +39,6 @@ const _: () = {
     assert!(cfg!(target_feature = "avx2"));
     assert!(GROUP_SIZE == V * 2 && H * 2 == V && Q8_WIDTH == GROUP_SIZE);
     assert!(LANES == GROUP_SIZE * SUMS && PARTS * V == LANES);
-    assert!(GROUP_SIZE / H * (1 << (FACTOR_BITS - 1)) * 128 <= i16::MAX as usize);
 };
 #[inline(always)]
 unsafe fn bytes(x: &[u8]) -> __m128i {
@@ -71,18 +70,6 @@ unsafe fn nibble(w: __m128i, upper: bool) -> __m128i {
         },
         _mm_set1_epi8(MASK as i8),
     )
-}
-#[inline(always)]
-unsafe fn paired(w: __m128i, x: &[i8]) -> __m128i {
-    let v = _mm256_mullo_epi16(_mm256_cvtepi8_epi16(w), _mm256_cvtepi8_epi16(load(x)));
-    _mm_add_epi16(_mm256_castsi256_si128(v), _mm256_extracti128_si256::<1>(v))
-}
-#[inline(always)]
-unsafe fn add(acc: &mut __m256i, w: __m128i, factor: i16) {
-    *acc = _mm256_add_epi32(
-        *acc,
-        _mm256_mullo_epi32(_mm256_cvtepi16_epi32(w), _mm256_set1_epi32(factor.into())),
-    );
 }
 type Pair = [__m128i; 2];
 #[inline(always)]
@@ -136,27 +123,35 @@ fn union(a: Lane, b: Lane) -> Lane {
 fn translate(v: Lane, bias: u8) -> Lane {
     unsafe { _mm_sub_epi8(v, _mm_set1_epi8(bias as i8)) }
 }
+
 #[inline(always)]
-fn residues<const KIND: u32>(
-    weights: &[Pair; SUMS],
-    factors: &[[i16; 2]; SUMS],
-    x: &[i8; LANES],
-) -> [i32; SUMS] {
+fn residue_zero() -> __m256i {
+    unsafe { _mm256_setzero_si256() }
+}
+#[inline(always)]
+fn residue_pair(w: Lane, x: &[i8]) -> __m128i {
     unsafe {
-        let mut acc = _mm256_setzero_si256();
-        for g in 0..SUMS {
-            let a = paired(weights[g][0], &x[g * GROUP_SIZE..]);
-            let b = paired(weights[g][1], &x[g * GROUP_SIZE + V..]);
-            if KIND == Q6_K {
-                add(&mut acc, a, factors[g][0]);
-                add(&mut acc, b, factors[g][1]);
-            } else {
-                add(&mut acc, _mm_add_epi16(a, b), factors[g][0]);
-            }
-        }
-        let mut partial = [0i32; SUMS];
-        _mm256_storeu_si256(partial.as_mut_ptr().cast(), acc);
-        partial
+        let v = _mm256_mullo_epi16(_mm256_cvtepi8_epi16(w), _mm256_cvtepi8_epi16(load(x)));
+        _mm_add_epi16(_mm256_castsi256_si128(v), _mm256_extracti128_si256::<1>(v))
     }
+}
+#[inline(always)]
+fn residue_join(a: __m128i, b: __m128i) -> __m128i {
+    unsafe { _mm_add_epi16(a, b) }
+}
+#[inline(always)]
+fn residue_mac(acc: &mut __m256i, w: __m128i, factor: i16) {
+    unsafe {
+        *acc = _mm256_add_epi32(
+            *acc,
+            _mm256_mullo_epi32(_mm256_cvtepi16_epi32(w), _mm256_set1_epi32(factor.into())),
+        );
+    }
+}
+#[inline(always)]
+fn residue_finish(acc: __m256i) -> [i32; SUMS] {
+    let mut partial = [0i32; SUMS];
+    unsafe { _mm256_storeu_si256(partial.as_mut_ptr().cast(), acc) }
+    partial
 }
 include!("coefficients.rs");

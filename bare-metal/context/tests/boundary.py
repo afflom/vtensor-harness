@@ -67,3 +67,12 @@ for path in (root/'src').glob('*.rs'):
     for bypass in ('law::decay(', 'h % GROUPS', 'log_decay: &logs', 'd.key', 'evolve::<', 'capture_delta('):
         if bypass in source:
             raise ValueError(('bypassed evolution lowering', path, bypass))
+
+coefficient = (root/'src/coefficients.rs').read_text()
+if coefficient.count('include!("../.local/system/residues.rs");') != 1:
+    raise ValueError('missing residue program')
+for name in ('coefficients', 'packed', 'host_rows'):
+    source = (root/'src'/(name+'.rs')).read_text()
+    for bypass in ('fn residues<', 'fn residue_product<', 'KIND == Q6_K', 'fn planes<'):
+        if bypass in source:
+            raise ValueError(('bypassed residue lowering', name, bypass))

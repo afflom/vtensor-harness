@@ -62,6 +62,17 @@ machine = json.loads(instructions)
 if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:
     raise ValueError('compared image differs from the linked image')
 (records/'instructions.json').write_bytes(instructions)
+residues = subprocess.check_output(['node','tests/residue-plan.mjs','--linked'],cwd=base)
+widening = run('residue_isa.py')
+if (json.loads(residues)['decoder'] != pair['decoder']
+        or json.loads(widening)['firmware'] != machine['firmware']):
+    raise ValueError('wrong residue evidence for trial')
+(records/'residues.json').write_bytes(residues)
+(records/'residue-isa.json').write_bytes(widening)
+prior = run('residue_isa.py',args.previous.resolve())
+if json.loads(prior)['firmware'] != stream['firmware']:
+    raise ValueError('wrong control residue evidence')
+(records/'control-residue-isa.json').write_bytes(prior)
 (records/'readiness.json').write_bytes(mapping)
 (records/'result.json').write_bytes(report)
 # Reproduce the standalone image on this host. Core scheduling can differ
@@ -89,3 +100,4 @@ with tempfile.TemporaryDirectory() as tmp:
 run('placement.py', records, '--linked')
 # Retain both observations even when launch order reverses the apparent gain.
 sys.stdout.buffer.write(run('reverse.py',args.previous.resolve(),args.candidate.resolve(),records))
+sys.stdout.buffer.write(run('residues.py',records,base/'system/decoder.json'))

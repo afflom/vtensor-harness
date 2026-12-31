@@ -10,15 +10,6 @@ const _: () = {
     assert!(cfg!(target_feature = "dotprod") && cfg!(target_endian = "little"));
     assert!(Q8_WIDTH == 2 * V && GROUP_SIZE == 2 * V && H == SUMS);
     assert!(LANES == GROUP_SIZE * SUMS && PARTS * V == LANES && VECTOR * VECTOR == V);
-    // Each K subtotal contains at most four signed 6-bit times 8-bit products.
-    assert!(
-        GROUP_SIZE / H * (1 << (FACTOR_BITS - 1)) * (-(i8::MIN as i32)) as usize
-            <= i16::MAX as usize
-    );
-    assert!(
-        (LANES / H) as i64 * (1i64 << (FACTOR_BITS - 1)) * i8::MIN as i64 * i8::MIN as i64
-            <= i32::MAX as i64
-    );
 };
 type Lane = int8x16_t;
 #[inline(always)]
@@ -50,17 +41,6 @@ fn load(x: &[i8]) -> int8x16_t {
 fn bytes(x: &[u8]) -> uint8x16_t {
     assert!(x.len() >= V);
     unsafe { vld1q_u8(x.as_ptr()) }
-}
-#[inline(always)]
-unsafe fn paired(w: uint8x16_t, x: &[i8]) -> int16x8_t {
-    let a = vreinterpretq_s8_u8(w);
-    let b = load(x);
-    vmlal_high_s8(vmull_s8(vget_low_s8(a), vget_low_s8(b)), a, b)
-}
-#[inline(always)]
-unsafe fn add(lo: &mut int32x4_t, hi: &mut int32x4_t, x: int16x8_t, s: i16) {
-    *lo = vmlal_n_s16(*lo, vget_low_s16(x), s);
-    *hi = vmlal_high_n_s16(*hi, x, s);
 }
 #[inline(always)]
 unsafe fn nibble(w: uint8x16_t, upper: bool) -> uint8x16_t {
@@ -127,29 +107,37 @@ fn union(a: Lane, b: Lane) -> Lane {
 fn translate(v: Lane, bias: u8) -> Lane {
     unsafe { vsubq_s8(v, vdupq_n_s8(bias as i8)) }
 }
+
+// Instruction effects for one widening pair and one scaled accumulation.
+// The admitted reduction proves signed ranges before these are selected.
+type Wide = (int32x4_t, int32x4_t);
 #[inline(always)]
-fn residues<const KIND: u32>(
-    weights: &[Pair; SUMS],
-    factors: &[[i16; 2]; SUMS],
-    x: &[i8; LANES],
-) -> [i32; SUMS] {
+fn residue_zero() -> Wide {
+    unsafe { (vdupq_n_s32(0), vdupq_n_s32(0)) }
+}
+#[inline(always)]
+fn residue_pair(a: Lane, x: &[i8]) -> int16x8_t {
+    let b = load(x);
+    unsafe { vmlal_high_s8(vmull_s8(vget_low_s8(a), vget_low_s8(b)), a, b) }
+}
+#[inline(always)]
+fn residue_join(a: int16x8_t, b: int16x8_t) -> int16x8_t {
+    unsafe { vaddq_s16(a, b) }
+}
+#[inline(always)]
+fn residue_mac(acc: &mut Wide, x: int16x8_t, s: i16) {
     unsafe {
-        let mut lo = vdupq_n_s32(0);
-        let mut hi = lo;
-        for g in 0..SUMS {
-            let a = paired(vreinterpretq_u8_s8(weights[g][0]), &x[g * GROUP_SIZE..]);
-            let b = paired(vreinterpretq_u8_s8(weights[g][1]), &x[g * GROUP_SIZE + V..]);
-            if KIND == Q6_K {
-                add(&mut lo, &mut hi, a, factors[g][0]);
-                add(&mut lo, &mut hi, b, factors[g][1]);
-            } else {
-                add(&mut lo, &mut hi, vaddq_s16(a, b), factors[g][0]);
-            }
-        }
-        let mut partial = [0i32; SUMS];
+        acc.0 = vmlal_n_s16(acc.0, vget_low_s16(x), s);
+        acc.1 = vmlal_high_n_s16(acc.1, x, s);
+    }
+}
+#[inline(always)]
+fn residue_finish((lo, hi): Wide) -> [i32; SUMS] {
+    let mut partial = [0i32; SUMS];
+    unsafe {
         vst1q_s32(partial.as_mut_ptr(), lo);
         vst1q_s32(partial.as_mut_ptr().add(H / 2), hi);
-        partial
     }
+    partial
 }
 include!("coefficients.rs");

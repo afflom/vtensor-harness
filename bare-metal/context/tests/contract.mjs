@@ -269,6 +269,8 @@ import {checkScalars} from './scalars.mjs';
 checkScalars(definition.execution.scalars,linked.execution,kappa);
 import {checkStreams} from './streams.mjs';
 checkStreams(definition.execution,linked.execution,kappa,compiled.files);
+import {checkResidues} from './residues.mjs';
+checkResidues(definition.execution.residues,compiled,kappa);
 import {checkEvolution} from './evolution.mjs';
 checkEvolution(definition.execution,linked.execution,kappa,compiled.files);
 const policy=definition.execution.runtime;

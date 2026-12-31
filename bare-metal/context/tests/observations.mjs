@@ -1,3 +1,4 @@
+import {residueFlow} from './residue-flow.mjs';
 import {evolutionFlow} from './evolution-flow.mjs';
 import {streamFlow} from './stream-flow.mjs';
 // Independent workflow projection from the admitted postconditions. Bind
@@ -295,6 +296,12 @@ if(decoder.execution.evolution){
   assert.equal(decoder.execution.runtime.platform,platform);
   services.push(evolutionFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
 }
+if(decoder.execution.residues){
+  assert.equal(decoder.execution.runtime.platform,platform);
+  const provider=admit(read('system/console.json'));
+  assert.equal(decoder.execution.provider,provider.modelKappa);
+  services.push(residueFlow(bind,admitted,decoder,provider,read(join(directory,'planning.json'))));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');
@@ -318,7 +325,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.'))continue;
+    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

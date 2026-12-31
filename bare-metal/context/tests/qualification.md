@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/evolve/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/evolve/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/stripe/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/stripe/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -1237,4 +1237,76 @@ bash tests/rebuild.sh
 bash ../check.sh --laws
 ```
 
-The last command also works offline on the committed records. To check the public Console receipts online run `node tests/observations.mjs checks/evolve --verify` and `node tests/issue.mjs --verify system/board.json checks/evolve/scratch.json system/decoder.json`.
+The last command also works offline on the committed records. To check these historical receipts online, check out `eb36e18` and run `node tests/observations.mjs checks/evolve --verify` and `node tests/issue.mjs --verify system/board.json checks/evolve/scratch.json system/decoder.json`.
+
+## Ordered residue comparison
+
+The control was `eb36e18`. The candidate compiles the ordered integer lanes of the signed and affine coefficient formats from [one expression](../system/decoder.json). Its [plan](../checks/stripe/residues.json) covers three physical formats and two distinct programs. The [Console receipt](../checks/stripe/physical-flow.json) consists of four checkpoints. The local verifier composed 395 relationships and 18 outputs and rejected 529 substitutions and dependency omissions.
+
+### Verification of the generated instructions
+
+The [instruction check](residue_isa.py) disassembles each affected AArch64 worker and counts widening operations at each precision. [All five workers](../checks/stripe/residue-isa.json) use the ratio derived from gain incidence and safe subtotal size. Removing a widening operation or inserting a saturating addition failed the inventory test. Instruction counts measure static code and do not establish dynamic execution order or timing.
+
+| Worker inventory | [Control](../checks/stripe/control-instructions.json) | [Candidate](../checks/stripe/instructions.json) |
+|---|---:|---:|
+| Instructions in the five affected workers | 13,289 | 9,747 |
+| Stack references in those bodies | 2,175 | 1,387 |
+| [Linked end offset](../checks/stripe/footprint.json) in bytes | 18,566,656 | 18,552,512 |
+
+The [row differential](../checks/stripe/rows.log) compared signed row fixtures from 550 tensors, single-bit perturbations and activation boundary values against the independent SDK. The [separate scalar realization](residues.rs) used three ordered lanes and six input bytes per vector. It tested one, two and five consumers against a flat 64-bit oracle, counting one acquisition per group. At coefficient magnitude 63, two paired subtotals fit a signed 16-bit sum. Raising the bound to 64 requires two separate gain updates. Both cases and the signed magnitude 127 case passed.
+
+### Fresh guest response
+
+Each pair used six virtual CPUs, 2,349 MiB of private memory and the same 1,825,767,424-byte sealed mapping. [All durations](../checks/stripe/result.json) are seconds. Rate measures predictions per second after first text. Preparation and boot precede the response. The three affected formats contribute the residue column within the full projections interval. Other time is the guest request interval less projections, I/O and verification. It includes synchronization and remaining computation. The shorter runs measure a single interval after first text.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.64 | 0.073 | 8.64 | 0.187 | 14.00 | 4.07 | 8.45 | 0.65 | 2.20 | 2.70 |
+| Control first | Candidate | 4.43 | 0.082 | 9.26 | 0.188 | 14.57 | 4.45 | 8.92 | 0.25 | 2.39 | 3.01 |
+| Candidate first | Candidate | 4.33 | 0.085 | 11.91 | 0.144 | 18.86 | 6.30 | 12.13 | 0.34 | 2.95 | 3.45 |
+| Candidate first | Control | 4.27 | 0.075 | 8.87 | 0.202 | 13.81 | 3.98 | 8.67 | 0.13 | 2.30 | 2.71 |
+
+Each extended run covered eight predictions and 1,986,560 scores. Its rate spans the seven intervals following first text. Each run received 1,646,198,784 bytes of verified fills and accessed 14,526,449,408 bytes of mapped views, with 222,972,263 projection units. The three residue formats accounted for 15,765,340,160 logical integer products per trial.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.20 | 0.074 | 8.81 | 0.182 | 47.24 | 14.45 | 31.14 | 2.48 | 4.74 | 8.88 |
+| Control first | Candidate | 4.39 | 0.086 | 10.61 | 0.162 | 53.70 | 18.33 | 35.08 | 3.09 | 5.00 | 10.55 |
+| Candidate first | Candidate | 4.26 | 0.081 | 9.07 | 0.165 | 51.37 | 17.66 | 34.20 | 2.16 | 4.66 | 10.36 |
+| Candidate first | Control | 4.40 | 0.072 | 8.97 | 0.185 | 46.86 | 14.34 | 31.22 | 1.60 | 4.87 | 9.18 |
+
+**Both extended QEMU pairs regressed.** Mean response time increased from 47.05 to 52.54 seconds. Mean first text increased from 8.89 to 9.84 seconds. Format 12 changed from 5.76 to 5.84 seconds, format 13 from 4.53 to 5.74 seconds and format 14 from 4.11 to 6.42 seconds. The signed worker has four variable vector shifts inside backward branch spans. Its [control](../checks/stripe/control-residue-isa.json) had none. This is a candidate for compile-time coordinate specialization. These static counts cannot establish individual instruction costs. Timing varied in other paths too, including the unchanged recurrent equation.
+
+Each extended guest made 104,751 heap grants with 156,163,355 peak live bytes and 156,321,760 peak occupied bytes. The largest heap extent changed from 156,615,232 to 156,612,480 bytes. The [compiler timings](../checks/stripe/planning.json) cover 578.30 ms across six phases, excluding process startup, Console requests, Rust compilation and linking.
+
+The [pressure test](../checks/stripe/pressure.log) passed with 423 MiB of private RAM plus the separate mapping. [Checkpoint restoration](../checks/stripe/resume.log) covered 45 positions. A modified backing extent [failed on first demand](../checks/stripe/deferred.log). The [independent diskless guest](../checks/stripe/diskless.json) reproduced its ELF in two builds and returned `[-45]`. The [full decoder](../checks/stripe/footprint.json) still requires its external mapping and block devices.
+
+### Linux response
+
+The Linux tests use the same eight predictions and compare every score digest against the guest. Activation sums the operand and parameter binding times before the request. Following rate uses the seven intervals between rounded first and last times. Fills include direct and transient payload bytes. They do not measure physical disk traffic.
+
+| Launch order | Decoder | Activation | First text | Following per second | Response | Recurrent | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.09 s | 3.57 s | 0.669 | 14.03 s | 0.940 s | 2,311,847,936 | 5,374 |
+| Candidate first | Control | 5.86 s | 3.40 s | 0.666 | 13.91 s | 0.946 s | 2,311,847,936 | 5,373 |
+| Control first | Control | 6.01 s | 3.30 s | 0.659 | 13.92 s | 0.967 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 6.37 s | 3.75 s | 0.655 | 14.44 s | 0.972 s | 2,310,209,536 | 26,005 |
+
+Both Linux pairs used one worker. Mean response time increased by 0.32 seconds. The comparison covers the standalone Linux provider and emulated AArch64 guest. It does not establish physical board performance or a change in the browser or local inference service.
+
+### Reproducing the ordered residue comparison
+
+Build the control at `eb36e18`. Follow the [guest steps](#full-guest-comparison) and [Linux comparison](#reproducing-the-scalar-and-scan-comparison) in both orders with separate session paths. The extension script records the new residue plans and disassembly evidence. From `bare-metal/context`, verify the current sources, ELF and comparison with the following commands.
+
+```bash
+node tests/residue-plan.mjs --linked | cmp - "$evidence/residues.json"
+python3 -B tests/residue_isa.py | cmp - "$evidence/residue-isa.json"
+python3 -B tests/residue_isa.py "$previous/prism-board-chat.pyz" | cmp - "$evidence/control-residue-isa.json"
+python3 -B tests/residues.py "$evidence" system/decoder.json
+bash tests/context.sh "$evidence" > "$evidence/observed.log"
+python3 -B tests/series.py --linked
+bash tests/rebuild.sh
+bash ../check.sh --laws
+```
+
+Replay the archived observations offline with `bash ../check.sh --laws`. Online verification uses `node tests/observations.mjs checks/stripe --verify` and `node tests/issue.mjs --verify system/board.json checks/stripe/scratch.json system/decoder.json`.

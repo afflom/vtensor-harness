@@ -1,3 +1,4 @@
+import {residues} from './residues.mjs';
 import {evolution,heads} from './evolution.mjs';
 import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
@@ -40,7 +41,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
-    rows,kinds,joins,fields,table,values,integer:integer.source,
+    rows,kinds,joins,fields,table,values,integer:integer.source,residues:residues(x.residues,units,kappa).source,
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),

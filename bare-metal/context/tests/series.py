@@ -93,6 +93,9 @@ def verify(linked):
     subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
     subprocess.run([sys.executable, '-B', base/'tests/placement.py', head] +
                    (['--linked'] if linked else []), cwd=base, check=True)
+    plans = ['node', base/'tests/residue-plan.mjs']
+    if subprocess.check_output(plans + (['--linked'] if linked else []), cwd=base) != (head/'residues.json').read_bytes():
+        raise ValueError('different residue plan')
     carriers = ['node', base/'tests/carriers.mjs', '--evidence']
     if subprocess.check_output(carriers + (['--linked'] if linked else []), cwd=base) != (head/'carriers.json').read_bytes():
         raise ValueError('different signed integer plan')
@@ -100,6 +103,7 @@ def verify(linked):
         subprocess.run(['node',base/'tests/planning.mjs',head/'planning.json'],cwd=base,check=True)
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
+        compare('residue_isa.py', [], head/'residue-isa.json')
         compare('processor.py', [], head/'processor.json')
         compare('dispatch.py', [], head/'dispatch.json')
         compare('dma.py', [], head/'dma.json')
@@ -127,6 +131,9 @@ def verify(linked):
             accounted += len(request_costs(directory)['requests'])
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'residues' in model['facets']['desiredState']['execution']:
+            subprocess.run([sys.executable,'-B',base/'tests/residues.py',directory,model_dir/'decoder.json'],
+                           cwd=base,check=True)
         if 'evolution' in model['facets']['desiredState']['execution']:
             subprocess.run([sys.executable,'-B',base/'tests/evolution.py',directory,model_dir/'decoder.json'],
                            cwd=base,check=True)

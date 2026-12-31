@@ -402,5 +402,25 @@
     "sources": [
       "system/evolution.mjs"
     ]
+  },
+  "residues": {
+    "relationship": "Compile gain incidence and ordered residue observations from typed coefficient and activation views",
+    "effects": "Borrow one coefficient group for simultaneous consumers, widen at proven boundaries and return disjoint integer lanes",
+    "precision": "Exact signed byte products, bounded signed 16-bit pairs and joins, signed 32-bit scaled sums before ordered float conversion",
+    "depends": "Linked wire field maps, activation and reduction domains, widening instructions, source ownership and group extent",
+    "evidence": [
+      "tests/Residues.lean",
+      "tests/residues.mjs",
+      "tests/residues.rs",
+      "tests/residues.py",
+      "tests/residue-flow.mjs",
+      "tests/residue-plan.mjs",
+      "tests/exact.rs",
+      "tests/instructions.py",
+      "tests/residue_isa.py"
+    ],
+    "sources": [
+      "system/residues.mjs"
+    ]
   }
 }

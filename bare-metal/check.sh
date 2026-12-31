@@ -52,6 +52,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Placement
     lean -DwarningAsError=true -R tests -o target/proof/Precision.olean tests/Precision.lean | cmp - checks/precision-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Precision
+    lean -DwarningAsError=true -R tests -o target/proof/Residues.olean tests/Residues.lean | cmp - checks/residue-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Residues
     lean -DwarningAsError=true -R tests -o target/proof/Scalars.olean tests/Scalars.lean | cmp - checks/scalar-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Scalars
     lean -DwarningAsError=true -R tests -o target/proof/Streams.olean tests/Streams.lean | cmp - checks/stream-axioms.log

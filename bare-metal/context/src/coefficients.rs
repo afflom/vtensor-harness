@@ -33,13 +33,9 @@ pub trait Basis: Sized {
     fn prepare(b: &[u8]) -> Self;
     fn observe(&self, input: &Self::Input) -> Self::Atom;
     #[inline(always)]
-    fn direct(b: &[u8], x: &Self::Input) -> Self::Atom {
-        Self::prepare(b).observe(x)
-    }
-    #[inline(always)]
-    fn paired(b: &[u8], x: [&Self::Input; 2]) -> [Self::Atom; 2] {
+    fn borrowed<const N: usize>(b: &[u8], inputs: [&Self::Input; N]) -> [Self::Atom; N] {
         let w = Self::prepare(b);
-        x.map(|a| w.observe(a))
+        inputs.map(|a| w.observe(a))
     }
 }
 pub trait Reduction {
@@ -67,11 +63,12 @@ impl<B: Basis, L: Reduction<Atom = B::Atom>, const WIDTH: usize> Coefficients
     }
     #[inline(always)]
     fn direct(b: &[u8], acc: &mut Self::Sum, x: &Self::Input) {
-        *acc = L::step(*acc, B::direct(b, x));
+        let [atom] = B::borrowed(b, [x]);
+        *acc = L::step(*acc, atom);
     }
     #[inline(always)]
     fn paired(b: &[u8], acc: &mut [Self::Sum; 2], x: [&Self::Input; 2]) {
-        for (a, value) in acc.iter_mut().zip(B::paired(b, x)) {
+        for (a, value) in acc.iter_mut().zip(B::borrowed(b, x)) {
             *a = L::step(*a, value);
         }
     }
@@ -154,17 +151,30 @@ impl ResidueInput for Group {
     }
 }
 
-// The integer basis has one observation per ordered residue. Only an
-// affine input has a minimum and a correction coordinate.
+include!("../.local/system/residues.rs");
+
+// A view stays borrowed for the group that consumes it. The generic
+// prepared form retains all groups for a consumer set with separate calls.
 #[inline(always)]
-fn planes<const KIND: u32>(b: &[u8]) -> [Pair; SUMS] {
-    core::array::from_fn(|g| core::array::from_fn(|i| coefficients::<KIND>(b, g, i)))
+fn plane_group<const KIND: u32>(b: &[u8], g: usize) -> Pair {
+    core::array::from_fn(|i| coefficients::<KIND>(b, g, i))
 }
 
 pub struct Signed<const KIND: u32> {
     scale: f32,
     weights: [Pair; SUMS],
-    factors: [[i16; 2]; SUMS],
+    factors: [[i16; SIGNED_GAINS]; SUMS],
+}
+impl<const KIND: u32> Signed<KIND> {
+    #[inline(always)]
+    fn header(b: &[u8]) -> (f32, [[i16; SIGNED_GAINS]; SUMS]) {
+        let (factors, d) = signed_views(b);
+        let groups = factors.as_chunks::<SIGNED_GAINS>().0;
+        (
+            scale(d),
+            core::array::from_fn(|g| groups[g].map(|v| i16::from(v as i8))),
+        )
+    }
 }
 impl<const KIND: u32> Basis for Signed<KIND> {
     type Input = Group;
@@ -172,13 +182,11 @@ impl<const KIND: u32> Basis for Signed<KIND> {
     const BYTES: usize = Encoding::SignedSix.bytes();
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        let (factors, d) = signed_views(b);
+        let (scale, factors) = Self::header(b);
         Self {
-            weights: planes::<KIND>(b),
-            scale: scale(d),
-            factors: core::array::from_fn(|g| {
-                core::array::from_fn(|i| i16::from(factors[2 * g + i] as i8))
-            }),
+            scale,
+            factors,
+            weights: core::array::from_fn(|g| plane_group::<KIND>(b, g)),
         }
     }
     #[inline(always)]
@@ -186,8 +194,18 @@ impl<const KIND: u32> Basis for Signed<KIND> {
         (
             self.scale,
             *d,
-            residues::<KIND>(&self.weights, &self.factors, x),
+            residue_product::<KIND, _, _>(|g| self.weights[g], &self.factors, [x])[0],
         )
+    }
+    #[inline(always)]
+    fn borrowed<const N: usize>(b: &[u8], inputs: [&Group; N]) -> [Self::Atom; N] {
+        let (scale, factors) = Self::header(b);
+        let values = residue_product::<KIND, _, _>(
+            |g| plane_group::<KIND>(b, g),
+            &factors,
+            inputs.map(|v| &v.1),
+        );
+        core::array::from_fn(|i| (scale, inputs[i].0, values[i]))
     }
 }
 
@@ -195,8 +213,21 @@ pub struct Affine<const KIND: u32, I: ResidueInput = Group> {
     scale: f32,
     minimum: f32,
     weights: [Pair; SUMS],
-    factors: [[i16; 2]; SUMS],
+    factors: [[i16; AFFINE_GAINS]; SUMS],
     minima: I::Header,
+}
+impl<const KIND: u32, I: ResidueInput> Affine<KIND, I> {
+    #[inline(always)]
+    fn header(b: &[u8]) -> (f32, f32, [[i16; AFFINE_GAINS]; SUMS], I::Header) {
+        let (scale, minimum) = affine_views::<KIND>(b);
+        let pairs: [_; SUMS] = core::array::from_fn(|g| affine_pair::<KIND>(b, g));
+        (
+            scale,
+            minimum,
+            pairs.map(|(factor, _)| [factor]),
+            I::header(pairs.map(|(_, m)| m)),
+        )
+    }
 }
 impl<const KIND: u32, I: ResidueInput> Basis for Affine<KIND, I> {
     type Input = I;
@@ -204,14 +235,13 @@ impl<const KIND: u32, I: ResidueInput> Basis for Affine<KIND, I> {
     const BYTES: usize = generated::affine_bytes(KIND);
     #[inline(always)]
     fn prepare(b: &[u8]) -> Self {
-        let (scale, minimum) = affine_views::<KIND>(b);
-        let pairs: [_; SUMS] = core::array::from_fn(|g| affine_pair::<KIND>(b, g));
+        let (scale, minimum, factors, minima) = Self::header(b);
         Self {
             scale,
             minimum,
-            weights: planes::<KIND>(b),
-            factors: pairs.map(|(factor, _)| [factor; 2]),
-            minima: I::header(pairs.map(|(_, m)| m)),
+            factors,
+            minima,
+            weights: core::array::from_fn(|g| plane_group::<KIND>(b, g)),
         }
     }
     #[inline(always)]
@@ -220,10 +250,28 @@ impl<const KIND: u32, I: ResidueInput> Basis for Affine<KIND, I> {
         (
             self.scale,
             *d,
-            residues::<KIND>(&self.weights, &self.factors, x),
+            residue_product::<KIND, _, _>(|g| self.weights[g], &self.factors, [x])[0],
             self.minimum,
             input.minimum(&self.minima),
         )
+    }
+    #[inline(always)]
+    fn borrowed<const N: usize>(b: &[u8], inputs: [&I; N]) -> [Self::Atom; N] {
+        let (scale, minimum, factors, minima) = Self::header(b);
+        let values = residue_product::<KIND, _, _>(
+            |g| plane_group::<KIND>(b, g),
+            &factors,
+            inputs.map(|v| &v.group().1),
+        );
+        core::array::from_fn(|i| {
+            (
+                scale,
+                inputs[i].group().0,
+                values[i],
+                minimum,
+                inputs[i].minimum(&minima),
+            )
+        })
     }
 }
 
@@ -298,12 +346,7 @@ impl<const EXPLICIT: bool> Basis for Dictionary<EXPLICIT> {
         (self.scale, *d, weighted_product(|g| self.groups[g], [x])[0])
     }
     #[inline(always)]
-    fn direct(b: &[u8], (d, x, _): &Group) -> Self::Atom {
-        let exact = weighted_product(|g| Self::group(b, g), [x])[0];
-        (grid_scale::<EXPLICIT>(b), *d, exact)
-    }
-    #[inline(always)]
-    fn paired(b: &[u8], x: [&Group; 2]) -> [Self::Atom; 2] {
+    fn borrowed<const N: usize>(b: &[u8], x: [&Group; N]) -> [Self::Atom; N] {
         let scale = grid_scale::<EXPLICIT>(b);
         let exact = weighted_product(|g| Self::group(b, g), x.map(|p| &p.1));
         core::array::from_fn(|i| (scale, x[i].0, exact[i]))

@@ -27,6 +27,8 @@ import {integers} from '../system/integer.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {resolve} from 'node:path';
 const {kappa}=await runtimeCompiler(resolve(process.env.HARNESS||'../..'));
+import {probes} from './residues.mjs';
+source.push(probes(facets.desiredState.execution.residues,kappa));
 const domains=[
   {basis:'pair',lanes:5,integer:{groups:1}},
   ...['parityGrid','signedGrid'].map(basis=>({basis,lanes:15,integer:{groups:3,gain:7}}))

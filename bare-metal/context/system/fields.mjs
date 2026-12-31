@@ -235,7 +235,7 @@ function planes(layout,{order,planes,bias}) {
   assert.ok(Number.isInteger(bias)&&bias>=0&&bias<=128&&(2**place-1-bias)<=127,'unrepresentable signed lane');
   const merged=parts.reduce((a,b)=>'union('+a+','+b+')');
   const code=bias?'translate('+merged+','+bias+')':merged;
-  return {code,check:'const _:()=assert!('+groups+'==SUMS&&'+width+'==GROUP_SIZE&&GROUP_SIZE%V==0);'};
+  return {code,groups,width,bound:Math.max(bias,2**place-1-bias),check:'const _:()=assert!('+groups+'==SUMS&&'+width+'==GROUP_SIZE&&GROUP_SIZE%V==0);'};
 }
 
 // Normalize the finite sign action to byte masks at link time. The parity
@@ -286,7 +286,7 @@ function join(layout,axis,term) {
   const n=layout.extent(axis);
   const pieces=term.slice(1).map(t=>int(lower(layout,t,new Map([[axis,'(g%'+n+')']]))));
   for(const part of pieces)assert.ok(part.max<=63,'factor outside six-bit domain');
-  return {size:n*pieces.length,code:pieces.slice(0,-1).reduceRight((rest,p,i)=>
+  return {bound:Math.max(...pieces.map(p=>p.max)),size:n*pieces.length,code:pieces.slice(0,-1).reduceRight((rest,p,i)=>
     'if g<'+(i+1)*n+'{'+p.code+'}else{'+rest+'}',pieces.at(-1).code)};
 }
 
@@ -303,7 +303,9 @@ function affine(d) {
   const scales=[d.scale,d.minimum].map(t=>real(lower(layout,t,new Map())));
   const lanes=planes(layout,d);
   layout.close();
+  assert.equal(factor.size,lanes.groups,'one minimum per group required');
   return {lanes:layout.shape(d.order),unit:layout.bytes,packed:lanes,
+    residue:{groups:lanes.groups,width:lanes.width,weight:lanes.bound,gain:factor.bound,count:factor.size},
     scales:'('+scales.join(',')+')',
     factors:'(('+factor.code+') as i16,('+minimum.code+') as u8)'};
 }
@@ -325,7 +327,7 @@ export function representations(spec,projection) {
     const tag=wire[key];
     assert.ok(!units.has(tag)&&!seen.has(method),'repeated format');
     seen.add(method);
-    units.set(tag,{unit:layout.unit,lanes:layout.lanes,basis:layout.basis,integer:layout.integer});
+    units.set(tag,{unit:layout.unit,lanes:layout.lanes,basis:layout.basis,integer:layout.integer,residue:layout.residue});
     checks.push('const _:()=assert!('+layout.lanes+'=='+lanes+'&&'+layout.unit+'=='+bytes+');');
   }
   const pair=(a,b)=>'if EXPLICIT {'+a+'}else{'+b+'}';
@@ -350,10 +352,17 @@ export function representations(spec,projection) {
     exact(d,signed?'fields order bias planes':'fields order');
     const r=record(d.fields);
     const packed=signed?planes(r,d):null;
-    if(packed)checks.push(packed.check);
+    let residue;
+    if(packed){
+      checks.push(packed.check);
+      const {bits,path}=r.field('factor');
+      assert.equal(bits,byte,'unsupported signed factor');
+      assert.deepEqual(path.slice(0,-1).map(a=>a.name),d.order.slice(0,-1),'misaligned signed gain');
+      residue={groups:packed.groups,width:packed.width,weight:packed.bound,gain:2**(bits-1),count:r.span('factor')[1]};
+    }
     const views=fields.map(name=>view(r,name));
     r.close();
-    bind(key,{unit:r.bytes,lanes:r.shape(d.order),basis:packed?'signed':'pair',integer:packed?undefined:{groups:1}},lanes,bytes);
+    bind(key,{unit:r.bytes,lanes:r.shape(d.order),basis:packed?'signed':'pair',residue,integer:packed?undefined:{groups:1}},lanes,bytes);
     return {views:'('+views.join(',')+')',packed};
   }
   const six=vector('SignedSix',['factor','scale'],'LANES','Encoding::SignedSix.bytes()',true);
