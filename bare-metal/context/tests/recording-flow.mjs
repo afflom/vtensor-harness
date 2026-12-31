@@ -1,3 +1,4 @@
+import {recover} from './frontier-flow.mjs';
 // Check the actual linked bodies without importing the successor compiler,
 // Rust emitter, record packer or compatibility proof.
 import assert from 'node:assert/strict';
@@ -6,7 +7,8 @@ import {pathToFileURL} from 'node:url';
 const read=name=>readFileSync(name,'utf8');
 const body='.local/system/machine.rs',caller='src/decode.rs';
 export function sources(){
-  return {[body]:read(body),[caller]:read(caller)};
+  const projection='.local/system/frontier.rs';
+  return {[body]:read(body),[caller]:read(caller),[projection]:read(projection)};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   assert.deepEqual(process.argv.slice(2),['--capture']);
@@ -101,9 +103,11 @@ export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
   const rule=equivalence.substitutions.successors;
   assert.equal(rule.relation,'causal product');
   const {effects,records}=rule.domain;
-  const {calls,old}=unpack(source,rule.domain,runtime);
+  const frontier=equivalence.substitutions.frontier;
+  const original=frontier?recover(kappa,frontier,source,receipt):source[caller];
+  const {calls,old}=unpack({...source,[caller]:original},rule.domain,runtime);
   const digest=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,kappa(Buffer.from(v))]));
-  const before=digest(old),after=digest(source);
+  const before=digest(old),after=digest({[body]:source[body],[caller]:source[caller]});
   assert.deepEqual(receipt.witness.recording,{before,after,resolution:rule.resolution});
   const earlier=readdirSync('checks').map(d=>'checks/'+d+'/continuation.json')
     .filter(file=>existsSync(file)&&kappa(readFileSync(file))===rule.evidence);

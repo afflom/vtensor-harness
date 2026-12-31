@@ -60,6 +60,11 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.frontier,
+  b=>b.program.equivalence.substitutions.frontier.resolution=altered,
+  b=>b.program.equivalence.substitutions.frontier.evidence=altered,
+  b=>b.program.equivalence.substitutions.frontier.domain.graphs.advance.nodes.operands.value.reverse(),
+  b=>b.artifacts['.local/system/frontier.rs']=altered,
   b=>delete b.program.equivalence.substitutions.walk,
   b=>b.program.equivalence.substitutions.walk.evidence=altered,
   b=>b.program.equivalence.substitutions.walk.resolution=altered,

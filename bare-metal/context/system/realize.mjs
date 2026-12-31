@@ -1,4 +1,5 @@
-import {equivalence,recordBinding} from './equivalence.mjs';
+import {linkEvents} from './frontier.mjs';
+import {equivalence,recordBinding,frontierBinding} from './equivalence.mjs';
 import {evolution,heads} from './evolution.mjs';
 import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
@@ -54,7 +55,10 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
     workloads:scope.source
   };
-  recordBinding(x,kappa,{plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')});
+  const sources={plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')};
+  linkEvents(graph,x.equivalence.substitutions.frontier.domain.lifecycle);
+  files.frontier=frontierBinding(x,kappa,sources).code;
+  recordBinding(x,kappa,sources);
   return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,regions:traversal.regions,files,grammar:x.grammar,language:projection.language};
 }
 

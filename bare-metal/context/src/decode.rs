@@ -638,45 +638,8 @@ pub struct Sequence {
     states: Vec<State>,
     pub history: Vec<usize>,
 }
+include!("../.local/system/frontier.rs");
 impl Sequence {
-    pub fn new() -> Self {
-        Self {
-            readout: None,
-            states: (0..STAGES.len()).map(|_| State::default()).collect(),
-            history: Vec::new(),
-        }
-    }
-
-    // At each layer all projections share the same pending positions.
-    // State transitions within the layer remain ordered by causal position.
-    fn advance(&mut self, f: &mut Frontier<'_>, first: usize, predict: bool) -> Option<V> {
-        assert!(first < self.history.len() && self.history.len() <= CONTEXT);
-        let per_position = if predict {
-            OBSERVE_WORKSPACE
-        } else {
-            ADVANCE_WORKSPACE
-        };
-        f.reserve = per_position.saturating_mul(self.history.len() - first);
-        f.db.position = first;
-        let mut hidden = f.table(
-            binding(EMBED, None, INPUT_EMBEDDING),
-            &self.history[first..],
-        );
-        for h in &mut hidden {
-            *h = h.repeat(STREAMS)
-        }
-        self.traverse(f, &mut hidden, predict);
-        f.db.position = self.history.len() - 1;
-        report!(
-            "frontier {}..{} stages {} claims {} fills {}",
-            first,
-            self.history.len(),
-            STAGES.len(),
-            f.claims.len(),
-            f.db.receipt.fills
-        );
-        predict.then(|| hidden.pop().unwrap())
-    }
     // Raw requests are absolute token sequences. Preserve all state only
     // when the evaluated history is an exact prefix, including generated
     // positions already fed back through the decoder. Never rewind a
@@ -796,69 +759,6 @@ impl Sequence {
         emit: impl FnMut(&[u8]),
     ) -> Option<usize> {
         self.generate(db, ids, limit, life, emit, None)
-    }
-    fn generate(
-        &mut self,
-        db: &mut Store,
-        ids: &[usize],
-        limit: usize,
-        life: &mut lifecycle::State,
-        mut emit: impl FnMut(&[u8]),
-        mut recording: Option<&mut Recording<'_>>,
-    ) -> Option<usize> {
-        assert!(limit > 0 && (!ids.is_empty() || self.readout.is_some()));
-
-        let mut first = self.history.len();
-        let end = first.checked_add(ids.len()).unwrap();
-        assert!(end <= CONTEXT);
-        let mut pending = ids;
-        loop {
-            if !pending.is_empty() {
-                let n = pending.len().min(context::batch());
-                let (part, rest) = pending.split_at(n);
-                self.history.extend_from_slice(part);
-                pending = rest;
-            }
-            life.begin_work();
-            let mut f = Frontier::new(db);
-            let pos = self.history.len();
-            let started = ticks();
-            if first < pos {
-                if let Some(r) = &recording {
-                    r.begin(&mut f, pos - first, pending.is_empty());
-                }
-                self.readout = None;
-                let Some(hidden) = self.advance(&mut f, first, pending.is_empty()) else {
-                    life.confirm_work();
-                    if let Some(r) = &mut recording {
-                        r.confirm(&mut f, &self.history[first..], None, ticks() - started);
-                    }
-                    first = pos;
-                    continue;
-                };
-                let (mut mixed, _) = Layer(&mut f, None, HEAD).mix(&[hidden], HEAD_PORTS);
-                self.readout = Some(mixed.pop().unwrap());
-            } else {
-                assert!(pending.is_empty() && pos > 0);
-                f.db.position = pos - 1;
-            }
-            let id = Self::predict(&mut f, self.readout.as_ref().unwrap(), pos, life, &mut emit);
-            if let Some(r) = &mut recording {
-                r.confirm(
-                    &mut f,
-                    &self.history[first..],
-                    self.readout.as_ref(),
-                    ticks() - started,
-                );
-            }
-            let id = id?;
-            if pos - end + 1 == limit {
-                return Some(id);
-            }
-
-            first = pos;
-            self.history.push(id);
-        }
     }
     fn predict(
         f: &mut Frontier<'_>,

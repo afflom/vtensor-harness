@@ -96,6 +96,8 @@ The owner CPU binds each table once to its live activation. Completed products r
 
 ### Causal continuity
 
+The [sequence graph](../RUNTIME.md#sequence-construction-and-generation) governs when to consume input, carry state, observe an output and confirm each dispatch. Run `bash ../check.sh --laws` from this directory to verify the linked methods, the [transition evidence](checks/front/continuation.json) and an independent bounded integer recurrence.
+
 For IQ3_XXS and IQ3_S, one consumer reads signed dictionary groups directly from the verified unit. Multiple consumers prepare the block once and reuse its groups while preserving each independent reduction. The GRID receipt counts each group once at dispatch. FORMAT counts blocks per consumer, so a shared group contributes more than once to the applied work.
 
 FP32, BF16, FP16, IQ4_NL and Q1_0 table reads decode directly into the destination. A unit crossing verified spans uses scratch for that unit alone. TABLE counts bytes presented to the decoder as borrowed or stitched. These counts measure table input, independently of physical transport and verification.

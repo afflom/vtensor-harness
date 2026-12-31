@@ -1,3 +1,4 @@
+import {frontierFlow} from './frontier-flow.mjs';
 import {walkFlow} from './walk-flow.mjs';
 import {recordingFlow} from './recording-flow.mjs';
 import {resolveProjection} from '../system/projections.mjs';
@@ -414,6 +415,11 @@ if(decoder.execution.equivalence?.substitutions.walk){
   services.push(walkFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json')),read(join(directory,'planning.json'))));
 }
+if(decoder.execution.equivalence?.substitutions.frontier){
+  const {plans}=await resolveProjection(harness);
+  services.push(frontierFlow(bind,kappa,decoder,plans,read(join(directory,'recording.json')),
+    read(join(directory,'continuation.json'))));
+}
 if(decoder.execution.equivalence?.substitutions.fold){
   services.push(foldFlow(bind,kappa,decoder,read(join(directory,'planning.json')),
     read(join(directory,'continuation.json')),readFileSync(join(directory,'fold.rs'),'utf8')));
@@ -465,7 +471,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('walk.')&&!step.id.startsWith('record.')&&!step.id.startsWith('scope.')&&!step.id.startsWith('fold.')&&!step.id.startsWith('bank.')&&!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
+    if(!step.id.startsWith('frontier.')&&!step.id.startsWith('walk.')&&!step.id.startsWith('record.')&&!step.id.startsWith('scope.')&&!step.id.startsWith('fold.')&&!step.id.startsWith('bank.')&&!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

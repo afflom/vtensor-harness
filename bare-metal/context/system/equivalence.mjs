@@ -7,6 +7,7 @@ import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
 import {resolveEffects,effectIdentity} from './successors.mjs';
 import {writers,inlineWriters} from './records.mjs';
+import {verifyExtraction,projectFrontier,caller,unit} from './frontier.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
@@ -237,6 +238,23 @@ function scopeBinding(program,rule,kappa,models){
 // The body preceding the constructors, and the expanded use sites, must
 // independently give the old authenticated bytes. No historical address
 // authorizes a continuation on its own.
+export function frontierBinding(program,kappa,{plans,producer}){
+  const {relation,evidence,domain,resolution,...rest}=program.equivalence.substitutions.frontier;
+  assert.deepEqual(rest,{});
+  assert.equal(relation,'causal region');
+  const path=precedent(evidence,kappa);
+  const reference=JSON.parse(readFileSync(path));
+  const old=JSON.parse(readFileSync(path.replace(/continuation\.json$/,'recording.json')))[caller];
+  assert.equal(reference.modelKappa,program.provider,'foreign traversal authority');
+  const previous=address(kappa,old);
+  assert.equal(previous,reference.artifacts[caller],'unauthenticated caller');
+  const {code,resolution:checked}=projectFrontier(program,plans,kappa);
+  assert.equal(checked,resolution,'different causal resolution');
+  const count=verifyExtraction(old,producer,code);
+  const proof={previous,caller:address(kappa,producer),projection:address(kappa,code),count,resolution};
+  return {old,code,proof};
+}
+
 export function recordBinding(program,kappa,{plans,body,producer}){
   const {domain,evidence,resolution,...law}=program.equivalence.substitutions.successors;
   assert.deepEqual(law,{relation:'causal product'});
@@ -249,7 +267,7 @@ export function recordBinding(program,kappa,{plans,body,producer}){
   assert.equal(effectIdentity(plan,kappa),resolution,'unverified successor graph');
   const methods=writers(plan);
   assert.ok(body.endsWith(methods),'unverified state producer');
-  const original=inlineWriters(plan,producer);
+  const original=inlineWriters(plan,frontierBinding(program,kappa,{plans,producer}).old);
   const consumer='src/decode.rs',machine='.local/system/machine.rs';
   const before={[consumer]:address(kappa,original),[machine]:address(kappa,body.slice(0,-methods.length))};
   for(const [file,digest] of Object.entries(before))
@@ -258,7 +276,8 @@ export function recordBinding(program,kappa,{plans,body,producer}){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.equal(process.relation,'causal region');
   assert.equal(record.relation,'causal product');
   const scope=scopeBinding(program,access,kappa,models);
   const {domain,evidence,resolution,...law}=order;
@@ -295,6 +314,12 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal}=equivalence(program,units,kappa,models);
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
+  const {proof:frontier}=frontierBinding(program,kappa,sources);
+  assert.equal(artifacts[unit],frontier.projection,'unbound causal projection');
+  // The verified token stream of the extracted methods is preserved. Recompose
+  // the original module for state identity only, never for execution.
+  const logical={...artifacts,[caller]:frontier.previous};
+  delete logical[unit];
   for(const [path,id] of Object.entries(recording.after))
     assert.equal(artifacts[path],id,'unbound physical writer');
   const digest=value=>address(kappa,value);
@@ -322,7 +347,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...artifacts,...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...logical,...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp,captured};
   }
@@ -345,7 +370,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

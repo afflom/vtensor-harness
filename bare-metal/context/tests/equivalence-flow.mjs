@@ -94,6 +94,15 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     for(const path of Object.keys(witness.recording.before))assert.equal(witness.recording.after[path],data[path]);
     dependencies.push(bind('continuity.recording',{recording,proof:witness.recording},[representation]));
   }
+  if(equivalence.substitutions.frontier){
+    const {previous,caller,projection,resolution}=witness.frontier;
+    assert.equal(data['.local/system/frontier.rs'],projection);
+    assert.equal(data['src/decode.rs'],caller);
+    assert.equal(equivalence.substitutions.frontier.resolution,resolution);
+    data['src/decode.rs']=previous;
+    delete data['.local/system/frontier.rs'];
+    dependencies.push(bind('continuity.frontier',witness.frontier,['continuity.recording']));
+  }
   for(const {contract,projection:source,dictionary,prior,platform:stamp,captured} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);

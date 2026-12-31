@@ -57,6 +57,17 @@ for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection',
         if bypass in source:
             raise ValueError(('bypassed stream lowering', path, bypass))
 
+# Sequence construction, width selection, work confirmation and feedback
+# belong to the causal product graph. The independent reader covers the
+# complete extracted methods and checks the rest of the caller bytewise.
+consumer=(root/'src/decode.rs').read_text()
+if consumer.count('include!("../.local/system/frontier.rs");')!=1:
+    raise ValueError('missing sequence projection')
+for token in ('fn advance(', 'fn generate(', 'pub fn new(', 'context::batch(',
+              'h.repeat(STREAMS)', 'self.traverse(', 'pending.split_at('):
+    if token in consumer:
+        raise ValueError(('independent frontier instruction',token))
+
 # Indexed traversal belongs to admitted ordered products. The provider
 # still owns the individual numerical calls. Check the declared boundary
 # as well as the inverse projection and emitted statement tests.

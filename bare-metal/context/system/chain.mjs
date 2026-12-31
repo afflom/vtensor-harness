@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 
 const exact=(a,b)=>assert.deepEqual(Object.keys(a).sort(),b.split(' ').sort(),'unexpected relation');
-const identifier=x=>{
+export const identifier=x=>{
   assert.equal(typeof x,'string');
   assert.match(x,/^[a-z][a-z_0-9]*$/);
   assert.ok(!['self','super','crate','true','false','mut','ref','type','fn','if','else',
@@ -19,18 +19,7 @@ const text=v=>v.text;
 const args=xs=>xs.map(text).join(',');
 const tab='    ';
 
-// The target dictionary contains only projections and primitive signatures.
-// Every primitive pays for its full ordered argument list. No implicit
-// reads, conversions, control flow or implicit last-value selection.
-export function chain(graph,parameters,result,abi,indent=''){
-  const used=new Set(),locals=new Set(),trace=[];
-  const scope=new Map(Object.entries(parameters).map(([key,type])=>[key,value(type,key)]));
-  function define(env,key,type){
-    identifier(key);
-    assert.ok(!env.has(key)&&!locals.has(key)&&!Object.hasOwn(abi,key),'duplicate binding');
-    locals.add(key);
-    env.set(key,value(type,key));
-  }
+export function terms(abi,used,trace){
   function term(node,env,space,expected){
     if(typeof node==='string'){
       const item=env.get(node);
@@ -85,6 +74,13 @@ export function chain(graph,parameters,result,abi,indent=''){
     const [a,b]=xs.map(text),rest=args(xs.slice(1));
     const call='('+args(xs)+')';
     switch(form){
+      case 'not':return done(output,'!'+a);
+      case 'someIf':return done(output,a+'.then(||'+b+')');
+      case 'collect':return done(output,'('+a+').map(|_|'+b+').collect()');
+      case 'group':return done(output,'('+a+')');
+      case 'singleton':return done(output,'&['+a+']');
+      case 'tail':return done(output,'&'+a+'['+b+'..]');
+      case 'report':return done(output,'report!('+JSON.stringify(name)+','+args(xs)+')');
       case 'nonzero':return done(output,a+'!=0');
       case 'literal':return done(output,name);
       case 'field':return done(output,a+'.'+name);
@@ -105,6 +101,22 @@ export function chain(graph,parameters,result,abi,indent=''){
       default:assert.fail('unsupported physical form '+form);
     }
   }
+  return term;
+}
+
+// The target dictionary contains only projections and primitive signatures.
+// Every primitive pays for its full ordered argument list. No implicit
+// reads, conversions, control flow or implicit last-value selection.
+export function chain(graph,parameters,result,abi,indent=''){
+  const used=new Set(),locals=new Set(),trace=[];
+  const scope=new Map(Object.entries(parameters).map(([key,type])=>[key,value(type,key)]));
+  function define(env,key,type){
+    identifier(key);
+    assert.ok(!env.has(key)&&!locals.has(key)&&!Object.hasOwn(abi,key),'duplicate binding');
+    locals.add(key);
+    env.set(key,value(type,key));
+  }
+  const term=terms(abi,used,trace);
   function block(product,env,goal,space,carry){
     exact(product,'edges observe');
     assert.ok(Array.isArray(product.edges));

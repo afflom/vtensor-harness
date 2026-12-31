@@ -38,6 +38,7 @@ if (( $# )); then
     node tests/bank.mjs
     node tests/fold.mjs
     node tests/scope.mjs
+    bash tests/frontier.sh
     bash tests/walk.sh
     node tests/successors.mjs
     bash tests/recording.sh
@@ -72,6 +73,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fold
     lean -DwarningAsError=true -R tests -o target/proof/Scope.olean tests/Scope.lean | cmp - checks/scope-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Scope
+    lean -DwarningAsError=true -R tests -o target/proof/Frontier.olean tests/Frontier.lean | cmp - checks/frontier-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frontier
     lean -DwarningAsError=true -R tests -o target/proof/Walk.olean tests/Walk.lean | cmp - checks/walk-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Walk
     lean -DwarningAsError=true -R tests -o target/proof/Successors.olean tests/Successors.lean | cmp - checks/successors-axioms.log

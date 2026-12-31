@@ -54,6 +54,44 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_frontier_transition(directory, previous):
+    """Resolve both sides against the immediate control, independently of the emitter."""
+    def read(root, name):
+        return json.loads((root/(name+'.json')).read_bytes())
+    if not (directory/'continuation.json').exists():
+        return
+    new=read(directory,'continuation')
+    if 'frontier' not in new.get('witness',{}):
+        return
+    old=read(previous,'continuation')
+    if 'frontier' in old['witness']:
+        return
+    unit,caller='.local/system/frontier.rs','src/decode.rs'
+    proof=new['witness'].pop('frontier')
+    plan=read(directory,'planning')['artifacts']
+    added=plan.pop('frontier')
+    source=read(directory,'recording')
+    generated=source.pop(unit)
+    prior=read(previous,'recording')
+    if plan!=read(previous,'planning')['artifacts'] or added!=dict(
+            bytes=len(generated.encode()),address=proof['projection']):
+        raise ValueError('unrelated executable changed in region projection')
+    if source.pop(caller)==prior.pop(caller) or source!=prior:
+        raise ValueError('unexpected caller change in region projection')
+    if new['artifacts'].pop(unit)!=proof['projection']:
+        raise ValueError('unbound region projection')
+    for obj,key in [(old,'previous'),(new,'caller')]:
+        if obj['artifacts'].pop(caller)!=proof[key] or (
+                obj['witness']['recording']['after'].pop(caller)!=proof[key]):
+            raise ValueError('incorrect recording authority for sequence')
+    for a,b,key in [(old,new,'surfaceId'),(old['witness'],new['witness'],'rule')]:
+        if a.pop(key)==b.pop(key):
+            raise ValueError(('unchanged physical identity',key))
+    if old!=new:
+        raise ValueError('unexpected change to sequence continuation')
+    print('Checked one new causal projection and',len(plan),'unchanged executable projections')
+
+
 def verify_domain_transition(directory, previous):
     """A change of derivation alone must not add a state equivalence."""
     def document(root):
@@ -358,6 +396,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
+            verify_frontier_transition(folders[visited[-1]], folders[entry])
             verify_domain_transition(folders[visited[-1]], folders[entry])
             if folders[visited[-1]] in projected and run['platform']!=by_image[entry]['platform']:
                 verify_boot_transition(folders[visited[-1]],folders[entry])

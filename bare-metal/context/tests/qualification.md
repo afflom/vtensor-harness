@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control at `deaaa08`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control at `71fc94a`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -162,7 +162,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It captures the row differential in `rows.log` and replays both the stream and phase checks before returning success. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/walk/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/walk/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/front/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/front/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1909,7 +1909,7 @@ Prism Console issued and verified the [physical workflow](../checks/effects/phys
 
 ## Ordered domain comparison
 
-The control is `deaaa08`. The [decoder](../system/decoder.json) now supplies the ordered product graphs for stage traversal, prefix restoration, preparation and state advance. The [previous admission](../checks/effects/decoder.json) and the new admission have different identities. The complete set of 34 [compiler projections](../checks/walk/planning.json) has identical bytes. The six measured compiler phases took 391.04 ms in one invocation. All eight [continuation contracts](../checks/walk/continuation.json) match the previous class. The release identity and rule changed independently of the state type.
+The control is `deaaa08`. The [decoder](../checks/walk/decoder.json) now supplies the ordered product graphs for stage traversal, prefix restoration, preparation and state advance. The [previous admission](../checks/effects/decoder.json) and the new admission have different identities. The complete set of 34 [compiler projections](../checks/walk/planning.json) has identical bytes. The six measured compiler phases took 391.04 ms in one invocation. All eight [continuation contracts](../checks/walk/continuation.json) match the previous class. The release identity and rule changed independently of the state type.
 
 [The inverse reader](walk-flow.mjs) checked 113 operator occurrences in the [linked code](../checks/walk/recording.json). The mutation suite rejected extra statements on 36 body lines. In a separate test, publishing a token before its state transition passed the argument type checks. Recomputing the altered graph's resolution address still failed the source binding. Substituting the new body as well failed the predecessor check.
 
@@ -1935,3 +1935,32 @@ The [restoration trial](../checks/walk/transfer.json) used `5f92fee` as a separa
 The [activation tests](../checks/walk/affinity.json) varied the visible CPU set in both orders. Each run verified the same 27,858 pages. The largest assignment decreased from 27,858 pages on one CPU to 4,643 on six and 2,322 on twelve. This is concurrent activation of one provider. It does not establish simultaneous independent chat throughput.
 
 At [423 MiB of private guest RAM](../checks/walk/lease/), each of the four trials read and verified 666,435,584 bytes in 543 reads for a fresh request, zero bytes for replay and 294,977,536 bytes in 266 reads for extension. The immutable mapping and disk were additional resources. Neither guest order showed a change in peak live bytes, occupied bytes, allocation grants or extent. These short fixtures do not establish long-running memory stability or a diskless decoder. The separate [row differential](../checks/walk/rows.log) checked 550 tensors and the physical reduction programs. All AArch64 trials used QEMU.
+
+## Causal region comparison
+
+The [control](../checks/walk/decoder.json) is `71fc94a`. The [decoder](../system/decoder.json) now defines construction, input advancement and feedback through typed causal regions. The [planning receipt](../checks/front/planning.json) adds a 3,031-byte projection to 34 unchanged generated modules. The six measured compilation phases totaled 444.83 ms in one invocation. The [continuation receipt](../checks/front/continuation.json) preserves all eight state contracts. Only the extracted module and its original caller changed among the physical state dependencies.
+
+The [inverse check](frontier-flow.mjs) matched 803 lexical units against the previous authenticated methods and reconstructed 154 primitive occurrences across 49 dependency nodes. The [negative tests](frontier.mjs) change the live capability, order, graph closure, numerical bindings, linked body and proof, including substitutions with recomputed artifact digests. Declaration order can change without changing the emitted program.
+
+After staging, run `bash tests/frontier.sh`. The [instrumented methods](frontier.rs) cover 1,800 combinations of suffix length, capacity, output extent and stop position, plus changing grants, reuse of an existing readout, extension and rejection before dispatch. The same control compiler lowers an unrelated checked integer sum tested for all arguments from 0 through 1,024. The [proofs](Frontier.lean) establish ordered carry and conditional progress. The physical capacity query and the cost of the numerical primitives remain independent obligations.
+
+The [Console workflow](../checks/front/physical-flow.json) verified all five checkpoints with 128, 128, 128, 128 and 110 steps and zero contradictions. Removing the four links leaves 618 original relationships and 28 outputs. Independent replay refused 1,130 substitutions and dependency omissions. The Console verifies the graph and lifecycle. The local compiler, inverse reader and target tests check the physical projection.
+
+[Fresh runs](../checks/front/result.json) used two new input positions without position reuse. Each compared trajectory matched all eight score digests covering 1,986,560 scores. First means first prediction for the guest and first text for Linux. Total measures the request, excluding startup.
+
+| Launch order | Control first (s) | Candidate first (s) | Control total (s) | Candidate total (s) |
+|---|---:|---:|---:|---:|
+| [QEMU, control first](../checks/front/stream/candidate.log) | 9.84 | 8.35 | 47.55 | 44.57 |
+| [QEMU, candidate first](../checks/front/stream-reverse/candidate.log) | 10.15 | 8.42 | 42.77 | 39.58 |
+| [Linux, candidate first](../checks/front/host.log) | 3.79 | 4.01 | 15.30 | 16.55 |
+| [Linux, control first](../checks/front/cpu-reverse/host.log) | 3.50 | 3.68 | 14.79 | 14.91 |
+
+The six-CPU guest averaged 42.07 seconds versus 45.16 seconds for the control. Subsequent predictions per second were 0.193 and 0.225 versus 0.186 and 0.215. Candidate preparation took 1.54 and 1.56 seconds, boot 0.089 and 0.074 seconds, I/O 2.84 and 0.73 seconds and verification 4.91 and 4.80 seconds. Each guest run read 1,646,198,784 bytes in 1,349 reads. Each evaluated 15,765,340,160 logical residue products.
+
+The single-worker Linux candidate averaged 15.73 seconds versus 15.05 seconds for the control using the displayed times. Acquisition took 8.45 and 7.61 seconds versus 7.85 and 7.55 seconds. Each Linux run verified 2,310,209,536 bytes in 26,005 reads. Run `python3 tests/costs.py checks/front` to reconstruct acquisition and demand. The two targets moved in opposite directions. These short trials establish no general acceleration.
+
+The [restoration trial](../checks/front/transfer.json) used the compatible writer at `5f92fee`. Both recipients received 67,343,872 bytes, retained all 53 positions, advanced 14, and agreed on token 9764, the full score digest and successor. The candidate reached its prediction in 50.68 seconds versus 47.88 for the writer. The incompatible session from `eb36e18` failed before readiness without modifying the saved state.
+
+The [activation trial](../checks/front/affinity.json) verified 27,858 pages in both CPU orders. The largest assignment was 27,858 pages at one CPU, 4,643 at six and 2,322 at twelve. This measures concurrent preparation within one provider. It does not measure throughput for independent conversations.
+
+At [423 MiB of private guest RAM](../checks/front/lease/) each of four runs verified 666,435,584 bytes in 543 reads on fresh input, zero bytes on exact replay and 294,977,536 bytes in 266 reads on extension. This excludes the immutable mapping and block device. On the two longer guest trajectories, peak live bytes, occupied bytes, grants and extent were unchanged. Neither the pressure test nor the [row differential](../checks/front/rows.log) establishes a diskless decoder or sustained service stability. All AArch64 trials used QEMU.

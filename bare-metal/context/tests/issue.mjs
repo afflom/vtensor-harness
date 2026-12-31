@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {linkEvents} from '../system/frontier.mjs';
 import {machine} from '../system/machine.mjs';
 import {equivalence,recordBinding} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
@@ -57,6 +58,7 @@ for(const file of files) {
     const rules=x.equivalence.substitutions;
     const lowered=machine(x.runtime,projection.relations,scope.programs,projection,admit(read('system/board.json')),
       rules.fold.domain,x.ordered,scope.domain.traversal,rules.successors.domain,rules.walk.domain);
+    linkEvents(board,rules.frontier.domain.lifecycle);
     recordBinding(x,kappa,{plans:projection.plans,body:lowered.machine,producer:readFileSync('src/decode.rs','utf8')});
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);
