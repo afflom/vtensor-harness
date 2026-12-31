@@ -155,14 +155,24 @@ export async function review(){
     await verify(dir);
     linuxRows.push({path,...compare(read(dir+'/control.json'),read(path),read(dir+'/result.json').build)});
   }
+  const linuxDependencies=[];
+  for(const path of files.filter(f=>/^prism\/[^/]+\/relations\.json$/.test(f))){
+    const dir=path.slice(0,path.lastIndexOf('/'));
+    const {verify,compare}=await import(pathToFileURL(resolve('tools/dependencies/verify.mjs')));
+    await verify(dir);
+    const load=name=>read(dir+'/'+name+'.json');
+    const before=load('before'),after=load('after');
+    linuxDependencies.push({path,...compare(before,after,load('branches'),load('result').build),
+      readyMs:[before.readyMs,after.readyMs],peakTeams:[before.parallel,after.parallel]});
+  }
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches,linuxRows};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches,linuxRows,linuxDependencies};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
-  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
+  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Linux dependencies compare an active predecessor and arriving branches, separate from startup. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));
   const answer=exec('agy',['--model',model,'--effort','high','--mode','plan','--print',prompt]).trim();
   assert(answer && !/^agy:|no output produced|permission.*denied/im.test(answer),'Neon review did not complete');
