@@ -1,0 +1,610 @@
+{
+  "build": {
+    "version": "0.7.49",
+    "modelKappa": "blake3:84e2fd98e0601fc42be7fdeb0f8d02cee67d6225357044152d9acf2e497adfdf",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "patchKappa": "blake3:9366a0d1977191249061869798c40fc8d9ff55377e8ca33a87eca9176a857d40",
+    "credits": 4,
+    "checkpointKappa": "blake3:28c7b08be31eda53e30ae30a410a2707c9c2f1c7e10083d1383a574830f81cc5",
+    "executableSha256": "3ff17f2706e4ea7064dd92b07e49a958398b9eb99f9bf437c82ef41e2f63de5f",
+    "runtime": "blake3:6052e4fbc92f49ba1a246a0b6e7864e2f5850f6b871387e234e6282fd880a850"
+  },
+  "cold": {
+    "modelKappa": "blake3:84e2fd98e0601fc42be7fdeb0f8d02cee67d6225357044152d9acf2e497adfdf",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "observations": [
+      {
+        "max": 2663305216,
+        "used": 2589638656,
+        "old": 73666560,
+        "capacity": 2437574656,
+        "stats": {
+          "file": 2377728000,
+          "shmem": 0,
+          "inactive_file": 2363908096,
+          "file_dirty": 0,
+          "file_writeback": 0
+        }
+      },
+      {
+        "max": 2663305216,
+        "used": 2663272448,
+        "old": 32768,
+        "capacity": 2337140736,
+        "stats": {
+          "file": 2351788032,
+          "shmem": 0,
+          "inactive_file": 2336927744,
+          "file_dirty": 4096,
+          "file_writeback": 0
+        }
+      }
+    ],
+    "task": {
+      "system": "Return one JSON object.",
+      "task": "Set the key \"n\" to the value of 2 + 3.",
+      "response_format": {
+        "type": "json_object"
+      }
+    },
+    "runs": [
+      {
+        "id": "first",
+        "modelKappa": "blake3:84e2fd98e0601fc42be7fdeb0f8d02cee67d6225357044152d9acf2e497adfdf",
+        "providerKappa": "blake3:f1a1e2dd97ff2f68b69c2a689b98fdb8df66636d123e48d06eb994b8f9d1112e",
+        "inputKappa": "blake3:9e1f39d8c36c5508016e2341c0fb4605f428db0389074b5e110496a6808eddb6",
+        "receiptKappa": "blake3:c1f7ce1b86154ddc125726e85e2c2fe6475a767286603386b72ef29f2a1bf6d3",
+        "content": "{\"n\": 5}",
+        "usage": {
+          "prompt": 49,
+          "cached": 0,
+          "prefill": 49,
+          "generated": 7,
+          "remaining": 1048569
+        },
+        "fulfillment": {
+          "scope": "json_object",
+          "state": "Settled",
+          "reopened": 0,
+          "witness": "blake3:57ef863aeb22fd03dd986572fc45caa293951f9ed217c1a514edbeae5b128984",
+          "modelKappa": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e"
+        },
+        "reused": false,
+        "work": {
+          "prefill": 49,
+          "generated": 7
+        },
+        "elapsedMs": 37378.381202
+      },
+      {
+        "id": "again",
+        "modelKappa": "blake3:84e2fd98e0601fc42be7fdeb0f8d02cee67d6225357044152d9acf2e497adfdf",
+        "providerKappa": "blake3:f1a1e2dd97ff2f68b69c2a689b98fdb8df66636d123e48d06eb994b8f9d1112e",
+        "inputKappa": "blake3:9e1f39d8c36c5508016e2341c0fb4605f428db0389074b5e110496a6808eddb6",
+        "receiptKappa": "blake3:c1f7ce1b86154ddc125726e85e2c2fe6475a767286603386b72ef29f2a1bf6d3",
+        "content": "{\"n\": 5}",
+        "usage": {
+          "prompt": 49,
+          "cached": 0,
+          "prefill": 49,
+          "generated": 7,
+          "remaining": 1048569
+        },
+        "fulfillment": {
+          "scope": "json_object",
+          "state": "Settled",
+          "reopened": 0,
+          "witness": "blake3:57ef863aeb22fd03dd986572fc45caa293951f9ed217c1a514edbeae5b128984",
+          "modelKappa": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e"
+        },
+        "reused": true,
+        "work": {
+          "prefill": 0,
+          "generated": 0
+        },
+        "elapsedMs": 37429.131134999996
+      }
+    ],
+    "executableSha256": "3ff17f2706e4ea7064dd92b07e49a958398b9eb99f9bf437c82ef41e2f63de5f"
+  },
+  "teams": {
+    "model": "prism",
+    "modelKappa": "blake3:84e2fd98e0601fc42be7fdeb0f8d02cee67d6225357044152d9acf2e497adfdf",
+    "checkpointKappa": "blake3:28c7b08be31eda53e30ae30a410a2707c9c2f1c7e10083d1383a574830f81cc5",
+    "runtime": "blake3:6052e4fbc92f49ba1a246a0b6e7864e2f5850f6b871387e234e6282fd880a850",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "bytes": 18543226176,
+    "layouts": [
+      {
+        "owner": 0,
+        "width": 1,
+        "compiled": 1,
+        "reused": 0,
+        "descriptors": 1861344,
+        "us": 64100
+      },
+      {
+        "owner": 0,
+        "width": 48,
+        "compiled": 1,
+        "reused": 1,
+        "descriptors": 1861344,
+        "us": 63183
+      },
+      {
+        "owner": 1,
+        "width": 1,
+        "compiled": 1,
+        "reused": 0,
+        "descriptors": 1861344,
+        "us": 58009
+      },
+      {
+        "owner": 0,
+        "width": 1,
+        "compiled": 0,
+        "reused": 1,
+        "descriptors": 1861344,
+        "us": 130651
+      },
+      {
+        "owner": 0,
+        "width": 48,
+        "compiled": 1,
+        "reused": 1,
+        "descriptors": 1861344,
+        "us": 140832
+      },
+      {
+        "owner": 0,
+        "width": 1,
+        "compiled": 0,
+        "reused": 1,
+        "descriptors": 1861344,
+        "us": 91261
+      }
+    ],
+    "demands": [
+      {
+        "owner": 0,
+        "available": 5459566592,
+        "requested": 708435968,
+        "granted": 708435968
+      },
+      {
+        "owner": 0,
+        "capacity": 708435968,
+        "graph": 708435968
+      },
+      {
+        "owner": 0,
+        "available": 4524208128,
+        "requested": 738729984,
+        "granted": 738729984
+      },
+      {
+        "owner": 0,
+        "capacity": 738729984,
+        "graph": 738729984
+      },
+      {
+        "owner": 1,
+        "available": 4474413056,
+        "requested": 708435968,
+        "granted": 708435968
+      },
+      {
+        "owner": 1,
+        "capacity": 708435968,
+        "graph": 708435968
+      },
+      {
+        "owner": 0,
+        "available": 4891652096,
+        "requested": 708435968,
+        "granted": 708435968
+      },
+      {
+        "owner": 0,
+        "capacity": 708435968,
+        "graph": 708435968
+      },
+      {
+        "owner": 0,
+        "available": 2444476416,
+        "requested": 738729984,
+        "granted": 738729984
+      },
+      {
+        "owner": 0,
+        "capacity": 738729984,
+        "graph": 738729984
+      },
+      {
+        "owner": 0,
+        "available": 3201617920,
+        "requested": 708435968,
+        "granted": 708435968
+      },
+      {
+        "owner": 0,
+        "capacity": 708435968,
+        "graph": 708435968
+      }
+    ],
+    "maximum": 12,
+    "snapshots": [
+      [
+        12,
+        0
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        12
+      ],
+      [],
+      [
+        12
+      ],
+      [],
+      [
+        12
+      ],
+      []
+    ],
+    "events": [
+      {
+        "at": 705.6455159999969,
+        "width": 12,
+        "ms": 0.49520900000061374
+      },
+      {
+        "at": 1549.8664680000002,
+        "width": 12,
+        "ms": 0.25301000000035856
+      },
+      {
+        "at": 1555.1359999999986,
+        "width": 6,
+        "ms": 0.30064799999672687
+      },
+      {
+        "at": 2480.7832419999977,
+        "width": 6,
+        "ms": 925.8570689999979
+      },
+      {
+        "at": 8220.690086000002,
+        "width": 12,
+        "ms": 0.6639130000039586
+      }
+    ],
+    "overlap": [
+      {
+        "graphs": 5,
+        "work": [
+          {
+            "routed": 12972223117,
+            "dense": 4689771343,
+            "matrix": 806513648,
+            "transfer": 485932368,
+            "recurrent": 2692594845,
+            "attention": 407469964,
+            "activation": 5052169560,
+            "other": 387985436,
+            "dispatch": 1374160876,
+            "tail": 3271468935,
+            "settle": 124247173
+          },
+          {
+            "routed": 1064439270,
+            "dense": 701537563,
+            "matrix": 107551945,
+            "transfer": 48574669,
+            "recurrent": 124993524,
+            "attention": 15728377,
+            "activation": 309621612,
+            "other": 9543786,
+            "dispatch": 509568633,
+            "tail": 356794019,
+            "settle": 33392827
+          },
+          {
+            "routed": 1335123145,
+            "dense": 763810191,
+            "matrix": 122184445,
+            "transfer": 36853561,
+            "recurrent": 156249853,
+            "attention": 19530117,
+            "activation": 360520887,
+            "other": 10298848,
+            "dispatch": 551493214,
+            "tail": 462377681,
+            "settle": 61002841
+          },
+          {
+            "routed": 708209747,
+            "dense": 607404995,
+            "matrix": 91820382,
+            "transfer": 34992069,
+            "recurrent": 113958202,
+            "attention": 15887490,
+            "activation": 274612618,
+            "other": 9590698,
+            "dispatch": 356594581,
+            "tail": 307471194,
+            "settle": 39099600
+          },
+          {
+            "routed": 721713167,
+            "dense": 781889363,
+            "matrix": 134025719,
+            "transfer": 40761980,
+            "recurrent": 143155377,
+            "attention": 21591432,
+            "activation": 453664985,
+            "other": 10350328,
+            "dispatch": 517129267,
+            "tail": 542976113,
+            "settle": 118957979
+          }
+        ],
+        "input": "blake3:384efa6fe2d477ff2840ef1e37417cc670a56db2c1a1a3a179042d535620facc",
+        "output": "blake3:13fdcdbc04bda6c993b136c98374498edb4b04d7020fd49a263d4677d4cbe59c",
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 27594.097,
+          "prompt_per_token_ms": 574.8770208333334,
+          "prompt_per_second": 1.7395024740255134,
+          "predicted_n": 5,
+          "predicted_ms": 9705.081,
+          "predicted_per_token_ms": 2426.27025,
+          "predicted_per_second": 0.41215524115666835
+        },
+        "elapsedMs": 37425.785382999995,
+        "activity": {
+          "userTicks": 7151,
+          "systemTicks": 1863,
+          "majorFaults": 948840,
+          "readBytes": 5890502656,
+          "writtenBytes": 0
+        }
+      },
+      {
+        "graphs": 2,
+        "work": [
+          {
+            "routed": 1638915563,
+            "dense": 660752629,
+            "matrix": 112796235,
+            "transfer": 74427231,
+            "recurrent": 117315706,
+            "attention": 7954452,
+            "activation": 279105198,
+            "other": 7683781,
+            "dispatch": 243426441,
+            "tail": 357469806,
+            "settle": 41961519
+          },
+          {
+            "routed": 1244110220,
+            "dense": 816176244,
+            "matrix": 107136881,
+            "transfer": 39792638,
+            "recurrent": 149997427,
+            "attention": 15174809,
+            "activation": 307024134,
+            "other": 9980857,
+            "dispatch": 379930900,
+            "tail": 367199649,
+            "settle": 37852399
+          }
+        ],
+        "input": "blake3:4806fd94ae6e637ca2bde8087fc1ac1c9f58e9c6e55faccb9cd62b44eb36711b",
+        "output": "blake3:dea24e7f04ee7797eb529bedc8eef9be515aaefdba1f40208632a0ab55ba70b4",
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1,
+          "prompt_ms": 2921.397,
+          "prompt_per_token_ms": 2921.397,
+          "prompt_per_second": 0.34230198771341247,
+          "predicted_n": 2,
+          "predicted_ms": 2752.18,
+          "predicted_per_token_ms": 2752.18,
+          "predicted_per_second": 0.3633483275076485
+        },
+        "elapsedMs": 7488.633274,
+        "activity": {
+          "userTicks": 642,
+          "systemTicks": 228,
+          "majorFaults": 106798,
+          "readBytes": 635187200,
+          "writtenBytes": 0
+        }
+      }
+    ],
+    "isolated": [
+      {
+        "graphs": 5,
+        "work": [
+          {
+            "routed": 15788603148,
+            "dense": 5547810228,
+            "matrix": 1114750150,
+            "transfer": 544083426,
+            "recurrent": 2695064347,
+            "attention": 474126527,
+            "activation": 4954923311,
+            "other": 380093926,
+            "dispatch": 1047550026,
+            "tail": 3447168963,
+            "settle": 88345675
+          },
+          {
+            "routed": 3892412366,
+            "dense": 2108497575,
+            "matrix": 457173126,
+            "transfer": 86901453,
+            "recurrent": 58157537,
+            "attention": 9437710,
+            "activation": 219591531,
+            "other": 7000678,
+            "dispatch": 49036242,
+            "tail": 466135374,
+            "settle": 17099009
+          },
+          {
+            "routed": 639824746,
+            "dense": 356348904,
+            "matrix": 80791237,
+            "transfer": 31093266,
+            "recurrent": 77443908,
+            "attention": 8703546,
+            "activation": 150977083,
+            "other": 6814932,
+            "dispatch": 50879052,
+            "tail": 200928635,
+            "settle": 14731578
+          },
+          {
+            "routed": 549609702,
+            "dense": 275116355,
+            "matrix": 67153398,
+            "transfer": 28256477,
+            "recurrent": 65679157,
+            "attention": 7915923,
+            "activation": 117424317,
+            "other": 5524762,
+            "dispatch": 17777265,
+            "tail": 141892138,
+            "settle": 12746528
+          },
+          {
+            "routed": 535809260,
+            "dense": 300795404,
+            "matrix": 74948079,
+            "transfer": 32143947,
+            "recurrent": 66652652,
+            "attention": 8288899,
+            "activation": 132261048,
+            "other": 6904989,
+            "dispatch": 21298348,
+            "tail": 170813639,
+            "settle": 16578047
+          }
+        ],
+        "input": "blake3:384efa6fe2d477ff2840ef1e37417cc670a56db2c1a1a3a179042d535620facc",
+        "output": "blake3:13fdcdbc04bda6c993b136c98374498edb4b04d7020fd49a263d4677d4cbe59c",
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 48,
+          "prompt_ms": 32129.996,
+          "prompt_per_token_ms": 669.3749166666666,
+          "prompt_per_second": 1.4939310916814306,
+          "predicted_n": 5,
+          "predicted_ms": 10941.686,
+          "predicted_per_token_ms": 2735.4215,
+          "predicted_per_second": 0.3655743730902166
+        },
+        "elapsedMs": 43124.040605,
+        "activity": {
+          "userTicks": 7041,
+          "systemTicks": 1794,
+          "majorFaults": 905901,
+          "readBytes": 7306698752,
+          "writtenBytes": 0
+        }
+      },
+      {
+        "graphs": 2,
+        "work": [
+          {
+            "routed": 686686652,
+            "dense": 278484388,
+            "matrix": 64170669,
+            "transfer": 29278751,
+            "recurrent": 47299238,
+            "attention": 6853499,
+            "activation": 109647555,
+            "other": 5278310,
+            "dispatch": 15586269,
+            "tail": 123896956,
+            "settle": 10406180
+          },
+          {
+            "routed": 474635842,
+            "dense": 291607531,
+            "matrix": 86977587,
+            "transfer": 31235306,
+            "recurrent": 63681840,
+            "attention": 6831408,
+            "activation": 122166831,
+            "other": 6701508,
+            "dispatch": 30646419,
+            "tail": 128511813,
+            "settle": 13193755
+          }
+        ],
+        "input": "blake3:4806fd94ae6e637ca2bde8087fc1ac1c9f58e9c6e55faccb9cd62b44eb36711b",
+        "output": "blake3:dea24e7f04ee7797eb529bedc8eef9be515aaefdba1f40208632a0ab55ba70b4",
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1,
+          "prompt_ms": 1235.911,
+          "prompt_per_token_ms": 1235.911,
+          "prompt_per_second": 0.8091197505321984,
+          "predicted_n": 2,
+          "predicted_ms": 1140.895,
+          "predicted_per_token_ms": 1140.895,
+          "predicted_per_second": 0.8765048492630786
+        },
+        "elapsedMs": 2421.793525000001,
+        "activity": {
+          "userTicks": 689,
+          "systemTicks": 140,
+          "majorFaults": 80972,
+          "readBytes": 475713536,
+          "writtenBytes": 0
+        }
+      }
+    ],
+    "workspace": {
+      "host": {
+        "bytes": 5455241216,
+        "threads": 12
+      },
+      "initial": {
+        "live": 194015232,
+        "quote": 902451200,
+        "minimum": 708435968,
+        "fixed": 194015232,
+        "workspace": 0,
+        "backing": 0,
+        "mapped": 708435968,
+        "swap": 0
+      },
+      "plan": {
+        "capacity": 708435968,
+        "graph": 708435968
+      },
+      "peer": {
+        "bytes": 902451200,
+        "graph": 708435968
+      }
+    }
+  },
+  "reference": [
+    [
+      "blake3:384efa6fe2d477ff2840ef1e37417cc670a56db2c1a1a3a179042d535620facc",
+      "blake3:13fdcdbc04bda6c993b136c98374498edb4b04d7020fd49a263d4677d4cbe59c"
+    ],
+    [
+      "blake3:4806fd94ae6e637ca2bde8087fc1ac1c9f58e9c6e55faccb9cd62b44eb36711b",
+      "blake3:dea24e7f04ee7797eb529bedc8eef9be515aaefdba1f40208632a0ab55ba70b4"
+    ]
+  ]
+}

@@ -75,10 +75,13 @@ export async function review(){
     if(!files.includes(file))continue;
     const data=read(file);
     assert.equal(data.modules.at(-1),report.wasmSha256);
-    const parent=history.find(([,r])=>r.wasmSha256===data.modules[0]);
+    // A host-only change may retain the entire arithmetic module. Pair
+    // arithmetic trials only with the host binding actually exercised.
+    const cohort=history.filter(([,r])=>JSON.stringify(r.binding)===JSON.stringify(report.binding));
+    const parent=cohort.find(([,r])=>r.wasmSha256===data.modules[0]);
     assert(parent);
     const numerical=read(path.replace(/browser\.json$/,'numerical.json'));
-    comparisons.push({path,parent:parent[0],...coordinates(numerical),...comparison(data,history.map(([,r])=>r))});
+    comparisons.push({path,parent:parent[0],...coordinates(numerical),...comparison(data,cohort.map(([,r])=>r))});
   }
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));
