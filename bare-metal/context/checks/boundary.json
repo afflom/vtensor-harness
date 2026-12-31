@@ -20,7 +20,7 @@
     ]
   },
   "processor": {
-    "relationship": "Board linkage, worker scheduling, interrupts and team settlement",
+    "relationship": "Board linkage, dependent boot extents, worker scheduling, interrupts and team settlement",
     "effects": "MMIO, privileged registers, ordering and wakeups",
     "precision": "AArch64 and little-endian descriptors",
     "depends": "Board ABI, DTB, linker and affinity",
@@ -28,6 +28,12 @@
       "tests/models.py",
       "tests/placement.py",
       "tests/Placement.lean",
+      "tests/Bank.lean",
+      "tests/bank.rs",
+      "tests/bank.mjs",
+      "tests/bank.py",
+      "tests/bank_guest.py",
+      "tests/bank-flow.mjs",
       "tests/frames.rs",
       "tests/device.rs"
     ],
@@ -39,6 +45,7 @@
       "system/board.mjs",
       "system/board.py",
       "system/platform.mjs",
+      "system/bank.mjs",
       "system/topology.py",
       "tests/notifications.rs",
       "system/layout.mjs"

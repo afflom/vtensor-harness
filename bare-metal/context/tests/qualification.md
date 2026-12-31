@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control and compatible writer at `584f59b` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control and compatible writer at `b5368d6` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -161,7 +161,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/scan/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/scan/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/bank/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/bank/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1715,7 +1715,7 @@ Reservation covers the physical address range from RAM origin to heap start, inc
 
 The [oracle](cursor.py) independently computes prefix energy by accumulation and pair variation by multiplicity. An altered final byte makes omission of the tail visible. Each guest must issue exactly one outcome, settle, return to readiness, observe the second frame and shut down. The [workflow](../checks/scan/physical-flow.json) binds the actual boot grant and program, each frame and its result, the readiness dependency between requests and the release. [Lean](Cursor.lean) proves the product law for independent carries, suffix continuity and the information bound described in the [runtime contract](../../RUNTIME.md#frame-ownership-and-demand).
 
-From a prepared checkout in `bare-metal/context`, replay the receipts and rebuild the control from its original Git revision. The reproduction script uses a temporary source tree. It compares the complete control trials except for elapsed time and checks both launches against the candidate. The [full comparison](#full-guest-comparison) regenerates the candidate. To run only its two observations, supply a fresh directory containing the linked program inventory and the diskless launch.
+From a prepared checkout of `b5368d6` in `bare-metal/context`, replay the receipts and rebuild the control from its original Git revision. The reproduction script uses a temporary source tree. It compares the complete control trials except for elapsed time and checks both launches against the candidate. The [full comparison](#full-guest-comparison) regenerates the candidate. To run only its two observations, supply a fresh directory containing the linked program inventory and the diskless launch.
 
 ```bash
 python3 -B tests/cursor.py checks/scan
@@ -1754,3 +1754,61 @@ The [contract witness](../checks/scan/continuation.json) binds the new platform 
 In [four pressure runs](../checks/scan/lease/) with 423 MiB of private RAM and the separate sealed mapping, every fresh request made 543 reads and verified 666,435,584 bytes. Every repeat performed zero page reads and zero new score reductions. For the divergent request, both control runs issued 265 reads and verified 294,977,536 bytes. The candidate issued 287 and 265 reads and verified 294,846,464 and 294,912,000 bytes respectively. The reduction in verified bytes did not consistently reduce the number of reads.
 
 The [Console checkpoints](../checks/scan/physical-flow.json) cover 453 physical relationships and 22 outputs. They contain 128, 128, 128 and 72 steps including three links. The local verifier rejected 689 substitutions and missing dependencies. This establishes graph and receipt integrity. Separate tests check executable results and machine behavior in QEMU.
+
+## Dependent boot bank comparison
+
+The [board contract](../system/board.json) defines the authorized fields and extent relationships. The [bank compiler](../system/bank.mjs) derives one checked address graph for two physical consumers. The loader evaluates the graph over the scattered input fields. The ARM guest executes the compiled operations, borrowing only the immutable spans and using the computed heap interval. The linked application's configuration width remains external. No workload identity participates in placement.
+
+The [independent ABI oracle](bank.py) compared both projections with 774 grants, including 678 refusals. The tests cover each alignment residue, single and multiple CPUs, empty grants, unaligned counts, missing words, a heap with one byte left, address overflow and insufficient stack space. The [generated reader test](bank.mjs) rejects 15 invalid ownership, unit and binding changes, removes each of the 21 terms and independently changes every operand edge. [Lean](Bank.lean) checks minimal alignment, indexed read bounds, adjacent spans, stack placement and checked advance. These results concern the indicated laws and dependency graph. They do not prove all machine instructions correct.
+
+The [independent guest trial](bank_guest.py) changes a single granted word in a separate copy of the original diskless ELF for each boot. The [nine cases](../checks/bank/bank-refusals.json) cover short grants, excessive vector counts, an empty processor set and no room for the heap. The first observable event on each boot was `FAIL invalid boot bank`. The normal ELF remained unchanged. The following commands reproduce both the host comparison and the refusal cases after installing the [build prerequisites](../README.md).
+
+```bash
+export HARNESS="$(realpath ../..)"
+node tests/bank.mjs
+(
+  set -e
+  trial=$(mktemp -d)
+  trap 'rm -rf -- "$trial"' EXIT
+  python3 -B tests/diskless.py "$trial/prism-linear.elf" >"$trial/diskless.json"
+  python3 -B tests/bank_guest.py "$trial" "$trial/prism-linear.elf"
+  python3 -B tests/bank_guest.py "$trial"
+)
+```
+
+### Physical lifetime and compatibility
+
+The [control](../checks/scan/program-images.json) at `b5368d6` and [candidate](../checks/bank/program-images.json) link the same six observations. Removing the temporary affinity vector changed the linked allocator. Four observers only need boot-lifetime allocations. The two with owned frame data still require allocation and release. The verifier checks the declared leases against the numerical input graph and checks the linked authority guards independently.
+
+| Observation | Control end of linked region above RAM origin | Candidate end | Change |
+| --- | ---: | ---: | ---: |
+| Mapped prefix energy | 622,912 B | 622,816 B | −96 B |
+| Prefix energy | 617,888 B | 616,656 B | −1,232 B |
+| Matrix chain | 621,536 B | 621,536 B | 0 B |
+| Pair variation | 618,000 B | 616,768 B | −1,232 B |
+| Energy and sum, each | 617,744 B | 616,528 B | −1,216 B |
+
+These numbers include the reserved firmware prefix and primary stack. The ELF file size, the occupied address range and the peak live heap have different meanings. The [ordered input trial](../checks/bank/cursor.json) again consumed 1,048,577 samples in 1 MiB of guest RAM, yielding the same two values and recovering for the next request. Prefix energy took 6.90 s and variation took 6.86 s including the emulated serial channel. One pair does not establish a throughput improvement.
+
+### Decoder measurements after boot lowering
+
+The [eight-position pairs](../checks/bank/result.json) use 2,463,105,024 bytes of private RAM, a 1,825,767,424-byte independent mapping and external storage in QEMU. The single-worker Linux reference uses the same model and fresh raw fixture. Each trial checks 248,320 scores for every prediction by digest, plus delivered bytes. Submission-to-first-prediction and subsequent intervals are recorded separately in the guest. Linux reports first visible text.
+
+| Eight predictions | Control first | Candidate first | Control total | Candidate total | Control following positions/s | Candidate following positions/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| QEMU, control launched first | 13.18 s | 13.81 s | 60.85 s | 59.09 s | 0.147 | 0.155 |
+| QEMU, candidate launched first | 11.36 s | 11.17 s | 62.79 s | 57.09 s | 0.136 | 0.152 |
+| Linux, control launched first | 4.04 s | 5.37 s | 16.28 s | 17.92 s | 0.572 | 0.558 |
+| Linux, candidate launched first | 3.91 s | 4.22 s | 15.49 s | 16.52 s | 0.605 | 0.569 |
+
+The guest used one fewer allocator grant in each order (104,750 versus 104,751 and 104,734 versus 104,735). Its linked high-water address increased by 256 bytes. Within each order the peak live heap was unchanged at 156,163,355 and 156,149,531 bytes respectively. The [first order](../checks/bank/stream/candidate.log) and [reverse order](../checks/bank/stream-reverse/candidate.log) each traversed 222,972,263 blocks and read 1,646,198,784 bytes. These are decoder trials with real operand demand, independent of the diskless observations.
+
+Control and candidate mean acquisition were 1.87 and 1.83 s, boot 107 and 90 ms, exposed verification 6.81 and 6.69 s and I/O 5.40 and 3.91 s. The [compiler record](../checks/bank/planning.json) measures 113.58 ms for the decoder and platform stage. Timing counters overlap. Mean eight-position duration fell from 61.82 to 58.09 s in QEMU and rose from 15.89 to 17.22 s in Linux. The two-position QEMU means were 24.28 and 22.77 s. Two orders cannot isolate the effect of the compiler change from system load. The differing directions and unchanged operand traffic give no basis for a general inference speedup.
+
+### Prior state and pressure
+
+The [continuation witness](../checks/bank/continuation.json) retains the five previously certified contracts. The [series check](series.py) compares both ends of the changed physical bindings against the old and new artifacts. It rejects a missing member of the certified set. The [transfer trial](../checks/bank/transfer.json) exercised one previous writer. It reused 45 positions and added eight. Both the control reader and the candidate restored the same 53 positions, received 67,343,872 bytes, then added 14 positions. They agreed on token 9764, all 248,320 scores, the successor digest and visible bytes. Time to the first prediction was 63.73 s for the control and 60.81 s for the candidate in this pair. The foreign reader refused the state before readiness and left the saved bytes unchanged.
+
+Independent pressure runs requested 423 MiB for the control and 422 MiB for the candidate. The [paired runner](pressure_pair.py) applies the candidate's measured private grant to both builds and checks the sealed mapping separately. All [four matched runs](../checks/bank/lease/) produced the same predictions. Fresh requests issued 547 reads and verified 666,435,584 bytes. Exact repeats issued no reads and performed no score reduction. Divergent requests issued 268 reads and verified 295,960,576 bytes. These trials still use an external immutable mapping and block storage.
+
+The [Console workflow](../checks/bank/physical-flow.json) covers 489 relationships and 23 outputs in four linked checkpoints. The independent verifier rejected 803 substitutions and omissions. The guest refusal trials separately test enforcement by the linked executable.

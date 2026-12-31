@@ -220,7 +220,16 @@ def audit(image):
         pending=[]
         roots={k:v for k,v in helpers.items() if v[-1].split('::')[-1] in ('acquire','retire')}
         if roots:
-            require(len(roots)==2 and not any('::GlobalAlloc>::' in r for r in names),'mixed heap ABI')
+            # A pure input observer can have only boot-lifetime allocations.
+            # The temporary affinity vector previously forced a retirement
+            # even when no reachable consumer released a grant.
+            methods=[v[-1].split('::')[-1] for v in roots.values()]
+            if methods==['acquire']:
+                require(not any(re.search(r'::(retire|dealloc|__rust_dealloc|__rust_realloc)\b',r)
+                                for r in names),'unverified release')
+            else:
+                require(sorted(methods)==['acquire','retire'],'missing partition entry')
+            require(not any('::GlobalAlloc>::' in r for r in names),'mixed heap ABI')
             result['inline']=inlined_guards(data,text,names,dis,owner,helpers,set(roots))
             pending=[(row[-1].split('::')[-1],row) for row in roots.values()]
         else:

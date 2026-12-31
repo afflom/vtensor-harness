@@ -12,12 +12,34 @@ from placement import symbol
 
 
 
+def check_entries(leases, entries):
+    if entries not in (['acquire'],['acquire','retire'],['alloc','dealloc']):
+        raise ValueError('incomplete heap evidence')
+    if leases and entries==['acquire']:
+        raise ValueError('owned output without a retirement entry')
+
+
+def ownership_demand(term):
+    # Traverse admitted expressions separately from the typed plan.
+    op, *args = term
+    if op=='fold':
+        return [kind for node in args for kind in ownership_demand(node)]
+    if op in ('map','collect'):
+        return [op]
+    if op!='observe':
+        raise ValueError('unresolved frame ownership')
+    return []
+
+
 def validate(directory):
     programs = json.loads((directory/'programs.json').read_bytes())
     images = json.loads((directory/'program-images.json').read_bytes())
     if set(images) != {row['program'] for row in programs['results']}:
         raise ValueError('incomplete observation coverage')
-    for image in images.values():
+    for entry in programs['results']:
+        image=images[entry['program']]
+        if 'leases' in entry:
+            check_entries(entry['leases'],image['ownership']['entries'])
         if (image['bytes'] <= 0 or image['stack'] <= 0 or image['bank'] <= image['stack']
                 or len(bytes.fromhex(image['sha256'])) != sha256().digest_size):
             raise ValueError('invalid artifact receipt')
@@ -78,6 +100,7 @@ def identify(image):
     proof=json.dumps(linked,sort_keys=True,separators=(',',':')).encode()
     ownership=dict(firmware=linked['firmware'],proof=sha256(proof).hexdigest(),
                    stack=linked['stack'])
+    ownership['entries']=sorted(linked['regions'])
     return dict(sha256=sha256(data).hexdigest(),bytes=len(data),bank=bank,stack=stack,
                 processor=frame(data,(bank,stack)),ownership=ownership)
 
@@ -99,7 +122,19 @@ def build(directory,*,root=None):
                 raise ValueError(('omitted executable address',key))
             if entry['program'] in observed:
                 raise ValueError(('repeated executable address',key))
-            observed[entry['program']] = identify(image)
+            receipt = identify(image)
+            obligations=ownership_demand(execution['frame']['result'])
+            if obligations!=[lease['owner'] for lease in entry['leases']]:
+                raise ValueError('unbound frame lifetime')
+            check_entries(obligations,receipt['ownership']['entries'])
+            if obligations:
+                try:
+                    check_entries(obligations,['acquire'])
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError('missing release accepted')
+            observed[entry['program']] = receipt
     return observed
 
 
@@ -120,6 +155,7 @@ def qualify(directory,previous,candidate):
     ram = launch[launch.index('-m')+1].removesuffix('M')
     def run(name,*args):
         subprocess.run([sys.executable,'-B',base/'tests'/name,*args],cwd=base,check=True)
+    run('bank_guest.py',directory,candidate)
     run('standalone.py',directory,'--run')
     run('cursor.py',directory,'--run')
     run('frame_pressure.py',directory,'--run',ram)

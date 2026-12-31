@@ -32,14 +32,15 @@ def compare(directory, versions=()):
             label = f'{sequence}-{role}'
             target = folder/(label+'.log')
             if versions:
-                # The original pressure protocol sizes the guest from the
-                # admission run. Reuse that geometry for both executables.
+                # Both executables consume the exact observed pressure grant.
+                # Re-deriving it separately can round to different capacities.
                 source = dict(zip(('previous','candidate'),versions,strict=True))[role].resolve()
                 with TemporaryDirectory() as tmp:
                     root = Path(tmp)
                     (root/'board.log').write_bytes((references[role]/'board.log').read_bytes())
                     subprocess.run([sys.executable,'-B','tests/pressure.py',tmp,
-                                    '--launcher',source/'prism-board-chat.pyz'],check=True)
+                                    '--launcher',source/'prism-board-chat.pyz',
+                                    '--matched',directory/'pressure.log'],check=True)
                     lines = (root/'pressure.log').read_text().splitlines()
                     end, = [i for i,e in enumerate(lines) if e.startswith('DONE ')]
                     target.write_text('\n'.join(lines[:end+1])+'\n')

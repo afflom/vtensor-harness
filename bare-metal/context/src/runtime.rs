@@ -19,7 +19,7 @@ extern "C" {
 const BOARD: (usize, *const u8, usize) = (
     platform::UART,
     core::ptr::addr_of!(__stack_top),
-    WORD + App::CONFIG_BYTES + WORD,
+    WORD,
 );
 
 #[panic_handler]
@@ -124,43 +124,27 @@ impl Frame {
 
 fn run(header: &'static [u8]) -> ! {
     use lifecycle::State;
-    let end = usize::from_le_bytes(header[..WORD].try_into().unwrap());
-    let width = usize::from_le_bytes(header[BOARD.2 - WORD..].try_into().unwrap());
-    let topo = (BOARD.1 as usize).checked_add(BOARD.2).unwrap();
-    let map = topo.checked_add(width.checked_mul(WORD).unwrap()).unwrap();
-    let begin = map.checked_add(WORD).unwrap();
-    assert!(begin <= end);
-    let len = unsafe { (map as *const usize).read_unaligned() };
-    let size_at = begin.checked_add(len).unwrap();
-    let data = size_at.checked_add(WORD).unwrap();
-    assert!(data <= end);
-    let size = unsafe { (size_at as *const usize).read_unaligned() };
-    let input = data.checked_add(size).unwrap();
-    assert!(width != 0 && input < end);
-    let secondary = input.checked_next_multiple_of(platform::STACK_ALIGNMENT).unwrap();
-    let heap_start = secondary.checked_add((width - 1).checked_mul(STRIDE).unwrap()).unwrap();
-    assert!(heap_start < end, "insufficient stack memory");
-    unsafe {
-        heap::init(heap_start, end);
-    }
-    let cpu_bytes = unsafe { core::slice::from_raw_parts(topo as *const u8, map - topo) };
-    let ids: alloc::vec::Vec<_> = cpu_bytes
-        .as_chunks::<WORD>()
-        .0
-        .iter()
-        .map(|b| usize::from_le_bytes(*b))
-        .collect();
-    // The loader owns the immutable bank below the heap, including the device map.
-    let devices = unsafe { core::slice::from_raw_parts(begin as *const u8, len) };
-    irq::init(devices);
+    let end = usize::from_le_bytes(header.try_into().unwrap());
+    let base = BOARD.1 as usize;
+    // SAFETY: the loader seals the bank. The generated projection bounds
+    // every count read before invoking the unaligned word primitive.
+    let bank = platform::bank(base, end, App::CONFIG_BYTES, STRIDE, |address| {
+        Some(usize::from_le(unsafe { (address as *const usize).read_unaligned() }))
+    }).expect("invalid boot bank");
+    // Only the admitted immutable range outputs can be borrowed here.
+    let view = |range: core::ops::Range<usize>| unsafe {
+        core::slice::from_raw_parts(range.start as *const u8, range.len())
+    };
+    unsafe { heap::init(bank.heap, end) };
+    let ids = view(bank.affinities).as_chunks::<WORD>().0.iter()
+        .map(|b| usize::from_le_bytes(*b));
+    irq::init(view(bank.devices));
     report!("BOOT bank {} input_end {} secondary {} heap {} limit {}",
-            BOARD.1 as usize, input, secondary, heap_start, end);
-    team::init(&ids, secondary, STRIDE);
-    drop(ids);
+            base, bank.input, bank.secondary, bank.heap, end);
+    team::init(ids, bank.secondary, STRIDE);
     let mut life = State::default();
-    let payload = unsafe { core::slice::from_raw_parts(data as *const u8, size) };
     report!("PLATFORM {}",platform::ADDRESS);
-    let mut model = App::bind(&header[WORD..BOARD.2 - WORD], payload);
+    let mut model = App::bind(view(bank.configuration), view(bank.payload));
     let (lines,ports,bytes)=irq::footprint();
     report!("OWNERSHIP lines {} ports {} bitmap {}",lines,ports,bytes);
     life.activate();

@@ -1,4 +1,5 @@
 // Drive two legal target layouts with the same byte-level oracle.
+import {bankSource} from '../system/bank.mjs';
 import {intervalProgram,footprint} from '../system/intervals.mjs';
 import {writeFileSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -8,7 +9,10 @@ import assert from 'node:assert/strict';
 const read=f=>readFileSync(f,'utf8');
 const board=JSON.parse(read('system/board.json')).admission.prismModel.facets.desiredState.execution;
 const program=intervalProgram(board);
-assert.ok(read('.local/system/platform.rs').endsWith(program));
+const emitted=read('.local/system/platform.rs');
+// The layout projection follows the allocator in the linked platform.
+assert.ok(emitted.endsWith(program+bankSource(board)));
+assert.equal(emitted.indexOf(program),emitted.lastIndexOf(program),'duplicate allocator');
 let rejected=0;
 function deny(f) {
   const copy=structuredClone(board);

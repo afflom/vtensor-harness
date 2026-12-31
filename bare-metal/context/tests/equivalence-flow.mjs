@@ -116,7 +116,22 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
         assert.equal(key,'active');
         key='current';
       }else{
-        assert.equal(stamp,witness.platform.prior);
+        if(rebinding.bindings){
+          const {predecessors,bindings}=witness.platform;
+          assert.deepEqual(bindings,rebinding.bindings);
+          assert.deepEqual(Object.keys(bindings).sort(),['src/runtime.rs','src/team.rs']);
+          assert.equal(predecessors.length,rebinding.evidence.length);
+          const index=predecessors.findIndex(item=>item.stamp===stamp);
+          assert.ok(index>=0,'unknown predecessor');
+          if(index!==predecessors.length-1){
+            assert.equal(key,'active');
+            key=stamp;
+          }
+          for(const [file,[previous,active]] of Object.entries(bindings)){
+            assert.equal(operands[file],active);
+            operands[file]=previous;
+          }
+        }else assert.equal(stamp,witness.platform.prior);
         operands['.local/system/platform.rs']=stamp;
       }
     }
@@ -128,6 +143,8 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     if(key===(rebinding?'current':placement?'active':packing?'aligned':true))assert.equal(continuation,contract);
   }
   if(rebinding)assert.ok(members.has('current'));
+  if(rebinding?.bindings)for(const {stamp} of witness.platform.predecessors.slice(0,-1))
+    assert.ok(members.has(stamp),'missing predecessor');
   if(placement)assert.ok(members.has('active'));
   if(packing)assert.ok(members.has('aligned'));
   assert.ok(members.has(true)&&members.has(false));

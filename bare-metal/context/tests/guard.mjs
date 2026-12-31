@@ -33,14 +33,19 @@ if(process.argv.includes('--linked')){
   assert.deepEqual(read('.local/system/continuation.json'),receipt);
   for(const [path,digest] of Object.entries(artifacts))if(path.includes('/'))
     assert.equal(kappa(readFileSync(path)),digest,'linked input '+path);
-  // Independently invert the one permitted textual change in the linked
-  // projection. An added instruction or second replacement cannot qualify.
+  // Historical processors must be identical after removing the new bank
+  // projection and reversing only the address. Check actual linked inputs.
   const target=readFileSync('.local/system/platform.rs','utf8');
   const label=address=>'pub const ADDRESS:&str="'+address+'";';
-  const fields=target.split(label(program.runtime.platform));
+  const [processor,bank,...extra]=target.split('pub struct Bank {');
+  assert.ok(bank&&extra.length===0);
+  const fields=processor.split(label(program.runtime.platform));
   assert.equal(fields.length,2);
-  assert.equal(kappa(Buffer.from(fields.join(label(witness.platform.identity)))),witness.platform.prior);
-  assert.notEqual(kappa(Buffer.from(fields.join(label(witness.platform.identity))+' ')),witness.platform.prior);
+  for(const {identity,stamp} of witness.platform.predecessors){
+    const old=fields.join(label(identity));
+    assert.equal(kappa(Buffer.from(old)),stamp);
+    assert.notEqual(kappa(Buffer.from(old+' ')),stamp);
+  }
   assert.equal(kappa(Buffer.from(target)),witness.platform.linked);
   const activation=readFileSync('.local/system/activation.rs','utf8');
   assert.ok(activation.endsWith(guard));
@@ -53,6 +58,13 @@ const refusal=[
   b=>delete b.program.equivalence.substitutions.platform,
   b=>b.program.equivalence.substitutions.platform.evidence=altered,
   b=>b.program.equivalence.substitutions.platform.relation='trust',
+  b=>b.program.equivalence.substitutions.platform.evidence.reverse(),
+  b=>b.program.equivalence.substitutions.platform.evidence.pop(),
+  b=>b.program.equivalence.substitutions.platform.preserve.pop(),
+  b=>b.program.equivalence.substitutions.platform.bindings['src/session.rs']=[altered,altered],
+  b=>b.program.equivalence.substitutions.platform.bindings['src/runtime.rs'].reverse(),
+  b=>b.artifacts['src/runtime.rs']=altered,
+  b=>b.artifacts['src/team.rs']=altered,
   b=>b.artifacts['.local/system/platform.rs']=altered,
   b=>delete b.program.equivalence.substitutions.placement,
   b=>b.program.equivalence.substitutions.placement.preserve.reverse(),

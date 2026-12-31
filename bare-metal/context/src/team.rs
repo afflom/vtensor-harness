@@ -99,12 +99,12 @@ mod smp {
     pub fn width() -> usize {
         WIDTH.load(Acquire)
     }
-    pub fn init(ids: &[usize], secondary: usize, span: usize) {
-        assert!(!ids.is_empty() && ids[0] == 0 && ids.windows(2).all(|x| x[0] < x[1]));
+    pub fn init(ids: impl ExactSizeIterator<Item = usize> + Clone, secondary: usize, span: usize) {
+        assert!(ids.clone().next() == Some(0) && ids.clone().is_sorted_by(|a, b| a < b));
+        let width = ids.len();
         let table: Vec<_> = ids
-            .iter()
             .enumerate()
-            .map(|(i, &affinity)| Lane {
+            .map(|(i, affinity)| Lane {
                 // The owner is already running on the linked stack.
                 stack: if i == 0 { crate::BOARD.1 as usize } else { secondary + i * span },
                 affinity,
@@ -117,8 +117,8 @@ mod smp {
             .collect();
         assert!(LANES.load(Relaxed).is_null());
         LANES.store(Box::leak(table.into_boxed_slice()).as_mut_ptr(), Release);
-        WIDTH.store(ids.len(), Release);
-        report!("TEAM cpus {} stack_bytes {}", ids.len(), span);
+        WIDTH.store(width, Release);
+        report!("TEAM cpus {} stack_bytes {}", width, span);
     }
     pub fn start() {
         assert!(owner() && !ACTIVE.swap(true, AcqRel));

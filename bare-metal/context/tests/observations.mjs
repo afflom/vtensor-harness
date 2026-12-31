@@ -1,3 +1,4 @@
+import {bankFlow} from './bank-flow.mjs';
 import {transferFlow} from './equivalence-flow.mjs';
 import {residueFlow} from './residue-flow.mjs';
 import {evolutionFlow} from './evolution-flow.mjs';
@@ -34,6 +35,9 @@ function bind(id,value,requires) {
 // that barrier can per-owner effects and indexed routes be resolved.
 const admitted=bind('platform',{platform,implementation:execution.implementation},[]);
 const services=[],used=new Set();
+const owner=execution.bank
+  ?bankFlow(bind,execution,admitted,read(join(directory,'planning.json')).artifacts.platform)
+  :admitted;
 for(const [abi,[owner,root]] of Object.entries(demands).sort()) {
   const grant=bind(abi+'.owner',{abi,owner},[admitted]);
   const inputs=new Map(),stack=new Set();
@@ -181,7 +185,7 @@ if(Object.hasOwn(execution,'extents')){
   assert.equal(linked.firmware,code.firmware);
   assert.equal(linked.affinity,functions.prism_affinity.address);
   assert.deepEqual(Object.keys(linked.regions).sort(),['alloc','dealloc']);
-  const root=bind('space.domain',{owner:x.owner,domain:x.domain,affinity:functions.prism_affinity},[admitted]);
+  const root=bind('space.domain',{owner:x.owner,domain:x.domain,affinity:functions.prism_affinity},[owner]);
   const representation=bind('space.representation',{free:x.free,record:x.record,normal:x.normal,suffix:x.suffix},[root]);
   const width=bind('space.width',x.width,[representation]);
   const alignment=bind('space.alignment',x.alignment,[representation]);
@@ -251,7 +255,7 @@ if(Object.hasOwn(execution,'extents')){
 // Edge order carries no meaning for independent compilation inputs.
 if(execution.frameUnit){
   const {target,dialect,runtime,linkage,interfaces,configuration,origins}=execution.frameUnit;
-  const environment=bind('unit.environment',{target,dialect,runtime,origins},[admitted]);
+  const environment=bind('unit.environment',{target,dialect,runtime,origins},[owner]);
   const resolved=new Map(),pending=new Set();
   function project(key){
     if(resolved.has(key))return resolved.get(key);
@@ -280,9 +284,31 @@ if(execution.frameUnit){
     assert.equal(image.ownership.firmware,image.sha256);
     assert.match(image.sha256,/^[0-9a-f]{64}$/);
     assert.match(image.ownership.proof,/^[0-9a-f]{64}$/);
-    return bind('unit.image.'+key.split(':')[1],{program:programs.get(key),image},[exposed]);
+    const program=programs.get(key);
+    if(execution.bank){
+      assert.ok(Array.isArray(program.leases));
+      const abi=image.ownership.entries.join('/');
+      assert.ok(['acquire/retire','alloc/dealloc'].includes(abi)||
+        (!program.leases.length&&abi==='acquire'),'unbound allocator lifetime');
+    }
+    return bind('unit.image.'+key.split(':')[1],{program,image},[exposed]);
   });
-  services.push(bind('unit.closure',{platform},compiled));
+  const executable=bind('unit.closure',{platform},compiled);
+  services.push(executable);
+  if(execution.bank){
+    const trial=read(join(directory,'diskless.json'));
+    const {source,results}=read(join(directory,'bank-refusals.json'));
+    assert.equal(source,trial.sha256);
+    assert.ok(Object.keys(results).length);
+    const launch=bind('bank.launch',{source,command:trial.launch},[owner,executable]);
+    const failures=Object.entries(results).sort().map(([name,caseResult])=>{
+      assert.equal(caseResult.first,execution.fault+' invalid boot bank');
+      assert.notEqual(caseResult.image,source);
+      assert.ok(typeof caseResult.value==='string'&&String(BigInt(caseResult.value))===caseResult.value);
+      return bind('bank.refusal.'+name,caseResult,[launch]);
+    });
+    services.push(bind('bank.refused',{platform},failures));
+  }
   if(execution.frames.observation){
     const rule=bind('unit.cursor.law',execution.frames.observation,[environment]);
     const trials=read(join(directory,'cursor.json'));
@@ -416,7 +442,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
+    if(!step.id.startsWith('bank.')&&!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

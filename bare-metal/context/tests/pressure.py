@@ -12,6 +12,7 @@ root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path)
 parser.add_argument('--launcher', type=Path)
+parser.add_argument('--matched', type=Path)
 parser.add_argument('--check-only', action='store_true')
 args = parser.parse_args()
 dest = args.directory.resolve()
@@ -28,7 +29,23 @@ ram = number(r'^PHYSICAL ram_bytes (\d+)', control)
 capacity = number(r'capacity_before (\d+)', control)
 resident = number(r'resident_pages (\d+)', control)
 # This is a pressure test, never a sizing policy in the provider.
-mib = (ram - (capacity-resident//2)*page) // (1<<20)
+if args.matched is None:
+    mib = (ram - (capacity-resident//2)*page) // (1<<20)
+else:
+    # Use exactly the recorded grant, not a second rounding of the other
+    # image's different boot footprint. Demand and page identity must agree.
+    paired = args.matched.read_text()
+    for feature in ('image ', 'SEALED ', 'TEAM cpus '):
+        pattern = '^'+feature+r'(\S+)'
+        a, = re.findall(pattern,paired,re.M)
+        b, = re.findall(pattern,control,re.M)
+        if a!=b:
+            raise ValueError('foreign paired grant')
+    if predictions(paired)!=predictions(control)[:3]:
+        raise ValueError('foreign demand for paired grant')
+    mib, extra = divmod(number(r'^PHYSICAL ram_bytes (\d+)',paired),1<<20)
+    if extra or not 0 < (mib<<20) < ram:
+        raise ValueError('unrepresentable paired pressure grant')
 prompt = (root/'checks/shared/raw.txt').read_text().strip()
 command = [sys.executable, '-B', str(args.launcher if args.launcher is not None else dest/'prism-board-chat.pyz'), '--trace',
            '--ram', str(mib), '--raw', '--tokens', '1', prompt, prompt, 'hi?', '/quit']

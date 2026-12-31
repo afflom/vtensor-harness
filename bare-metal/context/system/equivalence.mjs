@@ -2,7 +2,7 @@
 // coordinates of both physical programs yields the same ordered accesses.
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
-import {platformProgram} from './board.mjs';
+import {platformProgram,processorProgram} from './board.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -131,25 +131,40 @@ function precedent(evidence,kappa){
   return matches[0];
 }
 
-// An independent entry point may change the board admission. Recompile
-// the current platform projection with the previous identity as its sole
-// changed input. Every other artifact remains bound by stateIdentity.
+// Invert a certified physical substitution. The historical receipts bind
+// the producer and its boot readers, never the authorized state key. Replay
+// the processor projection under each original stamp, in lineage order.
 function platformBinding(rule,identity,kappa){
-  const {evidence,relation,...extra}=rule;
-  assert.deepEqual(extra,{});
-  assert.equal(relation,'platform address only');
-  const path=precedent(evidence,kappa);
+  const {evidence,bindings,...law}=rule;
+  assert.deepEqual(law,{relation:'sealed boot view',preserve:[
+    'configuration','affinities','devices','payload','stack ownership','causal successor']});
+  const files=['src/runtime.rs','src/team.rs'];
+  assert.deepEqual(Object.keys(bindings).sort(),files);
+  assert.ok(Array.isArray(evidence)&&evidence.length&&new Set(evidence).size===evidence.length);
   const read=name=>JSON.parse(readFileSync(name));
-  const old=read(path.replace(/continuation[.]json$/,'board.json')).admission.prismModel;
   const current=read('system/board.json').admission.prismModel;
-  assert.equal(identity,current.modelKappa);
-  assert.notEqual(old.modelKappa,identity);
-  assert.deepEqual(old.facets.authorization,current.facets.authorization);
   const execution=current.facets.desiredState.execution;
-  const project=modelKappa=>address(kappa,platformProgram({modelKappa,execution}));
-  const prior=project(old.modelKappa);
-  assert.equal(prior,read(path).artifacts['.local/system/platform.rs'],'platform behavior changed');
-  return {prior,linked:project(identity),identity:old.modelKappa};
+  assert.equal(identity,current.modelKappa);
+  const linked=address(kappa,platformProgram({modelKappa:identity,execution}));
+  const predecessors=[];
+  let expected;
+  for(const item of evidence){
+    const path=precedent(item,kappa);
+    const old=read(path.replace(/continuation[.]json$/,'board.json')).admission.prismModel;
+    const {artifacts,witness}=read(path);
+    assert.deepEqual(old.facets.authorization,current.facets.authorization);
+    assert.deepEqual(old.facets.desiredState.execution.memory,execution.memory);
+    const stamp=address(kappa,processorProgram({modelKappa:old.modelKappa,execution}));
+    assert.equal(stamp,artifacts['.local/system/platform.rs'],'processor behavior changed');
+    if(predecessors.length)assert.equal(stamp,expected,'disconnected boot lineage');
+    for(const file of files)assert.deepEqual(bindings[file],[artifacts[file],kappa(readFileSync(file))],
+      'unverified physical reader');
+    assert.notEqual(identity,old.modelKappa);
+    predecessors.push({identity:old.modelKappa,stamp});
+    expected=witness.platform?.prior;
+  }
+  assert.equal(expected,undefined,'missing ancestor');
+  return {linked,predecessors,bindings};
 }
 
 // A physical substitution may change only the admitted allocator and
@@ -205,23 +220,31 @@ export function closure(state,units,kappa,canonicalJson){
   for(const [file,id] of Object.entries(partition.linked))
     assert.equal(artifacts[file],id,'unverified placement binding');
   assert.equal(artifacts[field('platform')],platform.linked,'unbound platform projection');
-  function instantiate(law,source,product,prior=false,stamp=platform.prior){
+  const earlier={};
+  for(const [file,[previous,current]] of Object.entries(platform.bindings)){
+    assert.equal(artifacts[file],current,'unbound physical reader');
+    earlier[file]=previous;
+  }
+  function instantiate(law,source,product,prior,stamp){
     const {selection,...storage}=base.runtime.storage;
     const runtime=prior?{...base.runtime,storage}:base.runtime;
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...artifacts,...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...artifacts,...(stamp===platform.linked?{}:earlier),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp};
   }
   // Invert placement, dictionary packing and ordered coordinates successively.
   const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked);
-  const members=[normal,instantiate(base.residues,active.source,integer.source),
-    instantiate(base.residues,active.source,integer.source,true),
-    instantiate(base.residues,active.source,packet.source,true),
-    instantiate(abstract.law,abstract.source,packet.source,true)];
+  const lineage=platform.predecessors.map(({stamp})=>
+    instantiate(base.residues,active.source,integer.source,false,stamp));
+  const first=lineage.at(-1).platform;
+  const members=[normal,...lineage,
+    instantiate(base.residues,active.source,integer.source,true,first),
+    instantiate(base.residues,active.source,packet.source,true,first),
+    instantiate(abstract.law,abstract.source,packet.source,true,first)];
   const continuation=normal.contract;
   const contracts=[...new Set(members.map(m=>m.contract))].sort();
   const cases=contracts.map(c=>'['+[...Buffer.from(c.slice(7),'hex')].join(',')+']');

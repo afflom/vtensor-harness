@@ -104,7 +104,17 @@ for(const file of readdirSync('examples').filter(f=>f.endsWith('.json')).sort())
       parent.modelKappa,platform.modelKappa,address,x.capability,workload,key,abi.frame,source,body
     ])));
     assert.equal(linked,'const PROGRAM:&str="'+program+'";\n'+body+'\n'+source+'\n');
-    results.push({model:address,workload,observation:key,program,
+    const leases=[];
+    function owned(term){
+      if(term.op==='fold'){
+        owned(term.seed);
+        owned(term.step);
+      }else if(term.op==='map'||term.op==='collect'){
+        leases.push({owner:term.op,type:term.type});
+      }else assert.equal(term.op,'observe');
+    }
+    owned(transport.root);
+    results.push({model:address,workload,observation:key,program,leases,
       computation:compiler.kappa(Buffer.from(body)),transport:compiler.kappa(Buffer.from(source))});
   }
 }

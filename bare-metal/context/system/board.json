@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
+    "modelKappa": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.12.0",
+      "version": "1.13.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -461,7 +461,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.12.0",
+          "version": "1.13.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -1064,7 +1064,7 @@
                 ]
               }
             },
-            "implementation": "blake3:4ae678992053bc54eeb25dd6cac11b3493368ba72e2342d5c1b1c94f6363a6f5",
+            "implementation": "blake3:591e341c0f0c62745b111ee7c78f06db3727799051df7a0545253781ce854f25",
             "notificationTest": "695519a5a672e25b9678c79f18d628690a28e1e81e2b9c6fbec3fee42d62cda0",
             "frames": {
               "stackBytes": 65536,
@@ -1814,6 +1814,250 @@
                 "generated": "frame",
                 "runtime": "context"
               }
+            },
+            "bank": {
+              "order": "little",
+              "owner": "sealed loader",
+              "access": "immutable until shutdown",
+              "fields": {
+                "limit": [
+                  [
+                    "end",
+                    "boundary"
+                  ]
+                ],
+                "configuration": [
+                  [
+                    "configuration",
+                    "bytes",
+                    "external"
+                  ]
+                ],
+                "topology": [
+                  [
+                    "lanes",
+                    "count",
+                    "affinities"
+                  ],
+                  [
+                    "affinities",
+                    "words",
+                    "lanes"
+                  ],
+                  [
+                    "octets",
+                    "count",
+                    "devices"
+                  ],
+                  [
+                    "devices",
+                    "bytes",
+                    "octets"
+                  ]
+                ],
+                "length": [
+                  [
+                    "size",
+                    "count",
+                    "payload"
+                  ]
+                ],
+                "payload": [
+                  [
+                    "payload",
+                    "bytes",
+                    "size"
+                  ]
+                ]
+              },
+              "reservation": {
+                "domain": "affinities",
+                "exclude": "linked primary",
+                "unit": "linked stack",
+                "alignment": "memory",
+                "remainder": "nonempty heap"
+              }
+            },
+            "bankProjection": {
+              "nodes": [
+                {
+                  "id": "t0",
+                  "op": "advance",
+                  "args": [
+                    "base",
+                    "word"
+                  ]
+                },
+                {
+                  "id": "t1",
+                  "op": "advance",
+                  "args": [
+                    "t0",
+                    "config"
+                  ]
+                },
+                {
+                  "id": "t2",
+                  "op": "view",
+                  "args": [
+                    "t0",
+                    "t1"
+                  ]
+                },
+                {
+                  "id": "t3",
+                  "op": "advance",
+                  "args": [
+                    "t1",
+                    "word"
+                  ]
+                },
+                {
+                  "id": "t4",
+                  "op": "load",
+                  "args": [
+                    "t1",
+                    "t3"
+                  ]
+                },
+                {
+                  "id": "t5",
+                  "op": "multiply",
+                  "args": [
+                    "t4",
+                    "word"
+                  ]
+                },
+                {
+                  "id": "t6",
+                  "op": "advance",
+                  "args": [
+                    "t3",
+                    "t5"
+                  ]
+                },
+                {
+                  "id": "t7",
+                  "op": "view",
+                  "args": [
+                    "t3",
+                    "t6"
+                  ]
+                },
+                {
+                  "id": "t8",
+                  "op": "advance",
+                  "args": [
+                    "t6",
+                    "word"
+                  ]
+                },
+                {
+                  "id": "t9",
+                  "op": "load",
+                  "args": [
+                    "t6",
+                    "t8"
+                  ]
+                },
+                {
+                  "id": "t10",
+                  "op": "advance",
+                  "args": [
+                    "t8",
+                    "t9"
+                  ]
+                },
+                {
+                  "id": "t11",
+                  "op": "view",
+                  "args": [
+                    "t8",
+                    "t10"
+                  ]
+                },
+                {
+                  "id": "t12",
+                  "op": "advance",
+                  "args": [
+                    "t10",
+                    "word"
+                  ]
+                },
+                {
+                  "id": "t13",
+                  "op": "load",
+                  "args": [
+                    "t10",
+                    "t12"
+                  ]
+                },
+                {
+                  "id": "t14",
+                  "op": "advance",
+                  "args": [
+                    "t12",
+                    "t13"
+                  ]
+                },
+                {
+                  "id": "t15",
+                  "op": "view",
+                  "args": [
+                    "t12",
+                    "t14"
+                  ]
+                },
+                {
+                  "id": "t16",
+                  "op": "remove",
+                  "args": [
+                    "t4",
+                    "primary"
+                  ]
+                },
+                {
+                  "id": "t17",
+                  "op": "multiply",
+                  "args": [
+                    "t16",
+                    "stride"
+                  ]
+                },
+                {
+                  "id": "t18",
+                  "op": "align",
+                  "args": [
+                    "t14",
+                    "alignment"
+                  ]
+                },
+                {
+                  "id": "t19",
+                  "op": "advance",
+                  "args": [
+                    "t18",
+                    "t17"
+                  ]
+                },
+                {
+                  "id": "t20",
+                  "op": "strict",
+                  "args": [
+                    "t19",
+                    "limit"
+                  ]
+                }
+              ],
+              "exports": {
+                "configuration": "t2",
+                "affinities": "t7",
+                "devices": "t11",
+                "payload": "t15",
+                "input": "t14",
+                "secondary": "t18",
+                "heap": "t19"
+              }
             }
           },
           "kappaProgram": {
@@ -1932,7 +2176,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd"
+      "modelKappa": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -1941,9 +2185,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:d582a5a737eb3e59e6afe42dfaa65a5c5f68a9b155d1140df3a332fcff0c8965",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmNjMmJkNWRkNGQ1Y2M0ZmIzYTVhY2Q0MWFkOTM3MWVhYWU3NzA0MTYzMzYwOTRkMDE3ZTE5MzE1NTU3YmQ3ZmQAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOmNjMmJkNWRkNGQ1Y2M0ZmIzYTVhY2Q0MWFkOTM3MWVhYWU3NzA0MTYzMzYwOTRkMDE3ZTE5MzE1NTU3YmQ3ZmQAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:4105333b3882a5a6d8ba8f5d58f5af6710eb3d86d69d3a16917e73492d32a6d8",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjU2NDU1NjdkNzZhM2EyYjdkYmYxMWJkMDM5ZTY5MzMyOWMxM2U5MzliYWE3YzJjNDg5NDJlYTA1OGFiMDUxYzkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjU2NDU1NjdkNzZhM2EyYjdkYmYxMWJkMDM5ZTY5MzMyOWMxM2U5MzliYWE3YzJjNDg5NDJlYTA1OGFiMDUxYzkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -1956,17 +2200,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
-      "outputBlake3": "blake3:d582a5a737eb3e59e6afe42dfaa65a5c5f68a9b155d1140df3a332fcff0c8965",
+      "sourceModelKappa": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9",
+      "outputBlake3": "blake3:4105333b3882a5a6d8ba8f5d58f5af6710eb3d86d69d3a16917e73492d32a6d8",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "f367152092e19a091e503920feca9538acb5154d8626a641511ef73fa2bdc7d8"
+      "emissionTagSha256": "e40d271b0132a5af65b892d886176fd34fbb09389cbb97d9450c0fffdb8f094e"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
+    "modelKappa": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

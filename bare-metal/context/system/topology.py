@@ -95,18 +95,95 @@ def hardware(data, regions=None):
              *(x for port in sorted(ports,key=lambda p:p[1]) for x in port)]
     return ids, struct.pack('<'+'Q'*len(words),*words)
 
+WORD = struct.Struct('<Q')
+
+
+def encode(section, values):
+    """The length of a vector is measured in its element domain."""
+    fields = PROFILE['bank']['fields'][section]
+    encoded = []
+    for name, kind, *inputs in fields:
+        if kind == 'boundary':
+            encoded.append(WORD.pack(values[name]))
+        elif kind == 'count':
+            target, = inputs
+            encoded.append(WORD.pack(len(values[target])))
+        elif kind == 'bytes':
+            encoded.append(values[name])
+        elif kind == 'words':
+            encoded.extend(WORD.pack(word) for word in values[name])
+        else:
+            raise ValueError('unknown physical unit')
+    return encoded
+
+
+def resolve_bank(base, limit, stride, config, parts):
+    """Evaluate the same admitted address terms over the scattered load."""
+    plan = PROFILE['bankProjection']
+    bound = (1 << (WORD.size * 8)) - 1
+    def checked(value):
+        if not 0 <= value <= bound:
+            raise ValueError('boot arithmetic outside processor domain')
+        return value
+    def load(start, stop):
+        if stop-start != WORD.size or stop > limit:
+            raise ValueError('unauthorized word')
+        offset = start-base
+        for part in parts:
+            if offset < len(part):
+                if offset+WORD.size > len(part):
+                    break
+                return WORD.unpack_from(part,offset)[0]
+            offset -= len(part)
+        raise ValueError('unbound count')
+    values = dict(base=checked(base),limit=checked(limit),config=checked(config),
+                  stride=checked(stride),alignment=ALIGNMENT,word=WORD.size,primary=1)
+    for term in plan['nodes']:
+        key,op = term['id'],term['op']
+        a,b = (values[arg] for arg in term['args'])
+        if op == 'advance':
+            value = checked(a+b)
+            if value > limit:
+                raise ValueError('insufficient RAM for boot bank')
+        elif op == 'multiply':
+            value = checked(a*b)
+        elif op == 'remove':
+            value = checked(a-b)
+        elif op == 'align':
+            value = checked(-(-a//b)*b)
+        elif op == 'load':
+            value = load(a,b)
+        elif op == 'strict':
+            if a >= b:
+                raise ValueError('insufficient RAM for boot bank')
+            continue
+        elif op == 'view':
+            if not 0 <= b-a <= bound//2:
+                raise ValueError('unrepresentable view')
+            value = (a,b)
+        else:
+            raise ValueError('unresolved boot term')
+        if key in values:
+            raise ValueError('aliased bank term')
+        values[key] = value
+    return {name:values[key] for name,key in plan['exports'].items()}
+
+
 def write_image(path, code, end, config, topology, payload):
     """Resolve the admitted immutable boot bank as a loadable ELF segment."""
     base, stride = placement(code)
-    fields = dict(limit=struct.pack('<Q', end), configuration=config, topology=topology,
-                  length=struct.pack('<Q', len(payload)), payload=payload)
+    values = dict(end=end,configuration=config,payload=payload)
     segment = PROFILE['memory']['bankSegment']
-    parts = [fields[k] for k in segment['fields']]
+    parts = []
+    for field in segment['fields']:
+        if field == 'topology':
+            parts.append(topology)
+        else:
+            parts.extend(encode(field,values))
+    ranges = resolve_bank(base,end,stride,len(config),parts)
     size = sum(map(len, parts))
-    width, = struct.unpack_from('<Q', topology)
-    first = (base + size + ALIGNMENT - 1) // ALIGNMENT * ALIGNMENT
-    if not width or first + (width-1)*stride >= end:
-        raise ValueError('insufficient RAM for boot bank')
+    if ranges['input'] != base + size or ranges['payload'] != (base+size-len(payload),base+size):
+        raise ValueError('different boot observations')
     # Extend the loader directory out of line. Existing sections, addresses
     # and offsets remain valid. The linked file is never modified in place.
     record = struct.Struct('<II6Q')
@@ -156,4 +233,5 @@ def machine(cmd,env,tmp,ram,projection=None):
     ids,devices=hardware(dtb.read_bytes(),regions)
     if len(ids)!=width:
         raise ValueError('missing execution lanes')
-    return [*cmd,*options,'-M',model],struct.pack('<Q',len(ids))+b''.join(struct.pack('<Q',i) for i in ids)+struct.pack('<Q',len(devices))+devices
+    topology = encode('topology',dict(affinities=ids,devices=devices))
+    return [*cmd,*options,'-M',model],b''.join(topology)
