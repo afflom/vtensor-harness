@@ -5,6 +5,7 @@ use alloc::collections::BTreeMap;
 #[allow(unused_parens)]
 mod score {
     include!("../.local/system/score.rs");
+    include!("../.local/system/pull.rs");
 }
 use half::f16;
 include!("../.local/system/storage.rs");
@@ -119,6 +120,12 @@ pub struct History {
 }
 impl History {
     pub fn push(&mut self, group: usize, key: &[f16], value: &[f16]) {
+        self.append(group, key.iter().copied(), value.iter().copied());
+    }
+    pub fn append(
+        &mut self, group: usize, key: impl ExactSizeIterator<Item = f16>,
+        value: impl ExactSizeIterator<Item = f16>,
+    ) {
         assert_eq!((key.len(), value.len()), (KV, KV));
         let id = self.count / group;
         if self.count % group == 0 {
@@ -126,12 +133,12 @@ impl History {
             self.stored.push(None);
             assert!(self
                 .live
-                .insert(id, Vec::with_capacity(group * ROW))
+                .insert(id, Vec::with_capacity(group.checked_mul(ROW).unwrap()))
                 .is_none());
         }
         let slot = self.live.get_mut(&id).unwrap();
-        slot.extend_from_slice(key);
-        slot.extend_from_slice(value);
+        slot.extend(key);
+        slot.extend(value);
         self.count += 1
     }
     pub fn row(&self, group: usize, pos: usize) -> (&[f16], &[f16]) {
@@ -306,7 +313,7 @@ impl Index {
         factor: f32,
     ) {
         let group = COMPRESSION[layer];
-        let keep = ATTENTION_TOP / group;
+        let keep = selection::retained(group, ATTENTION_TOP);
         assert_eq!(history.count / group, self.len());
         if self.len() <= keep {
             return;
@@ -318,14 +325,8 @@ impl Index {
         assert!(!q.is_empty() && q.len() % ATTENTION_IDX == 0);
         let count = self.len();
         let scores = self.project(db, layer, |k| {
-            q.chunks_exact(ATTENTION_IDX).fold(0.0, |total, query| {
-                assert_eq!(query.len(), k.len());
-                let dot = query
-                    .iter()
-                    .zip(k)
-                    .fold(0.0, |a, (&x, &y)| score::coordinate(a, x, y));
-                score::head(total, dot, factor)
-            })
+            assert_eq!(k.len(), ATTENTION_IDX);
+            score::pull(q, k, factor)
         });
         let ids = selection::causal(scores, count, keep);
         history.select(db, layer, group, &ids);

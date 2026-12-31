@@ -1,0 +1,102 @@
+{
+  "8": {
+    "identity": "blake3:9347e359cd4167fb82b6be294ed2fa9ee756877b5fd62192f429091c29a5ff3a",
+    "plan": {
+      "graph": {
+        "incidence": {
+          "weight": [
+            1
+          ],
+          "activation": [
+            0,
+            1
+          ]
+        },
+        "shape": [
+          null,
+          32
+        ],
+        "maximum": "524288"
+      },
+      "width": 32,
+      "folds": [],
+      "free": 0,
+      "lanes": 32,
+      "result": "i32",
+      "join": "output",
+      "instructionCapacity": "131071"
+    }
+  },
+  "18": {
+    "identity": "blake3:044517c78097487d809fc475cb0866934514921799e4246655f08e1633454a8a",
+    "plan": {
+      "graph": {
+        "incidence": {
+          "weight": [
+            1,
+            2
+          ],
+          "activation": [
+            0,
+            1,
+            2
+          ],
+          "gain": [
+            1
+          ]
+        },
+        "shape": [
+          null,
+          8,
+          32
+        ],
+        "maximum": "130023424"
+      },
+      "width": 32,
+      "folds": [
+        1
+      ],
+      "free": 0,
+      "lanes": 256,
+      "result": "i32",
+      "join": "output",
+      "instructionCapacity": "131071"
+    }
+  },
+  "21": {
+    "identity": "blake3:044517c78097487d809fc475cb0866934514921799e4246655f08e1633454a8a",
+    "plan": {
+      "graph": {
+        "incidence": {
+          "weight": [
+            1,
+            2
+          ],
+          "activation": [
+            0,
+            1,
+            2
+          ],
+          "gain": [
+            1
+          ]
+        },
+        "shape": [
+          null,
+          8,
+          32
+        ],
+        "maximum": "130023424"
+      },
+      "width": 32,
+      "folds": [
+        1
+      ],
+      "free": 0,
+      "lanes": 256,
+      "result": "i32",
+      "join": "output",
+      "instructionCapacity": "131071"
+    }
+  }
+}

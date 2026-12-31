@@ -18,6 +18,7 @@ use prism_products::{ops, provider::Operation};
 include!("../.local/system/routes.rs");
 include!("../.local/system/mixture.rs");
 include!("../.local/system/maps.rs");
+include!("../.local/system/stream.rs");
 use crate::vtensor_vector_swiglu;
 use law::gain as sig;
 use prism_products::dispatch::reduce;
@@ -48,15 +49,22 @@ fn scale(n: usize) -> f32 {
 }
 fn norm(x: &[f32], n: usize, w: &[f32], l2: bool, db: &mut Store) -> V {
     assert_eq!(x.len() % n, 0);
-    assert!(l2 || w.len() == n || w.len() == x.len());
+    norm_rows(x.chunks_exact(n), n, w, l2, db)
+}
+fn norm_rows<'a>(
+    rows: impl ExactSizeIterator<Item = &'a [f32]>, n: usize, w: &[f32], l2: bool, db: &mut Store,
+) -> V {
+    let len = rows.len().checked_mul(n).unwrap();
+    assert!(l2 || w.len() == n || w.len() == len);
     let epsilon = if l2 {
         law::normalize(EPSILON, n as f32)
     } else {
         EPSILON
     };
     let gain = l2.then(|| law::unit_norm(n as f32));
-    let mut y = vec![0.; x.len()];
-    for (j, row) in x.chunks_exact(n).enumerate() {
+    let mut y = vec![0.; len];
+    for (j, row) in rows.enumerate() {
+        assert_eq!(row.len(), n);
         let dest = &mut y[j * n..][..n];
         db.engine
             .compute(Operation::Rms {
@@ -354,7 +362,7 @@ impl Layer<'_, '_> {
         if group == 0 {
             return;
         }
-        let keep = ATTENTION_TOP / group;
+        let keep = selection::retained(group, ATTENTION_TOP);
         s.partial.resize(ATTENTION_IDX, 0.);
         mapped::pool(&mut s.partial, raw);
         if (pos + 1) % group == 0 {
@@ -376,7 +384,7 @@ impl Layer<'_, '_> {
             s.pool.push(
                 &mut self.0.db.archive,
                 self.1.unwrap(),
-                ATTENTION_TOP / group,
+                keep,
                 pooled,
             );
             s.partial.clear();
@@ -446,11 +454,7 @@ impl Layer<'_, '_> {
             let pos = first + offset;
             let mut k = norm(&key, d, &self.param(INPUT_KEY_NORM), false, self.0.db);
             phases[offset].apply(&mut k, d);
-            s.kv.push(
-                group.max(1),
-                &k.into_iter().map(f16::from_f32).collect::<Vec<_>>(),
-                &value.into_iter().map(f16::from_f32).collect::<Vec<_>>(),
-            );
+            s.kv.append(group.max(1), encode(&k), encode(&value));
             let index = if group == 0 {
                 Vec::new()
             } else {
@@ -469,55 +473,18 @@ impl Layer<'_, '_> {
                 continue;
             }
             let raw = output_queries.next().unwrap();
-            let mut query = V::new();
-            let mut gate = V::new();
-            for pair in raw.chunks_exact(d * 2) {
-                query.extend_from_slice(&pair[..d]);
-                gate.extend_from_slice(&pair[d..])
-            }
-            let mut q = norm(&query, d, &self.param(INPUT_QUERY_NORM), false, self.0.db);
+            type Observation = Fold<ATTENTION_HEADS, ATTENTION_GROUPS>;
+            let mut q = norm_rows(
+                Observation::inputs(&raw, d), d, &self.param(INPUT_QUERY_NORM), false, self.0.db,
+            );
             phases[offset].apply(&mut q, d);
-            let mut y = vec![0.; q.len()];
-            let mut pivots = [f32::NEG_INFINITY; ATTENTION_HEADS];
-            let mut masses = [0.0f32; ATTENTION_HEADS];
+            let mut rows = Observation::begin(d);
             let factor = scale(d);
-            // Visit each live row once, preserving every head's original
-            // sequence of rounded updates without building a position list.
-            let complete = group == 0 || s.pool.len() <= ATTENTION_TOP / group;
+            let complete = group == 0 || s.pool.len() <= selection::retained(group, ATTENTION_TOP);
             s.kv.observe(&mut self.0.db.archive, self.1.unwrap(), group.max(1), complete, |k, v| {
-                for h in 0..ATTENTION_HEADS {
-                    let start = h * ATTENTION_GROUPS / ATTENTION_HEADS * d;
-                    let a = &q[h * d..][..d];
-                    let row = &mut y[h * d..][..d];
-                    let pivot = pivots[h];
-                    let mass = masses[h];
-                    let key = &k[start..][..d];
-                    let value = &v[start..][..d];
-                    let sum = a
-                        .iter()
-                        .zip(key)
-                        .fold(0.0_f64, |total, (&x, y)| reduce::wide(total, x, y.to_f32()));
-                    let score = law::product(reduce::narrow(sum), factor);
-                    let w = if mass == 0. {
-                        0.
-                    } else {
-                        law::attenuation(pivot, score)
-                    };
-                    let (prior, new) = if score > pivot {
-                        pivots[h] = score;
-                        (w, 1.)
-                    } else {
-                        (1., w)
-                    };
-                    masses[h] = law::mass(mass, prior, new);
-                    mapped::attention(row, prior, value, new);
-                }
+                rows.push(&q, k, v, factor);
             });
-            for (h, (row, mass)) in y.chunks_exact_mut(d).zip(masses).enumerate() {
-                mapped::readout(row, mass, &gate[h * d..][..d]);
-            }
-
-            results.push(y);
+            results.push(rows.finish(&raw));
         }
         assert!(queries.next().is_none() && index_keys.next().is_none());
         assert!(output_queries.next().is_none());

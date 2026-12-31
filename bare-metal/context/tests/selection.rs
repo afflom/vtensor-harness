@@ -87,3 +87,15 @@ fn invalid_score_never_enters_the_frontier() {
 fn short_stream_cannot_settle() {
     selection::causal([1., 2.].into_iter(), 3, 1);
 }
+
+#[test]
+fn query_domain_reaches_last_representable_frontier() {
+    let end = usize::MAX;
+    for group in [1, 2, 7, end - 1, end] {
+        for top in [0, end - 2, end - 1, end] {
+            assert_eq!(selection::retained(group, top), top / group);
+            let expected = (0..3).find(|i| (end - 3 + i + 1) / group > top / group);
+            assert_eq!(selection::query_start(end - 3, 3, 0, group, top), expected.unwrap_or(3));
+        }
+    }
+}

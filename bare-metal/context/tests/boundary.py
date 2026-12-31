@@ -44,3 +44,15 @@ for path in (root/'src').glob('*.rs'):
     if any(token in source for token in ['scalar_oracle', 'reference_log_', 'softplus::',
                                           'circular_prepare::', 'law::rotary_', 'law::frequency(']):
         raise ValueError(('bypassed numerical graph', path.name))
+
+# Check the ABI handoff independently of the provider root. The trust
+# boundary still includes row delivery, storage ownership and dispatch.
+for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection', 'suffix')]:
+    source = (root/'src'/(path+'.rs')).read_text()
+    if source.count('include!("../.local/system/'+extension+'.rs");') != 1:
+        raise ValueError(('missing numerical compiler product', extension))
+    for bypass in ('law::attenuation', 'law::mass(', 'law::attend(', 'law::attention_output',
+                   'mapped::attention(', 'mapped::readout(', 'score::coordinate', 'score::head',
+                   'ATTENTION_TOP /', 'fn query_start('):
+        if bypass in source:
+            raise ValueError(('bypassed stream lowering', path, bypass))

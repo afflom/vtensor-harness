@@ -39,13 +39,4 @@ pub fn selected(scores: &[f32], count: usize) -> Vec<usize> {
     causal(scores.iter().copied(), scores.len(), count)
 }
 
-// The first sparse query is at completion of group floor(top/group)+1.
-// Intersect that boundary with the observable suffix in constant time.
-pub fn query_start(first: usize, len: usize, skip: usize, group: usize, top: usize) -> usize {
-    assert!(skip <= len);
-    if group == 0 {
-        return len;
-    }
-    let onset = (top / group * group).saturating_add(group - 1);
-    onset.saturating_sub(first).clamp(skip, len)
-}
+include!("../.local/system/suffix.rs");

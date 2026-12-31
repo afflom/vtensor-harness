@@ -364,5 +364,27 @@
       "system/observations.mjs",
       "system/claims.mjs"
     ]
+  },
+  "streams": {
+    "relationship": "Intersect monotone domains, rank indexed rows and reduce ordered grouped observations",
+    "effects": "Borrow packed projections and encoded history, append to an exclusive extent and commit simultaneous private state",
+    "precision": "Binary16 nearest-even, binary32 scalar products and ranking, ordered binary64 sum with explicit narrowing",
+    "depends": "Decoder stream definitions, arithmetic ABI, shape grants, mapped effects and causal history order",
+    "evidence": [
+      "tests/streams.mjs",
+      "tests/Streams.lean",
+      "tests/attention.rs",
+      "tests/selection.rs",
+      "tests/stream-flow.mjs",
+      "tests/streams.py",
+      "tests/observed.rs",
+      "tests/correlation.mjs",
+      "tests/correlation.rs",
+      "tests/context.sh",
+      "tests/context.rs"
+    ],
+    "sources": [
+      "system/streams.mjs"
+    ]
   }
 }

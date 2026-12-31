@@ -65,7 +65,10 @@ const resolveExtent=reservation(desired.reservation,decoder.platform,desired.exe
 const {functions,scan}=desired.execution.scalars;
 const {lanes:planeCount}=planeScan(scan,functions);
 if(geometry.scan){
-  const {idx,d,theta,rotary}=geometry.scan;
+  const {idx,idxHeads,d,theta,rotary,heads,groups,top}=geometry.scan;
+  for(const n of [idx,d,heads,groups,idxHeads,idx*idxHeads,d*groups,d*heads*desired.execution.streams.reduce.projection.length,heads*groups])
+    assert.ok(Number.isSafeInteger(n)&&n>0,'invalid grouped stream geometry');
+  assert.ok(Number.isSafeInteger(top)&&top>=0,'invalid index budget');
   assert.ok(Number.isSafeInteger(rotary)&&rotary>0&&rotary%planeCount===0&&rotary<=d&&rotary<=idx,'invalid scan partition');
   assert.ok(Number.isFinite(theta)&&theta>0,'invalid scan base');
   geometry.phase=rotary/planeCount*functions[scan.observe].result.length;

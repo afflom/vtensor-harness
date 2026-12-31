@@ -328,7 +328,19 @@ def replay(folder,board,decoder):
     unit=len(x['record'])*(bits//8)
     page=json.loads((folder/'footprint.json').read_bytes())['pageBytes']
     total=0
-    for case in ['save','resume','board','pressure','candidate','reverse/candidate','stream/candidate']:
+    cases = ['save','resume','board','pressure','candidate','reverse/candidate','stream/candidate']
+    # Compare settlements in either launch order. Only apply this contract
+    # to a control with the same admitted platform and heap representation.
+    result = json.loads((folder/'result.json').read_bytes())
+    if 'stream-reverse' in result:
+        cases.append('stream-reverse/candidate')
+    for case in list(cases):
+        if case.endswith('candidate'):
+            previous = case.removesuffix('candidate') + 'previous'
+            control = (folder/(previous+'.log')).read_text()
+            if re.findall(r'^PLATFORM (\S+)$', control, re.M) == [board['modelKappa']]:
+                cases.append(previous)
+    for case in cases:
         trace=(folder/(case+'.log')).read_text()
         total+=occupancy(trace,unit,page,'index' in x)
     for bad in (trace.replace('PARTITION ','OMITTED '),

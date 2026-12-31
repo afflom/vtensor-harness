@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/wave/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/wave/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/fold/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/fold/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -1084,7 +1084,7 @@ The reference CLI ran the same number of new input positions and generated score
 
 The first candidate trial retained 22 transient pages and verified 25 extra pages. Fewer reader calls did not make it faster. The other three trials had identical fill demand. Operand verification alone took 12.77 seconds during activation of the last candidate. These runs establish numerical continuity and a reduction in logical phase demand. Neither the Linux trials nor this QEMU setup establish a speedup on physical AArch64 hardware. The OpenCode service and browser were outside this comparison.
 
-### Reproduction
+### Reproducing the scalar and scan comparison
 
 Use the [full guest comparison](#full-guest-comparison) with a control built at `9e1d8aa`. The [extension](extend.py) runs the long trajectory in both launch orders. It derives the prediction count and RAM grant from the control record, compares full scores and bytes, and retains both elapsed intervals. Run the following from `bare-metal/context` with the matching Linux binaries and a fresh host directory.
 
@@ -1098,4 +1098,74 @@ python3 -B tests/phases.py "$evidence" system/decoder.json
 python3 -B tests/costs.py "$evidence"
 ```
 
-For the published run, replay `bash ../check.sh --laws` without weights. A complete build can also run `bash tests/rebuild.sh`. Use `node tests/observations.mjs checks/wave --verify` and `node tests/issue.mjs --verify system/board.json checks/wave/scratch.json system/decoder.json` for online verification.
+For the published run, replay `bash ../check.sh --laws` without weights. A complete build can also run `bash tests/rebuild.sh`. For an online replay of these archived definitions, check out `e2a718b` and run `node tests/observations.mjs checks/wave --verify` and `node tests/issue.mjs --verify system/board.json checks/wave/scratch.json system/decoder.json`.
+
+## Ordered stream comparison
+
+The control was `e2a718b`. The [decoder model](../system/decoder.json) adds the ordinal predicate, nested index folds and grouped observation recurrence. The [Console workflow](../checks/fold/physical-flow.json) covers 353 relationships and 16 outputs. [Independent replay](observations.mjs) refused 421 changed payloads and omitted dependencies across frame and numerical nodes. The [compiler tests](streams.mjs) rejected 27 malformed stream contracts. Five [Lean results](Streams.lean) cover iteration and indexing under explicit assumptions. These checks have different scopes from the [numerical comparison](attention.rs).
+
+### Selection, restoration and allocation
+
+The [host test](../checks/fold/observed.log) advanced 2,567 positions with no observation, then compared three independently ranked selections in each of two index placements. The tests checked every selected half word, the pending tail and every output bit. The reference reconstructed values from the expected positions. Each selected fold requested exactly one allocation of 16,384 bytes for 4,096 binary32 outputs. The measurement starts after preparing the query and resolving selection. It includes observing the selected rows and finalization. It excludes the context directory, the key index, normalization, data restoration and the rest of inference. Appending within a preallocated group requested no additional storage.
+
+The full-domain test covers selection across 1,048,576 logical positions. The generated suffix also matched exhaustive short intervals and cases ending at the host address limit. Full-context generation remains untested. The [correlation fixture](correlation.mjs) used the same stream lowering with the terminal field first, a single counter, an unrectified dot product and a weighted mean. This is a second local compiler test. The [diskless programs](../checks/fold/program-images.json) have their own admitted definitions.
+
+The [checkpoint](../checks/fold/resume.log) restored all 45 positions and 67,153,183 serialized bytes. The [deferred corruption case](../checks/fold/deferred.log) refused the damaged group at first demand. The [pressure run](../checks/fold/pressure.log) matched the fresh, repeated and divergent predictions with 423 MiB private RAM and a separate 1,825,767,424-byte immutable mapping. The [ownership test](../checks/fold/coexist.json) covered simultaneous independent owners and duplicate refusal. It does not measure concurrent generation.
+
+### Fresh two-prediction trials
+
+Each [QEMU trial](../checks/fold/result.json) used six virtual CPUs, 2,349 MiB of private memory, the same immutable mapping and two new input positions. Response time starts after readiness. The timing includes no reuse of a previous prompt.
+
+| Launch order | Decoder | First text | Second interval | Response |
+|---|---|---:|---:|---:|
+| Control first | Control | 13.41 s | 8.10 s | 21.51 s |
+| Control first | Candidate | 16.59 s | 13.40 s | 30.00 s |
+| Candidate first | Candidate | 14.00 s | 6.84 s | 20.83 s |
+| Candidate first | Control | 11.34 s | 6.51 s | 17.85 s |
+
+The candidate took longer in both short trials. Both versions produced the same ordered scores and output bytes. Each request received 841,154,560 bytes of verified fills.
+
+### Extended guest trials
+
+Each fresh run covered eight predictions and 1,986,560 ordered scores. The rate covers the seven intervals after first text. Preparation and boot are outside the response interval. The final three columns are components of guest request time.
+
+| Launch order | Decoder | Prepare | Boot | First text | Following per second | Total response | Projections | I/O | Verify |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.86 s | 0.076 s | 11.02 s | 0.147 | 58.70 s | 38.24 s | 4.04 s | 5.67 s |
+| Control first | Candidate | 4.99 s | 0.097 s | 14.37 s | 0.129 | 68.78 s | 44.16 s | 3.73 s | 6.69 s |
+| Candidate first | Candidate | 5.76 s | 0.086 s | 17.16 s | 0.128 | 71.66 s | 46.06 s | 3.44 s | 7.42 s |
+| Candidate first | Control | 5.25 s | 0.103 s | 14.04 s | 0.121 | 71.74 s | 48.17 s | 3.90 s | 7.15 s |
+
+All four trials received 1,646,198,784 bytes of verified fills for the request and accessed 14,526,449,408 bytes of mapped views. They reported 222,972,263 projection units. All ten [worker inventories](../checks/fold/instructions.json) matched the [control](../checks/fold/control-instructions.json) on the recorded instruction metrics. The remaining guest interval, including synchronization and other computation, ranged from 10.76 to 14.74 seconds. The [compiler phases](../checks/fold/planning.json) totaled 385.31 ms excluding process startup, Console calls, Rust compilation and linking.
+
+The forward comparison ran the control first. A process interruption ended the first reverse attempt before the control finished. Both reverse trials were run again from fresh boots. The table reports only complete pairs. The candidate reached first text later in each pair. The second pair had almost equal elapsed time. The projection interval accounts for about 64% of each candidate request.
+
+[Frontier reconstruction](streams.py) counts 90 key/value commits, 89 observed queries, 449 history row visits, 7,184 head updates and 1,839,104 scalar products in the attention dots. The candidate passes 184,320 bytes of half values directly into the history extents and borrows 2,916,352 bytes of packed fields. The two changes eliminate 3,100,672 bytes of temporary payload on this trajectory. These quantities count the original elements, excluding allocation overhead and any capacity growth. None of these short histories called the sparse scorer. Its measurements are separate.
+
+The [control](../checks/fold/stream/previous.log) requested 105,821 heap grants and the [candidate](../checks/fold/stream/candidate.log) requested 104,751. The [reverse order](../checks/fold/stream-reverse/candidate.log) reproduced those counts. Visits to the free interval index increased from 13,770,400 to 13,781,676. Peak live bytes stayed at 156,163,355 and peak occupied bytes at 156,321,760. These guest counters exclude the immutable mapping and device storage.
+
+The independent [diskless image](../checks/fold/diskless.json) reproduced byte for byte in two builds and returned `[-45]` with a 1 MiB RAM grant. The full decoder still requires external backing. Its [distinct invariant pages](../checks/fold/footprint.json) alone occupy 1,825,701,888 bytes in the current page representation. This measurement gives no general lower bound on alternative encodings.
+
+### Linux delivery and reproduction
+
+The [first pair](../checks/fold/host.log) and [reverse pair](../checks/fold/cpu-reverse/host.log) matched all 1,986,560 scores and output bytes against their corresponding AArch64 trials. The activation column sums operand preparation and parameter binding. The response interval begins with the fresh input after activation. Request fills count installed and transient pages once each.
+
+| Launch order | Decoder | Activation | First text | Response | Verified fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 7.35 s | 4.64 s | 20.28 s | 2,311,913,472 | 5,308 |
+| Candidate first | Control | 7.80 s | 4.96 s | 19.77 s | 2,310,471,680 | 6,591 |
+| Control first | Control | 7.93 s | 4.43 s | 17.21 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 6.73 s | 3.79 s | 16.16 s | 2,310,209,536 | 14,181 |
+
+First text arrived earlier in both Linux comparisons. Total response time changed direction with launch order. Preparation, scheduling, page placement and external load varied. These samples establish payload and grant reductions under the measured conditions. They do not establish sustained acceleration, physical disk traffic, physical AArch64 performance, or any change to the deployed browser or OpenCode service.
+
+For a fresh comparison follow [full guest comparison](#full-guest-comparison) and the [Linux reproduction steps](#reproducing-the-scalar-and-scan-comparison) with the previous launcher, diskless image and Linux binary built at `e2a718b`. Keep each build with its matching continuation identity. Run the following additional checks from `bare-metal/context` after building the Linux and board binaries.
+
+```bash
+bash tests/context.sh "$evidence" > "$evidence/observed.log"
+python3 -B tests/streams.py "$evidence" system/decoder.json
+python3 -B tests/series.py --linked
+bash tests/rebuild.sh
+```
+
+The context script also runs an intentional rejection test and writes diagnostic logs. Only the six selected scan receipts and their fixture summary in `observed.log` are needed for this comparison. Replay the committed records with `bash ../check.sh --laws`. Online verification of the current public artifacts uses `node tests/observations.mjs checks/fold --verify` and `node tests/issue.mjs --verify system/board.json checks/fold/scratch.json system/decoder.json`.

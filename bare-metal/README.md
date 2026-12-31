@@ -6,6 +6,8 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+The [ordered stream compiler](RUNTIME.md#ordered-history-observations) derives the indexed query range, row scores, grouped state transitions and readout from the admitted decoder. The [comparison](context/tests/qualification.md#ordered-stream-comparison) covers fresh predictions and observation after sparse history restoration.
+
 The [scalar compiler](RUNTIME.md#ordered-scalar-relationships) resolves numerical branches and ordered arithmetic before boot. Attention layers reuse the same rotary phases for each active position. The [comparison](context/tests/qualification.md#scalar-and-scan-comparison) separates changes in arithmetic demand from end-to-end inference time.
 
 The [frame compilation contract](RUNTIME.md#frame-compilation-and-source-identity) derives the diskless entry unit from admitted dependencies. The [artifact comparison](context/tests/qualification.md#frame-compilation-comparison) checks all six observation images across output locations.

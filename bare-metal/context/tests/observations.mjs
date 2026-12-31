@@ -1,3 +1,4 @@
+import {streamFlow} from './stream-flow.mjs';
 // Independent workflow projection from the admitted postconditions. Bind
 // each occurrence to its owning ABI and the exact checked ELF function.
 // Two consumers of the same law need separate dynamic synchronization.
@@ -285,6 +286,10 @@ if(decoder.execution.scalars) {
   assert.equal(decoder.execution.runtime.platform,platform);
   services.push(scalarFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
 }
+if(decoder.execution.streams) {
+  assert.equal(decoder.execution.runtime.platform,platform);
+  services.push(streamFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');
@@ -308,7 +313,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.'))continue;
+    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

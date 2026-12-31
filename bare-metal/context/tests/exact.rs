@@ -620,6 +620,7 @@ include!(env!("PACKET_ORACLE"));
 mod packets;
 mod scalar_trial;
 fn check_numerical_program() {
+    attention::check();
     scalar_trial::check();
     packets::compare();
     use dispatch::reduce;
@@ -719,9 +720,12 @@ include!("../.local/system/routes.rs");
 #[allow(unused_parens)]
 mod score {
     include!("../.local/system/score.rs");
+    include!("../.local/system/pull.rs");
 }
 
 include!("../.local/system/maps.rs");
+include!("../.local/system/stream.rs");
+mod attention;
 
 fn check_maps() {
     use half::f16;

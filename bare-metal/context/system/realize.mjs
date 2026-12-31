@@ -1,3 +1,4 @@
+import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
 import {integers} from "./integer.mjs";
 import {activationPrograms} from './packets.mjs';
@@ -42,6 +43,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
+    ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+

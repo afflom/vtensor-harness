@@ -51,6 +51,17 @@ mod virt {
     }
 }
 use context::*;
+#[allow(unused_parens)]
+#[path = "../.local/system/arithmetic.rs"]
+mod law;
+#[allow(unused_parens)]
+#[path = "../src/math.rs"]
+mod math;
+include!("../.local/system/maps.rs");
+pub use mapped::*;
+include!("../.local/system/stream.rs");
+mod observed;
+mod correlation;
 fn f(i: usize) -> f16 {
     f16::from_bits((i % 0x7c00) as u16)
 }
@@ -113,6 +124,7 @@ fn check_index(layer: usize, selected: usize) {
     virt::FREE.set(0);
 }
 fn main() {
+    correlation::check();
     let mut disk = Archive::new();
     let layer = STAGES.iter().find(|s| !s.2).unwrap().0;
     let group = COMPRESSION[layer];
@@ -175,7 +187,12 @@ fn check_deferred(layer: usize, group: usize, keep: usize, resident: bool) {
     let complete = keep + TILE + 1;
     let positions = complete * group + group - 1;
     for pos in 0..positions {
-        history.push(group, &[f(pos); KV], &[-f(pos); KV]);
+        let x = f(pos).to_f32();
+        let before = observed::heap();
+        history.append(group, encode(&[x; KV]), encode(&[-x; KV]));
+        if pos % group != 0 {
+            assert_eq!(observed::heap(), before, "extra allocation within history extent");
+        }
         if history.count % group == 0 {
             let id = pos / group;
             let mut key = vec![0.; ATTENTION_IDX];
@@ -203,6 +220,7 @@ fn check_deferred(layer: usize, group: usize, keep: usize, resident: bool) {
             .iter()
             .flat_map(|&id| id * group..(id + 1) * group)
             .chain(complete * group..positions);
+        observed::replay(&mut disk, layer, group, &mut history, expected.clone());
         let mut rows = history.rows();
         for pos in expected {
             let (key, value) = rows.next().unwrap();
@@ -211,7 +229,7 @@ fn check_deferred(layer: usize, group: usize, keep: usize, resident: bool) {
         }
         assert!(rows.next().is_none());
     }
-    println!("Deferred {} positions, zero history reads before observation, matched three full rankings and all FP16 words, resident index {}",positions,resident);
+    println!("Deferred {} positions, zero history reads before observation, matched three full rankings, all FP16 words and ordered observations, resident index {}",positions,resident);
 }
 
 fn full_horizon(layer: usize, group: usize, keep: usize) {
