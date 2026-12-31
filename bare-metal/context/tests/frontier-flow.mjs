@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 const read=path=>JSON.parse(readFileSync(path));
 const file='src/decode.rs',physical='.local/system/frontier.rs';
-const methods=['new','advance','generate'];
+const stages=['new','advance','generate'];
 const digest=(kappa,value)=>kappa(Buffer.from(value));
 
 function lex(body){
-  const units=body.match(/"[^"\n]*"|[A-Za-z0-9_]+|'_|::|->|<=|>=|==|!=|&&|\|\||\.\.|[^\s]/g);
+  const units=body.match(/"[^"\n]*"|[A-Za-z0-9_]+|'_|'static|::|->|<=|>=|==|!=|\+=|&&|\|\||\.\.|[^\s]/g);
   // The source contains trailing commas only on compound field lists
   // and calls. Reject attempts to omit operands rather than separators.
   return units.filter((t,i)=>!(t===','&&[')', '}'].includes(units[i+1])));
@@ -32,10 +32,12 @@ export function recover(kappa,domain,files,receipt){
   const begin=origin.indexOf('    fn generate(');
   const end=origin.indexOf('    fn predict(',begin);
   assert.ok(section<next&&next<begin&&begin<end);
-  assert.equal(resume.slice(0,section)+origin.slice(section,next)+
-    resume.slice(section,section+begin-next)+origin.slice(begin,end)+resume.slice(section+begin-next),
-    origin,'unverified caller edit');
-  const originals=origin.slice(section,next).replace(/^    \/\/[^\n]*$/gm,'')+origin.slice(begin,end);
+  const extended=Object.hasOwn(domain.domain.graphs,'complete');
+  const kept=extended?'':origin.slice(next,begin);
+  assert.equal(resume,origin.slice(0,section)+kept+origin.slice(end),'unverified caller edit');
+  const extra=extended?origin.slice(next,begin):'';
+  const originals=(origin.slice(section,next)+origin.slice(begin,end)+extra)
+    .replace(/^ +\/\/[^\n]*$/gm,'');
   const linked=lex(program);
   assert.deepEqual(linked,lex(declaration+originals+'}'),'changed region tokens');
   const proof={previous:history.artifacts[file],caller:digest(kappa,actual),
@@ -78,11 +80,39 @@ const vocabulary={
   frontier:{borrow:'&mut @'},layer:{layer:'Layer(@,@,@)'},rowView:{singleton:'&[@]'},
   ports:{ports:'HEAD_PORTS'},view:{necessary:'@.unwrap()'},output:{channel:'&mut @'}
 };
+const branches={
+  failure:{error:'"context exhausted"'},'optional:extent':{remaining:'@.checked_sub(@)'},
+  extent:{attempt:'@.ok_or(@)?',defaulted:'@.unwrap_or(@)',maximum:'@.max(@)',span:'@.len()',
+    address:'@.cursor',entries:'@.len()'},
+  'result:failure':{reject:'Err(@)',success:'Ok(@)'},pathSlot:{slot:'@.paths'},
+  pathLease:{exclusive:'&mut @'},index:{acquire:'core::mem::take(@)'},
+  flag:{starts:'@.starts_with(@)',different:'@!=@',hasToken:'@.is_some()',historyEmpty:'@.is_empty()',
+    rooted:'@.starts_with(@)',finished:'@.is_none()'},
+  historyRef:{viewHistory:'&@'},requestId:{request:'@.request'},
+  bytes:{bytes:'@.bytes',charge:'@.history_charge',entryBytes:'Step::CHARGE',
+    budget:'budget(@,@,@)',workspace:'context::position_workspace()'},
+  'extent prefix prefix optional:view':{resolve:'@.resolve(@,@,@)'},
+  effect:{reuse:'report!("CONTINUATION reused {} added {}",@,@)',increment:'@+=@',appendToken:'@.push(@)',
+    replace:'@=@',contribute:'@+=@',detachedCount:'report!("READOUT resolved {}",@)',trim:'@.trim(@)',
+    summary:'report!("DEPENDENCIES matched {} reconstructed {} detached {} entries {} bytes {}",@,@,@,@,@)',
+    release:'@=@'},
+  inputView:{cow:'alloc::borrow::Cow::Borrowed(@)'},'optional:token':{absent:'None',generate:'@.generate(@,@,@,@,@,@)'},
+  'optional:prefix,view':{successor:'@.terminal(@,@,@)'},ownedInput:{edit:'@.to_mut()'},
+  sequenceSlot:{target:'*@'},sequence:{fresh:'Sequence::new()'},archive:{archive:'@.archive'},
+  indexRef:{inspectPaths:'&@'},slice:{prefixOf:'&@[..@]',remainder:'&@[@..]'},
+  duration:{replayTicks:'@.replay_ticks'},journal:{record:'Recording{paths:@,tip:@,charge:@}'},
+  indexMut:{lease:'&mut @'},'optional:prefix':{anchorIf:'@.then_some(@)'},
+  recorder:{observeWrites:'&mut @'},'optional:recorder':{logged:'Some(@)',unlogged:'None'},
+  outcome:{settled:'(@,@,@)'}
+};
+for(const [type,ops] of Object.entries(branches))Object.assign(vocabulary[type]??={},ops);
+vocabulary.extent.replay='@.restore_path(@,@,@,@,@)';
 const grammar=new Map(Object.entries(vocabulary).flatMap(([type,ops])=>
   Object.entries(ops).map(([id,syntax])=>[id,{type,syntax}])));
 const compact=code=>code.replace(/"[^"]*"|\s+/g,v=>v.startsWith('"')?v:'');
 
 export function inspect(graphs,program,contract,bind,root){
+  const methods=contract.custody?[...stages,'complete','infer']:stages;
   const src=program.split(/\n    (?:pub )?fn /);
   assert.equal(src.shift(),'impl Sequence {');
   const proof=[],ends=[];
@@ -92,6 +122,23 @@ export function inspect(graphs,program,contract,bind,root){
     const name=methods[i];
     assert.ok(fragment.startsWith(name+'('));
     const code=compact(fragment.slice(fragment.indexOf('{')+1,fragment.indexOf('\n    }')));
+    const lease=contract.custody?.owner===name?contract.custody:null;
+    const held=phase=>JSON.stringify([lease.take,phase]);
+    const phase=state=>lease&&state!==contract.entry[name]?JSON.parse(state)[1]:state;
+    const move=(state,op)=>{
+      if(lease&&op===lease.take){
+        assert.equal(state,contract.entry[name]);
+        return held(state);
+      }
+      if(lease&&op===lease.give){
+        assert.equal(state,held(contract.entry[name]));
+        return contract.entry[name];
+      }
+      if(!Object.hasOwn(contract.transitions,op))return state;
+      const [before,after]=contract.transitions[op];
+      assert.equal(state,lease?held(before):before);
+      return lease?held(after):after;
+    };
     let cursor=0;
     const trace=[],events=[];
     const match=fragment=>{
@@ -103,17 +150,25 @@ export function inspect(graphs,program,contract,bind,root){
       if(typeof value==='string')return match(value);
       assert.ok(Array.isArray(value));
       const [op,...args]=value;
-      assert.ok(grammar.has(op),'unknown primitive');
-      if(Object.hasOwn(contract.requires,op))assert.equal(authority,contract.requires[op],
+      if(op==='pair'){
+        assert.equal(args.length,2);
+        term(args[0],authority);match('.map(|v|(');term(args[1],authority);match(',v))');
+        trace.push([op,'optional:prefix,view']);
+        return;
+      }
+      assert.ok(grammar.has(op),'unknown primitive '+op);
+      if(lease?.uses.includes(op))assert.equal(authority,held(phase(authority)),'missing path lease');
+      if(op==='attempt')assert.equal(authority,contract.entry[name]);
+      if(Object.hasOwn(contract.requires,op))assert.equal(phase(authority),contract.requires[op],
         'unauthorized primitive '+op);
       const {type,syntax}=grammar.get(op);
       const parts=syntax.split('@');
       assert.equal(parts.length,args.length+1);
       match(parts[0]);
       args.forEach((v,n)=>{term(v,authority);match(parts[n+1])});
-      trace.push([op,type]);
+      trace.push([op,op==='select'&&trace.at(-1)[1]==='extent'?'extent':type]);
     }
-    function scan(region,initial,origin,path){
+    function scan(region,initial,origin,path,loop){
       const next=new Map();
       for(const [id,node] of Object.entries(region.nodes)){
         assert.ok(!next.has(node.prior),'forked effect');
@@ -126,14 +181,17 @@ export function inspect(graphs,program,contract,bind,root){
         next.delete(last);
         const id=path+identifier,node=region.nodes[identifier],entry=state;
         const needs=[link];
-        function child(block,label){
-          const sub=scan(block,state,link,id+'.'+label+'.');
+        function child(block,label,iteration=loop){
+          const sub=scan(block,state,link,id+'.'+label+'.',iteration);
           needs.push(sub.link);
           return sub;
         }
         if('value' in node){
           const variables=node.outputs;
-          if(variables.length){
+          if(node.value[0]==='resolve'){
+            assert.deepEqual(variables,['matched','tip','anchor','readout']);
+            match('let paths::Resolution{matched,mut tip,live:mut anchor,readout}=');
+          }else if(variables.length){
             match('let');
             if(variables.length>1)match('(');
             for(const [index,v] of variables.entries()){
@@ -146,14 +204,22 @@ export function inspect(graphs,program,contract,bind,root){
           }
           term(node.value,state);
           match(';');
-          const op=node.value[0];
-          if(Object.hasOwn(contract.transitions,op)){
-            const [before,after]=contract.transitions[op];
-            assert.equal(state,before);
-            state=after;
-          }
+          if(Array.isArray(node.value))state=move(state,node.value[0]);
         }else if('update' in node){
           match(node.update+'=');term(node.successor,state);match(';');
+          if(Array.isArray(node.successor))state=move(state,node.successor[0]);
+        }else if('iterate' in node){
+          match('while let Some(('+node.bind.join(',')+'))='+node.iterate+'{');
+          const outcome=child(node.body,'each',{carrier:node.iterate,state});
+          assert.ok(!outcome.closed&&outcome.state===state);
+          assert.equal(node.body.nodes[node.body.root].update,node.iterate);
+          match('}');
+        }else if('leave' in node){
+          assert.equal(node.leave,loop.carrier);
+          assert.equal(state,loop.state);
+          match('break');
+          if(code[cursor]===';')match(';');
+          closed=true;
         }else if('select' in node){
           match('if');term(node.select,state);match('{');
           const yes=child(node.yes,'yes');

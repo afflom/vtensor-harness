@@ -25,7 +25,7 @@ export function terms(abi,used,trace){
       const item=env.get(node);
       assert.ok(item,'unresolved dependency '+node);
       if(expected)assert.equal(item.type,expected,'invalid operand '+node);
-      used.add(node);
+      used.add(item.binding??node);
       return item;
     }
     assert.ok(Array.isArray(node)&&node.length,'missing term');
@@ -79,6 +79,14 @@ export function terms(abi,used,trace){
       case 'collect':return done(output,'('+a+').map(|_|'+b+').collect()');
       case 'group':return done(output,'('+a+')');
       case 'singleton':return done(output,'&['+a+']');
+      case 'tuple':return done(output,call);
+      case 'attempt':return done(output,a+'.ok_or('+b+')?');
+      case 'head':return done(output,'&'+a+'[..'+b+']');
+      case 'pairOption':{
+        let slot='v';
+        while(env.has(slot))slot+='_';
+        return done(output,a+'.map(|'+slot+'|('+b+','+slot+'))');
+      }
       case 'tail':return done(output,'&'+a+'['+b+'..]');
       case 'report':return done(output,'report!('+JSON.stringify(name)+','+args(xs)+')');
       case 'nonzero':return done(output,a+'!=0');

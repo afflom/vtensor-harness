@@ -135,7 +135,7 @@ impl Sequence {
         Some(id)
     }
 }
-include!("../.local/system/frontier.rs");
+include!(env!("SUFFIX_METHODS"));
 
 fn live() -> lifecycle::State {
     let mut s = lifecycle::State::default();

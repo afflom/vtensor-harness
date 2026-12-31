@@ -54,6 +54,63 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_branch_transition(directory, previous):
+    """Check the expansion of the sequence graph independently of its compiler."""
+    def read(root, name):
+        return json.loads((root/(name+'.json')).read_bytes())
+    def domain(root):
+        path=root if (root/'decoder.json').exists() else base/'system'
+        program=read(path,'decoder')['admission']['prismModel']['facets']['desiredState']['execution']
+        return program['equivalence']['substitutions']['frontier']['domain']
+    if not (directory/'continuation.json').exists() or not (previous/'continuation.json').exists():
+        return
+    old, new = (read(d,'continuation') for d in (previous,directory))
+    if not all('frontier' in r.get('witness',{}) for r in (old,new)):
+        return
+    origin, candidate = domain(previous),domain(directory)
+    if 'custody' not in candidate['lifecycle'] or 'custody' in origin['lifecycle']:
+        return
+    added = set(candidate['graphs'])-set(origin['graphs'])
+    if added!={'infer','complete'}:
+        raise ValueError('incomplete request entry points')
+    for name in added:
+        candidate['graphs'].pop(name)
+        candidate['lifecycle']['entry'].pop(name)
+    candidate['lifecycle'].pop('custody')
+    for op in ('generate','replay'):
+        candidate['lifecycle']['requires'].pop(op)
+    if candidate!=origin:
+        raise ValueError('original sequence graph changed during branch extraction')
+    unit,caller='.local/system/frontier.rs','src/decode.rs'
+    plans,records=[],[]
+    for d,r in [(previous,old),(directory,new)]:
+        plan=read(d,'planning')['artifacts']
+        record=read(d,'recording')
+        proof=r['witness'].pop('frontier')
+        body=record.pop(unit)
+        if plan.pop('frontier')!=dict(bytes=len(body.encode()),address=proof['projection']):
+            raise ValueError('unbound branch module')
+        if proof['caller']!=r['artifacts'].pop(caller) or proof['projection']!=r['artifacts'].pop(unit):
+            raise ValueError('unbound sequence methods')
+        if proof['caller']!=r['witness']['recording']['after'].pop(caller):
+            raise ValueError('unbound request caller')
+        plans.append(plan)
+        records.append((body,record.pop(caller),record,proof))
+    first,second=records
+    if not second[0].startswith(first[0].removesuffix('}\n')) or first[1]==second[1]:
+        raise ValueError('generated sequence methods changed')
+    if first[2]!=second[2] or plans[0]!=plans[1]:
+        raise ValueError('unrelated executable changed during branch extraction')
+    if first[3]['previous']!=second[3]['previous'] or second[3]['count']<=first[3]['count']:
+        raise ValueError('unverified sequence lineage')
+    for a,b,key in [(old,new,'surfaceId'),(old['witness'],new['witness'],'rule')]:
+        if a.pop(key)==b.pop(key):
+            raise ValueError(('unchanged physical identity',key))
+    if old!=new:
+        raise ValueError('unexpected continuation change during branch extraction')
+    print('Bound both request entry points to',len(new['witness']['members']),'unchanged state contracts')
+
+
 def verify_frontier_transition(directory, previous):
     """Resolve both sides against the immediate control, independently of the emitter."""
     def read(root, name):
@@ -396,6 +453,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
+            verify_branch_transition(folders[visited[-1]], folders[entry])
             verify_frontier_transition(folders[visited[-1]], folders[entry])
             verify_domain_transition(folders[visited[-1]], folders[entry])
             if folders[visited[-1]] in projected and run['platform']!=by_image[entry]['platform']:

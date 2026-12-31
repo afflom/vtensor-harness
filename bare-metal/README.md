@@ -18,6 +18,8 @@ Before boot, the [projection verifier](RUNTIME.md#activation-of-an-immutable-pag
 
 The [residue compiler](RUNTIME.md#ordered-integer-residues) binds the coefficient, activation and multiplier addresses within a packet before boot. Each input supplies the activation values and the requested rows. The [two-target comparison](context/tests/qualification.md#specialized-operand-comparison) separates the measured projection intervals from the time to answer a fresh request.
 
+The [request graph](RUNTIME.md#request-resolution-and-path-ownership) derives how a request resolves its predecessor, follows retained observations, restores missing state and returns the shared path store. The [comparison](context/tests/qualification.md#request-branch-comparison) includes an independent state calculation for divergent histories. The [source inventory](RUNTIME.md#identifying-remaining-rust-definitions) separates the remaining Rust definitions from the generated sequence and traversal methods.
+
 The [causal region compiler](RUNTIME.md#sequence-construction-and-generation) derives state construction, input advancement and generation from a typed graph. The [target comparison](context/tests/qualification.md#causal-region-comparison) checks the production methods alongside a separate integer recurrence compiled with the same control language.
 
 The [ordered domain compiler](RUNTIME.md#ordered-domains-and-causal-restoration) derives which positions must advance, which outputs remain visible and when a recovered coordinate may extend history. The [comparison](context/tests/qualification.md#ordered-domain-comparison) checks both the generated traversal and its behavior on the two CPU targets.
@@ -72,7 +74,7 @@ From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pi
 bash bare-metal/check.sh
 ```
 
-The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Console admission tests, Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker. This check works offline without model shards.
+The check reconstructs the operand map, verifies the pinned numerical source inputs, compares the captured score digests and recomputes the [reported results](context/checks/shared/results.json) from the logs. It does not execute inference. For the Console admission tests, Rust tests, Lean proofs and independent layout checks, run `bash bare-metal/check.sh --laws` with Rust and the [pinned Lean toolchain](context/lean-toolchain) including leanchecker. Run `cargo fetch --locked --manifest-path bare-metal/context/Cargo.toml` to populate the dependency cache before going offline. The law suite uses the same locked Rust packages to parse definitions in a temporary verifier. It works offline without model shards.
 
 ## Build and boot from local model shards
 

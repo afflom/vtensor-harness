@@ -38,6 +38,7 @@ if (( $# )); then
     node tests/bank.mjs
     node tests/fold.mjs
     node tests/scope.mjs
+    python3 tests/origins.py
     bash tests/frontier.sh
     bash tests/walk.sh
     node tests/successors.mjs

@@ -2,17 +2,79 @@
 // names provider capabilities. Conditional demand, phase transitions and
 // the lifetime of each binding come from the addressed regions.
 import assert from 'node:assert/strict';
-import {regions} from './regions.mjs';
+import {regions,exclusiveEffects} from './regions.mjs';
 
 const methods={
   new:[{},'sequence','pub fn new()->Self'],
   advance:[{self:'sequence',f:'frontier',first:'extent',predict:'flag'},'optional:row',
     "fn advance(&mut self,f:&mut Frontier<'_>,first:usize,predict:bool)->Option<V>"],
   generate:[{self:'sequence',db:'store',ids:'slice',limit:'extent',life:'life',emit:'sink',recording:'optional:recorder'},
-    'optional:token',"fn generate(&mut self,db:&mut Store,ids:&[usize],limit:usize,life:&mut lifecycle::State,mut emit:impl FnMut(&[u8]),mut recording:Option<&mut Recording<'_>>,)->Option<usize>"]
+    'optional:token',"fn generate(&mut self,db:&mut Store,ids:&[usize],limit:usize,life:&mut lifecycle::State,mut emit:impl FnMut(&[u8]),mut recording:Option<&mut Recording<'_>>,)->Option<usize>"],
+  complete:[{self:'sequence',db:'store',ids:'slice',limit:'optional:extent',life:'life',emit:'sink'},
+    'result:failure',"pub fn complete(&mut self,db:&mut Store,ids:&[usize],limit:Option<usize>,life:&mut lifecycle::State,mut emit:impl FnMut(&[u8]))->Result<(usize,usize,bool),&'static str>"],
+  infer:[{self:'sequence',db:'store',ids:'slice',limit:'extent',life:'life',emit:'sink'},
+    'optional:token',"pub fn infer(&mut self,db:&mut Store,ids:&[usize],limit:usize,life:&mut lifecycle::State,emit:impl FnMut(&[u8]))->Option<usize>"]
 };
 
 const abi={
+  error:['','failure','literal','"context exhausted"'],
+  remaining:['extent extent','optional:extent','method','checked_sub'],
+  attempt:['optional:extent failure','extent','attempt'],
+  defaulted:['optional:extent extent','extent','method','unwrap_or'],
+  reject:['failure','result:failure','call','Err'],
+  slot:['store','pathSlot','field','paths'],
+  exclusive:['pathSlot','pathLease','borrow','&mut '],
+  acquire:['pathLease','index','call','core::mem::take'],
+  starts:['slice historyRef','flag','method','starts_with'],
+  viewHistory:['history','historyRef','borrow','&'],
+  bytes:['index','bytes','field','bytes'],
+  request:['store','requestId','field','request'],
+  resolve:['index slice requestId extent','extent prefix prefix optional:view','method','resolve',null,[0],
+    ['paths::Resolution','matched','tip','live','readout']],
+  maximum:['extent extent','extent','method','max'],
+  reuse:['extent extent','effect','report','CONTINUATION reused {} added {}'],
+  cow:['slice','inputView','call','alloc::borrow::Cow::Borrowed'],
+  absent:['','optional:token','literal','None'],
+  different:['extent extent','flag','binary','!='],
+  pair:['optional:view prefix','optional:prefix,view','pairOption'],
+  charge:['workspace','bytes','field','history_charge',null,[0]],
+  span:['inputView','extent','method','len'],
+  increment:['extent extent','effect','assign','+=',null,[0]],
+  appendToken:['ownedInput token','effect','method','push'],
+  edit:['inputView','ownedInput','method','to_mut',null,[0]],
+  successor:['index prefix token requestId','optional:prefix,view','method','terminal',null,[0]],
+  hasToken:['optional:token','flag','method','is_some'],
+  historyEmpty:['history','flag','method','is_empty'],
+  rooted:['inputView historyRef','flag','method','starts_with'],
+  target:['sequence','sequenceSlot','borrow','*'],
+  replace:['sequenceSlot sequence','effect','assign','='],
+  fresh:['','sequence','call','Sequence::new'],
+  archive:['store','archive','field','archive'],
+  address:['archive','extent','field','cursor'],
+  replay:['sequence frontier indexRef slice prefix prefix','extent','method','restore_path'],
+  inspectPaths:['index','indexRef','borrow','&'],
+  prefixOf:['inputView extent','slice','head'],
+  replayTicks:['receipt','duration','field','replay_ticks'],
+  contribute:['duration duration','effect','assign','+='],
+  record:['indexMut optional:prefix bytes','journal','record','Recording',['paths','tip','charge']],
+  lease:['index','indexMut','borrow','&mut ',null,[0]],
+  anchorIf:['flag prefix','optional:prefix','method','then_some'],
+  entryBytes:['','bytes','literal','Step::CHARGE'],
+  remainder:['inputView extent','slice','tail'],
+  observeWrites:['journal','recorder','borrow','&mut ',null,[0]],
+  logged:['recorder','optional:recorder','call','Some'],
+  unlogged:['','optional:recorder','literal','None'],
+  generate:['sequence store slice extent life sink optional:recorder','optional:token','method','generate'],
+  detachedCount:['extent','effect','report','READOUT resolved {}'],
+  trim:['index bytes','effect','method','trim',null,[0]],
+  budget:['store bytes extent','bytes','call','budget'],
+  workspace:['','bytes','call','context::position_workspace'],
+  entries:['index','extent','method','len'],
+  summary:['extent extent flag extent bytes','effect','report','DEPENDENCIES matched {} reconstructed {} detached {} entries {} bytes {}'],
+  release:['pathSlot index','effect','assign','='],
+  finished:['optional:token','flag','method','is_none'],
+  settled:['extent extent flag','outcome','tuple'],
+  success:['outcome','result:failure','call','Ok'],
   sequence:['optional:row states history','sequence','record','Self',['readout','states','history']],
   vacant:['','optional:row','literal','None'],
   noView:['','optional:view','literal','None'],
@@ -141,8 +203,8 @@ export function projectFrontier(program,plans,kappa){
   const {source,target,lifecycle,graphs}=domain;
   fields(source,'grant port');
   fields(target,'group');
-  fields(lifecycle,'entry transitions requires');
-  fields(graphs,'new advance generate');
+  fields(lifecycle,'entry transitions requires custody');
+  fields(graphs,'new advance generate complete infer');
   const {sequence}=runtime;
   const {inputs,boundaries}=relations;
   const {boundaryGroups,activation}=equivalence.substitutions.scope.domain;
@@ -160,18 +222,23 @@ export function projectFrontier(program,plans,kappa){
     provider[mode+'Rate']=constant(mode.toUpperCase()+'_WORKSPACE','rate');
   const {transitions,entry,requires}=lifecycle;
   fields(transitions,'dispatch confirm observe');
-  fields(entry,'new advance generate');
-  fields(requires,'open capture advance traverse seal');
+  fields(entry,'new advance generate complete infer');
+  fields(requires,'open capture advance traverse seal replay generate');
   const [active,running]=transitions.dispatch;
   assert.notEqual(active,running);
   assert.deepEqual(transitions.confirm,[running,active]);
   assert.deepEqual(transitions.observe,transitions.confirm);
-  assert.deepEqual(entry,{new:active,advance:running,generate:active});
-  assert.deepEqual(requires,{open:running,capture:running,advance:running,traverse:running,seal:active});
+  assert.deepEqual(entry,{new:active,advance:running,generate:active,complete:active,infer:active});
+  assert.deepEqual(requires,{open:running,capture:running,advance:running,traverse:running,seal:active,replay:running,generate:active});
   const capabilities={...transitions,...Object.fromEntries(Object.entries(requires).map(([op,s])=>[op,[s,s]]))};
+  const {custody}=lifecycle;
+  assert.deepEqual(custody,{owner:'complete',take:'acquire',give:'release',
+    uses:['bytes','resolve','successor','replay','record','entries','trim','generate']});
   const bindings=[origin,output.definition,selection.definition],proof=[],parts=[];
   for(const [name,[parameters,type,signature]] of Object.entries(methods)){
-    const {source,trace,events}=regions(graphs[name],parameters,type,provider,capabilities,entry[name]);
+    const effects=name===custody.owner
+      ?exclusiveEffects(custody,capabilities,entry[name]):capabilities;
+    const {source,trace,events}=regions(graphs[name],parameters,type,provider,effects,entry[name]);
     parts.push('    '+signature+'{',source,'    }');
     proof.push([name,trace,events]);
   }
@@ -193,7 +260,7 @@ export function linkEvents({states,events,cells},lifecycle){
 // decimal literals, attributes or macro definitions. Keep joint operators
 // and string contents intact, including spaces in the reporting format.
 function tokens(body){
-  const lex=/\s+|"[^"\\\n]*"|'_|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+|::|->|&&|\|\||==|<=|>=|!=|\.\.|[!|&*(){}.,:;?<>+=\[\]-]/y;
+  const lex=/\s+|"[^"\\\n]*"|'_|'static|[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+|::|->|&&|\|\||==|<=|>=|!=|\+=|\.\.|[!|&*(){}.,:;?<>+=\[\]-]/y;
   const out=[];
   let pos=0;
   while(pos<body.length){
@@ -211,7 +278,7 @@ function items(text){
   const stack=[],out=[];
   for(const token of tokens(text)){
     if(['(','[','{'].includes(token))stack.push({open:token,separators:0});
-    if(token===',')stack.at(-1).separators++;
+    if(token===','&&stack.length)stack.at(-1).separators++;
     if([')',']','}'].includes(token)){
       const top=stack.pop();
       assert.equal(top.open,'([{'[')]}'.indexOf(token)]);
@@ -235,7 +302,7 @@ export function detach(source){
     assert.ok(end>i);
     const body=source.slice(i,end+6);
     bodies.push(body);
-    if(key==='advance'){
+    if(key==='advance'||key==='complete'){
       const anchor=residual.indexOf('impl Sequence {\n')+'impl Sequence {\n'.length;
       const comments=residual.slice(anchor,residual.indexOf(body));
       assert.ok(comments.split('\n').every(line=>!line.trim()||line.startsWith('    //')));
@@ -253,7 +320,8 @@ export function detach(source){
 export function verifyExtraction(prior,remaining,projection){
   const {residual,bodies}=detach(prior);
   assert.equal(remaining,residual,'unaccounted sequence implementation');
-  const reference=['impl','Sequence','{',...bodies.flatMap(items),'}'];
+  const reference=['impl','Sequence','{',...bodies.flatMap(body=>
+    items(body.replace(/^    +\/\/[^\n]*$/gm,''))),'}'];
   assert.deepEqual(items(projection),reference,'changed frontier program');
   return reference.length;
 }
