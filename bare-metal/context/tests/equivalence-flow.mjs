@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // Reconstruct the complete continuation addresses from receipts. No import
 // from the decoder compiler, access lifter or continuation key generator.
-export function transferFlow(bind,hash,platform,projection,model,plan,records,receipt){
+export function transferFlow(bind,hash,platform,projection,model,plan,records,receipt,alphabet){
   const {facets,operator,modelKappa}=model;
   const {execution}=facets.desiredState;
   const {equivalence,implementation,runtime,...base}=execution;
@@ -58,18 +58,37 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
   const normal=plan.artifacts.residues.address;
   assert.equal(records.program,normal);
   const members=new Map();
-  for(const {contract,projection:source} of witness.members){
+  const packing=equivalence.substitutions.alphabet;
+  const dependencies=[order,input];
+  if(packing){
+    assert.equal(alphabet.decoder,modelKappa);
+    assert.deepEqual(witness.entries,alphabet.tables.map(({name,bytes,count,alignment})=>({name,bytes,count,alignment})));
+    const law=bind('continuity.alphabet.law',{packing,grids:base.representations.grids},[representation]);
+    const needs=alphabet.tables.map(entry=>bind('continuity.alphabet.'+entry.name,entry,[law]));
+    dependencies.push(bind('continuity.alphabet.linked',{firmware:alphabet.firmware,
+      host:alphabet.host,product:plan.artifacts.integer,workers:alphabet.workers},needs));
+  }
+  for(const {contract,projection:source,dictionary} of witness.members){
     const semantics=structuredClone(base);
     const direct=source===normal;
     if(!direct)delete semantics.residues.realization.coordinates;
-    assert.ok(!members.has(direct));
     const operands={...data,'.local/system/residues.rs':source};
+    let key=direct;
+    if(packing){
+      assert.match(dictionary,/^blake3:[0-9a-f]{64}$/);
+      const linked=dictionary===plan.artifacts.integer.address;
+      operands['.local/system/integer.rs']=dictionary;
+      assert.ok(!linked||direct,'missing inverse step');
+      key=linked?'aligned':direct;
+    }
+    assert.ok(!members.has(key));
     const identity={model:projection.modelKappa,weights:root,semantics,relations,authority,artifacts:operands};
     assert.equal(hash(identity),contract,'continuation mismatch');
-    const dependency=bind('continuity.basis.'+members.size,{source,identity},[order,input]);
-    members.set(direct,bind('continuity.member.'+members.size,{contract},[dependency]));
-    if(direct)assert.equal(continuation,contract);
+    const dependency=bind('continuity.basis.'+members.size,{source,identity},dependencies);
+    members.set(key,bind('continuity.member.'+members.size,{contract},[dependency]));
+    if(key===(packing?'aligned':true))assert.equal(continuation,contract);
   }
+  if(packing)assert.ok(members.has('aligned'));
   assert.ok(members.has(true)&&members.has(false));
   assert.equal(witness.normal,continuation);
   assert.match(witness.guard,/^blake3:[0-9a-f]{64}$/);

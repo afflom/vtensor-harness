@@ -1,3 +1,4 @@
+import {alphabet} from '../system/alphabet.mjs';
 // Exercise the complete row programs with each admitted carrier in isolation.
 // Never modify the active realization or publish a changed model receipt.
 import assert from 'node:assert/strict';
@@ -15,9 +16,10 @@ const execution=file=>admit(JSON.parse(readFileSync(file))).execution;
 const spec=execution('system/decoder.json');
 const {projection}=execution('system/console.json');
 const {units}=representations(spec.representations,projection);
+const words=alphabet(spec.equivalence.substitutions.alphabet,units).source;
 if(process.argv.includes('--evidence')) {
   const {source,evidence}=integers(spec.integer,units,kappa);
-  if(process.argv.includes('--linked'))assert.equal(source,readFileSync('.local/system/integer.rs','utf8'));
+  if(process.argv.includes('--linked'))assert.equal(words+source,readFileSync('.local/system/integer.rs','utf8'));
   const wires={};
   for(const [tag,unit] of units)if(unit.integer) {
     const plan=evidence.get(unit.basis);
@@ -37,6 +39,6 @@ for(const type of spec.integer.realization.signed) {
   assert.deepEqual([...new Set(outputs.values())],[type]);
   const {rows}=contractions(spec.contractions,domain,units,outputs);
   assert.ok(rows.includes('type Atom=(f32,f32,'+type+',);'));
-  programs[type]={integer:source,rows};
+  programs[type]={integer:words+source,rows};
 }
 console.log(JSON.stringify(programs));

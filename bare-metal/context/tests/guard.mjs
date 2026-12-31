@@ -1,6 +1,7 @@
 // Audit the actual continuation guard separately from the compiler's
 // source projection. Rebuild the finite decision and exercise it in Rust.
 import assert from 'node:assert/strict';
+import {verifyWords} from './alphabet.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -40,6 +41,13 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.alphabet,
+  b=>b.program.equivalence.substitutions.alphabet.actions.reverse(),
+  b=>b.program.equivalence.substitutions.alphabet.order='big',
+  b=>b.program.equivalence.substitutions.alphabet.width='packet',
+  b=>b.program.equivalence.substitutions.alphabet.preserve.pop(),
+  b=>b.program.equivalence.substitutions.alphabet.alignment='word',
+  b=>b.artifacts['.local/system/integer.rs']=witness.members.at(-1).dictionary,
   b=>b.program.equivalence.normal='any',
   b=>b.program.equivalence.observation.reverse(),
   b=>b.program.equivalence.substitutions.residues.preserve.pop(),
@@ -76,7 +84,9 @@ for(const edit of invalidate){
 const different=structuredClone(state);
 different.program.implementation=altered;
 assert.deepEqual(proof(different).witness,witness);
-const {active,abstract}=equivalence(program,units,kappa);
+const programs=equivalence(program,units,kappa);
+verifyWords(programs,witness,kappa,harness);
+const {active,abstract}=programs;
 let rejected=0;
 for(const view of [active,abstract]){
   const {source,evidence}=view;

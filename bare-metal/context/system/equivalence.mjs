@@ -1,6 +1,8 @@
 // A closed specialization rule. The inverse exists only if lifting the
 // coordinates of both physical programs yields the same ordered accesses.
 import assert from 'node:assert/strict';
+import {alphabet} from './alphabet.mjs';
+import {integers} from './integer.mjs';
 import {factor,residues} from './residues.mjs';
 import {codec,stateIdentity} from './continuity.mjs';
 
@@ -120,7 +122,10 @@ export function lift(source,evidence,units){
 }
 
 export function equivalence(program,units,kappa){
-  const {observation,normal,substitutions,...rest}=program.equivalence;
+  const {observation,normal,substitutions:{alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const words=alphabet(packing,units);
+  const packet=integers(program.integer,units,kappa);
+  const integer={...packet,source:words.source+packet.source};
   assert.deepEqual(rest,{});
   assert.deepEqual(observation,['authority','contract']);
   assert.equal(normal,'immutable view');
@@ -131,7 +136,7 @@ export function equivalence(program,units,kappa){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation};
+  return {active,abstract,ordered,observation,words,packet,integer};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -139,7 +144,7 @@ export function equivalence(program,units,kappa){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation}=equivalence(program,units,kappa);
+  const {active,abstract,ordered,observation,words,packet,integer}=equivalence(program,units,kappa);
   const digest=value=>address(kappa,value);
   const field=key=>'.local/system/'+key+'.rs';
   const wire=codec(program.continuation);
@@ -147,15 +152,20 @@ export function closure(state,units,kappa,canonicalJson){
     'unverified observation binding');
   assert.equal(artifacts[field('residues')],digest(active.source),'unverified specialization');
   const {equivalence:rule,...base}=program;
-  function instantiate(law,source){
+  assert.equal(artifacts[field('integer')],digest(integer.source),'unverified dictionary placement');
+  function instantiate(law,source,product){
+    const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,residues:law},
-      artifacts:{...artifacts,[field('checkpoint')]:digest(wire),[field('residues')]:projection}},
+      artifacts:{...artifacts,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
-    return {contract,projection};
+    return {contract,projection,dictionary};
   }
-  const normal=instantiate(base.residues,active.source);
-  const members=[normal,instantiate(abstract.law,abstract.source)];
+  // Invert successive changes of physical representation. Only the
+  // storage witness changes at the first step. All row products agree.
+  const normal=instantiate(base.residues,active.source,integer.source);
+  const members=[normal,instantiate(base.residues,active.source,packet.source),
+    instantiate(abstract.law,abstract.source,packet.source)];
   const continuation=normal.contract;
   const contracts=[...new Set(members.map(m=>m.contract))].sort();
   const cases=contracts.map(c=>'['+[...Buffer.from(c.slice(7),'hex')].join(',')+']');
@@ -166,6 +176,6 @@ export function closure(state,units,kappa,canonicalJson){
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
   const witness={rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
-    wire:digest(wire),members,normal:continuation,guard:digest(guard)};
+    entries:words.plans,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

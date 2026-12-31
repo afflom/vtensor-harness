@@ -118,6 +118,7 @@ def verify(linked):
         subprocess.run(['node',base/'tests/planning.mjs',head/'planning.json'],cwd=base,check=True)
         compare('readiness.py', ['--linked'], head/'readiness.json')
         compare('instructions.py', [], head/'instructions.json')
+        compare('alphabet.py', [], head/'alphabet.json')
         compare('residue_isa.py', [], head/'residue-isa.json')
         compare('processor.py', [], head/'processor.json')
         compare('dispatch.py', [], head/'dispatch.json')
@@ -154,6 +155,9 @@ def verify(linked):
         if 'equivalence' in model['facets']['desiredState']['execution']:
             from transfer import check as verify_transfer
             verify_transfer(directory)
+            if 'alphabet' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
+                from alphabet import verify as verify_alphabet
+                verify_alphabet(directory,model)
         if 'residues' in model['facets']['desiredState']['execution']:
             subprocess.run([sys.executable,'-B',base/'tests/residues.py',directory,model_dir/'decoder.json'],
                            cwd=base,check=True)

@@ -1,12 +1,13 @@
+import {alphabet} from '../system/alphabet.mjs';
 import assert from 'node:assert/strict';
 import {integers,network,carrier} from '../system/integer.mjs';
 
-export function checkIntegers(spec,{files,units},kappa) {
+export function checkIntegers(spec,{files,units},kappa,rule) {
   const lower=(s,u=units)=>integers(s,u,kappa).source;
   const start=process.hrtime.bigint();
   const actual=lower(spec);
   const elapsed=process.hrtime.bigint()-start;
-  assert.equal(actual,files.integer);
+  assert.equal(alphabet(rule,units).source+actual,files.integer);
   const count=actual.match(/fn integer_/g).length;
   assert.equal(count,new Set(Object.values(spec.bindings)).size);
   console.log('Integer lowering replay',Object.keys(spec.bindings).length,'bases,',count,

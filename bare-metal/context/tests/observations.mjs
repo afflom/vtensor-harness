@@ -306,10 +306,25 @@ if(decoder.execution.residues){
   services.push(residueFlow(bind,admitted,decoder,provider,read(join(directory,'planning.json'))));
 }
 if(decoder.execution.equivalence){
+  const packed=decoder.execution.equivalence.substitutions.alphabet;
+  const alphabet=packed&&read(join(directory,'alphabet.json'));
+  if(packed){
+    assert.equal(alphabet.firmware,code.firmware);
+    const host=read(join(directory,'host-alphabet.json'));
+    assert.equal(host.decoder,alphabet.decoder);
+    assert.match(host.firmware,/^[a-f0-9]{64}$/);
+    const entries=target=>target.tables.map(({address,offset,...entry})=>{
+      assert.ok(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(address)&&
+        address>=0&&address%entry.alignment===0);
+      return entry;
+    });
+    assert.deepEqual(entries(host),entries(alphabet));
+    alphabet.host=host;
+  }
   services.push(transferFlow(bind,hash,platformRecord.admission.prismModel,
     read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
     read(join(directory,'planning.json')),read(join(directory,'residues.json')),
-    read(join(directory,'continuation.json'))));
+    read(join(directory,'continuation.json')),alphabet));
 }
 const decoderModel=decoderRecord.admission.prismModel;
 const acquisition=decoderModel.facets.desiredState.acquisition;

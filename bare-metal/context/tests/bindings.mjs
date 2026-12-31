@@ -123,6 +123,10 @@ function verify(trace,file) {
     'duplicated parameter acquisition');
   const observations=[...trace.matchAll(/^PRICING singles (\d+) single_ticks (\d+) runs (\d+) pages (\d+) run_ticks (\d+)$/gm)];
   const deliveries=[...trace.matchAll(/^EXTENTS reads \d+ verified (\d+) /gm)];
+  const pricedExtents=[...trace.matchAll(/^DELIVERY extents (\d+) /gm)];
+  const schedules=[...trace.matchAll(/^SCHEDULE waves (\d+) reads (\d+) pages (\d+) submissions (\d+)$/gm)];
+  assert.equal(pricedExtents.length,observations.length,'unpriced deliveries');
+  assert.equal(schedules.length,observations.length,'unpriced requests');
   const costs=[...trace.matchAll(/^TIME ticks \d+ io (\d+) verify (\d+)$/gm)];
   assert.equal(observations.length,deliveries.length,'unmatched tariff');
   if(native||file.endsWith('candidate'))assert.equal(observations.length,1);
@@ -133,7 +137,18 @@ function verify(trace,file) {
     const fields=observation.slice(1).map(Number);
     assert.ok(fields.every((n,j)=>Number.isSafeInteger(n)&&n>=prior[j]));
     const [singles,st,runs,pages,rt]=fields;
-    physical+=Number(deliveries[i][1]);
+    // A direct extent has one observation even if descriptor limits
+    // split it. A gathered run can span multiple submission waves but
+    // contributes one observation after the common verification join.
+    const [waves,grouped,covered]=schedules[i].slice(1).map(Number);
+    const count=Number(pricedExtents[i][1]);
+    const filled=Number(deliveries[i][1]);
+    const joins=singles-prior[0]+runs-prior[2]-(count-grouped);
+    assert.ok([waves,grouped,covered,count,filled,joins].every(Number.isSafeInteger));
+    assert.ok(waves<=grouped&&grouped<=count&&grouped<=covered&&covered<=filled);
+    assert.ok(joins>=Number(grouped>0)&&joins<=waves,'inconsistent verification groups');
+    assert.ok(filled-covered>=count-grouped,'unbacked direct extent');
+    physical+=filled;
     assert.equal(singles+pages,physical,'activation samples mixed into active pricing');
     assert.ok(pages-prior[3]>=2*(runs-prior[2]));
     if(!native) {
@@ -152,13 +167,17 @@ function verify(trace,file) {
 }
 const folder=process.argv[2];
 for(const name of ['save','resume','board','corrupt','deferred','pressure','candidate',
-                    'reverse/candidate','stream/candidate','host','cpu-reverse/host']) {
+                    'reverse/candidate','stream/candidate','stream-reverse/candidate','host','cpu-reverse/host']) {
   const trace=text(folder+'/'+name+'.log');
   verify(trace,name);
   assert.throws(()=>verify(trace.replace(/^OPERANDS .+$/m,''),name));
   assert.throws(()=>verify(trace.replace(/^OPERANDS required \d+/m,'OPERANDS required 0'),name));
-  if(trace.includes('PRICING ')&&name.endsWith('host'))
+  if(trace.includes('PRICING ')&&name.endsWith('host')) {
     assert.throws(()=>verify(trace.replace(/^PRICING singles \d+/m,'PRICING singles '+Number.MAX_SAFE_INTEGER),name));
+    // Preserve the page count and total ticks while inventing a price sample.
+    assert.throws(()=>verify(trace.replace(/^(PRICING .* runs )(\d+)/m,
+      (_,prefix,runs)=>prefix+(Number(runs)+1)),name),/inconsistent verification groups/);
+  }
   const next=trace.replace(/^BINDINGS .+$/m,'');
   assert.throws(()=>verify(next+'\n'+trace.match(/^BINDINGS .+$/m)[0],name));
   if(name.endsWith('candidate')) {

@@ -62,6 +62,7 @@ machine = json.loads(instructions)
 if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:
     raise ValueError('compared image differs from the linked image')
 (records/'instructions.json').write_bytes(instructions)
+(records/'alphabet.json').write_bytes(run('alphabet.py'))
 residues = subprocess.check_output(['node','tests/residue-plan.mjs','--linked'],cwd=base)
 widening = run('residue_isa.py')
 if (json.loads(residues)['decoder'] != pair['decoder']

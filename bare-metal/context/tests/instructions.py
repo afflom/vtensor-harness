@@ -113,6 +113,7 @@ def check(path, decoder_path):
             counts[address] += 1
             report.append(dict(reduction=address,instructions=len(assembly),
                                stackReferences=sum('[sp' in line for line in assembly),
+                               byteLoads=ops['ldrb'],bitwiseMerges=ops['orr'],
                                signedDots=ops['sdot'],adds=ops['fadd'],products=ops['fmul'],
                                horizontalAdds=sum(line.split()[0]=='addv' and '.4s' in line for line in assembly),
                                vectorGainAdds=sum(line.split()[0]=='mla' and '.4s' in line for line in assembly)))

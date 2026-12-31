@@ -204,6 +204,9 @@ def provenance(root, folders):
             need(trace(log,event) == row[field], 'foreign activation '+event)
         member, = [v for v in read(root/'continuation.json')['witness']['members']
                    if v['contract']=='blake3:'+row['contract']]
+        if 'dictionary' in member:
+            need(member['dictionary']==read(linked/'planning.json')['artifacts']['integer']['address'],
+                 'predecessor did not execute the admitted dictionary program')
         need(member['projection'] == read(linked/'residues.json')['program'],
              'predecessor did not execute the admitted projection')
         need(read(linked/'planning.json')['artifacts']['residues']['address'] == member['projection'],

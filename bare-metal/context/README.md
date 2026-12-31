@@ -2,6 +2,8 @@
 
 See the [model contract and diskless example](../RUNTIME.md#model-driven-execution) for workload admission, dependency compilation, provider capabilities and reproduction commands.
 
+The [dictionary comparison](tests/qualification.md#aligned-dictionary-comparison) checks the linked AArch64 and Linux coefficient tables against the pinned SDK. The compiler resolves entry alignment at build time. Existing continuation state requires a verified inverse between representations.
+
 Launch the AArch64 guest from Linux with Python 3 and QEMU AArch64 supporting multithreaded TCG, virt, GICv3 and PSCI via HVC. Follow the [board build guide](../README.md) to create the launcher and prism.img. Run the command below from their output directory. The guest loads its 45-position compiled system prefix and processes the model on the emulated CPU.
 
 ```bash

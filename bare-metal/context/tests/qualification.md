@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the previous release at `41a898b`, the compatible independent writer at `4875d96` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control and compatible writer at `3364a99` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -161,7 +161,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/accord/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/accord/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/words/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/words/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1508,7 +1508,7 @@ node tests/issue.mjs --verify system/board.json checks/fiber/scratch.json system
 
 ## Immutable acquisition comparison
 
-The [control](../checks/fiber/decoder.json) at `41a898b` verified the packed pages in sequence. The [candidate](../system/decoder.json) admits a bounded parallel map over the same sealed bytes. Each trial starts a new launcher. The [guest receipts](../checks/accord/result.json) use the same public input, empty conversation, 2,349 MiB of private RAM, six emulated CPUs and 1,825,767,424 bytes of read-only mapping. Preparation includes opening the volume, matching the replacement ELF, resolving the page cover, staging the bytes and checking the frozen image. Boot ends at guest readiness. First prediction starts at submission.
+The [control](../checks/fiber/decoder.json) at `41a898b` verified the packed pages in sequence. The [candidate](../checks/accord/decoder.json) admits a bounded parallel map over the same sealed bytes. Each trial starts a new launcher. The [guest receipts](../checks/accord/result.json) use the same public input, empty conversation, 2,349 MiB of private RAM, six emulated CPUs and 1,825,767,424 bytes of read-only mapping. Preparation includes opening the volume, matching the replacement ELF, resolving the page cover, staging the bytes and checking the frozen image. Boot ends at guest readiness. First prediction starts at submission.
 
 | Mean of four paired launches | Control | Candidate |
 |---|---:|---:|
@@ -1582,7 +1582,7 @@ The [negative trial](../checks/accord/transfer/denied.log) refused the unrelated
 
 ### Reproduction
 
-Follow the [full comparison](#full-guest-comparison). The [readiness record](../checks/accord/readiness.json) separates acquisition from request execution. Replay the checked-in evidence with `bash ../check.sh --laws` and verify the active build with `bash tests/rebuild.sh`. To repeat the public verification from `bare-metal/context`, run
+Use the [full comparison](#full-guest-comparison) at `10324b4` for this historical trial. The [readiness record](../checks/accord/readiness.json) separates acquisition from request execution. Replay the checked-in evidence with `bash ../check.sh --laws` and verify the active build with `bash tests/rebuild.sh`. To repeat the public verification from `bare-metal/context`, run
 
 ```bash
 node tests/observations.mjs checks/accord --verify
@@ -1590,3 +1590,67 @@ node tests/issue.mjs --verify system/board.json checks/accord/scratch.json syste
 python3 -B tests/preparation.py checks/accord
 python3 -B tests/affinity.py checks/accord
 ```
+
+## Aligned dictionary comparison
+
+The [control](../checks/accord/decoder.json) at `3364a99` and the [candidate](../system/decoder.json) use the same checkpoint. The [representation change](../../RUNTIME.md#immutable-dictionary-entries) specializes the alignment and extent of each immutable coefficient entry before input. The emitted integer source grew from 1,354 to 11,186 bytes, including the literal magnitude data. Both targets still charge 6,144 bytes for the linked dictionary. The [planning record](../checks/words/planning.json) includes 60.93 ms for the combined decoder and platform stage. It does not isolate the packing pass.
+
+### Linked instructions and exact work
+
+The [first inventory](../checks/words/control-instructions.json) and [second inventory](../checks/words/instructions.json) count instructions in the two AArch64 dictionary workers. The [linked check](alphabet.py) locates the read-only tables and reconstructs the address constants formed by ADR or ADRP and ADD. It checks each worker against its own sign family and tests displaced origins. This establishes static addresses. Verification of every dynamic pointer remains outside that check.
+
+| Static count across both workers | Control | Candidate |
+|---|---:|---:|
+| Instructions | 2,455 | 1,540 |
+| LDRB | 456 | 72 |
+| ORR | 324 | 12 |
+| Stack references | 416 | 329 |
+| SDOT | 44 | 44 |
+| Vector gain additions | 20 | 20 |
+
+An earlier local trial expanded groups at compile time. It preserved two prediction digests but grew the two bodies to 11,559 instructions with 3,704 stack references. The dictionary interval increased from 319,909,586 to 521,135,802 guest ticks with a compiler running concurrently. That pilot was discarded. Its timings are excluded from the paired comparison.
+
+### Fresh guest trials
+
+The [raw fixture](../checks/shared/raw.txt) entered each six-CPU QEMU guest with zero reused positions. Each guest had 2,349 MiB private RAM plus a separate 1,825,767,424-byte sealed mapping. Each [long observation](../checks/words/result.json) covered 222,972,263 blocks, 9,034,530,816 logical dictionary byte products and 1,646,198,784 verified fill bytes. The four observations agreed on every output byte and each digest over 248,320 scores for eight predictions. Each row below reports seconds. The dictionary interval is the sum of the two dictionary stream counters divided by the guest clock frequency. It overlaps the request interval.
+
+| Eight predictions | Mapping | Boot | First prediction | Dictionary | Whole request |
+|---|---:|---:|---:|---:|---:|
+| Control first | 1.868 | 0.087 | 12.481 | 14.217 | 57.527 |
+| Candidate second | 2.004 | 0.091 | 12.268 | 7.248 | 52.990 |
+| Candidate first | 1.744 | 0.081 | 11.166 | 7.171 | 52.160 |
+| Control second | 1.960 | 0.089 | 12.963 | 16.103 | 63.725 |
+
+Mean dictionary time fell from 15.16 to 7.21 seconds. Mean first prediction fell from 12.72 to 11.72 seconds and mean request time from 60.63 to 52.58 seconds. Dividing the 14 following predictions by their pooled intervals gives 0.146 and 0.171 predictions per second. Mean I/O increased from 2.58 to 3.09 seconds. Mean exposed verification fell from 6.27 to 5.98 seconds. The latter counters include waiting time and cannot establish physical disk bandwidth or CPU utilization.
+
+In the separate two-prediction comparison the dictionary interval also fell, from 3.47 to 2.03 seconds. Mean first prediction rose from 9.53 to 9.65 seconds and mean total time rose from 14.26 to 14.99 seconds. Two trials in each condition establish neither sustained generation speed nor a general latency improvement.
+
+### Linux and transport
+
+The single-worker Linux runner matched the guest on 1,986,560 scores and all output bytes per trial. The [first pair](../checks/words/host.log) ran the candidate before the [control](../checks/words/control.log). The [reverse pair](../checks/words/cpu-reverse/host.log) ran it after the [control](../checks/words/cpu-reverse/control.log). Candidate totals were 17.00 and 14.66 seconds. Control totals were 15.10 and 15.21 seconds. Mean time to first text increased from 3.70 to 3.95 seconds. The pooled subsequent rate decreased from 0.611 to 0.589 predictions per second.
+
+The same control binary used 5,402 reads in the first pair and 26,005 in the second. Both candidate trials used 26,005 reads. All four traversed the same 18,009,679,520 logical bytes. The [independent check](bindings.mjs) separates physical extents, queued waves and completed verification groups. One direct extent gets one active price observation. A grouped verification can span several waves. The verifier rejects an invented observation even when the page and timing totals still match. These receipts cannot reconstruct the winning plan at every intermediate decision. The measured Linux result includes changes in transportation and host load. This runner does not exercise the OpenCode service.
+
+### Handoff and memory
+
+The [cross-build transfer](../checks/words/transfer.json) retained 53 positions and processed 14 new ones in each reader. Both returned token 9764, matched the digest over all 248,320 scores and agreed on the retained history and normalized successor. The original reader took 59.945 seconds to the first prediction and the replacement took 60.055 seconds. Both evaluated 310,590,243 blocks and verified 1,791,295,488 bytes of additional fills. A [foreign contract](../checks/words/transfer/denied.log) was rejected before readiness with the input preserved.
+
+The [pressure replay](../checks/words/pressure.log) matched fresh, repeated and divergent results with 423 MiB private RAM plus the separate mapping. The [footprint](../checks/words/footprint.json) counts 1,825,701,888 bytes of distinct invariant pages and 18,045,468,672 bytes across admitted branches under the current encoding. Deduplicating whole pages alone cannot put this workload into 1 GiB. These are representation-specific counts. They do not establish an information-theoretic lower bound on equivalent encodings.
+
+### Reproduction
+
+The [Prism Console record](../checks/words/physical-flow.json) covers 426 dependencies and 20 outputs across four checkpoints. Local replay rejected 612 payload changes and edge omissions. It checks that the firmware and Linux executable agree on dictionary contents and binds their separate addresses. Console verification concerns the declared graph. The independent linked checks exercise the numerical and physical claims.
+
+Use the [full comparison](#full-guest-comparison) with the control directory as the writer. The [row oracle](../checks/words/rows.log) checks the reference calculations. From `bare-metal/context` repeat the offline, linked and public checks with
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+python3 -B tests/alphabet.py | cmp - checks/words/alphabet.json
+python3 -B tests/alphabet.py --host target/release/prism-chat | cmp - checks/words/host-alphabet.json
+python3 -B tests/costs.py checks/words
+node tests/observations.mjs checks/words --verify
+node tests/issue.mjs --verify system/board.json checks/words/scratch.json system/decoder.json
+```
+
+The Linux executable digest and addresses depend on the build environment. Use the same Rust toolchain and CPU features for a binary comparison. A new build on another host requires independent qualification.

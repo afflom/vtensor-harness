@@ -1,5 +1,6 @@
 """Compare the emitted activation and projection programs on both CPU targets."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -54,6 +55,10 @@ def run(records, image, dest, *, executable, tag):
     if remainder:
         raise ValueError('inexact cache grant')
     text = (base/'checks/shared/raw.txt').read_text().strip()
+    receipt = records/'host-alphabet.json'
+    if tag=='candidate' and receipt.exists():
+        if sha256(executable.read_bytes()).hexdigest()!=json.loads(receipt.read_bytes())['firmware']:
+            raise ValueError('different linked host dictionary executable')
     proc = subprocess.run([executable, '--image', image,
                            '--raw', '--trace', '--ram', str(ram),
                            '--tokens', str(len(board['scoreDigests']))],

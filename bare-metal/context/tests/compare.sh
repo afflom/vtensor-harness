@@ -34,6 +34,7 @@ python3 tests/lifetimes.py "$candidate"
 sed '/^qemu-system-/d' "$candidate/boots.log" >"$records/boots.log"
 python3 tests/lifetimes.py "$records" --check-only
 python3 tests/extend.py "$control/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$records"
+python3 tests/alphabet.py --host target/release/prism-chat >"$records/host-alphabet.json"
 python3 tests/targets.py "$records" --run "$candidate/prism.img" "$work/host"
 python3 tests/targets.py "$records" --control "$control/prism-chat" "$candidate/prism.img" "$work/host"
 cp "$work/host"/{host,control}.{out,log} "$records/"

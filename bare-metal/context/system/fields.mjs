@@ -273,7 +273,9 @@ function grid(d,explicit) {
     address.max+'<GRID_BYTES/VECTOR',selector.max+'<'+(explicit?'NEGATE':'PARITY')+'.len()',
     gain.max+'<=2*MASK as usize+1',layout.bytes+'==Grid::'+(explicit?'Explicit':'Indexed')+'.bytes()'
   ];
-  return {unit:layout.bytes,integer:{groups,gain:gain.max},scale,signs:orientation(d.orientation,explicit,selector.max),check:'const _:()=assert!('+guard.join('&&')+');',
+  return {unit:layout.bytes,integer:{groups,gain:gain.max,codes:address.max+1,
+    dimension:d.dimension,maskWidth:checked(vectors*d.dimension/masks),
+    masks:selector.max+1,action:d.orientation.expansion},scale,signs:orientation(d.orientation,explicit,selector.max),check:'const _:()=assert!('+guard.join('&&')+');',
     coordinates:'{let indices:[usize;'+vectors+']=core::array::from_fn(|j|'+address.code+');'+
       'let signs=core::array::from_fn(|j|'+selector.code+' as u8);'+
       '(indices,signs,'+gain.code+' as i32)}'};
