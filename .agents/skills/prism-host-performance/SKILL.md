@@ -42,3 +42,7 @@ Use the same verified arithmetic WASM when comparing worker schedules. Identify 
 ## Qualify shared execution
 
 Replay the [physical execution graph](../../../prism/frontier/README.md) with `node tools/frontier/verify.mjs prism/frontier`. Check all consumers against their own graph permissions, activation dependencies and current authority. Equal addresses in different workers require a common physical lease before they can share a traversal. Check the independent row control and both refusal orders. Distinguish encoded bytes traversed from source traffic and output reservations from total memory. The peer review includes only the public numeric trial counters. Require independent service and deployed-worker measurements before attributing an application improvement to this qualification.
+
+## Qualify physical publication and consumer withdrawal
+
+Run `node tools/overlap/verify.mjs prism/overlap` and reproduce the [Linux subscriber checks](../../../prism/overlap/README.md) before changing live-state ownership. Derive each barrier from the byte range and lifetime it protects. Distinguish worker export, proof publication, independent restore, retirement and revocation. Check both consumer orders against fresh scores and exercise withdrawal while the writer is held. Keep serial controls separate from concurrent elapsed time. For a browser-only or Linux-only publication, send Neon only that host's validated numeric counters. Never infer progress on an unmeasured host.

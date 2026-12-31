@@ -42,6 +42,40 @@ export function sharedTrials(record){
     return [host,{matchedRows,trials}];
   }));
 }
+// A host-only release has its own measured comparisons. Do not infer a
+// Linux measurement or transmit individual request or score identities.
+export function consumers({coding,point}){
+  return [coding,point].map(runs=>{
+    assert.deepEqual(runs.map(r=>r.concurrent),[false,true,true,false]);
+    const expected=runs[0].rows.map(row=>row.scores);
+    return runs.map(({concurrent,rows,wallMs,elapsedMs})=>{
+      assert.deepEqual(rows.map(row=>row.scores),expected);
+      assert(wallMs>=elapsedMs&&elapsedMs>0);
+      const consumers=rows.map(({outcome,unconfirmed,usage,sourceBytes,computeMs,waitMs})=>{
+        assert.equal(outcome,'ok');
+        assert.equal(unconfirmed,0);
+        const {prefill,cached}=usage;
+        assert([prefill,cached,sourceBytes].every(n=>Number.isSafeInteger(n)&&n>=0));
+        assert([computeMs,waitMs].every(n=>Number.isFinite(n)&&n>=0));
+        return {prefill,cached,sourceBytes,computeMs,waitMs};
+      });
+      return {concurrent,wallMs,elapsedMs,consumers};
+    });
+  });
+}
+// Report actual per-consumer work, including the independent control.
+// Serial controls are numerical oracles, not a simultaneous timing baseline.
+export function branches(trial,build,validate){
+  const avoided=validate(trial,build);
+  const {readyMs,elapsedMs,parallel,joined,independent}=trial;
+  const record=({cached,fresh,ms})=>{
+    assert([cached,fresh].every(n=>Number.isSafeInteger(n)&&n>=0));
+    assert(Number.isFinite(ms)&&ms>0);
+    return {cached,fresh,ms};
+  };
+  assert([readyMs,elapsedMs].every(n=>Number.isFinite(n)&&n>0));
+  return {readyMs,elapsedMs,parallel,avoided,joined:joined.map(record),serial:independent.map(record)};
+}
 export async function review(){
   assert.match(git('remote','get-url','origin'),/^(?:https:\/\/github\.com\/|git@github\.com:)afflom\/vtensor-harness(?:\.git)?$/i);
   const revision=git('rev-parse','refs/remotes/origin/main');
@@ -64,7 +98,10 @@ export async function review(){
   const sources=measurements.filter(([path])=>files.includes(path.replace(/browser\.json$/,'ranges.json')));
   const demand=sources.map(([path])=>({path,...transport(name=>read(path.replace(/browser\.json$/,name+'.json')))}));
   const history=measurements.filter(entry=>!sources.includes(entry));
-  const timings=history.map(([path])=>{
+  const paired=history.filter(([path])=>files.includes(path.replace(/browser\.json$/,'result.json')));
+  const browserOnly=history.filter(entry=>!paired.includes(entry)).map(([path])=>
+    ({path,runs:consumers(read(path.replace(/browser\.json$/,'trials.json')))}));
+  const timings=paired.map(([path])=>{
     const load=name=>read(path.replace(/browser\.json$/,name+'.json'));
     const record=load('result');
     return {path,...observations(name=>name==='result'?record:load(name)),sameDemand:overlap(record.teams)};
@@ -85,14 +122,18 @@ export async function review(){
     const numerical=read(path.replace(/browser\.json$/,'numerical.json'));
     comparisons.push({path,parent:parent[0],...coordinates(numerical),...comparison(data,cohort.map(([,r])=>r))});
   }
+  const {validate}=await import(pathToFileURL(resolve('tools/cohort/verify.mjs')));
+  const linuxBranches=files.filter(f=>/^prism\/[^/]+\/branches\.json$/.test(f)).map(path=>({
+    path,...branches(read(path),read(path.replace(/branches\.json$/,'result.json')).build,validate)
+  }));
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
-  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
+  const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));
   const answer=exec('agy',['--model',model,'--effort','high','--mode','plan','--print',prompt]).trim();
   assert(answer && !/^agy:|no output produced|permission.*denied/im.test(answer),'Neon review did not complete');
