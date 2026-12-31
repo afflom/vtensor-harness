@@ -138,4 +138,3 @@ export function comparison(order){
   }
   return graph.finish(result);
 }
-

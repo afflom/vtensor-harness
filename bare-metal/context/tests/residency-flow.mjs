@@ -60,10 +60,12 @@ const language={
 // alone. Retain the old reader for independently replaying sealed history.
 const ordered=new Map(grammar);
 const changes={
-  counts:{values:'@.values()'},extent:{total:'@.sum()'},list:{list:'Vec::with_capacity(@)'},
+  counts:{values:'@.values()'},extent:{total:'@.sum()',lower:'@.min(@)',ceiling:'@.div_ceil(@)',
+    cardinality:'@.len()'},list:{list:'Vec::with_capacity(@)'},
   'each:address,item':{results:'&@'},ordering:{compare:'Self::compare(@,@,@)',
     compareWide:'@.cmp(@)',compareWord:'@.cmp(@)',then:'@.then(@)'},
-  effect:{sort:'@.sort_unstable_by(@)'},rows:{consume:'@.into_iter()'},
+  effect:{sort:'@.sort_unstable_by(@)',partition:'@.select_nth_unstable_by(@,@)',
+    update:'@=@',truncate:'@.truncate(@)'},rows:{consume:'@.into_iter()'},
   operator:{dereference:'*@'},coordinate:{identity:'(@,@)'},coordinates:{map:'@.map(@)'},
   queue:{collectRows:'@.collect::<Vec<_>>()'},item:{payloadRef:'@.0'},owner:{family:'@.1'},
   epoch:{sequence:'@.2'},wide:{widecost:'u128::from(@)',widefrequency:'@ as u128',

@@ -134,20 +134,38 @@ def verify_order_transition(directory, previous):
         return graph, domain
 
     (before, old), (after, new) = map(split, (previous, directory))
-    if ('order' in new) == ('order' in old):
+    stages = []
+    for domain in (old, new):
+        has_cut = 'frontier' in domain['graphs']['settle']['nodes']
+        if has_cut and 'order' not in domain:
+            raise ValueError('unordered retirement frontier')
+        stages.append(('order' in domain, has_cut))
+    if stages[0] == stages[1]:
         return
-    if 'order' in old:
-        raise ValueError('lost precision contract')
-    # Preserve the complete release body and its guard. Only the
-    # construction and permutation of the input relation can change.
-    new.pop('order')
-    new['graphs'].pop('compare')
-    new['graphs']['settle']['nodes'].pop('sort')
+    adding_cut = stages == [(True, False), (True, True)]
+    if adding_cut:
+        # Erase only the reduction, the ordered cut, and the new edges
+        # they subdivide. Require identical sorting and release semantics.
+        nodes = new['graphs']['settle']['nodes']
+        removed = {key: nodes.pop(key) for key in ('floor', 'bound', 'frontier')}
+        nodes['owners']['prior'] = removed['floor']['prior']
+        nodes['sort']['prior'] = removed['bound']['prior']
+        branch = nodes['owners']['body']['nodes']
+        branch['members']['prior'] = branch.pop('released')['prior']
+        rows = branch['members']['body']['nodes']
+        rows['candidate']['prior'] = rows.pop('limit')['prior']
+    elif stages == [(False, False), (True, False)]:
+        new.pop('order')
+        new['graphs'].pop('compare')
+        new['graphs']['settle']['nodes'].pop('sort')
+    else:
+        raise ValueError('lost or skipped ordering evidence')
     programs = []
     for d, graph, domain, record in zip((previous,directory), (before,after), (old,new), records):
         nodes = domain['graphs']['settle']['nodes']
-        for key in ('candidates', 'owners', 'ranking'):
-            nodes.pop(key)
+        if not adding_cut:
+            for key in ('candidates', 'owners', 'ranking'):
+                nodes.pop(key)
         if nodes['repay'].pop('bind')[-2:] != ['base','key']:
             raise ValueError('wrong retirement coordinate')
         rule = graph['equivalence']['substitutions']['residency']
@@ -161,6 +179,8 @@ def verify_order_transition(directory, previous):
         files = read(d, 'recording')
         plan = read(d, 'planning')['artifacts']
         for key, path in [('unit','.local/system/residency.rs'), ('adapter','src/reuse.rs')]:
+            if key == 'adapter' and adding_cut:
+                continue
             digest = witness.pop(key)
             if record['artifacts'].pop(path) != digest:
                 raise ValueError('changed store evidence')
@@ -170,7 +190,8 @@ def verify_order_transition(directory, previous):
         programs.append((graph,record,files,plan))
     if programs[0] != programs[1]:
         raise ValueError('non-ordering change during physical permutation')
-    print('Reconciled exact rate ordering with unchanged owners, withdrawals and continuation identities')
+    change = 'sufficient prefix' if adding_cut else 'exact rate ordering'
+    print('Reconciled', change, 'with unchanged owners, withdrawals and continuation identities')
 
 
 def verify_branch_transition(directory, previous):

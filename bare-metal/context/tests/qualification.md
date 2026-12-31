@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control at `1e5e92b`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control at `017744f`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -164,7 +164,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It captures the row differential in `rows.log` and replays both the stream and phase checks before returning success. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/ratio/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/ratio/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/cutset/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/cutset/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -2091,7 +2091,7 @@ Run `python3 tests/ledger.py checks/rent` to reconcile 32 requests from the pair
 
 ## Exact retirement order comparison
 
-The [admitted store](../system/decoder.json) preserves the complete allocation and release graph while replacing the rounded ranking with a [factored comparison](../system/rational.mjs). The [control](../checks/rent/decoder.json) is `1e5e92b`. Use the [full guest procedure](#full-guest-comparison) with that checkout, the compatible writer at `5f92fee` and the incompatible control at `eb36e18`.
+The [admitted store](../checks/ratio/decoder.json) preserves the complete allocation and release graph while replacing the rounded ranking with a [factored comparison](../system/rational.mjs). The [control](../checks/rent/decoder.json) is `1e5e92b`. Use the [full guest procedure](#full-guest-comparison) with that checkout, the compatible writer at `5f92fee` and the incompatible control at `eb36e18`.
 
 The [planning receipt](../checks/ratio/planning.json) records 394.16 ms across six compiler phases, 5,012 bytes of generated store source and 37 unchanged projections. The [comparison chain](series.py) checks the remaining program, including the capacity guards and the complete withdrawal body, against the preceding model. All eight [continuation contracts](../checks/ratio/continuation.json) stayed identical. The independent reader recovered 1,428 tokens, 256 typed occurrences and 74 ledger nodes. The [linked method inventory](../checks/ratio/methods.json) matched seven of 31 methods as standalone AArch64 bodies. None of the nine store methods had such a match. The source proofs do not certify their machine instructions.
 
@@ -2124,8 +2124,58 @@ The candidate averaged 41.65 seconds on the guest versus 39.26 for the control. 
 
 The [physical workflow](../checks/ratio/physical-flow.json) verified 861 relationships and 30 outputs through seven Console checkpoints. Local mutation checks rejected 2,189 substitutions or missing dependencies. Each chunk was separately replayed through the public verifier.
 
-A separate Linux [diagnostic](grants.sh) added one observation at entry to each settlement in a temporary build. Run `bash tests/grants.sh checks/ratio /path/to/prism.img` after staging. It compared output bytes and all ordered prediction records to the qualified stream. Eight settlements entered with charges of 13,722,176 to 62,442,400 bytes. The smallest grant was 622,441,920 bytes. None invoked the ranking rule. The diagnostic is outside the admitted image and its timing is excluded. The recorded fresh-stream slowdown remains unattributed.
+A separate Linux [diagnostic](grants.sh) added one observation at entry to each settlement in a temporary build. At `017744f`, run `bash tests/grants.sh checks/ratio /path/to/prism.img` after staging. It compared output bytes and all ordered prediction records to the qualified stream. Eight settlements entered with charges of 13,722,176 to 62,442,400 bytes. The smallest grant was 622,441,920 bytes. None invoked the ranking rule. The diagnostic is outside the admitted image and its timing is excluded. The recorded fresh-stream slowdown remains unattributed.
 
 Across the four [paired startups](preparation.py) the candidate averaged 1.481 seconds of preparation, 0.077 of boot and 8.336 to first prediction, summing to 9.894 seconds. The corresponding control sum was 9.642 seconds. The [pressure runs](../checks/ratio/lease) matched fresh, repeated and divergent output with 423 MiB of private RAM **plus** a separate 1,825,767,424-byte immutable mapping and checkpoint access. This does not demonstrate a diskless full-model deployment.
 
 The [restoration trial](../checks/ratio/transfer.json) received 67,343,872 bytes. Both continuations reused 53 positions, evaluated 14 more and returned token 9764. The incompatible reader refused the state before readiness without changing the checkpoint. Run `python3 tests/ledger.py checks/ratio` to reconcile 32 request ledgers. Seven recorded observations avoided 2,447,441,920 logical matrix bytes in aggregate. The counter cannot establish physical traffic savings.
+
+## Sufficient withdrawal prefix comparison
+
+The [candidate](../system/decoder.json) changes the demand for sorted coordinates. The [control](../checks/ratio/decoder.json) at `017744f` sorts the whole relation under the same exact comparator. Use the [full guest comparison](#full-guest-comparison) with that control, compatible writer `5f92fee` and incompatible control `eb36e18`.
+
+The [planning receipt](../checks/cutset/planning.json) reports 387.98 ms across six preparation and compiler phases, 5,387 bytes of generated store source and 37 unchanged projections. All eight [continuation contracts](../checks/cutset/continuation.json) remain identical.
+
+The [Lean proof](SharedBacking.lean) derives a bound for any interleaving of owners. Every result contributes its individual charge. An input with just one result also contributes its backing. A later withdrawal can release more than this initial guarantee. Once the guaranteed sum reaches the shortfall, no further coordinate can be required. The live ledger still accounts for the unselected suffix. Given a total order and a valid partition, `orderedCut` proves equality with the full order for the exact sequence of withdrawals, including their coordinates.
+
+The [independent reader](residency-flow.mjs) recovered 1,530 tokens, 280 typed occurrences and 81 dependency nodes. The [admission tests](backing.mjs) rejected 40 malformed graphs and 12 readdressed behavioral changes. The [series verifier](series.py) removes the new bound and partition from the candidate graph, reconnects the subdivided edges and checks the entire remaining definition against the control, including the precise order and withdrawal effects.
+
+Run `bash tests/cut.sh 3097 31` after staging. The [test driver](cut.sh) extracts the archived control from the measurement receipt. For the differential only, it records each result coordinate immediately before withdrawal in both realizations. All 6,246 releases across 1,658 settlements matched in order, including the charge and ownership summaries after each settlement. The trials cover one owner, one result per owner and interleaved owners, with reuse, ties and unequal charges.
+
+| Observed demand | Full order | Sufficient prefix |
+| --- | ---: | ---: |
+| Comparisons | 2,700,510 | 744,852 |
+| Rows converted to withdrawal coordinates | 329,547 | 12,529 |
+| Actual withdrawals | 6,246 | 6,246 |
+
+These counters come from test-only probes before comparison, coordinate conversion and removal. They measure the synthetic changing ledger. The comparison count can vary with the target's selection and sorting implementation.
+
+The separate timing executables exclude the withdrawal observer. The live-result count is the number of admissions in the [control Linux stream](../checks/ratio/host.log). The prices are synthetic. Medians below use 31 settlements per cell and exclude setup.
+
+| Launch order | One withdrawal, control | One withdrawal, candidate | Half the charge, control | Half the charge, candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Control first | 1.258 ms | 0.156 ms | 2.190 ms | 1.771 ms |
+| Candidate first | 1.253 ms | 0.159 ms | 2.175 ms | 1.773 ms |
+
+The means of the paired medians fell by 87.5% for one withdrawal and 18.8% for half the charge. Both versions still allocate one borrowed row per live result. In the separate allocation probe, both requested 40,000 temporary bytes at 1,000 live results. The bound reduces comparisons and conversion of retained coordinates. It does not remove the initial enumeration or reserve less space for it.
+
+The [fresh stream](../checks/cutset/result.json) began at two new positions, with no prefix reuse. Each pair agreed on all eight ordered prediction digests, covering 1,986,560 numerical scores. Elapsed times are seconds.
+
+| Provider and launch order | Control first text | Candidate first text | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| [QEMU, control first](../checks/cutset/stream/candidate.log) | 7.83 | 8.06 | 38.08 | 36.68 |
+| [QEMU, candidate first](../checks/cutset/stream-reverse/candidate.log) | 9.94 | 9.73 | 45.73 | 44.97 |
+| [Linux, candidate first](../checks/cutset/host.log) | 3.37 | 3.69 | 13.60 | 14.69 |
+| [Linux, control first](../checks/cutset/cpu-reverse/host.log) | 3.34 | 3.33 | 13.66 | 13.69 |
+
+QEMU averaged 40.82 seconds against the control's 41.90. Subsequent predictions per second were 0.245 and 0.199 against 0.232 and 0.196. Linux averaged 14.19 seconds against 13.63. All eight streams evaluated 222,972,263 blocks, prepared 203,118,912 and avoided 19,853,351 repeat preparations. The guest read 1,646,198,784 bytes in 1,349 reads. The candidate spent 0.277 and 0.413 seconds in I/O and 4.38 and 5.39 seconds on verification. The [AArch64 inventory](../checks/cutset/methods.json) paired seven standalone bodies across 31 methods. The inlined store code has no separate per-method instruction comparison. The two launch orders per host do not demonstrate a consistent end-to-end improvement.
+
+The [physical workflow](../checks/cutset/physical-flow.json) verified 868 relationships and 30 outputs through seven Prism Console checkpoints. Independent mutation checks rejected 2,206 substitutions and dependency omissions. The paired guest runs recorded identical peak live bytes (156,163,315) and peak occupied bytes (156,321,696) for both programs. Each stream admitted 3,097 results and reported zero hits.
+
+The [startup trials](../checks/cutset/affinity.json) resolved the same 27,858 pages before input under three CPU grants. Preparation times in launch order were 4.273, 1.382 and 1.448 seconds with one, six and twelve CPUs. In reverse order they were 1.492, 1.530 and 4.383 seconds. Six and twelve CPUs each led once. These observations do not identify a fixed best worker count.
+
+The [transfer trial](../checks/cutset/transfer.json) restored 67,343,872 bytes. The original and replacement providers reused 53 positions, evaluated 14 more and returned the same token (9764) with identical score evidence. The incompatible provider refused the checkpoint before readiness and preserved its contents.
+
+The separate [Linux grant diagnostic](grants.sh) produced the same bytes and prediction records as the captured Linux stream. It observed eight settlements, all within capacity. The maximum charge was 62,486,944 bytes against a minimum capacity of 622,441,920 bytes. No partial retirement was needed. The timing comparison above excludes the diagnostic build.
+
+Across four paired [startup measurements](preparation.py), candidate preparation averaged 1.501 seconds, boot 0.077 and first prediction 8.971. The sum averaged 10.549 seconds versus 11.384 for the control. The [pressure trials](../checks/cutset/lease) matched fresh, repeated and divergent results under 423 MiB of private guest RAM, with an additional immutable mapping and external checkpoint. Run `python3 tests/ledger.py checks/cutset` to replay 32 request ledgers, including seven reused observations and 2,447,441,920 skipped logical matrix bytes. These bytes measure avoided logical demand across independent trials.

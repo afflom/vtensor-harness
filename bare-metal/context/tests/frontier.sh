@@ -12,6 +12,7 @@ echo "Matched $(wc -l < "$tmp/fractions.txt") full-width comparisons against arb
 echo 'Archived settlement'
 rustc --edition=2021 -O -Coverflow-checks=yes --cfg archived tests/settlement.rs -o "$tmp/control"
 "$tmp/control"
+bash tests/cut.sh
 echo 'Current settlement'
 rustc --edition=2021 -O -Coverflow-checks=yes tests/settlement.rs -o "$tmp/settlement"
 "$tmp/settlement"

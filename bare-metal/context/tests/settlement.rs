@@ -6,6 +6,11 @@ extern crate alloc;
 mod demand;
 #[path = "../.local/system/platform.rs"]
 mod platform;
+#[cfg(subject)]
+mod reuse {
+    include!(env!("REALIZATION"));
+}
+#[cfg(not(subject))]
 #[cfg_attr(archived, path = "../checks/weave/reuse.rs")]
 #[cfg_attr(not(archived), path = "../src/reuse.rs")]
 mod reuse;
@@ -99,6 +104,70 @@ fn time_order(n: usize, trials: usize) {
     }
 }
 
+#[cfg(observe)]
+static COMPARISONS: AtomicUsize = AtomicUsize::new(0);
+#[cfg(observe)]
+static COORDINATES: AtomicUsize = AtomicUsize::new(0);
+#[cfg(observe)]
+fn comparison() {
+    COMPARISONS.fetch_add(1, Relaxed);
+}
+#[cfg(observe)]
+fn coordinates(n: usize) {
+    COORDINATES.fetch_add(n, Relaxed);
+}
+
+// Exercise the same changing ledger in an archived and a current
+// realization. The test observer records the exact release sequence.
+#[cfg(observe)]
+fn withdrawals() {
+    for (owners, width) in [(1, 257), (257, 1), (31, 17)] {
+        for group in [1, 2, 3, 7, 31, 257] {
+            let mut store = Products::default();
+            for i in (0..owners).rev() {
+                let key = Key::Dense(Rc::new(vec![i as f32; 1 + i]));
+                for j in (0..width).rev() {
+                    let op = Operator::Matrix(j);
+                    let output = vec![i as f32; 1 + j];
+                    let cost = [0, 1, u64::MAX, 7][(i + j) % 4];
+                    assert!(store.retain(op, &key, &output, cost, usize::MAX, |_, _| true));
+                }
+            }
+            let step = store.charged.div_ceil(owners * width) * group;
+            let mut turn = 0;
+            while store.charged > 0 {
+                let i = turn % owners;
+                let key = Key::Dense(Rc::new(vec![i as f32; 1 + i]));
+                if let Some(v) = store.get::<Vec<f32>>(Operator::Matrix(turn % width), &key) {
+                    assert_eq!(v, vec![i as f32; 1 + turn % width]);
+                }
+                let before = store.charged;
+                let target = before.saturating_sub(step).max(1);
+                assert!(target < before);
+                store.settle(target);
+                assert!(store.charged <= target);
+                println!(
+                    "settled {before} {target} {} {:?}",
+                    store.charged,
+                    store.inventory()
+                );
+                turn += 1;
+            }
+        }
+    }
+}
+
+#[cfg(observe)]
+fn main() {
+    withdrawals();
+    eprintln!(
+        "{} comparisons and {} coordinate conversions",
+        COMPARISONS.load(Relaxed),
+        COORDINATES.load(Relaxed)
+    );
+}
+
+#[cfg(not(observe))]
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if let [n, trials] = &args[..] {

@@ -96,6 +96,13 @@ const abi={
   append:['list rank','effect','method','push',null,[0]],
   compare:['row row epoch','ordering','call','Self::compare'],
   ordering:['row row','comparator','lambda','ordering',{}],
+  update:['extent extent','effect','assign','=',null,[0]],
+  group:['extent','extent','group'],
+  lower:['extent extent','extent','method','min'],
+  ceiling:['extent extent','extent','method','div_ceil'],
+  cardinality:['list','extent','method','len'],
+  partition:['list extent comparator','effect','method','select_nth_unstable_by',null,[0]],
+  truncate:['list extent','effect','method','truncate',null,[0]],
   sort:['list comparator','effect','method','sort_unstable_by',null,[0]],
   consume:['list','rows','method','into_iter'],
   dereference:['address','operator','borrow','*'],
@@ -145,22 +152,40 @@ const methods={
 };
 
 
-// Only a permutation of the original live coordinates is substitutable.
+// Only a sufficient prefix of the ordered live coordinates is substitutable.
 // The two nested enumerations cover each (input, operator) exactly once.
 // A borrowed row may reorder these pairs but cannot substitute its key.
-function permutation({candidates,owners,sort,ranking,repay}){
+function sufficient({candidates,floor,owners,bound,frontier,sort,ranking,repay}){
   assert.deepEqual(candidates,{prior:'exhausted',outputs:['ranks'],value:['list',['total',['values',['index','self']]]]});
-  assert.equal(owners.prior,'candidates');
+  assert.deepEqual(floor,{prior:'candidates',outputs:['floor'],value:['charge','self']});
+  assert.equal(owners.prior,'floor');
   assert.deepEqual(owners.each,['inputs',['owners','self']]);
   const [key,input]=owners.bind;
   const members=owners.body.nodes[owners.body.root];
-  assert.equal(members.prior,null);
+  assert.equal(members.prior,'released');
   assert.deepEqual(members.each,['results',['members',input]]);
   const [op,item]=members.bind;
-  assert.deepEqual(members.body.nodes[members.body.root],{prior:null,outputs:[],
+  // A singleton releases its backing with the only result. For every
+  // other owner, withholding the whole backing is a safe lower bound.
+  const memberNodes=members.body.nodes;
+  assert.deepEqual(owners.body.nodes.released,{prior:null,outputs:['extra'],
+    value:['select',['equal',['length',['members',input]],['unit']],['backing',input],['zero']]});
+  assert.deepEqual(memberNodes.limit,{prior:null,outputs:[],
+    value:['update','floor',['lower','floor',['plus',['stored',item],'extra']]]});
+  assert.deepEqual(memberNodes[members.body.root],{prior:'limit',outputs:[],
     value:['append','ranks',['tuple',item,input,['ordinal','ranks'],op,key]]});
+  // A proper prefix must cover the whole deficit. Check its cut and
+  // order against the comparator consumed by the withdrawal queue.
+  assert.deepEqual(bound,{prior:'owners',outputs:['needed'],
+    value:['ceiling',['group',['less',['charge','self'],'capacity']],'floor']});
+  assert.deepEqual(frontier,{prior:'bound',select:['exceeds',['cardinality','ranks'],'needed'],
+    yes:{root:'trim',nodes:{
+      partition:{prior:null,outputs:[],value:['partition','ranks',['less','needed',['unit']],
+        ['ordering',['u','v'],['compare','u','v','epoch']]]},
+      trim:{prior:'partition',outputs:[],value:['truncate','ranks','needed']}
+    }},no:null});
   const [a,b]=sort.value[2][1];
-  assert.deepEqual(sort,{prior:'owners',outputs:[],value:['sort','ranks',['ordering',[a,b],['compare',b,a,'epoch']]]});
+  assert.deepEqual(sort,{prior:'frontier',outputs:[],value:['sort','ranks',['ordering',[a,b],['compare',b,a,'epoch']]]});
   const [,,,base,owner]=ranking.value[1][2][1];
   assert.deepEqual(ranking,{prior:'sort',outputs:['ranks'],rebind:true,
     value:['collectRows',['map',['consume','ranks'],['coordinates',[null,null,null,base,owner],
@@ -172,7 +197,7 @@ function permutation({candidates,owners,sort,ranking,repay}){
 export function compile(domain,kappa){
   const {graphs,authority,order,...rest}=domain;
   assert.deepEqual(graphs.compare,comparison(order));
-  permutation(graphs.settle.nodes);
+  sufficient(graphs.settle.nodes);
   assert.deepEqual(rest,{});
   assert.deepEqual(Object.keys(graphs).sort(),Object.keys(methods).sort());
   // The provider's ledger protocol constrains effects independently

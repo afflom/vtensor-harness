@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
+    "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.43.0",
+      "version": "1.44.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.43.0",
+          "version": "1.44.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:24aaf362de6aeea9ba7861c8d5fec7bd77fe03f869f9462af183aa8bd05821e7",
+            "implementation": "blake3:086a6f3021611406013f64488d71074ab37638eb87f7a845c690cb1713afc09b",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -9645,7 +9645,7 @@
                             ]
                           },
                           "owners": {
-                            "prior": "candidates",
+                            "prior": "floor",
                             "each": [
                               "inputs",
                               [
@@ -9661,7 +9661,7 @@
                               "root": "members",
                               "nodes": {
                                 "members": {
-                                  "prior": null,
+                                  "prior": "released",
                                   "each": [
                                     "results",
                                     [
@@ -9677,7 +9677,7 @@
                                     "root": "candidate",
                                     "nodes": {
                                       "candidate": {
-                                        "prior": null,
+                                        "prior": "limit",
                                         "outputs": [],
                                         "value": [
                                           "append",
@@ -9694,9 +9694,58 @@
                                             "key"
                                           ]
                                         ]
+                                      },
+                                      "limit": {
+                                        "prior": null,
+                                        "value": [
+                                          "update",
+                                          "floor",
+                                          [
+                                            "lower",
+                                            "floor",
+                                            [
+                                              "plus",
+                                              [
+                                                "stored",
+                                                "p"
+                                              ],
+                                              "extra"
+                                            ]
+                                          ]
+                                        ],
+                                        "outputs": []
                                       }
                                     }
                                   }
+                                },
+                                "released": {
+                                  "prior": null,
+                                  "value": [
+                                    "select",
+                                    [
+                                      "equal",
+                                      [
+                                        "length",
+                                        [
+                                          "members",
+                                          "input"
+                                        ]
+                                      ],
+                                      [
+                                        "unit"
+                                      ]
+                                    ],
+                                    [
+                                      "backing",
+                                      "input"
+                                    ],
+                                    [
+                                      "zero"
+                                    ]
+                                  ],
+                                  "outputs": [
+                                    "extra"
+                                  ]
                                 }
                               }
                             }
@@ -9933,7 +9982,7 @@
                             "finish": true
                           },
                           "sort": {
-                            "prior": "owners",
+                            "prior": "frontier",
                             "outputs": [],
                             "value": [
                               "sort",
@@ -9952,6 +10001,91 @@
                                 ]
                               ]
                             ]
+                          },
+                          "floor": {
+                            "prior": "candidates",
+                            "value": [
+                              "charge",
+                              "self"
+                            ],
+                            "outputs": [
+                              "floor"
+                            ]
+                          },
+                          "bound": {
+                            "prior": "owners",
+                            "value": [
+                              "ceiling",
+                              [
+                                "group",
+                                [
+                                  "less",
+                                  [
+                                    "charge",
+                                    "self"
+                                  ],
+                                  "capacity"
+                                ]
+                              ],
+                              "floor"
+                            ],
+                            "outputs": [
+                              "needed"
+                            ]
+                          },
+                          "frontier": {
+                            "prior": "bound",
+                            "select": [
+                              "exceeds",
+                              [
+                                "cardinality",
+                                "ranks"
+                              ],
+                              "needed"
+                            ],
+                            "yes": {
+                              "root": "trim",
+                              "nodes": {
+                                "partition": {
+                                  "prior": null,
+                                  "value": [
+                                    "partition",
+                                    "ranks",
+                                    [
+                                      "less",
+                                      "needed",
+                                      [
+                                        "unit"
+                                      ]
+                                    ],
+                                    [
+                                      "ordering",
+                                      [
+                                        "u",
+                                        "v"
+                                      ],
+                                      [
+                                        "compare",
+                                        "u",
+                                        "v",
+                                        "epoch"
+                                      ]
+                                    ]
+                                  ],
+                                  "outputs": []
+                                },
+                                "trim": {
+                                  "prior": "partition",
+                                  "value": [
+                                    "truncate",
+                                    "ranks",
+                                    "needed"
+                                  ],
+                                  "outputs": []
+                                }
+                              }
+                            },
+                            "no": null
                           }
                         }
                       },
@@ -10415,7 +10549,7 @@
                     }
                   },
                   "evidence": "blake3:999dee6f4d21cdbfe6015d37c40912f325eb52f94024e7b28d700ac34804fae2",
-                  "resolution": "blake3:378f5e6c5004ac3be06d57ab6785e1846f9496316c984d483a0a690c1f7b5ac3"
+                  "resolution": "blake3:06f5bd8417ff8f39e920344f656f6c1aeb8162edb24c57303435bacfd17ad7c0"
                 }
               }
             }
@@ -10666,7 +10800,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9"
+      "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -10675,9 +10809,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:6fd67ac0b607c610f68af3fa8cd95ae76c478165320b0cbf7eebd3ee4487973d",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQxMGY5ZTI5OTU2MzIyMDE4MzIzMTM5NDI4MzY2NDQyOWFhYTE0NDc1ZGUwZjJkZDBjOWY2M2M5Yzk3Nzk3YTkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQxMGY5ZTI5OTU2MzIyMDE4MzIzMTM5NDI4MzY2NDQyOWFhYTE0NDc1ZGUwZjJkZDBjOWY2M2M5Yzk3Nzk3YTkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:6f217da4c0e5c7b0105e5070cd46433c2ff50f03ca2df8c10803034181db96e2",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjIyNTk4NzMyYWVkYTEyYjQwYTgyMWVlM2U4ZTZlMjM0NDhhYzg3MzRiYTZmNGM4N2E2NGVjYmQyNTFlMzEzZDkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjIyNTk4NzMyYWVkYTEyYjQwYTgyMWVlM2U4ZTZlMjM0NDhhYzg3MzRiYTZmNGM4N2E2NGVjYmQyNTFlMzEzZDkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -10690,17 +10824,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
-      "outputBlake3": "blake3:6fd67ac0b607c610f68af3fa8cd95ae76c478165320b0cbf7eebd3ee4487973d",
+      "sourceModelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
+      "outputBlake3": "blake3:6f217da4c0e5c7b0105e5070cd46433c2ff50f03ca2df8c10803034181db96e2",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "4479a6d731b7455330da821982b986b07a1cbba90af1b0dd2cbe00016d3d6a99"
+      "emissionTagSha256": "e3bc15d32bda45d8b77f09f2474c0833543fc8fab5d395662814b84772076a7f"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
+    "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
