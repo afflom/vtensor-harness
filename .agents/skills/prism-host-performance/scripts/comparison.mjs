@@ -138,3 +138,52 @@ export function transport(read){
   });
   return {linux,sourceDemand,chromium,cover:fields(ranges,['operands','reads','gathers','expertBytes'])};
 }
+
+// A host can change with an identical arithmetic image. Pair by the actual
+// startup and executable bindings, never by WASM alone. Keep only counters.
+export function activation(read){
+  const {build}=read('result'),{binding}=read('browser');
+  const {pairs,web}=read('scans'),fresh=read('browser-pair');
+  const result={linux:[],chromium:[]};
+  const expected=pairs[0];
+  const baseline=fresh[0];
+  assert.notEqual(expected.executableSha256,build.executableSha256);
+  assert.notEqual(web[0].startup,binding.modules.startup);
+  assert.equal(pairs.length,web.length);
+  assert.equal(fresh.length,web.length);
+  assert(pairs.length>0&&pairs.length%2===0);
+  for(const [i,pair] of pairs.entries()){
+    const candidate=pair.executableSha256===build.executableSha256;
+    if(!candidate)assert.equal(pair.executableSha256,expected.executableSha256);
+    assert.equal(web[i].startup,candidate?binding.modules.startup:web[0].startup);
+    assert.equal(pair.weights,build.weights);
+    assert.deepEqual(pair.task,expected.task);
+    const [first,repeat]=pair.runs;
+    assert.equal(first.reused,false);
+    assert.equal(first.fulfillment.state,'Settled');
+    assert.equal(first.content,expected.runs[0].content);
+    assert.deepEqual(first.work,expected.runs[0].work);
+    assert.equal(repeat.receiptKappa,first.receiptKappa);
+    assert.deepEqual(repeat.work,{prefill:0,generated:0});
+    assert(pair.dispatchMs>=pair.readyMs);
+    const row=fresh[i];
+    assert.equal(row.scores,baseline.scores);
+    assert.equal(row.workers,baseline.workers);
+    assert.equal(row.usage.cached,0);
+    assert.deepEqual(row.usage,baseline.usage);
+    assert.equal(row.host===baseline.host,!candidate);
+    assert(row.throughResultMs>=row.elapsedMs+row.verifyMs);
+    result.linux.push({candidate,readyMs:measure(pair.readyMs),requestMs:measure(first.elapsedMs),
+      totalMs:measure(pair.dispatchMs+first.elapsedMs)});
+    result.chromium.push({candidate,verifyMs:measure(row.verifyMs),inferenceMs:measure(row.elapsedMs),
+      totalMs:measure(row.throughResultMs),sourceBytes:measure(row.sourceBytes)});
+  }
+  const orders=[];
+  for(let i=0;i<result.linux.length;i+=2){
+    const [a,b]=result.linux.slice(i,i+2);
+    assert.notEqual(a.candidate,b.candidate);
+    orders.push({reverse:a.candidate});
+  }
+  balanced(orders);
+  return result;
+}

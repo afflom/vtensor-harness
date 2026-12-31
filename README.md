@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Linux v0.7.49 RC 14](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.14) and browser chat verify independent checkpoint extents concurrently. The [matched launch and inference trials](prism/activation/README.md) separate verification, readiness and uncached delivery. The numerical kernels are unchanged.
+
 [Linux v0.7.49 RC 13](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.13) and browser chat now derive their expert addresses from [one verified checkpoint dictionary](prism/continuous/README.md). The Linux launcher separates diagnostics from workspace receipts and waits for both before serving requests. The browser reuses transport addresses within the same live tensor span. Fresh activations can still require substantial weight reads.
 
 [Linux v0.7.49 RC 12](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.12) and browser chat share [exact partial sums derived from the operand domain](prism/subwords/README.md). Paired Chromium requests took 8.4% less time. Linux row tests improved, while the recorded full Linux requests took longer than in RC 11. The [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) compares paired trials, including replay, fresh inference and concurrent demand.

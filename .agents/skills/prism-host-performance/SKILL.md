@@ -31,6 +31,8 @@ The paired comparison verifies module identities against each release, the same 
 
 Before recommending another arithmetic rewrite, inspect the emitted instructions as well as the source. Check the integer domain bound and precision of the actual contraction. Distinguish payload transport, operand decoding and arithmetic by varying one dependency at a time. Never assume source-level scalar loops imply scalar machine instructions.
 
+Run `node tools/activation/report.mjs prism/activation` for the verified startup comparison. Split process startup, fixed-extent verification, prompt evaluation and complete delivery. Only compare balanced host pairs with the same workload. Browser worker and WASM identity alone cannot distinguish changes to the host. The review script checks the executable and startup bindings locally and includes only numeric counters and order labels for the pairs.
+
 ## Resolve source demand before proposing sharing
 
 Use [the demand experiment](../../../prism/demand/README.md) for competing Linux requests or browser read changes. Run both orders independently of tracing. Resolve the trace by mapped shard, aligned start, exact end, digest, and per-graph counts and byte sums. Separate content equivalence from backing identity, simultaneous readiness, execution authority and physical I/O. Account for an in-flight join separately if a provider introduces one. Only use the release's public validation fixtures. Never attach the diagnostic to a user's worker.
