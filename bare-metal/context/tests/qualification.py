@@ -72,6 +72,18 @@ else:
     require(archive and received == sent, 'checkpoint byte mismatch')
 
 
+# The earlier wire format recorded only installations as readBytes.
+# Preserve that exact field for archived receipts. New evidence always
+# records both disjoint destinations and their sum.
+legacy = archive and 'installedBytes' not in json.loads((archive/'result.json').read_bytes())['candidate']
+
+def transfers(trace):
+    installed, temporary = map(int,one(r'EXTENTS .* direct_bytes (\d+) transient_bytes (\d+)',trace))
+    if legacy:
+        return dict(readBytes=installed)
+    return dict(installedBytes=installed,transientBytes=temporary,readBytes=installed+temporary)
+
+
 def metrics(trace):
     private, shared = map(int,one(r'PHYSICAL ram_bytes (\d+) rom_bytes (\d+)',trace))
     require(one(r'PREFIX (\d+) positions', trace)=='0', 'nonempty initial prefix')
@@ -92,7 +104,7 @@ def metrics(trace):
                 guestTicksPerSecond=hz,requestTicks=total,ioTicks=io,verifyTicks=verify,
                 streamedBlocks=int(one(r'STREAM blocks (\d+)',trace)),
                 streamTicks=int(one(r'STREAM .* ticks (\d+)',trace)),
-                readBytes=int(one(r'EXTENTS .* direct_bytes (\d+)',trace)),
+                **transfers(trace),
                 mappedBytes=int(one(r'SOURCE mapped_bytes (\d+)',trace)))
 
 

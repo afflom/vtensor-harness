@@ -33,7 +33,7 @@ def build(output, *, observation=None, model=None, diagnostic=None):
     evidence, projection = admitted_provider()
     sysroot = ROOT.parent/'.local/sysroot'
     flags = ['--sysroot', str(sysroot)] if sysroot.exists() else []
-    output = Path(output)
+    output = Path(output).absolute()
     if diagnostic is not None:
         if model is not None or observation is not None:
             raise ValueError('unauthorized frame substitution')
@@ -63,26 +63,23 @@ def build(output, *, observation=None, model=None, diagnostic=None):
             body = subprocess.check_output(
                 ['node',ROOT/'system/link.mjs',harness,provider,workload,result],
                 input=json.dumps(contract).encode(),stderr=subprocess.PIPE)
-        main.write_text('''#![no_std]
-#![no_main]
-extern crate alloc;
-mod platform;
-mod protocol;
-include!(env!("PRISM_RUNTIME"));
-#[path = "lifecycle.rs"] mod lifecycle;
-
-include!(env!("PRISM_MODEL"));
-#[no_mangle]
-#[link_section = ".prism.config"]
-pub static PRISM_CONFIG_SIZE: usize = App::CONFIG_BYTES;
-''')
+        unit=modules['unit']
+        main.write_text(unit['source'])
         (Path(folder)/'lifecycle.rs').write_bytes(projection)
         frozen = Path(folder)/'frame.rs'
         frozen.write_bytes(body)
-        env = dict(os.environ, PRISM_RUNTIME=str(ROOT/'src/runtime.rs'), PRISM_MODEL=str(frozen))
-        subprocess.run(['rustc', '--edition=2021', '--remap-path-prefix', folder+'=frame',
-                        '--remap-path-prefix', str(ROOT)+'=context', '--target=aarch64-unknown-none', *flags,
-                        '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined=PRISM_CONFIG_SIZE', '-C', 'link-arg=-T'+str(script),
+        inputs={'runtime':ROOT/'src/runtime.rs','observation':frozen}
+        env=dict(os.environ)
+        for key,name in unit['paths'].items():
+            env[name]=str(inputs[key])
+        # Rust selects the last matching prefix. Project the most specific
+        # physical root last even when the output is under this checkout.
+        roots={'runtime':ROOT,'generated':Path(folder)}
+        mapped=[]
+        for role,path in sorted(roots.items(),key=lambda pair:len(pair[1].parts)):
+            mapped.extend(['--remap-path-prefix',str(path)+'='+unit['origins'][role]])
+        subprocess.run(['rustc', '--edition='+unit['dialect'], *mapped, '--target='+unit['target'], *flags,
+                        '-Cpanic=abort', '-Copt-level=3', '-Clink-arg=--undefined='+unit['symbol'], '-C', 'link-arg=-T'+str(script),
                         main, '-o', candidate], env=env, check=True)
         from board import placement
         from entry import verify

@@ -241,6 +241,43 @@ if(Object.hasOwn(execution,'extents')){
   services.push(bind('space.linked',{observations:x.observations,source:artifacts.platform},
     [visible,...evidence]));
 }
+// Independently derive the dependency closure needed to link a freestanding image.
+// Edge order carries no meaning for independent compilation inputs.
+if(execution.frameUnit){
+  const {target,dialect,runtime,linkage,interfaces,configuration,origins}=execution.frameUnit;
+  const environment=bind('unit.environment',{target,dialect,runtime,origins},[admitted]);
+  const resolved=new Map(),pending=new Set();
+  function project(key){
+    if(resolved.has(key))return resolved.get(key);
+    assert.ok(!pending.has(key)&&Object.hasOwn(linkage,key)&&Object.hasOwn(interfaces,key));
+    pending.add(key);
+    const needs=[...interfaces[key]].sort().map(project);
+    pending.delete(key);
+    const fact=bind('unit.input.'+key,{key,kind:linkage[key]},[environment,...needs]);
+    resolved.set(key,fact);
+    return fact;
+  }
+  const root=project(configuration.from[0]);
+  assert.equal(resolved.size,Object.keys(linkage).length);
+  assert.equal(resolved.size,Object.keys(interfaces).length);
+  const segment=execution.memory.sections.find(([s])=>s===configuration.section);
+  assert.ok(segment&&segment[1]==='load');
+  const exposed=bind('unit.export',{configuration,segment},[root]);
+  const inventory=read(join(directory,'programs.json'));
+  const images=read(join(directory,'program-images.json'));
+  assert.equal(inventory.platform,platform);
+  const programs=new Map(inventory.results.map(row=>[row.program,row]));
+  assert.equal(programs.size,inventory.results.length);
+  assert.ok(programs.size>0);
+  assert.deepEqual(Object.keys(images).sort(),[...programs.keys()].sort());
+  const compiled=Object.entries(images).sort().map(([key,image])=>{
+    assert.equal(image.ownership.firmware,image.sha256);
+    assert.match(image.sha256,/^[0-9a-f]{64}$/);
+    assert.match(image.ownership.proof,/^[0-9a-f]{64}$/);
+    return bind('unit.image.'+key.split(':')[1],{program:programs.get(key),image},[exposed]);
+  });
+  services.push(bind('unit.closure',{platform},compiled));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');
@@ -261,4 +298,21 @@ assert.throws(()=>check(changed,record));
 const altered=structuredClone(plan);
 altered.steps.at(-1).payloadKappa=hash({platform});
 assert.throws(()=>check(altered,record));
+if(execution.frameUnit){
+  let count=0;
+  for(const [i,step] of steps.entries()){
+    if(!step.id.startsWith('unit.'))continue;
+    const replacement=structuredClone(plan);
+    replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
+    assert.throws(()=>check(replacement,record));
+    count++;
+    for(const k of step.requires.keys()){
+      const omission=structuredClone(plan);
+      omission.steps[i].requires.splice(k,1);
+      assert.throws(()=>check(omission,record));
+      count++;
+    }
+  }
+  console.log('Refused',count,'frame workflow substitutions and dependency omissions');
+}
 console.log('Verified',steps.length,'physical relationships and',services.length,'outputs at',seal);

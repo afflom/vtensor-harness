@@ -24,9 +24,52 @@ def validate(directory):
     return images
 
 
+def configuration(image, data):
+    """Check the admitted export independently of Python's ELF reader."""
+    import re
+    import struct
+    field=model.PROFILE['frameUnit']['configuration']
+    name=re.escape('.'+field['section'])
+    symbol=re.escape(field['symbol'])
+    width=struct.calcsize('<Q')  # AArch64 ELF64 usize
+    listing=subprocess.check_output(['readelf','-W','-S','-l','-s',image],text=True)
+    def verify(detail):
+        sections=re.findall(r'^\s*\[\s*(\d+)\]\s+'+name+
+            r'\s+PROGBITS\s+(\w+)\s+(\w+)\s+(\w+)\s+\w+\s+A\s+',detail,re.M)
+        exports=re.findall(r'^\s*\d+:\s+(\w+)\s+(\d+)\s+OBJECT\s+GLOBAL\s+DEFAULT\s+(\d+)\s+'+
+                           symbol+r'$',detail,re.M)
+        (section,addr,offset,length),=sections
+        (value,size,ndx),=exports
+        at,start=int(offset,16),int(addr,16)
+        if (int(length,16)!=width or int(size)!=width or ndx!=section or int(value,16)!=start
+                or start%width or at+width>len(data)):
+            raise ValueError('configuration export disagrees with its section')
+        owners=[]
+        for row in detail.splitlines():
+            parts=row.split()
+            if parts[:1]!=['LOAD']:
+                continue
+            pos,virtual,physical,occupied,memory=map(lambda x:int(x,16),parts[1:6])
+            if virtual<start+width and start<virtual+memory:
+                owners.append((virtual==physical and start>=virtual and
+                    start-virtual==at-pos and at+width<=pos+occupied and
+                    start+width<=virtual+memory and parts[6:-1]==['R']))
+        if owners!=[True]:
+            raise ValueError('configuration is not a unique read-only load')
+        if int.from_bytes(data[at:at+width],'little')!=model.config_size(image):
+            raise ValueError('loader saw a different configuration')
+    verify(listing)
+    for name in (field['symbol'],'.'+field['section']):
+        try:
+            verify(listing.replace(name,'unbound'))
+        except ValueError:
+            continue
+        raise ValueError('unbound configuration accepted')
+
 def identify(image):
     bank,stack = symbol(image)
     data = image.read_bytes()
+    configuration(image,data)
     from processor import frame
     from partition import audit
     # Audit the actual image. Common source does not establish that the
@@ -39,7 +82,7 @@ def identify(image):
                 processor=frame(data,(bank,stack)),ownership=ownership)
 
 
-def build(directory):
+def build(directory,*,root=None):
     programs = json.loads((directory/'programs.json').read_bytes())
     bindings = {p.read_text().strip():p.with_suffix('.json') for p in (base/'examples').glob('*.kappa')}
     observed = {}
@@ -48,7 +91,7 @@ def build(directory):
         path = bindings[address]
         execution = json.loads(path.read_bytes())['admission']['prismModel']['facets']['desiredState']['execution']
         key = execution['capability'],entry['workload'],entry['observation']
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(dir=root) as temp:
             image = Path(temp)/'observation.elf'
             model.build(image,observation=key,model=(path,address))
             data = image.read_bytes()
@@ -98,4 +141,7 @@ if __name__ == '__main__':
         images = build(folder)
         if images != validate(folder):
             raise ValueError('different linked diskless observation')
-        print('Verified',len(images),'linked diskless observation images')
+        nested=build(folder,root=base)
+        if nested!=images:
+            raise ValueError('checkout-relative staging changed the linked artifacts')
+        print('Verified',len(images),'linked diskless observation images inside and outside the checkout')

@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/tree/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/tree/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/unit/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/unit/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -592,7 +592,7 @@ The [firmware comparison](../checks/entry/result.json) uses `30fc656` as its con
 | Candidate first, two predictions | 14.15 s | 13.52 s | 21.75 s | 21.02 s |
 | Eight predictions | 14.49 s | 14.04 s | 75.79 s | 71.39 s |
 
-In the long trial, launcher preparation took 5.72 and 5.75 seconds respectively, and boot took 94 and 135 ms. Those costs are separate from the table. After the first prediction, generation averaged 0.114 and 0.122 predictions per second. Both guests reported 1,646,133,248 bytes read, 14,526,449,408 mapped bytes and 222,972,263 streamed blocks. Mapped bytes measure accesses to views, not distinct physical reads. I/O alone changed from 7.31 to 3.96 seconds, verification from 7.44 to 7.66 seconds and coefficient streams from 48.39 to 47.95 seconds. This sample cannot attribute the elapsed difference to the reset implementation. The remaining request time includes synchronization and other decoder work.
+In the long trial, launcher preparation took 5.72 and 5.75 seconds respectively, and boot took 94 and 135 ms. Those costs are separate from the table. After the first prediction, generation averaged 0.114 and 0.122 predictions per second. Both guests reported 1,646,133,248 bytes installed and 65,536 transient bytes, 14,526,449,408 mapped bytes and 222,972,263 streamed blocks. Mapped bytes measure accesses to views, not distinct physical reads. I/O alone changed from 7.31 to 3.96 seconds, verification from 7.44 to 7.66 seconds and coefficient streams from 48.39 to 47.95 seconds. This sample cannot attribute the elapsed difference to the reset implementation. The remaining request time includes synchronization and other decoder work.
 
 The candidate prepared 27,827 invariant pages and 225 active bindings before accepting input. The [readiness record](../checks/entry/readiness.json) separates invariant, conditional and excluded demand. The 473 MiB pressure trial also requires the immutable mapping and backing volume. The [continuation check](../checks/entry/coexist.json) covers restoration at position 45 and simultaneous ownership of distinct sessions. The full decoder still depends on external storage.
 
@@ -644,7 +644,8 @@ The short trials favored the first guest in both orders. In the longer trial, ge
 | Verification | 6.85 s | 7.00 s |
 | Coefficient streams | 43.32 s | 43.73 s |
 | Remaining request interval | 10.89 s | 11.23 s |
-| Bytes read | 1,646,133,248 | 1,646,133,248 |
+| Directly installed bytes | 1,646,133,248 | 1,646,133,248 |
+| Transient bytes | 65,536 | 65,536 |
 | Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
 | Blocks evaluated | 222,972,263 | 222,972,263 |
 
@@ -712,7 +713,8 @@ Each score digest covers all 248,320 numerical scores. Both firmware builds agre
 | I/O | 2.82 s | 3.37 s |
 | Verification | 8.18 s | 7.56 s |
 | Remaining request interval | 12.69 s | 12.70 s |
-| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Directly installed bytes | 1,646,133,248 | 1,646,133,248 |
+| Transient bytes | 65,536 | 65,536 |
 | Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
 | Blocks | 222,972,263 | 222,972,263 |
 
@@ -774,7 +776,8 @@ Output bytes and the digests of all 248,320 scores agreed at every prediction. T
 | I/O | 6.35 s | 2.47 s |
 | Verification | 7.19 s | 6.30 s |
 | Remaining request interval | 12.20 s | 9.79 s |
-| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Directly installed bytes | 1,646,133,248 | 1,646,133,248 |
+| Transient bytes | 65,536 | 65,536 |
 | Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
 | Blocks | 222,972,263 | 222,972,263 |
 
@@ -851,7 +854,8 @@ The seven following predictions averaged 0.145/s and 0.130/s respectively. The c
 | I/O | 6.66 s | 2.63 s |
 | Verification | 5.42 s | 5.92 s |
 | Remaining guest interval | 9.86 s | 21.07 s |
-| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Directly installed bytes | 1,646,133,248 | 1,646,133,248 |
+| Transient bytes | 65,536 | 65,536 |
 | Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
 | Blocks | 222,972,263 | 222,972,263 |
 
@@ -882,7 +886,7 @@ node tests/issue.mjs --verify system/board.json checks/span/scratch.json system/
 
 ## Indexed physical interval comparison
 
-This comparison uses `61ee80c` as the linear control. Both builds use the least aligned free address, merge adjacent returns and delay publication of weight capacity until revocation. The [indexed board](../system/board.json) adds a subtree maximum and a height bound. The four-word representation charges 32-byte quanta on this target. The linear control charged 16-byte quanta. Inserting or removing a gap can change several records. A visit counts an inspection of a nonempty record, including maintenance during release. Per-visit instruction cost differs across implementations.
+This comparison uses `61ee80c` as the linear control. Both builds use the least aligned free address, merge adjacent returns and delay publication of weight capacity until revocation. The [indexed board](../checks/tree/board.json) adds a subtree maximum and a height bound. The four-word representation charges 32-byte quanta on this target. The linear control charged 16-byte quanta. Inserting or removing a gap can change several records. A visit counts an inspection of a nonempty record, including maintenance during release. Per-visit instruction cost differs across implementations.
 
 ### Physical verification
 
@@ -927,7 +931,8 @@ The long run completed 20.2% sooner. The seven following predictions averaged 0.
 | I/O | 3.99 s | 1.40 s |
 | Verification | 7.34 s | 6.98 s |
 | Remaining guest interval | 25.04 s | 11.82 s |
-| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Directly installed bytes | 1,646,133,248 | 1,646,133,248 |
+| Transient bytes | 65,536 | 65,536 |
 | Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
 
 The remainder includes allocation, synchronization and other computation. The [measured compiler phases](../checks/tree/planning.json) totaled 395.22 ms. They exclude process startup, Console access, Rust compilation and linking.
@@ -945,7 +950,7 @@ The [Linux traces](../checks/tree/host.log) and [second launch order](../checks/
 
 Each of the [six linked observations](../checks/tree/program-images.json) and its [detached processor build](../checks/tree/registers.json) carries a digest of the independent heap audit. When the compiler inlines the global allocator, the audit requires a single-entry guarded path to each direct partition call. It assumes ELF function boundaries and no indirect entry into those blocks. The [diskless trial](../checks/tree/diskless.json) booted with 1 MiB and no block or operand mapping. The full decoder still requires external operands.
 
-Use the [full guest comparison](#full-guest-comparison) with `61ee80c` as control and run both host orders. This revision's reproducible frame builds use a temporary directory outside the checkout. Building directly under the checkout can include a temporary path in Rust diagnostic metadata. Run the following from `bare-metal/context` with a staged image. The final two commands contact the public Console.
+At `fa24821`, use the [full guest comparison](#full-guest-comparison) with `61ee80c` as control and run both host orders. This revision's reproducible frame builds use a temporary directory outside the checkout. Building directly under the checkout can include a temporary path in Rust diagnostic metadata. Run the following from `bare-metal/context` with a staged image. The final two commands contact the public Console.
 
 ```bash
 bash ../check.sh --laws
@@ -955,4 +960,68 @@ python3 -B tests/partition.py | cmp - checks/tree/partition.json
 python3 -B tests/series.py --linked
 node tests/observations.mjs checks/tree --verify
 node tests/issue.mjs --verify system/board.json checks/tree/scratch.json system/decoder.json
+```
+
+## Frame compilation comparison
+
+The control is `fa24821`. The [frame unit](../system/unit.mjs) resolves the configuration export through the board's declared source dependencies. The board and decoder receipts change. The indexed heap and decoder arithmetic are unchanged. All [six diskless programs](../checks/unit/program-images.json) were linked inside and outside the checkout. Each program retained its exact bytes, addresses, processor audit and heap evidence across these two locations. The [detached admission](../checks/unit/registers.json) independently exercises the same workloads under a different register and interrupt binding.
+
+At `fa24821`, compiling two copies under the checkout could put distinct temporary directory names in Rust file locations. The outer checkout remap captured a nested generated file first. Source roots now resolve in order of specificity, with the innermost match taking precedence. The [rebuild check](programs.py) compares both output locations and verifies that the declared configuration field is a unique read-only, file-backed word with the same value in the ELF and the runtime loader. The source locations are independent of staging. Rust compiler semantics and instruction selection still belong to the trusted bootstrap.
+
+The [Console workflow](../checks/unit/physical-flow.json) verifies 221 relationships and 14 outputs. The [local workflow replay](observations.mjs) rejected 41 substitutions and missing edges in frame composition. The [compiler tests](unit.mjs) independently refused 51 malformed declarations. The [11-request guest](../checks/unit/board.log) served 133,057 grants with 16,543,228 record visits. The pressure trial used 423 MiB private RAM. The [45-position checkpoint](../checks/unit/coexist.json) was restored within its own continuation contract.
+
+### Request accounting
+
+[Request replay](costs.py) checks each recorded host and guest invocation against the corresponding page width. Installed and transient bytes are disjoint destinations of verified fills. Their sum measures data received from the reader, independently of any underlying disk cache. Mapped and raw view bytes measure logical accesses and include resident reuse. Borrowed and stitched bytes partition the same logical demand at a different boundary. Adding these views to physical fill traffic would double-count work.
+
+This revision records `installedBytes`, `transientBytes` and their sum `readBytes` in [result.json](../checks/unit/result.json). In earlier results the historical `readBytes` field measures installations alone. The replay checks the original archived field and reconstructs the complete demand from the traces. Compiler phases, activation, prefix restoration and the fresh generation interval remain separate measurements.
+
+### Guest trials
+
+Each run started with an empty prefix and two new input positions, six virtual CPUs, 2,349 MiB of private RAM and a 1,825,767,424-byte read-only mapping. Timings include the wait for each observation from the client. Launcher preparation and guest boot precede the request.
+
+| Order and output count | Control first text | Candidate first text | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control first, two predictions | 12.80 s | 13.47 s | 19.56 s | 20.21 s |
+| Candidate first, two predictions | 10.52 s | 9.85 s | 17.16 s | 15.27 s |
+| Control first, eight predictions | 11.64 s | 11.98 s | 51.86 s | 51.64 s |
+
+The [control](../checks/unit/stream/previous.log) and [candidate](../checks/unit/stream/candidate.log) matched all 1,986,560 scores by digest and every emitted byte. The control averaged 0.174 subsequent predictions/s and the candidate 0.176. The two short trials changed direction with launch order. The longer comparison used one launch order. The evidence establishes artifact reproducibility and numerical agreement. It does not establish a latency improvement.
+
+| Eight-prediction demand | Control | Candidate |
+|---|---:|---:|
+| Launcher preparation | 4.73 s | 4.59 s |
+| Boot | 83 ms | 85 ms |
+| Coefficient streams | 34.60 s | 32.91 s |
+| I/O | 1.91 s | 3.52 s |
+| Verification | 5.57 s | 5.42 s |
+| Remaining guest interval | 9.79 s | 9.79 s |
+| Verified fills in bytes | 1,646,198,784 | 1,646,198,784 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+| Raw view bytes | 3,483,230,112 | 3,483,230,112 |
+
+Both builds issued 1,349 reader calls and verified 25,119 pages, including one 65,536-byte transient page. Each evaluated 222,972,263 projection units and prepared 203,118,912. Grouping avoided 1,598,208,000 logical traversal bytes against the unshared projection demand. The remainder includes synchronization and other computation. The [compiler phases](../checks/unit/planning.json) totaled 346.72 ms excluding process startup, Console access, Rust compilation and linking.
+
+### Linux trials and reproduction
+
+All four Linux requests matched the guest score sequence and output bytes. Each received 2,310,209,536 verified fill bytes during the measured request, including 872,087,552 installed bytes and 1,438,121,984 transient bytes. These measurements use a Linux process with host allocation and a different physical mapping. They do not establish throughput on physical AArch64 hardware.
+
+| Order | Build | Preparation | First text | Eight predictions | Reader calls |
+|---|---|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.04 s | 3.50 s | 14.99 s | 21,173 |
+| Candidate first | Control | 6.57 s | 3.87 s | 15.12 s | 26,005 |
+| Control first | Control | 6.50 s | 3.91 s | 15.37 s | 26,005 |
+| Control first | Candidate | 6.75 s | 3.92 s | 15.57 s | 26,005 |
+
+Use the [full guest comparison](#full-guest-comparison) with the control from `fa24821` and run both host orders. From `bare-metal/context`, the following commands replay the results. The last two contact the public Console.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+node tests/unit.mjs
+python3 -B tests/programs.py
+python3 -B tests/costs.py checks/unit
+python3 -B tests/series.py --linked
+node tests/observations.mjs checks/unit --verify
+node tests/issue.mjs --verify system/board.json checks/unit/scratch.json system/decoder.json
 ```

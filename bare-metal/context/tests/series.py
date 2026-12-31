@@ -112,6 +112,7 @@ def verify(linked):
     boards={sha256(data).hexdigest():data for data in (file.read_bytes() for file in variants)}
     by_image = {}
     folders = {}
+    accounted = 0
     for result in checks.glob('*/result.json'):
         directory = result.parent
         live = directory == head
@@ -121,6 +122,9 @@ def verify(linked):
         if live or (directory/'readiness.json').exists():
             compare('readiness.py', [] if live else ['--archive', directory], directory/'readiness.json')
         run = json.loads(result.read_bytes())
+        if live or (directory/'footprint.json').exists():
+            from costs import compare as request_costs
+            accounted += len(request_costs(directory)['requests'])
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
         if 'integer' in model['facets']['desiredState']['execution']:
@@ -180,6 +184,7 @@ def verify(linked):
             verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head)
     if len(visited) != len(by_image):
         raise ValueError('disconnected comparisons')
+    print('Reconciled',accounted,'request traces against physical fills and logical demand')
     print('Replayed',len(visited),'firmware comparisons through',head.name)
 
 

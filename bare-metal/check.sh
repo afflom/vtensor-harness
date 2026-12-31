@@ -31,6 +31,7 @@ if (( $# )); then
     node tests/claims.mjs
     python3 tests/transport.py
     node tests/intervals.mjs
+    node tests/unit.mjs
     python3 tests/grants.py
     node tests/indexed.mjs
     node tests/traversal.mjs
