@@ -10,7 +10,7 @@ from pathlib import Path
 import struct
 
 from control import WORD, DIRECT_NAMES
-from families import OPEN, require
+from families import OPEN, Conditional, require
 
 LANGUAGE = 'AARCH64:LE:64:v8A'
 # Ghidra SLEIGH language and compiler definitions distributed in pypcode.
@@ -156,7 +156,7 @@ class Machine:
                 calls.append(i)
         return rows,calls
 
-    def step(self, before, row, dependency):
+    def step(self, before, row, dependency, project=None):
         state=before.copy()
         target=None
         sign=self.modulus//2
@@ -166,7 +166,11 @@ class Machine:
         local=any(name=='SKIP' or (name in ('BRANCH','CBRANCH') and args[0][0]=='const') for name,_,args in row)
         for micro,(name,dst,args) in enumerate(row):
             if name=='CALLOTHER':
-                annotate(state,dependency(('external',args[0])))
+                if project is not None:
+                    project(micro,name,None,None)
+                    state.clear()
+                else:
+                    annotate(state,dependency(('external',args[0])))
             if name=='RETURN':
                 target=get(state,args[0])
             if name in ('CALL','CALLIND'):
@@ -175,14 +179,21 @@ class Machine:
                 state={k:v for k,v in state.items() if k==self.sp or k[0]=='slot'}
                 sp=state.get(self.sp)
                 frame=signed(sp[1]) if sp and sp[0]=='stack' else None
+                if project is not None:
+                    project(micro,name,None,None if local else frame)
                 for key in state:
                     slot=(signed(key[1]),key[2]) if key[0]=='slot' else ()
                     state[key]=depend(state[key],dependency(('callee',frame,*slot)))
             value=None
             if name in ('STORE','LOAD'):
                 base=get(state,args[0])
-                if base is not None and base[0]=='stack':
-                    size=dst[2] if dst else args[1][2]
+                size=dst[2] if dst else args[1][2]
+                if project is not None:
+                    # Never assume a reload preserves an address. A byte
+                    # reconstructed from memory has its own ownership premise.
+                    offset=signed(base[1]) if not local and base and base[0]=='stack' else None
+                    project(micro,name,size,offset)
+                elif base is not None and base[0]=='stack':
                     slot=('slot',base[1],size)
                     offset=signed(base[1])
                     if name=='STORE':
@@ -246,16 +257,30 @@ class Machine:
             if (pc<start or pc>=stop) and dest is not None and start<dest<stop:
                 require(kind=='b' and dest in edges,'invalid external resumption')
                 states[dest]={}
-        queue=deque(states)
-        while queue:
-            pc=queue.popleft()
-            after,_=self.step(states[pc],rows[(pc-start)//WORD],lambda _:0)
-            for dst in edges[pc]:
-                prior=states.get(dst)
-                common=after if prior is None else meet(prior,after)
-                if prior!=common:
-                    states[dst]=common
-                    queue.append(dst)
+        # A second projection of the same transfer tracks addresses
+        # independent of memory contents. It assumes only an ordinary
+        # resumption restores SP. Each such dependency remains explicit.
+        entry={pc:dict(s) for pc,s in states.items()}
+        def reach(points,project):
+            queue=deque(points)
+            while queue:
+                pc=queue.popleft()
+                after,_=self.step(points[pc],rows[(pc-start)//WORD],lambda _:0,project)
+                for dst in edges[pc]:
+                    prior=points.get(dst)
+                    common=after if prior is None else meet(prior,after)
+                    if prior!=common:
+                        points[dst]=common
+                        queue.append(dst)
+        reach(entry,lambda *_:None)
+        footprint=[]
+        for i,row in enumerate(rows):
+            point=entry.get(start+i*WORD)
+            def include(step,op,size,offset):
+                footprint.append([i,step,op,size,str(offset) if point is not None and offset is not None else None])
+            self.step(point or {},row,lambda _:0,include)
+        del entry
+        reach(states,None)
         # Recheck every edge against the fixed point. Missing results and
         # dynamic entrances never become a vacuous return proof.
         # Build dependency edges only after location identity stabilizes.
@@ -312,7 +337,7 @@ class Machine:
                     conditions.append(list(key))
             exits.append([i,lr,balanced,sorted(indices[k] for k in effects)])
         excluded=[i for i in calls if start+i*WORD in sinks]
-        return dict(calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states))
+        return dict(calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states),footprint=footprint)
 
 
 def separated_family(width):
@@ -323,7 +348,8 @@ def separated_family(width):
     including loop backedges. Membership alone cannot establish dominance.
     """
     def apply(env):
-        binding,code,uses=env
+        owner,claim=env
+        binding,code,uses=claim
         saved=set()
         loaded=set()
         unresolved=False
@@ -336,7 +362,7 @@ def separated_family(width):
             (saved if kind=='save' else loaded).add((offset,size))
         require(saved and saved==loaded,'unmatched slot definition and consumer')
         if unresolved:
-            return OPEN
+            return Conditional(claim,(('live write exclusion',owner),))
         return [binding,code,uses]
     return apply
 
@@ -378,11 +404,13 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
     entrances=[[pc,op] for pc,(op,_) in sorted(transfers.items()) if op in ('br','blr','ret')]
     need('entry and exception authority',program,
          [binding,binary['control'],binary['launches'],binary['mappings'],ports,entrances])
+    from authority import Frames
+    frames=Frames(program,binary['regions'],transfers,ports[0][2])
     for r in binary['regions']:
         start=r['start']
         owner=(program,start)
         report=r['continuity']
-        require(set(report)=={'calls','excluded','returns','conditions','visited'} and
+        require(set(report)=={'calls','excluded','returns','conditions','visited','footprint'} and
                 0<report['visited']<=r['words'],'invalid transfer image')
         ops={i:transfers[start+i*WORD] for i in range(r['words']) if start+i*WORD in transfers}
         calls=[i for i,(kind,_) in ops.items() if kind in ('bl','blr')]
@@ -429,13 +457,17 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
         frontier.extend(('exception or system effect',(program,start+j*WORD)) for j,_,_ in r['system'])
         for label,instances in ports_by_effect.items():
             claim=[binding,r['code'],instances]
+            if label=='callee frame':
+                frames.resolve(owner,claim,laws,frontier)
+                continue
             if label!='stack separation':
                 need(label,owner,claim)
                 continue
             premises=frontier+[('memory authority',owner),('physical ownership',owner),
                                 ('entry and exception authority',program)]
             premises.extend((other,owner) for other in ports_by_effect if other!=label)
-            laws.instance(label,owner,claim,ports[0][2],claim,premises)
+            frames.guard(owner,instances)
+            laws.instance(label,owner,claim,ports[0][2],[owner,claim],premises)
         seen=set()
         for (index,op),(i,lr,sp,dependencies) in zip(r['returns'],report['returns'],strict=True):
             coordinate=(program,start+index*WORD)
@@ -456,3 +488,5 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
             laws.instance('return target',coordinate,op,ports,[op,ports],
                           [('relative return',coordinate),('entry and exception authority',program)])
         require(seen==set(labels),'unused frame premise')
+    frames.require_guards(need,binding)
+    return frames.sites

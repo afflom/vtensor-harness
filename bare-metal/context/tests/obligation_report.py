@@ -90,6 +90,31 @@ def render(directory):
             f"{totals['returns']-totals['pair']:,} lack at least one required identity. "
             "A local identity applies only to normal paths from the region entry. "
             "Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.",
+            '','## Physical effect coordinates','',
+            'Each explicit memory access belongs to one instruction and one ordered transfer. '
+            'The address projection forgets memory-derived addresses. Relative offsets apply to '
+            'ordinary entry with preserved stack at nested resumptions. Neither a relative address '
+            'nor a mapping grants permission to read or write.','',
+            '| Workload | Relative reads | Other reads | Relative writes | Other writes | Live slots at calls |',
+            '|---|---:|---:|---:|---:|---:|']
+    slots=Counter()
+    for key,p in sorted(report['programs'].items(),key=lambda row:names[row[0]]):
+        counts=Counter((op,offset is not None) for r in p['regions']
+                       for i,m,op,size,offset in r['continuity']['footprint'])
+        uses=s['protection'][key]
+        demand=sum(1 for r in p['regions'] for row in r['continuity']['conditions']
+                   if row[1]=='callee' and len(row)==5)
+        if demand!=sum(uses.values()):
+            raise ValueError('unclassified protected span')
+        slots.update(uses)
+        lines.append(f"| {names[key]} | {counts['LOAD',True]:,} | {counts['LOAD',False]:,} | "
+                     f"{counts['STORE',True]:,} | {counts['STORE',False]:,} | {demand:,} |")
+    lines+=['','| Effect on the demanded caller span | Occurrences |','|---|---:|']
+    lines.extend(f'| {name} | {n:,} |' for name,n in sorted(slots.items()))
+    lines+=['','These are static comparisons of explicit stores. Disjoint writes and empty write sets '
+            'still require the corresponding return and authority premises. Live write exclusion '
+            'covers the exact unknown store or nested call while the protected bytes remain live. '
+            'A recursive, indirect or otherwise unresolved effect cannot discharge a preservation claim.',
             '','## Inspect the difference','',
             'From `bare-metal/context` use `python3 -B tests/completion.py --missing /tmp/open.json --agenda /tmp/agenda.json`. '
             'Image coordinates in that output use the program key and virtual address in '

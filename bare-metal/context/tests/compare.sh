@@ -53,7 +53,14 @@ rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs
 node tests/vocabulary.mjs > "$records/vocabulary.json"
 node tests/guard.mjs "$records" --linked --record-language
 python3 tests/compiler_inputs.py "$records" --record
-python3 -B tests/completion.py "$records" --image image/kernel.elf --capture --agenda "$work/agenda.json"
+# A new comparison must reconstruct the placed image and every frame
+# before its physical claims can enter the qualification record.
+python3 -B tests/completion.py "$records" --image image/kernel.elf --capture \
+    --agenda "$work/agenda.json" --effects "$work/effects.ndjson"
+node tests/replay-effects.mjs "$records/completion.json" "$work/effects.ndjson"
+node tests/test_physical_frame.mjs "$records/completion.json"
+python3 -B tests/test_emission.py "$records/completion.json" "$work/effects.ndjson"
+rm "$work/effects.ndjson"
 python3 -B tests/antecedents.py "$work/agenda.json" "$records/completion.json" > "$records/antecedents.md"
 python3 -B tests/obligation_report.py "$records" > "$records/obligations.md"
 python3 tests/methods.py "$records" "$control" "$candidate" > "$records/methods.json"

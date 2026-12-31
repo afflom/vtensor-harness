@@ -8,7 +8,7 @@ import subprocess
 import sys
 import struct
 from tempfile import TemporaryDirectory
-from control import WORD, require, transfer
+from control import WORD, require, transfer, closed_calls
 from coordinates import Coordinates
 from effects import factor
 from transfer_law import Machine
@@ -79,23 +79,33 @@ def verify(machine,code,spans,bindings,definitions,instructions):
         require(start==pc and shape==definitions[key] and values==[str(v[1]) for v in inputs],
                 'generated transfer differs at '+hex(pc))
         position+=1
+    controls={}
+    indirect={}
+    barriers=set()
     with decode() as disassemble:
         for _,start,count in spans:
             segment=code[offset:offset+count*WORD]
             offset+=len(segment)
-            controls={}
-            indirect={}
             for i,((word,),op) in enumerate(zip(struct.iter_unpack('<I',segment),
                                                  disassemble(segment,start),strict=True)):
                 pc=start+i*WORD
-                require(op==instructions[position+i],'placed operation differs')
+                require(op==instructions[offset//WORD-count+i],'placed operation differs')
+                if word >> 24 in (0xd4,0xd5):
+                    barriers.add(pc)
                 edge=transfer(pc,word,op)
                 if edge:
                     controls[pc]=edge
                     if edge[0] in ('br','blr','ret'):
                         indirect[pc]=op
-            machine.lift(segment,start,controls,indirect,observe)
+    # The emitted image supplies the complete control graph. A call or
+    # island can target another span, so solve only after the last edge.
+    sinks=closed_calls(controls,barriers)
+    frames=[]
+    for _,start,count in spans:
+        begin=position*WORD
+        frames.append(machine.solve(code[begin:begin+count*WORD],start,controls,indirect,sinks,observe))
     require(position==len(bindings) and offset==len(code),'incomplete lift')
+    return frames
 
 
 def emit(layout, bindings, forms, laws, output, image,machine):
@@ -131,7 +141,7 @@ def emit(layout, bindings, forms, laws, output, image,machine):
     for i,op in enumerate(ordered):
         dictionary[op]=packed[i*WORD:(i+1)*WORD]
     code=b''.join(map(dictionary.__getitem__,instructions))
-    verify(machine,code,gaps,bindings,definitions,instructions)
+    frames=verify(machine,code,gaps,bindings,definitions,instructions)
     print(image,'encoded',len(ordered),'of',len(instructions),'derived',derived,'physical',physical)
     product=bytearray()
     offsets=[]
@@ -150,6 +160,8 @@ def emit(layout, bindings, forms, laws, output, image,machine):
                 start+n<=base+len(text),'code outside admitted placement')
     with (output/(image+'.elf')).open('xb') as file:
         file.write(product)
+    with (output/(image+'.frames')).open('x') as file:
+        json.dump(frames,file,separators=(',',':'))
     with (output/(image+'.words')).open('xb') as file:
         file.write(code)
 

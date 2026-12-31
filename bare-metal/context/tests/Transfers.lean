@@ -42,6 +42,47 @@ theorem projected (facts : Node → Fact → Prop) (holds : Fact → State → P
   | entry => exact seed
   | next _ h ih => exact edge _ _ _ _ h ih
 
+-- Write footprints are predicates on addresses. A proof covers every
+-- byte outside the footprint, including unaligned and partially aliased
+-- observations. Disjointness does not imply permission to perform a write.
+variable {Byte : Type}
+
+def Covers (s : Int → Prop) (before after : Int → Byte) : Prop :=
+  ∀ a, ¬ s a → after a = before a
+
+theorem compose {s t : Int → Prop} {a b c : Int → Byte}
+    (ab : Covers s a b) (bc : Covers t b c) :
+    Covers (fun x => s x ∨ t x) a c := by
+  intro x h
+  exact (bc x (fun e => h (Or.inr e))).trans (ab x (fun e => h (Or.inl e)))
+
+-- Translation into the caller frame commutes with modular addressing.
+theorem rebase (base delta off i modulus : Int) :
+    ((base + delta) % modulus + (off + i)) % modulus =
+      (base + (delta + off) + i) % modulus := by
+  rw [Int.emod_add_emod, show base + delta + (off + i) = base + (delta + off) + i by omega]
+
+theorem protectedSpan (before after : Int → Byte) (base delta a b n m modulus : Int)
+    (hn : n ≤ modulus) (hm : m ≤ modulus)
+    (h : Covers (fun x => ∃ j, (0 ≤ j ∧ j < m) ∧
+      x = ((base + delta) % modulus + (b + j)) % modulus) before after)
+    (apart : ¬ ((a - (delta+b)) % modulus < m ∨ ((delta+b) - a) % modulus < n)) :
+    ∀ i, (0 ≤ i ∧ i < n) →
+      after ((base + a + i) % modulus) = before ((base + a + i) % modulus) := by
+  intro i hi
+  apply h
+  rintro ⟨j, hj, hit⟩
+  rw [rebase] at hit
+  have nohit : ¬ (((base+a) - (base+(delta+b))) % modulus < m ∨
+                    ((base+(delta+b)) - (base+a)) % modulus < n) := by
+    rw [show base+a - (base+(delta+b)) = a - (delta+b) by omega,
+        show base+(delta+b) - (base+a) = (delta+b) - a by omega]
+    exact apart
+  exact nohit (overlap _ _ _ _ _ _ _ hi hj hn hm hit)
+
+#print axioms compose
+#print axioms rebase
+#print axioms protectedSpan
 #print axioms overlap
 #print axioms projected
 end Transfers

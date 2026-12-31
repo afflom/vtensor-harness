@@ -61,6 +61,19 @@ def challenge(folder):
         return set(k for _,k in proved)
     require(chain([[1,1],[2],[],[4],[3]])=={0,1,2},'failed ordered join or cyclic proof')
     rejects(lambda:chain([[1]]))
+    from families import Conditional
+    def conditional(supplied):
+        needed,proved={},{}
+        group=Families(lambda k,c,v:insert(needed,(k,c),v),lambda k,c,v:insert(proved,(k,c),v))
+        group.instance('frame',0,'kept',None,None)
+        if supplied is not None:
+            group.instance('exclusion',0,'guard',None,None)
+        _,joins=group.resolve({'frame':lambda _:lambda env:Conditional('kept',(('exclusion',0),)),
+                               'exclusion':lambda _:lambda env:'guard' if supplied else OPEN},needed,proved)
+        require(joins['frame',0]==(('exclusion',0),),'lost guard')
+        return ('frame',0) in proved
+    rejects(lambda:conditional(None))
+    require(not conditional(False) and conditional(True),'guard bypass')
     rejects(lambda:lifecycle_family([['x','y',None],['x','y','x']]))
     rejects(lambda:bounds_family(dict(graph=dict(shape=[None,1],maximum='128'),result='i8')))
     nop=0xd503201f
@@ -105,6 +118,14 @@ def challenge(folder):
     def frames(table):
         return (r['continuity'] for r in table['provider']['regions'])
     test(lambda table:next(c for c in frames(table) if c['calls'])['calls'].pop())
+    def access(table):
+        return next(row for c in frames(table) for row in c['footprint'] if row[2]=='STORE')
+    test(lambda table:access(table).__setitem__(3,0))
+    test(lambda table:next(r for r in table['provider']['regions'] if r['effects']['uses'].get('external'))
+         ['effects']['uses'].pop('external'))
+    test(lambda table:access(table).__setitem__(4,'-0'))
+    test(lambda table:next(c['footprint'] for c in frames(table) if c['footprint']).pop())
+    test(lambda table:next(c['footprint'] for c in frames(table) if len(c['footprint'])>1).reverse())
     test(lambda table:next(frames(table))['excluded'].append(-1))
     test(lambda table:next(p for c in frames(table) for p in c['conditions']
                            if p[1]=='external').pop())

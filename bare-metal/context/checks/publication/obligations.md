@@ -20,6 +20,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | launcher effects | 64 | 0 | 64 |
 | lifecycle | 440 | 440 | 0 |
 | literal exclusion | 7 | 0 | 7 |
+| live write exclusion | 338 | 0 | 338 |
 | mapped realization | 28 | 28 | 0 |
 | memory authority | 858 | 0 | 858 |
 | packaged operand | 15 | 0 | 15 |
@@ -38,6 +39,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | Judgment | Distinct inputs | Uses | Discharged |
 |---|---:|---:|---:|
 | call continuation | 1 | 661 | 661 |
+| callee frame | 1 | 408 | 0 |
 | control and exception sites | 7 | 967 | 287 |
 | exception or system effect | 21 | 2,844 | 2,531 |
 | lifecycle | 1 | 440 | 440 |
@@ -110,6 +112,29 @@ The linked region binds the initialized extent, contributing object section, rel
 | moments / variation (71779b108495) | 197 | 0 | 59 | 57 |
 
 The call rule covers 6,628 instructions in 661 regions. Of 805 returns, 107 satisfy the local rule, 665 require additional premises and 33 lack at least one required identity. A local identity applies only to normal paths from the region entry. Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.
+
+## Physical effect coordinates
+
+Each explicit memory access belongs to one instruction and one ordered transfer. The address projection forgets memory-derived addresses. Relative offsets apply to ordinary entry with preserved stack at nested resumptions. Neither a relative address nor a mapping grants permission to read or write.
+
+| Workload | Relative reads | Other reads | Relative writes | Other writes | Live slots at calls |
+|---|---:|---:|---:|---:|---:|
+| Full provider | 8,551 | 20,436 | 9,655 | 9,302 | 3,173 |
+| history / output (bcaf2138c926) | 330 | 831 | 435 | 427 | 87 |
+| history / output (ce08cff37923) | 258 | 684 | 374 | 331 | 58 |
+| matrix / output (4d930ef0fd45) | 315 | 812 | 418 | 412 | 85 |
+| moments / energy (71779b108495) | 258 | 685 | 374 | 332 | 58 |
+| moments / sum (71779b108495) | 258 | 685 | 374 | 332 | 58 |
+| moments / variation (71779b108495) | 258 | 684 | 374 | 329 | 58 |
+
+| Effect on the demanded caller span | Occurrences |
+|---|---:|
+| disjoint writes | 49 |
+| no writes | 134 |
+| requires exclusion | 680 |
+| unresolved target or effects | 2,714 |
+
+These are static comparisons of explicit stores. Disjoint writes and empty write sets still require the corresponding return and authority premises. Live write exclusion covers the exact unknown store or nested call while the protected bytes remain live. A recursive, indirect or otherwise unresolved effect cannot discharge a preservation claim.
 
 ## Inspect the difference
 

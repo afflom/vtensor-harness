@@ -39,6 +39,15 @@ CASES = {
     'dynamic':['cbz x0,1f','mov x30,xzr','br x1','1: ret'],
     'nonaffine':[SAVE,'add x1,sp,x0','strb w2,[x1]',RESTORE,'ret'],
     'atomic':[SAVE,'add x1,sp,#8','stxr w0,x2,[x1]',RESTORE,'ret'],
+    'fallthrough':['cbz x0,1f','ret','1: nop'],
+    'fallthrough_call':['cbz x0,1f','ret','1: bl .'],
+    'outer':[SAVE,'bl 3f',RESTORE,'ret'],
+    'middle':['3: '+SAVE,'bl 4f',RESTORE,'ret'],
+    'innermost':['4: strb w0,[sp,#24]','ret'],
+    'intermediate':['add sp,sp,#64','stur xzr,[sp,#-16]','sub sp,sp,#64','ret'],
+    'spilled':['str x0,[sp,#-16]!','ldr x1,[sp],#16','strb w2,[x1]','ret'],
+    'two_paths':['cbz x0,1f','add x1,sp,#8','b 2f','1: add x1,sp,#16','2: str x0,[x1]','ret'],
+    'cache':['dc zva,x0','ret'],
     'atomic_unknown':[SAVE,'add x1,sp,x0','stxr w0,x2,[x1]',RESTORE,'ret'],
     'escape':[SAVE,'add x0,sp,#8','blr x1',RESTORE,'ret'],
 }
@@ -121,26 +130,29 @@ class Continuations(unittest.TestCase):
                 calls[kind]=premises
         region=dict(start=start,words=len(body)//WORD,continuity=self.cases['dynamic'],
                     returns=[[i,operands[start+i*WORD]] for i,*_ in self.cases['dynamic']['returns']],
-                    accesses=[],system=[],code='test')
+                    accesses=[],system=[],code='test',effects={'uses':{}})
         image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
         relationships('test',image,transfers,set(),Recorder(),lambda *args:None,'test')
         self.assertIn(('indirect targets',('test',site)),calls['relative return'])
         self.assertIn(('entry and exception authority','test'),calls['return target'])
 
     def test_separation(self):
-        from transfer_law import separated_family, OPEN
+        from transfer_law import separated_family
+        from families import Conditional
         apply=separated_family(self.machine.width)
         def uses(key):
             return [item for item in self.cases[key]['conditions'] if item[1] in ('save','reload','alias')]
         direct=['owner','code',uses('nested')]
-        self.assertEqual(apply(direct),direct)
-        self.assertIs(apply(['owner','code',uses('variable')]),OPEN)
+        owner=('image',0)
+        self.assertEqual(apply((owner,direct)),direct)
+        indirect=['owner','code',uses('variable')]
+        self.assertEqual(apply((owner,indirect)),Conditional(indirect,(('live write exclusion',owner),)))
         invalid=uses('nested')
         with self.assertRaises(ValueError):
-            apply(['owner','code',[row for row in invalid if row[1]!='save']])
+            apply((owner,['owner','code',[row for row in invalid if row[1]!='save']]))
         with self.assertRaises(ValueError):
-            apply(['owner','code',[row if row[1]!='save' else
-                 [*row[:2],row[2]+1,*row[3:]] for row in invalid]])
+            apply((owner,['owner','code',[row if row[1]!='save' else
+                 [*row[:2],row[2]+1,*row[3:]] for row in invalid]]))
 
     def test_ports(self):
         from effects import factor,expand
@@ -178,11 +190,102 @@ class Continuations(unittest.TestCase):
             system=[[0,None,'hvc']] if key=='external' else []
             region=dict(start=start,words=len(body)//WORD,continuity=proof,
                         returns=[[i,operands[start+i*WORD]] for i,*_ in proof['returns']],
-                        accesses=[[i,None] for i,op in enumerate(CASES[key]) if op in (SAVE,RESTORE)],system=system,code='test')
+                        accesses=[[i,None] for i,op in enumerate(CASES[key]) if op in (SAVE,RESTORE)],system=system,code='test',
+                        effects={'uses':{'external':1} if system else {'STORE':2,'STORE bytes':16,'LOAD':2,'LOAD bytes':16}})
             image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
             relationships('test',image,transfers,set(),Recorder(),lambda *args:None,'test')
             target=('exception or system effect',('test',start)) if system else ('indirect targets',('test',next(pc for pc,(op,_) in transfers.items() if op=='blr')))
             self.assertIn(target,joined['relative return'])
+
+    def test_nested_protection(self):
+        from authority import Frames,callee_family
+        from families import OPEN
+        from collections import Counter
+        regions=[]
+        edges={}
+        for key in ('outer','middle','innermost','nested','cache','fallthrough','fallthrough_call'):
+            body,address,transfers,operands=self.inputs[key]
+            edges.update(transfers)
+            proof=self.cases[key]
+            counts=Counter()
+            for _,_,name,n,_ in proof['footprint']:
+                if name in ('LOAD','STORE'):
+                    counts[name]+=1
+                    counts[name+' bytes']+=n
+            counts['external']=sum(c[1]=='external' for c in proof['conditions'])
+            regions.append(dict(start=address,words=len(body)//WORD,code=key,
+                continuity=proof,effects=dict(uses=counts),accesses=[],system=[]))
+        frames=Frames('guest',regions,edges,self.machine.width)
+        outer,middle,leaf,recursive,cache,fallthrough,terminal=regions
+        for r in (fallthrough,terminal):
+            self.assertNotIn(r['start'],frames.effects)
+        self.assertNotIn(recursive['start'],frames.effects)
+        self.assertNotIn(cache['start'],frames.effects)
+        self.assertIn((8,1),frames.effects[middle['start']][0])
+        guard=('indirect targets',('guest',outer['start']))
+        class Probe:
+            def instance(_,kind,owner,claim,basis,env,premises):
+                self.assertIn(('entry and exception authority','guest'),premises)
+                self.assertIn(('memory authority',owner),premises)
+                self.assertIn(guard,premises)
+                reached[owner]=callee_family(basis)(env)
+        reached={}
+        for r in (outer,middle):
+            origin=r['start']
+            uses=[[origin+i*WORD,name,*args] for i,name,*args in r['continuity']['conditions']
+                  if name=='callee']
+            frames.resolve(('guest',origin),['binding',r['code'],uses],Probe(),[guard])
+        self.assertIs(reached['guest',outer['start']],OPEN)
+        self.assertIsNot(reached['guest',middle['start']],OPEN)
+
+    def test_unresolved_writer_is_not_an_ownership_grant(self):
+        from authority import Frames,callee_family,coordinates
+        from families import Conditional
+        from copy import deepcopy
+        body,start,branches,_=self.inputs['spilled']
+        proof=self.cases['spilled']
+        target=dict(start=start,words=len(body)//WORD,code='spill',continuity=proof,
+                    effects={'uses':{'LOAD':1,'LOAD bytes':8,'STORE':2,'STORE bytes':9}},
+                    accesses=[],system=[])
+        # A known destination register does not grant authority over the
+        # pointer reloaded there. Keep the opaque target explicitly live.
+        model=Frames('image',[target],branches,self.machine.width)
+        self.assertTrue(model.pending[start])
+        writes,_=model.effects[start]
+        claim=['binding','caller',[[0,'callee',-16,-8,8]]]
+        result=callee_family(self.machine.modulus)(['image',claim,[(start,-16,writes,True)]])
+        self.assertEqual(result,Conditional(claim,(('live write exclusion',('image',start)),)))
+        opaque=deepcopy(self.cases['cache'])
+        self.assertTrue(any(item[2]=='CALLOTHER' for item in opaque['footprint']))
+        with self.assertRaises(ValueError):
+            coordinates(dict(words=len(CASES['cache']),continuity=opaque,effects={'uses':{}}),
+                        self.machine.width)
+        opaque['footprint'].clear()
+        with self.assertRaises(ValueError):
+            coordinates(dict(words=len(CASES['cache']),continuity=opaque,effects={'uses':{'external':1}}),
+                        self.machine.width)
+
+    def test_effect_coordinates(self):
+        def writes(key):
+            return [(i,size,at) for i,m,op,size,at in self.cases[key]['footprint'] if op=='STORE']
+        self.assertEqual(writes('intermediate'),[(1,8,'48')])
+        self.assertEqual(writes('spilled'),[(0,8,'-16'),(2,1,None)])
+        self.assertEqual(writes('two_paths'),[(4,8,None)])
+        self.assertEqual(writes('nested'),[(0,8,'-16'),(0,8,'-8')])
+        self.assertEqual(writes('nonaffine')[-1],(2,1,None))
+        self.assertTrue(self.cases['intermediate']['returns'][0][2])
+        self.assertTrue(any(c[1]=='external' for c in self.cases['cache']['conditions']))
+
+    def test_modular_intervals(self):
+        from authority import combine, overlap
+        from itertools import product
+        for modulus in range(1,9):
+            spans={(a,n):{(a+j)%modulus for j in range(n)}
+                   for a in range(modulus) for n in range(1,modulus+1)}
+            for first,second in product(spans,repeat=2):
+                actual=combine([first,second],modulus)
+                self.assertEqual(set().union(*(spans[item] for item in actual)),spans[first]|spans[second])
+                self.assertEqual(overlap(*first,*second,modulus),bool(spans[first]&spans[second]))
 
     def test_nonreturning(self):
         code,start,transfers,ops=self.inputs['terminal']

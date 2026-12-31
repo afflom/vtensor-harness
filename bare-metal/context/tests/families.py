@@ -1,5 +1,5 @@
 """Proof schemas over indexed relations. Never transfer evidence between judgments."""
-from collections import Counter, defaultdict, deque
+from collections import Counter, defaultdict, deque, namedtuple
 from hashlib import sha256
 import json
 import struct
@@ -19,6 +19,9 @@ def address(value):
 
 
 OPEN = object()
+# A law can discover additional premises while instantiating its operand
+# coordinates. Only the common resolver can publish such a conclusion.
+Conditional = namedtuple('Conditional',('conclusion','requires'))
 
 
 class Families:
@@ -50,6 +53,11 @@ class Families:
                 require(value == basis, 'aliased law parameters')
                 require(all(p in required for p in premises), 'undeclared rule premise')
                 witness = instantiate(env)
+                if isinstance(witness,Conditional):
+                    require(witness.requires and all(p in required for p in witness.requires),
+                            'missing physical prerequisite')
+                    premises=tuple(dict.fromkeys((*premises,*witness.requires)))
+                    witness=witness.conclusion
                 if witness is OPEN:
                     continue
                 require(address(witness) == address(required[target]), 'wrong conditional conclusion')
@@ -72,7 +80,7 @@ class Families:
         for (kind, identity), uses in self.groups.items():
             resolved = [key for key,_,_,_ in uses if (kind,key) in verified]
             result[kind].append([identity, len(uses), len(resolved),
-                                 address([(k,e,p) for k,_,e,p in uses]), address(resolved)])
+                                 address([(k,e,joins.get((kind,k),p)) for k,_,e,p in uses]), address(resolved)])
         return {kind:sorted(rows) for kind, rows in result.items()}, joins
 
 

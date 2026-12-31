@@ -95,7 +95,7 @@ The [effect reader](context/tests/effects.py) derives typed transformations from
 
 ### Executable projection and its evidence
 
-The [linked frame](context/tests/physical-frame.mjs) uses Prism's intent compiler to join transfer, section origin, mapping, continuity, workload and verification dependencies. Its 2,799 distinct graph nodes cover seven images. A platform change invalidates dependent mapping evidence. An edit to one region's continuation conditions changes its verification key and corresponding image evidence. Neither change requires a new instruction encoding. These keys describe which evidence remains valid. Clean qualification still rebuilds and checks every image.
+The [linked frame](context/tests/physical-frame.mjs) uses Prism's intent compiler to join transfer, section origin, mapping, continuity, workload and verification dependencies. Its 3,653 distinct graph nodes cover seven images. A platform change invalidates dependent mapping evidence. An edit to one region's continuation conditions changes its verification key and corresponding image evidence. Neither change requires a new instruction encoding. These keys describe which evidence remains valid. Clean qualification still rebuilds and checks every image.
 
 From `bare-metal/context`, with the linked qualification environment active, choose a new output directory and run
 
@@ -122,6 +122,16 @@ The [assembler](context/tests/assemble.py) uses LLVM to encode each distinct con
 These are static counts. No inference acceleration follows from them. The forms still originate in relocated compiler objects. The assembler consumes ELF headers, non-code sections, the literal pool and the boot descriptor as layout inputs. LLVM, the linker, the pinned SLEIGH definitions and the qualification tools remain trusted within their respective roles. This check establishes linked reconstruction. Deriving all physical choices from a workload alone, establishing live device authority and proving complete numerical refinement remain open in the [obligation inventory](context/checks/publication/obligations.md).
 
 Initialization grants describe the admitted board's load, zero and reserve sections. The reader reconciles each section with the program headers, permissions, primary stack and bank boundary. A load grant alone cannot establish live RAM ownership, an MMIO permission or a lawful jump through a data pointer. The frame rule joins reaching stores and reloads with the same memory, entry and callee evidence. Calls retain the current stack displacement and the affected live slot. Unknown writes preserve the width, micro-operation and potentially affected slot as an open alias premise. A repeated offset in a different invocation grants no reuse. Dynamic access, possible exceptional entrances, all-exit settlement and numerical equivalence remain separate conclusions.
+
+### Deriving protected bytes across calls
+
+The [authority compiler](context/tests/authority.py) projects each explicit load, store and call onto an instruction, a micro-operation, a width where applicable and an optional displacement from the incoming stack. The address projection forgets values loaded from memory, clears facts across unknown external operations and intersects facts at every join. A location derived at a store takes precedence over any later restoration of the stack pointer.
+
+For each ordinary call, the compiler translates the nested write set into caller coordinates and forms its union. It folds a direct callee once after its dependencies have been resolved. A cycle, unknown target, uncovered tail transfer or opaque operation cannot establish a closed footprint. The [Lean laws](context/tests/Transfers.lean) cover composition, translation and the disjointness of each protected byte on a modular address space. Permission, physical capacity and progress still require separate evidence. In particular, modular arithmetic gives no permission to wrap through the boundary of physical RAM.
+
+Unknown writes introduce an explicit exclusion requirement at the actual owner and invocation. A permission to write cannot discharge that requirement. The graph retains the protected offset and width, the producing operation or call, and the binding of the complete image. One unresolved site can prevent a whole caller from settling. The inventory therefore reports both individual comparisons and complete caller judgments.
+
+Four direct calls in one caller illustrate the difference. They reach the same target with seven normal returns and no explicit memory accesses. The local test succeeds. The complete caller claim remains open until the solver verifies its entry and exception authority, exclusive memory mapping and safe return targets. Neither absence of explicit stores nor stack restoration rules out interference from a device or another core. The solver excludes regions with opaque operations, unresolved exits or unproved fallthrough from the set of closed write summaries. See the [remaining dependency graph](context/checks/publication/antecedents.md).
 
 ### Transfer across workloads
 

@@ -553,7 +553,7 @@ if(projection){
     'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
     'system/build.sh','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py',
     'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
-    'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py',
+    'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/obligation_report.py','tests/compare.sh',
     'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
   ].map(path=>[path,kappa(readFileSync(path))])),[scope]);
   const {counts,schemas,incidence}=inventory.summary;

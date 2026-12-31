@@ -19,6 +19,7 @@ from families import Families, address, audit_control, control_family, system_fa
 from integer import precision
 from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
+from authority import callee_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
 
 BASE = Path(__file__).resolve().parents[1]
@@ -268,6 +269,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
 
     laws = Families(need,prove)
     controls = {}
+    protections={}
     arithmetic = load(BASE/'system/decoder.json')['admission']['prismModel']['facets']['desiredState']['execution']
     carriers = load(directory/'carriers.json')
     reconstructed = precision(arithmetic,carriers)
@@ -328,7 +330,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         frame,transfers,sinks=audit_control(binary,graph,receipt)
         shape=proc if program=='provider' else by_program[program]
         binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
-        relationships(program,binary,transfers,sinks,laws,need,binding)
+        protections[program]=dict(relationships(program,binary,transfers,sinks,laws,need,binding))
         require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
         entries=receipt['processor']['functions']
         end_entry=max(r['address']+r['instructions']*WORD for r in entries.values())
@@ -389,6 +391,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
         'call continuation':calls_family,
+        'callee frame':callee_family,
         'relative return':relative_family,
         'stack separation':separated_family,
         'return target':destination_family,
@@ -421,7 +424,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                 terms=len(forms['terms']),models=len(models),
                 lifecycle=sum(m['lifecycle'] for m in models.values()),
                 images=len(binaries),words=sum(r['words'] for b in binaries.values() for r in b['regions']),
-                counts=counts,schemas=schemas,incidence=incidence,complete=not gaps),dict(missing)
+                counts=counts,schemas=schemas,incidence=incidence,protection=protections,complete=not gaps),dict(missing)
 
 
 def main():
