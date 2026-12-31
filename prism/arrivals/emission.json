@@ -1,0 +1,2634 @@
+{
+  "validation": {
+    "ok": true,
+    "action": "validate_completeness",
+    "facetBitmask": 4095,
+    "structuralComplete": true,
+    "semanticValid": true,
+    "complete": true,
+    "semanticChecks": {
+      "facetsNonEmpty": true,
+      "umlStatesClosed": true,
+      "umlReachable": true,
+      "oplLinksClosed": true,
+      "standardsCatalogClosed": true,
+      "uriAndSemverValid": true,
+      "controlsBound": true
+    },
+    "missingFacets": [],
+    "contradictions": [],
+    "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+    "prismModel": {
+      "prism": "prism",
+      "uri": "uor://afflom/prisms/prism",
+      "title": "Prism",
+      "operator": "uor://afflom/prisms/prism/operator",
+      "version": "0.7.49",
+      "facets": {
+        "humanStakeholder": {
+          "goal": "Code with an admitted local model through browser chat or a downloadable Linux inference server.",
+          "status": {
+            "role": "status",
+            "live": "polite"
+          }
+        },
+        "machineStakeholder": {
+          "goal": "Serve the verified checkpoint to local clients. Bind execution and account for transfers and work with Prism.",
+          "address": "blake3"
+        },
+        "concerns": [
+          {
+            "id": "content-identity",
+            "title": "Equal byte strings share a single address independent of placement"
+          },
+          {
+            "id": "resource-admission",
+            "title": "Respect storage, transfer and work budgets separately"
+          },
+          {
+            "id": "host-capability",
+            "title": "A browser effect requires positive evidence for every applicable API contract before dispatch"
+          }
+        ],
+        "threats": [
+          {
+            "id": "substitution",
+            "control": "Check the object kappa before consumption and reject mismatched extents"
+          },
+          {
+            "id": "exhaustion",
+            "control": "Reject any request whose charge exceeds remaining credit"
+          },
+          {
+            "id": "unavailable-host",
+            "control": "Deny undeclared operations, incomplete facet evidence and incompatible worker or ring plans before dispatch"
+          },
+          {
+            "id": "stale-page",
+            "control": "Verify payload, view, role and range for each selected page before the CPU kernel consumes it"
+          }
+        ],
+        "opl": {
+          "objects": [
+            "Tile",
+            "Receipt",
+            "View",
+            "Result",
+            "Browser",
+            "IndexedWeight",
+            "NativeAPI",
+            "Checkpoint",
+            "NextN"
+          ],
+          "processes": [
+            "Admit",
+            "Transfer",
+            "Compute",
+            "Record"
+          ],
+          "links": [
+            {
+              "from": "Admit",
+              "to": "Tile",
+              "label": "stores"
+            },
+            {
+              "from": "Transfer",
+              "to": "View",
+              "label": "resolves"
+            },
+            {
+              "from": "Compute",
+              "to": "Result",
+              "label": "produces"
+            },
+            {
+              "from": "Record",
+              "to": "Receipt",
+              "label": "seals"
+            },
+            {
+              "from": "Admit",
+              "to": "Browser",
+              "label": "checks"
+            },
+            {
+              "from": "Transfer",
+              "to": "IndexedWeight",
+              "label": "reads the selected expert or embedding row"
+            },
+            {
+              "from": "Admit",
+              "to": "NativeAPI",
+              "label": "checks local inference provider"
+            },
+            {
+              "from": "Transfer",
+              "to": "Checkpoint",
+              "label": "verifies ordered model shards"
+            },
+            {
+              "from": "Admit",
+              "to": "NextN",
+              "label": "verifies the checkpoint partition"
+            },
+            {
+              "from": "Compute",
+              "to": "NextN",
+              "label": "executes the target without a second prediction context"
+            },
+            {
+              "from": "Record",
+              "to": "NextN",
+              "label": "reports the bound tensor roles and extent digest"
+            }
+          ]
+        },
+        "uml": {
+          "initialState": "Ready",
+          "states": [
+            "Ready",
+            "Stored",
+            "Delivered",
+            "Computed"
+          ],
+          "transitions": [
+            {
+              "from": "Ready",
+              "to": "Stored",
+              "event": "admit"
+            },
+            {
+              "from": "Stored",
+              "to": "Delivered",
+              "event": "transfer"
+            },
+            {
+              "from": "Delivered",
+              "to": "Computed",
+              "event": "compute"
+            },
+            {
+              "from": "Computed",
+              "to": "Ready",
+              "event": "release"
+            },
+            {
+              "from": "Stored",
+              "to": "Ready",
+              "event": "cancelReserved"
+            },
+            {
+              "from": "Delivered",
+              "to": "Ready",
+              "event": "cancelDelivered"
+            },
+            {
+              "from": "Stored",
+              "to": "Ready",
+              "event": "rejectReserved"
+            },
+            {
+              "from": "Delivered",
+              "to": "Ready",
+              "event": "rejectDelivered"
+            }
+          ]
+        },
+        "authorization": {
+          "policy": "Only the admitted checkpoint. Local inference on both hosts. No provider substitution. Export OpenTelemetry only when configured.",
+          "gpuLayers": 0,
+          "browserGrants": [
+            {
+              "subject": "humanStakeholder",
+              "resource": "download"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "load"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "generate",
+              "capabilities": [
+                "GET_ROWS",
+                "RMS_NORM",
+                "MUL_MAT",
+                "ATTENTION",
+                "GATED_DELTA_NET",
+                "HYPER_CONNECTION",
+                "TOP_K",
+                "MUL_MAT_ID",
+                "SWIGLU",
+                "WEIGHTED_REDUCTION",
+                "generate"
+              ]
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "benchmark"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "cache"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "activate"
+            }
+          ],
+          "nativeGrants": [
+            {
+              "subject": "machineStakeholder",
+              "resource": "acquire"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "load"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "activate"
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "generate",
+              "capabilities": [
+                "GET_ROWS",
+                "RMS_NORM",
+                "MUL_MAT",
+                "ATTENTION",
+                "GATED_DELTA_NET",
+                "HYPER_CONNECTION",
+                "TOP_K",
+                "MUL_MAT_ID",
+                "SWIGLU",
+                "WEIGHTED_REDUCTION",
+                "generate"
+              ]
+            },
+            {
+              "subject": "machineStakeholder",
+              "resource": "replay"
+            }
+          ]
+        },
+        "aesthetics": {
+          "tokenSet": "w3c.dtcg-1.0",
+          "lightCanvas": "oklch(0.972 0.007 84)",
+          "darkCanvas": "oklch(0.135 0.010 258)"
+        },
+        "desiredState": {
+          "version": "0.7.49",
+          "identity": {
+            "name": "prism",
+            "abiVersion": "uor.wasm-host.abi.v3",
+            "spec": "prism.v1",
+            "manifestKappa": "blake3:c17498b4858603a59ebe1d861e249f80a34d525132ada3b388b774713be731f7",
+            "distribution": "https://github.com/afflom/vtensor-harness/releases/download/"
+          },
+          "flowControl": {
+            "profile": "uor.flow-control.v1",
+            "initialCredits": 4,
+            "minCredits": 1,
+            "maxCredits": 16,
+            "additiveIncrease": 1,
+            "multiplicativeDecrease": 0.5,
+            "stallThresholdMs": 2,
+            "observation": "The Qwen reader returns credits on confirmed placement. Reduce the window on refusal or pending demand with every ring slot held. Elapsed source time is measured separately. The synthetic benchmark uses the timed stall policy."
+          },
+          "storage": {
+            "ring": {
+              "ringOffset": 67108864,
+              "ringSlots": 48,
+              "slotBytes": 4194304
+            },
+            "coalescing": {
+              "maxExtentBytes": 16777216,
+              "maxGapBytes": 65536,
+              "maxItemsPerBatch": 64
+            },
+            "provider": "UorBrowserProvider",
+            "l1": "wasm32-ring-256mb",
+            "l2": "opfs-sync-access-handle-slabs",
+            "index": "indexeddb-kappa-map",
+            "kernelCache": "cache-api",
+            "chatSource": "Native checks every shard against its κ before mapping. Browser checks the fixed extent digest on immutable snapshots and verifies selected expert views against a graph-bound catalog derived from the same approved shard streams.",
+            "placement": {
+              "address": "payload κ plus an exact vTensor subrange",
+              "packing": "best fit within a ready, unreserved and unpinned slot",
+              "eviction": "invalidate every assigned κ before reclaiming the slot",
+              "verification": "Authenticate new untrusted content against its κ. Reuse verification only on the same immutable backing generation. Discard evidence on loss of guarantees. Authenticate external retrieval and mutable transfers.",
+              "nativeRead": "stream cached shard extents with a vRAM slot as the high water mark"
+            }
+          },
+          "execution": {
+            "weightAddress": "vtensor_buffer_region",
+            "readWindow": "vram_read_window",
+            "occupancy": [
+              "vram_word",
+              "vram_empty_group"
+            ],
+            "browserGraph": "wllama-cpu",
+            "nativeGraph": "vtensor-backend",
+            "benchmark": "vtensor_project_slot",
+            "paging": {
+              "profile": "vtensor-indexed-cpu-v1",
+              "operations": {
+                "expert": "MUL_MAT_ID",
+                "row": "GET_ROWS"
+              },
+              "buffer": "vTensorPages",
+              "tensors": {
+                "expert": "\\.ffn_(up|down|gate|gate_up)_(ch|)exps\\.weight$",
+                "row": "^per_layer_token_embd\\.weight$"
+              },
+              "workingSet": "Admit concurrent dependencies of the active operation. Keep verified representations under their payload identities and resolve ordered views through borrowed executable addresses. Charge initial placement separately from pointer delivery.",
+              "rpcWorkers": 0,
+              "gpuLayers": 0,
+              "requires": [
+                "JSPI",
+                "asyncWeightReader",
+                "simd"
+              ],
+              "readAhead": false,
+              "gather": {
+                "expert": "GGUF expert_used_count",
+                "row": "graph row count",
+                "coalescing": "The active route discloses simultaneous operands. Place missing identities together inside variable contiguous regions, and borrow resident executable views directly. Authenticate each new immutable slice once. Preserve verified backing through retirement and reuse in the same activation. Release placement separately from proof lifetime.",
+                "residency": "Calculate the next disclosed use from the actual remaining expert route or attention runs. Exclude live operands. Minimize unpriced required transfers, then measured microseconds for writeback and demanded restoration, then defer the nearest re-use. Do not assign bytes a time value or charge past uses.",
+                "ordering": "Ordered Wasm encoded and executable expert address tables with one writer per row. Embeddings keep one table. Resolve atomic witness alignment before retirement. Retain the available intervals on both sides.",
+                "kernel": "uor_mixed_read_step"
+              },
+              "workspaceAlignment": 64,
+              "catalog": "blake3:b05fe0d28e1013076f31ba7afa7918511ee31b95d80c454880c6cc86d44ca8b2",
+              "pointer": "WASM32 heap addresses cross JSPI as unsigned byte offsets. Expert IDs remain signed tensor indices. GGUF file offsets keep full safe-integer precision.",
+              "projections": [
+                "gate",
+                "up",
+                "down"
+              ],
+              "layout": "blake3:c80ef246eda953130a8b7320b8058f3931143530e91ac4b9953faa829336dc49",
+              "transformation": "blake3:6baa13e21beb24a1282bf4addae5b11253a8d2001f231d55f30bd70daea62ff5"
+            },
+            "context": {
+              "source": "GGUF",
+              "metadata": "{architecture}.context_length",
+              "mode": "model",
+              "modelContextArgument": 0,
+              "shift": false,
+              "parallelSequences": 1,
+              "kvAllocation": {
+                "browser": "Extend cell identifiers independently of placement. Charge only materialized extents. Maintain one shared capacity for executable weight leaves and KV and index state after reserving live graph and scratch. Share verified payloads until a writer diverges. Preserve recurrence, pin both operands through each attention barrier, consume selected runs in causal order and carry the online reduction across boundaries. Verify displaced bytes on restoration.",
+                "native": "Reserve stable virtual addresses. Commit touched pages on demand and discard cleared regions. Consume the ordered selection on the activated provider. Borrow the contiguous pooled-key view and partition the admitted graph score output by disjoint query rows. Keep neither a second key matrix nor a second score matrix.",
+                "embedded": "Publish K, V, index and recurrent extents under one parent and contiguous cell interval. Verify borrowed bytes before ordered consumption. Restore recurrence only from the latest head.",
+                "workspace": "Quote live intermediate graph buffers before dispatch and choose an admitted physical batch. Preserve the logical context, query order and selection. Refuse an unrepresentable operation. Include logits once in the live allocation baseline. Reserve vocabulary-dependent candidate, ordering and index storage concurrently with graph intermediates and CPU work. Charge the bridge, concurrent transfer buffers and independent verification workspaces to the host envelope. Sample the runtime including allocator metadata at settlement. Keep the current causal head without serializing a second recurrent checkpoint. Before materialization, plan the full selection against contiguous headroom and existing disjoint regions. Split and coalesce unoccupied extents without relocating borrowers. Refuse allocator mismatch without probing for a smaller request. Charge only runtime excess over overlapping obligations before readmission. For zero-cost ties use completed chunks of this contraction, then the last consumer barrier across all physical representations regardless of encoding width. Among equally priced discharges, allow an exact interval that prevents fragmentation only when its last consumer preceded the newest displaced neighbor or a full provider residency volume has since been consumed. Each native worker reports its minimum and current graph extent in physical pages. Join before replacing scratch. Subtract only outstanding physical demand across all workers, including partially resident startup and swapped backing. Sample host headroom after worker ownership, protect each first graph minimum, and reconsider queued consumers when grants shrink. Preserve independently owned sequence state and discharge extra scratch at idle. Borrow contiguous F16 and BF16 key words directly from admitted tensor spans. Apply binary32 products, ordered binary64 accumulation and a single binary32 narrowing. Preserve masked key order, value conversion, causal state and nonfinite semantics. Bind the conversion algebra to the full storage alphabet before publication. Resolve ordered transfers from the declared source layout, representation and optional selection domain. Preflight every index and address before writing. Consume disjoint proven spans in logical order, with direct storage copies or the verified binary16 and bfloat16 projection into binary32. Preserve alias ordering and separate coordinate planes. Resolve recurrent predecessors at disclosed message, producer and control transitions. Price incremental replay against observed materialization and restoration costs. Admit only synchronized state within a live capacity grant and retain the exact ordering of tokens, owner, cache authority and position. A transition alone never proves equality. Partition independent index scores by the active provider grant across query and key coordinates. Borrow the admitted key representation directly, skip excluded coordinates and reuse exact query factors over each live intersection. Preserve the ordered head reduction and join before dependent selection."
+              },
+              "runtime": "JSPI",
+              "substitution": false,
+              "output": "explicit-request-or-model-end",
+              "onFailure": "refuse",
+              "concurrentPolicy": "Resolve an authorized greedy demand once across streaming protocols until output begins. Require exact operand and control identity and a proven sampling contract. Bind each proposed effect to independent call identities, verification and causal history. Share no effect execution or result. Only a verified role-only prompt progress observation is replaceable. Preserve named controls, all nested representation order, every enabled effect and independent delivery identities. Admit independent full-context causal sequences by CPU, outstanding workspace and physical memory. Preserve individual delivery, idle evidence and cancellation. Share verified mapped operands. Require the measured graph for one position to fit before startup. Reconsider waiting dependencies after each verified graph receipt, prompt progress and release. Require a fresh capacity quote, including for generation with no visible output. Share the provider CPU grant across ready independent evaluations. Join running operations before transferring a reduced grant and preserve numerical order through each change. Return a cancelled grant only when the private provider queue certifies no active or deferred tasks. Credit only observed graph workspace occupancy against outstanding reservations. Publish the terminal Chat marker only after upstream verification, worker idle confirmation and successor admission. Keep other live storage charged independently. For required workspace, bound each ancestor by its measured charge less the clean inactive file estimate, excluding shared memory, dirty and writeback pages. Intersect all bounds with host availability. Never spend this estimate on optional rank retention.",
+              "prefixAlignment": 256
+            },
+            "simd": {
+              "source": "uor://uor/patterns/validated/data-driven-simd-admission",
+              "specification": "1.52.5",
+              "snapshotKappa": "blake3:58a14259d87e961306a80af34312ded4792149a03df3b8b9b93aa971e17c79a8",
+              "kernelKappa": "blake3:491399332cfdaa8ce54f7a9268e721d0d17a900a31f3987d9d2072bd4083de98",
+              "bundleKappa": "blake3:46cd7e5c689db3e602f85887b29853e47da4d7d711bc3633d50d9f06d5cd9d97",
+              "bridgeKappa": "blake3:dcf1fdc39c3c2824da0e1529f537234e5e988d29ad4d0e87243efd8d07794238"
+            },
+            "projectionQuote": "vtensor_projection_work",
+            "reuse": {
+              "scope": "immutable input within the admitted operation",
+              "rowProduct": "Group visits by certified weight base and activation address within each immutable plan. Prepare distinct inputs and compute distinct pairs once, retaining ordered scatter and explicit zero visits.",
+              "floatStorage": "Derive the complete BF16 and F16 storage domains from the pinned Verdant projections. Preserve conversion errors as part of each entry.",
+              "transport": "Bind each gather to one verified tensor extent. Share one immutable range handle per admitted Qwen expert tensor with the worker. Verify every untrusted payload against its catalog identity and each coordinate view before publication. Reuse verified payloads across positions. Transfer fixed data and PLE through the credit-controlled ring, forwarding exclusive complete source buffers after ring placement and reframing partial or shared extents. Verify transferred frames and views. A previously verified immutable source slice retains its evidence until invalidation. Refill each returned credit independently and drain issued reads on failure. Count expert materializations and verification time independently from logical gathers and workspace delivery.",
+              "sequence": "hybrid zero-snapshot contexts require whole-sequence restoration without a synthetic decode; split at real batch capacity or reusable message boundaries. Never split to manufacture a fixed-length suffix. The live provider owns KV, index and recurrent state. Exclude server RAM copies of idle slots on both hosts.",
+              "constant": "C9 uniform literals cover a dense byte span only after element count, strides and vTensor region agree",
+              "barrier": "WASM workers wait on the observed generation. Last arrival increments and notifies all peers before page reuse.",
+              "groupedProducts": "Share certified dense rows and Verdant codebook expansions across active lanes. Derive Q8 width from Verdant and prove exact signed SIMD128 accumulation at compile time. Preserve floating reduction order. Precompute signed four-coordinate vectors from the verified grid. Prepare distinct activation blocks in parallel. Decode the native symmetric activation scale once per block. Browser dense visits stop at every broadcast boundary. Routed visits use the selected expert and the original input and output coordinates. Reuse each prepared weight block within compatible SIMD128 strips of the GGML tile. Keep one ordered accumulator per live input and scatter through the declared output conversion. Process every tail. Refuse a mismatched encoding or block stride. Binary16 scales and the complete IQ3 grid, sign and odd multiplier domains are immutable projections. Each coefficient vector is selected by those coordinates. The browser pairs K-format positions separated by the Verdant sum width before signed SIMD128 dot products. Preserve every independent sum and the original ordered floating point fold.",
+              "browserProducts": "Both CPU hosts use the same ordered F32, Q8_0, IQ3_XXS, IQ3_S, Q4_K, Q5_K and Q6_K profiles. Preserve ordered sums and compare output words to independent Verdant arithmetic.",
+              "frontier": {
+                "identity": "One verified provider instance and its sole active text sequence. Require exact tokens through the entire evaluated prefix, unchanged model and adapters, position agreement, cache consent and a live output row.",
+                "effect": "On equality, resample the borrowed logits with the newly initialized sampler. On strict extension, evaluate only the suffix. Invalidate before decode, clear or restore.",
+                "settlement": "Count cached input separately from prefill and generated output. Require exact matching distributions on both hosts and zero browser requests for weight views on a confirmed repeat."
+              },
+              "representation": "Resolve by activated provider, checkpoint, generation, profile and payload. Borrow Linux mapped spans, executable Wasm views or board projections. Retire unpinned intervals according to the disclosed graph. A valid sealed representation carries provenance through authorized transforms. Reject mismatched views and stale generations."
+            },
+            "sequence": {
+              "steps": [
+                "admit",
+                "transfer",
+                "compute"
+              ],
+              "terminals": {
+                "ok": {
+                  "Computed": "release"
+                },
+                "cancelled": {
+                  "Stored": "cancelReserved",
+                  "Delivered": "cancelDelivered"
+                },
+                "error": {
+                  "Stored": "rejectReserved",
+                  "Delivered": "rejectDelivered"
+                }
+              },
+              "confirmation": "Provider returns choice, finish reason, usage and successful stream termination.",
+              "receipt": "uor.qwen.execution.v1",
+              "finishReasons": [
+                "stop",
+                "length",
+                "tool_calls"
+              ],
+              "agent": "Compute the full verified input address after reading tracked files and applying the system message. Match provider identity before accepting any response. The active local API owns completed greedy agent streams. Admit replay only for the matching input, provider and complete stop receipt. Verify the receipt again before releasing replayed text. Record original usage and zero new evaluation on replay. Release history with the provider. Never execute output. Age complete agent records by the declared context in prompt plus generated tokens. Preserve each live request. Drain accepted work on a managed service reload before replacing the provider.",
+              "cancellation": "One live task owns the native graph. Cancel only the matching active task at a joined vTensor operation boundary. Clear incomplete recurrent state, KV entries and borrowed logits before granting the next request. A waiting cancellation cannot revoke the active lease.",
+              "progress": "Measure Linux worker CPU ticks, major faults and I/O bytes within each lease, separately from completed graphs. Stream the native provider’s prompt position counts separately from generated text. Observe total, cached and processed positions through health and OpenTelemetry and clear them on release. Observe operator time, nested waits, elapsed time since the last graph receipt, compiled and reused schedules, and instruction, history and tool byte sharing separately. A graph receipt cannot advance token counts. Never retain live progress in agent history.",
+              "checkpoint": "Require queue-confirmed retirement before a new or uncertain authority consumes a sequence. Restore only a validated matching prefix with prompt-cache consent. Derive successor retention independently from the incoming authority and consent. Keep settled token cuts with their attention, index and recurrent state under the provider, independently of worker lifetime. Quote the complete serialized extent before placement. Preserve exact causal ordering through worker exit and managed restart. Match an authorized history or branch, select the longest available matching token cut and verify its numerical binding and payload before restoration. The worker checks actual tokens. Exclude unfinished evaluations and retain the incoming caller's independent consent. Use the physical capacity of the admitted native logical batch.",
+              "chat": {
+                "defaultThinking": false,
+                "policy": "Resolve template defaults before computing the request identity on both chat hosts. A request that omits reasoning controls asks for a direct answer. Preserve explicit reasoning and complete input. Count visible text only when a content delta contains a non-whitespace character. Reasoning and prompt progress are separate. Preserve the full authorized tool inventory across harnesses."
+              },
+              "defaultProvider": "vtensor-backend"
+            },
+            "activations": {
+              "source": "The pinned vTensor plans, Verdant binary32 evaluators and the shared portable operation program bind the same arithmetic across admitted surfaces.",
+              "browser": "Linked directly into the CPU WebAssembly module. Each row uses complete SIMD128 groups and the certified scalar profile for its remaining lanes.",
+              "verification": "Compare the complete activation and residual fixtures on Linux and WebAssembly, and check coding prefill, reuse, resampling and continuation probabilities on Linux and Chromium.",
+              "recurrent": "Admitted scalar or coordinate log decay, gain and key define an ordered rank-one state update. Replay omits the query. Each key and query contraction accumulates exact binary32 products in integer limbs with a single nearest-even rounding. State width determines the scale and the supplied decay extent determines scratch. Publish only successful transitions.",
+              "normalization": "Every row retains the imported binary32 squares, ordered binary64 sum, narrowed mean, operation epsilon, rounded binary32 root and reciprocal. The fused profile applies its weight last.",
+              "hyper": "Preserve connection order and token strides. The operation selects shared weights or per-coordinate logistic gates and the final scale. The pinned Verdant fixed-point reduction, order and precision are bound by the exponential digest.",
+              "specializer": "blake3:a7c73fd0fe55bff61656772fd8745a09262106ebaa21ab29f34b4384a9387cbf",
+              "benchmark": "blake3:89a8d36bd6eb0b4e0c69d1b9938ba55f48bba812772f864cc7f16bc744264c0c",
+              "maps": "Specialize vTensor vector stages from the pinned interpreter at build time. Keep literal selection, binary32 operation order, row group boundaries and scalar tails. Lower admitted F32 broadcast products, gates, sigmoid and sliding SSM convolution over verified tensor shapes and strides. Publish staged results after all reads. Map admitted addition, repeat, concatenation, scale and post-gated residual streams over tensor strides. Share each post gate within the addressed stream. Preserve the order of all mixed inputs.",
+              "attention": "Both hosts derive position coefficients from the pinned Verdant RotarySpectrum. Use the exact UOR product for indexer heads and their weighted reduction. Give each attention query one ordered normalized sum in unique ascending KV cell order across pools and tails, with query storage selected by the key. Validate multi-position scores against the same tokenized coding task. Stage complete query results across the available team. Masked indexer keys require no contraction. Reuse each contiguous key within its stream.",
+              "queries": "blake3:4fd84f5b9d4eb478e64c2c0bdb96b91d3e0e1f797ac89f83a155be29e08d73ce"
+            },
+            "rowProgram": {
+              "program": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+              "atlas": "blake3:df294e30ca477665a0e30c30473ee034e0f4943b937ae3b7f33f4178793757cd",
+              "provenance": "The Atlas reference names the formal source separately from the model root and executable program. The checked Verdant and vTensor sources define the numerical profiles.",
+              "inputs": "Admit by exact weight view, encoding, extent and arithmetic profile. For each immutable block prepare coefficients once for all selected activation lanes. Apply new inputs separately. Refuse malformed extents and nonfinite scales. Resolve the selected IQ3 sign and four-lane grid tables from the pinned Verdant program. Share signed Q8 and expert coefficients across all compatible inputs.",
+              "targets": [
+                "wasm32-unknown-unknown",
+                "x86_64-unknown-linux-gnu",
+                "thumbv7em-none-eabihf"
+              ],
+              "embedded": "Single activated no_std provider for addressed weight blocks and live RMS, hyper-connection and delta operations. The board owns scheduling, working state, memory, admission and settlement.",
+              "grid": "blake3:9e3bbc787ed63c00ca9044be96a875a573248b505e7a498d028948dc1b4f6aa2",
+              "operations": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+              "exponential": "blake3:a96796bda9b8d6c04d955fb923371dcbf37e74593b96999a1884d5343f951f6b",
+              "scores": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+              "benchmark": "blake3:9d26121437449dd66e567f8e2aaa9258dfb657fd2b73c2dfbe230f84d6888db5",
+              "previous": "blake3:8351bfd64b9075872cc34ceadfdbf3792424f108276c067562ae9e64a59b07a5",
+              "dictionary": "blake3:0540b799428c573d6dc12a4acb9454f8f8c7e188c83e2d5577560aec03b4c748",
+              "equivalence": "https://afflom.github.io/uor-reader/chapters/18/",
+              "substitution": "Resolve signed scalar, pair and four-lane IQ3 consequences by exact ordered activation codes and signed grid coordinates, independent of source allocation and expert. Expand local coordinates under the admitted dictionary identity for transfer. Publish only exact complete integer results. Apply each odd group factor, block scales, binary32 fold and normalization in the declared order. Preserve immutable results through graph transitions within the same program. Retire competing coordinates on replacement. Compare the complete dictionary and direct contractions on the same live view."
+            },
+            "host": {
+              "encoding": "Three raw BLAKE3 digests in order (Prism graph, checkpoint, host surface), then available and granted worker counts in little-endian u32. The activation identity is BLAKE3 of this encoding.",
+              "scope": "One activation covers all admitted compute, storage, transport and observation capabilities for a loaded provider. No substitution across surfaces.",
+              "native": "Use process-available parallelism for prompt and generation on the same vTensor pool. Dense disjoint F32 copies and contiguous selected rows transfer one validated span. Contract contiguous BF16 identity conversions only within a certified matrix row. Native signed IQ3 and Q8 inner products share a bounded SSE2 i16 pair reduction. Preserve the declared scale and floating-point fold.",
+              "browser": "Use the granted navigator hardware concurrency. Derive the transfer ring from the bound bridge heap, GGUF routing width and aligned workspace, Prism credits and occupancy ABI. Respect explicit grants.",
+              "embedded": "Board dispatches independent rows and heads under the activated surface. Settle live operation shapes, success and failure separately from authenticated checkpoint reads. Board drivers and full graph scheduling remain host responsibilities.",
+              "bridgeHeap": 1050016,
+              "portable": "blake3:e5f3b5a84f605780ba3c23f5bfe338dfcb87ad96a4a9bb27aa0061c9634c6e0b"
+            },
+            "prediction": {
+              "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+              "roles": {
+                "trunk": 40,
+                "nextn": 1,
+                "tensors": 30,
+                "bytes": 486792192,
+                "digest": "blake3:9ad9db29eb47d570ba019b88976b4c4d24d8192e67ea972874f71fbb7b0807d4"
+              },
+              "role": "deferred",
+              "partition": "GGUF block_count minus nextn_predict_layers defines the target. Preserve each named tensor, extent, encoding and address. Resolve the same checkpoint on both paths.",
+              "execution": "One target execution. Bind roles during the ordered GGUF extent pass. Authenticate all shards. Only active blocks may consume expert views and worker credits. Keep one recurrent history and one live output row.",
+              "reporting": "For a score request, retain the requested candidate ranks and the selected token. Compute the vocabulary normalizer once per live unsampled row using ordered binary64 accumulation of Verdant exponentials. Invalidate with that row. Preserve the same score bits under resampling and rank changes."
+            },
+            "lifecycle": "blake3:96df1319d139466186c67b46abc8bb03d74c8e58c2fb730e00ef23ac6c156310",
+            "schedule": {
+              "benchmark": "blake3:ecc8953ea93497766844b855f1480a893c74d4cb708d6600407bcaa7178c5e6f",
+              "address": "Retain only compatible plans. Certify row extents and compare route dependencies before reuse.",
+              "contraction": "Native measures fused pairs with odd tail, shared expansion and dictionary lookup on all admitted slots of a full row in both orders. Wasm compares complete direct SIMD128 tiles and substituted tiles in both orders. Require bit agreement. An embedded host offers measured critical paths and simultaneous byte peaks. Reject if no admission fits.",
+              "resources": "A provider owns worker slots, admitted plans and buffer capacity. One graph owns encoded activation values by SSA identity, source span, ordered addresses and representation. Any overlapping destination or opaque mutation invalidates them. Purge on release, error or revocation. One admitted routed selection provides the byte reference for shared vector publication. Worker-local quotes cover symbol construction, lookup, synchronization and integer reduction. The portable host supplies admitted competing lifetimes and critical path measurements.",
+              "measurements": [
+                "address",
+                "projection",
+                "contraction",
+                "materialization",
+                "synchronization",
+                "restoration",
+                "reclamation"
+              ],
+              "projectionBenchmark": "blake3:af2e900b7c5726f8810eba3df953dcd15484aaa57214dd5bb56b04c7bbbc9157",
+              "locality": "Keep full native shard verification. Advise its open description for a one-time scan, sparse host mappings for random reads and selected routed spans for demand prefetch. Never authorize a weight by page residency.",
+              "order": "Distribute independent causal rows by exclusive tickets and RMS and pointwise maps by whole rows. Publish only the assigned lanes by futex bitset and signal a completion only to a waiting submitter. Keep the ordered binary64 square fold, exact integer contraction through all carries and one final ties-even rounding. Native K sums retain their eight partial lanes.",
+              "encoding": "Lower Q8_K ties to nearest even and Q8_0 ties away from zero. Derive IQ4_NL pairs from pinned Verdant wires, combine paired IQ3 slots, retain input order. Compare the lowered programs with original encoders.",
+              "contractionBenchmark": "blake3:6c0f40c8b0880447ae53da53ec9d63a0b71289836e62b73061674763444f2b8e",
+              "distribution": "Keep all active lanes of one addressed weight row together. Divide by granted team width and let workers claim aligned stripes until exhausted. Reuse immutable signed factors and scales under the checkpoint and executable identities. Do not retain graph addresses.",
+              "partition": {
+                "operators": [
+                  "routed",
+                  "dense",
+                  "matrix",
+                  "transfer",
+                  "recurrent",
+                  "attention",
+                  "activation",
+                  "other"
+                ],
+                "waits": [
+                  "dispatch",
+                  "tail",
+                  "settle"
+                ],
+                "accounting": "Each completed numerical node contributes to one operator. Synchronization is a nested interval. Partition it into dispatch, unfinished worker tail and completion settlement. Count completed fused, shared and substituted rows by selected execution strategy, activation lanes separately. Quote CPU is thread time. Projection covers encoding, materialization covers scatter. Do not add nested times to node durations or equate logical transfers with physical disk reads. Classify mapped operations and normalization or hyper-connection plans as activations before testing storage plans, in dispatch order."
+              },
+              "denseBenchmark": "blake3:05cf7ddaf6c71d086d7540501173033a7a17fecd0edc2df6bd5d1479704f217a",
+              "dense": "Bind grouped K input preparation to the graph source, provider and encoding type. Reuse signed lane pairs and group sums over addressed rows. Project each Q4_K, Q5_K or Q6_K block into its eight exact integer sums with the original affine correction and ordered binary32 fold. Reject malformed scales. Keep the portable reference independent. For Q8_0, IQ4_NL and grouped K, resolve each distinct input once per ordered reduction block. Write directly to shared block coordinates. A single activation needs only one contiguous operand. Preserve slot selection and each consumer's independent reduction.",
+              "previousProvider": "439ec87da858fdc7bdb6c5a52715ab30ef5a9281b4808b2582341fb1de1b3ca8",
+              "dependencies": "One causal selection per routed operation. Bind exact ordered coordinates through the projections. Gate and up use one Q8_K activation. Preserve the nonlinearity before down. Preserve consumer order and release spans at the last valid use. Protect declared later operands across all known sibling projections. No inferred route for future activations.",
+              "routed": {
+                "control": "blake3:99d967dbd37dc6dbed1fcb3a286b1a33ffcc2f42a02eb530b740ec7a4a1647f2",
+                "evidence": {
+                  "leaf-inference": "blake3:9c15a81d459125bef99ff6ca43651ab4252e89d3f3661d00399788d165481edd",
+                  "leaf-pressure": "blake3:012540d6d705a836b5201c8bfb9d7f638d24b3529791ff5adbec64e01e348c9a",
+                  "representation-comparison": "blake3:41186fe6a7ffe55effc99332d7ae03cebcc6801498153292b0cc9adffc180c80",
+                  "consequences": "blake3:65758c5c39d05aae571d821e836f9d38524ec6877b0e9424455deadd80dce5fa",
+                  "paired-verification": "blake3:b50cfa5c55cbdbac53cc4ae22b3159fb1a82a2bceaf68fba338c25606118d7de",
+                  "paired-context": "blake3:59296e9b3fca4f4ea81efd3ba614b2336e522859f556d4f2ff47c3f82541262c",
+                  "package-comparison": "blake3:8f27cacf81a284177b7b44724c4e5c2c973218e0ccf7c2dc855a373bc1ea0131",
+                  "projection-io": "blake3:1a0cfb541b29fa63cda247ac6a46dca2085397a839b296d84d65b8cf9c219902",
+                  "resolved-comparison": "blake3:a1984c103b985ab1427f2da6b4f1327cb8ef1d7b77efae28722928fe88955412",
+                  "packed-comparison": "blake3:71e70e5383acbca3f54c74cd9469f8fea262285965dd8eb6cbcf6f038473822d",
+                  "radix-comparison": "blake3:d877055b2885b31688d1aa5454395ca6cc56862345b680eaafb1b99c24ec70a2",
+                  "radix-flow": "blake3:6ce77fbc0347e0a8074bb39454dda38b893e1b4cfc4430862bd2120090fc8c2b"
+                },
+                "identity": "Resolve immutable weights by verified leaf, grid, height and block extent. Share the ordered route, integer coordinates and activation plan across matching gate and up inputs. Bind scales independently. Consume the transformed operands for down in causal order across all prompt and decode positions.",
+                "admission": "Compare direct, signed indexed, fused publication and prepared execution at observed fanout. Require recurring demand within the host grant and measured advantage before publication. At join price encoded source service from recurring reads and retention from reuse distance and competing fault exposure. Pin live readers until the fold completes.",
+                "accounting": "Separate graph wall time, thread CPU, publication, source advice, borrowed bytes and grant. Fault-associated worker waits and projection spans overlap graph time. Never add them to elapsed time.",
+                "paired": {
+                  "modelKappa": "blake3:957d5496e420481adac2d28588eef4a2f19cd4a8e8a836ef907d7495a20bbfa6",
+                  "patchKappa": "blake3:14ada2435bde6a9ec1a4d82bd5d044d253fa4979216820b89ca416c01a5c6a37",
+                  "providerSha256": "1154708ee1d28ff3e1fc8d46c30302caa2368ef1652f0e458c2e263f3b6965c3"
+                },
+                "consumers": [
+                  "gate",
+                  "up",
+                  "down"
+                ],
+                "recurrence": "Resolve immutable key and query factors once per transition. Decay precedes correction and update precedes score. Round the exact signed reduction once. Release factors after every row has consumed them.",
+                "backend": "blake3:f948fed3a0881c242f50d01de6a13e81e654971bd47884a09e08fa395ecbb839",
+                "delivery": {
+                  "control": "blake3:744710d8be212202c3ddea0ff11903e1bfe9c0bc28fc1ae53c292aea90a76e3e",
+                  "baseline": "blake3:389ed34a157c63aadfbe911088eefdcd1947dafca3da83b3a643b4918972b22d",
+                  "spans": "A live predecessor or retained neighbor bounds the interval. Reuse a subtree bound until the physical extent or blocking dependency changes. Unknown demand cannot override a disclosed obligation.",
+                  "representation": "Share signed IQ3 words across both grids and gate and up. Retain immutable proof of a returning expert through physical retirement. Restore only missing payloads.",
+                  "settlement": "blake3:0bc2838f60920e9456de104f54d9a6aedb9d1211167db24bed8ece7d3d23fa4a",
+                  "scope": "Require declared operation and authority. Stream verification binds terminal usage and settled transport. Integer witnesses require separate numerical verification and causal predecessor.",
+                  "executable": "A verified IQ3 payload and basis identify immutable signed ranks. Publish only at a joined complete row witness. Preserve each activation and ordered reduction independently of the selected physical view.",
+                  "predictive": "Count each routed selection once. Censor aggregate prompts. Price optional publication from measured row work, actual team width, observed reuse distance and transport debt per retired byte. An active forecast supersedes pooled demand for the same victim. Predictions cannot select experts."
+                }
+              },
+              "coordinates": {
+                "identity": "blake3:9a6fafba21a04b640ed902e9a4240fdb3ce70177811ac834a4a0d364a16914ee",
+                "kernels": [
+                  {
+                    "operation": "PrismTemplateContract.TensorIndex.elementOffset",
+                    "library": "vtensor_index",
+                    "result": "bae0387d48ecd02d335b1566df1e463bc9f418c57c95cc715eeaf97f337c7c21",
+                    "program": "6095fd9dbfe04ae0975c5b8816504b3d79e9e2dd05a583f04dfb179c843e95eb",
+                    "implementation": "838183ca9685550ed53f7f44c477567d66c7299b24b095cc63d86e269d997ed8"
+                  },
+                  {
+                    "operation": "PrismTemplateContract.AttentionGraph.evaluate",
+                    "library": "vtensor_attention",
+                    "result": "79e7bd8aa4374e0773fce173b7a2af5acd34b6d96496f6a80b15f3758b72491b",
+                    "program": "523f8c1dca628e9ba205908926fabcf10a4f195abe5ff53f367dd6eeaeb9f616",
+                    "implementation": "7f173dc56f5d78d704279c7707107a8cc9fc62bf0ece62c53991a9a8e7d68172"
+                  },
+                  {
+                    "operation": "PrismTemplateContract.AttentionGraph.excluded",
+                    "library": "vtensor_attention_mask",
+                    "result": "79e7bd8aa4374e0773fce173b7a2af5acd34b6d96496f6a80b15f3758b72491b",
+                    "program": "089c275304ee96b98d46304ed2042b5de583c5a35f1168b94bf8282815187f34",
+                    "implementation": "f3c3fd51ed3503b10acd8af084b09b3d8a0f10d6a81d58bc79c22558dcb5b38f"
+                  },
+                  {
+                    "operation": "PrismTemplateContract.NativeBackend.planMemory",
+                    "library": "vtensor_native_memory",
+                    "result": "1980016a19a3bc693e72241ae9ffcfc388ea6bf9ed384f15441d0e4e7f13e579",
+                    "program": "dfe316a1370ed0eaf94f5ccb2136631575e6d81b19b6efb0e18982b2595c64e4",
+                    "implementation": "1990a637cc2d123837bd3498e55690d0ca21ab30920d9dc2489355e74d01b265"
+                  }
+                ]
+              },
+              "ordering": {
+                "relation": "blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7",
+                "program": "blake3:93302bd2fd0e4c1aa43a6e07db7c6217c121b7988f07ca34d063cee0a6bd5130",
+                "domain": "complement of Verdant row key",
+                "specialization": "blake3:fe83b01e0bf086fd52ae0e6c96745b76ef72073c3043ff70b2479011353264b7",
+                "realization": "blake3:d13c92c84076334a498a7a4e494438ca6d64ed08678cf2d71f5bbd10a5ac49db",
+                "identity": "blake3:0825e8513564a15489ca1cb62b14ef0bf219fbfb9de6adde9b3657e12e9072ca"
+              },
+              "inputLayout": {
+                "owner": "causal context",
+                "dependency": "model, graph configuration and ordered backend types",
+                "activation": "minimum causal width",
+                "extension": "actual admitted demand",
+                "invalidation": "graph configuration change",
+                "residency": "fresh lease before binding",
+                "source": "blake3:2801d3991b470398b614ee8008e797950e4a8f0b58d188134d4e4df7dc59a7f9"
+              },
+              "equations": {
+                "contract": {
+                  "modelKappa": "blake3:a516e746c26f0f4e281b8c73a82f1b218555e9188701b3f1002fdfc569af46cc",
+                  "operations": [
+                    "accumulate",
+                    "gain",
+                    "product",
+                    "sum"
+                  ],
+                  "semantics": {
+                    "inputs": "typed",
+                    "state": "ordered",
+                    "contraction": "separate",
+                    "ties": "firstOrdinal",
+                    "effects": "linear"
+                  },
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "primitives": {
+                    "radix.rs": "2a74083ec4036f7cb807d40daac6d19b8e2c095c6fd524bc939b1bb9ae665014",
+                    "exponential.rs": "6bb2606640c285610b1babb4c2d6894947ee5e02d80ca0beea6429b6e7a5fae1"
+                  }
+                },
+                "adapter": {
+                  "host": "linux",
+                  "input": "b26e1ebfa5df4c4cee1ba3be0842aa6c516caf1d23dd32be9970a394227a71ed",
+                  "output": "5fd81992a04aaa6f5e81b66a31e8f90719b1b49857acc31fd4a43b854f57cfa3"
+                }
+              },
+              "stream": {
+                "input": "5fd81992a04aaa6f5e81b66a31e8f90719b1b49857acc31fd4a43b854f57cfa3",
+                "output": "b0545d4730cfcc0a4fb9bb3597db0cfbe851a010040d51cadbbd681330e9a8cb",
+                "reducer": "a3bfc84756723ce578c890b3a3ae680fed9a4301fe98ae0b572051e4168f56f9",
+                "contract": {
+                  "modelKappa": "blake3:629b873d664cabf5556fb8d3b62ba69a2cb5b76f8833caa19b520e3dd4299cf8",
+                  "laws": [
+                    "blake3:7e6394f69c1cb1823ca00657c345b1fb2875981709461648f4014ce255dca6c5",
+                    "blake3:70b117f54e851433bc2cd31a069199f047e5cc06d1a15bb1eabf0575d84e7e6e"
+                  ],
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "barrier": "blake3:4bef4189a8d9b1b5e3877ecfb86304cb29c6cd5f52612f7f177f6a565f72aedd"
+                }
+              },
+              "lanes": {
+                "contract": {
+                  "modelKappa": "blake3:629b873d664cabf5556fb8d3b62ba69a2cb5b76f8833caa19b520e3dd4299cf8",
+                  "laws": [
+                    "blake3:7e6394f69c1cb1823ca00657c345b1fb2875981709461648f4014ce255dca6c5",
+                    "blake3:70b117f54e851433bc2cd31a069199f047e5cc06d1a15bb1eabf0575d84e7e6e"
+                  ],
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "barrier": "blake3:4bef4189a8d9b1b5e3877ecfb86304cb29c6cd5f52612f7f177f6a565f72aedd"
+                },
+                "sites": 3,
+                "input": "b0545d4730cfcc0a4fb9bb3597db0cfbe851a010040d51cadbbd681330e9a8cb",
+                "inputReducer": "a3bfc84756723ce578c890b3a3ae680fed9a4301fe98ae0b572051e4168f56f9",
+                "output": "0a333c0e8484cd59cfcaa49c098a4d28a874ffca8e2e3ebe0a77b2ddd9b59df8",
+                "reducer": "0e2bb6d77391187c5204e657b560d704e00333a07503755379c13d234682b274"
+              },
+              "subwords": {
+                "input": "0a333c0e8484cd59cfcaa49c098a4d28a874ffca8e2e3ebe0a77b2ddd9b59df8",
+                "inputReducer": "0e2bb6d77391187c5204e657b560d704e00333a07503755379c13d234682b274",
+                "output": "0a333c0e8484cd59cfcaa49c098a4d28a874ffca8e2e3ebe0a77b2ddd9b59df8",
+                "reducer": "9d278b2d70fdfd37f6dea61ba7af2ff87b3f69447b81d9e2816e7a82e84064bb",
+                "contract": {
+                  "modelKappa": "blake3:629b873d664cabf5556fb8d3b62ba69a2cb5b76f8833caa19b520e3dd4299cf8",
+                  "laws": [
+                    "blake3:7e6394f69c1cb1823ca00657c345b1fb2875981709461648f4014ce255dca6c5",
+                    "blake3:70b117f54e851433bc2cd31a069199f047e5cc06d1a15bb1eabf0575d84e7e6e"
+                  ],
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "barrier": "blake3:4bef4189a8d9b1b5e3877ecfb86304cb29c6cd5f52612f7f177f6a565f72aedd"
+                },
+                "layout": {
+                  "word": 64,
+                  "precision": 24,
+                  "field": 8,
+                  "exponent": 253,
+                  "product": "281474943156225",
+                  "width": 8,
+                  "terms": 256,
+                  "ratio": 8,
+                  "cells": 64,
+                  "factor": "u8",
+                  "coordinates": "blake3:aca94eeca78d2fac624b772f8879a96bb552c32ac02c0f18e7356bf79225a841"
+                }
+              },
+              "continuous": {
+                "input": "0a333c0e8484cd59cfcaa49c098a4d28a874ffca8e2e3ebe0a77b2ddd9b59df8",
+                "contract": {
+                  "modelKappa": "blake3:629b873d664cabf5556fb8d3b62ba69a2cb5b76f8833caa19b520e3dd4299cf8",
+                  "laws": [
+                    "blake3:7e6394f69c1cb1823ca00657c345b1fb2875981709461648f4014ce255dca6c5",
+                    "blake3:70b117f54e851433bc2cd31a069199f047e5cc06d1a15bb1eabf0575d84e7e6e"
+                  ],
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "barrier": "blake3:4bef4189a8d9b1b5e3877ecfb86304cb29c6cd5f52612f7f177f6a565f72aedd"
+                },
+                "dictionary": "blake3:b097b06eb9676ac2d2eab8adc651f167829d58b63e601e845a3110dc89736dcb",
+                "coordinates": 31488,
+                "bytes": 1007616,
+                "binary": "blake3:a715d4d527fe31628cc3c2a95793beeaa991c07a315455a025d83c2bc368813e",
+                "source": "blake3:fc639a38df8a94c155c57a4f6830a0371bf3e8c83cefb50af383f253cfce86ed",
+                "updates": {
+                  "runner": {
+                    "before": "blake3:aca6f18b1c3efb1884a667d69bca3d9e6e16ec3ff350474de17452fd0d887d98",
+                    "after": "blake3:d4e2c7c9f2deec931aa0660a80d06be93028ca4ced979afb5a64dd0b971bb588"
+                  },
+                  "leaves": {
+                    "before": "blake3:f5dd22c92d8edb3627ed273bbf67a96f3659831d0174a1a36cb3a98f17bc3bb6",
+                    "after": "blake3:ff787e99cc478679ffc31e05940c90ba672a2792bf6e2b31af5280a24d2af4a1"
+                  }
+                },
+                "output": "blake3:3169d20bb48792d03112df225164da18a30b224eb83f2a08b739ad6983339277"
+              },
+              "arrivals": {
+                "input": "blake3:3169d20bb48792d03112df225164da18a30b224eb83f2a08b739ad6983339277",
+                "contract": {
+                  "modelKappa": "blake3:629b873d664cabf5556fb8d3b62ba69a2cb5b76f8833caa19b520e3dd4299cf8",
+                  "laws": [
+                    "blake3:7e6394f69c1cb1823ca00657c345b1fb2875981709461648f4014ce255dca6c5",
+                    "blake3:70b117f54e851433bc2cd31a069199f047e5cc06d1a15bb1eabf0575d84e7e6e"
+                  ],
+                  "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+                  "barrier": "blake3:4bef4189a8d9b1b5e3877ecfb86304cb29c6cd5f52612f7f177f6a565f72aedd"
+                },
+                "before": "blake3:ff787e99cc478679ffc31e05940c90ba672a2792bf6e2b31af5280a24d2af4a1",
+                "after": "blake3:08a60d7d545b69743aad2b5354c7c87591e730fc25142e1ed0c53b1b4f5ba1c0",
+                "events": [
+                  "ready",
+                  "disclosed",
+                  "issue",
+                  "first",
+                  "last",
+                  "join"
+                ],
+                "clock": "CLOCK_MONOTONIC",
+                "output": "blake3:3686be32b6f2daab27c548803d70ef77c1e31e3bc4442712bf2a7f7a71589e60"
+              }
+            },
+            "verifier": {
+              "pattern": "uor://uor/patterns/validated/data-driven-simd-admission",
+              "patternKappa": "blake3:e54f0df35ac63c0fdbae0d484ce8beb89376a9a7c9340d14c5d65ab16a55baf0",
+              "source": "blake3:c2a83aceb7dcf0427a1c2a6a32c6e328066a4c31a1557416a3ba934889d99a68",
+              "policy": "Bind the upstream BLAKE3 SIMD128 program to the release. Verify its measured memory, stripe geometry and identity against the portable Prism implementation. Stream complete extents in the available linear storage. Keep distinct verifier state for concurrent streams. Never substitute or skip first-use verification."
+            },
+            "endpoints": {
+              "browser": "Browser",
+              "native": "NativeAPI"
+            },
+            "computation": {
+              "operation": "generate",
+              "guest": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+              "prior": "blake3:c17498b4858603a59ebe1d861e249f80a34d525132ada3b388b774713be731f7",
+              "inputs": {
+                "checkpoint": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+                "gateWeights": "blake3:ef7ceee1e70220241f6d280434b913768cada19338706b0e37c2bd621f26691f",
+                "upWeights": "blake3:860fbaa0743dd1e4ef914c0c2655847cfeb4a316c885a21e2472f4d824713ee2",
+                "downWeights": "blake3:5b51d8ce5efefeb1c1074376052bdc2eb75ed7c362352d79caad931d589b3ea7"
+              },
+              "program": {
+                "nodes": [
+                  {
+                    "id": "tokens",
+                    "operation": "GET_ROWS",
+                    "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                    "inputs": [
+                      "checkpoint"
+                    ]
+                  },
+                  {
+                    "id": "normalized",
+                    "operation": "RMS_NORM",
+                    "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                    "inputs": [
+                      "tokens"
+                    ]
+                  },
+                  {
+                    "id": "dense",
+                    "operation": "MUL_MAT",
+                    "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                    "inputs": [
+                      "normalized",
+                      "checkpoint"
+                    ]
+                  },
+                  {
+                    "id": "attention",
+                    "operation": "ATTENTION",
+                    "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                    "inputs": [
+                      "dense"
+                    ]
+                  },
+                  {
+                    "id": "delta",
+                    "operation": "GATED_DELTA_NET",
+                    "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                    "inputs": [
+                      "dense"
+                    ]
+                  },
+                  {
+                    "id": "residual",
+                    "operation": "HYPER_CONNECTION",
+                    "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                    "inputs": [
+                      "attention",
+                      "delta"
+                    ]
+                  },
+                  {
+                    "id": "route",
+                    "operation": "TOP_K",
+                    "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                    "inputs": [
+                      "residual"
+                    ]
+                  },
+                  {
+                    "id": "gate",
+                    "operation": "MUL_MAT_ID",
+                    "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                    "inputs": [
+                      "residual",
+                      "route",
+                      "gateWeights"
+                    ]
+                  },
+                  {
+                    "id": "up",
+                    "operation": "MUL_MAT_ID",
+                    "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                    "inputs": [
+                      "residual",
+                      "route",
+                      "upWeights"
+                    ]
+                  },
+                  {
+                    "id": "activation",
+                    "operation": "SWIGLU",
+                    "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                    "inputs": [
+                      "gate",
+                      "up"
+                    ]
+                  },
+                  {
+                    "id": "down",
+                    "operation": "MUL_MAT_ID",
+                    "semantics": "blake3:3e6b02ed225bdb433fb7ff3f5db781b6692861f61cff1ebb7a7c19f2f5a840a0",
+                    "inputs": [
+                      "activation",
+                      "route",
+                      "downWeights"
+                    ]
+                  },
+                  {
+                    "id": "combine",
+                    "operation": "WEIGHTED_REDUCTION",
+                    "semantics": "blake3:fecb7cdb4fffe740b3185c360de6a04f761ec6ad8f4ea20a47cf4d30f78a0e11",
+                    "inputs": [
+                      "route",
+                      "down"
+                    ]
+                  },
+                  {
+                    "id": "result",
+                    "operation": "generate",
+                    "semantics": "blake3:06e9bb05a4d159bb90a6282a4b24e71aeceb919ea1ada47fbeb13043632b222f",
+                    "inputs": [
+                      "combine",
+                      "residual"
+                    ]
+                  }
+                ],
+                "outputs": [
+                  "result"
+                ]
+              },
+              "scope": "Capability closure for generation. Nodes summarize required dependency families. Actual layer order, shapes, weights, activations and recurrent state remain bound by the loaded graph. No cross-provider replay of chat results.",
+              "fulfillment": {
+                "guest": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e",
+                "obligations": "Constrained JSON objects require a complete object and stop. Delivery alone does not establish open-ended answer correctness. New content reopens a candidate. Only verified outcomes can commit.",
+                "pricing": "Order task and resource dependencies before pricing a complete placement. Include verification and reclamation. Distinguish critical completion time, work, peak live storage and transported bytes."
+              }
+            },
+            "decoderConformance": {
+              "encoded": "blake3:67a08d8b5a2365657ee56d894afc5dd6762b5441909276fc64bbee4abce663c5",
+              "qwenText": {
+                "source": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+                "logits": "blake3:3bd5a67234502e1e49c4008ccb70caf126cbad130e899267a34ec44cadbf1283",
+                "greedy": "blake3:813d328fd328941e450296b91cd5d872338dd48b78a4c84babfe9e6b5ebc40f7",
+                "requirements": "blake3:7402074f9f7cd0a05a5401062cddbf691cdcb14bf948c5fcf310ab83d5ba02c2",
+                "reference": "blake3:6e456c6f4a4cf2c1213884ecf46e9f6f9f723437ccbc372755cc8d401b0058e3",
+                "profile": "blake3:684c3713d38f38633354e3ae8a5d35a48be14738eccebb7119e96ad4f0dfab2f"
+              },
+              "arithmetic": "coefficient-f32 / ordered f32 multiply then add / binary64 transcendentals rounded to f32",
+              "provider": "blake3:6154175966352c56f17928434f91ed703f37892381e7c41fde301a3af134bad6",
+              "reference": "blake3:6e456c6f4a4cf2c1213884ecf46e9f6f9f723437ccbc372755cc8d401b0058e3",
+              "transitions": [
+                {
+                  "definition": "blake3:2bae029eb31c6762f7b956313429f61bec16886d52368520a0a53edd14395a76",
+                  "binding": "blake3:e07c2b2e198835403b61ebe8b57ee56389d6df9924cfb36cdb95c1a94a3cc4e7",
+                  "requirements": "blake3:7f90357ed032372ee2627d95dd91ff06bc6e32af1fa9610eff6877b37c24929f"
+                },
+                {
+                  "definition": "blake3:28176b50e52c41136e26ca68f8787402800d653854fda231a7ba6b2b3a11ae54",
+                  "binding": "blake3:3b33806c93a3fd290a5030e32291fe9b5037dfa7ee604da6683859f13610f01c",
+                  "requirements": "blake3:a6d6ccb4e6a30727e1982c01dc65744327231c360d8572680c16f0a6cec0ed37"
+                }
+              ],
+              "text": {
+                "logits": {
+                  "binding": "blake3:cdc62323dfae520829bb1cf80b0d1f90ab6889db686f80ce0a706dbd6b5462a0",
+                  "requirements": "blake3:5d0e55e42bea97ad1e75555649b894d17a4c818184543bcd92fda75143375045"
+                },
+                "greedy": {
+                  "binding": "blake3:56c991c1b7a11c4804c3c945246294c345a7f6cea7bd7d65fb875bb7333ca064",
+                  "requirements": "blake3:0e1aa4589ddc2fa56ac8bfdf817c405d16b04dbc8f94cc439d86e58950f9b2a0"
+                }
+              },
+              "scope": "Require a distinct mathematical contract for each activation representation and reduction. Verify the encoded CPU trajectory against the independent reference without conferring serving authority. Require complete ordered coefficient trajectories for Qwen and Muse from embedding through greedy continuation. Check independent observations and KV or recurrent successors against authenticated operands. These trials confer no serving grant or equivalence to quantized activation kernels.",
+              "continuity": "Share an activation only for an identical dependency, activation codec, geometry and live lease. A finite return excludes a cost-free interval. Fold overlapping paid intervals in order with live pricing. Bind immutable operand spans to addresses, codec, shape and active authority. Resolve physical row intervals and active scratch under one grant. Consume resident contributions before filling gaps. Preserve ordered reductions and row positions across retirement. Compose exact ordered operations, selected ordinals, input, absolute position and predecessor. Require authority to retain, restore and consume. Separate provenance from complete successor state equality. Rejoin only on equal bindings, position and all state edges. Bind native reloads to the private service, execution libraries, checkpoint, history and verified payload. Retire dependent grants on revocation."
+            }
+          },
+          "observability": {
+            "sdk": "OpenTelemetry",
+            "signals": [
+              "traces",
+              "metrics"
+            ],
+            "export": "opt-in",
+            "execution": "Project terminal receipts, confirmed generation usage, uncached prefill and worker delivery counters. Keep local input and output addresses private. Bind the provider κ, target and observed and selected worker counts at initialization and execution."
+          },
+          "runtime": {
+            "engine": "prism-code",
+            "profile": "browser-worker-v1",
+            "kernelLock": "tools/kernels.lock",
+            "native": {
+              "llama": "9a080f44b503c64f66c84a6274b9d9ee5d5b09d5",
+              "vTensor": "280a1a43a856928c729d0abe1a3373b3ac3b4c75",
+              "providerSha256": "01dadef8ae0d15c8f9dad6ca2260303dfdc2219677958387524c9c696e8867c3",
+              "sourceSha256": "ca5e810fc9461803b5910cae7f741490e9cbd143a9aa3ad536595a0438072f9a",
+              "artifact": "prism",
+              "verifier": "blake3:6cc1abb43fd6d5eee7b63f4440fcf0da1c7380920b9d078d1ce148b309179e71"
+            },
+            "patchKappa": "blake3:71830dd34b33338946e42cbc3f6118380e3f7c9a71b031d403370cd24431ab79"
+          },
+          "cost": {
+            "scope": "per operation",
+            "dimensions": {
+              "storageBytes": "physical payload retained",
+              "transportBytes": "payload crossing a worker boundary",
+              "computeUnits": "kernel work or admitted inference tokens"
+            },
+            "x": "remaining credit",
+            "y": "required units",
+            "denied": -1,
+            "encoding": "Nonnegative safe integers. Compose the portable guest debit across base 2^30 limbs with borrow for wide byte counts.",
+            "settlement": {
+              "storageBytes": "Account shared resident, peak, retired and backing bytes separately from logical reservations. Quote graph buffers and scratch before execution. Report host resident samples independently.",
+              "transportBytes": "Separate source reads, confirmed transfers, first executable placements, pointer table writes and logical operand bytes. Track KV payload reads and writes, immutable reuse and transition time independently.",
+              "computeUnits": "provider prompt, cached prefix and completion token counts distinct from output reservation",
+              "partial": "retain confirmed work on cancellation or rejection, unknown charges stay unknown",
+              "representations": "Separate first, within-request and cross-request expert visits, reads, verification, installation and resident use. Count each payload once per materialization. Record acquisition critical path, nested verification time, placement work and allocation geometry independently of computation and synchronization. Never sum overlapping elapsed intervals."
+            }
+          },
+          "kappaProgram": {
+            "expr": {
+              "op": "select",
+              "cond": {
+                "op": "eq",
+                "a": {
+                  "op": "x"
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "a": {
+                "op": "select",
+                "cond": {
+                  "op": "eq",
+                  "a": {
+                    "op": "y"
+                  },
+                  "b": {
+                    "op": "const",
+                    "value": 4095
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": 0
+                },
+                "b": {
+                  "op": "const",
+                  "value": -1
+                }
+              },
+              "b": {
+                "op": "select",
+                "cond": {
+                  "op": "lt_s",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                },
+                "a": {
+                  "op": "const",
+                  "value": -1
+                },
+                "b": {
+                  "op": "sub",
+                  "a": {
+                    "op": "x"
+                  },
+                  "b": {
+                    "op": "y"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "health": {
+          "invariant": "Every consumer receives an addressed extent and a bounded work grant",
+          "facetAdmission": {
+            "selector": -1,
+            "requiredMask": 4095,
+            "accepted": 0,
+            "denied": -1
+          }
+        },
+        "api": {
+          "transport": "https://prism.uor.foundation/mcp",
+          "uri": "uor://afflom/prisms/prism",
+          "browser": {
+            "uri": "uor://afflom/prisms/prism/api/browser",
+            "profile": "browser-worker-v1",
+            "operations": [
+              "download",
+              "load",
+              "generate",
+              "benchmark",
+              "cache",
+              "activate"
+            ],
+            "limits": {
+              "addressBits": 32,
+              "occupancyBits": 64,
+              "maxRpcWorkers": 16
+            },
+            "contracts": [
+              {
+                "facet": "humanStakeholder",
+                "all": [
+                  "statusSurface"
+                ],
+                "on": {
+                  "download": [
+                    "explicitRequest"
+                  ]
+                }
+              },
+              {
+                "facet": "machineStakeholder",
+                "all": [
+                  "wasm"
+                ],
+                "on": {
+                  "load": [
+                    "asyncWeightReader",
+                    "bridge",
+                    "pagingPlan"
+                  ],
+                  "generate": [
+                    "addressedWeights"
+                  ],
+                  "benchmark": [
+                    "bridge"
+                  ],
+                  "download": [
+                    "asyncWeightReader"
+                  ],
+                  "activate": [
+                    "asyncWeightReader",
+                    "bridge",
+                    "pagingPlan",
+                    "addressedWeights"
+                  ]
+                }
+              },
+              {
+                "facet": "concerns",
+                "on": {
+                  "load": [
+                    "ringFits",
+                    "workerPlan",
+                    "residentBound",
+                    "contextPlan"
+                  ],
+                  "download": [
+                    "ringFits",
+                    "workerPlan",
+                    "residentBound",
+                    "contextPlan"
+                  ],
+                  "generate": [
+                    "contextBound",
+                    "contextIdentity"
+                  ],
+                  "benchmark": [
+                    "ringFits"
+                  ],
+                  "activate": [
+                    "ringFits",
+                    "workerPlan",
+                    "residentBound",
+                    "contextPlan",
+                    "contextIdentity"
+                  ]
+                }
+              },
+              {
+                "facet": "threats",
+                "on": {
+                  "download": [
+                    "publicSource"
+                  ],
+                  "load": [
+                    "cachedSource",
+                    "verifiedWeights"
+                  ],
+                  "generate": [
+                    "idleRing"
+                  ],
+                  "benchmark": [
+                    "verifiedIngest"
+                  ],
+                  "activate": [
+                    "cachedSource",
+                    "verifiedWeights"
+                  ]
+                }
+              },
+              {
+                "facet": "opl",
+                "all": [
+                  "closedProcessLinks"
+                ]
+              },
+              {
+                "facet": "uml",
+                "all": [
+                  "transitionTable"
+                ]
+              },
+              {
+                "facet": "authorization",
+                "all": [
+                  "exportOptIn",
+                  "operationGrant"
+                ],
+                "on": {
+                  "download": [
+                    "cpuOnly"
+                  ],
+                  "load": [
+                    "cpuOnly"
+                  ],
+                  "generate": [
+                    "localExecution"
+                  ],
+                  "activate": [
+                    "cpuOnly"
+                  ]
+                }
+              },
+              {
+                "facet": "aesthetics",
+                "all": [
+                  "canvasTokens",
+                  "liveStatus"
+                ]
+              },
+              {
+                "facet": "desiredState",
+                "all": [
+                  "telemetry"
+                ],
+                "on": {
+                  "download": [
+                    "threadMode"
+                  ],
+                  "load": [
+                    "threadMode"
+                  ],
+                  "benchmark": [
+                    "indexedDB"
+                  ],
+                  "activate": [
+                    "threadMode"
+                  ]
+                }
+              },
+              {
+                "facet": "health",
+                "all": [
+                  "verifiedFlow"
+                ],
+                "on": {
+                  "load": [
+                    "storageGrant"
+                  ],
+                  "download": [
+                    "storageGrant"
+                  ],
+                  "generate": [
+                    "readerReady"
+                  ],
+                  "activate": [
+                    "storageGrant",
+                    "readerReady"
+                  ]
+                }
+              },
+              {
+                "facet": "api",
+                "all": [
+                  "secureContext",
+                  "worker"
+                ],
+                "on": {
+                  "download": [
+                    "opfs",
+                    "fetch",
+                    "simd",
+                    "exceptions",
+                    "pagingRuntime",
+                    "strictRuntime"
+                  ],
+                  "load": [
+                    "opfs",
+                    "fetch",
+                    "simd",
+                    "exceptions",
+                    "pagingRuntime",
+                    "strictRuntime"
+                  ],
+                  "benchmark": [
+                    "opfs",
+                    "syncAccess"
+                  ],
+                  "cache": [
+                    "opfs"
+                  ],
+                  "activate": [
+                    "opfs",
+                    "fetch",
+                    "simd",
+                    "exceptions",
+                    "pagingRuntime",
+                    "strictRuntime"
+                  ]
+                }
+              },
+              {
+                "facet": "standardsProfile",
+                "all": [
+                  "catalogClosure",
+                  "portableGuest"
+                ]
+              }
+            ],
+            "bridgeExports": [
+              "vtensor_slot_address",
+              "vtensor_project_slot",
+              "uor_advise_read_window",
+              "uor_ring_occupancy_set",
+              "uor_ring_is_empty",
+              "vtensor_work_units",
+              "vtensor_projection_work",
+              "uor_mixed_read_step"
+            ],
+            "residentBound": "When configured, residentBytes accounts for dense weights, routing workspace, worker retention and the ring arena. Context and other graph allocations are additional.",
+            "verificationPolicies": [
+              "ingest_only",
+              "every_load"
+            ],
+            "context": "Read the architecture and context from the cached GGUF. Preserve every prompt token. Require the loaded slot and training context to match the header. Grow live KV state on demand. Reject mismatches or insufficient resources without retrying a different model, engine or smaller context.",
+            "capabilities": [
+              "GET_ROWS",
+              "RMS_NORM",
+              "MUL_MAT",
+              "ATTENTION",
+              "GATED_DELTA_NET",
+              "HYPER_CONNECTION",
+              "TOP_K",
+              "MUL_MAT_ID",
+              "SWIGLU",
+              "WEIGHTED_REDUCTION",
+              "generate"
+            ]
+          },
+          "native": {
+            "uri": "uor://afflom/prisms/prism/api/native",
+            "os": "linux",
+            "arch": "x64",
+            "host": "127.0.0.1",
+            "port": 8080,
+            "provider": "vTensor",
+            "transport": "unix",
+            "routes": {
+              "health": "/health",
+              "models": "/v1/models",
+              "chat": "/v1/chat/completions",
+              "metrics": "/metrics",
+              "responses": "/v1/responses"
+            },
+            "operations": [
+              "acquire",
+              "load",
+              "activate",
+              "generate",
+              "replay"
+            ],
+            "contracts": [
+              {
+                "facet": "humanStakeholder",
+                "all": [
+                  "explicitLaunch"
+                ]
+              },
+              {
+                "facet": "machineStakeholder",
+                "all": [
+                  "wasm",
+                  "nativePlatform"
+                ]
+              },
+              {
+                "facet": "concerns",
+                "all": [
+                  "loopback"
+                ],
+                "on": {
+                  "generate": [
+                    "modelIdentity",
+                    "sequenceAvailable"
+                  ],
+                  "replay": [
+                    "modelIdentity",
+                    "sameInput",
+                    "settled"
+                  ]
+                }
+              },
+              {
+                "facet": "threats",
+                "all": [
+                  "verifiedRuntime"
+                ],
+                "on": {
+                  "load": [
+                    "verifiedWeights"
+                  ],
+                  "activate": [
+                    "verifiedWeights"
+                  ],
+                  "generate": [
+                    "verifiedWeights"
+                  ],
+                  "replay": [
+                    "verifiedWeights"
+                  ]
+                }
+              },
+              {
+                "facet": "opl",
+                "all": [
+                  "closedProcessLinks"
+                ]
+              },
+              {
+                "facet": "uml",
+                "all": [
+                  "transitionTable"
+                ]
+              },
+              {
+                "facet": "authorization",
+                "all": [
+                  "exportOptIn",
+                  "operationGrant"
+                ]
+              },
+              {
+                "facet": "aesthetics",
+                "all": [
+                  "diagnosticChannel"
+                ]
+              },
+              {
+                "facet": "desiredState",
+                "all": [
+                  "telemetry"
+                ]
+              },
+              {
+                "facet": "health",
+                "all": [
+                  "verifiedFlow"
+                ],
+                "on": {
+                  "activate": [
+                    "providerEvidence"
+                  ],
+                  "generate": [
+                    "providerEvidence"
+                  ],
+                  "replay": [
+                    "providerEvidence"
+                  ]
+                }
+              },
+              {
+                "facet": "api",
+                "all": [
+                  "privateTransport"
+                ],
+                "on": {
+                  "activate": [
+                    "contextIdentity"
+                  ],
+                  "generate": [
+                    "contextIdentity"
+                  ],
+                  "replay": [
+                    "contextIdentity"
+                  ]
+                }
+              },
+              {
+                "facet": "standardsProfile",
+                "all": [
+                  "catalogClosure",
+                  "portableGuest"
+                ]
+              }
+            ],
+            "capabilities": [
+              "GET_ROWS",
+              "RMS_NORM",
+              "MUL_MAT",
+              "ATTENTION",
+              "GATED_DELTA_NET",
+              "HYPER_CONNECTION",
+              "TOP_K",
+              "MUL_MAT_ID",
+              "SWIGLU",
+              "WEIGHTED_REDUCTION",
+              "generate"
+            ],
+            "protocols": {
+              "continuity": "Exact token ancestry. With cache consent, reuse live frontiers and price disclosed divergence points by measured prefill, snapshot and restore time under current host and cgroup capacity. A recurrent provider may preserve an already evaluated cut before a disclosed user turn or an unsegmented terminal suffix. Only exact authorized token ancestry allows its restoration. Keep response storage separate by model and request authority. Address original ordered messages, tool definitions and template dependencies by authority. Require explicit evidence for verified output contracts. Preserve learned recurrent branches through authorized worker replacement and isolate independent WebSocket streams.",
+              "chat": "chat.completions",
+              "responses": "openresponses",
+              "tools": [
+                "function"
+              ],
+              "outputs": [
+                "text",
+                "json_object",
+                "json_schema"
+              ],
+              "transports": [
+                "json",
+                "sse",
+                "websocket"
+              ]
+            }
+          },
+          "embedded": {
+            "uri": "uor://afflom/prisms/prism/api/embedded",
+            "scope": "no_std block execution",
+            "operations": [
+              "capabilities",
+              "kappa",
+              "resolve",
+              "dispatch",
+              "settle"
+            ],
+            "authorization": "Board supplies a previously admitted activation digest and a checkpoint membership resolver. Reject mismatched capabilities or payload identity before dispatch."
+          }
+        },
+        "standardsProfile": {
+          "catalogArtifact": "/artifacts/standards-catalog.json",
+          "standards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ],
+          "referencedStandards": [
+            "iso.19450",
+            "omg.uml-2.5",
+            "w3c.wcag-2.2",
+            "w3c.dtcg-1.0",
+            "mcp.2025-11-25",
+            "w3c.wasm-core-1.0"
+          ]
+        }
+      },
+      "facetBitmask": 4095,
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53"
+    },
+    "templateGenerated": false,
+    "validatedOriginalInput": true,
+    "derivedIdentityDefaults": [],
+    "admissionKernelVersion": "7.9.0"
+  },
+  "wasm": {
+    "admissionKernelVersion": "7.9.0",
+    "blake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCtwBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEECwQAQQkLBABBBAsEAEELC4wBACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAA8LIABBAUYgAUEERnEEQEEADwsgAEECRiABQQVGcQRAQQAPCyAAQQFGIAFBBkZxBEBBAA8LIABBAkYgAUEHRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwtsAgBBAAtHYmxha2UzOjQ1NzUzMzczNmYyYTI3MTA1OThhZTNmYzg2Zjk3ZTU5YjU3YzA3YzNmMjZkMmE2NmU1YjRlYzhhNGVkODZhNTMAQYABCxl1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNt",
+    "bytes": 555,
+    "compiled": true,
+    "conforms": true,
+    "contentType": "application/wasm",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0",
+      "graphqlOp": "compilePrismWasm",
+      "mediaType": "application/wasm",
+      "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "target": "uor://afflom/prisms/prism",
+      "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+    },
+    "exports": [
+      "memory",
+      "facet_bitmask",
+      "model_kappa_ptr",
+      "model_kappa_len",
+      "uml_initial_state",
+      "uml_state_count",
+      "opl_object_count",
+      "opl_process_count",
+      "opl_link_count",
+      "uml_step",
+      "kappa_eval"
+    ],
+    "isBinary": true,
+    "mediaType": "application/wasm",
+    "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+    "portableOpcodesOnly": true,
+    "prism": "prism",
+    "refused": false,
+    "sha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+    "specVersion": "1.61.0",
+    "standard": "w3c.wasm-core-1.0",
+    "status": 200,
+    "umlEventIndex": {
+      "admit": 0,
+      "transfer": 1,
+      "compute": 2,
+      "release": 3,
+      "cancelReserved": 4,
+      "cancelDelivered": 5,
+      "rejectReserved": 6,
+      "rejectDelivered": 7
+    },
+    "umlStateIndex": {
+      "Ready": 0,
+      "Stored": 1,
+      "Delivered": 2,
+      "Computed": 3
+    },
+    "uri": "uor://afflom/prisms/prism",
+    "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCtwBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEECwQAQQkLBABBBAsEAEELC4wBACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAA8LIABBAUYgAUEERnEEQEEADwsgAEECRiABQQVGcQRAQQAPCyAAQQFGIAFBBkZxBEBBAA8LIABBAkYgAUEHRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwtsAgBBAAtHYmxha2UzOjQ1NzUzMzczNmYyYTI3MTA1OThhZTNmYzg2Zjk3ZTU5YjU3YzA3YzNmMjZkMmE2NmU1YjRlYzhhNGVkODZhNTMAQYABCxl1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNt",
+    "zeroForbiddenOpcodes": true
+  },
+  "runs": [
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Computed",
+        "x": 10,
+        "y": 3,
+        "kappaEval": 7
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 3,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": 9,
+        "y": 10,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 4,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 4095,
+        "kappaEval": 0
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 5,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 4094,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 6,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 4093,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 7,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 4091,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Stored",
+        "x": -1,
+        "y": 4087,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 1,
+        "nextState": 2,
+        "nextStateName": "Delivered",
+        "x": -1,
+        "y": 4079,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 2,
+        "nextState": 3,
+        "nextStateName": "Computed",
+        "x": -1,
+        "y": 4063,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 3,
+        "event": 3,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 4031,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 4,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 3967,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 5,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 3839,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 1,
+        "event": 6,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 3583,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 2,
+        "event": 7,
+        "nextState": 0,
+        "nextStateName": "Ready",
+        "x": -1,
+        "y": 3071,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    },
+    {
+      "kind": "PrismAppExecution",
+      "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+      "runtime": "uor-containers-wasm-sandbox",
+      "status": "executed",
+      "uri": "uor://afflom/prisms/prism",
+      "prism": "prism",
+      "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+      "wasmSha256": "784ebd295f53d61750c0d549ebdf5942db6be12b0d824d62de136036a3a98dd9",
+      "wasmBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+      "wasmBytes": 555,
+      "portableOpcodesOnly": true,
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "executionResult": {
+        "state": 0,
+        "event": 0,
+        "nextState": 1,
+        "nextStateName": "Stored",
+        "x": -1,
+        "y": 2047,
+        "kappaEval": -1
+      },
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+        "outputBlake3": "blake3:56c02f3386542f00797bae62405cc95b179ce8b506373d3352efcf3586d8474f",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "274ed63d9b26e66ad632e8619d70e010f77828b4bd0101f2cfd1b692bb027f29"
+      },
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.61.0"
+    }
+  ]
+}

@@ -1,0 +1,780 @@
+[
+  {
+    "fixture": "released",
+    "order": [
+      "isolated",
+      "overlap"
+    ],
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+    "isolated": {
+      "summary": {
+        "requests": 16827,
+        "coordinates": 11895,
+        "common": 1254,
+        "visits": 1361,
+        "calibrations": 120,
+        "beforeIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "beforeFirst": {
+          "certain": 0,
+          "possible": 0
+        },
+        "afterIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "concurrentSpans": {
+          "certain": 0,
+          "possible": 0
+        }
+      },
+      "priorConsumerPublication": {
+        "resident": 380,
+        "publish": 0,
+        "indexed": 0,
+        "direct": 0
+      },
+      "readers": [
+        {
+          "projections": 600,
+          "references": 14907,
+          "prepared": 1093,
+          "hits": 769,
+          "direct": 0,
+          "indexed": 13045,
+          "workerPasses": 600,
+          "quoteBytes": 52002816,
+          "borrowedSourceBytes": 326377472,
+          "encodedBytes": 5953748992,
+          "firstReadyUpperNs": 23494,
+          "lastJoinLowerNs": 56849757568,
+          "maxClockErrorNs": 516,
+          "input": "blake3:384efa6fe2d477ff2840ef1e37417cc670a56db2c1a1a3a179042d535620facc",
+          "output": "blake3:13fdcdbc04bda6c993b136c98374498edb4b04d7020fd49a263d4677d4cbe59c",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ],
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ],
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ],
+            [
+              90,
+              [
+                [
+                  90,
+                  -0.09836384654045105
+                ],
+                [
+                  4754,
+                  -2.741853713989258
+                ],
+                [
+                  58,
+                  -3.66082763671875
+                ],
+                [
+                  1143,
+                  -6.422430038452148
+                ],
+                [
+                  320,
+                  -7.695775985717773
+                ]
+              ]
+            ],
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.005116296466439962
+                ],
+                [
+                  328,
+                  -5.285508155822754
+                ],
+                [
+                  220,
+                  -12.190890312194824
+                ],
+                [
+                  1,
+                  -12.826672554016113
+                ],
+                [
+                  248069,
+                  -13.043335914611816
+                ]
+              ]
+            ]
+          ],
+          "positions": 48,
+          "graphs": 5,
+          "elapsedMs": 57808.813630000004
+        },
+        {
+          "projections": 240,
+          "references": 1920,
+          "prepared": 419,
+          "hits": 442,
+          "direct": 0,
+          "indexed": 1059,
+          "workerPasses": 240,
+          "quoteBytes": 0,
+          "borrowedSourceBytes": 186761216,
+          "encodedBytes": 627982336,
+          "firstReadyUpperNs": 57222462391,
+          "lastJoinLowerNs": 62721110192,
+          "maxClockErrorNs": 409,
+          "input": "blake3:4806fd94ae6e637ca2bde8087fc1ac1c9f58e9c6e55faccb9cd62b44eb36711b",
+          "output": "blake3:dea24e7f04ee7797eb529bedc8eef9be515aaefdba1f40208632a0ab55ba70b4",
+          "scores": [
+            [
+              49276,
+              [
+                [
+                  49276,
+                  -0.2909242510795593
+                ],
+                [
+                  1249,
+                  -3.0151710510253906
+                ],
+                [
+                  2861,
+                  -3.4391634464263916
+                ],
+                [
+                  198,
+                  -3.807813882827759
+                ],
+                [
+                  1244,
+                  -4.883257865905762
+                ]
+              ]
+            ],
+            [
+              320,
+              [
+                [
+                  320,
+                  -0.21584342420101166
+                ],
+                [
+                  8960,
+                  -1.903393030166626
+                ],
+                [
+                  2349,
+                  -4.539634704589844
+                ],
+                [
+                  1665,
+                  -4.572540760040283
+                ],
+                [
+                  1211,
+                  -4.611488342285156
+                ]
+              ]
+            ]
+          ],
+          "positions": 1,
+          "graphs": 2,
+          "elapsedMs": 5736.797137999994
+        }
+      ]
+    },
+    "overlap": {
+      "summary": {
+        "requests": 16827,
+        "coordinates": 11895,
+        "common": 1254,
+        "visits": 1349,
+        "calibrations": 79,
+        "beforeIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "beforeFirst": {
+          "certain": 0,
+          "possible": 0
+        },
+        "afterIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "concurrentSpans": {
+          "certain": 0,
+          "possible": 0
+        }
+      },
+      "priorConsumerPublication": {
+        "resident": 0,
+        "publish": 0,
+        "indexed": 45,
+        "direct": 0
+      },
+      "readers": [
+        {
+          "projections": 600,
+          "references": 14907,
+          "prepared": 1366,
+          "hits": 2212,
+          "direct": 0,
+          "indexed": 11329,
+          "workerPasses": 600,
+          "quoteBytes": 34242560,
+          "borrowedSourceBytes": 937066496,
+          "encodedBytes": 5360820224,
+          "firstReadyUpperNs": 61196,
+          "lastJoinLowerNs": 62271596891,
+          "maxClockErrorNs": 619,
+          "input": "blake3:384efa6fe2d477ff2840ef1e37417cc670a56db2c1a1a3a179042d535620facc",
+          "output": "blake3:13fdcdbc04bda6c993b136c98374498edb4b04d7020fd49a263d4677d4cbe59c",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ],
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ],
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ],
+            [
+              90,
+              [
+                [
+                  90,
+                  -0.09836384654045105
+                ],
+                [
+                  4754,
+                  -2.741853713989258
+                ],
+                [
+                  58,
+                  -3.66082763671875
+                ],
+                [
+                  1143,
+                  -6.422430038452148
+                ],
+                [
+                  320,
+                  -7.695775985717773
+                ]
+              ]
+            ],
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.005116296466439962
+                ],
+                [
+                  328,
+                  -5.285508155822754
+                ],
+                [
+                  220,
+                  -12.190890312194824
+                ],
+                [
+                  1,
+                  -12.826672554016113
+                ],
+                [
+                  248069,
+                  -13.043335914611816
+                ]
+              ]
+            ]
+          ],
+          "positions": 48,
+          "graphs": 5,
+          "elapsedMs": 63696.28259100001
+        },
+        {
+          "projections": 240,
+          "references": 1920,
+          "prepared": 0,
+          "hits": 0,
+          "direct": 0,
+          "indexed": 1920,
+          "workerPasses": 240,
+          "quoteBytes": 1302528,
+          "borrowedSourceBytes": 0,
+          "encodedBytes": 813441024,
+          "firstReadyUpperNs": 400501185,
+          "lastJoinLowerNs": 10109834325,
+          "maxClockErrorNs": 235,
+          "input": "blake3:4806fd94ae6e637ca2bde8087fc1ac1c9f58e9c6e55faccb9cd62b44eb36711b",
+          "output": "blake3:dea24e7f04ee7797eb529bedc8eef9be515aaefdba1f40208632a0ab55ba70b4",
+          "scores": [
+            [
+              49276,
+              [
+                [
+                  49276,
+                  -0.2909242510795593
+                ],
+                [
+                  1249,
+                  -3.0151710510253906
+                ],
+                [
+                  2861,
+                  -3.4391634464263916
+                ],
+                [
+                  198,
+                  -3.807813882827759
+                ],
+                [
+                  1244,
+                  -4.883257865905762
+                ]
+              ]
+            ],
+            [
+              320,
+              [
+                [
+                  320,
+                  -0.21584342420101166
+                ],
+                [
+                  8960,
+                  -1.903393030166626
+                ],
+                [
+                  2349,
+                  -4.539634704589844
+                ],
+                [
+                  1665,
+                  -4.572540760040283
+                ],
+                [
+                  1211,
+                  -4.611488342285156
+                ]
+              ]
+            ]
+          ],
+          "positions": 1,
+          "graphs": 2,
+          "elapsedMs": 11716.263759000009
+        }
+      ]
+    },
+    "trace": "blake3:df87221b1df08e89e7cd2b83aefa2980a0c9d7db83d1aa0ccf4aef991d9cb70c"
+  },
+  {
+    "fixture": "adjacent",
+    "order": [
+      "overlap",
+      "isolated"
+    ],
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "modelKappa": "blake3:457533736f2a2710598ae3fc86f97e59b57c07c3f26d2a66e5b4ec8a4ed86a53",
+    "overlap": {
+      "summary": {
+        "requests": 22257,
+        "coordinates": 11211,
+        "common": 11046,
+        "visits": 10874,
+        "calibrations": 265,
+        "beforeIssue": {
+          "certain": 6123,
+          "possible": 6123
+        },
+        "beforeFirst": {
+          "certain": 7702,
+          "possible": 7702
+        },
+        "afterIssue": {
+          "certain": 7373,
+          "possible": 7374
+        },
+        "concurrentSpans": {
+          "certain": 7359,
+          "possible": 7359
+        }
+      },
+      "priorConsumerPublication": {
+        "resident": 0,
+        "publish": 0,
+        "indexed": 0,
+        "direct": 0
+      },
+      "readers": [
+        {
+          "projections": 120,
+          "references": 11067,
+          "prepared": 0,
+          "hits": 0,
+          "direct": 0,
+          "indexed": 11067,
+          "workerPasses": 120,
+          "quoteBytes": 62414848,
+          "borrowedSourceBytes": 0,
+          "encodedBytes": 4640227328,
+          "firstReadyUpperNs": 18306,
+          "lastJoinLowerNs": 59667929822,
+          "maxClockErrorNs": 387,
+          "input": "blake3:d17af5462697e0cba877d07b7b4ffd1d3b70544f1c9495e3a9abbb8c058d51c5",
+          "output": "blake3:e2f9d654337d55af5a0dd583c61f1825eca63983ab85a62c3b36aa76ccc8606c",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "positions": 48,
+          "graphs": 1,
+          "elapsedMs": 61314.758414
+        },
+        {
+          "projections": 120,
+          "references": 11190,
+          "prepared": 0,
+          "hits": 0,
+          "direct": 0,
+          "indexed": 11190,
+          "workerPasses": 120,
+          "quoteBytes": 52854784,
+          "borrowedSourceBytes": 0,
+          "encodedBytes": 4702158848,
+          "firstReadyUpperNs": 2193004702,
+          "lastJoinLowerNs": 59981589506,
+          "maxClockErrorNs": 448,
+          "input": "blake3:826acb0ffd3ebdf4b0768f67b1fa9eb567ea08127abf3f7706ecc3406e05ddc5",
+          "output": "blake3:2ae0980d65f463f062d55498ec47ea3a10a6af7a0115d4ec4b0c8bfb0aba25ea",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "positions": 49,
+          "graphs": 1,
+          "elapsedMs": 61817.037431000004
+        }
+      ]
+    },
+    "isolated": {
+      "summary": {
+        "requests": 22257,
+        "coordinates": 11211,
+        "common": 11046,
+        "visits": 10954,
+        "calibrations": 103,
+        "beforeIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "beforeFirst": {
+          "certain": 0,
+          "possible": 0
+        },
+        "afterIssue": {
+          "certain": 0,
+          "possible": 0
+        },
+        "concurrentSpans": {
+          "certain": 0,
+          "possible": 0
+        }
+      },
+      "priorConsumerPublication": {
+        "resident": 0,
+        "publish": 0,
+        "indexed": 0,
+        "direct": 0
+      },
+      "readers": [
+        {
+          "projections": 120,
+          "references": 11067,
+          "prepared": 0,
+          "hits": 0,
+          "direct": 0,
+          "indexed": 11067,
+          "workerPasses": 120,
+          "quoteBytes": 38985728,
+          "borrowedSourceBytes": 0,
+          "encodedBytes": 4663656448,
+          "firstReadyUpperNs": 11039,
+          "lastJoinLowerNs": 35220025820,
+          "maxClockErrorNs": 898,
+          "input": "blake3:d17af5462697e0cba877d07b7b4ffd1d3b70544f1c9495e3a9abbb8c058d51c5",
+          "output": "blake3:e2f9d654337d55af5a0dd583c61f1825eca63983ab85a62c3b36aa76ccc8606c",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "positions": 48,
+          "graphs": 1,
+          "elapsedMs": 36848.271122000006
+        },
+        {
+          "projections": 120,
+          "references": 11190,
+          "prepared": 0,
+          "hits": 0,
+          "direct": 0,
+          "indexed": 11190,
+          "workerPasses": 120,
+          "quoteBytes": 5210112,
+          "borrowedSourceBytes": 0,
+          "encodedBytes": 4749803520,
+          "firstReadyUpperNs": 36594691912,
+          "lastJoinLowerNs": 65791704279,
+          "maxClockErrorNs": 397,
+          "input": "blake3:826acb0ffd3ebdf4b0768f67b1fa9eb567ea08127abf3f7706ecc3406e05ddc5",
+          "output": "blake3:2ae0980d65f463f062d55498ec47ea3a10a6af7a0115d4ec4b0c8bfb0aba25ea",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "positions": 49,
+          "graphs": 1,
+          "elapsedMs": 30326.70483500001
+        }
+      ]
+    },
+    "trace": "blake3:5b48493e47fd8024c78682d003062117a4a29855211a7483c42a0aa44a70efdd"
+  }
+]
