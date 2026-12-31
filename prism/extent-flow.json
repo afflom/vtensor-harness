@@ -1,7 +1,7 @@
 {
   "checkpoint": {
     "type": "uor.flow-run.v1",
-    "specVersion": "1.60.0",
+    "specVersion": "1.60.2",
     "admissionKernelVersion": "7.9.0",
     "flowId": "flow-default",
     "state": "Queued",
@@ -214,8 +214,8 @@
         "id": "lifecycle",
         "state": "Queued",
         "requires": [],
-        "payloadKappa": "blake3:aaff1d4d9178ba5d9fd79e49bdb6953b895d1c3cfb356232521f4dda601cd102",
-        "idempotencyKey": "blake3:1e7ff90d710820382e5560f42f3e0edc9fa1d07088c843fd89884824a5bce8ae",
+        "payloadKappa": "blake3:5e0665fa842a22c12ba3d5ee2a9c492d12908ab7944484eadf2ce302e65a5bbe",
+        "idempotencyKey": "blake3:fcecf660d86c718288698e530776c2fcc42350e3713d6da708a1ce35f95e3a8a",
         "attempts": 0
       },
       {
@@ -234,19 +234,19 @@
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:161f80b099a2e2618eee8f8924bba221fd234c1674307d1f6066539704c11354",
+    "checkpointKappa": "blake3:2a5fd82d9036451bf693675996ca07f18dc50aca1bf16de77cd8bbebfb7ea852",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.60.0",
+      "specVersion": "1.60.2",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:161f80b099a2e2618eee8f8924bba221fd234c1674307d1f6066539704c11354",
-      "outputBlake3": "blake3:161f80b099a2e2618eee8f8924bba221fd234c1674307d1f6066539704c11354",
+      "sourceModelKappa": "blake3:2a5fd82d9036451bf693675996ca07f18dc50aca1bf16de77cd8bbebfb7ea852",
+      "outputBlake3": "blake3:2a5fd82d9036451bf693675996ca07f18dc50aca1bf16de77cd8bbebfb7ea852",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "a0223fe95f5a441a20257ace1dc9a33facff6dd13406d393c1fcdded287bc3c2"
+      "emissionTagSha256": "fcee18eb8e11627e5511d95058fb3e8d5997b4cff63424ca91b1909d8ccbda77"
     }
   },
   "verification": {

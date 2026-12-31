@@ -12,6 +12,14 @@ export function select(models) {
   assert.equal(eligible.length,1,'Expected one enabled Neon High model from agy models');
   return eligible[0];
 }
+// The immutable primitive is only the start of the release pipeline.
+// Resolve its executable coordinates under the same identity as its timings.
+export function coordinates({linux,browser}){
+  assert.deepEqual(linux.layout,browser.layout);
+  assert.deepEqual(linux.contract,browser.contract);
+  assert.equal(linux.reducer,browser.reducer);
+  return {layout:linux.layout,reducer:linux.reducer};
+}
 const exec=(name,args)=>execFileSync(name,args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});
 const git=(...args)=>exec('git',args).trim();
 // Only transfer checked counters. Neither weight addresses nor individual
@@ -47,7 +55,7 @@ export async function review(){
   const verified=await consoleCall('prism_model_graph',{action:'validate_completeness',prismModel});
   assert(verified.complete && verified.semanticValid && !verified.contradictions.length);
   assert.equal(verified.prismModel.modelKappa,prismModel.modelKappa);
-  const {indexed,integer}=prismModel.facets.desiredState.execution;
+  const {indexed,integer,evolution}=prismModel.facets.desiredState.execution;
   const equations=read('native/equations/domain.json');
   const files=git('ls-tree','-r','--name-only',revision,'prism').split('\n');
   const measurements=files
@@ -69,14 +77,15 @@ export async function review(){
     assert.equal(data.modules.at(-1),report.wasmSha256);
     const parent=history.find(([,r])=>r.wasmSha256===data.modules[0]);
     assert(parent);
-    comparisons.push({path,parent:parent[0],...comparison(data,history.map(([,r])=>r))});
+    const numerical=read(path.replace(/browser\.json$/,'numerical.json'));
+    comparisons.push({path,parent:parent[0],...coordinates(numerical),...comparison(data,history.map(([,r])=>r))});
   }
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,equations,timings,comparisons,demand,shared};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,comparisons,demand,shared};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
   const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));

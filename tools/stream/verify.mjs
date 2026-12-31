@@ -59,8 +59,10 @@ export function plan(dir,artifact){
   assert.deepEqual(linux.contract,prove(undefined,snapshot.admission));
   const base=add('typed-equations',prior('prism/equations'));
   const graph=add('indexed-equivalence',linux.contract,base);
+  // Replay the exact release source. The call to prove above also requires
+  // today's indexed compiler to establish the identical numerical laws.
   const rewrite=add('producer-consumer',['native/stream/pass.rs','native/stream/Cargo.lock',
-    'native/stream/lower.mjs','tools/stream/inputs.mjs','bare-metal/context/system/indexed.mjs'].map(source),graph);
+    'native/stream/lower.mjs','tools/stream/inputs.mjs','prism/stream/indexed.mjs.txt'].map(source),graph);
   const numerical=add('cross-host-equality',{checks,tests:['tools/check-radix.rs','tools/stream/check.sh',
     'tools/stream/trial.rs','tools/stream/pair.mjs','tools/equations/views.rs'].map(source)},rewrite);
   return finish(numerical);

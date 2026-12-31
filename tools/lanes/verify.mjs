@@ -12,7 +12,7 @@ import baseline from '../../prism/stream/browser.json' with {type:'json'};
 import previous from '../../prism/stream/emission.json' with {type:'json'};
 import reference from '../../prism/stream/numerical.json' with {type:'json'};
 const source=f=>identity(readFileSync(f,'utf8'));
-export function plan(dir,artifact=deployed()){
+export function plan(dir,artifact){
   const {checks,linux,web,shared,add,finish,browser}=hostPair(dir,'lanes',previous,artifact);
   assert.deepEqual(shared.stream,reference.linux);
   for(const [child,parent] of [[linux,reference.linux],[web,reference.browser]]){
@@ -48,6 +48,6 @@ export function verify(dir){
 if(import.meta.main){
   const [dir,action]=process.argv.slice(2);
   assert(action===undefined||action==='issue');
-  if(action)writeRecord(join(dir,'equivalence.json'),await issue(plan(dir)));
+  if(action)writeRecord(join(dir,'equivalence.json'),await issue(plan(dir,deployed())));
   console.log(verify(dir));
 }

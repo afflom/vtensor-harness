@@ -2,7 +2,7 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Linux v0.7.49 RC 11](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.11) and browser chat use the same generated [row checks and exact reductions](prism/lanes/README.md). The [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) compares paired trials, including replay, fresh inference and concurrent demand.
+[Linux v0.7.49 RC 12](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.12) and browser chat share [exact partial sums derived from the operand domain](prism/subwords/README.md). Paired Chromium requests took 8.4% less time. Linux row tests improved, while the recorded full Linux requests took longer than in RC 11. The [Neon and Prism review skill](.agents/skills/prism-host-performance/SKILL.md) compares paired trials, including replay, fresh inference and concurrent demand.
 
 The [routed demand study](prism/demand/README.md) compares concurrent and isolated Linux requests in both orders and checks browser reads against the same ordered operands. The slower browser candidate remains outside the deployed application.
 

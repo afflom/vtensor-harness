@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {select} from '../.agents/skills/prism-host-performance/scripts/review.mjs';
+import {evolution} from '../bare-metal/context/system/evolution.mjs';
+import {kappa} from '../node_modules/prism-code/src/blake3.mjs';
+import {identity} from '../src/prism/intent.mjs';
 import {prove} from '../native/stream/lower.mjs';
 import domain from '../native/equations/domain.json' with {type:'json'};
 import decoder from '../bare-metal/context/system/decoder.json' with {type:'json'};
@@ -16,14 +19,25 @@ test('peer review requires unambiguous installed Neon High support',()=>{
 });
 test('only pointwise relations with the admitted barriers are streamable',()=>{
   const prior=prove(undefined,snapshot.admission);
-  const active=prove();
-  assert.deepEqual({...prior,modelKappa:active.modelKappa},active);
+  // The active decoder derives these two laws from the recurrence frontier.
+  // Require the emitted restoration functions, in order, to match the
+  // release proof even when their individual source definitions disappear.
+  const {modelKappa,...model}=decoder.admission.prismModel;
+  assert.equal(modelKappa,identity(model));
+  assert(decoder.admission.complete && decoder.admission.semanticValid && !decoder.admission.contradictions.length);
+  const cwd=process.cwd();
+  try{
+    process.chdir('bare-metal/context');
+    const source=evolution(model.facets.desiredState.execution.evolution,kappa);
+    const folds=Array.from(source.matchAll(/\bfold_([a-f0-9]+)\(/g),m=>'blake3:'+m[1]);
+    assert.deepEqual(folds,[...prior.laws,...prior.laws]);
+  }finally{process.chdir(cwd);}
   const rename=JSON.parse(JSON.stringify(domain).replaceAll('"correction"','"difference"'));
-  assert.deepEqual(prove(rename),prove());
+  assert.deepEqual(prove(rename,snapshot.admission),prior);
   const wrong=structuredClone(domain);
   wrong.delta.at(-1)[1].at(-1)[1][1][2]='keys';
-  assert.throws(()=>prove(wrong));
-  const changed=structuredClone(decoder.admission);
+  assert.throws(()=>prove(wrong,snapshot.admission));
+  const changed=structuredClone(snapshot.admission);
   changed.prismModel.facets.desiredState.execution.indexed.diagonal.result.reverse();
   assert.throws(()=>prove(domain,changed));
 });
