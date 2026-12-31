@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Linux v0.7.49 RC 17](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.17) prepares eligible conversation state during service reload. In the [restart experiment](prism/witness/README.md), the service verified 134.55 MB before readiness and reused the proof for the next request. It still loaded the saved state and evaluated 25 new positions. The Linux service needs private storage that supports read leases.
+
 [Browser row sharing](prism/access/README.md) lets pending samplers use a verified row before another generation advances recurrent state. In the reverse-order Chromium comparison three concurrent requests took 40.14 seconds together versus 67.77 seconds in the previous order. The provider evaluated 48 prompt positions instead of 96. The initial prompt still took about 38 seconds.
 
 [Browser execution](prism/successors/README.md) prepares pending requests while the worker runs and lets independent samplers use a compatible numerical row before an extension displaces it. In two Chromium comparisons with a 48-position prompt, the three requests averaged 49.55 seconds after activation versus 77.49 seconds in the earlier serial order. The second sampler skipped all 48 positions. Fresh prompts still require evaluation.
