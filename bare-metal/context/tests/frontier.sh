@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+export GROWTH="$tmp/growth.rs"
+sed -n '/^struct Growth {/,/^\/\/ Stage missing backing/p' src/context.rs > "$GROWTH"
+rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/grants.rs -o "$tmp/grants"
+"$tmp/grants"
 node tests/frontier.mjs "$tmp/sample.rs"
 node tests/resolution.mjs "$tmp/integral.rs"
 node tests/ratio.mjs "$tmp"

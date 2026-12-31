@@ -388,8 +388,144 @@ impl Index {
 pub(crate) const fn position_workspace() -> usize {
     OBSERVE_WORKSPACE
 }
-pub fn batch() -> usize {
-    (virt::page_capacity(PAGE) * PAGE / position_workspace()).max(1)
+include!("../.local/system/grants.rs");
+
+#[cfg(target_os = "none")]
+fn resources() -> Result<(usize, usize), &'static str> {
+    // One unleased contiguous suffix. A transfer must still fit alongside
+    // the live numerical region. The owner excludes nested pins here.
+    Ok((virt::page_capacity(1), PAGE))
+}
+#[cfg(target_os = "none")]
+pub fn capacity() -> usize {
+    let bytes = virt::page_capacity(1).saturating_sub(PAGE);
+    bytes.checked_div(position_workspace()).unwrap_or(CONTEXT).min(CONTEXT)
+}
+#[cfg(target_os = "linux")]
+fn resources() -> Result<(usize, usize), &'static str> {
+    // Numerical allocations use the process allocator, not the independently
+    // provisioned page directory. MemAvailable is a snapshot, not a lease.
+    let input = std::fs::read_to_string("/proc/meminfo").map_err(|_| "memory inventory")?;
+    let bytes = input.lines()
+        .find_map(|line| line.strip_prefix("MemAvailable:"))
+        .and_then(|v| v.trim().strip_suffix(" kB"))
+        .and_then(|n| n.parse::<usize>().ok())
+        .and_then(|n| n.checked_mul(1024))
+        .ok_or("memory inventory")?;
+    Ok((bytes, 0))
+}
+// Upper envelope of the newly disclosed persistent effects. The emitted
+// successor program chooses the lifetimes, guards, widths and scalar types.
+// The provider prices physical allocations, including a co-live replacement.
+struct Growth {
+    start: usize,
+    end: usize,
+    feedback: usize,
+    bytes: usize,
+}
+impl Growth {
+    fn charge<T>(&mut self, count: usize, width: usize) -> Option<()> {
+        let extent = platform::charge(width.checked_mul(size_of::<T>())?)?;
+        self.bytes = self.bytes.checked_add(count.checked_mul(extent)?)?;
+        Some(())
+    }
+    fn window(&mut self, past: usize, width: usize) -> Option<()> {
+        // Inputs are pushed before eviction. A split/truncated producer
+        // retains its original capacity. A replay clone can be narrower.
+        let writes = (self.end - self.start).checked_add(self.feedback)?;
+        let held = writes.min(past.checked_add(1)?);
+        self.charge::<f32>(held, width)?;
+        self.charge::<V>(1, held)
+    }
+    fn groups(&mut self, compression: usize, width: usize) -> Option<()> {
+        let group = compression.max(1);
+        let opened = self.end.div_ceil(group) - self.start.div_ceil(group);
+        self.charge::<Option<Address>>(1, opened)?;
+        let active = if compression == 0 {
+            opened
+        } else {
+            // Full visible selection and a partial writer can coexist.
+            let live = selection::retained(group, ATTENTION_TOP).checked_add(1)?;
+            opened.min(live)
+        };
+        self.charge::<f16>(active, group.checked_mul(width)?)
+    }
+    fn index(&mut self, group: usize, width: usize) -> Option<()> {
+        if group == 0 { return Some(()); }
+        let sealed = self.end / group - self.start / group;
+        self.charge::<f32>(1, width)?;
+        self.charge::<f32>(sealed, width)?;
+        self.charge::<V>(1, sealed)
+    }
+    fn stage(&mut self, condition: bool, kind: bool, group: usize) -> Option<()> {
+        successor_charges!(self, condition, kind, group);
+        Some(())
+    }
+}
+fn growth(live: usize, prior: usize, n: usize, limit: usize) -> Option<usize> {
+    if n == 0 && limit == 1 { return Some(0); }
+    let future = limit.checked_sub(1)?;
+    let end = prior.checked_add(n)?.checked_add(usize::from(future > 0))?;
+    if end < live { return None; }
+    let mut plan = Growth { start: live, end, feedback: future.saturating_sub(1), bytes: 0 };
+    plan.charge::<usize>(1, end - live)?;
+    for &(i, condition, kind) in STAGES {
+        plan.stage(condition, kind, COMPRESSION[i])?;
+    }
+    Some(plan.bytes)
+}
+
+// Stage missing backing under exclusive ownership. No view is attached to
+// the causal state until the full set and the numerical cut are admitted.
+// Reserving capacity preserves the absent (positive zero) initial state.
+pub fn prepare<'a>(
+    n: usize,
+    limit: usize,
+    live: usize,
+    prior: usize,
+    states: impl ExactSizeIterator<Item = &'a mut V>,
+) -> Result<Grant, &'static str> {
+    assert_eq!(states.len(), STAGES.len());
+    let mut missing = Vec::new();
+    let mut fixed = 0usize;
+    if n != 0 || limit > 1 {
+        for (&(_, _, kind), view) in STAGES.iter().zip(states) {
+            let count = initial_extent(kind, INNER, D)?;
+            if count <= view.capacity() {
+                continue;
+            }
+            if !view.is_empty() {
+                return Err("unbound state shape");
+            }
+            missing.try_reserve(1).map_err(|_| "capacity")?;
+            let bytes = count.checked_mul(size_of::<f32>()).ok_or("capacity")?;
+            let charge = platform::charge(bytes).ok_or("capacity")?;
+            fixed = fixed.checked_add(charge).ok_or("capacity")?;
+            missing.push((view, count, V::new()));
+        }
+    }
+    let held = growth(live, prior, n, limit).ok_or("capacity")?;
+    let mut grant = admit(n, limit, fixed, held)?;
+    grant.held = held;
+    for (_, count, staged) in &mut missing {
+        staged.try_reserve_exact(*count).map_err(|_| "capacity")?;
+    }
+    for (view, _, staged) in missing {
+        *view = staged;
+    }
+    Ok(grant)
+}
+
+#[inline(never)]
+fn admit(n: usize, limit: usize, fixed: usize, held: usize) -> Result<Grant, &'static str> {
+    let (physical, transfer) = resources()?;
+    let available = physical.saturating_sub(fixed).saturating_sub(held);
+    report!("SUCCESSORS live {} growth {}", n, held);
+    report!("BACKING physical {} unresolved {}", physical, fixed);
+    let scores = lex::count().checked_mul(size_of::<f32>()).ok_or("capacity")?;
+    let result = cover(n, limit, available, transfer, scores);
+    report!("GRANT suffix {} available {} transfer {} scores {} result {:?}", n, available, transfer, scores, result);
+    result
 }
 impl Archive {
     // Protect the modeled workspace for the next position and one

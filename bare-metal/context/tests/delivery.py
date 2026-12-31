@@ -49,12 +49,31 @@ def verify(records, trace):
     if len(frames) != len(DAMAGED)+2 or shutdown != release+f'DONE requests {len(frames)} state Cold\n':
         raise ValueError('lost frame boundary')
     first, = re.findall(r'^TEXT (.+)$',clean.split('SETTLED 1 ')[0], re.M)
+    grant = 'grant' in json.loads((records/'continuation.json').read_text())['witness']
+    partition = r'PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused (\[.*\])\n'
+    ownership = r'OWNERSHIP heap_pages_returned (\d+) capacity_before (\d+) capacity_after (\d+)\n'
+    if grant:
+        initial, = re.findall(partition+ownership, frames[0])
+        prior = json.loads(initial[0])
+        capacity = int(initial[-1])
     for ordinal, frame in enumerate(frames, 1):
         settled = f'SETTLED {ordinal} Ready\n'
         if not frame.endswith(settled):
             raise ValueError('unsettled frame')
         if ordinal not in (1, len(frames)):
             team = f"TEAM joined 1 worker_batches 0 available {reference['cpus']}\n"
+            if grant:
+                cleanup = re.match(partition+ownership, frame)
+                if cleanup is None:
+                    raise ValueError('unconfirmed workspace return')
+                current = json.loads(cleanup[1])
+                released, before, after = map(int, cleanup.groups()[1:])
+                if (len(current) != len(prior) or current[:2] != prior[:2] or current[-1]
+                        or any(x < y for x, y in zip(current[2:-1], prior[2:-1], strict=True))
+                        or after != capacity or before+released != after):
+                    raise ValueError('retained malformed input or changed working interval')
+                frame = frame[cleanup.end():]
+                prior = current
             if frame != team+'REFUSAL CancelActive\nREJECT utf8\n' + settled:
                 raise ValueError('malformed input changed active state')
             continue
@@ -82,6 +101,18 @@ def verify(records, trace):
 def challenge(records):
     trace = (records/'delivery.log').read_text()
     verify(records,trace)
+    if 'grant' in json.loads((records/'continuation.json').read_text())['witness']:
+        prefix, rest = trace.split('SETTLED 1 Ready\n')
+        frame, remaining = rest.split('SETTLED 2 Ready\n')
+        first, = re.findall(r'^PARTITION \S+ (\[.*\])$', frame, re.M)
+        for i in (0, 1, -1):
+            changed = json.loads(first)
+            changed[i] += 1
+            try:
+                verify(records,prefix+'SETTLED 1 Ready\n'+frame.replace(first,json.dumps(changed))+'SETTLED 2 Ready\n'+remaining)
+            except ValueError:
+                continue
+            raise ValueError('unnoticed malformed frame heap mutation')
     for old,new in [
         ('REFUSAL CancelActive','REFUSAL Reject'),
         ('REJECT utf8','TEXT []'),

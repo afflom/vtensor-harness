@@ -35,7 +35,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {relations,rank}=projection;
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {active,observation,integer,scope,traversal,products,residency,ancestry}=equivalence(x,units,kappa,board.execution.workloads);
+  const {active,observation,integer,scope,traversal,products,residency,ancestry,grant}=equivalence(x,units,kappa,board.execution.workloads);
   const {programs,domain}=scope;
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
@@ -58,6 +58,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const sources={plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')};
   linkEvents(graph,x.equivalence.substitutions.frontier.domain.lifecycle);
   const observationProgram=frontierBinding(x,kappa,sources);
+  files.grants=grant.source;
   files.frontier=observationProgram.code;
   files.winner=observationProgram.winner;
   recordBinding(x,kappa,sources);

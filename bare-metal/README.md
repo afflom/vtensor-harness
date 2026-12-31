@@ -56,6 +56,8 @@ The [ordered input trial](context/tests/qualification.md#ordered-input-compariso
 
 ## Readiness and continuation
 
+The [workspace compiler](RUNTIME.md#workspace-admission-and-causal-progress) derives positive progress from the unresolved suffix, the costs of advancing and observing, and the provider's available interval. The [constrained guest trials](context/tests/qualification.md#ordered-workspace-admission) include refusals before mutation and an admitted split traversal with identical scores. The provider reserves missing matrices and quotes disclosed successor writes. Later transfers, long-lived state and allocator fragmentation still affect whether a long request finishes.
+
 The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#verified-continuation-comparison) tests restoration across two different realizations of the same ordered projection. The compiler derives [compatible contracts](RUNTIME.md#continuation-across-equivalent-representations) before boot. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.
 
 The [operand compiler](RUNTIME.md#encoded-operands-before-activation) also resolves encoded row geometry and numerical readers before the first request. See the [paired trials](context/tests/qualification.md#encoded-operand-comparison) for costs and checkpoint compatibility.

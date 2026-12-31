@@ -33,12 +33,24 @@ const read=p=>JSON.parse(readFileSync(p));
 const board=admit(read('system/console.json'));
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const files=process.argv.slice(2);
+// Connector and HTTPS transports consume the exact same admission model.
+const request=files[0]==='--request';
+if(request){
+  files.shift();
+  // Keep validation diagnostics out of the machine-readable request.
+  console.log=console.error;
+}
+const detached=files[0]==='--response';
+assert.ok(!(request&&detached),'choose a single transport direction');
+const response=detached?read(files.splice(0,2)[1]):null;
+if(detached)assert.deepEqual(Object.keys(response).sort(),['admission','surface']);
 const advance=files[0]==='--advance';
 if(advance)files.shift();
 const output=files[0]==='--record' ? files.splice(0,2)[1] : null;
 if(output!==null)assert.ok(output&&files.length===1,'one detached admission required');
 const verify=files[0]==='--verify';
 if(verify)files.shift();
+if(request||detached)assert.equal(files.length,1,'one binding per connector exchange');
 assert.ok(files.length,'expected board, workload or decoder documents');
 for(const file of files) {
   const document=read(file);
@@ -78,8 +90,12 @@ for(const file of files) {
   if(platform)x.implementation=platformIdentity(kappa);
   const prismModel={...model,modelKappa:kappa(Buffer.from(canonicalJson(model)))};
   if(verify)assert.equal(prismModel.modelKappa,sealed.modelKappa,'implementation drift');
-  const admission=await consoleCall('prism_model_graph',{action:'validate_completeness',prismModel});
-  const surface=await consoleCall('prism_emit_surface',{prismModel,accept:'application/wasm'});
+  if(request){
+    process.stdout.write(JSON.stringify(prismModel)+'\n');
+    continue;
+  }
+  const admission=response?response.admission:await consoleCall('prism_model_graph',{action:'validate_completeness',prismModel});
+  const surface=response?response.surface:await consoleCall('prism_emit_surface',{prismModel,accept:'application/wasm'});
   const record={admission,surface};
   const graph=admit(record);
   const {modelKappa}=graph;

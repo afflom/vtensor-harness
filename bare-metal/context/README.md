@@ -2,6 +2,8 @@
 
 The [execution contract](../DERIVATION.md) separates model semantics, provider admission and physical verification. The [input compiler](../RUNTIME.md#incremental-input-and-settlement) now governs byte delivery and ordered lexical reductions in the guest. See the [paired measurements](tests/qualification.md#continuous-input-comparison) for verification coverage and limits.
 
+[Workspace admission](../RUNTIME.md#workspace-admission-and-causal-progress) checks the suffix that still needs evaluation. A zero grant causes a capacity refusal before causal mutation when the requested work needs an unavailable interval. See the [executable comparison and limits](tests/qualification.md#ordered-workspace-admission).
+
 See the [model contract and diskless example](../RUNTIME.md#model-driven-execution) for workload admission, dependency compilation, provider capabilities and reproduction commands.
 
 The [dictionary comparison](tests/qualification.md#aligned-dictionary-comparison) checks the linked AArch64 and Linux coefficient tables against the pinned SDK. The compiler resolves entry alignment at build time. Existing continuation state requires a verified inverse between representations.

@@ -43,7 +43,10 @@ python3 tests/targets.py "$records" --reverse "$control/prism-chat" "$candidate/
 python3 tests/targets.py "$records" --replay "$records/cpu-reverse"
 python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
-cp .local/system/continuation.json "$records/"
+cp .local/system/{continuation,profiles}.json "$records/"
+python3 -B tests/grant_receipt.py "$records"
+python3 -B tests/grant_receipt.py "$records" --report >"$records/admission.md"
+python3 -B tests/grant_isa.py "$records" --capture
 cp .local/system/partition.rs "$records/partition.rs"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
 rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs -o "$work/ingress"

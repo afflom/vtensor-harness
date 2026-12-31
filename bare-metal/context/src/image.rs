@@ -99,7 +99,7 @@ impl Model for App {
         report!(
             "CONTEXT declared {} batch {} archive_bytes {}",
             CONTEXT,
-            context::batch(),
+            context::capacity(),
             db.archive.device_capacity()
         );
         report!("PREFIX {} positions", session.sequence.history.len());
@@ -132,7 +132,13 @@ impl Model for App {
             report!("RESET");
             return Ok(());
         }
-        let ids = self.session.prepare(self.raw, frame.bytes())?;
+        let ids = match self.session.prepare(self.raw, frame.bytes()) {
+            Ok(ids) => ids,
+            Err(reason) => {
+                release_workspace(db);
+                return Err(reason);
+            }
+        };
         let tokens = frame.tag;
         let begin = ticks();
         db.request += 1;

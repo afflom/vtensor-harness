@@ -9,7 +9,13 @@ mod context {
     thread_local! {pub static CAPACITY: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };}
     thread_local! {pub static GRANTS: std::cell::RefCell<std::collections::VecDeque<usize>> =
     const { std::cell::RefCell::new(std::collections::VecDeque::new()) };}
-    pub fn batch() -> usize {
+    pub struct Grant {pub held:usize}
+    impl Grant {
+        pub fn width(&self, _: usize) -> usize {
+            batch()
+        }
+    }
+    fn batch() -> usize {
         GRANTS
             .with_borrow_mut(|q| q.pop_front())
             .unwrap_or_else(|| CAPACITY.get())
@@ -155,6 +161,7 @@ fn ordered_suffix_and_feedback() {
                     db.stop = Some(n + stop);
                     let (mut log, mut bytes) = (vec![], vec![]);
                     let answer = seq.generate(
+                        context::Grant {held:0},
                         &mut db,
                         &input,
                         limit,
@@ -202,10 +209,11 @@ fn ordered_suffix_and_feedback() {
 #[test]
 fn retained_readout_and_independent_extension() {
     let (mut life, mut seq, mut db) = (live(), Sequence::new(), Store::default());
-    let initial = seq.generate(&mut db, &[2, 4], 1, &mut life, |_| {}, None);
+    let initial = seq.generate(context::Grant {held:0}, &mut db, &[2, 4], 1, &mut life, |_| {}, None);
     let mut log = vec![];
     assert_eq!(
         seq.generate(
+            context::Grant {held:0},
             &mut db,
             &[],
             1,
@@ -218,7 +226,7 @@ fn retained_readout_and_independent_extension() {
     assert_eq!(log, [(vec![], Some(vec![7]))]);
     assert_eq!(db.receipt.fills, 2);
     assert_eq!(
-        seq.generate(&mut db, &[9], 1, &mut life, |_| {}, None),
+        seq.generate(context::Grant {held:0}, &mut db, &[9], 1, &mut life, |_| {}, None),
         Some(16)
     );
     assert_eq!(db.receipt.fills, 3);
@@ -229,6 +237,7 @@ fn invalid_initial_demand_has_no_effects() {
         let (mut life, mut seq, mut db) = (live(), Sequence::new(), Store::default());
         assert!(
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| seq.generate(
+                context::Grant {held:0},
                 &mut db,
                 &ids,
                 limit,
@@ -247,7 +256,15 @@ fn invalid_initial_demand_has_no_effects() {
 fn changing_grants_to_last_coordinate() {
     let (mut life, mut seq, mut db) = (live(), Sequence::new(), Store::default());
     context::GRANTS.with_borrow_mut(|q| q.extend([3, 1, 9, CONTEXT]));
-    let id = seq.generate(&mut db, &vec![1; CONTEXT], 1, &mut life, |_| {}, None);
+    let id = seq.generate(
+        context::Grant {held:0},
+        &mut db,
+        &vec![1; CONTEXT],
+        1,
+        &mut life,
+        |_| {},
+        None,
+    );
     assert_eq!(id, Some(CONTEXT + 1));
     assert_eq!(
         db.visits,

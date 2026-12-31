@@ -58,7 +58,7 @@ export function ingressFlow(bind,hash,kappa,decoder,language,source,receipt,voca
   assert.deepEqual(receipt.witness.ingress,{quotient:delivery.quotient,
     domain:hash(delivery.domain),bindings:delivery.bindings});
   for(const [name,[,address]] of Object.entries(delivery.bindings))
-    assert.equal(receipt.artifacts[name],address);
+    assert.equal(receipt.witness.grant?.bindings[name]?.[0]??receipt.artifacts[name],address);
   const input=bind('ingress.authority',{model:decoder.modelKappa,artifact,
     lexical:decoder.execution.relations.lexical,bindings:delivery.bindings},['platform']);
   const columns=bind('ingress.alphabet',{intervals:machine.intervals,initial:machine.initial},[input]);

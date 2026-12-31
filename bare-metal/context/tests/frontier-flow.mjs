@@ -1,6 +1,7 @@
 // Independent inverse. Start from the actual caller, physical methods and
 // accepted predecessor. No imports from either region or sequence compiler.
 import assert from 'node:assert/strict';
+import {erase} from './grant-flow.mjs';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 const read=path=>JSON.parse(readFileSync(path));
 const file='src/decode.rs',physical='.local/system/frontier.rs';
@@ -20,7 +21,8 @@ export function recover(kappa,domain,files,receipt){
   assert.equal(matches.length,1);
   const history=read(matches[0]+'continuation.json');
   const origin=read(matches[0]+'recording.json')[file];
-  const actual=files[file],program=files[physical];
+  const actual=files[file],linkedProgram=files[physical];
+  const program=receipt.witness.grant?erase(linkedProgram):linkedProgram;
   assert.equal(digest(kappa,origin),history.artifacts[file]);
   assert.equal(history.modelKappa,receipt.modelKappa);
   const declaration='impl Sequence {\n';
@@ -46,7 +48,8 @@ export function recover(kappa,domain,files,receipt){
   const linked=lex(program);
   assert.deepEqual(linked,lex(declaration+originals+'}'),'changed region tokens');
   const proof={previous:history.artifacts[file],caller:digest(kappa,actual),
-    projection:digest(kappa,program),count:linked.length,resolution};
+    projection:digest(kappa,linkedProgram),count:linked.length,resolution};
+  if(receipt.witness.grant)proof.logical=digest(kappa,program);
   if(readout){
     const adapter='src/selection.rs',unit='.local/system/winner.rs';
     const old=readFileSync('checks/branch/selection.rs','utf8');
@@ -368,6 +371,7 @@ export function frontierFlow(bind,kappa,decoder,plans,files,receipt){
   const rule=equivalence.substitutions.frontier;
   const {source,target,lifecycle,graphs}=rule.domain;
   recover(kappa,rule,files,receipt);
+  if(equivalence.substitutions.grants)files={...files,[physical]:erase(files[physical])};
   const {sequence}=runtime;
   const {inputs,ports,plan}=plans[sequence.source];
   assert.deepEqual(relations.boundaries[source.grant],[relations.inputs[source.port]]);

@@ -201,6 +201,21 @@ const refusal=[
   b=>b.program.equivalence.substitutions.products.domain.graphs.drop.nodes.release.value.pop(),
   b=>b.artifacts['.local/system/resolution.rs']=altered,
   b=>b.artifacts['src/products.rs']=altered,
+  // The successor inventory now requires an evolution carrier. A missing
+  // carrier cannot even form a grant. A changed numerical law below
+  // must still form a distinct continuation identity.
+  b=>b.program.evolution={},
+  b=>delete b.program.evolution.retain.row,
+  b=>delete b.program.equivalence.substitutions.grants,
+  b=>b.program.equivalence.substitutions.grants.domain.initial.pop(),
+  b=>b.program.equivalence.substitutions.grants.domain.writes.pop(),
+  b=>b.program.equivalence.substitutions.grants.domain.writes[0].capacity='inner',
+  b=>b.program.equivalence.substitutions.grants.domain.cuts.predict[0].fixed.pop(),
+  b=>b.program.equivalence.substitutions.grants.domain.cuts.advance[0].rate.push('observe'),
+  b=>b.program.equivalence.substitutions.grants.domain.delivery.release='acquire',
+  b=>b.program.equivalence.substitutions.grants.evidence=altered,
+  b=>b.program.equivalence.substitutions.grants.bindings['src/context.rs'].reverse(),
+  b=>b.artifacts['.local/system/grants.rs']=altered,
   b=>delete b.program.equivalence.substitutions.frontier,
   b=>delete b.program.equivalence.substitutions.frontier.domain.graphs.predict,
   b=>b.program.equivalence.substitutions.frontier.domain.graphs.predict.nodes.resolution.demand.captures.pop(),
@@ -307,7 +322,7 @@ import {walk} from '../system/walk.mjs';
 const invalidate=[
   b=>b.model=altered,b=>b.weights=altered,
   b=>b.authority.grants.push('unapproved'),b=>b.authority.platform.grants.pop(),
-  b=>b.program.evolution={},
+  b=>b.program.evolution.rounding='towardZero',
   b=>b.program.grammar={},
   b=>b.artifacts['src/session.rs']=altered,
   b=>b.artifacts['.local/system/rows.rs']=altered,

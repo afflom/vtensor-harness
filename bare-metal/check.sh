@@ -82,6 +82,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Scope
     lean -DwarningAsError=true -R tests -o target/proof/Frontier.olean tests/Frontier.lean | cmp - checks/frontier-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frontier
+    lean -DwarningAsError=true -R tests -o target/proof/Grant.olean tests/Grant.lean | cmp - checks/grant-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Grant
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log

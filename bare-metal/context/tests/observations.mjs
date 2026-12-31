@@ -1,3 +1,4 @@
+import {grantFlow,disclosures} from './grant-flow.mjs';
 import {ingressFlow} from './ingress-flow.mjs';
 import {ancestryFlow} from './ancestry-flow.mjs';
 import {storeFlow} from './residency-flow.mjs';
@@ -18,17 +19,17 @@ import {streamFlow} from './stream-flow.mjs';
 // Two consumers of the same law need separate dynamic synchronization.
 import assert from 'node:assert/strict';
 import {scalarFlow} from './scalar-flow.mjs';
-import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {runtimeCompiler} from '../system/contract.mjs';
 const harness=resolve(process.env.HARNESS||'../..');
-const {issue,check,consoleCall}=await import(join(harness,'tools/qualify-flows.mjs'));
+const {issue,check,consoleCall,writeRecord}=await import(join(harness,'tools/qualify-flows.mjs'));
 const {canonicalJson}=await import(join(harness,'node_modules/prism-code/src/archive.mjs'));
 const {admit,kappa}=await runtimeCompiler(harness);
 const hash=x=>kappa(Buffer.from(canonicalJson(x)));
 const read=name=>JSON.parse(readFileSync(name));
 const [directory,mode]=process.argv.slice(2);
-assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit'].includes(mode));
+assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit','--plan'].includes(mode));
 const platformRecord=read(mode==='--input'?0:'system/board.json');
 const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
@@ -432,6 +433,47 @@ if(decoder.execution.equivalence?.substitutions.frontier){
   services.push(frontierFlow(bind,kappa,decoder,plans,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json'))));
 }
+if(decoder.execution.equivalence?.substitutions.grants){
+  const proof=grantFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
+    read(join(directory,'continuation.json')));
+  const evidence=read(join(directory,'readiness.json'));
+  const comparison=read(join(directory,'result.json'));
+  assert.equal(comparison.decoder,decoder.modelKappa);
+  assert.equal(evidence.decoder,decoder.modelKappa);
+  const {peaks}=read(join(directory,'profiles.json'));
+  const traces=[...Object.keys(evidence.execution),'split'];
+  if('stream-reverse' in comparison)traces.push('stream-reverse/candidate');
+  const machine=read(join(directory,'grant-machine.json'));
+  assert.equal(machine.firmware,code.firmware);
+  const quotient=bind('grant.quotient',{machine,peaks},[proof]);
+  const witnessed=[];
+  for(const name of traces.sort()){
+    const text=readFileSync(join(directory,name+'.log'),'utf8');
+    const frames=disclosures(text,evidence.pageBytes,comparison.candidate.scoresPerReadout,peaks);
+    witnessed.push(bind('grant.trace.'+name.replaceAll('/','.'),{name,frames,peaks,trace:kappa(Buffer.from(text))},[quotient]));
+  }
+  const transfer=read(join(directory,'transfer.json'));
+  const [producer,reference,resumed]=transfer.evaluations;
+  assert.equal(resumed.firmware,code.firmware);
+  assert.equal(resumed.decoder,decoder.modelKappa);
+  assert.equal(resumed.reused,producer.positions);
+  assert.equal(resumed.positions,resumed.reused+resumed.added);
+  for(const key of ['reused','added','positions','scores','scoreDigest','successorSha256','visible','token'])
+    assert.deepEqual(resumed[key],reference[key]);
+  assert.equal(transfer.refusal.ready,false);
+  assert.equal(transfer.refusal.before,transfer.refusal.after);
+  witnessed.push(bind('grant.restore',{receipt:hash(transfer),predecessor:transfer.predecessor},[proof]));
+  const rejected=readFileSync(join(directory,'refusal.log'));
+  const adjacent=readFileSync(join(directory,'adjacent.log'));
+  const matrix=readFileSync(join(directory,'matrix.log'));
+  const recovery=bind('grant.recovery',{firmware:code.firmware,
+    refusal:kappa(rejected),adjacent:kappa(adjacent),matrix:kappa(matrix)},witnessed);
+  const measured=['stream','stream-reverse'].flatMap(d=>['candidate','previous'].map(
+    image=>kappa(readFileSync(join(directory,d,image+'.log')))));
+  for(const d of ['','cpu-reverse'])for(const image of ['host','control'])
+    measured.push(kappa(readFileSync(join(directory,d,image+'.log'))));
+  services.push(bind('grant.comparison',{measured,report:kappa(readFileSync(join(directory,'admission.md')))},[recovery]));
+}
 if(decoder.execution.equivalence?.substitutions.products){
   services.push(productFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json'))));
@@ -489,6 +531,7 @@ for(const step of plan.steps){
   edges+=step.requires.length;
   priorIds.add(step.id);
 }
+if(mode==='--plan'){console.log(JSON.stringify(plan));process.exit(0);}
 if(mode==='--audit'){
   console.log(JSON.stringify({operations:plan.steps.length,edges,outputs:services.length,
     bytes:Buffer.byteLength(JSON.stringify(plan)),address:hash(plan)}));
@@ -496,8 +539,30 @@ if(mode==='--audit'){
 }
 const path=join(directory,'physical-flow.json');
 if(mode==='--issue') {
-  const record=await issue(plan);
+  // A transport interruption cannot change the logical plan. Resume only
+  // identical submissions, including the sealed cross-partition edges.
+  // Never cache a verifier response. Every resumed receipt must pass the
+  // issuer again and the independent local graph reconstruction.
+  const scratch=resolve('.local/issuance');
+  mkdirSync(scratch,{recursive:true});
+  const submitted=new Set();
+  const record=await issue(plan,async(name,args)=>{
+    if(name!=='prism_flow_run')return consoleCall(name,args);
+    const key=hash({name,args});
+    const file=join(scratch,key.slice('blake3:'.length)+'.json');
+    submitted.add(file);
+    if(existsSync(file)){
+      const {request,checkpoint}=read(file);
+      assert.equal(key,request);
+      assert(!checkpoint.refused&&checkpoint.checkpointKappa);
+      return checkpoint;
+    }
+    const checkpoint=await consoleCall(name,args);
+    if(!checkpoint.refused)writeRecord(file,{request:key,checkpoint});
+    return checkpoint;
+  });
   writeFileSync(path,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
+  for(const file of submitted)if(existsSync(file))unlinkSync(file);
 }
 assert.ok(existsSync(path),'Missing Console physical workflow receipt at '+path+
   '. Inspect the local plan with --audit. Release verification requires the issuer receipt.');

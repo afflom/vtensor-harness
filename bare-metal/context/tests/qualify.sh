@@ -39,3 +39,5 @@ python3 tests/continuation.py "$previous" "$candidate" "$d/reverse" "$(cat check
 python3 tests/receipts.py "$d" "$out"
 python3 tests/qualification.py "$out" >"$out/result.json"
 python3 tests/launcher.py "$out" --linked
+# The smallest expressible private grant covering observed startup use.
+python3 -B tests/grant_receipt.py "$out" "$candidate"

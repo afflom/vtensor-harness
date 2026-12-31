@@ -62,7 +62,7 @@ impl Chat {
             return Err("generation request outside model context");
         }
         report!("TURN reused {} added {} budget {}", prior, ids.len(), count);
-        let pending = self.sequence.infer(db, ids, count, life, emit);
+        let pending = self.sequence.infer(db, ids, count, life, emit)?;
         self.pending.clear();
         self.pending.extend(pending);
         self.pending.extend_from_slice(language::NEXT);

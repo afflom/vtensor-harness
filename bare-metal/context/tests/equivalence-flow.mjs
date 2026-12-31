@@ -25,6 +25,16 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
   const data={...artifacts};
   for(const [name,item] of Object.entries(plan.artifacts))
     assert.equal(data['.local/system/'+name+'.rs'],item.address,'unbound '+name);
+  const grant=equivalence.substitutions.grants;
+  if(grant){
+    const unit='.local/system/grants.rs';
+    assert.equal(data[unit],witness.grant.unit);
+    delete data[unit];
+    for(const [key,[prior,next]] of Object.entries(grant.bindings)){
+      assert.equal(data[key],next);
+      data[key]=prior;
+    }
+  }
   data['.local/system/checkpoint.rs']=witness.wire;
   const ordered=[];
   const accesses=[];

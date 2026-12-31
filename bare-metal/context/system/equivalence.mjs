@@ -266,7 +266,11 @@ export function frontierBinding(program,kappa,{plans,producer}){
   assert.equal(prior,reference.artifacts[selector],'unauthenticated rank implementation');
   proof.choice={prior,adapter:address(kappa,adapter),unit:address(kappa,winner),
     count:verifyChoice(source,adapter,winner)};
-  return {old,code,winner,proof};
+  const physical=projectFrontier(program,plans,kappa,program.equivalence.substitutions.grants.domain);
+  assert.equal(winner,physical.winner);
+  proof.logical=proof.projection;
+  proof.projection=address(kappa,physical.code);
+  return {old,code:physical.code,winner,proof};
 }
 
 export function recordBinding(program,kappa,{plans,body,producer}){
@@ -307,8 +311,14 @@ function extract(program,rule,kappa,target,relation){
   return {source:compiled.source,witness};
 }
 
+import * as grants from './grants.mjs';
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const grant=grants.compile(program,kappa);
+  const parent=JSON.parse(readFileSync(precedent(cover.evidence,kappa)));
+  assert.equal(parent.modelKappa,program.provider);
+  for(const [path,[before]] of Object.entries(cover.bindings))
+    assert.equal(parent.artifacts[path],before,'foreign admission predecessor');
   const products=extract(program,demand,kappa,demandProgram,'ordered demand');
   const ancestry=extract(program,index,kappa,ancestryProgram,'interned ancestry');
   const residency=extract(program,rent,kappa,residencyProgram,'shared backing');
@@ -338,7 +348,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -346,7 +356,7 @@ export function equivalence(program,units,kappa,models){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant}=equivalence(program,units,kappa,models);
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
   const {proof:frontier}=frontierBinding(program,kappa,sources);
@@ -355,6 +365,12 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   // the original module for state identity only, never for execution.
   const logical={...artifacts,[caller]:frontier.previous};
   delete logical[unit];
+  assert.equal(artifacts[grants.unit],grant.witness.unit);
+  delete logical[grants.unit];
+  for(const [file,[prior,current]] of Object.entries(grant.witness.bindings)){
+    assert.equal(artifacts[file],current,'unbound grant adapter');
+    logical[file]=prior;
+  }
   assert.equal(artifacts[choiceUnit],frontier.choice.unit,'unbound rank projection');
   assert.equal(artifacts[selector],frontier.choice.adapter,'unbound rank adapter');
   logical[selector]=frontier.choice.prior;
@@ -399,8 +415,8 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   for(const file of adapters){
     const [prior,current]=bindings[file];
     assert.equal(prior,old.artifacts[file],'wrong predecessor input');
-    assert.equal(current,artifacts[file],'wrong ingress projection');
-    if(file.startsWith('src/'))assert.equal(current,kappa(readFileSync(file)));
+    assert.equal(current,logical[file],'wrong ingress projection');
+    if(file.startsWith('src/'))assert.equal(artifacts[file],kappa(readFileSync(file)));
     replaced[file]=prior;
   }
   const readers=new Map(platform.predecessors.map(p=>[p.stamp,p.readers]));
@@ -437,7 +453,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

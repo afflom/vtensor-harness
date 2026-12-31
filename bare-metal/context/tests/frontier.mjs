@@ -19,7 +19,20 @@ const {code,winner,proof,resolution}=projectFrontier(x,plans,kappa);
 const producer=readFileSync(caller,'utf8');
 const files=Object.fromEntries([caller,unit,choiceUnit,selector].map(path=>[path,readFileSync(path,'utf8')]));
 assert.equal(winner,files[choiceUnit]);
-assert.equal(code,files[unit]);
+const physical=projectFrontier(x,plans,kappa,x.equivalence.substitutions.grants.domain).code;
+assert.equal(physical,files[unit]);
+import {erase,lift} from './grant-flow.mjs';
+assert.equal(erase(physical),code);
+const implementation=readFileSync('.local/system/grants.rs','utf8');
+const {cuts:requirements,writes}=x.equivalence.substitutions.grants.domain;
+assert.deepEqual(lift(implementation,writes),requirements);
+for(const [from,to] of [['n<=self.observe','n<self.observe'],['n-1','n'],['self.observe==0','self.advance==0'],
+  ['$plan.window','$plan.index'],['!$kind','$kind'],['ROW','ATTENTION_IDX'],
+  ['.checked_add(INNER)?',''],['EMBEDDING_NGRAM','EMBEDDING_KERNEL'],
+  ['available.checked_sub(','available.saturating_sub('],['Some(k)=>n.min(k)','Some(k)=>n.max(k)'],
+  ['.checked_add(scores)',''],['.checked_add(transport)',''],['limit>1','limit>2']]){
+  assert.throws(()=>assert.deepEqual(lift(implementation.replace(from,to),writes),requirements));
+}
 assert.equal(resolution,rule.resolution);
 assert.deepEqual(proof.map(([name,terms,nodes])=>[name,terms.length,nodes.length]),
   [['new',9,1],['advance',51,10],['generate',94,38],['complete',154,57],['infer',2,1],['predict',61,18],['winner',8,3]]);
@@ -44,9 +57,9 @@ for(const op of Object.keys(lifecycle.requires)){
   bad.requires[op]=bad.requires[op]==='Running'?'Active':'Running';
   assert.throws(()=>inspect(graphs,code,bad,name=>name,'root',readout,winner),/unauthorized primitive/);
 }
-for(const [i,line] of code.split('\n').entries()){
+for(const [i,line] of physical.split('\n').entries()){
   if(!line.trim())continue;
-  const altered=code.split('\n');
+  const altered=physical.split('\n');
   altered[i]+='!';
   assert.throws(()=>recover(kappa,rule,{...files,[unit]:altered.join('\n')},receipt));
 }
@@ -61,8 +74,10 @@ for(const [a,b] of [['begin_work','confirm_work'],['pending.is_empty()','true'],
   assert.notEqual(change,code);
   assert.throws(()=>inverse(change));
   const rewritten=structuredClone(receipt);
-  rewritten.artifacts[unit]=rewritten.witness.frontier.projection=kappa(Buffer.from(change));
-  assert.throws(()=>recover(kappa,rule,{...files,[unit]:change},rewritten),/changed region tokens/);
+  const changed=physical.replace(a,b);
+  assert.notEqual(changed,physical);
+  rewritten.artifacts[unit]=rewritten.witness.frontier.projection=kappa(Buffer.from(changed));
+  assert.throws(()=>recover(kappa,rule,{...files,[unit]:changed},rewritten),/changed region tokens|absent or ambiguous admission site/);
 }
 for(const k of Object.keys(witness)){
   const wrong=structuredClone(receipt);

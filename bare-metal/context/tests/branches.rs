@@ -23,15 +23,18 @@ const ADVANCE_WORKSPACE: usize = 2;
 const OBSERVE_WORKSPACE: usize = 3;
 mod context {
     thread_local! {pub static WIDTH:std::cell::Cell<usize>=const{std::cell::Cell::new(1)};}
-    pub fn batch() -> usize {
-        WIDTH.get()
+    use super::{ADVANCE_WORKSPACE, OBSERVE_WORKSPACE};
+    include!("../.local/system/grants.rs");
+    pub fn prepare<'a>(n: usize, limit: usize, _: usize, _: usize, _: impl ExactSizeIterator<Item=&'a mut Vec<f32>>) -> Result<Grant, &'static str> {
+        assert_eq!(initial_extent(false, 0, 0), Ok(0));
+        cover(n, limit, WIDTH.get() * OBSERVE_WORKSPACE, 0, 0)
     }
     pub fn position_workspace() -> usize {
         super::OBSERVE_WORKSPACE
     }
 }
 #[derive(Default, Debug)]
-struct State(usize);
+struct State { value: usize, memory: V }
 struct Sequence {
     readout: Option<V>,
     states: Vec<State>,
@@ -79,9 +82,9 @@ impl Step {
     fn apply(&self, f: &mut Frontier<'_>, states: &mut [State], pos: usize, remaining: usize) {
         let (prior, id) = self.0.unwrap();
         assert!(remaining > 0);
-        assert_eq!(states[0].0, prior);
+        assert_eq!(states[0].value, prior);
         assert_eq!(f.db.position, pos);
-        states[0].0 = 2 * prior + id;
+        states[0].value = 2 * prior + id;
         f.db.replayed += 1;
     }
 }
@@ -131,7 +134,7 @@ include!(env!("RESTORE_METHOD"));
 include!(env!("BRANCH_METHODS"));
 impl Sequence {
     fn traverse(&mut self, f: &mut Frontier<'_>, hidden: &mut [V], _: bool) {
-        let s = &mut self.states[0].0;
+        let s = &mut self.states[0].value;
         for (i, row) in hidden.iter_mut().enumerate() {
             let id = self.history[f.db.position + i];
             assert_eq!(*row, vec![id as f32; STREAMS]);
@@ -226,7 +229,7 @@ impl Client {
         assert_eq!(text, expected);
         assert_eq!(result.0 + result.1, ids.len());
         assert_eq!(result.2, ended);
-        assert_eq!(self.seq.states[0].0, exact(&self.seq.history));
+        assert_eq!(self.seq.states[0].value, exact(&self.seq.history));
         assert!(self.db.paths.bytes <= self.db.space);
         result
     }
@@ -313,7 +316,67 @@ fn direct_successor_without_a_path_lease() {
     let result = c.seq.infer(&mut c.db, &[1, 2], 1, &mut c.life, |b| {
         bytes.extend_from_slice(b)
     });
-    assert_eq!((bytes, result), (vec![2], Some(2)));
+    assert_eq!((bytes, result), (vec![2], Ok(Some(2))));
     assert_eq!(c.life, lifecycle::State::Active);
     assert_eq!(c.db.paths.len(), 0);
+}
+
+#[test]
+fn refused_work_preserves_causal_state_and_borrowed_paths() {
+    let mut c = Client::new(usize::MAX);
+    c.request(&[1, 2], Some(1));
+    let paths = c.db.paths.len();
+    assert!(paths > 0);
+    context::WIDTH.set(0);
+    // A satisfied numerical prefix requires no new transition.
+    c.request(&[1, 2], Some(1));
+    c.life.open();
+    let history = c.seq.history.clone();
+    let readout = c.seq.readout.clone();
+    let observed = c.db.observed.clone();
+    for (ids, limit) in [(&[1, 2, 3][..], 1), (&[2, 1], 1), (&[1, 2], 2)] {
+        assert_eq!(
+            c.seq
+                .complete(&mut c.db, ids, Some(limit), &mut c.life, |_| unreachable!()),
+            Err("capacity")
+        );
+        assert_eq!(c.seq.history, history);
+        assert_eq!(c.seq.readout, readout);
+        assert_eq!(c.db.observed, observed);
+        assert_eq!(c.db.paths.len(), paths);
+        assert_eq!(c.life, lifecycle::State::Active);
+    }
+    assert_eq!(
+        c.seq
+            .infer(&mut c.db, &[3], 1, &mut c.life, |_| unreachable!()),
+        Err("capacity")
+    );
+    assert_eq!(c.seq.history, history);
+    c.life.settle(false);
+    context::WIDTH.set(1);
+    c.request(&[1, 2, 3], Some(1));
+}
+
+#[test]
+fn interior_without_readout_must_pay_for_observation() {
+    let mut c = Client::new(usize::MAX);
+    context::WIDTH.set(3);
+    c.request(&[1, 2, 3], Some(1));
+    assert_eq!(c.db.paths.len(), 3);
+    let old = c.seq.history.clone();
+    let advanced = c.db.advanced;
+    context::WIDTH.set(0);
+    c.life.open();
+    assert_eq!(
+        c.seq.complete(&mut c.db, &[1,2], Some(1), &mut c.life, |_| unreachable!()),
+        Err("capacity")
+    );
+    assert_eq!(c.db.replayed, 0);
+    assert_eq!(c.db.advanced, advanced);
+    assert_eq!(c.seq.history, old);
+    c.life.settle(false);
+    context::WIDTH.set(1);
+    assert_eq!(c.request(&[1,2], Some(1)), (1, 1, false));
+    assert_eq!(c.db.replayed, 1);
+    assert_eq!(c.db.advanced, advanced+1);
 }

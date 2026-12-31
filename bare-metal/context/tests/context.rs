@@ -21,6 +21,9 @@ struct Weight {
     scalar: Option<table::Table>,
 }
 include!("../.local/system/catalog.rs");
+macro_rules! report {($($x:tt)*)=>{{}}}
+#[path = "../src/lex.rs"]
+mod lex;
 #[path = "../src/context.rs"]
 mod context;
 #[path = "../src/host_rows.rs"]

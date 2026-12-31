@@ -64,7 +64,7 @@ impl Recording<'_> {
         } else {
             ADVANCE_WORKSPACE
         };
-        let room = budget(f.db, workspace.saturating_mul(count), self.paths.bytes);
+        let room = budget(f.db, f.reserve.saturating_add(workspace.saturating_mul(count)), self.paths.bytes);
         let take = count.min(room / self.charge);
         f.history_charge += take * self.charge;
         f.capture = (0..take).map(|_| Step::new()).collect();

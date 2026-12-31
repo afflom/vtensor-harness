@@ -293,7 +293,8 @@ export function scoreRelation(output,selection,readout,relations,activation){
   return [matrix.key,source.key,projected.operation,projected.type,index.operation,index.type,order];
 }
 
-export function projectFrontier(program,plans,kappa){
+import {specialize} from './grants.mjs';
+export function projectFrontier(program,plans,kappa,cover){
   const {runtime,relations,equivalence}=program;
   const {domain}=equivalence.substitutions.frontier;
   fields(domain,'source target lifecycle graphs readout');
@@ -341,7 +342,8 @@ export function projectFrontier(program,plans,kappa){
     const effects=name===custody.owner
       ?exclusiveEffects(custody,capabilities,entry[name]):capabilities;
     const {source,trace,events}=regions(graphs[name],parameters,type,provider,effects,entry[name],lifecycle.returns[name]??entry[name]);
-    parts.push('    '+signature+'{',source,'    }');
+    const method=cover?specialize(name,signature,source,cover):{signature,source};
+    parts.push('    '+method.signature+'{',method.source,'    }');
     proof.push([name,trace,events]);
   }
   const code=['impl Sequence {',...parts,'}',''].join('\n');

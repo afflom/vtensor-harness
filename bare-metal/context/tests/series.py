@@ -616,6 +616,15 @@ def verify(linked):
             if model['facets']['desiredState']['execution'].get('runtime',{}).get('lexical',{}).get('delivery'):
                 from delivery import challenge as challenge_delivery
                 challenge_delivery(directory)
+            if 'grants' in model['facets']['desiredState']['execution'].get('equivalence',{}).get('substitutions',{}):
+                from grant_receipt import verify as verify_refusal, report as admission_report
+                if (directory/'admission.md').read_bytes() != admission_report(directory).encode():
+                    raise ValueError('admission measurements differ from physical traces')
+                from grant_isa import verify as verify_arithmetic
+                print('Verified unsigned grant quotient', verify_arithmetic(directory, live and linked))
+                print('Verified physical refusal and recovery', verify_refusal(directory))
+                if live and linked and (directory/'profiles.json').read_bytes() != (base/'.local/system/profiles.json').read_bytes():
+                    raise ValueError('unbound live workspace profiles')
             if observations:
                 physical(directory,processor)
                 subprocess.run(['node',base/'tests/observations.mjs',directory,'--input'],

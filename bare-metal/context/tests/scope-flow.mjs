@@ -192,7 +192,9 @@ export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions)
     assert.deepEqual(lineage.slice(1),parent.witness.platform.predecessors);
     for(const [name,[prior,current]] of Object.entries(delivery.bindings)){
       assert.equal(prior,parent.artifacts[name]);
-      assert.equal(current,receipt.artifacts[name]);
+      const lift=x.equivalence.substitutions.grants?.bindings[name];
+      if(lift)assert.deepEqual(lift,[current,receipt.artifacts[name]]);
+      else assert.equal(current,receipt.artifacts[name]);
     }
     assert.deepEqual(receipt.witness.members.slice(1),parent.witness.members);
   }
