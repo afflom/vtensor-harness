@@ -45,10 +45,17 @@ export function sharedTrials(record){
 // A host-only release has its own measured comparisons. Do not infer a
 // Linux measurement or transmit individual request or score identities.
 export function consumers({coding,point}){
-  return [coding,point].map(runs=>{
-    assert.deepEqual(runs.map(r=>r.concurrent),[false,true,true,false]);
+  const trials=point===undefined?[coding]:[coding,point];
+  return trials.map(runs=>{
+    if(point===undefined){
+      const [baseline,candidate]=runs;
+      assert.notEqual(baseline.host,candidate.host);
+      assert.deepEqual(runs.map(r=>r.host),[baseline.host,candidate.host,candidate.host,baseline.host]);
+      assert(runs.every(r=>r.concurrent===true));
+    }else assert.deepEqual(runs.map(r=>r.concurrent),[false,true,true,false]);
     const expected=runs[0].rows.map(row=>row.scores);
-    return runs.map(({concurrent,rows,wallMs,elapsedMs})=>{
+    return runs.map(({concurrent,rows,wallMs,elapsedMs,host,order})=>{
+      assert.deepEqual([...order].sort(),rows.map(r=>r.name).sort());
       assert.deepEqual(rows.map(row=>row.scores),expected);
       assert(wallMs>=elapsedMs&&elapsedMs>0);
       const consumers=rows.map(({outcome,unconfirmed,usage,sourceBytes,computeMs,waitMs})=>{
@@ -59,7 +66,8 @@ export function consumers({coding,point}){
         assert([computeMs,waitMs].every(n=>Number.isFinite(n)&&n>=0));
         return {prefill,cached,sourceBytes,computeMs,waitMs};
       });
-      return {concurrent,wallMs,elapsedMs,consumers};
+      return {concurrent,wallMs,elapsedMs,consumers,changedHost:host!==runs[0].host,
+        execution:order.map(name=>rows.findIndex(r=>r.name===name))};
     });
   });
 }

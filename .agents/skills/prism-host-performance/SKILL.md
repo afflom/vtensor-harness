@@ -46,3 +46,7 @@ Replay the [physical execution graph](../../../prism/frontier/README.md) with `n
 ## Qualify physical publication and consumer withdrawal
 
 Run `node tools/overlap/verify.mjs prism/overlap` and reproduce the [Linux subscriber checks](../../../prism/overlap/README.md) before changing live-state ownership. Derive each barrier from the byte range and lifetime it protects. Distinguish worker export, proof publication, independent restore, retirement and revocation. Check both consumer orders against fresh scores and exercise withdrawal while the writer is held. Keep serial controls separate from concurrent elapsed time. For a browser-only or Linux-only publication, send Neon only that host's validated numeric counters. Never infer progress on an unmeasured host.
+
+## Verify browser read and write ordering
+
+Use `node tools/access/verify.mjs prism/access` for the [closed-set browser comparison](../../../prism/access/README.md). Derive successor effects from the output grant and require an actual worker frontier check on every use. Include changed sampler controls, cancellation, unrelated work and potentially advancing generations. Compare identical concurrent submissions in both host orders. Report each initial evaluation separately and disclose other host activity. An output that might finish early has no proof that it will leave the input row live.
