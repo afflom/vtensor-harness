@@ -56,7 +56,7 @@ for(const file of files) {
     const projection=await resolveProjection(resolve('../..'));
     const rules=x.equivalence.substitutions;
     const lowered=machine(x.runtime,projection.relations,scope.programs,projection,admit(read('system/board.json')),
-      rules.fold.domain,x.ordered,scope.domain.traversal,rules.successors.domain);
+      rules.fold.domain,x.ordered,scope.domain.traversal,rules.successors.domain,rules.walk.domain);
     recordBinding(x,kappa,{plans:projection.plans,body:lowered.machine,producer:readFileSync('src/decode.rs','utf8')});
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);

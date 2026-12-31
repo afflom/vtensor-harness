@@ -60,6 +60,11 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.walk,
+  b=>b.program.equivalence.substitutions.walk.evidence=altered,
+  b=>b.program.equivalence.substitutions.walk.resolution=altered,
+  b=>b.program.equivalence.substitutions.walk.domain.rows.reverse(),
+  b=>b.program.equivalence.substitutions.walk.domain.graphs.restore_path.edges[2].body.edges.reverse(),
   b=>delete b.program.equivalence.substitutions.successors,
   b=>b.program.equivalence.substitutions.successors.resolution=altered,
   b=>b.program.equivalence.substitutions.successors.evidence=altered,
@@ -124,6 +129,24 @@ for(const edit of refusal){
   const x=structuredClone(state);
   edit(x);
   assert.throws(()=>proof(x),String(edit));
+}
+// An attacker can recompute an internally consistent derivation for a
+// different order. It must not authorize the existing code or its state.
+import {walk} from '../system/walk.mjs';
+{
+  const changed=structuredClone(state);
+  const {relations,runtime,equivalence}=changed.program;
+  const rule=equivalence.substitutions.walk;
+  const edges=rule.domain.graphs.restore_path.edges[2].body.edges;
+  edges.splice(2,2,...edges.slice(2).reverse());
+  const {trace,source}=walk(runtime.sequence,relations.definitions,linked.programs,
+    linked.scope.traversal,rule.domain);
+  rule.resolution=kappa(Buffer.from(JSON.stringify([trace,source])));
+  assert.throws(()=>proof(changed),/unbound traversal projection/);
+  const body=source+sources.body.slice(sources.body.indexOf('\nenum Change {'));
+  changed.artifacts['.local/system/machine.rs']=kappa(Buffer.from(body));
+  assert.throws(()=>closure(changed,units,kappa,canonicalJson,workloads,{...sources,body}),
+    /unverified ordered effects/);
 }
 const invalidate=[
   b=>b.model=altered,b=>b.weights=altered,

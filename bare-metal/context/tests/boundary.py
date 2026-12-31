@@ -57,6 +57,16 @@ for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection',
         if bypass in source:
             raise ValueError(('bypassed stream lowering', path, bypass))
 
+# Indexed traversal belongs to admitted ordered products. The provider
+# still owns the individual numerical calls. Check the declared boundary
+# as well as the inverse projection and emitted statement tests.
+for path in [*(root/'src').glob('*.rs'), *(root/'system').glob('*.mjs')]:
+    source = path.read_text()
+    for bypass in ('fn traverse(', 'fn restore_path(', 'fn prepare_attention<',
+                   'fn advance_state<', 'Phase::domain(', '.state.apply('):
+        if bypass in source:
+            raise ValueError(('independent sequence traversal', path, bypass))
+
 # Product constructors belong to the admitted lowering. Direct writes
 # would introduce an independent state schema in the numerical producer.
 for path in (root/'src').glob('*.rs'):

@@ -22,7 +22,11 @@ for(const plan of Object.values(plans)) {
     }
   }
 }
-const active=new Set(read('.local/system/stages.json').map(s=>s.layer));
+const stages=read('.local/system/stages.json');
+const topology=read('../inputs/operands.json').parameters;
+const active=new Set(stages.map(s=>s.layer));
+assert.equal(stages.length,topology.layers-topology.predictions,'incomplete state domain');
+const portsByStage=stages.map(()=>[]);
 const {bindings,page}=read('.local/system/graph.json');
 const entries=Object.entries(bindings);
 const readyPages=new Set(),projectionPages=new Set();
@@ -32,6 +36,7 @@ for(const [index,[name,[off,len,tag,n,rows,count,pitch]]] of entries.entries()) 
   const [,layer,role]=/^(?:blk\.(\d+)\.)?(.+)$/.exec(name);
   if(layer!==undefined&&!active.has(Number(layer)))continue;
   const port=role.replace(/\.weight$/,'').replaceAll('.','_');
+  if(layer!==undefined)portsByStage[Number(layer)].push(port);
   if(relations.conditional.includes(port)) {
     if(fixed.has(role))guarded.push(index);
     continue;
@@ -52,6 +57,15 @@ for(const [index,[name,[off,len,tag,n,rows,count,pitch]]] of entries.entries()) 
   bytes+=len;
   values+=n*rows*4;
 }
+// Read the provider's schedule independently of the linker's layout fold.
+// The final stage is defined by the complete ordered state domain.
+const coordinates=stages.map(({layer,ports,conditional,recurrent},i)=>{
+  assert.equal(layer,i,'state index does not match physical order');
+  assert.deepEqual(ports,portsByStage[i].sort(),'incomplete stage price');
+  assert.equal(conditional,topology.embedding.layers.includes(i),'changed prelude');
+  assert.equal(recurrent,topology.recurrent[i],'changed state family');
+  return [layer,conditional,recurrent];
+});
 // Reconstruct contiguous runs from the independent page set, after the
 // physical record boundaries and logical port names have been erased.
 const extents=[];
@@ -76,6 +90,11 @@ if(process.argv[2]==='--coverage') {
 }
 expected.sort(([a],[b])=>entries[a][1][0]-entries[b][1][0]);
 if(process.argv.includes('--linked')) {
+  const literal=text('.local/system/stages.rs');
+  const tables=text('.local/system/catalog.rs').split('\n').filter(l=>l.startsWith('pub const STAGES:'));
+  assert.deepEqual(tables,[literal],'unbound traversal domain');
+  const table=literal.match(/=&(\[.*\]);$/)[1].replaceAll('(', '[').replaceAll(')', ']');
+  assert.deepEqual(JSON.parse(table),coordinates,'changed physical traversal');
   const rust=text('.local/system/linked.rs');
   const compiled=JSON.parse(rust.match(/static PROJECTION_EXTENTS:.*=&(.+);$/m)[1]
     .replaceAll('(', '[').replaceAll(')', ']'));

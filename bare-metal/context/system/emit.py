@@ -91,5 +91,5 @@ key=identity((plan/'root').read_text(),PAGE,runs)
 text.append('pub const SHARED_PAGES:usize='+str(sum(b-a for a,b in runs))+';')
 text.append('pub const SHARED_ID:[u8;32]='+str(list(key))+';')
 source='\n'.join(text)
-source+='\npub const STAGES:&[(usize,bool,bool)]=&['+','.join('(%d,%s,%s)'%(s['layer'],str(s['conditional']).lower(),str(s['recurrent']).lower()) for s in stages)+'];'
+source+='\n'+(plan/'stages.rs').read_text()
 (plan/'catalog.rs').write_text(source)

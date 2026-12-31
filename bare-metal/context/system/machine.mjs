@@ -1,6 +1,6 @@
 import {resolveEffects} from './successors.mjs';
 import {writers,guards,lowerWrites,layout} from './records.mjs';
-import {validateTraversal} from './scope.mjs';
+import {walk} from './walk.mjs';
 import {selection} from './selection.mjs';
 // Lower the provider facets at link time. Never splice unchecked names from
 // a receipt into source. The target exposes typed physical operations.
@@ -111,74 +111,15 @@ impl Step {
 }`;
 }
 
-function sequence(x,definitions,programs,traversal) {
-  exact(x,'source observation choice intermediate terminal prelude steps traversal path publish');
-  assert.deepEqual(x.traversal,['position','stage']);
-  assert.deepEqual(x.path,['parent','token']);
-  assert.equal(x.publish,'afterSuccess');
-  const used=[x.source,x.prelude,...Object.keys(x.steps),x.observation,x.choice];
-  assert.ok(used.every(name=>/^[a-z][a-z_0-9]*$/.test(name)));
-  assert.deepEqual([...used].sort(),Object.keys(definitions).sort());
-  validateTraversal(programs,x,traversal);
-  return `impl Sequence {
-    fn traverse(&mut self,f:&mut Frontier<'_>,hidden:&mut [V],predict:bool){
-        assert_eq!(self.states.len(),STAGES.len());
-        let phases=if STAGES.iter().any(|s|!s.2){
-            Phase::domain(ATTENTION_THETA,self.history.len()-hidden.len()..self.history.len())
-        }else{Vec::new()};
-        for (&(i,_,_),state) in STAGES.iter().zip(&mut self.states){
-            let last=i+1==STAGES.len();
-            let outputs=if last {usize::from(predict)} else {hidden.len()};
-            let frame=StageFrame{phases:&phases,hidden,state,history:&self.history,outputs};
-            let host=(&mut *f,Some(i));
-            if outputs!=0 { ${x.intermediate}!(host,frame); }
-            else { let _=${x.terminal.advance}!(host,frame); }
-        }
-    }
-    fn restore_path(&mut self, f:&mut Frontier<'_>, paths:&paths::Paths<Step>,
-        input:&[usize],anchor:paths::Prefix,tip:paths::Prefix)->usize{
-        let first=self.history.len();
-        assert!(input.starts_with(&self.history));
-        let mut parent=if first==0 { paths::ROOT } else { anchor };
-        for (pos,&token) in input.iter().enumerate().skip(first){
-            let node=paths.get(parent,token).expect("unbound predecessor");
-            f.db.position=pos;
-            node.state.apply(f,&mut self.states,pos,input.len()-pos);
-            self.history.push(token);
-            parent=node.id;
-        }
-        assert_eq!(parent,tip);
-        input.len()-first
-    }
-}
-impl Layer<'_, '_> {
-    fn prepare_attention<'a>(&mut self,frame:StageFrame<'a>)->(StageFrame<'a>,Vec<V>,Vec<V>){
-        if STAGES[self.1.unwrap()].1 { self.${x.prelude}(frame.hidden,frame.history,frame.state); }
-        let (x,gates)=self.mix(frame.hidden,ATTENTION_PORTS);
-        (frame,x,gates)
-    }
-    fn advance_state<'a>(&mut self,frame:StageFrame<'a>,x:Vec<V>)->(StageFrame<'a>,Vec<V>){
-        let skip=frame.hidden.len().checked_sub(frame.outputs).unwrap();
-        let ys=if STAGES[self.1.unwrap()].2 {
-            self.recurrent(&x,frame.state,skip)
-        }else{
-            self.attention(&x,frame.state,frame.history.len()-frame.hidden.len(),skip,frame.phases)
-        };
-        assert_eq!(ys.len(),frame.outputs);
-        self.0.db.receipt.omitted+=skip;
-        (frame,ys)
-    }
-}`;
-}
-
-export function machine(x,relations,programs,projection,platform,domain,order,traversal,records) {
+export function machine(x,relations,programs,projection,platform,domain,order,traversal,records,domainWalk) {
   exact(x,'sequence storage changes platform lexical successors mixture');
   assert.equal(x.platform,platform.modelKappa,'unbound platform');
+  exact(x.sequence,'source observation choice intermediate terminal prelude steps traversal path publish');
   const plan=resolveEffects(x,projection.plans,records);
 
   return {
     mixture:scheduleFold(x.mixture,domain,order).source,
-    machine:sequence(x.sequence,relations.definitions,programs,traversal)+'\n'+changes(x.storage,plan,relations)+'\n'+restoration(plan,relations)+'\n'+writers(plan),
+    machine:walk(x.sequence,relations.definitions,programs,traversal,domainWalk).source+'\n'+changes(x.storage,plan,relations)+'\n'+restoration(plan,relations)+'\n'+writers(plan),
     costs:accounting(x.storage)+'\n',
     partition:partition(x.lexical,relations.lexical,projection.language),
     ...boardFiles(platform,x.storage)

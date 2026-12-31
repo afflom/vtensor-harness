@@ -72,7 +72,7 @@ export function reservation(form,platform,wordBits) {
 
 // Resolve each observation's authorized operand set once. The per-position
 // result is a coefficient of the as-yet unknown frontier width.
-export function profiles(resolve,programs,sequence,geometry) {
+export function profiles(resolve,programs,paths,geometry) {
   const {hidden,streams,selected,stages}=geometry;
   assert.ok(stages.length,'empty schedule');
   const regions=new Map();
@@ -97,13 +97,12 @@ export function profiles(resolve,programs,sequence,geometry) {
     if(!layouts.has(signature))layouts.set(signature,{operands});
     return layouts.get(signature);
   }
-  const trunk=stages.slice(0,-1).map((_,i)=>stage(i,sequence.intermediate));
   const peaks={};
   // Maximum is idempotent. Equal layouts at nonadjacent layers and
   // across terminal observations have a single price at this binding.
   const prices=new Map();
-  for(const [name,key] of Object.entries(sequence.terminal)) {
-    const live=new Set([...trunk,stage(stages.length-1,key)]);
+  for(const [name,{intermediate,terminal}] of Object.entries(paths)) {
+    const live=new Set(stages.map((_,i)=>stage(i,i+1===stages.length?terminal:intermediate)));
     for(const layout of live)if(!prices.has(layout))
       prices.set(layout,resolve([layout],hidden,streams,geometry.phase));
     peaks[name]=[...live].reduce((peak,layout)=>Math.max(peak,prices.get(layout)),0);

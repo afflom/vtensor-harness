@@ -18,6 +18,8 @@ Before boot, the [projection verifier](RUNTIME.md#activation-of-an-immutable-pag
 
 The [residue compiler](RUNTIME.md#ordered-integer-residues) binds the coefficient, activation and multiplier addresses within a packet before boot. Each input supplies the activation values and the requested rows. The [two-target comparison](context/tests/qualification.md#specialized-operand-comparison) separates the measured projection intervals from the time to answer a fresh request.
 
+The [ordered domain compiler](RUNTIME.md#ordered-domains-and-causal-restoration) derives which positions must advance, which outputs remain visible and when a recovered coordinate may extend history. The [comparison](context/tests/qualification.md#ordered-domain-comparison) checks both the generated traversal and its behavior on the two CPU targets.
+
 The [state compiler](RUNTIME.md#state-recording-and-replay) derives record construction, byte charges, validation and ordered replay from the same state relationships. The [firmware trial](context/tests/qualification.md#causal-product-comparison) checks that existing conversations remain readable when the generated recording implementation changes.
 
 The [recurrent compiler](RUNTIME.md#recurrent-state-and-observation) derives initial execution, live updates and branch restoration from one successor equation. The [comparison](context/tests/qualification.md#recurrent-state-comparison) checks the resulting score vectors and records the cost of each path.

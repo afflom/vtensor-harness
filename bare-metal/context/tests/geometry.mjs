@@ -9,7 +9,7 @@ export function checkGeometry(desired,platform) {
   const quote=compile(form);
   const programs=new Map([['out',{footprint:['a','b']}],
     ['state',{footprint:['a']}]]);
-  const path={intermediate:'out',terminal:{advance:'state',observe:'out'}};
+  const path={advance:{intermediate:'out',terminal:'state'},observe:{intermediate:'out',terminal:'out'}};
   const small={a:[3,1,1,0],b:[5,7,6,8]};
   const large={a:[4,2,1,0],b:[17,12,4,16]};
   const shape={phase:5,hidden:3,streams:2,selected:3,stages:[small,small,large]};
@@ -38,7 +38,7 @@ export function checkGeometry(desired,platform) {
   assert.throws(()=>profiles(quote,programs,path,{...shape,selected:5}),/multiplicity/);
   assert.throws(()=>profiles(quote,programs,path,{...shape,stages:[]}),/empty schedule/);
   assert.throws(()=>profiles(quote,programs,path,{...shape,hidden:Number.MAX_SAFE_INTEGER}),/overflowing/);
-  assert.throws(()=>profiles(quote,programs,{...path,intermediate:'missing'},shape),/undefined observation/);
+  assert.throws(()=>profiles(quote,programs,{advance:{...path.advance,intermediate:'missing'}},shape),/undefined observation/);
   assert.throws(()=>compile(form,{...platform,allocation:'other'}));
   for(const bad of [
     ['sum','operands','input'], ['peak','stages','copies'],

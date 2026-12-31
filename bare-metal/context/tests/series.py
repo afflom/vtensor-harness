@@ -54,6 +54,37 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_domain_transition(directory, previous):
+    """A change of derivation alone must not add a state equivalence."""
+    def document(root):
+        path=root/'decoder.json'
+        return json.loads((path if path.exists() else base/'system/decoder.json').read_bytes())['admission']['prismModel']
+
+    def traversal(root):
+        program=document(root)['facets']['desiredState']['execution']
+        return program.get('equivalence',{}).get('substitutions',{}).get('walk')
+
+    if not traversal(directory) or traversal(previous):
+        return
+    if document(directory)['modelKappa']==document(previous)['modelKappa']:
+        raise ValueError('missing admission for new ordered domain')
+    def programs(root):
+        return json.loads((root/'planning.json').read_bytes())['artifacts']
+    if programs(directory)!=programs(previous):
+        raise ValueError('executable projection changed during domain substitution')
+    for name in ['recording.json','workloads.rs','regions.json']:
+        if (directory/name).read_bytes() != (previous/name).read_bytes():
+            raise ValueError(('changed execution during domain substitution',name))
+    old=json.loads((previous/'continuation.json').read_bytes())
+    new=json.loads((directory/'continuation.json').read_bytes())
+    for a,b,key in [(old,new,'surfaceId'),(old['witness'],new['witness'],'rule')]:
+        if a.pop(key)==b.pop(key):
+            raise ValueError(('missing new derivation',key))
+    if new!=old:
+        raise ValueError('causal dependency changed across ordered domain substitution')
+    print('Preserved',len(new['witness']['members']),'continuation contracts under a new traversal derivation')
+
+
 def verify_recording_transition(directory, previous):
     """Check the inverse against the immediate control on first introduction."""
     if not (directory/'recording.json').exists() or (previous/'recording.json').exists():
@@ -327,6 +358,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
+            verify_domain_transition(folders[visited[-1]], folders[entry])
             if folders[visited[-1]] in projected and run['platform']!=by_image[entry]['platform']:
                 verify_boot_transition(folders[visited[-1]],folders[entry])
             verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head, ordered)

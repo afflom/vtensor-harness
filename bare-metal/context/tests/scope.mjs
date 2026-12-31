@@ -81,7 +81,9 @@ assert.deepEqual(compiled.get('observe').accesses[0].reads,['gain']);
 const body=emitDecoder(compiled,roles,relations,domain);
 inspectScopes(body,models,relations,domain,sequence,regions);
 const dimensions=Object.fromEntries(roles.map(k=>[k,[1,1,1,0]]));
-const priced=profiles(([{operands}])=>operands.length,compiled,sequence,
+const priced=profiles(([{operands}])=>operands.length,compiled,{
+  advance:{intermediate:sequence.intermediate,terminal:sequence.terminal.advance},
+  observe:{intermediate:sequence.intermediate,terminal:sequence.terminal.observe}},
   {hidden:1,streams:1,phase:0,selected:1,stages:[dimensions]});
 assert.deepEqual(priced.peaks,{advance:1,observe:4});
 assert.deepEqual(sharedRuns(compiled,roles.map((k,i)=>[k,i,1,1,0]),1,relations,domain,sequence),[[0,roles.length]]);

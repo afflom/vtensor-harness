@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
+    "modelKappa": "blake3:3f258329dabcc028ae862b87f6161a9e724e53537380756cb42a97112505ef6f",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.36.0",
+      "version": "1.37.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.36.0",
+          "version": "1.37.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:d9fb0e9ca99ea4ce7eb956204b2fd0dfaf85f14042cabc091df47db6c3a24aa1",
+            "implementation": "blake3:338d08427bf11ed78a63846474b7aa05605e205aa4cec49a80d401b3057419d5",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -4935,6 +4935,547 @@
                     }
                   },
                   "resolution": "blake3:2f07d9dcb0373b7bbb25aaaf7d2a1ea51c767ad93151c317c5b8e8802f3f5461"
+                },
+                "walk": {
+                  "relation": "ordered preimage",
+                  "domain": {
+                    "axes": [
+                      "position",
+                      "stage"
+                    ],
+                    "path": [
+                      "parent",
+                      "token"
+                    ],
+                    "publish": "afterSuccess",
+                    "rows": [
+                      "select",
+                      "last",
+                      [
+                        "cardinality",
+                        "predict"
+                      ],
+                      [
+                        "rowCount",
+                        "hidden"
+                      ]
+                    ],
+                    "graphs": {
+                      "traverse": {
+                        "edges": [
+                          [
+                            null,
+                            [
+                              "same",
+                              [
+                                "stateCount",
+                                [
+                                  "states",
+                                  "self"
+                                ]
+                              ],
+                              [
+                                "stageCount",
+                                [
+                                  "stages"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "phases",
+                            [
+                              "select",
+                              [
+                                "hasScan",
+                                [
+                                  "stages"
+                                ]
+                              ],
+                              [
+                                "domain",
+                                [
+                                  "basis"
+                                ],
+                                [
+                                  "interval",
+                                  [
+                                    "difference",
+                                    [
+                                      "length",
+                                      [
+                                        "history",
+                                        "self"
+                                      ]
+                                    ],
+                                    [
+                                      "rowCount",
+                                      "hidden"
+                                    ]
+                                  ],
+                                  [
+                                    "length",
+                                    [
+                                      "history",
+                                      "self"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "none"
+                              ]
+                            ]
+                          ],
+                          {
+                            "domain": [
+                              "aligned",
+                              [
+                                "stages"
+                              ],
+                              [
+                                "exclusive",
+                                [
+                                  "states",
+                                  "self"
+                                ]
+                              ]
+                            ],
+                            "bind": [
+                              "i",
+                              "state"
+                            ],
+                            "carry": null,
+                            "body": {
+                              "edges": [
+                                [
+                                  "last",
+                                  [
+                                    "equal",
+                                    [
+                                      "next",
+                                      "i",
+                                      [
+                                        "unit"
+                                      ]
+                                    ],
+                                    [
+                                      "stageCount",
+                                      [
+                                        "stages"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "outputs",
+                                  [
+                                    "support"
+                                  ]
+                                ],
+                                [
+                                  "frame",
+                                  [
+                                    "stage",
+                                    [
+                                      "rotations",
+                                      "phases"
+                                    ],
+                                    "hidden",
+                                    "state",
+                                    [
+                                      "tokens",
+                                      [
+                                        "history",
+                                        "self"
+                                      ]
+                                    ],
+                                    "outputs"
+                                  ]
+                                ],
+                                [
+                                  "host",
+                                  [
+                                    "pair",
+                                    [
+                                      "reborrow",
+                                      "f"
+                                    ],
+                                    [
+                                      "coordinate",
+                                      "i"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  null,
+                                  [
+                                    "when",
+                                    [
+                                      "nonempty",
+                                      "outputs"
+                                    ],
+                                    [
+                                      "observe",
+                                      "host",
+                                      "frame"
+                                    ],
+                                    [
+                                      "advance",
+                                      "host",
+                                      "frame"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              "observe": null
+                            }
+                          }
+                        ],
+                        "observe": null
+                      },
+                      "restore_path": {
+                        "edges": [
+                          [
+                            "first",
+                            [
+                              "length",
+                              [
+                                "history",
+                                "self"
+                              ]
+                            ]
+                          ],
+                          [
+                            null,
+                            [
+                              "require",
+                              [
+                                "contains",
+                                "input",
+                                [
+                                  "tokens",
+                                  [
+                                    "history",
+                                    "self"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          {
+                            "domain": [
+                              "pending",
+                              "input",
+                              "first"
+                            ],
+                            "bind": [
+                              "pos",
+                              "token"
+                            ],
+                            "carry": [
+                              "parent",
+                              [
+                                "select",
+                                [
+                                  "equal",
+                                  "first",
+                                  [
+                                    "empty"
+                                  ]
+                                ],
+                                [
+                                  "origin"
+                                ],
+                                "anchor"
+                              ]
+                            ],
+                            "body": {
+                              "edges": [
+                                [
+                                  "node",
+                                  [
+                                    "lookup",
+                                    "paths",
+                                    "parent",
+                                    "token"
+                                  ]
+                                ],
+                                [
+                                  null,
+                                  [
+                                    "seek",
+                                    [
+                                      "position",
+                                      [
+                                        "database",
+                                        "f"
+                                      ]
+                                    ],
+                                    "pos"
+                                  ]
+                                ],
+                                [
+                                  null,
+                                  [
+                                    "replay",
+                                    [
+                                      "step",
+                                      "node"
+                                    ],
+                                    "f",
+                                    [
+                                      "exclusive",
+                                      [
+                                        "states",
+                                        "self"
+                                      ]
+                                    ],
+                                    "pos",
+                                    [
+                                      "difference",
+                                      [
+                                        "length",
+                                        "input"
+                                      ],
+                                      "pos"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  null,
+                                  [
+                                    "publish",
+                                    [
+                                      "history",
+                                      "self"
+                                    ],
+                                    "token"
+                                  ]
+                                ]
+                              ],
+                              "observe": [
+                                "address",
+                                "node"
+                              ]
+                            }
+                          },
+                          [
+                            null,
+                            [
+                              "same",
+                              "parent",
+                              "tip"
+                            ]
+                          ]
+                        ],
+                        "observe": [
+                          "difference",
+                          [
+                            "length",
+                            "input"
+                          ],
+                          "first"
+                        ]
+                      },
+                      "prepare_attention": {
+                        "edges": [
+                          [
+                            null,
+                            [
+                              "when",
+                              [
+                                "conditional",
+                                [
+                                  "at",
+                                  [
+                                    "stages"
+                                  ],
+                                  [
+                                    "index",
+                                    [
+                                      "number",
+                                      "self"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "condition",
+                                "self",
+                                [
+                                  "rows",
+                                  "frame"
+                                ],
+                                [
+                                  "context",
+                                  "frame"
+                                ],
+                                [
+                                  "cell",
+                                  "frame"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            [
+                              "x",
+                              "gates"
+                            ],
+                            [
+                              "project",
+                              "self",
+                              [
+                                "rows",
+                                "frame"
+                              ],
+                              [
+                                "ports"
+                              ]
+                            ]
+                          ]
+                        ],
+                        "observe": [
+                          "product",
+                          "frame",
+                          "x",
+                          "gates"
+                        ]
+                      },
+                      "advance_state": {
+                        "edges": [
+                          [
+                            "skip",
+                            [
+                              "suffixOffset",
+                              [
+                                "rowCount",
+                                [
+                                  "rows",
+                                  "frame"
+                                ]
+                              ],
+                              [
+                                "requested",
+                                "frame"
+                              ]
+                            ]
+                          ],
+                          [
+                            "ys",
+                            [
+                              "select",
+                              [
+                                "recurrent",
+                                [
+                                  "at",
+                                  [
+                                    "stages"
+                                  ],
+                                  [
+                                    "index",
+                                    [
+                                      "number",
+                                      "self"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "delta",
+                                "self",
+                                [
+                                  "borrowed",
+                                  "x"
+                                ],
+                                [
+                                  "cell",
+                                  "frame"
+                                ],
+                                "skip"
+                              ],
+                              [
+                                "scan",
+                                "self",
+                                [
+                                  "borrowed",
+                                  "x"
+                                ],
+                                [
+                                  "cell",
+                                  "frame"
+                                ],
+                                [
+                                  "difference",
+                                  [
+                                    "length",
+                                    [
+                                      "context",
+                                      "frame"
+                                    ]
+                                  ],
+                                  [
+                                    "rowCount",
+                                    [
+                                      "rows",
+                                      "frame"
+                                    ]
+                                  ]
+                                ],
+                                "skip",
+                                [
+                                  "phasesOf",
+                                  "frame"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            null,
+                            [
+                              "same",
+                              [
+                                "rowCount",
+                                "ys"
+                              ],
+                              [
+                                "requested",
+                                "frame"
+                              ]
+                            ]
+                          ],
+                          [
+                            null,
+                            [
+                              "count",
+                              [
+                                "omitted",
+                                [
+                                  "receipt",
+                                  [
+                                    "database",
+                                    [
+                                      "frontier",
+                                      "self"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              "skip"
+                            ]
+                          ]
+                        ],
+                        "observe": [
+                          "product",
+                          "frame",
+                          "ys"
+                        ]
+                      }
+                    }
+                  },
+                  "evidence": "blake3:50ad8c6dd7296fe17ec93224b156a39a80f6af7102f6eb115de525c607e4ae25",
+                  "resolution": "blake3:109ef8ffd2e1447e65532e4737af8ce264b7b165f0a8e3a5f3597700fea17a0c"
                 }
               }
             }
@@ -5185,7 +5726,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7"
+      "modelKappa": "blake3:3f258329dabcc028ae862b87f6161a9e724e53537380756cb42a97112505ef6f"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -5194,9 +5735,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:2bb2dc50b63bd9af3f4c2762f5ad741f31366a4ca4970f39a50b368651a2a8e4",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjYyYzVlMDNmZDE3Yzg3M2E5YzRkNzYwNWQ4NDA4ZDM2MjYzZWExNTcyMmYzOGI1OTZhMTYxMmEwNGRlZmIxZTcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjYyYzVlMDNmZDE3Yzg3M2E5YzRkNzYwNWQ4NDA4ZDM2MjYzZWExNTcyMmYzOGI1OTZhMTYxMmEwNGRlZmIxZTcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:87fd4b4b12a1fae8dfa545e989af25baee44acccb6e9343750d72a175fa7f6b8",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjNmMjU4MzI5ZGFiY2MwMjhhZTg2MmI4N2Y2MTYxYTllNzI0ZTUzNTM3MzgwNzU2Y2I0MmE5NzExMjUwNWVmNmYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjNmMjU4MzI5ZGFiY2MwMjhhZTg2MmI4N2Y2MTYxYTllNzI0ZTUzNTM3MzgwNzU2Y2I0MmE5NzExMjUwNWVmNmYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -5209,17 +5750,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
-      "outputBlake3": "blake3:2bb2dc50b63bd9af3f4c2762f5ad741f31366a4ca4970f39a50b368651a2a8e4",
+      "sourceModelKappa": "blake3:3f258329dabcc028ae862b87f6161a9e724e53537380756cb42a97112505ef6f",
+      "outputBlake3": "blake3:87fd4b4b12a1fae8dfa545e989af25baee44acccb6e9343750d72a175fa7f6b8",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "b3caf2540d36e72341f6f63c66059496e77fee62d891ec336af493da390a57a1"
+      "emissionTagSha256": "833623b2af6d7f585a18f1ace0b6fc2a829c7ac7be4619a6fe854854caeb63d8"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:62c5e03fd17c873a9c4d7605d8408d36263ea15722f38b596a1612a04defb1e7",
+    "modelKappa": "blake3:3f258329dabcc028ae862b87f6161a9e724e53537380756cb42a97112505ef6f",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

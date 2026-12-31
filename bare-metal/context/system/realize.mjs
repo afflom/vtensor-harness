@@ -34,7 +34,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {relations,rank}=projection;
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {active,observation,integer,scope}=equivalence(x,units,kappa,board.execution.workloads);
+  const {active,observation,integer,scope,traversal}=equivalence(x,units,kappa,board.execution.workloads);
   const {programs,domain}=scope;
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
@@ -46,7 +46,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
-    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered,domain.traversal,x.equivalence.substitutions.successors.domain),
+    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered,domain.traversal,x.equivalence.substitutions.successors.domain,x.equivalence.substitutions.walk.domain),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
     // The released rank module is already embedded in a no_std crate.
@@ -55,7 +55,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     workloads:scope.source
   };
   recordBinding(x,kappa,{plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')});
-  return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,regions:traversal.regions,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

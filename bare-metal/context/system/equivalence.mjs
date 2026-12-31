@@ -7,6 +7,7 @@ import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
 import {resolveEffects,effectIdentity} from './successors.mjs';
 import {writers,inlineWriters} from './records.mjs';
+import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -239,6 +240,10 @@ function scopeBinding(program,rule,kappa,models){
 export function recordBinding(program,kappa,{plans,body,producer}){
   const {domain,evidence,resolution,...law}=program.equivalence.substitutions.successors;
   assert.deepEqual(law,{relation:'causal product'});
+  const predecessor=program.equivalence.substitutions.walk.evidence;
+  const checked=JSON.parse(readFileSync(precedent(predecessor,kappa)));
+  assert.equal(checked.modelKappa,program.provider,'different walk authority');
+  assert.equal(checked.artifacts['.local/system/machine.rs'],address(kappa,body),'unverified ordered effects');
   const previous=JSON.parse(readFileSync(precedent(evidence,kappa)));
   const plan=resolveEffects(program.runtime,plans,domain);
   assert.equal(effectIdentity(plan,kappa),resolution,'unverified successor graph');
@@ -253,9 +258,16 @@ export function recordBinding(program,kappa,{plans,body,producer}){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
   assert.equal(record.relation,'causal product');
   const scope=scopeBinding(program,access,kappa,models);
+  const {domain,evidence,resolution,...law}=order;
+  assert.deepEqual(law,{relation:'ordered preimage'});
+  assert.match(evidence,/^blake3:[0-9a-f]{64}$/);
+  const traversal=walk(program.runtime.sequence,program.relations.definitions,scope.programs,
+    scope.domain.traversal,domain);
+  assert.equal(address(kappa,JSON.stringify([traversal.trace,traversal.source])),resolution,
+    'unverified traversal derivation');
   const fold=foldBinding(program,contraction,kappa);
   const platform=platformBinding(stamp,program.runtime.platform,kappa);
   const partition=placementBinding(placement,program.runtime.storage,kappa);
@@ -272,7 +284,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -280,7 +292,8 @@ export function equivalence(program,units,kappa,models){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal}=equivalence(program,units,kappa,models);
+  assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
   for(const [path,id] of Object.entries(recording.after))
     assert.equal(artifacts[path],id,'unbound physical writer');
