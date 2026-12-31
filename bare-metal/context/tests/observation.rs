@@ -7,6 +7,8 @@ thread_local! {
 }
 pub trait Coefficients: Sized {
     const BYTES: usize;
+    const LANES: usize = 1;
+    const GRID_GROUPS: usize = 0;
     type Sum: Default + Copy;
     type Input;
     fn prepare(bytes: &[u8]) -> Self;

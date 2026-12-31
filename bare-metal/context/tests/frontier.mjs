@@ -20,7 +20,8 @@ const producer=readFileSync(caller,'utf8');
 const files=Object.fromEntries([caller,unit,choiceUnit,selector].map(path=>[path,readFileSync(path,'utf8')]));
 assert.equal(winner,files[choiceUnit]);
 const physical=projectFrontier(x,plans,kappa,x.equivalence.substitutions.grants.domain).code;
-assert.equal(physical,files[unit]);
+import {reconcile} from './observation-flow.mjs';
+import {sources} from './recording-flow.mjs';
 import {erase,lift} from './grant-flow.mjs';
 assert.equal(erase(physical),code);
 const implementation=readFileSync('.local/system/grants.rs','utf8');
@@ -39,7 +40,33 @@ assert.deepEqual(proof.map(([name,terms,nodes])=>[name,terms.length,nodes.length
 const records=readdirSync('checks').map(k=>'checks/'+k+'/').filter(dir=>
   existsSync(dir+'result.json')&&JSON.parse(readFileSync(dir+'result.json')).decoder===model.modelKappa);
 assert.equal(records.length,1,'missing or ambiguous recording evidence');
-const receipt=JSON.parse(readFileSync(records[0]+'continuation.json'));
+const sealed=JSON.parse(readFileSync(records[0]+'continuation.json'));
+const actual=sources();
+const inventory=JSON.parse(readFileSync(records[0]+'planning.json'));
+const {receipt,programs}=reconcile(kappa,model,actual,sealed,inventory);
+assert.equal(physical,programs[unit]);
+import {physical as dispatchRows} from '../system/observation.mjs';
+const joins=readFileSync('.local/system/joins.rs','utf8');
+assert.equal(dispatchRows(x,joins,physical),actual[unit]);
+for(const injection of ['rows+=1;','self.first=None;','return;']){
+  const forged=structuredClone(sealed);
+  const changed=actual[unit].replace('self.count+=part.len();',injection+'self.count+=part.len();');
+  forged.witness.delivery.after=forged.artifacts[unit]=kappa(Buffer.from(changed));
+  assert.throws(()=>reconcile(kappa,model,{...actual,[unit]:changed},forged,inventory));
+}
+files[unit]=physical;
+import {lower as realizeObservation} from '../system/observation.mjs';
+const independent=structuredClone(x);
+independent.equivalence.substitutions.observation.ports=[
+  {variant:'Identity',kernel:'Identity',view:'identity'}
+];
+if(process.argv[3])writeFileSync(process.argv[3],realizeObservation(independent,physical));
+for(const [path,needle] of [[unit,'index+at'],[unit,'self.count+=part.len()'],[unit,'Key::dense_view(input)'],
+  ['src/projection.rs','consume(next, values)'],['src/context.rs','decode::observation_extent']]){
+  const altered={...actual,[path]:actual[path].replace(needle,'missing')};
+  assert.notEqual(altered[path],actual[path]);
+  assert.throws(()=>reconcile(kappa,model,altered,sealed,inventory));
+}
 const witness=frontierBinding(x,kappa,{plans,producer}).proof;
 assert.deepEqual(witness,receipt.witness.frontier);
 const seen=new Set(['continuity.frontier','walk.closed']);

@@ -522,7 +522,9 @@ fn admit(n: usize, limit: usize, fixed: usize, held: usize) -> Result<Grant, &'s
     let available = physical.saturating_sub(fixed).saturating_sub(held);
     report!("SUCCESSORS live {} growth {}", n, held);
     report!("BACKING physical {} unresolved {}", physical, fixed);
-    let scores = lex::count().checked_mul(size_of::<f32>()).ok_or("capacity")?;
+    let rows = decode::observation_extent(lex::count());
+    let scores = platform::charge(rows.checked_mul(size_of::<f32>()).ok_or("capacity")?)
+        .ok_or("capacity")?;
     let result = cover(n, limit, available, transfer, scores);
     report!("GRANT suffix {} available {} transfer {} scores {} result {:?}", n, available, transfer, scores, result);
     result

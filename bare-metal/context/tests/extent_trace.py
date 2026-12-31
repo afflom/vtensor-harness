@@ -43,7 +43,7 @@ def linked(path):
             kind = name.split('::')[-1]
         elif name.endswith('::context::admit'):
             kind = 'admit'
-        elif '::decode::Sequence>::predict::<' in name:
+        elif '::decode::Sequence>::predict::<' in name and name.endswith('>'):
             kind = 'observe'
         else:
             continue
@@ -146,7 +146,7 @@ def save(root, trials):
 def collect(folder, launcher):
     from tempfile import TemporaryDirectory
     from grant_receipt import thresholds
-    ram = thresholds((folder/'pressure.log').read_text())[1]
+    ram = thresholds(folder,(folder/'pressure.log').read_text())[1]
     for case,capacity,status in [('declined',ram-1,1),('split',ram,0)]:
         with TemporaryDirectory() as tmp:
             work = Path(tmp).resolve()

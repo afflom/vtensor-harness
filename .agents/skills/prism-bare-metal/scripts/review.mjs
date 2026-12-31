@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {select} from '../../prism-host-performance/scripts/review.mjs';
+import {kappa} from '../../../../node_modules/prism-code/src/blake3.mjs';
+import {canonicalJson} from '../../../../node_modules/prism-code/src/archive.mjs';
 import {consoleCall} from '../../../../tools/qualify-flows.mjs';
 
 const run=(app,...args)=>execFileSync(app,args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
@@ -81,9 +83,33 @@ export function measurement(load,read){
   }));
   const scores=result.stream.candidate.scoreDigests;
   for(const address of scores)assert.match(address,/^blake3:[0-9a-f]{64}$/);
+  // A custody refinement must be available for both sides of a comparison.
+  const custody=ownership(load,firmware,result.platform,checkpoint.checkpointKappa);
   // One public digest vector suffices after all eight full trials agree.
   return {firmware,predecessor,checkpoints,timings,native:nativeTrials(result,read),
-    commitments:{receipts,scores}};
+    commitments:{receipts,scores,custody}};
+}
+function ownership(load,firmware,platform,parent){
+  const {contract,declined,split}=load('custody');
+  const {checkpoint,verification}=load('custody-flow');
+  assert.equal(contract.elf,firmware);
+  assert(verification.verified&&!verification.contradictions.length);
+  assert.equal(verification.admissionKernelVersion,checkpoint.admissionKernelVersion);
+  function verify(id,evidence){
+    const steps=checkpoint.steps.filter(s=>s.id===id);
+    assert.equal(steps.length,1);
+    assert.equal(steps[0].payloadKappa,kappa(Buffer.from(canonicalJson({platform,firmware,evidence}))));
+  }
+  verify('physical',parent);
+  verify('allocator.sites',contract);
+  const summary=(name,trial)=>{
+    verify(name+'.outcome',trial);
+    const {requests,retirements,inline,alignment,tight,leases,pressure,final,workspaceReleases}=trial;
+    assert.equal(requests-retirements,final.owners);
+    assert(inline<=requests&&tight.free>=0&&tight.free===tight.suffix-tight.unpublished-tight.pinned);
+    return {requests,retirements,inline,alignment,tight,leases,pressure,workspaceReleases};
+  };
+  return {parent,seal:checkpoint.checkpointKappa,declined:summary('declined',declined),split:summary('split',split)};
 }
 export function evidence(revision){
   const root='bare-metal/context/';
@@ -101,24 +127,6 @@ export function evidence(revision){
   const path=records[0], load=k=>read(path+'/'+k);
   const {checkpoints,firmware,predecessor,timings,native,commitments}=measurement(load,name=>source(path+'/'+name));
   const control=load('control');
-  // Published custody observations can refine an existing firmware comparison.
-  // Bind the supplementary receipt to the same linked artifact and parent seal.
-  const custodyFiles=['custody','custody-flow'].filter(k=>files.includes(root+path+'/'+k+'.json'));
-  if(custodyFiles.length){
-    assert.equal(custodyFiles.length,2);
-    const {contract,declined,split}=load('custody');
-    const {checkpoint,verification}=load('custody-flow');
-    assert.equal(contract.elf,firmware);
-    assert(verification.verified&&!verification.contradictions.length);
-    const parent=load('physical-flow').checkpoint.checkpointKappa;
-    const summary=trial=>{
-      const {requests,retirements,inline,alignment,tight,leases,pressure,final}=trial;
-      assert.equal(requests-retirements,final.owners);
-      assert(inline<=requests&&tight.free===tight.suffix-tight.unpublished-tight.pinned);
-      return {requests,retirements,inline,alignment,tight,leases,pressure};
-    };
-    commitments.custody={parent,seal:checkpoint.checkpointKappa,declined:summary(declined),split:summary(split)};
-  }
   const {equivalence,...relationships}=prismModel.facets.desiredState.execution;
   const substitutions=Object.keys(equivalence.substitutions);
   const sources=Object.fromEntries(['chat','lex','session'].map(name=>[name,source('src/'+name+'.rs')]));

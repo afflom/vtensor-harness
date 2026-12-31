@@ -24,6 +24,7 @@ include!("../.local/system/catalog.rs");
 macro_rules! report {($($x:tt)*)=>{{}}}
 #[path = "../src/lex.rs"]
 mod lex;
+mod decode { include!(env!("PRISM_EXTENT")); }
 #[path = "../src/context.rs"]
 mod context;
 #[path = "../src/host_rows.rs"]

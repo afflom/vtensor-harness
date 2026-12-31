@@ -89,6 +89,7 @@ def replay(contract,data,trace):
         r'^OWNERSHIP heap_pages_returned (\d+) capacity_before (\d+) capacity_after (\d+)$',trace,re.M)]
     check(len(pages)==len(snapshots),'missing publication boundary')
     changes = []
+    physical = []
     phase = 'activation'
     def snapshot():
         return dict(payload=live,rounding=occupied-live,holes=s.frontier-base-occupied,
@@ -175,13 +176,37 @@ def replay(contract,data,trace):
             maxima[phase] = snapshot()
         while snapshots and snapshots[0]==[live,occupied,*peak,requests,visits,0]:
             snapshots.pop(0)
+            check(s.end==end and s.page and not pins,'settlement during a lease')
+            physical.append(max(0,end//s.page - (s.frontier+s.page-1)//s.page))
         previous = s
     check(not stack and not pins and not snapshots,'unsettled effect or unmatched counters')
-    check(all(n==after-before and n>=0 for n,before,after in pages) and
-          changes==[row for row in pages if row[0]],'unreconciled page return')
+    workspaces = releases(trace,pages,physical,changes,s.page,leases)
     check((len(owners),sum(owners.values()))==(requests-returns,live),'dangling owners')
     return dict(inline=inline,alignment=base-start,requests=requests,retirements=returns,
+                **({'workspaceReleases':workspaces} if workspaces else {}),
                 final=snapshot(),leases=dict(leases),tight=tight,acquired=dict(acquisitions),phases=dict(stages),marks=marks,peaks=maxima)
+
+
+def releases(trace,pages,physical,changes,page_size,leases):
+    # Heap publication and directory revocation have independent causes.
+    # Map every heap delta to the observed old/new publication boundary.
+    # A lower directory ceiling additionally requires ordered evidence of
+    # a transient lease and its surviving inventory at that settlement.
+    check(changes==[(n,after-n,after) for n,before,after in pages if n],
+          'unreconciled page return')
+    workspaces = []
+    for (returned,before,after),available,frame in zip(
+            pages,physical,trace.split('SETTLED ')[:-1],strict=True):
+        released = after-before-returned
+        check(available==after and released>=0, 'unreconciled page return')
+        if released:
+            temporary,retained = map(int,one(
+                r'EXTENTS reads \d+ verified \d+ direct_bytes \d+ transient_bytes (\d+) resident_pages (\d+)',frame))
+            check(temporary>=released*page_size and retained==before and
+                  one(r'WORKSPACE transient_pages (\d+)',frame)=='0' and leases,
+                  'unreconciled directory release')
+            workspaces.append(dict(visible=before,temporary=released,returned=returned,available=after))
+    return workspaces
 
 
 def assess(folder, contract, case, trace, data):
@@ -193,14 +218,14 @@ def assess(folder, contract, case, trace, data):
     check(at['suffix']-at['unpublished']-at['pinned']==physical, 'unbound grant interval')
     check(at==observed['marks']['evaluation'], 'allocation during quotient')
     if case=='declined':
-        final = thresholds(reference)[1]
+        final = thresholds(folder,reference)[1]
         extra = final-1-(occupied(reference)+MIB-1)//MIB
         declined = refusal(folder,trace,extra)
         check(not observed['leases'] and set(observed['marks'])=={'admission','evaluation'},
               'causal effect during refusal')
         check(declined['bytes']==(final-1)*MIB,'wrong adjacent refusal')
     else:
-        accepted = split(reference,trace)
+        accepted = split(folder,reference,trace)
         high = min(observed['peaks'].values(), key=lambda v:v['suffix'])
         check(high['suffix']+observed['alignment']==accepted['beforeAlignment'],'alignment mismatch')
         check(observed['leases'] and 'settlement' in observed['marks'],'missing physical effect')

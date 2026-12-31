@@ -108,6 +108,23 @@
       "system/transactions.mjs"
     ]
   },
+  "orderedObservation": {
+    "relationship": "An ordered projection whose only score consumers demand count, earliest maximum and an ordered wire digest",
+    "effects": "Borrow joined rows, advance the summary and release the interval before its next writer",
+    "precision": "Finite binary32, numerical ties retain the earliest coordinate, little-endian wire retains every bit",
+    "depends": "Admitted reduction graph, unchanged kernel dispatch, exclusive row ownership, joined delivery and streaming hash API",
+    "evidence": [
+      "tests/Summary.lean",
+      "tests/observation-flow.mjs",
+      "tests/ordered-summary.rs",
+      "tests/row-delivery.rs",
+      "tests/observation.sh",
+      "tests/frontier.mjs"
+    ],
+    "sources": [
+      "system/observation.mjs"
+    ]
+  },
   "admission": {
     "relationship": "Ordered positive cover of the unresolved suffix followed by observation and feedback",
     "effects": "Read provider capacity and grant a numerical interval or restore the directory before rejection",

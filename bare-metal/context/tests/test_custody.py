@@ -5,11 +5,36 @@ from unittest.mock import patch
 import json
 import lzma
 
-from extent_replay import replay, stream
+from extent_replay import replay, stream, releases
 from series import current
 
 
 class Custody(TestCase):
+    def test_publication_and_directory(self):
+        from grant_receipt import quote
+        import re
+        folder = current()
+        trace = (folder/'custody-split.log').read_text()
+        pages = [tuple(map(int,row)) for row in re.findall(
+            r'^OWNERSHIP heap_pages_returned (\d+) capacity_before (\d+) capacity_after (\d+)$',trace,re.M)]
+        capacity = [row[2] for row in pages]
+        heap = [(n,b-n,b) for n,_,b in pages if n]
+        _,_,_,_,page,_ = quote(trace)
+        trial = json.loads((folder/'custody.json').read_text())['split']
+        def check(log=trace,samples=capacity,deltas=heap,pins=trial['leases']):
+            return releases(log,pages,samples,deltas,page,pins)
+        self.assertEqual(check(),trial.get('workspaceReleases',[]))
+        with self.assertRaises(ValueError):
+            check(samples=[v+1 for v in capacity])
+        with self.assertRaises(ValueError):
+            check(deltas=heap+[(1,0,1)])
+        if trial.get('workspaceReleases'):
+            with self.assertRaises(ValueError):
+                check(pins={})
+            for field in ['transient_bytes','resident_pages','transient_pages']:
+                with self.assertRaises(ValueError):
+                    check(re.sub(field+r' (\d+)',lambda m:field+' '+str(int(m[1])+1 if field != 'transient_bytes' else 0),trace))
+
     def test_mutations(self):
         folder = current()
         contract = json.loads((folder/'custody.json').read_text())['contract']

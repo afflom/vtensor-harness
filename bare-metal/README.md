@@ -44,6 +44,8 @@ The [scalar compiler](RUNTIME.md#ordered-scalar-relationships) resolves numerica
 
 The [frame compilation contract](RUNTIME.md#frame-compilation-and-source-identity) derives the diskless entry unit from admitted dependencies. The [artifact comparison](context/tests/qualification.md#frame-compilation-comparison) checks all six observation images across output locations.
 
+The [ordered observation contract](RUNTIME.md#ordered-observations-over-joined-rows) compiles score consumers into a bounded reduction over completed rows. In the [recorded comparison](context/checks/quotient/admission.md), the ARM64 guest used 993,280 fewer bytes of peak heap extent. The Linux reference executable was slower in both orders, including a [separate repeat](context/tests/qualification.md#joined-observation-qualification). The installed Linux service and browser use separate execution paths.
+
 The [extent model](RUNTIME.md#physical-extent-ownership) derives allocation, reclamation and scoped page loans from live demand. The [indexed interval comparison](context/tests/qualification.md#indexed-physical-interval-comparison) measures memory and search work against the linear implementation.
 
 The [transport contract](RUNTIME.md#transport-ownership) governs how the board grants a queue, settles outstanding transfers and releases storage. The [firmware comparison](context/tests/qualification.md#transport-ownership-comparison) reports first text, sustained throughput and the limits of the linked checks.

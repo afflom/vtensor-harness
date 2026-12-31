@@ -2373,3 +2373,24 @@ The [replay](../checks/grant/custody.json) found nine acquisition sites outside 
 At peak extent, payload growth exceeded the matrix, successor and score quotes by 65,896 bytes. Rounding grew by 6,072 bytes and interior holes by 176,768 bytes. Subtracting the separate 65,536-byte transfer quote yields 183,200 bytes. A pin can exclude multiple pages even when the active transfer uses fewer. None of these measurements is a safe constant for another request.
 
 After building the image, run `python3 tests/extent_replay.py checks/grant --linked` to recover the linked sites and replay both compressed metadata streams. Run `python3 tests/test_custody.py` for negative controls. The comparison script collects fresh observations and the normal workflow issuance binds them after the parent seal. For connector issuance, `node tests/observations.mjs checks/grant --custody-plan` emits the child graph once the parent has been verified.
+
+## Joined observation qualification
+
+The [firmware comparison](../checks/quotient/admission.md) uses the ordered-grant build as the control. The [Prism Console replay](../checks/quotient/console-replay.log) checks the platform, its scratch variant and the new decoder. The [physical plan](../checks/quotient/physical-flow.json) has 1,113 operations and 1,694 dependency edges. Nine linked checkpoints discharge it. The [custody receipt](../checks/quotient/custody-flow.json) separately depends on the final physical seal. These receipts establish dependency closure. The local proofs, instruction recovery and actual executions check different properties.
+
+The [model derivation](derive-observation.mjs) reads the prior admitted region and dispatched kernels. To inspect the model input from the context directory, run `node tests/derive-observation.mjs checks/grant`. Run `bash tests/observation.sh` after generating the current system. It compiles the delivered summary and the linked rank with the locked hash library. The [639 differential trials](../checks/quotient/observation.json) compare partitioned winners and raw digests with independent sequential ranking and one-shot hashing. Seven invalid inputs cover empty delivery, ordering, completeness and nonfinite scores. The independent finite workload runs the same delivery adapter across all 32 partitions and six nonempty window sizes of a six-row fixture, using all four generated traversal variants.
+
+Every trajectory matched 1,986,560 scores by ordered digest. The candidate reduces the output allocation from 993,280 to 1,024 bytes. The actual peak live payload fell by 896,288 bytes and peak heap extent fell by 993,280 bytes in both ARM64 VM launch orders. Physical accounting follows the complete execution. Neither change can be inferred just by subtracting the two output buffer sizes.
+
+The [constrained guest](../checks/quotient/split.log) still requires two causal intervals at 87 MiB. The [captured replay](../checks/quotient/custody.json) accounts for 20,738 grants including 319 inlined acquisitions, 20,735 retirements and 4,529 leases. The first settlement recovered four directory slots when the transient workspace ended. It recovered zero heap pages. The second settlement returned 37 heap pages. The verifier recomputes the publication deltas from allocator observations and checks the separately inferred workspace against physical capacity, the guest's visible inventory and transfer evidence. The observer does not directly read the private directory ceiling.
+
+The smallest sampled gap between publication and a pinned interval was 992 bytes. The remaining interval above the aligned heap peak was 1,065,952 bytes. Those measurements describe different simultaneous obligations. The trial supplies no universal safety bound for later feedback.
+
+The guest completed sooner in both launch orders. First text changed in opposite directions. Each trial still evaluated 222,972,263 blocks and verified 1,646,198,784 bytes. Measured reduction ticks increased in both orders. The Linux reference executable regressed in both orders. A separate repeat with no concurrent project builds also took longer.
+
+| Replication | Control first text | Candidate first text | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| [Candidate first](../checks/quotient/replication/candidate-first/) | 3.51 s | 4.05 s | 14.09 s | 16.39 s |
+| [Control first](../checks/quotient/replication/control-first/) | 3.48 s | 3.70 s | 14.22 s | 14.65 s |
+
+Run `python3 tests/targets.py checks/quotient --replay checks/quotient/replication/candidate-first` and repeat with `control-first`. The replay verifies the scores, output bytes, execution identities and workload counters. Timing varies with placement, host load and execution strategy. These results support the storage change. They do not establish a general latency improvement.

@@ -15,6 +15,7 @@ const source=subsets.map((implementations,i)=>{
   return [
     'mod provider'+i+' { use super::*;',
     traversal({...spec,flow}),
+    'include!("../../tests/row-delivery.rs");',
     '#[test] fn trace(){',
     'let borrowed=['+['direct','paired'].map(k=>Object.hasOwn(implementations,k))+'];',
     'include!("../../tests/traversal.rs");',

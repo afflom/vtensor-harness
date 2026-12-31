@@ -1,3 +1,4 @@
+import {physical} from './observation.mjs';
 import {linkEvents} from './frontier.mjs';
 import {equivalence,recordBinding,frontierBinding} from './equivalence.mjs';
 import {evolution,heads} from './evolution.mjs';
@@ -59,7 +60,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   linkEvents(graph,x.equivalence.substitutions.frontier.domain.lifecycle);
   const observationProgram=frontierBinding(x,kappa,sources);
   files.grants=grant.source;
-  files.frontier=observationProgram.code;
+  files.frontier=physical(x,joins,observationProgram.code);
   files.winner=observationProgram.winner;
   recordBinding(x,kappa,sources);
   return {id:graph.modelKappa,plans:projection.plans,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,regions:traversal.regions,files,grammar:x.grammar,language:projection.language};

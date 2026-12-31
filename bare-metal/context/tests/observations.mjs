@@ -368,6 +368,14 @@ if(execution.frameUnit){
 const archive=join(directory,'decoder.json');
 const decoderRecord=read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json');
 const decoder=admit(decoderRecord);
+import {reconcile,certify} from './observation-flow.mjs';
+const captured=name=>read(join(directory,name+'.json'));
+const reduction=decoder.execution.equivalence?.substitutions.observation
+  ?reconcile(kappa,decoder,captured('recording'),captured('continuation'),captured('planning')):null;
+function physical(name){
+  if(!reduction)return captured(name);
+  return structuredClone(name==='recording'?reduction.programs:reduction.receipt);
+}
 if(decoder.execution.scalars) {
   assert.equal(decoder.execution.runtime.platform,platform);
   services.push(scalarFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
@@ -405,37 +413,37 @@ if(decoder.execution.equivalence){
   services.push(transferFlow(bind,hash,platformRecord.admission.prismModel,
     read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
     read(join(directory,'planning.json')),read(join(directory,'residues.json')),
-    read(join(directory,'continuation.json')),alphabet));
+    physical('continuation'),alphabet));
 }
 if(decoder.execution.runtime?.lexical?.delivery){
   const {language}=await resolveProjection(harness);
   services.push(ingressFlow(bind,hash,kappa,decoder,language,
     readFileSync(join(directory,'partition.rs'),'utf8'),
-    read(join(directory,'continuation.json')),read(join(directory,'vocabulary.json')),
+    physical('continuation'),read(join(directory,'vocabulary.json')),
     readFileSync(join(directory,'delivery.log'))));
 }
 if(decoder.execution.equivalence?.substitutions.successors){
   const {plans}=await resolveProjection(harness);
-  services.push(recordingFlow(bind,kappa,decoder,plans,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json'))));
+  services.push(recordingFlow(bind,kappa,decoder,plans,physical('recording'),
+    physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.scope){
   services.push(scopeFlow(bind,kappa,decoder,admit(read('system/console.json')).execution.workloads,
-    read(join(directory,'continuation.json')),read(join(directory,'planning.json')),
+    physical('continuation'),read(join(directory,'planning.json')),
     readFileSync(join(directory,'workloads.rs'),'utf8'),read(join(directory,'regions.json'))));
 }
 if(decoder.execution.equivalence?.substitutions.walk){
-  services.push(walkFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json')),read(join(directory,'planning.json'))));
+  services.push(walkFlow(bind,kappa,decoder,physical('recording'),
+    physical('continuation'),read(join(directory,'planning.json'))));
 }
 if(decoder.execution.equivalence?.substitutions.frontier){
   const {plans}=await resolveProjection(harness);
-  services.push(frontierFlow(bind,kappa,decoder,plans,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json'))));
+  services.push(frontierFlow(bind,kappa,decoder,plans,physical('recording'),
+    physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.grants){
-  const proof=grantFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json')));
+  const proof=grantFlow(bind,kappa,decoder,physical('recording'),
+    physical('continuation'));
   const evidence=read(join(directory,'readiness.json'));
   const comparison=read(join(directory,'result.json'));
   assert.equal(comparison.decoder,decoder.modelKappa);
@@ -445,11 +453,15 @@ if(decoder.execution.equivalence?.substitutions.grants){
   if('stream-reverse' in comparison)traces.push('stream-reverse/candidate');
   const machine=read(join(directory,'grant-machine.json'));
   assert.equal(machine.firmware,code.firmware);
-  const quotient=bind('grant.quotient',{machine,peaks},[proof]);
+  const rows=comparison.candidate.scoresPerReadout;
+  const {readout,publication}=reduction
+    ?certify(bind,decoder,reduction.delivery,captured('observation'),rows,proof,execution.extents,kappa)
+    :{readout:rows*Float32Array.BYTES_PER_ELEMENT,publication:proof};
+  const quotient=bind('grant.quotient',{machine,peaks},[publication]);
   const witnessed=[];
   for(const name of traces.sort()){
     const text=readFileSync(join(directory,name+'.log'),'utf8');
-    const frames=disclosures(text,evidence.pageBytes,comparison.candidate.scoresPerReadout,peaks);
+    const frames=disclosures(text,evidence.pageBytes,readout,peaks);
     witnessed.push(bind('grant.trace.'+name.replaceAll('/','.'),{name,frames,peaks,trace:kappa(Buffer.from(text))},[quotient]));
   }
   const transfer=read(join(directory,'transfer.json'));
@@ -475,20 +487,20 @@ if(decoder.execution.equivalence?.substitutions.grants){
   services.push(bind('grant.comparison',{measured,report:kappa(readFileSync(join(directory,'admission.md')))},[recovery]));
 }
 if(decoder.execution.equivalence?.substitutions.products){
-  services.push(productFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json'))));
+  services.push(productFlow(bind,kappa,decoder,physical('recording'),
+    physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.ancestry){
-  services.push(ancestryFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json'))));
+  services.push(ancestryFlow(bind,kappa,decoder,physical('recording'),
+    physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.residency){
-  services.push(storeFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
-    read(join(directory,'continuation.json'))));
+  services.push(storeFlow(bind,kappa,decoder,physical('recording'),
+    physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.fold){
   services.push(foldFlow(bind,kappa,decoder,read(join(directory,'planning.json')),
-    read(join(directory,'continuation.json')),readFileSync(join(directory,'fold.rs'),'utf8')));
+    physical('continuation'),readFileSync(join(directory,'fold.rs'),'utf8')));
 }
 const decoderModel=decoderRecord.admission.prismModel;
 const acquisition=decoderModel.facets.desiredState.acquisition;

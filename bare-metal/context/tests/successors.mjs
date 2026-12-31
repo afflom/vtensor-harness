@@ -17,13 +17,15 @@ const {domain,resolution}=equivalence.substitutions.successors;
 const {plans}=await resolveProjection(harness);
 const graph=resolveEffects(runtime,plans,domain);
 assert.equal(effectIdentity(graph,kappa),resolution);
-const physical=sources(),body='.local/system/machine.rs',caller='src/decode.rs';
+import {reconcile} from './observation-flow.mjs';
+const body='.local/system/machine.rs',caller='src/decode.rs';
 // Offline proofs start from a clean source tree and the released receipt.
 // The linked check separately requires exact agreement with the build.
 const records=readdirSync('checks').map(k=>'checks/'+k+'/').filter(dir=>
   existsSync(dir+'result.json')&&JSON.parse(readFileSync(dir+'result.json')).decoder===model.modelKappa);
 assert.equal(records.length,1,'missing or ambiguous recording evidence');
-const receipt=JSON.parse(readFileSync(records[0]+'continuation.json'));
+const {receipt,programs:physical}=reconcile(kappa,model,sources(),JSON.parse(readFileSync(records[0]+'continuation.json')),
+  JSON.parse(readFileSync(records[0]+'planning.json')));
 const check=(programs,files,proof)=>{
   const steps=new Set(['continuity.recording']);
   const bind=(id,value,needs)=>{

@@ -108,6 +108,16 @@ These are admission bounds for the modeled intervals. They do not establish an e
 
 The [independent inverse](context/tests/grant-flow.mjs) recovers the ordered regions and compares every prior artifact after removing the approved resource bindings. The [instruction verifier](context/tests/grant_isa.py) recovers the constant division and unsigned selection from the compiled arithmetic slice and checks the reciprocal inequality for the entire word domain. It depends on LLVM decoding and the input ABI. The [physical refusal](context/checks/grant/refusal.log) and [comparison](context/tests/qualification.md#ordered-workspace-admission) exercise the actual guest.
 
+## Ordered observations over joined rows
+
+The [observation compiler](context/system/observation.mjs) follows the terminal consumers of the admitted computation. It requires a single ordered input, a finite ranking law, a specified wire encoding, a count and an ordered digest. The kernel dispatch comes from the ordinary projection program. An additional row consumer or an incompatible observation invalidates this substitution.
+
+The producer delivers complete rows in index order after the team joins. The consumer keeps the total count, the earliest winning coordinate and value, and the incremental hash state. Equal numerical values keep the earlier coordinate. Every original bit, including the sign of zero, enters the digest. A later consumer requiring an individual score would need a different sufficient representation.
+
+The executable borrows at most one native hash chunk of joined scalar outputs at a time, bounded by the admitted row domain. This is a delivery quantum from the codec. It does not establish a global minimum or optimal worker schedule. The [extent quote](context/src/context.rs) and write window use the same generated expression. The hash state, control objects, kernel scratch, other consumers and their lifetimes are separate resources. The [physical replay](context/tests/extent_replay.py) measures actual occupancy on the selected path.
+
+[Lean](context/tests/Summary.lean) checks stable selection and ordered state composition given ordered keys and a sequential consumer. The [inverse](context/tests/observation-flow.mjs) reconciles the two executable dispatch tables and restores the prior causal witness only after checking the delivery contract. The [differential](context/tests/ordered-summary.rs) separately exercises the emitted reduction against a one-shot wire oracle. The compiler, hash implementation, Rust memory model and hardware remain in the trusted boundary.
+
 ## Incremental input and settlement
 
 The [partition compiler](context/system/residuals.mjs) resolves the admitted scalar rules, literal alternatives, case map and category intervals into an ordered finite-state machine. A state records which alternatives can still win. A transition can mark the current or previous boundary, continue gathering evidence or settle the winning span. Input exhaustion is a separate observation. Receiving the end of a transport buffer cannot by itself settle a word.

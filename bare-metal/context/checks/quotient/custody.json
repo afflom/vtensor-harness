@@ -1,0 +1,371 @@
+{
+  "contract": {
+    "elf": "b36b9be59b6f22e0af9720efc971120947e343d7bf18152b2a52f24e40e14c49",
+    "space": 1092300600,
+    "size": 120,
+    "sites": {
+      "1074340612": "inline",
+      "1074349292": "lease",
+      "1074349296": "/lease",
+      "1074349392": "lease",
+      "1074349396": "/lease",
+      "1074349588": "lease",
+      "1074349592": "/lease",
+      "1074349688": "lease",
+      "1074349692": "/lease",
+      "1074349884": "lease",
+      "1074349888": "/lease",
+      "1074349984": "lease",
+      "1074349988": "/lease",
+      "1074350180": "lease",
+      "1074350184": "/lease",
+      "1074350280": "lease",
+      "1074350284": "/lease",
+      "1074350476": "lease",
+      "1074350480": "/lease",
+      "1074350576": "lease",
+      "1074350580": "/lease",
+      "1074350772": "lease",
+      "1074350776": "/lease",
+      "1074350872": "lease",
+      "1074350876": "/lease",
+      "1074351068": "lease",
+      "1074351072": "/lease",
+      "1074351168": "lease",
+      "1074351172": "/lease",
+      "1074351364": "lease",
+      "1074351368": "/lease",
+      "1074351464": "lease",
+      "1074351468": "/lease",
+      "1074351660": "lease",
+      "1074351664": "/lease",
+      "1074351760": "lease",
+      "1074351764": "/lease",
+      "1074351956": "lease",
+      "1074351960": "/lease",
+      "1074352056": "lease",
+      "1074352060": "/lease",
+      "1074352252": "lease",
+      "1074352256": "/lease",
+      "1074352352": "lease",
+      "1074352356": "/lease",
+      "1074489928": "inline",
+      "1074565660": "lease",
+      "1074565664": "/lease",
+      "1074566404": "lease",
+      "1074566408": "/lease",
+      "1074574764": "inline",
+      "1074577088": "inline",
+      "1074577860": "inline",
+      "1074578400": "inline",
+      "1074579300": "inline",
+      "1074580348": "inline",
+      "1074582468": "lease",
+      "1074582472": "/lease",
+      "1074585308": "lease",
+      "1074585312": "/lease",
+      "1074646316": "inline",
+      "1074327356": "observe",
+      "1074329616": "/observe",
+      "1074656628": "admit",
+      "1074657000": "/admit",
+      "1074686456": "alloc",
+      "1074686516": "/alloc",
+      "1074686884": "/alloc",
+      "1074687020": "/alloc",
+      "1074687024": "dealloc",
+      "1074687488": "/dealloc"
+    },
+    "fields": [
+      "base",
+      "head",
+      "frontier",
+      "published",
+      "end",
+      "limit",
+      "page",
+      "live",
+      "occupied",
+      "peakLive",
+      "peakOccupied",
+      "peakExtent",
+      "requests",
+      "inspections",
+      "failures"
+    ],
+    "record": [
+      "end",
+      "left",
+      "right",
+      "largest"
+    ],
+    "origin": 1073741824,
+    "word": 8
+  },
+  "declined": {
+    "inline": 1,
+    "alignment": 0,
+    "requests": 33,
+    "retirements": 30,
+    "final": {
+      "payload": 832,
+      "rounding": 32,
+      "holes": 64,
+      "suffix": 71223552,
+      "pinned": 0,
+      "unpublished": 4927040,
+      "owners": 3,
+      "requests": 33,
+      "retirements": 30
+    },
+    "leases": {},
+    "tight": {
+      "phase": "evaluation",
+      "free": 66296512,
+      "payload": 4927696,
+      "rounding": 272,
+      "holes": 0,
+      "suffix": 66296512,
+      "pinned": 0,
+      "unpublished": 0,
+      "owners": 27,
+      "requests": 33,
+      "retirements": 6
+    },
+    "acquired": {
+      "activation": 4922432,
+      "evaluation": 8000
+    },
+    "phases": {
+      "activation": 32,
+      "evaluation": 1
+    },
+    "marks": {
+      "admission": {
+        "payload": 4921008,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 66302048,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      },
+      "evaluation": {
+        "payload": 4921008,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 66302048,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      }
+    },
+    "peaks": {
+      "activation": {
+        "payload": 4921648,
+        "rounding": 272,
+        "holes": 512,
+        "suffix": 66302048,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 29,
+        "requests": 32,
+        "retirements": 3
+      },
+      "admission": {
+        "payload": 4921008,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 66302048,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      },
+      "evaluation": {
+        "payload": 4927696,
+        "rounding": 272,
+        "holes": 0,
+        "suffix": 66296512,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 27,
+        "requests": 33,
+        "retirements": 6
+      }
+    }
+  },
+  "split": {
+    "inline": 319,
+    "alignment": 0,
+    "requests": 20738,
+    "retirements": 20735,
+    "workspaceReleases": [
+      {
+        "visible": 12,
+        "temporary": 4,
+        "returned": 0,
+        "available": 16
+      }
+    ],
+    "final": {
+      "payload": 832,
+      "rounding": 32,
+      "holes": 64,
+      "suffix": 72272128,
+      "pinned": 0,
+      "unpublished": 68760864,
+      "owners": 3,
+      "requests": 20738,
+      "retirements": 20735
+    },
+    "leases": {
+      "evaluation": 4529
+    },
+    "tight": {
+      "phase": "evaluation",
+      "free": 992,
+      "payload": 68198092,
+      "rounding": 1268,
+      "holes": 107776,
+      "suffix": 3965920,
+      "pinned": 3932160,
+      "unpublished": 32768,
+      "owners": 148,
+      "requests": 550,
+      "retirements": 402
+    },
+    "acquired": {
+      "activation": 4923072,
+      "evaluation": 102833312,
+      "observation": 21152,
+      "settlement": 8000
+    },
+    "phases": {
+      "activation": 32,
+      "evaluation": 20697,
+      "observation": 8,
+      "settlement": 1
+    },
+    "marks": {
+      "admission": {
+        "payload": 4921648,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 67349984,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      },
+      "evaluation": {
+        "payload": 4921648,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 67349984,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      },
+      "observation": {
+        "payload": 71004024,
+        "rounding": 6312,
+        "holes": 180384,
+        "suffix": 1082336,
+        "pinned": 0,
+        "unpublished": 16384,
+        "owners": 441,
+        "requests": 20729,
+        "retirements": 20288
+      },
+      "settlement": {
+        "payload": 71012216,
+        "rounding": 6312,
+        "holes": 172192,
+        "suffix": 1082336,
+        "pinned": 0,
+        "unpublished": 16384,
+        "owners": 441,
+        "requests": 20737,
+        "retirements": 20296
+      }
+    },
+    "peaks": {
+      "activation": {
+        "payload": 4922288,
+        "rounding": 272,
+        "holes": 512,
+        "suffix": 67349984,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 29,
+        "requests": 32,
+        "retirements": 3
+      },
+      "admission": {
+        "payload": 4921648,
+        "rounding": 272,
+        "holes": 1152,
+        "suffix": 67349984,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 28,
+        "requests": 32,
+        "retirements": 4
+      },
+      "evaluation": {
+        "payload": 71139184,
+        "rounding": 6160,
+        "holes": 61760,
+        "suffix": 1065952,
+        "pinned": 0,
+        "unpublished": 0,
+        "owners": 450,
+        "requests": 20231,
+        "retirements": 19781
+      },
+      "observation": {
+        "payload": 71004024,
+        "rounding": 6312,
+        "holes": 180384,
+        "suffix": 1082336,
+        "pinned": 0,
+        "unpublished": 16384,
+        "owners": 441,
+        "requests": 20729,
+        "retirements": 20288
+      },
+      "settlement": {
+        "payload": 71012216,
+        "rounding": 6312,
+        "holes": 172192,
+        "suffix": 1082336,
+        "pinned": 0,
+        "unpublished": 16384,
+        "owners": 441,
+        "requests": 20737,
+        "retirements": 20296
+      }
+    },
+    "pressure": {
+      "positions": 2,
+      "quoted": 1264512,
+      "observed": 1065952,
+      "difference": {
+        "payload": 197600,
+        "rounding": 5888,
+        "holes": 60608,
+        "priorBoundary": 0,
+        "transferQuote": -65536
+      }
+    }
+  }
+}

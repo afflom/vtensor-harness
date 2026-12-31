@@ -33,6 +33,7 @@ mod platform;
 mod reuse;
 // The independent fixture only admits dense values.
 mod packed {
+    pub struct Identity;
     pub type Packet = (f32, ());
     pub type Group = (f32, (), ());
 }
@@ -66,14 +67,21 @@ fn binding(grant: usize, stage: Option<usize>, port: usize) -> Weight {
     }
 }
 impl Weight {
-    fn kernel(self) -> Self {
-        self
+    fn kernel(self) -> Program {
+        Program::Identity
     }
+}
+impl Key {
+    fn identity(&self) -> &Self { self }
+}
+enum Program { Identity }
+impl Program {
     fn class(self) {}
     // The sole numerical primitive here is the identity transformation.
     fn execute(self, projection: projection::Projection<'_>, keys: &[&Key]) -> Vec<V> {
-        assert_eq!(projection.weight, self);
-        assert_eq!(projection.through, self.off + self.len);
+        let w = projection.weight;
+        assert_eq!(w, binding(PREDICT, None, INPUT_VOCABULARY));
+        assert_eq!(projection.through, w.off + w.len);
         assert_eq!(projection.consumers, keys.len());
         projection.db.receipt.stream += keys.len() as u64;
         keys.iter()
@@ -98,6 +106,21 @@ impl From<Weight> for Operand {
 }
 mod projection {
     use super::*;
+    pub enum Delivery<'a> {
+        Reduce(usize, &'a mut dyn FnMut(usize, &[f32])),
+    }
+    impl Projection<'_> {
+        pub fn consume<C: 'static>(self, keys: &[&Key], delivery: Delivery<'_>) {
+            assert_eq!(std::any::TypeId::of::<C>(), std::any::TypeId::of::<packed::Identity>());
+            let Delivery::Reduce(bound, emit) = delivery;
+            let mut start = 0;
+            let values = Program::Identity.execute(self, keys);
+            for rows in values[0].chunks(bound) {
+                emit(start, rows);
+                start += rows.len();
+            }
+        }
+    }
     pub struct Projection<'a> {
         pub db: &'a mut Store,
         pub weight: Weight,

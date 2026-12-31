@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 
@@ -22,8 +23,8 @@ def occupied(trace):
     return ram - first
 
 
-def boundaries(reference):
-    first, final = thresholds(reference)
+def boundaries(directory, reference):
+    first, final = thresholds(directory, reference)
     return [(size, 'boundary-'+str(size)) for size in range(first+1, final)]
 
 
@@ -34,9 +35,9 @@ def capture(directory, launcher):
     size = occupied(reference)
     ram = (size + MIB - 1) // MIB
     prompt = (ROOT/'checks/shared/raw.txt').read_text().strip()
-    fixed, final = thresholds(reference)
+    fixed, final = thresholds(directory, reference)
     probes = [(ram,'refusal'), (ram+1,'adjacent'), (fixed,'matrix'),
-              *boundaries(reference), (final,'split')]
+              *boundaries(directory, reference), (final,'split')]
     for size, name in probes:
         extra = size - ram
         test = subprocess.run([sys.executable, launcher, '--trace', '--ram', str(ram + extra),
@@ -45,7 +46,7 @@ def capture(directory, launcher):
         trace = test.stderr.split('qemu-system-')[0]
         if name == 'split':
             test.check_returncode()
-            split(reference, trace)
+            split(directory, reference, trace)
         else:
             if test.returncode != 1 or test.stdout:
                 raise ValueError('capacity request published output or was not refused')
@@ -61,24 +62,57 @@ def quote(trace):
     return n, physical, fixed, growth, page, scores
 
 
-def thresholds(reference):
+def readout_storage(directory):
+    rows = json.loads((directory/'result.json').read_text())['candidate']['scoresPerReadout']
+    receipt = json.loads((directory/'continuation.json').read_text())
+    delivery = receipt['witness'].get('delivery')
+    if delivery is None:
+        return rows * 4
+    fold = json.loads((directory/'observation.json').read_text())
+    width, quantum = fold['scalarBytes'], fold['chunkBytes']
+    if (delivery['domain']['representation'] != ['little','f32','blake3','chunk']
+            or width != 4 or quantum <= 0 or quantum % width):
+        raise ValueError('incompatible observation domain')
+    board = directory/'board.json'
+    if not board.exists():
+        board = ROOT/'system/board.json'
+    admitted = json.loads(board.read_bytes())['admission']['prismModel']
+    layout = admitted['facets']['desiredState']['execution']['extents']
+    if layout['width'] != ['ceiling','size','record'] or not layout['record']:
+        raise ValueError('unknown capacity unit')
+    # The guest uses a little-endian AAELF64 word per free-record field.
+    record = struct.calcsize('<Q')*len(layout['record'])
+    return ((min(rows*width,quantum)+record-1)//record)*record
+
+
+def demand_bytes(directory, n):
+    rates = json.loads((directory/'profiles.json').read_text())['peaks']
+    # Observe the whole suffix, or cover a nonempty prefix and observe its tail.
+    final = rates['observe']
+    work = min(n*final, max(rates['advance'],final))
+    return max(work, readout_storage(directory))
+
+
+def thresholds(directory, reference):
     n, _, fixed, growth, page, scores = quote(reference)
     if not n or not growth or not fixed:
         raise ValueError('fixture has no initial growth')
-    minimum = occupied(reference) + page + scores + fixed
+    if scores != readout_storage(directory):
+        raise ValueError('unbound readout extent')
+    minimum = occupied(reference) + page + demand_bytes(directory, n) + fixed
     return ((minimum + MIB-1)//MIB, (minimum + growth + MIB-1)//MIB)
 
 
-def split(reference, trace):
+def split(directory, reference, trace):
     for label in ('firmware', 'DECODER', 'CONTRACT', 'ATTACH', 'PLATFORM'):
         if one(label+' (.*)', reference) != one(label+' (.*)', trace):
             raise ValueError('different split admission: '+label)
     n, physical, fixed, growth, page, scores = quote(trace)
     ram = int(one(r'PHYSICAL ram_bytes (\d+) .*', trace))
     expected = re.search(r'^prediction (.*)$', reference, re.M)[1]
-    if ram != thresholds(reference)[1]*MIB or thresholds(trace)[1]*MIB != ram:
+    if ram != thresholds(directory, reference)[1]*MIB or thresholds(directory, trace)[1]*MIB != ram:
         raise ValueError('wrong split guest size')
-    if quote(trace)[2:] != quote(reference)[2:] or physical < fixed + growth + page + scores:
+    if quote(trace)[2:] != quote(reference)[2:] or physical < fixed + growth + page + demand_bytes(directory, n):
         raise ValueError('unexplained admission')
     if one(r'TEXT (.*)', trace) != re.search(r'^TEXT (.*)$', reference, re.M)[1]:
         raise ValueError('different published bytes')
@@ -118,20 +152,20 @@ def refusal(directory, trace, extra=0):
     start, end = map(int, one(r'BOOT .* heap (\d+) limit (\d+)', trace))
     n, free, page, logits = map(int, one(
         r'GRANT suffix (\d+) available (\d+) transfer (\d+) scores (\d+) result Err\("capacity"\)', trace))
-    result = json.loads((directory/'result.json').read_text())
+    required = demand_bytes(directory, n)
     pages, direct, transient = map(int, re.search(
         r'^EXTENTS reads \d+ verified (\d+) direct_bytes (\d+) transient_bytes (\d+) ', reference, re.M).groups())
     physical, charge = map(int, one(r'BACKING physical (\d+) unresolved (\d+)', trace))
     expected = int(re.search(r'^BACKING physical \d+ unresolved (\d+)$', reference, re.M)[1])
     demand, _, _, growth, _, _ = quote(trace)
-    if (demand != n or quote(reference)[2:] != quote(trace)[2:] or thresholds(trace) != thresholds(reference)):
+    if (demand != n or quote(reference)[2:] != quote(trace)[2:] or thresholds(directory, trace) != thresholds(directory, reference)):
         raise ValueError('different physical dependencies')
     if not (0 < physical <= end-start and charge == expected and
-            (physical >= charge+page+logits) == (extra > 1) and
-            free == max(physical-charge-growth, 0) and (physical >= page+logits) == bool(extra)):
+            (physical >= charge+page+required) == (extra > 1) and
+            free == max(physical-charge-growth, 0) and (physical >= page+required) == bool(extra)):
         raise ValueError('invalid first-write charge or pressure boundary')
-    if not (pages > 0 and page * pages == direct + transient and n > 0 and 0 <= free < page + logits and free <= end - start and
-            logits == result['candidate']['scoresPerReadout'] * 4):
+    if not (pages > 0 and page * pages == direct + transient and n > 0 and 0 <= free < page + required and free <= end - start and
+            logits == readout_storage(directory)):
         raise ValueError('unexplained refusal')
     if any(re.search('^'+name+' ', trace, re.M) for name in
            ('prediction', 'TEXT', 'frontier', 'CONTINUATION', 'FAIL')):
@@ -171,15 +205,15 @@ def verify(directory):
         raise ValueError('unnoticed backing mutation: '+field)
     reference = (directory/'pressure.log').read_text()
     base = (occupied(reference) + MIB - 1)//MIB
-    rejected['matrix'] = refusal(directory, (directory/'matrix.log').read_text(), thresholds(reference)[0]-base)
-    for size,name in boundaries(reference):
+    rejected['matrix'] = refusal(directory, (directory/'matrix.log').read_text(), thresholds(directory, reference)[0]-base)
+    for size,name in boundaries(directory, reference):
         rejected[name] = refusal(directory, (directory/(name+'.log')).read_text(), size-base)
     admitted = (directory/'split.log').read_text()
-    rejected['split'] = split(reference, admitted)
+    rejected['split'] = split(directory, reference, admitted)
     for old, new in [('prediction 1 token ', 'prediction 1 token 0'), ('\nTEXT ', '\nTEXT extra '),
                      ('SETTLED 1 Ready', 'SETTLED 1 Cold'), ('frontier 0..', 'frontier 1..')]:
         try:
-            split(reference, admitted.replace(old, new, 1))
+            split(directory, reference, admitted.replace(old, new, 1))
         except ValueError:
             continue
         raise ValueError('unnoticed split mutation: '+old)
@@ -257,6 +291,26 @@ def report(directory, *, recorded=False):
              f'The smallest remaining interval above the {label} peak heap extent was {observed:,} bytes. '
              f'The difference was {predicted-observed:,} bytes. These measurements span different phases. '
              'A grant for the declared intervals does not bound the whole heap.', '']
+    if 'delivery' in json.loads((directory/'continuation.json').read_bytes())['witness']:
+        rows += ['## Ordered observation', '',
+                 'The quote covers the output window. The peaks cover the partition across the whole trial. '
+                 'Reduction ticks include ranking and digest updates. They exclude the projection and team joins.', '',
+                 '| First run | Image | Quoted bytes | Peak live bytes | Peak extent bytes | Verified bytes | Reduction ticks |',
+                 '| --- | --- | ---: | ---: | ---: | ---: | ---: |']
+        for sequence,order in [('stream','control'),('stream-reverse','candidate')]:
+            for role,label in [('previous','control'),('candidate','candidate')]:
+                log = (directory/sequence/(role+'.log')).read_text()
+                _, _, _, _, page, extent = quote(log)
+                total,ticks = map(int,one(r'REDUCTION scores (\d+) ticks (\d+)',log))
+                if total != count*reference['scoresPerReadout']:
+                    raise ValueError('different ordered observation demand')
+                stats = json.loads(one(r'PARTITION \S+ (\[.*\])',log))
+                pages,direct,temporary = map(int,one(
+                    r'EXTENTS reads \d+ verified (\d+) direct_bytes (\d+) transient_bytes (\d+) .*',log))
+                if direct+temporary != page*pages or stats[-1] or not 0 < stats[2] <= stats[3] <= stats[4]:
+                    raise ValueError('inconsistent physical observation')
+                rows.append(f'| {order} | {label} | {extent:,} | {stats[2]:,} | {stats[4]:,} | {direct+temporary:,} | {ticks:,} |')
+        rows.append('')
     return '\n'.join(rows)
 
 

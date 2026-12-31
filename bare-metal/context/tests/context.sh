@@ -5,6 +5,8 @@ ulimit -c 0
 directory=${1:-checks}
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+export PRISM_EXTENT="$tmp/extent.rs"
+sed -n '/^pub fn observation_extent(/,/^}/p' .local/system/frontier.rs >"$PRISM_EXTENT"
 export CORRELATION="$tmp/correlation.rs"
 node tests/correlation.mjs >"$CORRELATION"
 deps=target/release/deps

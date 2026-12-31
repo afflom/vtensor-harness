@@ -187,7 +187,7 @@ export function grantFlow(bind,kappa,decoder,files,receipt){
 
 // Recover the unresolved interval, partition and terminal cut directly
 // from guest events. No numerical block counts or workload constants.
-export function disclosures(trace,page,scores,rates){
+export function disclosures(trace,page,readoutBytes,rates){
   const single=(s,re)=>{
     const found=Array.from(s.matchAll(re));
     assert.equal(found.length,1,'missing or repeated '+re.source);
@@ -204,7 +204,7 @@ export function disclosures(trace,page,scores,rates){
     const [prior,suffix]=single(chunk,/^CONTINUATION reused (\d+) added (\d+)$/gm);
     assert.equal(n,suffix);
     assert.equal(dma,page);
-    assert.equal(readout,scores*Float32Array.BYTES_PER_ELEMENT);
+    assert.equal(readout,readoutBytes);
     assert.ok(chunk.indexOf('GRANT ')<chunk.indexOf('CONTINUATION '));
     const [physical,unresolved]=single(chunk,/^BACKING physical (\d+) unresolved (\d+)$/gm);
     const [requested,growth]=single(chunk,/^SUCCESSORS live (\d+) growth (\d+)$/gm);

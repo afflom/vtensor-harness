@@ -64,9 +64,17 @@ def deductions(ops, entry, empty, room, limit, transfer, scores):
             budget=get(d)[1] | {i}
             continue
         if op=='cmp':
-            need(budget is not None and i==entry-1 and d==room and len(args)==1,
-                 'wrong admission comparison')
+            need(budget is not None and i==entry-1 and len(args)==1,'wrong admission comparison')
             bound,origin=get(args[0])
+            if ops[entry][0]=='b.hi':
+                # floor(available / 2^k) > b iff available >= (b+1)*2^k.
+                shifted,dep=get(d)
+                need(shifted and shifted[:2]==('shift',room) and get(room)[1] <= dep,
+                     'unverified comparison shift')
+                bound=(bound+1)<<shifted[2]
+                origin |= dep
+            else:
+                need(d==room,'wrong availability source')
             need(bound==scores+transfer,'readout and transfer not covered')
             value,proof=get(room)
             need(value==('sat',('sat',('sat','edge','start'),'fixed'),'growth'),
@@ -100,6 +108,10 @@ def deductions(ops, entry, empty, room, limit, transfer, scores):
                 registers[dest]=((a+b if op=='add' else a-b), da|db|{i})
             else:
                 registers[dest]=(None,set())
+        elif op=='lsr':
+            shift,ds=get(args[1])
+            need(0 < shift < 64 and args[0]==room and dest!=room,'invalid comparison shift')
+            registers[dest]=(('shift',room,shift),da|ds|{i})
         elif op=='csel':
             b,db=get(args[1])
             need(a==0 and args[2]=='lo' and flags==(b,db) and b[0]=='difference',
@@ -116,7 +128,7 @@ def check(ops, rates, transfer, scores):
     (product,) = [i for i,op in enumerate(ops) if op[0]=='umulh']
     values = {}
     pos = product
-    accepted = {'mov','movk','cmp','sub','cset'}
+    accepted = {'mov','movk','cmp','sub','cset','ldr'}
     while pos and ops[pos-1][0] in accepted:
         pos -= 1
     need(pos > 0 and ops[pos-1][0]=='bl','unbounded incoming arithmetic')
@@ -132,10 +144,20 @@ def check(ops, rates, transfer, scores):
         op, args=ops[pos]
         pos += 1
         return op,args.split(', ')
+    def saved(d,slot):
+        need(slot=='[sp]' and re.fullmatch(r'x\d+',d),'unrecognized saved input')
+        stores=[line for line in ops[:pos] if line[0].startswith('st')
+                and line[-1].endswith(', [sp]')]
+        need(len(stores)==1 and stores[0][0]=='stp' and stores[0][1].startswith('x1, '),
+             'unverified suffix spill')
+        values[d]=('input','saved suffix')
     flags = None
     while pos<product:
         op,args=take()
         dest,source,*extra=args
+        if op=='ldr':
+            saved(*args)
+            continue
         if op=='cset':
             need(not extra and source=='hi' and flags[1]==1 and re.fullmatch(r'w\d+',dest),
                  'wrong feedback condition')
@@ -143,8 +165,12 @@ def check(ops, rates, transfer, scores):
             continue
         read(dest)
         if op=='cmp':
-            need(not extra and flags is None,'unexpected comparison')
-            flags=(read(dest),immediate(source))
+            need(not extra,'unexpected comparison')
+            if source.startswith('#'):
+                need(flags is None,'unexplained prior flags')
+                flags=(read(dest),immediate(source))
+            else:
+                flags=(read(dest),read(source))
         elif op=='sub':
             value=immediate(extra[0])
             if len(extra)>1:
@@ -177,15 +203,7 @@ def check(ops, rates, transfer, scores):
             x,y=args
             flags=(read(x),read(y))
         elif op=='ldr':
-            d,slot=args
-            need(slot=='[sp]' and re.fullmatch(r'x\d+',d),'unrecognized saved input')
-            # The first spill holds the suffix argument. Check the entire
-            # direct store trace to this slot. Calls respect the frame ABI.
-            stores=[line for line in ops[:pos] if line[0].startswith('st')
-                    and line[-1].endswith(', [sp]')]
-            need(len(stores)==1 and stores[0][0]=='stp' and stores[0][1].startswith('x1, '),
-                 'unverified suffix spill')
-            values[d]=('input','saved suffix')
+            saved(*args)
         elif op=='csel':
             d,x,y,condition=args
             need(flags==(read(x),read(y)) and condition in ('hi','lo'),'unverified select')
@@ -198,7 +216,8 @@ def check(ops, rates, transfer, scores):
             # Unsigned quotient >= demand skips exactly the zero check.
             # This admits empty demand even when the quotient is zero.
             (skip,)=args
-            need(immediate(skip)==2*4, 'wrong empty-demand continuation')
+            skip_to=pos-1+immediate(skip)//4
+            need(immediate(skip)%4==0, 'unaligned branch')
             break
         else:
             raise ValueError('unsupported quotient operation '+op)
@@ -206,8 +225,29 @@ def check(ops, rates, transfer, scores):
     need(quotient[0]=='quotient' and demand[0]=='max' and demand[1][0]=='input' and
          demand[2][0]=='feedback' and demand[2][1][0]=='input' and
          len({left[1],demand[1],demand[2][1]})==3, 'conflated dependencies')
-    op,(chosen,distance)=take()
-    need(op=='cbz' and read(chosen)==('min',*flags), 'zero quotient lost')
+    if ops[pos][0]=='cbz':
+        op,(chosen,distance)=take()
+        need(skip_to==pos and read(chosen)==('min',*flags), 'zero quotient lost')
+    else:
+        # On the path quotient < demand, a zero quotient is equivalent
+        # to a dividend below the exact common positive divisor.
+        divisor=0
+        while pos<skip_to and ops[pos][0] in ('mov','movk'):
+            op,(dest,source,*rest)=take()
+            need(re.fullmatch(r'w\d+',dest) and immediate(source)<1<<16,'invalid divisor load')
+            if op=='mov':
+                need(not rest and not divisor,'invalid low half')
+                divisor=immediate(source)
+                reg='x'+dest[1:]
+            else:
+                need(rest==['lsl #16'] and reg=='x'+dest[1:] and divisor<1<<16,'invalid high half')
+                divisor |= immediate(source)<<16
+        need(set(rates.values())=={divisor}, 'wrong zero quotient boundary')
+        op,(dividend,bound)=take()
+        need(op=='cmp' and read(dividend)==left and bound==reg and dividend!=bound,
+             'wrong zero quotient comparison')
+        op,(distance,)=take()
+        need(op=='b.lo' and skip_to==pos,'inconsistent admission branch')
     def destination(i, offset):
         delta=int(offset.removeprefix('#'))
         need(delta % 4 == 0 and 0 <= i + delta//4 < len(ops), 'invalid jump')
@@ -215,7 +255,7 @@ def check(ops, rates, transfer, scores):
     refuse=destination(pos-1,distance)
     # Require the same refusal block selected at zero output budget.
     # The earlier unsigned fit check must enter this exact arithmetic.
-    (entry,)=[i for i,(code,*_) in enumerate(ops[:start]) if code=='b.hs'
+    (entry,)=[i for i,(code,*_) in enumerate(ops[:start]) if code in ('b.hs','b.hi')
               and destination(i,ops[i][1])==start]
     (empty,)=[i for i,(code,*_) in enumerate(ops[:entry]) if code=='cbz'
               and ops[i][1].split(', ')[0]==demand[2][1][1]]
@@ -262,7 +302,8 @@ def verify(folder, linked=False):
     else:
         raise ValueError('linked admission function missing')
     ops=lift(record)
-    scores=model['candidate']['scoresPerReadout'] * 4
+    from grant_receipt import readout_storage
+    scores=readout_storage(folder)
     proof=check(ops,rates,page,scores)
     for i in [*proof['deductions'], *range(proof['first'],proof['stop'])]:
         changed=ops.copy()

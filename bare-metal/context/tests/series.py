@@ -617,6 +617,16 @@ def verify(linked):
                 from delivery import challenge as challenge_delivery
                 challenge_delivery(directory)
             if 'grants' in model['facets']['desiredState']['execution'].get('equivalence',{}).get('substitutions',{}):
+                if 'observation' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
+                    trial = json.loads((directory/'observation.json').read_bytes())
+                    if (directory/'replication').is_dir():
+                        for order in ('control-first','candidate-first'):
+                            subprocess.run([sys.executable,'-B',base/'tests/targets.py',directory,
+                                            '--replay',directory/'replication'/order],cwd=base,check=True)
+                    if live and linked:
+                        repeated = json.loads(subprocess.check_output(['bash','tests/observation.sh'],cwd=base))
+                        if repeated != trial:
+                            raise ValueError('different observation differential')
                 from grant_receipt import verify as verify_refusal, report as admission_report
                 if (directory/'admission.md').read_bytes() != admission_report(directory, recorded=True).encode():
                     raise ValueError('admission measurements differ from physical traces')

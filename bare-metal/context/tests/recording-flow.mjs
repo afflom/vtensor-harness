@@ -8,7 +8,7 @@ const read=name=>readFileSync(name,'utf8');
 const body='.local/system/machine.rs',caller='src/decode.rs';
 export function sources(){
   const projection='.local/system/frontier.rs';
-  const grantFiles=['.local/system/grants.rs','src/chat.rs','src/image.rs','src/context.rs','src/transition.rs'];
+  const grantFiles=['.local/system/grants.rs','src/chat.rs','src/image.rs','src/context.rs','src/transition.rs','src/projection.rs'];
   return {...Object.fromEntries(grantFiles.map(f=>[f,read(f)])),[body]:read(body),[caller]:read(caller),[projection]:read(projection),
     'src/paths.rs':read('src/paths.rs'),'.local/system/ancestry.rs':read('.local/system/ancestry.rs'),
     'src/reuse.rs':read('src/reuse.rs'),'.local/system/residency.rs':read('.local/system/residency.rs'),

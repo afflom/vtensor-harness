@@ -7,7 +7,7 @@ export GROWTH="$tmp/growth.rs"
 sed -n '/^struct Growth {/,/^\/\/ Stage missing backing/p' src/context.rs > "$GROWTH"
 rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/grants.rs -o "$tmp/grants"
 "$tmp/grants"
-node tests/frontier.mjs "$tmp/sample.rs"
+node tests/frontier.mjs "$tmp/sample.rs" "$tmp/identity.rs"
 node tests/resolution.mjs "$tmp/integral.rs"
 node tests/ratio.mjs "$tmp"
 rustc --edition=2021 -Coverflow-checks=yes "$tmp/fraction.rs" -o "$tmp/fraction"
@@ -57,9 +57,10 @@ rustc --edition=2021 --test -Coverflow-checks=yes tests/branches.rs -o "$tmp/bra
 export OBSERVE_METHOD="$tmp/predict.rs"
 {
     echo 'impl Sequence {'
-    sed -n '/^    fn predict(/,$p' .local/system/frontier.rs
+    sed -n '/^    fn predict(/,$p' "$tmp/identity.rs"
 } > "$OBSERVE_METHOD"
 sed '/^\[profile.release\]/,$d' Cargo.toml > "$tmp/Cargo.toml"
 printf '[lib]\npath="%s/tests/readout.rs"\n[workspace]\n' "$PWD" >> "$tmp/Cargo.toml"
 cp Cargo.lock "$tmp/"
 cargo test --quiet --frozen --manifest-path "$tmp/Cargo.toml" --lib
+bash tests/observation.sh

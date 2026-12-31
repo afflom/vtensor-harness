@@ -54,6 +54,12 @@ mod projection {
             })
         }
     }
+    // Materialized columns escape. A reducing consumer borrows the
+    // ordered output only between the join and the next row assignment.
+    pub(super) enum Delivery<'a> {
+        Columns,
+        Reduce(usize, &'a mut dyn FnMut(usize, &[f32])),
+    }
     pub(super) struct Projection<'a> {
         pub db: &'a mut Store,
         pub weight: Weight,
@@ -66,14 +72,24 @@ mod projection {
             width: usize,
             unit: usize,
             scratch: usize,
+            mut delivery: Delivery<'_>,
             kernel: impl Fn(&[u8], &mut [S], Row<'_>) + Sync,
         ) -> Vec<V> {
             let w = self.weight;
             let stride = w.stride;
             assert_eq!(w.n % width, 0);
             assert_eq!(stride, w.n / width * unit);
-            let mut out: Vec<V> = (0..self.consumers).map(|_| vec![0.; w.rows]).collect();
-            let states = team::width().min(w.rows).checked_mul(scratch).unwrap();
+            let bound = match delivery {
+                Delivery::Columns => w.rows,
+                Delivery::Reduce(window, _) => {
+                    assert_eq!(self.consumers, 1);
+                    assert!(window > 0 && window <= w.rows);
+                    window
+                }
+            };
+            let chunk = bound.checked_mul(stride).unwrap();
+            let mut out: Vec<V> = (0..self.consumers).map(|_| vec![0.; bound]).collect();
+            let states = team::width().min(bound).checked_mul(scratch).unwrap();
             let mut backing = vec![S::default(); states];
             let targets = Targets {
                 columns: out.iter_mut().map(|v| v.as_mut_ptr()).collect(),
@@ -91,12 +107,23 @@ mod projection {
             self.db
                 .rows(w.disk, w.off, stride, w.rows, self.through, |strip| {
                     assert_eq!(strip.len() % stride, 0);
-                    let rows = strip.len() / stride;
-                    assert!(rows <= w.rows - next);
-                    let start = ticks();
-                    targets.apply(strip, stride, next, &kernel);
-                    cost += ticks() - start;
-                    next += rows;
+                    for part in strip.chunks(chunk) {
+                        let rows = part.len() / stride;
+                        assert!(rows <= w.rows - next);
+                        let index = if matches!(delivery, Delivery::Columns) { next } else { 0 };
+                        let start = ticks();
+                        targets.apply(part, stride, index, &kernel);
+                        cost += ticks() - start;
+                        if let Delivery::Reduce(_, consume) = &mut delivery {
+                            // All writers have joined. Borrow from the same
+                            // raw capability without invalidating it on reuse.
+                            let values = unsafe {
+                                core::slice::from_raw_parts(targets.columns[0], rows)
+                            };
+                            consume(next, values);
+                        }
+                        next += rows;
+                    }
                 });
             assert_eq!(next, w.rows);
             drop(targets);
@@ -119,6 +146,17 @@ mod projection {
             C::Sum: Send,
             C::Input: Sync,
         {
+            self.consume::<C>(inputs, Delivery::Columns)
+        }
+        pub fn consume<C: packed::Coefficients>(
+            self,
+            inputs: &[&[C::Input]],
+            delivery: Delivery<'_>,
+        ) -> Vec<V>
+        where
+            C::Sum: Send,
+            C::Input: Sync,
+        {
             let width = C::LANES;
             assert_eq!(self.consumers, inputs.len());
             let plan = packed::RowPlan::bind(inputs, self.weight.n / width);
@@ -130,7 +168,7 @@ mod projection {
                     self.db.receipt.shared_groups += groups;
                 }
             }
-            self.stream::<C::Sum>(width, C::BYTES, plan.workspace(), |row, sums, output| {
+            self.stream::<C::Sum>(width, C::BYTES, plan.workspace(), delivery, |row, sums, output| {
                 plan.execute::<C>(row, sums, |i, value| output.write(i, value));
             })
         }

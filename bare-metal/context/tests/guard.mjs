@@ -206,6 +206,13 @@ const refusal=[
   // must still form a distinct continuation identity.
   b=>b.program.evolution={},
   b=>delete b.program.evolution.retain.row,
+  b=>delete b.program.equivalence.substitutions.observation,
+  b=>b.program.equivalence.substitutions.observation.domain.sites.pop(),
+  b=>b.program.equivalence.substitutions.observation.ports.reverse(),
+  b=>b.program.equivalence.substitutions.observation.domain.publication.pop(),
+  b=>b.program.equivalence.substitutions.observation.evidence=altered,
+  b=>b.program.equivalence.substitutions.observation.bindings['src/projection.rs'].reverse(),
+  b=>b.artifacts['src/projection.rs']=altered,
   b=>delete b.program.equivalence.substitutions.grants,
   b=>b.program.equivalence.substitutions.grants.domain.initial.pop(),
   b=>b.program.equivalence.substitutions.grants.domain.writes.pop(),

@@ -312,8 +312,10 @@ function extract(program,rule,kappa,target,relation){
 }
 
 import * as grants from './grants.mjs';
+import * as result from './observation.mjs';
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const summary=result.check(program,precedent(terminal.evidence,kappa),kappa);
   const grant=grants.compile(program,kappa);
   const parent=JSON.parse(readFileSync(precedent(cover.evidence,kappa)));
   assert.equal(parent.modelKappa,program.provider);
@@ -348,18 +350,27 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
 // this installation's operands, authority, codec and other executable inputs.
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson,models,sources){
-  const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant}=equivalence(program,units,kappa,models);
+  const {program}=state;
+  const artifacts={...state.artifacts};
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary}=equivalence(program,units,kappa,models);
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
-  const {proof:frontier}=frontierBinding(program,kappa,sources);
+  const {proof:frontier,code}=frontierBinding(program,kappa,sources);
+  const emitted=address(kappa,result.lower(program,code));
+  assert.equal(artifacts[unit],emitted,'unbound observation');
+  const observationWitness={...summary,before:frontier.projection,after:emitted};
+  artifacts[unit]=frontier.projection;
+  for(const [file,[before,after]] of Object.entries(summary.bindings)){
+    assert.equal(artifacts[file],after);
+    artifacts[file]=before;
+  }
   assert.equal(artifacts[unit],frontier.projection,'unbound causal projection');
   // The verified token stream of the extracted methods is preserved. Recompose
   // the original module for state identity only, never for execution.
@@ -453,7 +464,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

@@ -66,7 +66,8 @@ def verify(rows,modules):
         if len(includes[(root/unit).resolve()])!=1:
             raise ValueError(('missing or duplicate projection inclusion',unit))
         for name in graphs:
-            found = [pair for pair, files in owners.items() if pair[1]==name and unit in files]
+            found = [pair for pair,files in owners.items()
+                     if (pair if isinstance(name,tuple) else pair[1])==name and unit in files]
             if len(found)!=1 or owners[found[0]]!=[unit]:
                 raise ValueError(('nonexclusive method',unit,name,found))
             protected[found[0]]=unit
@@ -104,6 +105,25 @@ def audit(work, inventory, linked):
                 location=((root/row['file']).parent/row['name']).resolve()
                 if location not in known:
                     raise ValueError(('unclassified linked Rust input',row))
+    # A physical substitution may introduce a second impl in a unit.
+    # Recover receiver-qualified ownership from the admitted predecessor.
+    # Keep the original graph exclusive and protect every derived method,
+    # including methods with the same spelling on different receivers.
+    if 'observation' in rules:
+        unit='.local/system/frontier.rs'
+        receipt=json.loads((current()/'continuation.json').read_bytes())
+        parent=receipt['witness']['delivery']['before']
+        prior,=[p.parent for p in (root/'checks').glob('*/continuation.json')
+                if json.loads(p.read_bytes())['artifacts'].get(unit)==parent]
+        source=work/'before.rs'
+        source.write_text(json.loads((prior/'recording.json').read_bytes())[unit])
+        def members(entries,file):
+            return {(r['receiver'],r['name']) for r in entries if r['file']==file and r['kind']=='method'}
+        admitted=members(parse(reader,[str(source)]),str(source))
+        actual=members(rows,unit)
+        if not admitted <= actual or {name for _,name in admitted}!=set(units[unit]):
+            raise ValueError('lost projection receiver')
+        units[unit]=actual
     protected=verify(rows,units)
     # An explicit module path can introduce a second instance without a
     # second include! or a second definition in the original file.

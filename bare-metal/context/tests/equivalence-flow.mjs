@@ -23,8 +23,13 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
   const representation=bind('continuity.rule',{equivalence,implementation,wire:witness.wire,
     record:base.continuation},[input,'residue.linked']);
   const data={...artifacts};
-  for(const [name,item] of Object.entries(plan.artifacts))
-    assert.equal(data['.local/system/'+name+'.rs'],item.address,'unbound '+name);
+  for(const [name,item] of Object.entries(plan.artifacts)){
+    const key='.local/system/'+name+'.rs';
+    if(name==='frontier'&&witness.delivery){
+      assert.equal(item.address,witness.delivery.after,'unbound delivery');
+      assert.equal(data[key],witness.delivery.before,'unbound predecessor');
+    }else assert.equal(data[key],item.address,'unbound '+name);
+  }
   const grant=equivalence.substitutions.grants;
   if(grant){
     const unit='.local/system/grants.rs';
