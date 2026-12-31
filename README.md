@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Linux v0.7.49 RC 15](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.15) lets independent workers branch from the same settled numerical state. In the [two-consumer trial](prism/cohort/README.md), both workers reused 77 positions and evaluated 25 new positions each. Both answers and their reported token scores matched fresh runs. The browser build is unchanged.
+
 [Linux v0.7.49 RC 14](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.14) and browser chat verify independent checkpoint extents concurrently. The [matched launch and inference trials](prism/activation/README.md) separate verification, readiness and uncached delivery. The numerical kernels are unchanged.
 
 [Linux v0.7.49 RC 13](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.13) and browser chat now derive their expert addresses from [one verified checkpoint dictionary](prism/continuous/README.md). The Linux launcher separates diagnostics from workspace receipts and waits for both before serving requests. The browser reuses transport addresses within the same live tensor span. Fresh activations can still require substantial weight reads.

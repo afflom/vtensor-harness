@@ -1,0 +1,17 @@
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {dirname} from 'node:path';
+import assert from 'node:assert/strict';
+import {readObjects} from '../../node_modules/prism-code/src/uorc.mjs';
+import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
+import {runtimeAsset,host} from '../stream/host.mjs';
+import parent from '../../prism/activation/result.json' with {type:'json'};
+const [file,dir,lib]=process.argv.slice(2);
+const binary=readFileSync(file);
+host(binary,dir,parent.build);
+const [manifest,...objects]=readObjects(runtimeAsset(binary,parent.build).runtime);
+const {entries}=JSON.parse(Buffer.from(manifest));
+const i=entries.findIndex(e=>e.path==='lib/libvtensor_backend.so');
+assert(i>=0);
+assert.equal(kappa(objects[i]),entries[i].kappa);
+mkdirSync(dirname(lib),{recursive:true});
+writeFileSync(lib,objects[i],{flag:'wx'});
