@@ -50,3 +50,7 @@ Run `node tools/overlap/verify.mjs prism/overlap` and reproduce the [Linux subsc
 ## Verify browser read and write ordering
 
 Use `node tools/access/verify.mjs prism/access` for the [closed-set browser comparison](../../../prism/access/README.md). Derive successor effects from the output grant and require an actual worker frontier check on every use. Include changed sampler controls, cancellation, unrelated work and potentially advancing generations. Compare identical concurrent submissions in both host orders. Report each initial evaluation separately and disclose other host activity. An output that might finish early has no proof that it will leave the input row live.
+
+## Check the shared Linux row
+
+Run `node tools/rows/verify.mjs prism/rows` before interpreting the [Linux row comparison](../../../prism/rows/README.md). Reproduce with the two authenticated executables and the published browser fixture. Check distinct sampling decisions against their own uncached scores. Verify reservation closure, owner isolation, cancellation and the idle barrier on both primary and temporary workers. Report aggregate fresh positions and concurrent elapsed time separately. A one-sample consumer can leave a live row for a writer. Two advancing histories require another proof.

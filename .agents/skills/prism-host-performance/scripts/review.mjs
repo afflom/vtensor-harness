@@ -46,18 +46,32 @@ export function sharedTrials(record){
 // Linux measurement or transmit individual request or score identities.
 export function consumers({coding,point}){
   const trials=point===undefined?[coding]:[coding,point];
+  // The main comparison labels the two providers. A companion trial can
+  // start on either provider and can measure a different number of pairs.
+  const [control,changed]=coding;
+  assert.notEqual(control.host,changed.host);
+  assert.equal(typeof control.concurrent,'boolean');
+  assert.equal(changed.concurrent,true);
+  assert.equal(typeof control.host,'string');
+  assert.equal(typeof changed.host,'string');
+  assert(control.host&&changed.host);
+  assert(coding.some((r,i)=>r.host===changed.host&&coding[i+1]?.host===control.host));
+  const roles=new Map([control,changed].map(r=>[r.host,r.concurrent]));
   return trials.map(runs=>{
-    if(point===undefined){
-      const [baseline,candidate]=runs;
-      assert.notEqual(baseline.host,candidate.host);
-      assert.deepEqual(runs.map(r=>r.host),[baseline.host,candidate.host,candidate.host,baseline.host]);
-      assert(runs.every(r=>r.concurrent===true));
-    }else assert.deepEqual(runs.map(r=>r.concurrent),[false,true,true,false]);
+    assert(runs.length&&runs.length%roles.size===0);
+    for(let i=0;i<runs.length;i+=roles.size){
+      const pair=runs.slice(i,i+roles.size);
+      assert.equal(new Set(pair.map(r=>r.host)).size,roles.size);
+      for(const r of pair){
+        assert(roles.has(r.host));
+        assert.equal(r.concurrent,roles.get(r.host));
+      }
+    }
     const expected=runs[0].rows.map(row=>row.scores);
     return runs.map(({concurrent,rows,wallMs,elapsedMs,host,order})=>{
       assert.deepEqual([...order].sort(),rows.map(r=>r.name).sort());
       assert.deepEqual(rows.map(row=>row.scores),expected);
-      assert(wallMs>=elapsedMs&&elapsedMs>0);
+      assert(Number.isFinite(wallMs)&&wallMs>=elapsedMs&&elapsedMs>0);
       const consumers=rows.map(({outcome,unconfirmed,usage,sourceBytes,computeMs,waitMs})=>{
         assert.equal(outcome,'ok');
         assert.equal(unconfirmed,0);
@@ -66,7 +80,7 @@ export function consumers({coding,point}){
         assert([computeMs,waitMs].every(n=>Number.isFinite(n)&&n>=0));
         return {prefill,cached,sourceBytes,computeMs,waitMs};
       });
-      return {concurrent,wallMs,elapsedMs,consumers,changedHost:host!==runs[0].host,
+      return {concurrent,wallMs,elapsedMs,consumers,changedHost:host!==control.host,
         execution:order.map(name=>rows.findIndex(r=>r.name===name))};
     });
   });
@@ -134,12 +148,19 @@ export async function review(){
   const linuxBranches=files.filter(f=>/^prism\/[^/]+\/branches\.json$/.test(f)).map(path=>({
     path,...branches(read(path),read(path.replace(/branches\.json$/,'result.json')).build,validate)
   }));
+  const linuxRows=[];
+  for(const path of files.filter(f=>/^prism\/[^/]+\/joined\.json$/.test(f))){
+    const {verify,compare}=await import(pathToFileURL(resolve('tools/rows/verify.mjs')));
+    const dir=path.slice(0,path.lastIndexOf('/'));
+    await verify(dir);
+    linuxRows.push({path,...compare(read(dir+'/control.json'),read(path),read(dir+'/result.json').build)});
+  }
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const evidence={revision,model,primitive,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
-      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches};
+      .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches,linuxRows};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
   const prompt='Independent design review only. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));

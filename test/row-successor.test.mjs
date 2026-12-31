@@ -72,3 +72,27 @@ test('a later wave cannot displace a closed wave, and reordering grants no permi
   assert.equal(later.order.size,1);
   assert.equal(successorOf(ready,undefined),oldest);
 });
+
+import {consumers} from '../.agents/skills/prism-host-performance/scripts/review.mjs';
+test('peer evidence follows the measured hosts even in reversed companion trials',()=>{
+  const [coding,point]=consumers(trials);
+  assert.deepEqual(coding.map(t=>t.changedHost),[false,true,true,false]);
+  assert.deepEqual(point.map(t=>t.changedHost),[true,false]);
+  for(const report of [...coding,...point]){
+    assert(!JSON.stringify(report).includes('blake3:'));
+    for(const row of report.consumers)assert(!('scores' in row));
+  }
+  for(const edit of [
+    runs=>runs.pop(),
+    runs=>runs[0].host=runs[1].host,
+    runs=>runs[0].host='unmeasured',
+    runs=>runs[0].concurrent=false,
+    runs=>runs[0].rows[0].scores=[],
+    runs=>runs[0].wallMs=Infinity,
+    runs=>runs[0].rows[0].waitMs=-1
+  ]){
+    const copy=structuredClone(trials);
+    edit(copy.point);
+    assert.throws(()=>consumers(copy));
+  }
+});
