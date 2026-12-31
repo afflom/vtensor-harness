@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Browser execution](prism/successors/README.md) now prepares pending requests while the worker runs and lets independent samplers use a compatible numerical row before an extension displaces it. In two Chromium comparisons with a 48-position prompt, the three requests averaged 49.55 seconds after activation versus 77.49 seconds in the earlier serial order. The second sampler skipped all 48 positions. Fresh prompts still require evaluation.
+
 [Linux v0.7.49 RC 15](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.15) lets independent workers branch from the same settled numerical state. In the [two-consumer trial](prism/cohort/README.md), both workers reused 77 positions and evaluated 25 new positions each. Both answers and their reported token scores matched fresh runs. The browser build is unchanged.
 
 [Linux v0.7.49 RC 14](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.14) and browser chat verify independent checkpoint extents concurrently. The [matched launch and inference trials](prism/activation/README.md) separate verification, readiness and uncached delivery. The numerical kernels are unchanged.
