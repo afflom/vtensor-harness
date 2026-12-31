@@ -130,8 +130,9 @@ Each explicit memory access belongs to one instruction and one ordered transfer.
 | Effect on the demanded caller span | Occurrences |
 |---|---:|
 | disjoint writes | 49 |
-| no writes | 134 |
-| requires exclusion | 680 |
+| no writes | 129 |
+| requires exclusion | 659 |
+| unresolved placement | 26 |
 | unresolved target or effects | 2,714 |
 
 These are static comparisons of explicit stores. Disjoint writes and empty write sets still require the corresponding return and authority premises. Live write exclusion covers the exact unknown store or nested call while the protected bytes remain live. A recursive, indirect or otherwise unresolved effect cannot discharge a preservation claim.

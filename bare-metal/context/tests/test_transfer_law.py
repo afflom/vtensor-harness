@@ -51,6 +51,10 @@ CASES = {
     'atomic_unknown':[SAVE,'add x1,sp,x0','stxr w0,x2,[x1]',RESTORE,'ret'],
     'escape':[SAVE,'add x0,sp,#8','blr x1',RESTORE,'ret'],
 }
+for label,key,body in [('5','unknown_store',['strb w2,[x0]','ret']),('6','no_store',['ret'])]:
+    CASES['reload_'+key]=[SAVE,'mov x1,sp','stur x1,[sp,#-16]','strb w2,[x0]',
+                          'ldur x1,[sp,#-16]','mov sp,x1',f'bl {label}f',RESTORE,'ret']
+    CASES[key]=[label+': '+body[0],*body[1:]]
 for k in range(16):
     CASES['write'+str(k)]=[SAVE,f'strb w2,[sp,#{k}]',RESTORE,'ret']
 
@@ -197,13 +201,12 @@ class Continuations(unittest.TestCase):
             target=('exception or system effect',('test',start)) if system else ('indirect targets',('test',next(pc for pc,(op,_) in transfers.items() if op=='blr')))
             self.assertIn(target,joined['relative return'])
 
-    def test_nested_protection(self):
-        from authority import Frames,callee_family
-        from families import OPEN
+    def frames(self,*keys):
+        from authority import Frames
         from collections import Counter
         regions=[]
         edges={}
-        for key in ('outer','middle','innermost','nested','cache','fallthrough','fallthrough_call'):
+        for key in keys:
             body,address,transfers,operands=self.inputs[key]
             edges.update(transfers)
             proof=self.cases[key]
@@ -212,10 +215,40 @@ class Continuations(unittest.TestCase):
                 if name in ('LOAD','STORE'):
                     counts[name]+=1
                     counts[name+' bytes']+=n
-            counts['external']=sum(c[1]=='external' for c in proof['conditions'])
+            counts['external']=sum(row[2]=='CALLOTHER' for row in proof['footprint'])
             regions.append(dict(start=address,words=len(body)//WORD,code=key,
                 continuity=proof,effects=dict(uses=counts),accesses=[],system=[]))
-        frames=Frames('guest',regions,edges,self.machine.width)
+        return Frames('guest',regions,edges,self.machine.width),regions
+
+    def test_reloaded_call_placement(self):
+        from authority import callee_family
+        from families import OPEN
+        for name in ('unknown_store','no_store'):
+            frames,(caller,target)=self.frames('reload_'+name,name)
+            start=caller['start']
+            proof=caller['continuity']
+            uses=[[start+i*WORD,kind,*args] for i,kind,*args in proof['conditions'] if kind=='callee']
+            self.assertTrue(any(len(use)>3 for use in uses))
+            self.assertTrue(all(frame is not None and frames.offsets[pc] is None
+                                for pc,_,frame,*slot in uses))
+            self.assertEqual(frames.effects[target['start']][0],())
+            self.assertEqual(frames.pending[target['start']],name=='unknown_store')
+            results=[]
+            class Probe:
+                def instance(_,kind,owner,claim,basis,env,premises):
+                    results.append(callee_family(basis)(env))
+            # Even granting every other premise cannot recover a coordinate
+            # erased by a load. Neither the call nor a child exclusion can
+            # certify the conditional frame on which it would itself depend.
+            for use in uses:
+                frames.resolve(('guest',start),['binding',name,[use]],Probe(),[])
+            self.assertEqual(results,[OPEN]*len(uses))
+            self.assertFalse(frames.guards)
+
+    def test_nested_protection(self):
+        from authority import callee_family
+        from families import OPEN
+        frames,regions=self.frames('outer','middle','innermost','nested','cache','fallthrough','fallthrough_call')
         outer,middle,leaf,recursive,cache,fallthrough,terminal=regions
         for r in (fallthrough,terminal):
             self.assertNotIn(r['start'],frames.effects)

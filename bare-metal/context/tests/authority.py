@@ -54,6 +54,14 @@ def coordinates(region, width):
     return memory,calls
 
 
+def placed(frame,slot,delta):
+    # The unconditional projection must establish every stated displacement.
+    # Even an empty write set cannot justify a conditional SP or turn it
+    # into the coordinate of a new exclusion. Only a purely relative call
+    # may omit placement entirely.
+    return delta==frame and (delta is not None or not slot)
+
+
 def overlap(a,n,b,m,modulus):
     """Two nonempty ranges on the machine address ring."""
     return (a-b)%modulus<m or (b-a)%modulus<n
@@ -193,11 +201,12 @@ class Frames:
             writes,children=summary
             premises.update(children)
             delta=self.offsets[pc]
-            if slot:
-                if writes and (delta is None or delta!=frame):
+            if not placed(frame,slot,delta):
+                if slot:
                     self.sites['unresolved placement']+=1
-                    resolved.append(None)
-                    continue
+                resolved.append(None)
+                continue
+            if slot:
                 if any(overlap(*slot,delta+at,n,self.modulus) for at,n in writes):
                     self.sites['possible overlap']+=1
                 elif self.pending[target]:
@@ -216,10 +225,12 @@ def callee_family(modulus):
     def apply(env):
         program,claim,bindings=env
         guards=set()
-        for (_,_,_,*slot),binding in zip(claim[2],bindings,strict=True):
+        for (_,_,frame,*slot),binding in zip(claim[2],bindings,strict=True):
             if binding is None:
                 return OPEN
             target,delta,writes,dynamic=binding
+            if not placed(frame,slot,delta):
+                return OPEN
             if slot and dynamic:
                 guards.add(('live write exclusion',(program,target)))
             if slot and any(overlap(*slot,delta+at,n,modulus) for at,n in writes):
