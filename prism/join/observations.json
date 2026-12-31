@@ -1,0 +1,3487 @@
+{
+  "linux": {
+    "input": "0a333c0e8484cd59cfcaa49c098a4d28a874ffca8e2e3ebe0a77b2ddd9b59df8",
+    "source": "d94ae7e74306bc89d538e88368809b390b0ba6eba6c1070b04596c299eb3e1f7",
+    "output": "07025ddb86c288e84d29bc78d5664f43b8d620ddb3950e3741ee764ecff29eb3",
+    "dependencies": [
+      "groups"
+    ],
+    "contract": {
+      "receipt": "blake3:d9223c26f590f99bf25d022a9190cfd73c43cef412de54214461fb356fae5df1",
+      "model": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+      "groups": 8,
+      "obligations": [
+        "coefficient-view",
+        "ready-columns",
+        "private-fold",
+        "ordered-finish"
+      ],
+      "domain": "blake3:b5a731cfe6e2c009be48b8e074f2ee31cc0e5f6e8fc9012c829a273a2732a7e8"
+    }
+  },
+  "browser": {
+    "input": "5cfc59359b13a5be1627f367d05b9d51221adf88f02b8c1251230976a8b04e35",
+    "source": "f7751538540230c05b17e406eb56db3797fc1a3be741205adbae7e7ee78222b8",
+    "output": "648c68cc97cafba93c9ddb507c2751fe8f983ab2fba0e16cd20e29a097c9b9af",
+    "dependencies": [
+      "w",
+      "alphabet",
+      "g"
+    ],
+    "contract": {
+      "receipt": "blake3:d9223c26f590f99bf25d022a9190cfd73c43cef412de54214461fb356fae5df1",
+      "model": "blake3:1c5eca90e83b8ca3ca5ea322d4cf4b70c7627a1abee32cd91eba8d37dfdca28d",
+      "groups": 8,
+      "obligations": [
+        "coefficient-view",
+        "ready-columns",
+        "private-fold",
+        "ordered-finish"
+      ],
+      "domain": "blake3:b5a731cfe6e2c009be48b8e074f2ee31cc0e5f6e8fc9012c829a273a2732a7e8"
+    }
+  },
+  "build": {
+    "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+    "checkpointKappa": "blake3:f87c5498db7fda745a1e6a28a1594868ce3ef209f00b4d09a832121ca47b7ba8",
+    "backend": "blake3:2b034ddac5d5f7fd7a283547779177e3452200d65dda5eafc65598b02cbfb348",
+    "runtime": "blake3:05c9ed7738803393c04bf90c43f77354028c95d2a0653ae296075133bb93602c",
+    "provider": "08563bd1461ee848beb993a04dc01015f591ba869d962a77bde3597909d3c006",
+    "patch": "blake3:79634f17eb70005a9491de9ae87960baf29314056de68195459fa43601bd1113",
+    "executable": "57df6ec7308f70852b7aff1c5cce9436e0583de1ac032db4f2ad267b04e55f13"
+  },
+  "application": {
+    "validation": {
+      "ok": true,
+      "action": "validate_completeness",
+      "facetBitmask": 4095,
+      "structuralComplete": true,
+      "semanticValid": true,
+      "complete": true,
+      "semanticChecks": {
+        "facetsNonEmpty": true,
+        "umlStatesClosed": true,
+        "umlReachable": true,
+        "oplLinksClosed": true,
+        "standardsCatalogClosed": true,
+        "uriAndSemverValid": true,
+        "controlsBound": true
+      },
+      "missingFacets": [],
+      "contradictions": [],
+      "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+      "templateGenerated": false,
+      "validatedOriginalInput": true,
+      "derivedIdentityDefaults": [],
+      "admissionKernelVersion": "7.9.0"
+    },
+    "wasm": {
+      "admissionKernelVersion": "7.9.0",
+      "blake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+      "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCtwBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEECwQAQQkLBABBBAsEAEELC4wBACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAA8LIABBAUYgAUEERnEEQEEADwsgAEECRiABQQVGcQRAQQAPCyAAQQFGIAFBBkZxBEBBAA8LIABBAkYgAUEHRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwtsAgBBAAtHYmxha2UzOmFhMGRiOWI4ZGNhODAxMjlhOTYzYjU1YTI4OGE4MTZhMzQzMGEwZjUxNjhhYmMyNzkwODllYTFhNGQ1Y2Q4ZTEAQYABCxl1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNt",
+      "bytes": 555,
+      "compiled": true,
+      "conforms": true,
+      "contentType": "application/wasm",
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2",
+        "graphqlOp": "compilePrismWasm",
+        "mediaType": "application/wasm",
+        "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "target": "uor://afflom/prisms/prism",
+        "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+      },
+      "exports": [
+        "memory",
+        "facet_bitmask",
+        "model_kappa_ptr",
+        "model_kappa_len",
+        "uml_initial_state",
+        "uml_state_count",
+        "opl_object_count",
+        "opl_process_count",
+        "opl_link_count",
+        "uml_step",
+        "kappa_eval"
+      ],
+      "isBinary": true,
+      "mediaType": "application/wasm",
+      "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+      "portableOpcodesOnly": true,
+      "prism": "prism",
+      "refused": false,
+      "sha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+      "specVersion": "1.60.2",
+      "standard": "w3c.wasm-core-1.0",
+      "status": 200,
+      "umlEventIndex": {
+        "admit": 0,
+        "transfer": 1,
+        "compute": 2,
+        "release": 3,
+        "cancelReserved": 4,
+        "cancelDelivered": 5,
+        "rejectReserved": 6,
+        "rejectDelivered": 7
+      },
+      "umlStateIndex": {
+        "Ready": 0,
+        "Stored": 1,
+        "Delivered": 2,
+        "Computed": 3
+      },
+      "uri": "uor://afflom/prisms/prism",
+      "wasmBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCtwBCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEECwQAQQkLBABBBAsEAEELC4wBACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAA8LIABBAUYgAUEERnEEQEEADwsgAEECRiABQQVGcQRAQQAPCyAAQQFGIAFBBkZxBEBBAA8LIABBAkYgAUEHRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwtsAgBBAAtHYmxha2UzOmFhMGRiOWI4ZGNhODAxMjlhOTYzYjU1YTI4OGE4MTZhMzQzMGEwZjUxNjhhYmMyNzkwODllYTFhNGQ1Y2Q4ZTEAQYABCxl1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNt",
+      "zeroForbiddenOpcodes": true
+    },
+    "runs": [
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 2,
+          "nextState": 3,
+          "nextStateName": "Computed",
+          "x": 10,
+          "y": 3,
+          "kappaEval": 7
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 3,
+          "event": 3,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": 9,
+          "y": 10,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 1,
+          "event": 4,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 4095,
+          "kappaEval": 0
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 5,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 4094,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 1,
+          "event": 6,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 4093,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 7,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 4091,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 0,
+          "event": 0,
+          "nextState": 1,
+          "nextStateName": "Stored",
+          "x": -1,
+          "y": 4087,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 1,
+          "event": 1,
+          "nextState": 2,
+          "nextStateName": "Delivered",
+          "x": -1,
+          "y": 4079,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 2,
+          "nextState": 3,
+          "nextStateName": "Computed",
+          "x": -1,
+          "y": 4063,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 3,
+          "event": 3,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 4031,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 1,
+          "event": 4,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 3967,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 5,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 3839,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 1,
+          "event": 6,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 3583,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 2,
+          "event": 7,
+          "nextState": 0,
+          "nextStateName": "Ready",
+          "x": -1,
+          "y": 3071,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      },
+      {
+        "kind": "PrismAppExecution",
+        "guestNetworkGrant": "uor.guest-network.zero-egress.v1",
+        "runtime": "uor-containers-wasm-sandbox",
+        "status": "executed",
+        "uri": "uor://afflom/prisms/prism",
+        "prism": "prism",
+        "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+        "wasmSha256": "6f8470d5fd495c0c0e39218cb0878cc7fde34d27d9814fa56a72d35bc8f4dd83",
+        "wasmBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+        "wasmBytes": 555,
+        "portableOpcodesOnly": true,
+        "exports": [
+          "memory",
+          "facet_bitmask",
+          "model_kappa_ptr",
+          "model_kappa_len",
+          "uml_initial_state",
+          "uml_state_count",
+          "opl_object_count",
+          "opl_process_count",
+          "opl_link_count",
+          "uml_step",
+          "kappa_eval"
+        ],
+        "umlStateIndex": {
+          "Ready": 0,
+          "Stored": 1,
+          "Delivered": 2,
+          "Computed": 3
+        },
+        "umlEventIndex": {
+          "admit": 0,
+          "transfer": 1,
+          "compute": 2,
+          "release": 3,
+          "cancelReserved": 4,
+          "cancelDelivered": 5,
+          "rejectReserved": 6,
+          "rejectDelivered": 7
+        },
+        "executionResult": {
+          "state": 0,
+          "event": 0,
+          "nextState": 1,
+          "nextStateName": "Stored",
+          "x": -1,
+          "y": 2047,
+          "kappaEval": -1
+        },
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "compilePrismWasm",
+          "mediaType": "application/wasm",
+          "sourceModelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+          "outputBlake3": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+          "target": "uor://afflom/prisms/prism",
+          "emissionTagSha256": "d9261c1d073e970d4fc7fda9e9bf9a349a0054d00f275dd2775f464d34b022c4"
+        },
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.60.2"
+      }
+    ],
+    "flow": {
+      "checkpoint": {
+        "type": "uor.flow-run.v1",
+        "specVersion": "1.60.2",
+        "admissionKernelVersion": "7.9.0",
+        "flowId": "flow-default",
+        "state": "Queued",
+        "credits": 4,
+        "minCredits": 1,
+        "maxCredits": 8,
+        "consecutiveFailures": 0,
+        "circuitBreakerOpen": false,
+        "retryAfterSec": 0,
+        "stepIndex": 0,
+        "confirmedCount": 0,
+        "totalSteps": 3,
+        "steps": [
+          {
+            "id": "admit",
+            "state": "Queued",
+            "requires": [],
+            "payloadKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+            "idempotencyKey": "blake3:6ed4910de56c5a17eb7cbd2f184bd5ece866b1ceba93353651bb6d4788ca30f1",
+            "attempts": 0
+          },
+          {
+            "id": "transfer",
+            "state": "Queued",
+            "requires": [
+              "admit"
+            ],
+            "payloadKappa": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+            "idempotencyKey": "blake3:f85cef6e93270a9cfee00fb2d6ce637cb303d970adb0ecd37dda835759df19ec",
+            "attempts": 0
+          },
+          {
+            "id": "compute",
+            "state": "Queued",
+            "requires": [
+              "transfer"
+            ],
+            "payloadKappa": "blake3:1b789a5cdd7a9728b6732c7c69ef9ab3c6fde385ffc2974c6044d8e52e97f7d8",
+            "idempotencyKey": "blake3:d207dc8370215f88b1a51b8936140b5f98362bbac7f6c1e9eb3492a46fe811f4",
+            "attempts": 0
+          }
+        ],
+        "dispatchedStepIds": [],
+        "blockedByBarrier": [],
+        "checkpointKappa": "blake3:f87c5498db7fda745a1e6a28a1594868ce3ef209f00b4d09a832121ca47b7ba8",
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.60.2",
+          "graphqlOp": "createFlowRun",
+          "mediaType": "application/json",
+          "sourceModelKappa": "blake3:f87c5498db7fda745a1e6a28a1594868ce3ef209f00b4d09a832121ca47b7ba8",
+          "outputBlake3": "blake3:f87c5498db7fda745a1e6a28a1594868ce3ef209f00b4d09a832121ca47b7ba8",
+          "target": "uor://uor/runtime/flow-control",
+          "emissionTagSha256": "1b69b68a81c71ae846a189403e53646e2cfdcbab08b94c79c7b4692ad9bd8a23"
+        }
+      },
+      "verification": {
+        "verified": true,
+        "contradictions": [],
+        "admissionKernelVersion": "7.9.0"
+      }
+    }
+  },
+  "code": {
+    "linux": [
+      {
+        "artifact": "e39103ec3987f36d937ce7e617f3fb6596a4e494db4088d7728c132522ec1b14",
+        "bodies": {
+          "false": {
+            "bytes": 2491,
+            "instructions": 557,
+            "normalized": "25c15cd293edb8848dab783744ca53c21509589c42b30d0b6d1d04a302ae13c3"
+          },
+          "true": {
+            "bytes": 2082,
+            "instructions": 445,
+            "normalized": "6a0f2231a9f18ba1eb6e935237fb332f56cdd86f8fbeea09edf1ccf4300b37d6"
+          }
+        }
+      },
+      {
+        "artifact": "36f6176a2edef0a84c9c582b911a080baed710e138cef7f34019dce4f16b400e",
+        "bodies": {
+          "false": {
+            "bytes": 2491,
+            "instructions": 557,
+            "normalized": "25c15cd293edb8848dab783744ca53c21509589c42b30d0b6d1d04a302ae13c3"
+          },
+          "true": {
+            "bytes": 2082,
+            "instructions": 445,
+            "normalized": "6a0f2231a9f18ba1eb6e935237fb332f56cdd86f8fbeea09edf1ccf4300b37d6"
+          }
+        }
+      },
+      {
+        "artifact": "08563bd1461ee848beb993a04dc01015f591ba869d962a77bde3597909d3c006",
+        "bodies": {
+          "false": {
+            "bytes": 2491,
+            "instructions": 557,
+            "normalized": "25c15cd293edb8848dab783744ca53c21509589c42b30d0b6d1d04a302ae13c3"
+          },
+          "true": {
+            "bytes": 2082,
+            "instructions": 445,
+            "normalized": "6a0f2231a9f18ba1eb6e935237fb332f56cdd86f8fbeea09edf1ccf4300b37d6"
+          }
+        }
+      }
+    ],
+    "browser": [
+      {
+        "artifact": "d9b43189719688859118deb86e9b00dbbe5960e77423e36826fae6eb0117a584",
+        "body": "d63f3c583f24451b94c656f46ba6eca5e4b6301e307579b6eac212d27867258b",
+        "swizzles": 2,
+        "dots": 1,
+        "producer": [
+          143,
+          223,
+          1049,
+          1083
+        ],
+        "consumer": [
+          143,
+          223,
+          1049,
+          1083
+        ]
+      },
+      {
+        "artifact": "83b757974c330524daf0c8513fdfe34aed1c5f22f7a4ad3466f70efd84234d7b",
+        "body": "4db78ebf0329ffe6c24a71e4871ef8ac2f4686536b2a22d59f70070fe09b4eb2",
+        "swizzles": 16,
+        "dots": 8,
+        "producer": [
+          178,
+          252
+        ],
+        "consumer": [
+          178,
+          252,
+          1463
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "Indexed": 1048576,
+    "Explicit": 2097152,
+    "ranks": 26112
+  },
+  "session": {
+    "wasmSha256": "83b757974c330524daf0c8513fdfe34aed1c5f22f7a4ad3466f70efd84234d7b",
+    "workers": 12,
+    "runs": {
+      "cold": {
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 4080.3300000429153,
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 407372064,
+          "rankOffers": 0,
+          "rankPublishes": 0,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 960,
+          "hashMicros": 531925,
+          "localMicros": 1355750,
+          "waitMicros": 52610
+        }
+      },
+      "repeat": {
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 36.22499990463257,
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 0,
+          "rankOffers": 0,
+          "rankPublishes": 0,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 0,
+          "hashMicros": 0,
+          "localMicros": 0,
+          "waitMicros": 0
+        }
+      },
+      "resample": {
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 34.02499997615814,
+        "scores": [
+          [
+            1249,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 0,
+          "rankOffers": 0,
+          "rankPublishes": 0,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 0,
+          "hashMicros": 0,
+          "localMicros": 0,
+          "waitMicros": 0
+        }
+      },
+      "narrow": {
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 60.644999980926514,
+        "scores": [
+          [
+            1249,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 0,
+          "rankOffers": 0,
+          "rankPublishes": 0,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 0,
+          "hashMicros": 0,
+          "localMicros": 0,
+          "waitMicros": 0
+        }
+      },
+      "extend": {
+        "usage": {
+          "prompt": 2,
+          "cached": 1,
+          "prefill": 1,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 3866.604999899864,
+        "scores": [
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 272941344,
+          "rankOffers": 960,
+          "rankPublishes": 640,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 642,
+          "hashMicros": 388815,
+          "localMicros": 1587720,
+          "waitMicros": 37695
+        }
+      },
+      "extendedRepeat": {
+        "usage": {
+          "prompt": 2,
+          "cached": 2,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 54.9099999666214,
+        "scores": [
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 0,
+          "rankOffers": 0,
+          "rankPublishes": 0,
+          "rankHits": 0,
+          "rankReads": 0,
+          "rankIncomplete": 0,
+          "leafReads": 0,
+          "hashMicros": 0,
+          "localMicros": 0,
+          "waitMicros": 0
+        }
+      },
+      "reference": {
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 2,
+          "remaining": 0
+        },
+        "elapsedMs": 2830.3349999189377,
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ],
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 0,
+          "rankOffers": 1068,
+          "rankPublishes": 428,
+          "rankHits": 852,
+          "rankReads": 488570880,
+          "rankIncomplete": 0,
+          "leafReads": 0,
+          "hashMicros": 0,
+          "localMicros": 0,
+          "waitMicros": 0
+        }
+      },
+      "trial": {
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 8,
+          "remaining": 0
+        },
+        "elapsedMs": 14577.400000095367,
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ],
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ],
+          [
+            72,
+            [
+              [
+                72,
+                -0.000057102879509329796
+              ],
+              [
+                76,
+                -11.677700996398926
+              ],
+              [
+                75,
+                -12.003127098083496
+              ],
+              [
+                1911,
+                -12.245697021484375
+              ],
+              [
+                70,
+                -12.465620040893555
+              ]
+            ]
+          ],
+          [
+            15,
+            [
+              [
+                15,
+                -0.00008917252125684172
+              ],
+              [
+                16,
+                -9.572381019592285
+              ],
+              [
+                17,
+                -13.311807632446289
+              ],
+              [
+                834,
+                -13.516521453857422
+              ],
+              [
+                23,
+                -14.056547164916992
+              ]
+            ]
+          ],
+          [
+            834,
+            [
+              [
+                834,
+                -0.00001674904524406884
+              ],
+              [
+                0,
+                -12.019874572753906
+              ],
+              [
+                71,
+                -12.176534652709961
+              ],
+              [
+                304,
+                -13.16273307800293
+              ],
+              [
+                13,
+                -15.235478401184082
+              ]
+            ]
+          ],
+          [
+            79049,
+            [
+              [
+                79049,
+                -0.000004172333774477011
+              ],
+              [
+                91452,
+                -13.598703384399414
+              ],
+              [
+                79993,
+                -15.215411186218262
+              ],
+              [
+                26073,
+                -15.377005577087402
+              ],
+              [
+                79037,
+                -15.501534461975098
+              ]
+            ]
+          ],
+          [
+            65,
+            [
+              [
+                65,
+                -5.960466182841628e-7
+              ],
+              [
+                71,
+                -15.089083671569824
+              ],
+              [
+                79,
+                -15.561406135559082
+              ],
+              [
+                76,
+                -17.362628936767578
+              ],
+              [
+                66,
+                -18.35245704650879
+              ]
+            ]
+          ],
+          [
+            877,
+            [
+              [
+                877,
+                -0.00010598267544992268
+              ],
+              [
+                198,
+                -10.531167030334473
+              ],
+              [
+                834,
+                -10.569998741149902
+              ],
+              [
+                320,
+                -10.642341613769531
+              ],
+              [
+                3359,
+                -11.979302406311035
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 807610048,
+          "rankOffers": 3212,
+          "rankPublishes": 1216,
+          "rankHits": 4468,
+          "rankReads": 2562129920,
+          "rankIncomplete": 0,
+          "leafReads": 1901,
+          "hashMicros": 738930,
+          "localMicros": 2965075,
+          "waitMicros": 220750
+        }
+      },
+      "prefill": {
+        "usage": {
+          "prompt": 48,
+          "cached": 0,
+          "prefill": 48,
+          "generated": 1,
+          "remaining": 0
+        },
+        "elapsedMs": 31054.68499994278,
+        "scores": [
+          [
+            71093,
+            [
+              [
+                71093,
+                -0.7958219647407532
+              ],
+              [
+                2,
+                -0.8778055310249329
+              ],
+              [
+                550,
+                -3.4438321590423584
+              ],
+              [
+                332,
+                -3.6616151332855225
+              ],
+              [
+                760,
+                -4.030517578125
+              ]
+            ]
+          ]
+        ],
+        "costs": {
+          "sourceBytes": 4103909040,
+          "rankOffers": 22,
+          "rankPublishes": 14,
+          "rankHits": 1279,
+          "rankReads": 733429760,
+          "rankIncomplete": 0,
+          "leafReads": 9648,
+          "hashMicros": 3733605,
+          "localMicros": 11492965,
+          "waitMicros": 1400345
+        }
+      }
+    }
+  },
+  "control": [
+    {
+      "order": [
+        "isolated",
+        "overlap"
+      ],
+      "traffic": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 0,
+          "prepared": 204,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 6332129280
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 93,
+          "prepared": 200,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 776085504
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 210,
+          "prepared": 0,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 6240657408
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "references": 1600,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 400,
+          "operandsReused": 80,
+          "sourceBytes": 670564352
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              26481.759211999997,
+              24389.131744
+            ],
+            "readBytes": [
+              6345744384,
+              4300861440
+            ],
+            "majorFaults": [
+              778672,
+              727600
+            ],
+            "intervalsNs": {
+              "activation": [
+                5006841275,
+                4480943388
+              ],
+              "attention": [
+                404252143,
+                352736997
+              ],
+              "dense": [
+                5400422687,
+                4068816514
+              ],
+              "dispatch": [
+                801500473,
+                821019538
+              ],
+              "matrix": [
+                1156574793,
+                940709564
+              ],
+              "other": [
+                373629095,
+                316510030
+              ],
+              "recurrent": [
+                2816699648,
+                2369284766
+              ],
+              "routed": [
+                10332929274,
+                10398385594
+              ],
+              "settle": [
+                284517334,
+                388217265
+              ],
+              "tail": [
+                3701189126,
+                3453536516
+              ],
+              "transfer": [
+                542123943,
+                557819567
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              2511.159620000006,
+              4423.444366000011
+            ],
+            "readBytes": [
+              190820352,
+              54394880
+            ],
+            "majorFaults": [
+              32555,
+              10144
+            ],
+            "intervalsNs": {
+              "activation": [
+                534104075,
+                432434086
+              ],
+              "attention": [
+                26581380,
+                18395730
+              ],
+              "dense": [
+                762427986,
+                828317265
+              ],
+              "dispatch": [
+                82395307,
+                31281879
+              ],
+              "matrix": [
+                156290706,
+                227048144
+              ],
+              "other": [
+                13687868,
+                14709353
+              ],
+              "recurrent": [
+                146695665,
+                165306231
+              ],
+              "routed": [
+                651112854,
+                498848252
+              ],
+              "settle": [
+                84674351,
+                80315525
+              ],
+              "tail": [
+                710587429,
+                398862499
+              ],
+              "transfer": [
+                113040540,
+                117309979
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "order": [
+        "overlap",
+        "isolated"
+      ],
+      "traffic": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 2071,
+          "prepared": 1401,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 5458051072
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 482,
+          "prepared": 328,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 611336192
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 816,
+          "prepared": 1018,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 5987278848
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 0,
+          "prepared": 286,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 814743552
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              17113.310482,
+              24912.339678000004
+            ],
+            "readBytes": [
+              2389995520,
+              2576064512
+            ],
+            "majorFaults": [
+              406236,
+              436520
+            ],
+            "intervalsNs": {
+              "activation": [
+                3186028664,
+                5306234981
+              ],
+              "attention": [
+                319575197,
+                428452893
+              ],
+              "dense": [
+                3149215735,
+                5093184836
+              ],
+              "dispatch": [
+                242321480,
+                1400701014
+              ],
+              "matrix": [
+                850079427,
+                1129821069
+              ],
+              "other": [
+                260728104,
+                366842256
+              ],
+              "recurrent": [
+                2165606530,
+                2998802755
+              ],
+              "routed": [
+                6167262916,
+                8458102594
+              ],
+              "settle": [
+                179260860,
+                514054609
+              ],
+              "tail": [
+                2422282982,
+                3824766993
+              ],
+              "transfer": [
+                458848407,
+                635539970
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              1417.0321790000016,
+              6121.325010999997
+            ],
+            "readBytes": [
+              59318272,
+              453898240
+            ],
+            "majorFaults": [
+              10436,
+              71975
+            ],
+            "intervalsNs": {
+              "activation": [
+                214171544,
+                625871538
+              ],
+              "attention": [
+                12448656,
+                20401218
+              ],
+              "dense": [
+                486680398,
+                1434501955
+              ],
+              "dispatch": [
+                18774554,
+                702948621
+              ],
+              "matrix": [
+                122176180,
+                222374524
+              ],
+              "other": [
+                10697573,
+                16817495
+              ],
+              "recurrent": [
+                102971515,
+                280747083
+              ],
+              "routed": [
+                311645003,
+                2174117015
+              ],
+              "settle": [
+                20790614,
+                103288741
+              ],
+              "tail": [
+                193050261,
+                720272047
+              ],
+              "transfer": [
+                58240172,
+                106688688
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "order": [
+        "isolated",
+        "overlap"
+      ],
+      "traffic": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 6332129280
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 814743552
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 6332129280
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 814743552
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              22496.552655000003,
+              12903.862464999998
+            ],
+            "readBytes": [
+              6368346112,
+              263155712
+            ],
+            "majorFaults": [
+              793466,
+              44397
+            ],
+            "intervalsNs": {
+              "activation": [
+                3639980159,
+                2994588276
+              ],
+              "attention": [
+                325337622,
+                291997416
+              ],
+              "dense": [
+                4535429610,
+                3038678443
+              ],
+              "dispatch": [
+                910596369,
+                100222041
+              ],
+              "matrix": [
+                932244084,
+                791611267
+              ],
+              "other": [
+                277628449,
+                266379009
+              ],
+              "recurrent": [
+                2227952075,
+                2002845034
+              ],
+              "routed": [
+                9661668549,
+                1780994525
+              ],
+              "settle": [
+                360116294,
+                90100427
+              ],
+              "tail": [
+                2763362849,
+                1688293559
+              ],
+              "transfer": [
+                472965449,
+                479081533
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              1903.6823739999963,
+              4744.0869999999995
+            ],
+            "readBytes": [
+              137699328,
+              9646080
+            ],
+            "majorFaults": [
+              23448,
+              1492
+            ],
+            "intervalsNs": {
+              "activation": [
+                278847501,
+                437395013
+              ],
+              "attention": [
+                14154131,
+                16052488
+              ],
+              "dense": [
+                658944468,
+                912415911
+              ],
+              "dispatch": [
+                61736667,
+                77503735
+              ],
+              "matrix": [
+                146039513,
+                179909918
+              ],
+              "other": [
+                12470087,
+                14951972
+              ],
+              "recurrent": [
+                135856445,
+                193868033
+              ],
+              "routed": [
+                458118530,
+                392858133
+              ],
+              "settle": [
+                26163636,
+                72823866
+              ],
+              "tail": [
+                335689077,
+                405740165
+              ],
+              "transfer": [
+                93100405,
+                105419342
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "order": [
+        "overlap",
+        "isolated"
+      ],
+      "traffic": [
+        {
+          "phase": "isolated",
+          "prompt": 48,
+          "references": 14907,
+          "hits": 3590,
+          "prepared": 494,
+          "operands": 18297,
+          "operandsReused": 2033,
+          "sourceBytes": 4810514432
+        },
+        {
+          "phase": "isolated",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 447,
+          "prepared": 257,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 625336320
+        },
+        {
+          "phase": "overlap",
+          "prompt": 48,
+          "references": 3864,
+          "hits": 464,
+          "prepared": 879,
+          "operands": 1449,
+          "operandsReused": 161,
+          "sourceBytes": 1448345600
+        },
+        {
+          "phase": "overlap",
+          "prompt": 1,
+          "references": 1920,
+          "hits": 0,
+          "prepared": 0,
+          "operands": 720,
+          "operandsReused": 80,
+          "sourceBytes": 814743552
+        }
+      ],
+      "measurements": {
+        "order": [
+          "isolated",
+          "concurrent"
+        ],
+        "paired": [
+          {
+            "prompt": 48,
+            "generated": 5,
+            "elapsedMs": [
+              20117.762783,
+              17458.062501999997
+            ],
+            "readBytes": [
+              3095719936,
+              1126608896
+            ],
+            "majorFaults": [
+              521493,
+              239861
+            ],
+            "intervalsNs": {
+              "activation": [
+                3897729926,
+                3158818999
+              ],
+              "attention": [
+                367906436,
+                313489242
+              ],
+              "dense": [
+                4109983891,
+                3425648800
+              ],
+              "dispatch": [
+                928873143,
+                355988684
+              ],
+              "matrix": [
+                997473964,
+                974334289
+              ],
+              "other": [
+                350298690,
+                296453000
+              ],
+              "recurrent": [
+                2410196962,
+                2164070472
+              ],
+              "routed": [
+                6879155206,
+                6140255959
+              ],
+              "settle": [
+                275862425,
+                86600191
+              ],
+              "tail": [
+                2899257181,
+                2004340257
+              ],
+              "transfer": [
+                471548394,
+                443987210
+              ]
+            }
+          },
+          {
+            "prompt": 1,
+            "generated": 2,
+            "elapsedMs": [
+              2476.945461000003,
+              3092.7727339999983
+            ],
+            "readBytes": [
+              46051328,
+              63045632
+            ],
+            "majorFaults": [
+              7785,
+              10856
+            ],
+            "intervalsNs": {
+              "activation": [
+                531560959,
+                265625140
+              ],
+              "attention": [
+                23465796,
+                13396876
+              ],
+              "dense": [
+                943838473,
+                717490973
+              ],
+              "dispatch": [
+                244195485,
+                31154039
+              ],
+              "matrix": [
+                191401432,
+                152058724
+              ],
+              "other": [
+                16667809,
+                13864325
+              ],
+              "recurrent": [
+                189501507,
+                148698308
+              ],
+              "routed": [
+                371808478,
+                397183666
+              ],
+              "settle": [
+                158693514,
+                23476112
+              ],
+              "tail": [
+                598124666,
+                199376366
+              ],
+              "transfer": [
+                75974649,
+                94548738
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "restart": {
+    "modelKappa": "blake3:aa0db9b8dca80129a963b55a288a816a3430a0f5168abc279089ea1a4d5cd8e1",
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "runtime": "blake3:05c9ed7738803393c04bf90c43f77354028c95d2a0653ae296075133bb93602c",
+    "input": 9,
+    "generated": 3,
+    "retained": {
+      "cuts": 1,
+      "bytes": 66159400,
+      "positions": 11
+    },
+    "live": {
+      "cached": 9,
+      "fresh": 1,
+      "elapsedMs": 1218.5960050000012,
+      "request": "blake3:237873be248c7a318d507d732a9f409d128b8493f4d1bb9a26c50dc40ce4cb6e",
+      "answer": "blake3:0a147fc4f0f179b57806cbf66d7c0119ac00650fd1537a10fd1c68d33f5465a8"
+    },
+    "reopened": {
+      "cached": 9,
+      "fresh": 1,
+      "elapsedMs": 1076.7704619999986,
+      "request": "blake3:237873be248c7a318d507d732a9f409d128b8493f4d1bb9a26c50dc40ce4cb6e",
+      "answer": "blake3:0a147fc4f0f179b57806cbf66d7c0119ac00650fd1537a10fd1c68d33f5465a8"
+    },
+    "cold": {
+      "cached": 0,
+      "fresh": 10,
+      "elapsedMs": 4093.12508,
+      "request": "blake3:237873be248c7a318d507d732a9f409d128b8493f4d1bb9a26c50dc40ce4cb6e",
+      "answer": "blake3:0a147fc4f0f179b57806cbf66d7c0119ac00650fd1537a10fd1c68d33f5465a8"
+    }
+  },
+  "proof": {
+    "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "8b7a9f50958e75411e3811409ae1ec12fb9b2a5ffd3e00a1bace8dc7a63566cd",
+      "workerSha256": "9345caa30c65201c705540094ef0352b945fa85a961dfd7403bee01b1067921e"
+    },
+    "activation": {
+      "target": "browser",
+      "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+      "surface": "blake3:0942be2e5e863f1a5e5ccdc00ac7a827ae383fe18a97ada6158e50cd77dc3406",
+      "available": 12,
+      "workers": 12,
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+      "provider": "wllama-cpu",
+      "options": {
+        "n_ctx": 0,
+        "ctx_shift": false,
+        "n_parallel": 1,
+        "n_threads": 12,
+        "n_gpu_layers": 0,
+        "rpc_workers": 0,
+        "moe_disk": true,
+        "token_embd_on_gpu": false,
+        "warmup": false
+      },
+      "ring": {
+        "ringOffset": 1050016,
+        "ringSlots": 8,
+        "slotBytes": 3604480
+      },
+      "prediction": {
+        "trunk": 40,
+        "nextn": 1,
+        "tensors": 30,
+        "bytes": 486792192,
+        "digest": "blake3:9ad9db29eb47d570ba019b88976b4c4d24d8192e67ea972874f71fbb7b0807d4",
+        "role": "deferred"
+      },
+      "context": 1048576
+    },
+    "equations": {
+      "contract": {
+        "modelKappa": "blake3:a516e746c26f0f4e281b8c73a82f1b218555e9188701b3f1002fdfc569af46cc",
+        "operations": [
+          "accumulate",
+          "gain",
+          "product",
+          "sum"
+        ],
+        "semantics": {
+          "inputs": "typed",
+          "state": "ordered",
+          "contraction": "separate",
+          "ties": "firstOrdinal",
+          "effects": "linear"
+        },
+        "program": "blake3:1ef2ad5b4161b9ba85abe0c034a081a570fe1d6e4f2a585518da65fa3a306863",
+        "primitives": {
+          "radix.rs": "2a74083ec4036f7cb807d40daac6d19b8e2c095c6fd524bc939b1bb9ae665014",
+          "exponential.rs": "6bb2606640c285610b1babb4c2d6894947ee5e02d80ca0beea6429b6e7a5fae1"
+        }
+      },
+      "adapter": {
+        "host": "browser",
+        "input": "d5e3ffecdf0ceaeba16af83cbf41c445626a325cef2ae5e326a5e5067485177f",
+        "output": "2ab2977e69dcd792a6610e1a9866ae3447c2e08bc894a27d14484b280b74bbb0"
+      }
+    },
+    "wasmSha256": "83b757974c330524daf0c8513fdfe34aed1c5f22f7a4ad3466f70efd84234d7b",
+    "runs": {
+      "cold": {
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 4850.425000071526,
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 407372064
+      },
+      "repeat": {
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 21.145000100135803,
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 0
+      },
+      "resample": {
+        "scores": [
+          [
+            1249,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 43.27999997138977,
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 0
+      },
+      "narrow": {
+        "scores": [
+          [
+            1249,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 38.6949999332428,
+        "usage": {
+          "prompt": 1,
+          "cached": 1,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 0
+      },
+      "extend": {
+        "scores": [
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 3552.7400000095367,
+        "usage": {
+          "prompt": 2,
+          "cached": 1,
+          "prefill": 1,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 272941344
+      },
+      "extendedRepeat": {
+        "scores": [
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 43.72500002384186,
+        "usage": {
+          "prompt": 2,
+          "cached": 2,
+          "prefill": 0,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 0
+      },
+      "reference": {
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ],
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 2362.3799999952316,
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 2,
+          "remaining": 0
+        },
+        "sourceBytes": 0
+      },
+      "trial": {
+        "scores": [
+          [
+            49276,
+            [
+              [
+                49276,
+                -0.2909242510795593
+              ],
+              [
+                1249,
+                -3.0151710510253906
+              ],
+              [
+                2861,
+                -3.4391634464263916
+              ],
+              [
+                198,
+                -3.807813882827759
+              ],
+              [
+                1244,
+                -4.883257865905762
+              ]
+            ]
+          ],
+          [
+            320,
+            [
+              [
+                320,
+                -0.21584342420101166
+              ],
+              [
+                8960,
+                -1.903393030166626
+              ],
+              [
+                2349,
+                -4.539634704589844
+              ],
+              [
+                1665,
+                -4.572540760040283
+              ],
+              [
+                1211,
+                -4.611488342285156
+              ]
+            ]
+          ],
+          [
+            72,
+            [
+              [
+                72,
+                -0.000057102879509329796
+              ],
+              [
+                76,
+                -11.677700996398926
+              ],
+              [
+                75,
+                -12.003127098083496
+              ],
+              [
+                1911,
+                -12.245697021484375
+              ],
+              [
+                70,
+                -12.465620040893555
+              ]
+            ]
+          ],
+          [
+            15,
+            [
+              [
+                15,
+                -0.00008917252125684172
+              ],
+              [
+                16,
+                -9.572381019592285
+              ],
+              [
+                17,
+                -13.311807632446289
+              ],
+              [
+                834,
+                -13.516521453857422
+              ],
+              [
+                23,
+                -14.056547164916992
+              ]
+            ]
+          ],
+          [
+            834,
+            [
+              [
+                834,
+                -0.00001674904524406884
+              ],
+              [
+                0,
+                -12.019874572753906
+              ],
+              [
+                71,
+                -12.176534652709961
+              ],
+              [
+                304,
+                -13.16273307800293
+              ],
+              [
+                13,
+                -15.235478401184082
+              ]
+            ]
+          ],
+          [
+            79049,
+            [
+              [
+                79049,
+                -0.000004172333774477011
+              ],
+              [
+                91452,
+                -13.598703384399414
+              ],
+              [
+                79993,
+                -15.215411186218262
+              ],
+              [
+                26073,
+                -15.377005577087402
+              ],
+              [
+                79037,
+                -15.501534461975098
+              ]
+            ]
+          ],
+          [
+            65,
+            [
+              [
+                65,
+                -5.960466182841628e-7
+              ],
+              [
+                71,
+                -15.089083671569824
+              ],
+              [
+                79,
+                -15.561406135559082
+              ],
+              [
+                76,
+                -17.362628936767578
+              ],
+              [
+                66,
+                -18.35245704650879
+              ]
+            ]
+          ],
+          [
+            877,
+            [
+              [
+                877,
+                -0.00010598267544992268
+              ],
+              [
+                198,
+                -10.531167030334473
+              ],
+              [
+                834,
+                -10.569998741149902
+              ],
+              [
+                320,
+                -10.642341613769531
+              ],
+              [
+                3359,
+                -11.979302406311035
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 12223.294999957085,
+        "usage": {
+          "prompt": 1,
+          "cached": 0,
+          "prefill": 1,
+          "generated": 8,
+          "remaining": 0
+        },
+        "sourceBytes": 817784512
+      },
+      "prefill": {
+        "scores": [
+          [
+            71093,
+            [
+              [
+                71093,
+                -0.7958219647407532
+              ],
+              [
+                2,
+                -0.8778055310249329
+              ],
+              [
+                550,
+                -3.4438321590423584
+              ],
+              [
+                332,
+                -3.6616151332855225
+              ],
+              [
+                760,
+                -4.030517578125
+              ]
+            ]
+          ]
+        ],
+        "elapsedMs": 39765.424999952316,
+        "usage": {
+          "prompt": 48,
+          "cached": 0,
+          "prefill": 48,
+          "generated": 1,
+          "remaining": 0
+        },
+        "sourceBytes": 4093202096
+      }
+    }
+  },
+  "pairs": [
+    {
+      "wasmSha256": "d9b43189719688859118deb86e9b00dbbe5960e77423e36826fae6eb0117a584",
+      "workers": 12,
+      "elapsedMs": 35407.73000001907,
+      "scores": [
+        [
+          71093,
+          [
+            [
+              71093,
+              -0.7958219647407532
+            ],
+            [
+              2,
+              -0.8778055310249329
+            ],
+            [
+              550,
+              -3.4438321590423584
+            ],
+            [
+              332,
+              -3.6616151332855225
+            ],
+            [
+              760,
+              -4.030517578125
+            ]
+          ]
+        ]
+      ],
+      "usage": {
+        "prompt": 48,
+        "cached": 0,
+        "prefill": 48,
+        "generated": 1,
+        "remaining": 0
+      },
+      "costs": {
+        "sourceBytes": 4702654128,
+        "rankOffers": 0,
+        "rankPublishes": 0,
+        "rankHits": 0,
+        "rankReads": 0,
+        "rankIncomplete": 0,
+        "leafReads": 11067,
+        "hashMicros": 4846475,
+        "localMicros": 13299980,
+        "waitMicros": 1781100
+      }
+    },
+    {
+      "wasmSha256": "83b757974c330524daf0c8513fdfe34aed1c5f22f7a4ad3466f70efd84234d7b",
+      "workers": 12,
+      "elapsedMs": 33526.014999985695,
+      "scores": [
+        [
+          71093,
+          [
+            [
+              71093,
+              -0.7958219647407532
+            ],
+            [
+              2,
+              -0.8778055310249329
+            ],
+            [
+              550,
+              -3.4438321590423584
+            ],
+            [
+              332,
+              -3.6616151332855225
+            ],
+            [
+              760,
+              -4.030517578125
+            ]
+          ]
+        ]
+      ],
+      "usage": {
+        "prompt": 48,
+        "cached": 0,
+        "prefill": 48,
+        "generated": 1,
+        "remaining": 0
+      },
+      "costs": {
+        "sourceBytes": 4702654128,
+        "rankOffers": 0,
+        "rankPublishes": 0,
+        "rankHits": 0,
+        "rankReads": 0,
+        "rankIncomplete": 0,
+        "leafReads": 11067,
+        "hashMicros": 4547935,
+        "localMicros": 12346315,
+        "waitMicros": 1617050
+      }
+    },
+    {
+      "wasmSha256": "83b757974c330524daf0c8513fdfe34aed1c5f22f7a4ad3466f70efd84234d7b",
+      "workers": 12,
+      "elapsedMs": 31030.58999991417,
+      "scores": [
+        [
+          71093,
+          [
+            [
+              71093,
+              -0.7958219647407532
+            ],
+            [
+              2,
+              -0.8778055310249329
+            ],
+            [
+              550,
+              -3.4438321590423584
+            ],
+            [
+              332,
+              -3.6616151332855225
+            ],
+            [
+              760,
+              -4.030517578125
+            ]
+          ]
+        ]
+      ],
+      "usage": {
+        "prompt": 48,
+        "cached": 0,
+        "prefill": 48,
+        "generated": 1,
+        "remaining": 0
+      },
+      "costs": {
+        "sourceBytes": 4702654128,
+        "rankOffers": 0,
+        "rankPublishes": 0,
+        "rankHits": 0,
+        "rankReads": 0,
+        "rankIncomplete": 0,
+        "leafReads": 11067,
+        "hashMicros": 4321180,
+        "localMicros": 11681365,
+        "waitMicros": 1743210
+      }
+    },
+    {
+      "wasmSha256": "d9b43189719688859118deb86e9b00dbbe5960e77423e36826fae6eb0117a584",
+      "workers": 12,
+      "elapsedMs": 36908.825000047684,
+      "scores": [
+        [
+          71093,
+          [
+            [
+              71093,
+              -0.7958219647407532
+            ],
+            [
+              2,
+              -0.8778055310249329
+            ],
+            [
+              550,
+              -3.4438321590423584
+            ],
+            [
+              332,
+              -3.6616151332855225
+            ],
+            [
+              760,
+              -4.030517578125
+            ]
+          ]
+        ]
+      ],
+      "usage": {
+        "prompt": 48,
+        "cached": 0,
+        "prefill": 48,
+        "generated": 1,
+        "remaining": 0
+      },
+      "costs": {
+        "sourceBytes": 4702654128,
+        "rankOffers": 0,
+        "rankPublishes": 0,
+        "rankHits": 0,
+        "rankReads": 0,
+        "rankIncomplete": 0,
+        "leafReads": 11067,
+        "hashMicros": 5167055,
+        "localMicros": 13984805,
+        "waitMicros": 1809105
+      }
+    }
+  ]
+}

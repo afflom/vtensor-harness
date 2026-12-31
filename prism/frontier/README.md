@@ -1,6 +1,6 @@
 # When can Prism traverse a coefficient view once?
 
-[Execution planner](../../src/prism/frontier.mjs) · [Paired observations](observations.json) · [Console graph receipt](receipt.json) · [Capability compilation](emission.json)
+[Execution planner](../../src/prism/frontier.mjs) · [Paired observations](observations.json) · [Console graph receipt](receipt.json) · [Capability compilation](emission.json) · [Packaged Linux and Chromium qualification](../join/README.md)
 
 The earlier [source experiment](../demand/README.md) found 1,089 payloads requested by both Linux workers. Those observations span whole requests. They do not say which operations could be executed together.
 
