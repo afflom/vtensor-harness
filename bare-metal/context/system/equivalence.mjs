@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {platformProgram,processorProgram} from './board.mjs';
+import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
@@ -155,14 +156,26 @@ function platformBinding(rule,identity,kappa){
     const {artifacts,witness}=read(path);
     assert.deepEqual(old.facets.authorization,current.facets.authorization);
     assert.deepEqual(old.facets.desiredState.execution.memory,execution.memory);
-    const stamp=address(kappa,processorProgram({modelKappa:old.modelKappa,execution}));
+    // Replay the actual projection present at each physical transition.
+    // Compiler-only changes preserve the reader and the full sealed view.
+    const view=Object.hasOwn(old.facets.desiredState.execution,'bankProjection');
+    const project=view?platformProgram:processorProgram;
+    if(view)for(const key of ['bank','bankProjection'])
+      assert.deepEqual(old.facets.desiredState.execution[key],execution[key],'changed bank');
+    const stamp=address(kappa,project({modelKappa:old.modelKappa,execution}));
     assert.equal(stamp,artifacts['.local/system/platform.rs'],'processor behavior changed');
     if(predecessors.length)assert.equal(stamp,expected,'disconnected boot lineage');
-    for(const file of files)assert.deepEqual(bindings[file],[artifacts[file],kappa(readFileSync(file))],
-      'unverified physical reader');
-    assert.notEqual(identity,old.modelKappa);
-    predecessors.push({identity:old.modelKappa,stamp});
-    expected=witness.platform?.prior;
+    const readers={};
+    for(const file of files){
+      const current=kappa(readFileSync(file));
+      assert.equal(bindings[file][1],current);
+      assert.equal(artifacts[file],bindings[file][Number(view)],'unverified physical reader');
+      readers[file]=artifacts[file];
+    }
+    assert.ok(identity!==old.modelKappa&&!predecessors.some(p=>p.stamp===stamp));
+    predecessors.push({identity:old.modelKappa,stamp,readers});
+    expected=witness.platform?.predecessors
+      ?witness.platform.predecessors[0].stamp:witness.platform?.prior;
   }
   assert.equal(expected,undefined,'missing ancestor');
   return {linked,predecessors,bindings};
@@ -201,8 +214,25 @@ function foldBinding(program,rule,kappa){
   return required;
 }
 
-export function equivalence(program,units,kappa){
-  const {observation,normal,substitutions:{fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+function scopeBinding(program,rule,kappa,models){
+  const {domain,evidence,resolution,...relation}=rule;
+  assert.deepEqual(relation,{relation:'result demand'});
+  assert.equal(evidence,program.equivalence.substitutions.platform.evidence[0],
+    'detached interface evidence');
+  const proof=JSON.parse(readFileSync(precedent(evidence,kappa)));
+  assert.equal(proof.modelKappa,program.provider,'changed workload provider');
+  const {relations,runtime}=program;
+  const programs=decoderPrograms(models,relations,domain,runtime.sequence);
+  assert.equal(demandAddress(programs,domain,kappa),resolution,'different result dependencies');
+  const source=emitDecoder(programs,relations.ports,relations,domain);
+  assert.equal(address(kappa,source),proof.artifacts['.local/system/workloads.rs'],
+    'unverified capability implementation');
+  return {source,programs,domain};
+}
+
+export function equivalence(program,units,kappa,models){
+  const {observation,normal,substitutions:{scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const scope=scopeBinding(program,access,kappa,models);
   const fold=foldBinding(program,contraction,kappa);
   const platform=platformBinding(stamp,program.runtime.platform,kappa);
   const partition=placementBinding(placement,program.runtime.storage,kappa);
@@ -219,15 +249,15 @@ export function equivalence(program,units,kappa){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
 // this installation's operands, authority, codec and other executable inputs.
 // No recorded digest, version, sample output or external caller grants access.
-export function closure(state,units,kappa,canonicalJson){
+export function closure(state,units,kappa,canonicalJson,models){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold}=equivalence(program,units,kappa);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope}=equivalence(program,units,kappa,models);
   const digest=value=>address(kappa,value);
   const field=key=>'.local/system/'+key+'.rs';
   const wire=codec(program.continuation);
@@ -241,11 +271,11 @@ export function closure(state,units,kappa,canonicalJson){
   assert.equal(artifacts[field('platform')],platform.linked,'unbound platform projection');
   for(const [file,expected] of Object.entries(fold))
     assert.equal(artifacts[file],expected,'unbound ordered reduction');
-  const earlier={};
-  for(const [file,[previous,current]] of Object.entries(platform.bindings)){
+  assert.equal(artifacts[field('workloads')],digest(scope.source),'unbound scope projection');
+  for(const [file,[,current]] of Object.entries(platform.bindings))
     assert.equal(artifacts[file],current,'unbound physical reader');
-    earlier[file]=previous;
-  }
+  const readers=new Map(platform.predecessors.map(p=>[p.stamp,p.readers]));
+  readers.set(platform.linked,{});
   function instantiate(law,source,product,prior,stamp){
     const {selection,...storage}=base.runtime.storage;
     const runtime=prior?{...base.runtime,storage}:base.runtime;
@@ -253,7 +283,7 @@ export function closure(state,units,kappa,canonicalJson){
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...artifacts,...(stamp===platform.linked?{}:earlier),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...artifacts,...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp};
   }

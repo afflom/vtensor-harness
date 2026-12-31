@@ -12,7 +12,6 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {ordered} from './ordered.mjs';
 import {routing,sparse} from './numerics.mjs';
-import {decoderPrograms,emitDecoder} from './operators.mjs';
 
 export function providerIdentity(kappa) {
   const files=['system/board.json','../src/boot.rs','Cargo.toml','Cargo.lock','checkpoint.json','checks/generated.json',
@@ -34,9 +33,9 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     assert.deepEqual(graph[field],board[field],'different settlement relation');
   const {relations,rank}=projection;
   assert.deepEqual(x.relations,relations,'changed decoder relations');
-  const programs=decoderPrograms(board.execution.workloads,relations);
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {active,observation,integer}=equivalence(x,units,kappa);
+  const {active,observation,integer,scope}=equivalence(x,units,kappa,board.execution.workloads);
+  const {programs,domain}=scope;
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
@@ -47,15 +46,15 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
-    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered),
+    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered,domain.traversal),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
     // The released rank module is already embedded in a no_std crate.
     rank:rank.rust.replace(/^#!\[no_std\]\n/m,''),
     ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
-    workloads:emitDecoder(programs,relations.ports,relations)
+    workloads:scope.source
   };
-  return {id:graph.modelKappa,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,files,grammar:x.grammar,language:projection.language};
+  return {id:graph.modelKappa,integer,units,uses,needs,tags,platform:platform.execution,relations,programs,scope:domain,sequence:x.runtime.sequence,files,grammar:x.grammar,language:projection.language};
 }
 
 export function writePrograms(dir,model) {

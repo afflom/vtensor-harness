@@ -129,7 +129,13 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
           }
           for(const [file,[previous,active]] of Object.entries(bindings)){
             assert.equal(operands[file],active);
-            operands[file]=previous;
+            // Each admitted reader is recovered from that predecessor's
+            // own artifact map. Earlier receipts had one predecessor ABI.
+            if(equivalence.substitutions.scope){
+              const value=predecessors[index].readers[file];
+              assert.ok(value===previous||value===active,'unverified platform reader');
+              operands[file]=value;
+            }else operands[file]=previous;
           }
         }else assert.equal(stamp,witness.platform.prior);
         operands['.local/system/platform.rs']=stamp;

@@ -68,7 +68,9 @@ rejectProjection('permuted wire methods',p=>{
   [p.binding.Q4_K,p.binding.Q6_K]=[p.binding.Q6_K,p.binding.Q4_K];
 });
 
-import {link as bind,decoderABI} from '../system/operators.mjs';
+import {link as bind,frameProgram as makeFrame} from '../system/operators.mjs';
+import {decoderABI,decoderPrograms as decodeGraph,emitDecoder as emitGraph,
+        footprint,sharedRuns as runs} from '../system/scope.mjs';
 import {lower} from '../system/workloads.mjs';
 import {frameABI} from '../system/operators.mjs';
 const {relations}=domain;
@@ -76,17 +78,22 @@ const runtime=await runtimeCompiler(harness);
 const signal=runtime.admit(JSON.parse(fs.readFileSync('examples/signal.json')));
 assert.equal(signal.modelKappa,fs.readFileSync('examples/signal.kappa','utf8').trim());
 const physical=bindBoard(runtime,contract);
-const providers={signal:frameABI(signal.execution,kappa,physical.execution.frames),decoder:decoderABI(relations)};
+const receipt=JSON.parse(fs.readFileSync('system/decoder.json'));
+const admittedDecoder=runtime.admit(receipt).execution;
+const scope=admittedDecoder.equivalence.substitutions.scope.domain;
+const pathPlan=admittedDecoder.runtime.sequence;
+const decoderPrograms=m=>decodeGraph(m,relations,scope,pathPlan);
+const providers={signal:frameABI(signal.execution,kappa,physical.execution.frames),decoder:decoderABI(relations,scope)};
 const link=(models,provider,entries)=>bind(models,provider,entries,providers);
 const models=contract.execution.workloads;
-const qwen=link(models,'decoder',['stage','expert']);
+const qwen=decoderPrograms(models);
 assert.deepEqual(qwen.get('state_only').calls,['prepare_attention','advance_state']);
 assert.deepEqual(qwen.get('stage_output').calls,
   ['prepare_attention','advance_state','apply_attention','prepare_feed','feed','apply_feed']);
 assert.deepEqual(qwen.get('expert_output').calls,['paired_projection','gated_product','down_projection']);
 const permuted=structuredClone(models);
 for(const graph of Object.values(permuted)) graph.nodes.reverse();
-assert.deepEqual(link(permuted,'decoder',['stage','expert']),qwen);
+assert.deepEqual(decoderPrograms(permuted),qwen);
 assert.deepEqual(link(models,'signal',['moments']).get('energy').calls,['dot']);
 const twice={
   inputs:{samples:'samples'},
@@ -128,9 +135,7 @@ assert.throws(()=>link(models,'decoder',['stage','stage']),/ambiguous observatio
 
 // Validate the caller's type contract even when an alternative graph is
 // internally consistent and every action is available.
-const decoderPrograms=m=>decodeGraph(m,relations);
 const frameProgram=(...args)=>makeFrame(...args,providers);
-import {decoderPrograms as decodeGraph, frameProgram as makeFrame} from '../system/operators.mjs';
 function refuseBinding(reason,run,pattern) {
   assert.throws(run,pattern,reason);
   console.log('Refused',reason);
@@ -161,8 +166,7 @@ console.log('Verified stable dependency ordering and model-independent Rust bind
 
 // Logical rights come from live result edges. The same advance_state kernel
 // has different rights under the two observations, even on a cache hit.
-const emitDecoder=(p,r)=>emitGraph(p,r,relations);
-import {emitDecoder as emitGraph} from '../system/operators.mjs';
+const emitDecoder=(p,r)=>emitGraph(p,r,relations,scope);
 const rights=(entry,op)=>qwen.get(entry).accesses.find(a=>a.op===op).reads;
 const state=rights('state_only','advance_state');
 const output=rights('stage_output','advance_state');
@@ -179,14 +183,13 @@ const roles=relations.ports;
 const rust=emitDecoder(qwen,roles);
 assert.match(rust,/WorkingSet::new/);
 assert.equal(emitDecoder(decoderPrograms(permuted),roles),rust);
-const incomplete={...providers.decoder,reads:{...providers.decoder.reads}};
-delete incomplete.reads.attentionValues;
+const incomplete=decoderABI(relations,scope);
+delete incomplete.operations.advance_state.grants[1];
 assert.throws(()=>lower(models.stage,incomplete),/missing operand contract/);
 assert.throws(()=>emitDecoder(qwen,roles.slice(1)),/working set differs/);
 assert.throws(()=>emitDecoder(qwen,[...roles,'extra']),/working set differs/);
 console.log('Verified call-local working sets, output-dependent rights and complete port coverage');
 
-import {footprint} from '../system/operators.mjs';
 const extent=footprint(qwen,'stage_output');
 assert.deepEqual(footprint(qwen,'state_only'),[...new Set(
   qwen.get('state_only').accesses.flatMap(c=>c.reads))].sort());
@@ -197,8 +200,7 @@ console.log('Verified nested expert coverage without duplicated role charges');
 
 // The same data geometry can describe a constant, a gather or a sparse
 // consumer. Co-resident pages are sealed exactly once, in physical order.
-const sharedRuns=(p,b,n)=>runs(p,b,n,relations);
-import {sharedRuns as runs} from '../system/operators.mjs';
+const sharedRuns=(p,b,n)=>runs(p,b,n,relations,scope,pathPlan);
 const cover=[
   ['ssm_conv1d',33,16,1,0],['token_embd',64,16,1,0],
   ['attn_q_norm',16,16,1,0],['ssm_dt_bias',31,2,1,0],
@@ -256,7 +258,6 @@ console.log('Verified arithmetic binding, ordered ports, precision, completeness
 import {relationships} from '../system/relations.mjs';
 import {realize,providerIdentity,writePrograms} from '../system/realize.mjs';
 import {maps,routing} from '../system/numerics.mjs';
-const receipt=JSON.parse(fs.readFileSync('system/decoder.json'));
 const compiled=linkDecoder(contract,linked,receipt);
 assert.equal(compiled.files.workloads,rust);
 const definition=(await runtimeCompiler(harness)).admit(receipt);
@@ -275,7 +276,7 @@ import {checkEvolution} from './evolution.mjs';
 checkEvolution(definition.execution,linked.execution,kappa,compiled.files);
 const policy=definition.execution.runtime;
 const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware,
-  definition.execution.equivalence.substitutions.fold.domain,definition.execution.ordered);
+  definition.execution.equivalence.substitutions.fold.domain,definition.execution.ordered,scope.traversal);
 assert.equal(compiled.files.platform,boardFiles(physical).platform);
 assert.equal(generate(policy).machine,compiled.files.machine);
 assert.throws(()=>bindBoard(boardCompiler,definition));

@@ -2,7 +2,7 @@ import {footprint as allocationPrice} from './intervals.mjs';
 // Specialize a dimensioned reservation expression at link time. No token
 // values, guessed routes, live pointers or inference calls enter this pass.
 import assert from 'node:assert/strict';
-import {footprint} from './operators.mjs';
+import {footprint} from './scope.mjs';
 
 function positive(n) {
   assert.ok(Number.isSafeInteger(n) && n>0,'invalid or overflowing extent');

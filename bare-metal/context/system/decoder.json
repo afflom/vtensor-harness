@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:53b6787ccc6cf05296614b86a084bd86baff2d500cc126f38c82ce846535c67c",
+    "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.34.0",
+      "version": "1.35.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.34.0",
+          "version": "1.35.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1303,7 +1303,7 @@
                   "joined": "output"
                 }
               },
-              "platform": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9",
+              "platform": "blake3:a151f4ba275bd50b6e0a0c5c1db2f417d83360cdbb675dd54d6899996f86caba",
               "successors": {
                 "condition": {
                   "tokenHistory": [],
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:2dd49f6e4a63f5fdc94ad7280d412a8d728d0052e888c925ac9dcf4960a8fbbd",
+            "implementation": "blake3:1a3b222172ab436fbbf0afb64caf2eca784d4365909c60796e0a8498ae8236cd",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -4379,6 +4379,7 @@
                 "platform": {
                   "relation": "sealed boot view",
                   "evidence": [
+                    "blake3:18340c5fd9862d04aaf7feea93c6799801baab509afdce5fd9738a61898bc94c",
                     "blake3:fbd8666499413cd7fbad6e4d31488199579105feb899e94eef51d56d91605686",
                     "blake3:db3213e2fca62469714c051c6498637a502982c440282dd07648743d4485cd72"
                   ],
@@ -4473,6 +4474,226 @@
                       "transition": "mixture"
                     }
                   }
+                },
+                "scope": {
+                  "relation": "result demand",
+                  "evidence": "blake3:18340c5fd9862d04aaf7feea93c6799801baab509afdce5fd9738a61898bc94c",
+                  "domain": {
+                    "entries": {
+                      "stage": {
+                        "inputs": [
+                          "stage"
+                        ],
+                        "outputs": {
+                          "state_only": "updated",
+                          "stage_output": "unit"
+                        }
+                      },
+                      "expert": {
+                        "inputs": [
+                          "expert"
+                        ],
+                        "outputs": {
+                          "expert_output": "batch"
+                        }
+                      }
+                    },
+                    "operations": {
+                      "prepare_attention": {
+                        "args": [
+                          "stage"
+                        ],
+                        "results": [
+                          {
+                            "type": "prepared",
+                            "reads": [
+                              "prepared"
+                            ],
+                            "invokes": []
+                          },
+                          {
+                            "type": "attentionInput",
+                            "reads": [],
+                            "invokes": []
+                          },
+                          {
+                            "type": "attentionGates",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "advance_state": {
+                        "args": [
+                          "prepared",
+                          "attentionInput"
+                        ],
+                        "results": [
+                          {
+                            "type": "updated",
+                            "reads": [
+                              "updated"
+                            ],
+                            "invokes": []
+                          },
+                          {
+                            "type": "attentionValues",
+                            "reads": [
+                              "attentionValues"
+                            ],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "apply_attention": {
+                        "args": [
+                          "updated",
+                          "attentionValues",
+                          "attentionGates"
+                        ],
+                        "results": [
+                          {
+                            "type": "residual",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "prepare_feed": {
+                        "args": [
+                          "residual"
+                        ],
+                        "results": [
+                          {
+                            "type": "target",
+                            "reads": [],
+                            "invokes": []
+                          },
+                          {
+                            "type": "feedInput",
+                            "reads": [
+                              "feedInput"
+                            ],
+                            "invokes": []
+                          },
+                          {
+                            "type": "feedGates",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "feed": {
+                        "args": [
+                          "feedInput"
+                        ],
+                        "results": [
+                          {
+                            "type": "terms",
+                            "reads": [
+                              "terms"
+                            ],
+                            "invokes": [
+                              "EXPERT_INPUT"
+                            ]
+                          }
+                        ]
+                      },
+                      "apply_feed": {
+                        "args": [
+                          "target",
+                          "terms",
+                          "feedGates"
+                        ],
+                        "results": [
+                          {
+                            "type": "unit",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "paired_projection": {
+                        "args": [
+                          "expert"
+                        ],
+                        "results": [
+                          {
+                            "type": "gate",
+                            "reads": [
+                              "gate"
+                            ],
+                            "invokes": []
+                          },
+                          {
+                            "type": "up",
+                            "reads": [
+                              "up"
+                            ],
+                            "invokes": []
+                          },
+                          {
+                            "type": "operand",
+                            "reads": [
+                              "operand"
+                            ],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "gated_product": {
+                        "args": [
+                          "gate",
+                          "up"
+                        ],
+                        "results": [
+                          {
+                            "type": "activated",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      },
+                      "down_projection": {
+                        "args": [
+                          "operand",
+                          "activated"
+                        ],
+                        "results": [
+                          {
+                            "type": "batch",
+                            "reads": [],
+                            "invokes": []
+                          }
+                        ]
+                      }
+                    },
+                    "delegates": {
+                      "EXPERT_INPUT": {
+                        "observation": "expert_output",
+                        "inputs": [
+                          "expert"
+                        ],
+                        "result": "batch"
+                      }
+                    },
+                    "boundaryGroups": {
+                      "head": "HEAD"
+                    },
+                    "activation": [
+                      "EMBED",
+                      "HEAD",
+                      "PREDICT"
+                    ],
+                    "traversal": {
+                      "inputs": [
+                        "stage"
+                      ],
+                      "advance": "updated",
+                      "observe": "unit"
+                    }
+                  },
+                  "resolution": "blake3:53d5f314a6e51e9dc1a9ccd274e6af18dcbd3584080b0c501cb6b42818c193bd"
                 }
               }
             }
@@ -4723,7 +4944,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:53b6787ccc6cf05296614b86a084bd86baff2d500cc126f38c82ce846535c67c"
+      "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -4732,9 +4953,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:436b64c4a43d46102c8998423e1f33fadca6ef49bb2d937af410769a582b5b1e",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjUzYjY3ODdjY2M2Y2YwNTI5NjYxNGI4NmEwODRiZDg2YmFmZjJkNTAwY2MxMjZmMzhjODJjZTg0NjUzNWM2N2MAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjUzYjY3ODdjY2M2Y2YwNTI5NjYxNGI4NmEwODRiZDg2YmFmZjJkNTAwY2MxMjZmMzhjODJjZTg0NjUzNWM2N2MAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:6e114178357c0ebd7e2db6f9b4a2404a18992f98d40063e1ba5056353fab17d0",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQwMGI1ZGVkNjQzZTljMzVjZmI1MTIzMzA2YzczZGRlYzI3MjJhYWVjYmI3YTNmNDFlZmEzN2ZkYTFjM2JlY2QAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQwMGI1ZGVkNjQzZTljMzVjZmI1MTIzMzA2YzczZGRlYzI3MjJhYWVjYmI3YTNmNDFlZmEzN2ZkYTFjM2JlY2QAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -4744,24 +4965,24 @@
       "origin": "graphql-api",
       "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
       "admissionKernelVersion": "7.9.0",
-      "specVersion": "1.60.2",
+      "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:53b6787ccc6cf05296614b86a084bd86baff2d500cc126f38c82ce846535c67c",
-      "outputBlake3": "blake3:436b64c4a43d46102c8998423e1f33fadca6ef49bb2d937af410769a582b5b1e",
+      "sourceModelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
+      "outputBlake3": "blake3:6e114178357c0ebd7e2db6f9b4a2404a18992f98d40063e1ba5056353fab17d0",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "6da28f0bd0c612fc98a80bebb9b7c0b3993d80e91a66cbed14359e5025d33f57"
+      "emissionTagSha256": "63b3f2666010e7a9f5633aaba1015b1f77310a1a624463af470744b8813b0ce5"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:53b6787ccc6cf05296614b86a084bd86baff2d500cc126f38c82ce846535c67c",
+    "modelKappa": "blake3:d00b5ded643e9c35cfb5123306c73ddec2722aaecbb7a3f41efa37fda1c3becd",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
-    "specVersion": "1.60.2",
+    "specVersion": "1.61.0",
     "status": 200,
     "emitted": true,
     "graphqlOp": "prism_emit_surface",

@@ -21,11 +21,12 @@ const graph=read('system/decoder.json');
 const {execution:program}=admit(graph);
 const {facets,operator}=graph.admission.prismModel;
 const authority={...facets.authorization,operator,platform:read('system/board.json').admission.prismModel.facets.authorization};
-const {units}=representations(program.representations,admit(read('system/console.json')).execution.projection);
+const {projection,workloads}=admit(read('system/console.json')).execution;
+const {units}=representations(program.representations,projection);
 const receipt=read(join(folder,'continuation.json'));
 const {witness,artifacts,modelKappa:model,root:weights}=receipt;
 const state={authority,model,weights,artifacts,program};
-const proof=x=>closure(x,units,kappa,canonicalJson);
+const proof=x=>closure(x,units,kappa,canonicalJson,workloads);
 const {guard,witness:computed}=proof(state);
 assert.deepEqual(computed,witness);
 assert.equal(receipt.continuation,witness.normal);
@@ -33,16 +34,17 @@ if(process.argv.includes('--linked')){
   assert.deepEqual(read('.local/system/continuation.json'),receipt);
   for(const [path,digest] of Object.entries(artifacts))if(path.includes('/'))
     assert.equal(kappa(readFileSync(path)),digest,'linked input '+path);
-  // Historical processors must be identical after removing the new bank
-  // projection and reversing only the address. Check actual linked inputs.
+  // Reconstruct historical processor bodies from the linked code and
+  // the reader implementation actually present at that transition.
   const target=readFileSync('.local/system/platform.rs','utf8');
   const label=address=>'pub const ADDRESS:&str="'+address+'";';
   const [processor,bank,...extra]=target.split('pub struct Bank {');
   assert.ok(bank&&extra.length===0);
   const fields=processor.split(label(program.runtime.platform));
   assert.equal(fields.length,2);
-  for(const {identity,stamp} of witness.platform.predecessors){
-    const old=fields.join(label(identity));
+  for(const {identity,stamp,readers} of witness.platform.predecessors){
+    const sealed=Object.entries(readers).every(([file,digest])=>digest===artifacts[file]);
+    const old=fields.join(label(identity))+(sealed?'pub struct Bank {'+bank:'');
     assert.equal(kappa(Buffer.from(old)),stamp);
     assert.notEqual(kappa(Buffer.from(old+' ')),stamp);
   }
@@ -55,6 +57,15 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.scope,
+  b=>b.program.equivalence.substitutions.scope.evidence=altered,
+  b=>b.program.equivalence.substitutions.scope.resolution=altered,
+  b=>b.program.equivalence.substitutions.scope.domain.operations.feed.results[0].invokes=[],
+  b=>b.program.equivalence.substitutions.scope.domain.operations.advance_state.results.reverse(),
+  b=>b.program.equivalence.substitutions.scope.domain.operations.advance_state.results[0].reads.push('terms'),
+  b=>b.program.equivalence.substitutions.scope.domain.activation.pop(),
+  b=>b.artifacts['.local/system/workloads.rs']=altered,
+  b=>b.program.equivalence.substitutions.platform.evidence.shift(),
   b=>delete b.program.equivalence.substitutions.fold,
   b=>b.program.equivalence.substitutions.fold.evidence=altered,
   b=>b.program.equivalence.substitutions.fold.domain.reduction.domain.reverse(),
@@ -124,7 +135,7 @@ for(const edit of invalidate){
 const different=structuredClone(state);
 different.program.implementation=altered;
 assert.deepEqual(proof(different).witness,witness);
-const programs=equivalence(program,units,kappa);
+const programs=equivalence(program,units,kappa,workloads);
 verifyWords(programs,witness,kappa,harness);
 const {active,abstract}=programs;
 let rejected=0;

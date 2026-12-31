@@ -7,8 +7,8 @@ export function checkGeometry(desired,platform) {
   const form=desired.reservation;
   const compile=(expr,board=platform)=>reservation(expr,board,desired.execution.continuation.wordBits);
   const quote=compile(form);
-  const programs=new Map([['out',{accesses:[{reads:['a','b'],live:[]}]}],
-    ['state',{accesses:[{reads:['a'],live:[]}]}]]);
+  const programs=new Map([['out',{footprint:['a','b']}],
+    ['state',{footprint:['a']}]]);
   const path={intermediate:'out',terminal:{advance:'state',observe:'out'}};
   const small={a:[3,1,1,0],b:[5,7,6,8]};
   const large={a:[4,2,1,0],b:[17,12,4,16]};

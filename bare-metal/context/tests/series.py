@@ -60,11 +60,16 @@ def verify_boot_transition(directory, previous):
     now=json.loads((directory/'continuation.json').read_bytes())
     program=json.loads((previous/'result.json').read_bytes())
     evidence=now['witness']['platform']
-    if evidence['predecessors'][0]!=dict(identity=program['platform'],
-            stamp=old['artifacts']['.local/system/platform.rs']):
+    predecessor=evidence['predecessors'][0]
+    prior=dict(identity=program['platform'],stamp=old['artifacts']['.local/system/platform.rs'])
+    if 'readers' in predecessor:
+        prior['readers']={name:old['artifacts'][name] for name in evidence['bindings']}
+    if predecessor!=prior:
         raise ValueError('disconnected boot predecessor')
     for name,(origin,linked) in evidence['bindings'].items():
-        if (old['artifacts'][name],now['artifacts'][name])!=(origin,linked):
+        before=prior['readers'][name] if 'readers' in prior else origin
+        if (before not in (origin,linked) or
+                (old['artifacts'][name],now['artifacts'][name])!=(before,linked)):
             raise ValueError('unverified physical reader change')
     def check(members):
         seen={item['contract'] for item in members}
@@ -296,7 +301,7 @@ def verify(linked):
         if entry in by_image:
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
-            if folders[visited[-1]] in projected and folders[entry] not in projected:
+            if folders[visited[-1]] in projected and run['platform']!=by_image[entry]['platform']:
                 verify_boot_transition(folders[visited[-1]],folders[entry])
             verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head, ordered)
     if len(visited) != len(by_image):

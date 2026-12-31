@@ -1,3 +1,4 @@
+import {validateTraversal} from './scope.mjs';
 import {selection} from './selection.mjs';
 // Lower the provider facets at link time. Never splice unchecked names from
 // a receipt into source. The target exposes typed physical operations.
@@ -112,7 +113,7 @@ impl Step {
 }`;
 }
 
-function sequence(x,definitions,programs) {
+function sequence(x,definitions,programs,traversal) {
   exact(x,'source observation choice intermediate terminal prelude steps traversal path publish');
   assert.deepEqual(x.traversal,['position','stage']);
   assert.deepEqual(x.path,['parent','token']);
@@ -121,13 +122,7 @@ function sequence(x,definitions,programs) {
   const used=[x.source,x.prelude,...Object.keys(x.steps),x.observation,x.choice];
   assert.deepEqual(used,['input','condition','recurrent','attention','indexed','readout','winner']);
   assert.deepEqual([...used].sort(),Object.keys(definitions).sort());
-  exact(x.terminal,'advance observe');
-  for(const key of [x.intermediate,...Object.values(x.terminal)]) {
-    assert.ok(programs.has(key)&&['state_only','stage_output'].includes(key),'missing observation');
-  }
-  assert.equal(x.intermediate,'stage_output');
-  assert.equal(x.terminal.observe,'stage_output');
-  assert.equal(x.terminal.advance,'state_only');
+  validateTraversal(programs,x,traversal);
   return `impl Sequence {
     fn traverse(&mut self,f:&mut Frontier<'_>,hidden:&mut [V],predict:bool){
         assert_eq!(self.states.len(),STAGES.len());
@@ -179,12 +174,12 @@ impl Layer<'_, '_> {
 }`;
 }
 
-export function machine(x,relations,programs,projection,platform,domain,order) {
+export function machine(x,relations,programs,projection,platform,domain,order,traversal) {
   exact(x,'sequence storage changes platform lexical successors mixture');
   assert.equal(x.platform,platform.modelKappa,'unbound platform');
   return {
     mixture:scheduleFold(x.mixture,domain,order).source,
-    machine:sequence(x.sequence,relations.definitions,programs)+'\n'+changes(x.storage,x.changes)+'\n'+restoration(x,projection.plans)+'\n',
+    machine:sequence(x.sequence,relations.definitions,programs,traversal)+'\n'+changes(x.storage,x.changes)+'\n'+restoration(x,projection.plans)+'\n',
     costs:accounting(x.storage)+'\n',
     partition:partition(x.lexical,relations.lexical,projection.language),
     ...boardFiles(platform,x.storage)

@@ -13,7 +13,7 @@ import {compileLanguage} from './language.mjs';
 // original provenance. Its complete behavior must match this board model.
 import assert from 'node:assert/strict';
 import {writePrograms} from './realize.mjs';
-import {footprint,sharedRuns} from './operators.mjs';
+import {footprint,sharedRuns} from './scope.mjs';
 import fs from 'node:fs';
 import {compiler,replay} from './contract.mjs';
 const {admit,linkArithmetic,linkDecoder,kappa,substrateKappa} = await compiler(process.argv[2]);
@@ -29,7 +29,7 @@ const {programs,relations}=decoder;
 const rowBytes=strides(decoder.units,operands);
 const rowPlans=linkRows(decoder.uses,ports,slots,operands,decoder.units,decoder.tags);
 const constants=parameterPlan(decoder.needs,ports,slots,operands,decoder.units);
-const shared=sharedRuns(programs,bindings,page,relations);
+const shared=sharedRuns(programs,bindings,page,relations,decoder.scope,decoder.sequence);
 const grants=placement(issued.admission.prismModel.facets.desiredState.execution.readiness.operands,
   decoder.needs,ports,slots,operands,page);
 assert.deepEqual(grants.union,shared,'address closure differs from sealed mapping');
@@ -79,7 +79,7 @@ const profile=profiles(resolveExtent,programs,desired.execution.runtime.sequence
 fs.writeFileSync(dir+'profiles.json',JSON.stringify(profile,null,2)+'\n');
 const digest=(paths)=>kappa(Buffer.from(JSON.stringify(paths.map(path=>[path,kappa(fs.readFileSync(path))]))));
 const root=digest([dir+'graph.json',dir+'image.pages',dir+'stages.json']);
-const binding=digest(['system/decoder.json','system/relations.mjs','system/realize.mjs',...Object.keys(decoder.files).map(name=>dir+name+'.rs'),'system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/workloads.mjs',dir+'regions.json',dir+'profiles.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
+const binding=digest(['system/decoder.json','system/relations.mjs','system/realize.mjs',...Object.keys(decoder.files).map(name=>dir+name+'.rs'),'system/numerics.mjs','system/arithmetic.json',dir+'arithmetic.rs','system/operators.mjs','system/scope.mjs','system/workloads.mjs',dir+'regions.json',dir+'profiles.json','system/projections.mjs',dir+'dispatch.rs','system/contract.mjs','system/emit.mjs','system/emit.py','system/model.py','checks/provider.json','system/immutable.py','system/boot.py','system/topology.py','system/media.py',dir+'shared.json','Cargo.lock','checks/generated.json',dir+'provider.rs',dir+'lifecycle.rs','../src/boot.rs',...fs.readdirSync('src').sort().map(n=>'src/'+n)]);
 const surfaceId=kappa(Buffer.from(JSON.stringify([binding,substrateKappa,kappa(Buffer.from(evidence))])));
 const {canonicalJson}=await import(pathToFileURL(resolve(process.argv[2],'node_modules/prism-code/src/archive.mjs')));
 const {facets}=issued.admission.prismModel;
@@ -98,7 +98,7 @@ const state={model:modelKappa,weights:root,program:facets.desiredState.execution
   authority:{...facets.authorization,
     platform:JSON.parse(fs.readFileSync('system/board.json')).admission.prismModel.facets.authorization,
     operator:issued.admission.prismModel.operator},artifacts};
-const {continuation,witness,guard}=closure(state,decoder.units,kappa,canonicalJson);
+const {continuation,witness,guard}=closure(state,decoder.units,kappa,canonicalJson,graph.execution.workloads);
 fs.writeFileSync(dir+'continuation.json',JSON.stringify({continuation,modelKappa,root,surfaceId,artifacts,witness},null,2)+'\n');
 const fields=[modelKappa,root,surfaceId].map(k=>Buffer.from(k.slice('blake3:'.length),'hex'));
 // Activation::encode appends available and active workers as LE u32s.

@@ -98,12 +98,15 @@ export function lower(graph, abi) {
         const pattern=ids.length===1?ids[0]:'('+ids.join(',')+')';
         // A multi-result operation can have live state and a dead readout.
         // Only demanded result edges contribute logical operand rights.
-        const live=call.returns.filter((_,i)=>used.has(outputs[i]));
-        const reads=abi.receiver ? [...new Set(live.flatMap(type=>{
-          assert.ok(Object.hasOwn(abi.reads,type),'missing operand contract');
-          return abi.reads[type];
-        }))] : [];
-        accesses.push({op,live,reads});
+        const indices=outputs.flatMap((key,i)=>used.has(key)?[i]:[]);
+        const live=indices.map(i=>call.returns[i]);
+        const grants=abi.receiver?indices.map(i=>{
+          assert.ok(Object.hasOwn(call,'grants')&&Object.hasOwn(call.grants,i),'missing operand contract');
+          return call.grants[i];
+        }):[];
+        const reads=[...new Set(grants.flatMap(g=>g.reads))];
+        const invokes=[...new Set(grants.flatMap(g=>g.invokes))];
+        accesses.push({op,live,indices,reads,invokes});
         const receiver=abi.receiver ? abi.receiver(reads) : '($host)';
         const target=call.fold ? call.fold.symbol : receiver+'.'+op;
         const check=call.fold ? '.ok_or("numerical overflow")?' : call.fallible?'?':'';

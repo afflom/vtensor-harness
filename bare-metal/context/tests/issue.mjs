@@ -51,7 +51,7 @@ for(const file of files) {
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    equivalence(x,representations(x.representations,board.execution.projection).units,kappa);
+    equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
     evolution(x.evolution,kappa);
     heads(x.evolution,admit(read('system/arithmetic.json')).execution);
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);
