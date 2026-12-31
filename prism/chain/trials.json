@@ -1,0 +1,963 @@
+{
+  "coding": [
+    {
+      "host": "blake3:7f6585b35c234260e01c6c7dea79b867ac0f85924f8b59623deed34b7eedffe7",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 105742.645139,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 48,
+            "cached": 0,
+            "prefill": 48,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 4702654128,
+          "leafReads": 11067,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 6189800,
+          "localMicros": 17769300,
+          "waitMs": 12.580000042915344,
+          "computeMs": 46390.32000005245,
+          "throughMs": 46403.02500009537
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 50,
+            "cached": 48,
+            "prefill": 2,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 479044160,
+          "leafReads": 1141,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 132980,
+          "localMicros": 1443605,
+          "waitMs": 46392.825000047684,
+          "computeMs": 4386.3099999427795,
+          "throughMs": 50789.81500005722
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 49,
+            "cached": 0,
+            "prefill": 49,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 3732848640,
+          "leafReads": 8886,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 8205,
+          "localMicros": 7026575,
+          "waitMs": 50778.05500006676,
+          "computeMs": 28201.169999957085,
+          "throughMs": 78991.18000006676
+        }
+      ],
+      "elapsedMs": 78991.20500004292,
+      "order": [
+        "cold",
+        "descendant",
+        "extend"
+      ]
+    },
+    {
+      "host": "blake3:5004e36d2e9d0988136695cf7f49482a3b44cac79a5405c7bf8512f6adfb56de",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 108952.686663,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 48,
+            "cached": 0,
+            "prefill": 48,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 4702654128,
+          "leafReads": 11067,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 9532210,
+          "localMicros": 31614305,
+          "waitMs": 2.7350000143051147,
+          "computeMs": 80942.90499997139,
+          "throughMs": 80945.75999999046
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 50,
+            "cached": 49,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 193102112,
+          "leafReads": 460,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 58325,
+          "localMicros": 581900,
+          "waitMs": 84227.18499994278,
+          "computeMs": 2554.420000076294,
+          "throughMs": 86783.96000003815
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 49,
+            "cached": 48,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 308404512,
+          "leafReads": 735,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 95605,
+          "localMicros": 876350,
+          "waitMs": 80953.41499996185,
+          "computeMs": 3273.3300000429153,
+          "throughMs": 84229.37000000477
+        }
+      ],
+      "elapsedMs": 86783.97000002861,
+      "order": [
+        "cold",
+        "extend",
+        "descendant"
+      ]
+    },
+    {
+      "host": "blake3:5004e36d2e9d0988136695cf7f49482a3b44cac79a5405c7bf8512f6adfb56de",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 77020.09463500002,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 48,
+            "cached": 0,
+            "prefill": 48,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 4702654128,
+          "leafReads": 11067,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 5067000,
+          "localMicros": 14219515,
+          "waitMs": 3.384999990463257,
+          "computeMs": 37034.42999994755,
+          "throughMs": 37037.979999899864
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 50,
+            "cached": 49,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 192299296,
+          "leafReads": 458,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 43255,
+          "localMicros": 397230,
+          "waitMs": 38895.72499990463,
+          "computeMs": 1621.1299999952316,
+          "throughMs": 40519.7199999094
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 49,
+            "cached": 48,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 308404512,
+          "leafReads": 735,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 63985,
+          "localMicros": 590035,
+          "waitMs": 37035.17999994755,
+          "computeMs": 1860.0349999666214,
+          "throughMs": 38898.484999895096
+        }
+      ],
+      "elapsedMs": 40519.734999895096,
+      "order": [
+        "cold",
+        "extend",
+        "descendant"
+      ]
+    },
+    {
+      "host": "blake3:7f6585b35c234260e01c6c7dea79b867ac0f85924f8b59623deed34b7eedffe7",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 102530.60374699999,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 48,
+            "cached": 0,
+            "prefill": 48,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              71093,
+              [
+                [
+                  71093,
+                  -0.7958219647407532
+                ],
+                [
+                  2,
+                  -0.8778055310249329
+                ],
+                [
+                  550,
+                  -3.4438321590423584
+                ],
+                [
+                  332,
+                  -3.6616151332855225
+                ],
+                [
+                  760,
+                  -4.030517578125
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 4702654128,
+          "leafReads": 11067,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 6736155,
+          "localMicros": 18400735,
+          "waitMs": 4.4049999713897705,
+          "computeMs": 47020.60000002384,
+          "throughMs": 47025.14499998093
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 50,
+            "cached": 48,
+            "prefill": 2,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              198,
+              [
+                [
+                  198,
+                  -0.00011337445903336629
+                ],
+                [
+                  19,
+                  -10.277238845825195
+                ],
+                [
+                  20,
+                  -11.292288780212402
+                ],
+                [
+                  18,
+                  -12.331928253173828
+                ],
+                [
+                  21,
+                  -12.39854621887207
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 479044160,
+          "leafReads": 1141,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 125770,
+          "localMicros": 1231150,
+          "waitMs": 47021.64499998093,
+          "computeMs": 3767.0099999904633,
+          "throughMs": 50792.53499996662
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 49,
+            "cached": 0,
+            "prefill": 49,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              2164,
+              [
+                [
+                  2164,
+                  -0.12729491293430328
+                ],
+                [
+                  13670,
+                  -2.380689859390259
+                ],
+                [
+                  2439,
+                  -3.674267292022705
+                ],
+                [
+                  198,
+                  -7.500214099884033
+                ],
+                [
+                  47887,
+                  -7.545605182647705
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 3732848640,
+          "leafReads": 8886,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 9240,
+          "localMicros": 5323445,
+          "waitMs": 50788.40000009537,
+          "computeMs": 20987.829999923706,
+          "throughMs": 71780.51999998093
+        }
+      ],
+      "elapsedMs": 71780.52999997139,
+      "order": [
+        "cold",
+        "descendant",
+        "extend"
+      ]
+    }
+  ],
+  "point": [
+    {
+      "host": "blake3:5004e36d2e9d0988136695cf7f49482a3b44cac79a5405c7bf8512f6adfb56de",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 46685.332279999995,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 1,
+            "cached": 0,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              49276,
+              [
+                [
+                  49276,
+                  -0.2909242510795593
+                ],
+                [
+                  1249,
+                  -3.0151710510253906
+                ],
+                [
+                  2861,
+                  -3.4391634464263916
+                ],
+                [
+                  198,
+                  -3.807813882827759
+                ],
+                [
+                  1244,
+                  -4.883257865905762
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 407372064,
+          "leafReads": 960,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 599410,
+          "localMicros": 1823240,
+          "waitMs": 8.240000009536743,
+          "computeMs": 5597.5599999427795,
+          "throughMs": 5605.9349999427795
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 3,
+            "cached": 2,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              72,
+              [
+                [
+                  72,
+                  -0.000057102879509329796
+                ],
+                [
+                  76,
+                  -11.677700996398926
+                ],
+                [
+                  75,
+                  -12.003127098083496
+                ],
+                [
+                  1911,
+                  -12.245697021484375
+                ],
+                [
+                  70,
+                  -12.465620040893555
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 147554592,
+          "leafReads": 348,
+          "unconfirmed": 0,
+          "transportPeakBytes": 2703360,
+          "hashMicros": 216145,
+          "localMicros": 787805,
+          "waitMs": 9950.620000004768,
+          "computeMs": 3591.0250000953674,
+          "throughMs": 13549.445000052452
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 2,
+            "cached": 1,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              320,
+              [
+                [
+                  320,
+                  -0.21584342420101166
+                ],
+                [
+                  8960,
+                  -1.903393030166626
+                ],
+                [
+                  2349,
+                  -4.539634704589844
+                ],
+                [
+                  1665,
+                  -4.572540760040283
+                ],
+                [
+                  1211,
+                  -4.611488342285156
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 272941344,
+          "leafReads": 642,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 393180,
+          "localMicros": 1326140,
+          "waitMs": 5598.340000033379,
+          "computeMs": 4351.745000004768,
+          "throughMs": 9958.240000009537
+        }
+      ],
+      "elapsedMs": 13549.460000038147,
+      "order": [
+        "cold",
+        "extend",
+        "descendant"
+      ]
+    },
+    {
+      "host": "blake3:7f6585b35c234260e01c6c7dea79b867ac0f85924f8b59623deed34b7eedffe7",
+      "concurrent": true,
+      "workers": 12,
+      "wallMs": 47658.080539999995,
+      "rows": [
+        {
+          "name": "cold",
+          "usage": {
+            "prompt": 1,
+            "cached": 0,
+            "prefill": 1,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              49276,
+              [
+                [
+                  49276,
+                  -0.2909242510795593
+                ],
+                [
+                  1249,
+                  -3.0151710510253906
+                ],
+                [
+                  2861,
+                  -3.4391634464263916
+                ],
+                [
+                  198,
+                  -3.807813882827759
+                ],
+                [
+                  1244,
+                  -4.883257865905762
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 407372064,
+          "leafReads": 960,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 631390,
+          "localMicros": 1869600,
+          "waitMs": 3.3450000286102295,
+          "computeMs": 6250.379999995232,
+          "throughMs": 6253.875
+        },
+        {
+          "name": "descendant",
+          "usage": {
+            "prompt": 3,
+            "cached": 1,
+            "prefill": 2,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              72,
+              [
+                [
+                  72,
+                  -0.000057102879509329796
+                ],
+                [
+                  76,
+                  -11.677700996398926
+                ],
+                [
+                  75,
+                  -12.003127098083496
+                ],
+                [
+                  1911,
+                  -12.245697021484375
+                ],
+                [
+                  70,
+                  -12.465620040893555
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 415482432,
+          "leafReads": 978,
+          "unconfirmed": 0,
+          "transportPeakBytes": 3604480,
+          "hashMicros": 601160,
+          "localMicros": 2138015,
+          "waitMs": 6251.47000002861,
+          "computeMs": 5885.330000042915,
+          "throughMs": 12139.685000061989
+        },
+        {
+          "name": "extend",
+          "usage": {
+            "prompt": 2,
+            "cached": 0,
+            "prefill": 2,
+            "generated": 1,
+            "remaining": 0
+          },
+          "providerKappa": "blake3:c318832097a057c03e49163e64e0a411be11c269c1aec732378b7e6e3b0f4f44",
+          "outcome": "ok",
+          "scores": [
+            [
+              320,
+              [
+                [
+                  320,
+                  -0.21584342420101166
+                ],
+                [
+                  8960,
+                  -1.903393030166626
+                ],
+                [
+                  2349,
+                  -4.539634704589844
+                ],
+                [
+                  1665,
+                  -4.572540760040283
+                ],
+                [
+                  1211,
+                  -4.611488342285156
+                ]
+              ]
+            ]
+          ],
+          "sourceBytes": 5013504,
+          "leafReads": 12,
+          "unconfirmed": 0,
+          "transportPeakBytes": 1802240,
+          "hashMicros": 5425,
+          "localMicros": 17750,
+          "waitMs": 12136.610000014305,
+          "computeMs": 3065.829999923706,
+          "throughMs": 15205.669999957085
+        }
+      ],
+      "elapsedMs": 15205.685000061989,
+      "order": [
+        "cold",
+        "descendant",
+        "extend"
+      ]
+    }
+  ],
+  "site": {
+    "index.html": "625f96d854c13566b7a7d7e47f357cab527e95326042585d790ad088ed6a16f3",
+    "service-worker.js": "76c9bbb838e105d27372592d5106b5fd1b3f9eb360f27e6f0e87945999b38fa6",
+    "_app/immutable/entry/start.etTUmNAa.js": "cede2db380c831bd3805d38f91fb2d2232d575ca33e6c4b33dacc2f57dbd248c",
+    "_app/immutable/entry/payload.DSmR2FwN.js": "b7cba7b44b2397c7d28f7db4a34ec734a985e64ff27d74ddf8d9645cf814f09f",
+    "_app/immutable/entry/app.BEI7iOD0.js": "417d22ff72e9e60ef8fd5352706a4405bb740af3b41af56dcd136bddd8259f6c",
+    "_app/immutable/chunks/Rng9HIdz.js": "10d6372fc39e1beb46ce7ccdd106e186ac312059c5b034b9d38f93185b8d592f",
+    "_app/immutable/assets/wllama.CS_-8r49.wasm": "f8d8828a72b542687e6a87ff1fcbba1702158e7498a5d250e5a5160c81599d91"
+  }
+}
