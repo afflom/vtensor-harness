@@ -56,23 +56,37 @@ function schedule(spec,unit){
   assert.ok(fits(bound,r.subtotal),'unsafe paired subtotal');
   const run=Number((magnitude(r.subtotal)-1n)/bound);
   const span=Math.min(run,vectors);
-  return {graph,groups,segments,lanes,taps,vectors,span,paired,
+  // Specialize the finite pull shared by all consumers. Keep a symbolic
+  // consumer domain and never instantiate an occurrence per tensor row.
+  const shared=m.filter(a=>w.includes(a)&&x.includes(a));
+  const group=shared[0];
+  const countPerGroup=graph.shape[shared[1]];
+  const stride=graph.shape[w[2]]*graph.shape[w[3]]*countPerGroup;
+  const views=Array.from({length:graph.shape[group]},(_,i)=>({
+    group:i,activation:i*stride,gain:i*countPerGroup
+  }));
+  return {graph,groups,segments,lanes,taps,vectors,span,paired,views,
     subtotal:String(bound*BigInt(span)),carrier:r};
 }
 
 function emit(plan,name){
   const {groups,segments,lanes,taps,vectors,span,paired}=plan;
-  const body=[];
-  // Lower maximal consecutive products under an invariant multiplier.
-  // Values with different multipliers meet only in the wide accumulator.
-  for(let s=0;s<segments;s++)for(let i=0;i<vectors;i+=span){
-    const parts=[];
-    for(let k=i;k<Math.min(vectors,i+span);k++){
-      const j=s*vectors+k;
-      parts.push('residue_pair(w['+j+'],&x['+j+'*V..])');
+  // Bind group, activation byte range and gain at compilation. The
+  // representation-specific field reader sees an immediate ordinal,
+  // including for the first consumer of a previously unseen activation.
+  function pull({group,activation,gain}){
+    const body=[];
+    for(let s=0;s<segments;s++)for(let i=0;i<vectors;i+=span){
+      const parts=[];
+      for(let k=i;k<Math.min(vectors,i+span);k++){
+        const j=s*vectors+k;
+        const offset=activation+j*lanes*paired;
+        parts.push('residue_pair(w['+j+'],&inputs[c]['+offset+'..])');
+      }
+      const sum=parts.reduce((a,b)=>'residue_join('+a+','+b+')');
+      body.push('residue_mac(&mut acc[c],'+sum+',gains.as_flattened()['+(gain+s)+']);');
     }
-    const sum=parts.reduce((a,b)=>'residue_join('+a+','+b+')');
-    body.push('residue_mac(&mut acc[c],'+sum+',gains[g]['+s+']);');
+    return ['{let w=read('+group+');for c in 0..N{',...body,'}}'];
   }
   return [
     'const _:()=assert!(H=='+lanes+'&&SUMS=='+groups+'&&V==H*'+paired+
@@ -80,9 +94,8 @@ function emit(plan,name){
     '#[inline(always)] fn '+name+'<const N:usize,const G:usize>(read:impl Fn(usize)->Pair,',
     'gains:&[[i16;G];SUMS],inputs:[&[i8;LANES];N])->[[i32;SUMS];N]{',
     'assert_eq!(G,'+segments+');let mut acc=[residue_zero();N];',
-    'for g in 0..'+groups+'{let w=read(g);for c in 0..N{',
-    'let x=&inputs[c].as_chunks::<GROUP_SIZE>().0[g];',...body,
-    '}}acc.map(residue_finish)}'
+    ...plan.views.flatMap(pull),
+    'acc.map(residue_finish)}'
   ].join('\n');
 }
 
@@ -90,7 +103,7 @@ export function residues(spec,units,kappa){
   const {expression,coordinates,dimensions,realization,...rules}=spec;
   assert.deepEqual(rules,{domain:'exact signed',ownership:'borrowed immutable',overflow:'reject'});
   assert.deepEqual(realization,{operand:'i8',subtotal:'i16',gain:'i16',result:'i32',
-    join:'latest exact',rounding:'consumer',reuse:'immutable group'},'unknown residue capability');
+    join:'latest exact',rounding:'consumer',reuse:'immutable group',coordinates:'specialize immutable axes'},'unknown residue capability');
   assert.equal(coordinates.length,new Set(coordinates).size,'aliased dimension');
   const evidence=new Map(),programs=new Map(),calls=[],counts=new Map();
   for(const [tag,unit] of units){

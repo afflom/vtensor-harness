@@ -7,6 +7,12 @@ export function checkResidues(law,compiled,kappa){
   const lower=(x,u=units)=>residues(x,u,kappa);
   const {source,evidence}=lower(law);
   assert.equal(source,files.residues);
+  for(const [tag,{plan}] of evidence){
+    const {groups,width,count}=units.get(tag).residue;
+    assert.deepEqual(plan.views,Array.from({length:groups},(_,group)=>({
+      group,activation:group*width,gain:group*count/groups
+    })));
+  }
   const unique=new Set([...evidence.values()].map(({id})=>id));
   assert.equal(unique.size,(source.match(/fn residue_[0-9a-f]{64}</g)||[]).length);
   const alias=JSON.parse(JSON.stringify(law).replaceAll('"segment"','"section"')
@@ -36,6 +42,8 @@ export function checkResidues(law,compiled,kappa){
     x=>x.overflow='saturate',
     x=>x.realization.rounding='before join',
     x=>x.realization.subtotal='u16',
+    x=>delete x.realization.coordinates,
+    x=>x.realization.coordinates='specialize consumers',
     x=>x.realization.join='horizontal'
   ];
   for(const edit of invalid){
@@ -67,6 +75,40 @@ export function probes(law,kappa){
       residue:{groups,width,weight,gain:128,count:groups*(j+1)}}]));
     const {source}=residues(law,units,kappa);
     return ['mod probe'+i+' {','const LIMIT:i8='+weight+';',
-      readFileSync('tests/residues.rs','utf8'),source,'}'].join('\n');
+      readFileSync('tests/residues.rs','utf8'),readFileSync('tests/residue_scalar.rs','utf8'),source,'}'].join('\n');
   }).join('\n');
+}
+
+
+// Execute the same emitted functions as the image with scalar physical
+// instructions. The one-hot oracle is independent of the specialization.
+export function addressed(execution,units,kappa){
+  const {source,evidence}=residues(execution.residues,units,kappa);
+  const calls=[];
+  let shape;
+  for(const tag of evidence.keys()){
+    const {groups,width,count}=units.get(tag).residue;
+    if(shape)assert.deepEqual(shape,[groups,width]);
+    shape=[groups,width];
+    calls.push('isolate::<'+tag+','+count/groups+'>();');
+  }
+  const [groups,width]=shape;
+  function probe(name,program,expectation){
+    return ['mod '+name+' {','const SUMS:usize='+groups+';const GROUP_SIZE:usize='+width+';',
+      readFileSync('tests/residue_scalar.rs','utf8'),readFileSync('tests/residue_address.rs','utf8'),
+      program,'#[test] '+expectation+' fn every_address(){',...calls,'}}'].join('\n');
+  }
+  // Keep bounds and instruction counts intact. These substitutions alter
+  // only a physical coordinate or a dependency on an independent consumer.
+  const altered=[
+    ['activation','&inputs[c][0..]','&inputs[c][1..]'],
+    ['multiplier','gains.as_flattened()[0]','gains.as_flattened()[1]'],
+    ['coefficient','w[0]','w[1]'],
+    ['consumer','&inputs[c]','&inputs[0]']
+  ];
+  return [probe('addressed',source,''),...altered.map(([name,from,to])=>{
+    const changed=source.replace(from,to);
+    assert.notEqual(changed,source);
+    return probe('changed_'+name,changed,'#[should_panic(expected = "coordinate")]');
+  })].join('\n');
 }

@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/stripe/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/stripe/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/ordinal/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/ordinal/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -1241,7 +1241,7 @@ The last command also works offline on the committed records. To check these his
 
 ## Ordered residue comparison
 
-The control was `eb36e18`. The candidate compiles the ordered integer lanes of the signed and affine coefficient formats from [one expression](../system/decoder.json). Its [plan](../checks/stripe/residues.json) covers three physical formats and two distinct programs. The [Console receipt](../checks/stripe/physical-flow.json) consists of four checkpoints. The local verifier composed 395 relationships and 18 outputs and rejected 529 substitutions and dependency omissions.
+The control was `eb36e18`. The candidate at `4875d96` compiles the ordered integer lanes of the signed and affine coefficient formats from [one expression](../checks/stripe/decoder.json). Its [plan](../checks/stripe/residues.json) covers three physical formats and two distinct programs. The [Console receipt](../checks/stripe/physical-flow.json) consists of four checkpoints. The local verifier composed 395 relationships and 18 outputs and rejected 529 substitutions and dependency omissions.
 
 ### Verification of the generated instructions
 
@@ -1309,4 +1309,114 @@ bash tests/rebuild.sh
 bash ../check.sh --laws
 ```
 
-Replay the archived observations offline with `bash ../check.sh --laws`. Online verification uses `node tests/observations.mjs checks/stripe --verify` and `node tests/issue.mjs --verify system/board.json checks/stripe/scratch.json system/decoder.json`.
+Replay the archived observations offline with `bash ../check.sh --laws`. At `4875d96`, online verification uses `node tests/observations.mjs checks/stripe --verify` and `node tests/issue.mjs --verify system/board.json checks/stripe/scratch.json system/decoder.json`.
+
+## Specialized operand comparison
+
+The control is `4875d96`. The candidate resolves the [within-packet addresses](../../RUNTIME.md#specializing-immutable-coordinates) from field and gain incidence during compilation. A previous group loop has become eight ordered views for these particular layouts. Input values, consumer count, expert selection, row number and sequence position remain runtime dependencies.
+
+The [physical workflow](../checks/ordinal/physical-flow.json) adds a view relation for each participating layout. Prism Console verified four checkpoints with 128, 128, 128 and 17 entries. The local verifier composed the 398 original steps and 18 outputs and rejected 538 mutations. The [arithmetic verifier](residues.py) derives the start of each activation view by finding the first flat coordinate with the required gain and lane. Substituting any single group, activation or gain origin in its last view failed for each format.
+
+The [scalar address test](residue_address.rs) runs the emitted functions with two independent one-hot activations at opposite positions in the packet. It pulses the coordinate bits of the weight and gain separately and checks all output lanes. Tests also deliberately changed the coefficient, activation, gain and consumer reads in otherwise valid programs. Each compiled and failed the differential. These checks complement [the SDK comparison](../checks/ordinal/rows.log) across 550 actual tensors.
+
+| Inventory | [Control](../checks/ordinal/control-residue-isa.json) | [Candidate](../checks/ordinal/residue-isa.json) |
+|---|---:|---:|
+| Variable vector shifts | 4 | 0 |
+| Instructions in the five affected workers | 9,747 | 13,423 |
+| Stack references in those workers | 1,387 | 2,287 |
+| [Linked end offset](../checks/ordinal/footprint.json) in bytes | 18,552,512 | 18,567,200 |
+
+These counts describe the linked code. They do not measure executed instructions or establish the cause of a timing change. The six measured [compiler phases](../checks/ordinal/planning.json) took 349.23 ms in this trial. They exclude startup, Console calls, Rust compilation and linking.
+
+### Fresh inputs under emulation
+
+The [raw fixture](../checks/shared/raw.txt) entered each fresh guest with no reused positions. Each had six CPUs, 2,349 MiB of private RAM and 1,825,767,424 additional mapped bytes. The [timings](../checks/ordinal/result.json) are seconds except for rate, measured as predictions per second after first text. Preparation and boot precede the request. Residue time is part of projection time. Other time includes synchronization and other computation. The first four trials demonstrate a single following interval each.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.26 | 0.074 | 8.67 | 0.195 | 13.80 | 4.33 | 8.62 | 0.11 | 2.17 | 2.90 |
+| Control first | Candidate | 4.20 | 0.071 | 8.15 | 0.180 | 13.70 | 4.10 | 8.84 | 0.11 | 2.09 | 2.67 |
+| Candidate first | Candidate | 4.56 | 0.114 | 11.04 | 0.206 | 15.89 | 4.69 | 10.23 | 0.12 | 2.74 | 2.82 |
+| Candidate first | Control | 4.29 | 0.072 | 9.83 | 0.218 | 14.43 | 4.50 | 9.03 | 0.11 | 2.30 | 2.99 |
+
+The longer trials each covered eight predictions. All 1,986,560 scores matched by full-vector digest. Each trial required 15,765,340,160 logical residue products. The following rate spans the seven intervals after first text.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.50 | 0.085 | 9.50 | 0.142 | 58.80 | 20.89 | 39.56 | 2.60 | 5.39 | 11.26 |
+| Control first | Candidate | 4.57 | 0.083 | 10.39 | 0.165 | 52.75 | 16.68 | 35.53 | 2.24 | 5.46 | 9.54 |
+| Candidate first | Candidate | 4.48 | 0.073 | 8.26 | 0.189 | 45.34 | 13.78 | 30.05 | 1.98 | 4.60 | 8.72 |
+| Candidate first | Control | 4.75 | 0.076 | 9.22 | 0.161 | 52.77 | 18.10 | 34.51 | 3.12 | 4.70 | 10.45 |
+
+The candidate finished the longer response sooner in both launch orders. The mean fell from 55.79 to 49.05 seconds. First text changed from 9.36 to 9.33 seconds and the winner depended on launch order. The two shorter pairs split. The unchanged recurrent equation also varied, from 4.09 to 2.48 seconds on average. Among the longer responses the three affected formats together dropped from 19.49 to 15.23 seconds. The signed format changed from 6.89 to 4.30 seconds. Other intervals also changed. These timings cannot isolate the contribution of any instruction.
+
+In the [prior comparison](#ordered-residue-comparison), the same control executable used here averaged 52.54 seconds and its predecessor at `eb36e18` averaged 47.05 seconds. The two comparisons used separate launches. The present result recovers much of the observed slowdown without demonstrating an advantage over the original implementation.
+
+### Physical capacity
+
+The [settlement verifier](settlement.py) reconstructs each simultaneous ownership split from the guest's boot, allocator, transport, residency and extent records. It rejected an overlapping ROM base, excessive resident population, changed publication and missing extent observation. [Lean](Placement.lean) proves the aligned grant bound and byte conservation. Both eight-prediction candidate runs had this final placement.
+
+| Charge | Bytes |
+|---|---:|
+| Image through primary stack | 18,567,200 |
+| Boot data | 944 |
+| Secondary stacks | 327,680 |
+| Live heap payload | 155,150,048 |
+| Heap overhead | 152,480 |
+| Retained private pages | 1,646,133,248 |
+| Sealed mapping, including its directory | 1,825,767,424 |
+| **Assigned** | **3,646,099,024** |
+| Unused page grant | 642,449,408 |
+| Remaining private space including gaps | 324,016 |
+
+The measured peak occupied heap was 156,321,760 bytes. The peak heap extent was 156,612,480 bytes. Neither value belongs in the same sum as the final heap occupancy. The 65,536-byte transient fill is traffic outside the retained private page count. The two extended guests each prepared 203,118,912 of 222,972,263 evaluated projection units and avoided 19,853,351 preparations.
+
+The [pressure run](../checks/ordinal/pressure.log) used 423 MiB of private RAM plus the mapping. The [footprint](../checks/ordinal/footprint.json) identifies 27,858 distinct immutable pages before even counting the conditional and routed dependencies. Those pages require 1,825,701,888 bytes in this encoding. Page deduplication alone cannot make this a self-contained 1 GiB decoder. This is a constraint of the current representation. It does not bound alternative exact representations. The [separate diskless image](../checks/ordinal/diskless.json) booted with 1 MiB, accepted its matrix operands in the input frame and reproduced its 1,000,416-byte ELF.
+
+### Linux comparison
+
+The Linux binaries run the same eight-prediction fixture with a single worker. Activation, first text, total response, recurrent time and reader calls have the [same definitions](#linux-response) as in the preceding comparison.
+
+| Launch order | Decoder | Activation | First text | Following per second | Response | Recurrent | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.90 s | 4.08 s | 0.641 | 15.00 s | 0.964 s | 2,311,847,936 | 5,404 |
+| Candidate first | Control | 5.88 s | 3.40 s | 0.640 | 14.34 s | 0.968 s | 2,310,209,536 | 26,005 |
+| Control first | Control | 6.34 s | 3.46 s | 0.674 | 13.84 s | 0.934 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 5.77 s | 3.28 s | 0.696 | 13.34 s | 0.910 s | 2,310,209,536 | 26,005 |
+
+The Linux response mean changed from 14.09 to 14.17 seconds. The faster implementation changed with launch order. These measurements do not establish a Linux improvement. The Linux reference is distinct from the installed OpenCode inference service. The measurements cover no physical AArch64 board or browser.
+
+### Checkpoint boundary
+
+Within the candidate, [restoration](../checks/ordinal/resume.log) recovered 45 positions. The earlier [checkpoint](../checks/stripe/save.log) failed the candidate's contract comparison before readiness. Its SHA-256 remained `d8414ff63c618516d103030c0e175970e6808265476bbf1afc344ebe9465e74b`. The [contract](../system/continuity.mjs) includes the numerical program and emitted code. Both the coordinate realization and the generated residue program changed.
+
+An independent comparison of the writer's file with the [candidate's own prefix](../checks/ordinal/save.log) included all bytes except for the contract, producer and dependent root digest. The 67,169,757 remaining bytes in each had SHA-256 `8b8306917f2dcfc77bb8db610bdf684a4764442f53491d3e9a93267943c3641c`. This observation is specific to the saved prefix. The verifier cannot authorize a different checkpoint or change its provenance.
+
+### Reproduction
+
+Build the control at `4875d96`. Follow the [comparison procedure](#reproducing-the-ordered-residue-comparison) using that control, the candidate sources and fresh session paths. For the live cross-build check, keep the candidate prefix created by [qualification](qualify.sh). Use a fresh temporary directory for the writer's test file.
+
+```bash
+work=$(mktemp -d)
+ram=$(cat checks/ram.mib)
+python3 "$previous/prism-board-chat.pyz" --trace --ram "$ram" --session "$work/prior.ctx" /new /quit
+sha256sum "$work/prior.ctx" >"$work/before.sha"
+if python3 "$candidate/prism-board-chat.pyz" --trace --ram "$ram" --session "$work/prior.ctx" /quit 2>"$work/read.log"
+then
+  exit 1
+fi
+grep '^FAIL .*different model contract' "$work/read.log"
+if grep -q '^READY ' "$work/read.log"; then exit 1; fi
+sha256sum --check "$work/before.sha"
+python3 -B tests/prefix_evidence.py checks/stripe checks/ordinal "$work/prior.ctx" "$candidate/prefix.ctx"
+rm -- "$work/prior.ctx" "$work/before.sha" "$work/read.log"
+rmdir "$work"
+```
+
+Offline replay uses `bash ../check.sh --laws`. To inspect the placement records and reverify the current public receipts online, run the following from `bare-metal/context`.
+
+```bash
+python3 -B tests/settlement.py checks/ordinal
+node tests/observations.mjs checks/ordinal --verify
+node tests/issue.mjs --verify system/board.json checks/ordinal/scratch.json system/decoder.json
+```

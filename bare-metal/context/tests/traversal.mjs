@@ -27,7 +27,12 @@ import {integers} from '../system/integer.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {resolve} from 'node:path';
 const {kappa}=await runtimeCompiler(resolve(process.env.HARNESS||'../..'));
-import {probes} from './residues.mjs';
+import {addressed,probes} from './residues.mjs';
+import {representations} from '../system/fields.mjs';
+const provider=JSON.parse(readFileSync('system/console.json')).admission.prismModel;
+const {execution}=facets.desiredState;
+const {units}=representations(execution.representations,provider.facets.desiredState.execution.projection);
+source.push(addressed(execution,units,kappa));
 source.push(probes(facets.desiredState.execution.residues,kappa));
 const domains=[
   {basis:'pair',lanes:5,integer:{groups:1}},

@@ -6,7 +6,7 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
-The [residue compiler](RUNTIME.md#ordered-integer-residues) resolves exact integer products for affine and signed coefficients before boot. The [two-target comparison](context/tests/qualification.md#ordered-residue-comparison) separates the measured projection intervals from the time to answer a fresh request.
+The [residue compiler](RUNTIME.md#ordered-integer-residues) binds the coefficient, activation and multiplier addresses within a packet before boot. Each input supplies the activation values and the requested rows. The [two-target comparison](context/tests/qualification.md#specialized-operand-comparison) separates the measured projection intervals from the time to answer a fresh request.
 
 The [recurrent compiler](RUNTIME.md#recurrent-state-and-observation) derives initial execution, live updates and branch restoration from one successor equation. The [comparison](context/tests/qualification.md#recurrent-state-comparison) checks the resulting score vectors and records the cost of each path.
 

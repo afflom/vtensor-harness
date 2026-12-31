@@ -43,6 +43,42 @@ export function residueFlow(bind,authority,model,provider,plan){
   }
   const root=resolve(law.expression.value,new Set(law.expression.free));
   assert.equal(assigned.size,operands.size);
+  // Recover the specialization independently of the compiler's shape and
+  // strides. A view binds one whole contiguous fiber of each operand.
+  function view(layout,physical){
+    if(!Object.hasOwn(law.realization,'coordinates'))return physical;
+    assert.equal(law.realization.coordinates,'specialize immutable axes');
+    const sizes=new Map();
+    let factors;
+    function visit(nodes,extent){
+      for(const [key,n,fields] of nodes){
+        assert.ok(Number.isSafeInteger(n)&&n>0);
+        if(fields){
+          if(sizes.has(key))assert.equal(sizes.get(key),n);
+          sizes.set(key,n);
+          visit(fields,extent*n);
+        }else if(key==='factor'){
+          assert.equal(factors,undefined);
+          factors=extent;
+        }
+      }
+    }
+    visit(layout.fields,1);
+    const shape=layout.order.map(key=>sizes.get(key));
+    const width=shape.pop();
+    const count=shape.reduce((x,y)=>x*y,1);
+    if(layout.factor){
+      assert.equal(factors,undefined);
+      assert.equal(layout.factor[0],'join');
+      factors=sizes.get(layout.axis)*(layout.factor.length-1);
+    }
+    assert.ok(Number.isSafeInteger(width)&&Number.isSafeInteger(count)&&Number.isSafeInteger(factors));
+    assert.equal(factors%count,0);
+    const views=Array.from({length:count},(_,group)=>({
+      group,activation:group*width,gain:group*factors/count
+    }));
+    return bind('residue.view.'+readers.length,{views,program:file('residues')},[physical,root]);
+  }
   for(const [wire,method] of Object.entries(projection.binding).sort()){
     const {packet,reduction}=projection.domain.consumers[method];
     const fold=contractions.equations[reduction];
@@ -54,7 +90,7 @@ export function residueFlow(bind,authority,model,provider,plan){
     const activation=bind('residue.packet.'+readers.length,{packet,expression:model.execution.activations.equations[packet],
       source:file('packets')},[domain]);
     assert.ok(model.execution.activations.equations[packet]);
-    readers.push(bind('residue.fold.'+readers.length,{reduction,fold},[root,physical,activation]));
+    readers.push(bind('residue.fold.'+readers.length,{reduction,fold},[root,view(layout,physical),activation]));
   }
   assert.ok(readers.length);
   return bind('residue.linked',{execution:file('residues'),result:file('rows'),flow:contractions.flow},readers);

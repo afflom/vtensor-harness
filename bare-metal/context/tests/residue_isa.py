@@ -37,7 +37,9 @@ def audit(path, model, firmware):
     code = path.read_bytes()
     if firmware != sha256(code).hexdigest():
         raise ValueError('unbound firmware')
-    equations = model['facets']['desiredState']['execution']['contractions']['equations']
+    execution = model['facets']['desiredState']['execution']
+    equations = execution['contractions']['equations']
+    specialized = 'residues' in execution and 'coordinates' in execution['residues']['realization']
     p = json.loads((base/'system/console.json').read_bytes())['admission']['prismModel']
     projection = p['facets']['desiredState']['execution']['projection']
     needed = {}
@@ -63,6 +65,8 @@ def audit(path, model, firmware):
             v, s = plans[wire]['vectors'], plans[wire]['span']
             evidence = accumulation(assembly,v,s)
             shifts = [i for i, line in enumerate(assembly) if line.split()[0] in ('ushl','sshl')]
+            if specialized and shifts:
+                raise ValueError('variable vector shift in specialized coefficient worker')
             edges = []
             for i, line in enumerate(assembly):
                 back = re.fullmatch(r'b\.\w+\s+#-(\d+)',line)

@@ -56,7 +56,7 @@ def geometry(record):
     return groups, width, segments, weight, gain
 
 
-def derive(record):
+def derive(record, specialize=False):
     groups, width, segments, weight, gain = geometry(record)
     lanes = groups
     # Project every flat index to its lane and multiplier independently.
@@ -78,18 +78,28 @@ def derive(record):
     limit = max(map(len, multiplier.values())) * groups * segments * weight * 128 * gain
     if limit >= 1 << 31:
         raise ValueError('unsafe accumulation')
-    return dict(groups=groups, segments=segments, lanes=lanes, taps=taps, vectors=vectors,
+    plan = dict(groups=groups, segments=segments, lanes=lanes, taps=taps, vectors=vectors,
                 span=span, paired=2, subtotal=str(pair * span),
                 graph=dict(shape=[None, lanes, groups, segments, taps], maximum=str(limit),
                            incidence=dict(weight=[2,3,4,1], activation=[0,2,3,4,1], gain=[2,3])),
                 carrier=dict(operand='i8', subtotal='i16', gain='i16', result='i32',
                              rounding='consumer', join='latest exact', reuse='immutable group'))
 
+    if specialize:
+        plan['carrier']['coordinates'] = 'specialize immutable axes'
+        plan['views'] = [dict(group=g, activation=min(multiplier[g*segments,0]), gain=g*segments)
+                         for g in range(groups)]
+    return plan
+
 
 def verify(folder, path):
     decoder = load(path)['admission']['prismModel']
     x = decoder['facets']['desiredState']['execution']
     p = load(base/'system/console.json')['admission']['prismModel']['facets']['desiredState']['execution']['projection']
+    realization = x['residues']['realization']
+    specialize = 'coordinates' in realization
+    if specialize and realization['coordinates'] != 'specialize immutable axes':
+        raise ValueError('unknown coordinate realization')
     expected = {}
     reductions = set()
     for key, name in p['binding'].items():
@@ -98,7 +108,7 @@ def verify(folder, path):
         if any(field['domain'] == 'residues' for field in state.values()):
             reductions.add(reduction)
             records = x['representations']
-            expected[str(p['domain']['wire'][key])] = derive({**records['affine'], **records['vectors']}[name])
+            expected[str(p['domain']['wire'][key])] = derive({**records['affine'], **records['vectors']}[name], specialize)
     plan = load(folder/'planning.json')
     receipt = load(folder/'residues.json')
     if (plan['decoder'] != decoder['modelKappa'] or receipt['decoder'] != plan['decoder']
@@ -118,14 +128,21 @@ def verify(folder, path):
 
     reconcile(receipt['wires'])
     for tag in expected:
-        for field in ('span', 'segments', 'subtotal'):
+        fields = ['span', 'segments', 'subtotal']
+        if specialize:
+            fields.extend(expected[tag]['views'][0])
+        for field in fields:
             altered = deepcopy(receipt['wires'])
-            altered[tag]['plan'][field] = 0
+            body = altered[tag]['plan']
+            if field in body:
+                body[field] = 0
+            else:
+                body['views'][-1][field] += 1
             try:
                 reconcile(altered)
             except ValueError:
                 continue
-            raise ValueError('admitted altered bound')
+            raise ValueError('admitted altered bound or view')
     for prefix in ('control-', ''):
         isa = load(folder/(prefix+'residue-isa.json'))
         linked = load(folder/(prefix+'instructions.json'))
@@ -140,6 +157,8 @@ def verify(folder, path):
             raise ValueError('incomplete residue inventory')
         for worker in isa['workers']:
             shifts = worker['variableShifts']
+            if specialize and not prefix and shifts:
+                raise ValueError('variable shift in specialized coefficient worker')
             branches = worker['enclosingBranches']
             if (not 0 <= shifts <= worker['instructions'] or (not shifts and branches)
                     or any(not 0 < n <= worker['instructions'] for n in branches)):

@@ -48,9 +48,29 @@ theorem unsafeMerge (a b m n : Int) (hb : b ≠ 0) (distinct : m ≠ n) :
   intro equality
   exact distinct (Int.eq_of_mul_eq_mul_left hb (Int.add_left_cancel equality))
 
+/- Replacing an ordinal by its invariant view before evaluating the
+   fold preserves every visit. No commutativity or associativity of the
+   step is required. The consumer and its starting state remain free. -/
+theorem specialize {State View : Type} (ordinals : List Nat)
+    (view : Nat → View) (step : State → View → State) (init : State) :
+    (ordinals.map view).foldl step init =
+      ordinals.foldl (fun acc g => step acc (view g)) init := by
+  induction ordinals generalizing init with
+  | nil => rfl
+  | cons g gs ih => simp only [List.map_cons, List.foldl_cons, ih]
+
+/- An activation origin plus a segment-local offset is the flattened
+   index derived from the specialized gain ordinal. -/
+theorem origin (g segments s taps t lanes j : Nat) :
+    g * (segments * taps * lanes) + ((s * taps + t) * lanes + j) =
+      (((g * segments + s) * taps + t) * lanes + j) := by
+  simp only [Nat.add_mul, Nat.mul_assoc, Nat.add_assoc]
+
 end Residues
 #print axioms Residues.address
 #print axioms Residues.exclusive
 #print axioms Residues.split
 #print axioms Residues.chunks
 #print axioms Residues.unsafeMerge
+#print axioms Residues.specialize
+#print axioms Residues.origin

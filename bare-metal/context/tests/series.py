@@ -26,6 +26,9 @@ def compare(script, args, receipt):
 
 
 def compare_instructions(path, previous):
+    prior_isa = previous/'residue-isa.json'
+    if prior_isa.exists() and (path/'control-residue-isa.json').read_bytes() != prior_isa.read_bytes():
+        raise ValueError('control residue program differs from prior candidate')
     audit = path/'control-instructions.json'
     report = path/'instructions.json'
     if report.exists() and any('horizontalAdds' in w for w in json.loads(report.read_bytes())['workers']):
@@ -166,6 +169,11 @@ def verify(linked):
             if 'extents' in admission['prismModel']['facets']['desiredState']['execution']:
                 from partition import replay
                 replay(directory,admission['prismModel'],model)
+                if 'residues' in model['facets']['desiredState']['execution']:
+                    from settlement import verify as placements
+                    origin = admission['prismModel']['facets']['desiredState']['execution']['memory']['ram']
+                    frames = placements(directory, origin)
+                    print('Reconciled', sum(map(len,frames.values())), 'simultaneous heap, slot and boot charges')
             observations='observations' in admission['prismModel']['facets']['desiredState']['execution']
             validate(processor,key,observations)
             if observations:
