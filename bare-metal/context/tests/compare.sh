@@ -27,7 +27,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 # Reboot the same package. Keep session data and launcher diagnostics
 # outside the public evidence. The test binds both deliveries to the pair.
-python3 tests/launcher.py "$records"
+python3 tests/launcher.py "$records" --linked
 bash tests/context.sh "$work"
 cp "$work/context.log" "$records/observed.log"
 python3 tests/lifetimes.py "$candidate"

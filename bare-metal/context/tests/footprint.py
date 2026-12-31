@@ -24,6 +24,9 @@ def measure():
     descriptor = json.loads(data[start:start+length])
     require(magic == b'PRISMIMG' and descriptor['elf'] == sha256(data[:end]).hexdigest()
             and descriptor['page'] == page and descriptor['length'] == graph['bytes'], 'unbound ELF')
+    boundary = start+length
+    require(0 < boundary <= len(data) and len(data) == -(-boundary//page)*page
+            and not any(data[boundary:]), 'incorrect firmware extent or padding')
     address = descriptor['leaves']
     digest = sha256().digest_size
     pages = -(-graph['bytes']//page)
@@ -47,6 +50,7 @@ def measure():
     bank, stack = symbol(path)
     memory = read('system/board.json')['admission']['prismModel']['facets']['desiredState']['execution']['memory']
     return dict(firmware=stamp, decoder=admission['modelKappa'], pageBytes=page,
+                descriptorEnd=boundary,
                 linkedEndOffset=bank-memory['ram'], primaryStackBytes=stack,
                 invariant=invariant, allAdmittedBranches=cost(admitted), checkpoint=cost(whole))
 

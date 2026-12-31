@@ -38,4 +38,4 @@ python3 tests/continuation.py "$previous" "$candidate" "$d" "$(cat checks/shared
 python3 tests/continuation.py "$previous" "$candidate" "$d/reverse" "$(cat checks/shared/raw.txt)" --reverse
 python3 tests/receipts.py "$d" "$out"
 python3 tests/qualification.py "$out" >"$out/result.json"
-python3 tests/launcher.py "$out"
+python3 tests/launcher.py "$out" --linked

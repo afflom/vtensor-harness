@@ -104,20 +104,41 @@ def record(path):
     return dict(members=members)
 
 
-def replay(receipt, directory):
+def unique(pairs):
+    result = dict(pairs)
+    require(len(result)==len(pairs),'duplicate receipt key')
+    return result
+
+
+def firmware_identity(directory, linked):
+    # The backing volume can have a different boot prefix. Its length does
+    # not constrain the replacement. Recover the latter from the independent
+    # ELF and descriptor inspection, or read the rebuilt bytes directly.
+    if linked:
+        return identity((base/'image/kernel.elf').read_bytes())
+    audit = json.loads((directory/'footprint.json').read_bytes(),object_pairs_hook=unique)
+    end,page = audit['descriptorEnd'],audit['pageBytes']
+    require(type(end) is int and end>0 and type(page) is int and page>0,
+            'invalid image geometry')
+    return dict(bytes=-(-end//page)*page,sha256=audit['firmware'])
+
+
+def replay(receipt, directory, linked=False):
     source = pinned()
     trace = (directory/'candidate.log').read_text()
     firmware, = re.findall(r'^firmware (\w+)$',trace,re.M)
-    (stamp,length), = re.findall(r'^boot (\w+) (\d+)$',trace,re.M)
+    (stamp,_), = re.findall(r'^boot (\w+) (\d+)$',trace,re.M)
     require(stamp in (firmware,(base/'checks/volume.sha256').read_text().strip()),'unbound volume')
     source['identity'] = stamp.encode()
     source['firmware.sha256'] = firmware.encode()
+    require(set(receipt)=={'members'},'unknown launcher claim')
     members = receipt['members']
+    require(all(type(entry.get('bytes')) is int for entry in members.values()),'noninteger extent')
     check_names(members,[*source,'prefix','firmware'])
     for name,value in source.items():
         require(identity(value)==members[name],'changed input '+name)
     require(members['firmware']['sha256']==firmware and
-            0<members['firmware']['bytes']<int(length),'unbound firmware')
+            members['firmware']==firmware_identity(directory,linked),'unbound firmware')
     size,digest = prefix_authority()
     require(members['prefix']==dict(bytes=size,kappa=digest),'unbound prefix')
     for changed in [list(members)[1:], [*members,'extra.py'], [*members,'__main__.py']]:
@@ -134,15 +155,16 @@ if __name__=='__main__':
     parser.add_argument('records',type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--record',type=Path)
+    group.add_argument('--linked',action='store_true',help='Check the exact rebuilt firmware bytes')
     group.add_argument('--admit',type=Path,help='Check the packaged candidate against the build before boot')
     args = parser.parse_args()
     destination = args.records/'launcher.json'
     if args.record or args.admit:
         result = record(args.record or args.admit)
         if args.record:
-            replay(result,args.records)
+            replay(result,args.records,linked=True)
         with destination.open('x') as file:
             json.dump(result,file,indent=2)
             file.write('\n')
     else:
-        replay(json.loads(destination.read_bytes()),args.records)
+        replay(json.loads(destination.read_bytes(),object_pairs_hook=unique),args.records,args.linked)

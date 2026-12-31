@@ -92,7 +92,8 @@ def physical(directory,record):
 
 def verify(linked):
     head = current()
-    subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head] +
+                   (['--linked'] if linked else []),cwd=base,check=True)
     binding = ["node", base/"tests/bindings.mjs", head]
     subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
     subprocess.run([sys.executable, '-B', base/'tests/placement.py', head] +

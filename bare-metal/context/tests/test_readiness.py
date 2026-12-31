@@ -43,6 +43,21 @@ class Readiness(unittest.TestCase):
         self.assertEqual(dict(domains), dict(invariant={0,1}, conditional={0,1}, selected={1,2}))
         self.assertEqual(set().union(*domains.values()), {0,1,2})
 
+    def test_exact_firmware_extent(self):
+        from launcher import replay, unique
+        import json
+        directory = current()
+        receipt = read(directory/'launcher.json')
+        image = receipt['members']['firmware']
+        n = image['bytes']
+        page = read(directory/'footprint.json')['pageBytes']
+        for size in (n-1,n+1,n+page,float(n)):
+            image['bytes'] = size
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, 'firmware|extent'):
+                replay(receipt,directory)
+        with self.assertRaisesRegex(ValueError, 'duplicate receipt key'):
+            json.loads('{"firmware":{"bytes":0,"bytes":1}}',object_pairs_hook=unique)
+
     def test_malformed_boot_extents(self):
         from placement import check
         trace = (current()/'save.log').read_text()
