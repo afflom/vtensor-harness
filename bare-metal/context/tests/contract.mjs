@@ -299,7 +299,7 @@ for(const edit of [
   assert.throws(()=>generate(candidate));
 }
 for(const edit of [
-  p=>p.classOperands.pop(),
+  p=>p.extents.record.pop(),
   p=>p.memory.bank=p.memory.ram,
   p=>p.memory.alignment=0,
   p=>p.memory.sections.reverse(),

@@ -161,16 +161,16 @@ impl Products {
         p.last = self.epoch;
         Some(T::load(&p.output))
     }
-    // Estimate the allocator classes of the payload and its descriptors.
+    // Estimate the admitted extents of the payload and its descriptors.
     // Map nodes and allocator fragmentation remain outside this estimate.
     fn input_charge(x: &Key) -> usize {
-        x.bytes().next_power_of_two()
-            + (size_of::<Vec<f32>>() + 2 * size_of::<usize>()).next_power_of_two()
-            + (size_of::<Input>() + size_of::<Key>()).next_power_of_two()
+        crate::platform::charge(x.bytes()).unwrap()
+            + crate::platform::charge(size_of::<Vec<f32>>() + 2 * size_of::<usize>()).unwrap()
+            + crate::platform::charge(size_of::<Input>() + size_of::<Key>()).unwrap()
     }
     fn result_charge(y: &impl Value) -> usize {
-        y.bytes().next_power_of_two()
-            + (size_of::<Product>() + size_of::<Operator>()).next_power_of_two()
+        crate::platform::charge(y.bytes()).unwrap()
+            + crate::platform::charge(size_of::<Product>() + size_of::<Operator>()).unwrap()
     }
     // The same entry lookup quotes the marginal price and commits the result.
     // A refusal leaves no empty owner, extra input charge or result copy.

@@ -1,3 +1,4 @@
+import {footprint as allocationPrice} from './intervals.mjs';
 // Specialize a dimensioned reservation expression at link time. No token
 // values, guessed routes, live pointers or inference calls enter this pass.
 import assert from 'node:assert/strict';
@@ -39,15 +40,10 @@ function expression(node, scopes, dependencies, platform, pointer) {
   }
   if(op==='allocate') {
     assert.equal(args.length,1);
-    assert.equal(platform.allocation,'binaryClass');
-    assert.equal(platform.alignment,'pointer');
-    assert.deepEqual([...platform.classOperands].sort(),['alignment','pointer','size']);
+    const allocated=allocationPrice(platform,pointer);
     const value=expression(args[0],scopes,dependencies,platform,pointer);
     assert.equal(value.unit,'bytes');
-    return {unit:'bytes',run:env=>{
-      const lower=Math.max(value.run(env),pointer,Float32Array.BYTES_PER_ELEMENT);
-      return positive(2**(lower-1).toString(2).length);
-    }};
+    return {unit:'bytes',run:env=>positive(allocated(value.run(env)))};
   }
   assert.ok(args.length===2 && ['add','scale'].includes(op),'unknown reservation operation');
   const [a,b]=args.map(x=>expression(x,scopes,dependencies,platform,pointer));

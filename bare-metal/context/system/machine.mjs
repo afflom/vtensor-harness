@@ -26,8 +26,8 @@ const prices={mul:(a,b)=>'('+a+').saturating_mul('+b+')',
 
 function accounting(s) {
   exact(s,'allocation alignment reserve retain cost summary measurement');
-  assert.equal(s.allocation,'binaryClass');
-  assert.equal(s.alignment,'pointer');
+  assert.equal(s.allocation,'intervalComplement');
+  assert.equal(s.alignment,'layout');
   assert.deepEqual([...s.reserve].sort(),['history','products','workspace']);
   const [op,benefit,restoration]=s.retain;
   assert.equal(s.retain.length,3);

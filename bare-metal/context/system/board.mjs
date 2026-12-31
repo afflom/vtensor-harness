@@ -1,3 +1,4 @@
+import {intervalProgram} from './intervals.mjs';
 import {claims} from './claims.mjs';
 import {entry} from './entry.mjs';
 import {grants} from './frames.mjs';
@@ -9,19 +10,13 @@ import {protocol} from './protocol.mjs';
 import {transport} from './transport.mjs';
 
 export function boardFiles(graph,policy){
-  const {uart:u,memory:m,transport:t,allocation,alignment,classOperands}=graph.execution;
+  const {uart:u,memory:m,transport:t,allocation,alignment}=graph.execution;
   assert.equal(graph.execution.capability,'platform');
   grants(graph.execution.frames);
-  assert.equal(allocation,'binaryClass');
-  assert.equal(alignment,'pointer');
   if(policy){
     assert.equal(policy.allocation,allocation);
     assert.equal(policy.alignment,alignment);
   }
-  const values={size:'size',alignment:'align',pointer:'size_of::<usize>()'};
-  assert.deepEqual([...classOperands].sort(),Object.keys(values).sort());
-  const [first,...rest]=classOperands.map(k=>values[k]);
-  const floor=['let n='+first+';',...rest.map(v=>'let n=if n>'+v+' {n} else {'+v+'};')].join('\n');
   linker(m);
   assert.ok(u.base<m.ram);
   const names={FRAME_STACK:graph.execution.frames.stackBytes,UART:u.base,STACK_ALIGNMENT:m.alignment};
@@ -34,24 +29,12 @@ export function boardFiles(graph,policy){
   const platform=entry(graph.execution)+claims(graph.execution)+`pub const FAULT:&str="${graph.execution.fault}";
 pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
-pub const fn region(size:usize,align:usize)->usize{
-    ${floor}
-    n.next_power_of_two()
-}
-pub fn class(layout:core::alloc::Layout)->usize{ region(layout.size(),layout.align()) }
-pub fn capacity(page:usize,start:usize,end:usize)->usize {
-    (end/page).saturating_sub(start.div_ceil(page))
-}
-pub fn lease(page:usize,start:usize,end:usize,slot:usize,count:usize)->(usize,usize) {
-    assert!(count!=0 && slot<capacity(page,start,end) && count<=slot+1);
-    ((end/page-1-slot)*page,count*page)
-}
-`;
+`+intervalProgram(graph.execution);
   return {platform,protocol:protocol(graph),...transport(t)};
 }
 
 export function platformIdentity(kappa){
-  const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/protocol.mjs',
+  const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/intervals.mjs','system/protocol.mjs',
     'src/team.rs','src/virt.rs','system/board.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/transactions.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/topology.py','system/layout.mjs'];

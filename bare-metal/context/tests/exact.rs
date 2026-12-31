@@ -1,3 +1,6 @@
+#[allow(dead_code)]
+#[path = "../.local/system/platform.rs"]
+mod platform;
 extern crate alloc;
 #[allow(dead_code)]
 #[path = "../src/demand.rs"]

@@ -30,6 +30,7 @@ if (( $# )); then
     node tests/processor.mjs
     node tests/claims.mjs
     python3 tests/transport.py
+    node tests/intervals.mjs
     python3 tests/grants.py
     node tests/indexed.mjs
     node tests/traversal.mjs
@@ -60,6 +61,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Claims
     lean -DwarningAsError=true -R tests -o target/proof/Queue.olean tests/Queue.lean | cmp - checks/queue-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Queue
+    lean -DwarningAsError=true -R tests -o target/proof/Intervals.olean tests/Intervals.lean | cmp - checks/interval-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Intervals
     rustc --edition 2021 --test tests/interrupts.rs -o target/test-interrupts
     target/test-interrupts
     lean -DwarningAsError=true -R tests -o target/proof/Packets.olean tests/Packets.lean

@@ -1,5 +1,7 @@
 // Compile against the actual decoder's storage module and linked model geometry.
 #![allow(dead_code)]
+#[path = "../.local/system/platform.rs"]
+mod platform;
 extern crate alloc;
 mod table { include!("../.local/system/values.rs"); }
 use half::f16;

@@ -156,9 +156,10 @@ python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/
 python3 -B tests/instructions.py | cmp - "$evidence/instructions.json"
 python3 -B tests/dispatch.py | cmp - "$evidence/dispatch.json"
 python3 -B tests/dma.py | cmp - "$evidence/dma.json"
+python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/transport/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/transport/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/span/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/span/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -798,7 +799,7 @@ The [second order](../checks/transport/cpu-reverse/host.log) did not repeat the 
 
 ### Reproducing the queue checks
 
-Use the [full guest comparison](#full-guest-comparison) with the `1a1a2c0` control and the Linux comparisons in both launch orders. From `bare-metal/context`, with the linked candidate in place, replay the checks below. The last two commands contact the public Console.
+At `ec5078b`, use the [full guest comparison](#full-guest-comparison) with the `1a1a2c0` control and the Linux comparisons in both launch orders. From `bare-metal/context`, with the linked candidate in place, replay the checks below. The last two commands contact the public Console.
 
 ```bash
 bash ../check.sh --laws
@@ -810,4 +811,71 @@ python3 -B tests/registers.py checks/transport
 node tests/observations.mjs checks/transport
 node tests/observations.mjs checks/transport --verify
 node tests/issue.mjs --verify system/board.json checks/transport/scratch.json system/decoder.json
+```
+
+## Physical interval comparison
+
+The control is `ec5078b`. The [board model](../system/board.json) specifies the complement of live allocations and active loans. The same record width governs the linked reservation and the guest allocator. The [194-step workflow](../checks/span/physical-flow.json) binds these relationships to the projected platform and the firmware. The [linked owner check](../checks/span/partition.json) covers the allocation and release symbols. It checks the affinity barrier, foreign refusal and confinement of observed non-stack writes to the primary path. It assumes the panic ABI and stack and does not prove the contents of individual writes.
+
+The [Lean laws](Intervals.lean) cover interval difference, conservation, union, least aligned placement, fragment capacity, recovered pages and descending leases. The [independent oracle](intervals.rs) matched 594,432 placement queries per layout across two field orders, with every occupancy mask in the eight-cell test domain. The link and reservation checks rejected 196 invalid definitions. The occupancy verifier also checks byte and page conservation in the recorded guest traces.
+
+### Private memory
+
+The [two launch orders](../checks/span/result.json) used six AArch64 CPUs under QEMU TCG, two fresh input positions, 2,349 MiB private RAM and a 1,825,767,424-byte immutable mapping. The [pressure trial](../checks/span/pressure.log) derives its RAM grant from the first observation in the full run. It exercises misses, exact repeat, divergence and overflow under pressure. The smaller grant is a successful test point, not an exhaustive minimum. The standalone [diskless workload](../checks/span/diskless.json) uses 1 MiB without either external operand mapping or block storage.
+
+| Memory measure | Control | Interval representation |
+|---|---:|---:|
+| Linked end offset in bytes | 18,586,432 | 18,557,568 |
+| Modeled workspace bytes per position | 858,216 | 839,888 |
+| Private RAM in pressure case | 473 MiB | 423 MiB |
+| Weight slots after two predictions | 34,834 | 35,754 |
+| Weight slots after eight predictions | 33,482 | 34,921 |
+
+Each weight slot is 65,536 bytes. In the [long guest run](../checks/span/stream/candidate.log) the maximum live payload was 156,163,355 bytes. Rounded storage peaked at 156,212,608 bytes and the highest occupied address spanned 156,623,648 bytes from the aligned heap base. The extrema can occur at different times. They exclude the linked image, stacks, immutable mapping and weight slots. The [eleven-request run](../checks/span/board.log) needed 48,345,265 interval visits for 133,057 successful grants, including visits during release. In the long run the allocator visited 74,616,163 records for 105,813 grants. These counts identify search work without assigning all remaining elapsed time to it.
+
+### Elapsed time
+
+| Guest trial | Control first text | Candidate first text | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| Control first, two predictions | 12.99 s | 10.91 s | 20.49 s | 17.69 s |
+| Candidate first, two predictions | 9.76 s | 10.07 s | 15.12 s | 16.05 s |
+| Eight predictions | 9.83 s | 13.07 s | 58.22 s | 67.02 s |
+
+The seven following predictions averaged 0.145/s and 0.130/s respectively. The candidate took 15.1% longer in the long comparison. Short results changed direction across launch orders. All output bytes and all 248,320 scores per prediction matched by digest.
+
+| Eight-prediction demand | Control | Candidate |
+|---|---:|---:|
+| Launcher preparation | 4.64 s | 5.24 s |
+| Boot | 76 ms | 93 ms |
+| Coefficient streams | 36.28 s | 37.43 s |
+| I/O | 6.66 s | 2.63 s |
+| Verification | 5.42 s | 5.92 s |
+| Remaining guest interval | 9.86 s | 21.07 s |
+| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+| Blocks | 222,972,263 | 222,972,263 |
+
+Guest ticks cover the request. The remainder includes allocation, synchronization and other computation. The [compiler phases](../checks/span/planning.json) summed to 336.49 ms across 27 artifacts, excluding process startup, Console requests, Rust compilation and linking. The updated implementation has its own continuation contract. Its [45-position restoration](../checks/span/coexist.json) used a checkpoint written by this same implementation.
+
+### Linux reference and reproduction
+
+The [Linux reference](../checks/span/host.log) and [reverse comparison](../checks/span/cpu-reverse/host.log) use the same debit rules with the host allocator. Each matched the 1,986,560 numerical scores and emitted bytes. Preparation sums the operand and binding times.
+
+| Order | Build | Preparation | First text | Eight predictions | Reader calls |
+|---|---|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.81 s | 3.88 s | 15.73 s | 5,394 |
+| Candidate first | Control | 6.65 s | 3.69 s | 15.05 s | 5,448 |
+| Control first | Control | 6.64 s | 3.75 s | 15.17 s | 26,005 |
+| Control first | Candidate | 6.35 s | 3.68 s | 15.14 s | 26,005 |
+
+Use the [full guest comparison](#full-guest-comparison) with `ec5078b` as control and run both host orders. The following checks operate from `bare-metal/context` with a staged image. The last two contact the public Console.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+node tests/intervals.mjs
+python3 -B tests/partition.py | cmp - checks/span/partition.json
+python3 -B tests/series.py --linked
+node tests/observations.mjs checks/span --verify
+node tests/issue.mjs --verify system/board.json checks/span/scratch.json system/decoder.json
 ```

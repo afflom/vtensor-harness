@@ -103,6 +103,7 @@ def verify(linked):
         compare('processor.py', [], head/'processor.json')
         compare('dispatch.py', [], head/'dispatch.json')
         compare('dma.py', [], head/'dma.json')
+        compare('partition.py', [], head/'partition.json')
         physical(head,json.loads((head/'processor.json').read_bytes()))
         subprocess.run(['node',base/'tests/observations.mjs',head],cwd=base,check=True)
         compare('footprint.py', [], head/'footprint.json')
@@ -142,6 +143,9 @@ def verify(linked):
             admission=json.loads(source)['admission']
             if admission['modelKappa']!=run['platform']:
                 raise ValueError('unbound processor grant')
+            if 'extents' in admission['prismModel']['facets']['desiredState']['execution']:
+                from partition import replay
+                replay(directory,admission['prismModel'],model)
             observations='observations' in admission['prismModel']['facets']['desiredState']['execution']
             validate(processor,key,observations)
             if observations:

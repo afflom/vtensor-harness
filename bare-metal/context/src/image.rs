@@ -38,11 +38,13 @@ fn fresh(raw: bool, prefix: &[u8]) -> chat::Chat {
 // the directory. A transient transfer lease expires with the request.
 fn release_workspace(db: &mut Store) {
     let before = db.capacity();
-    // SAFETY: revocation only edits existing directory entries in place.
-    let released = unsafe { heap::release_tail(|| db.arena.revoke_tail()) };
-    if released == 0 && db.arena.workspace() != 0 {
+    let released = heap::pending();
+    if released != 0 || db.arena.workspace() != 0 {
         db.arena.revoke_tail();
+        // SAFETY: no leases remain, and stale slot identities are gone.
+        unsafe { heap::settle() };
     }
+    report!("PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused {:?}", heap::metrics());
     report!(
         "OWNERSHIP heap_pages_returned {} capacity_before {} capacity_after {}",
         released,

@@ -30,7 +30,7 @@ impl Terms {
         if direct <= Self::COUNT {
             return false;
         }
-        let charge = |n: usize, width: usize| n.checked_mul(width)?.checked_next_power_of_two();
+        let charge = |n: usize, width: usize| crate::platform::charge(n.checked_mul(width)?);
         let footprint = || {
             let terms = charge(blocks, size_of::<Self>())?;
             let links = charge(blocks, size_of::<Bound>())?;

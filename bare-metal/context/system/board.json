@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
+    "modelKappa": "blake3:32623987b86a4957b1fe03d7fef262904f468f39ff431767bc483727d7104b09",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-host",
       "title": "Prism AArch64 provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Boot admitted workloads on the same verified machine with bounded physical ownership.",
@@ -106,7 +106,8 @@
             "ProcessorEntry",
             "PhysicalObservation",
             "InterruptOwnership",
-            "TransportGrant"
+            "TransportGrant",
+            "PhysicalExtent"
           ],
           "processes": [
             "Bind",
@@ -324,6 +325,26 @@
               "to": "TransportGrant",
               "label": "withdraws the queue and confirms visibility before releasing its backing",
               "from": "Settle"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "establishes ownership of the private address domain",
+              "from": "Bind"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "prices payloads and derives the complement of live demand",
+              "from": "Compile"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "resolves disjoint aligned spans and scoped leases",
+              "from": "Dispatch"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "returns maximal free intervals and publishes reclaimed pages after revocation",
+              "from": "Settle"
             }
           ]
         },
@@ -440,7 +461,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.8.0",
+          "version": "1.9.0",
           "identity": {
             "name": "prism-board-host"
           },
@@ -465,13 +486,14 @@
             "ProcessorEntry": "Each physical processor holds its own aligned stack before entering the numerical domain. Only the primary owns zero initialization and the serial port. A secondary borrows its published lane record through shutdown.",
             "PhysicalObservation": "The timer is shared by the board. A pending interrupt belongs to one processor through device acknowledgement and ordered completion. A DMA publication orders only transfers in that domain.",
             "InterruptOwnership": "An exclusive grant preserves the device binding through pending and coalesced completion until board shutdown. No mutable device ownership is needed before first use.",
-            "TransportGrant": "Every chain holds its request and borrowed data through exact completion. Ring addresses survive until confirmed withdrawal. A configuration observation requires one generation."
+            "TransportGrant": "Every chain holds its request and borrowed data through exact completion. Ring addresses survive until confirmed withdrawal. A configuration observation requires one generation.",
+            "PhysicalExtent": "Only the primary changes the live partition. A borrowed interval excludes allocation until its owner returns it. Recovered pages become visible only after prior identities are revoked."
           },
           "execution": {
             "capability": "platform",
             "provider": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
-            "allocation": "binaryClass",
-            "alignment": "pointer",
+            "allocation": "intervalComplement",
+            "alignment": "layout",
             "transport": {
               "wire": "virtio-mmio-v2",
               "device": 2,
@@ -1042,12 +1064,7 @@
                 ]
               }
             },
-            "classOperands": [
-              "size",
-              "alignment",
-              "pointer"
-            ],
-            "implementation": "blake3:68bacfc2e5c9e80a7c88e271b13914c97a9fa7c69e6ea29b469b3875810850a9",
+            "implementation": "blake3:59153005de976ee83d0868c176498eceb3180c9312deddb6e45e1ddd347bb8ac",
             "notificationTest": "695519a5a672e25b9678c79f18d628690a28e1e81e2b9c6fbec3fee42d62cda0",
             "frames": {
               "stackBytes": 65536,
@@ -1541,6 +1558,141 @@
                   "resume"
                 ]
               }
+            },
+            "extents": {
+              "owner": "primary",
+              "domain": [
+                "private",
+                "halfOpen",
+                "exclusive"
+              ],
+              "free": [
+                "complement",
+                "live",
+                "leases"
+              ],
+              "normal": [
+                "ascending",
+                "maximal",
+                "disjoint"
+              ],
+              "record": [
+                "end",
+                "successor"
+              ],
+              "suffix": "implicit",
+              "width": [
+                "ceiling",
+                "size",
+                "record"
+              ],
+              "alignment": [
+                "max",
+                "requested",
+                "record"
+              ],
+              "acquire": {
+                "witness": [
+                  "least",
+                  "alignedStart",
+                  "fits"
+                ],
+                "start": [
+                  "ceiling",
+                  "begin",
+                  "alignment"
+                ],
+                "fits": [
+                  "within",
+                  "start",
+                  "width",
+                  "end"
+                ],
+                "result": [
+                  "difference",
+                  "free",
+                  "grant"
+                ]
+              },
+              "retire": {
+                "witness": [
+                  "adjacent",
+                  "grant",
+                  "free"
+                ],
+                "result": [
+                  "union",
+                  "free",
+                  "grant"
+                ]
+              },
+              "reserve": {
+                "charge": [
+                  "max",
+                  "published",
+                  "frontier"
+                ],
+                "evidence": [
+                  "joined",
+                  "revoked"
+                ],
+                "release": [
+                  "ceiling",
+                  "frontier",
+                  "page"
+                ]
+              },
+              "capacity": [
+                "distance",
+                "first",
+                "limit"
+              ],
+              "first": [
+                "quotientUp",
+                "published",
+                "page"
+              ],
+              "limit": [
+                "quotient",
+                "end",
+                "page"
+              ],
+              "borrow": {
+                "address": [
+                  "product",
+                  [
+                    "subtract",
+                    "limit",
+                    [
+                      "successor",
+                      "slot"
+                    ]
+                  ],
+                  "page"
+                ],
+                "bytes": [
+                  "product",
+                  "count",
+                  "page"
+                ],
+                "domain": [
+                  "nonempty",
+                  "inside",
+                  "descending",
+                  "exclusive",
+                  "scoped"
+                ]
+              },
+              "observations": [
+                "live",
+                "peakLive",
+                "occupied",
+                "peakOccupied",
+                "peakExtent",
+                "requests",
+                "inspections",
+                "failures"
+              ]
             }
           },
           "kappaProgram": {
@@ -1659,7 +1811,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70"
+      "modelKappa": "blake3:32623987b86a4957b1fe03d7fef262904f468f39ff431767bc483727d7104b09"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -1668,9 +1820,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:eb95fd62ed37c7060e43e7b71c5138ef26f08b7c1a5e088eec14f467f091074b",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRULBABBBAsEAEEqC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjQ1ZTRkYTA0NDRiNmJkOGRhZDExNTcxYWVmNjRiYjI3OTc4ZjgwNjkwYTg0NDM0NjQzNTk3NTE0NTJkNDRkNzAAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRULBABBBAsEAEEqC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjQ1ZTRkYTA0NDRiNmJkOGRhZDExNTcxYWVmNjRiYjI3OTc4ZjgwNjkwYTg0NDM0NjQzNTk3NTE0NTJkNDRkNzAAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "blake3": "blake3:aff32675a900770fa7fe7caa626507b95df3043922222e85f0e9533d90e05394",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjMyNjIzOTg3Yjg2YTQ5NTdiMWZlMDNkN2ZlZjI2MjkwNGY0NjhmMzlmZjQzMTc2N2JjNDgzNzI3ZDcxMDRiMDkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRYLBABBBAsEAEEuC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt3AgBBAAtHYmxha2UzOjMyNjIzOTg3Yjg2YTQ5NTdiMWZlMDNkN2ZlZjI2MjkwNGY0NjhmMzlmZjQzMTc2N2JjNDgzNzI3ZDcxMDRiMDkAQYABCyR1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWhvc3Q=",
     "bytes": 617,
     "conforms": true,
     "contentType": "application/wasm",
@@ -1683,17 +1835,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
-      "outputBlake3": "blake3:eb95fd62ed37c7060e43e7b71c5138ef26f08b7c1a5e088eec14f467f091074b",
+      "sourceModelKappa": "blake3:32623987b86a4957b1fe03d7fef262904f468f39ff431767bc483727d7104b09",
+      "outputBlake3": "blake3:aff32675a900770fa7fe7caa626507b95df3043922222e85f0e9533d90e05394",
       "target": "uor://afflom/prisms/prism-board-host",
-      "emissionTagSha256": "937d5b2a764490d66a6244d2c7e7652aec888730a772e803288ba357497fa65a"
+      "emissionTagSha256": "ebad67756d460ce628f2277505314d8b3b32087b7faf1495bd536fb093c8a509"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
+    "modelKappa": "blake3:32623987b86a4957b1fe03d7fef262904f468f39ff431767bc483727d7104b09",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

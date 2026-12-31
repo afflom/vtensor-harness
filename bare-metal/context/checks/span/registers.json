@@ -1,0 +1,326 @@
+{
+  "programs": {
+    "platform": "blake3:e886b21e582de194d039e538ee2e98a487168375e55d01f5ed59868c20afacd4",
+    "results": [
+      {
+        "model": "blake3:bcaf2138c926b318ed739d5ffa0d700b0895d56f482073db3b7542fc34bbf0e8",
+        "workload": "history",
+        "observation": "output",
+        "program": "blake3:2eeeba501869ccf07fe55fcc60fccedbb3933afc9bcb7bfb34b20afcd6aad16b",
+        "computation": "blake3:c6f61ed76a7dfebc9c88ccbc8dc92c71b63ff54994ed86835cb56c5abed7b47f",
+        "transport": "blake3:d58c3f0d94ef8bcf9cbf65c8d44cd23f898cdf43ffd763f9c63b17bb2229355b"
+      },
+      {
+        "model": "blake3:ce08cff3792305fbb547c46d5d016dd825de0426be677a52110787a89385c64c",
+        "workload": "history",
+        "observation": "output",
+        "program": "blake3:ce188f920cbb2d48fe381d3e8d4b8e3e62b0d25f5434c2353274c6bc5ecf67f0",
+        "computation": "blake3:c6f61ed76a7dfebc9c88ccbc8dc92c71b63ff54994ed86835cb56c5abed7b47f",
+        "transport": "blake3:c179386438589f94d4b2b396644b7580e8ad9f5a67bdc5344e2522be9ad64ee4"
+      },
+      {
+        "model": "blake3:4d930ef0fd456db447e3da010bad42ad71b276fd73ca6e31d764f2e43673e8de",
+        "workload": "matrix",
+        "observation": "output",
+        "program": "blake3:c6b42385deb61e5cc2d60a628f9da67f70773b3d50afc303b7fdae38af8574f7",
+        "computation": "blake3:9422fdb5762cfe53319dd4b88116ba51977eb2f888241d577cd18957180bf890",
+        "transport": "blake3:ae857e8ef799968e2d9a916ef82ca36f14305f582c187cf1f45a999fec54d4ae"
+      },
+      {
+        "model": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
+        "workload": "moments",
+        "observation": "variation",
+        "program": "blake3:8db4106fcdd9d09e83f261ee42fb1518053abfcff5dcc405e960b933ea511155",
+        "computation": "blake3:b43da7eeac86a087894e80cb220e8ac3cf0131f6ef04b9cf10fa28670c93b59c",
+        "transport": "blake3:c179386438589f94d4b2b396644b7580e8ad9f5a67bdc5344e2522be9ad64ee4"
+      },
+      {
+        "model": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
+        "workload": "moments",
+        "observation": "energy",
+        "program": "blake3:124da62eea6cdc7bd13b94d15d0514bf5f71d210888874bfa17f8a762624572d",
+        "computation": "blake3:cd39d4707cb7e3ca7644e421362df15205c0e238cf02dafa15dc4c9ae2bc3b22",
+        "transport": "blake3:c179386438589f94d4b2b396644b7580e8ad9f5a67bdc5344e2522be9ad64ee4"
+      },
+      {
+        "model": "blake3:71779b108495eef0a80575a9ee0df3da5b516d50696e51c13beb2cebdc24f0d9",
+        "workload": "moments",
+        "observation": "sum",
+        "program": "blake3:9530d6c4a463db7d4f0941fc2addf5c437aa076ae26a7546be38fbe03a60bc41",
+        "computation": "blake3:24a5ac7fbc83bf31ac3bf917c1da1baf021c857a33ac01bd74c2a767796582f1",
+        "transport": "blake3:c179386438589f94d4b2b396644b7580e8ad9f5a67bdc5344e2522be9ad64ee4"
+      }
+    ]
+  },
+  "images": {
+    "blake3:2eeeba501869ccf07fe55fcc60fccedbb3933afc9bcb7bfb34b20afcd6aad16b": {
+      "sha256": "fc1f9ba273bc0e467f1e7d50918cf5794551b9a4c8c12ee5c25943402fc50e61",
+      "bytes": 1000432,
+      "bank": 1074362480,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "db4fa9c69c66b51903155fc5c8714925a133c20ed8c57495b0702635558319b6",
+          "prism_worker_boot": "a1a02bcb3987cdd4200ff0234127ef4d2ac55a4a253067c2b65138feac6fa0ff",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 24016,
+          "sha256": "b3828f04b131b30706b733fbbc10fb794a662fee76a337467006307e6a17779e",
+          "systemSites": {
+            "clrex": 5,
+            "isb": 2,
+            "nop": 272
+          }
+        }
+      }
+    },
+    "blake3:ce188f920cbb2d48fe381d3e8d4b8e3e62b0d25f5434c2353274c6bc5ecf67f0": {
+      "sha256": "debfe0a97b397b0be4fcf644cef49191ef30a5b1ce6c5eecd92857e0ae3b3a9a",
+      "bytes": 991208,
+      "bank": 1074357760,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "14ac8c63342e6453ac7dbc4340ce15b9a1d4723d566a7f977d813c2ccdbe4e81",
+          "prism_worker_boot": "be38de1c7a2b40f8e39db9fb6e8d8d90b132c6f3f5ab740acbea4b13bb0f1aa3",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 19660,
+          "sha256": "05511f0e30548e8fb6e6988850ee27f380c13abdffa5d7d18eec37c544c7c6dd",
+          "systemSites": {
+            "clrex": 2,
+            "isb": 1,
+            "nop": 219
+          }
+        }
+      }
+    },
+    "blake3:c6b42385deb61e5cc2d60a628f9da67f70773b3d50afc303b7fdae38af8574f7": {
+      "sha256": "8828fb0e88fab5f1f41eed092bfd9570de9e9b2742ccacbf19baff8d5fa42f5f",
+      "bytes": 995824,
+      "bank": 1074359888,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "cbc05af12617b8f2098609b22aacb2814a42f51c4d933b135983d8cfd1170b9a",
+          "prism_worker_boot": "074323aa51b1bd7a3a288377aa181a02bfe6599b570adc43bf60d2d23e935482",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 21796,
+          "sha256": "038935f3becfeaa7ad3723bbf30bf6e8d814dcb6d2a5123f8ffb8e55eab52a33",
+          "systemSites": {
+            "clrex": 5,
+            "isb": 2,
+            "nop": 242
+          }
+        }
+      }
+    },
+    "blake3:8db4106fcdd9d09e83f261ee42fb1518053abfcff5dcc405e960b933ea511155": {
+      "sha256": "3983a00a1754896a31aec1fc0517ba7649f66cd81fcb574afc2f0665e7e558a9",
+      "bytes": 989576,
+      "bank": 1074357584,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "bbfc5a149eb42c21c150187d48b1d1bcb1bf5e9d77ee9f67f872a97dde6a68d0",
+          "prism_worker_boot": "59eed91ead5d6dc6c1d14e96243050e04994f667a65f00abb56c100a81829d4e",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 19516,
+          "sha256": "b6cdc2972ded6e150d8ae695a8f5cab187134efbdc02c6d9578257db97f5c735",
+          "systemSites": {
+            "clrex": 2,
+            "isb": 1,
+            "nop": 209
+          }
+        }
+      }
+    },
+    "blake3:124da62eea6cdc7bd13b94d15d0514bf5f71d210888874bfa17f8a762624572d": {
+      "sha256": "3206167a1ed1c20ae177a0fde3b268fd2bf212c297fe3945c6ad3d08348e6357",
+      "bytes": 991064,
+      "bank": 1074357616,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "4b449b12052ae2774ab9f5ae6bfad4974cbc3d29a115e602352bde2a596967ff",
+          "prism_worker_boot": "1fbfa4b957567face04cc5a53db5d9a7eb3b0feeb595710511c727472d7c9655",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 19528,
+          "sha256": "476db89c77520c1d4424064be74e1bae2a073eff89ce597f411e0fe502fd7f0d",
+          "systemSites": {
+            "clrex": 2,
+            "isb": 1,
+            "nop": 219
+          }
+        }
+      }
+    },
+    "blake3:9530d6c4a463db7d4f0941fc2addf5c437aa076ae26a7546be38fbe03a60bc41": {
+      "sha256": "db9eb1a6c70f19e91f922b37a4dc6a89680c99f482bff9ca1765aa63d2b9167c",
+      "bytes": 991064,
+      "bank": 1074357616,
+      "stack": 65536,
+      "processor": {
+        "functions": {
+          "reset": "03e595d3eddfa86425d9843f7da07161cd77804fc3d8045af2958a089669071f",
+          "prism_worker_boot": "647d00739442f61ab0a0132f2dd5c27ab727884c0d16b8916596af8b1adfadfb",
+          "prism_receive": "fe4fa7cc075f33631990b4ed5110786f591ae887640f82d4c292cd4900e522ce",
+          "prism_transmit": "b2e1008d41dacc043c93f3598ad884f71963631496de6110d68fac9906ac76f6",
+          "prism_affinity": "33d1a6a2e097cfdc83e36d0d5a2fbb0aa6f4174ab503fe79ac11d5a9f15ce907",
+          "prism_halt": "96071cfaa6697bd2bad4c87ec8f2a376a506f3e7352dfb2f11968de78242644f",
+          "prism_on": "5569dc464c00edbccd12fc12fbe245f5a9e12eadac25edf94a0118574ae0501f",
+          "prism_off": "ff619f870ad58d7b1bac8cb6b56e6563d5ecd0ae0117133c4b0b40dc001db5ac",
+          "prism_status": "5445632572235321a414399e2e3afb4824376fd09afde5ac8b7645e00cc9766e",
+          "prism_ticks": "fd0dd9fefbfab363cbac4739eb12ac083e7d06fcc28a2476146b8fbc2733a75f",
+          "prism_frequency": "4c4e8b2c8dc2b5a03adc2536af3ee71fb84710f1a25273d0b2135a459a1cb855",
+          "prism_dma": "fe9882de8494aba337ae1ca5164bee6b8617022af8cd2815d0ca5c2f28811249",
+          "prism_publish": "60af1bf1add726603c59774b8e133b14246e3c45151b2009c733eb008a59f7e2",
+          "prism_distribute": "5ccb278dcffdd997f508bcd2fbfb544f98d75fab99f91bfa17b534a285355561",
+          "prism_listen": "a0863d7c2dc0309bc585e05e81e735b4db5501b99dc8468f5444e02b94045d4c",
+          "prism_signal": "d197d2133ba13b5693b6c325ef72130f7a0e30417bb8dd59a8601cc7cf68b1e0",
+          "prism_claim": "9f28f5a4735a88b80a91d3fdf2845b658f5449a08c23b71b404f65114a1399d4",
+          "prism_complete": "bf54b451411086553bb37a9cf127bfd69675945d342a9507f53830e5ea21c697"
+        },
+        "outside": {
+          "bytes": 19524,
+          "sha256": "721caf5cd507e92239aad93192c0070609a2554def5534d477325f92e4514489",
+          "systemSites": {
+            "clrex": 2,
+            "isb": 1,
+            "nop": 219
+          }
+        }
+      }
+    }
+  },
+  "boot": {
+    "sha256": "cfdcd2591da9f26fb1b65238b403d33beeefc5c23f4447bff6602f02c5c216e4",
+    "bytes": 997096,
+    "launch": [
+      "qemu-system-aarch64",
+      "-accel",
+      "tcg,thread=multi",
+      "-cpu",
+      "max",
+      "-smp",
+      "6",
+      "-m",
+      "1M",
+      "-nodefaults",
+      "-no-reboot",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nic",
+      "none",
+      "-M",
+      "virt,gic-version=3",
+      "-chardev",
+      "stdio,id=board,signal=off",
+      "-serial",
+      "chardev:board",
+      "-kernel",
+      "prism-linear.elf"
+    ],
+    "events": [
+      "BOOT bank 1074359888 input_end 1074360768 secondary 1074360768 heap 1074688448 limit 1074790400",
+      "TEAM cpus 6 stack_bytes 65536",
+      "PLATFORM blake3:e886b21e582de194d039e538ee2e98a487168375e55d01f5ed59868c20afacd4",
+      "PROGRAM blake3:c6b42385deb61e5cc2d60a628f9da67f70773b3d50afc303b7fdae38af8574f7",
+      "OWNERSHIP lines 288 ports 32 bitmap 0",
+      "READY Ready",
+      "EXTENT logical 8 live 8 width 4 consumers 2",
+      "EXTENT logical 2 live 2 width 2 consumers 1",
+      "VALUES [-45]",
+      "TEAM joined 2 worker_batches 1 available 6",
+      "SETTLED 1 Ready",
+      "READY Ready",
+      "TEAM offline 1",
+      "DONE requests 1 state Cold"
+    ]
+  }
+}

@@ -1,142 +1,78 @@
-//! Allocation belongs to the boot core. Workers borrow pinned storage.
+//! GlobalAlloc and scoped DMA bindings for the admitted interval partition.
+//! Only the primary executes allocation. Workers borrow already-owned spans.
+use super::platform::{self, Partition};
 use core::alloc::{GlobalAlloc, Layout};
-// No interrupts or secondary processors use the heap. Released blocks are
-// linked in their own storage, and may be reused by later layers and tokens.
 struct Heap;
-static mut NEXT: usize = 0;
-static mut END: usize = 0;
-static mut FREE: [usize; usize::BITS as usize] = [0; usize::BITS as usize];
+static mut SPACE: Partition = Partition::empty();
 #[cfg_attr(not(test), global_allocator)]
 static HEAP: Heap = Heap;
+
 pub unsafe fn init(first: usize, end: usize) {
-    NEXT = first;
-    END = end;
+    SPACE = Partition::open(first, end);
 }
-// The boot core alone changes ownership. Count allocation *ends* so even a
-// multi-page allocation needs one update. Above the last nonzero counter
-// every whole page is free, including any alignment gaps. The model supplies
-// its physical page size. Diskless guests need no directory.
-static mut LEDGER: usize = 0;
-static mut FLOOR: usize = 0;
-static mut SHIFT: u32 = 0;
-static mut LIMIT: usize = 0;
 
 #[allow(dead_code)]
 pub fn track_pages(bytes: usize) {
-    assert!(super::team::owner() && bytes.is_power_of_two() && bytes >= size_of::<usize>());
-    unsafe {
-        assert!(LEDGER == 0 && END > NEXT);
-        let base = NEXT.next_multiple_of(size_of::<usize>());
-        let count = END.div_ceil(bytes) - base / bytes;
-        let length = count.checked_mul(size_of::<usize>()).unwrap();
-        let floor = base.checked_add(length).unwrap();
-        assert!(floor <= END);
-        core::ptr::write_bytes(base as *mut u8, 0, length);
-        LEDGER = base;
-        FLOOR = floor;
-        SHIFT = bytes.trailing_zeros();
-        LIMIT = END;
-        NEXT = floor;
-    }
+    assert!(super::team::owner());
+    unsafe { (*(&raw mut SPACE)).track(bytes) }
 }
 
-unsafe fn counter(last: usize) -> *mut usize {
-    (LEDGER as *mut usize).add((last >> SHIFT) - (LEDGER >> SHIFT))
-}
-
-unsafe fn acquired(a: usize, bytes: usize) -> *mut u8 {
-    if LEDGER != 0 && a >= FLOOR {
-        *counter(a + bytes - 1) += 1;
-    }
-    a as *mut u8
-}
-
-// Revoke old weight identities before increasing the visible capacity.
-// The callback must not allocate or pin. All workers must have joined.
 #[allow(dead_code)]
-pub unsafe fn release_tail(revoke: impl FnOnce()) -> usize {
-    assert!(super::team::owner() && LEDGER != 0 && LIMIT == END);
-    let page = 1usize << SHIFT;
-    let old = NEXT.div_ceil(page);
-    let mut top = old;
-    while top > FLOOR.div_ceil(page) && *counter((top << SHIFT) - 1) == 0 {
-        top -= 1;
-    }
-    if top == old {
-        return 0;
-    }
-    let cut = top << SHIFT;
-    // Both class and page alignment are powers of two. A free block
-    // cannot straddle the cut if it starts in the last live page. A
-    // larger aligned block may straddle the floor only if allocated
-    // before tracking, in which case it ends below the ledger.
-    for k in 0..usize::BITS as usize {
-        let mut link = &raw mut FREE[k];
-        while *link != 0 {
-            let addr = *link;
-            if addr >= cut {
-                *link = *(addr as *const usize);
-            } else {
-                assert!(addr + (1usize << k) <= cut);
-                link = addr as *mut usize;
-            }
-        }
-    }
-    revoke();
-    NEXT = cut;
-    old - top
+pub fn metrics() -> [usize; 8] {
+    assert!(super::team::owner());
+    unsafe { (*(&raw const SPACE)).metrics() }
 }
 
-use super::platform::class;
+#[allow(dead_code)]
+pub fn pending() -> usize {
+    assert!(super::team::owner());
+    unsafe { (*(&raw const SPACE)).pending() }
+}
+
+/// All workers must have joined. The directory must have revoked overwritten
+/// identities under the old boundary before publishing the new capacity.
+#[allow(dead_code)]
+pub unsafe fn settle() {
+    assert!(super::team::owner());
+    (*(&raw mut SPACE)).settle()
+}
+
 unsafe impl GlobalAlloc for Heap {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if !super::team::owner() {
             return core::ptr::null_mut();
         }
-        let n = class(l);
-        let k = n.ilog2() as usize;
-        let a = FREE[k];
-        if a != 0 {
-            FREE[k] = (a as *const usize).read();
-            return acquired(a, n);
-        }
-        let Some(a) = NEXT.checked_next_multiple_of(n) else {
-            return core::ptr::null_mut();
-        };
-        if a > END || n > END - a {
-            return core::ptr::null_mut();
-        }
-        NEXT = a + n;
-        acquired(a, n)
+        let pool = &mut *(&raw mut SPACE);
+        pool.acquire(layout.align(), layout.size())
+            .unwrap_or_else(|| pool.refuse()) as *mut u8
     }
-    unsafe fn dealloc(&self, a: *mut u8, l: Layout) {
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         assert!(super::team::owner());
-        let n = class(l);
-        if LEDGER != 0 && a as usize >= FLOOR {
-            *counter(a as usize + n - 1) -= 1;
-        }
-        let k = n.ilog2() as usize;
-        a.cast::<usize>().write(FREE[k]);
-        FREE[k] = a as usize
+        (*(&raw mut SPACE)).retire(ptr as usize, layout.size());
     }
 }
-// The heap grows upward. A page is reusable while its slot at the top
-// of RAM is above the heap boundary. Only release_tail can lower it.
+
 #[allow(dead_code)]
 pub fn page_capacity(bytes: usize) -> usize {
     assert!(super::team::owner());
-    unsafe { super::platform::capacity(bytes, NEXT, END) }
+    unsafe { platform::capacity(bytes, SPACE.published, SPACE.end) }
 }
-/// Caller owns these contiguous slots. No borrow escapes the callback.
+
+/// No reference into SPACE crosses a borrow. Nested consumers may allocate
+/// below the pinned interval. The caller must join borrowers before return.
 #[allow(dead_code)]
 pub unsafe fn pinned(bytes: usize, slot: usize, count: usize, call: impl FnOnce(*mut u8, usize)) {
     assert!(super::team::owner());
-    let saved = END;
-    let (address, len) = super::platform::lease(bytes, NEXT, saved, slot, count);
-    let ptr = address as *mut u8;
-    END = ptr as usize;
-    call(ptr, len);
-    END = saved;
+    struct Bound(usize);
+    impl Drop for Bound {
+        fn drop(&mut self) {
+            unsafe { SPACE.end = self.0 }
+        }
+    }
+    let saved = Bound(SPACE.end);
+    let (address, len) = platform::lease(bytes, SPACE.published, saved.0, slot, count);
+    SPACE.end = address;
+    call(address as *mut u8, len);
 }
 
 #[cfg(test)]
@@ -144,12 +80,10 @@ pub fn allocator() -> &'static impl GlobalAlloc {
     &HEAP
 }
 
-/// The loader and device tree agree on a sealed ROM immediately above
-/// private RAM. LIMIT never moves when a heap lease temporarily lowers END.
-/// Caller must establish the region's immutable geometry before boot.
+/// Caller must establish the immutable mapping at the limit of private RAM.
 #[cfg(target_os = "none")]
 pub unsafe fn rom(len: usize) -> &'static [u8] {
-    assert!(super::team::owner() && LIMIT != 0);
-    LIMIT.checked_add(len).expect("projection address");
-    core::slice::from_raw_parts(LIMIT as *const u8, len)
+    assert!(super::team::owner() && SPACE.page != 0);
+    SPACE.limit.checked_add(len).expect("projection address");
+    core::slice::from_raw_parts(SPACE.limit as *const u8, len)
 }

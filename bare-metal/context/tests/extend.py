@@ -56,6 +56,7 @@ if json.loads(control)['firmware'] != stream['firmware']:
 (records/'processor.json').write_bytes(run('processor.py'))
 (records/'dispatch.json').write_bytes(run('dispatch.py'))
 (records/'dma.json').write_bytes(run('dma.py'))
+(records/'partition.json').write_bytes(run('partition.py'))
 instructions = run('instructions.py')
 machine = json.loads(instructions)
 if machine['firmware'] != pair['candidate']['firmware'] or machine['decoder'] != pair['decoder']:

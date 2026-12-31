@@ -166,6 +166,44 @@ if(Object.hasOwn(execution.transport,'transactions')){
   }
   services.push(bind('transport.linked',{device:artifacts.device,storage:artifacts.storage},physical));
 }
+// Demand a single physical partition across all owners. The linked target
+// must prove the primary guard on both allocation and retirement.
+if(Object.hasOwn(execution,'extents')){
+  const x=execution.extents;
+  const linked=read(join(directory,'partition.json'));
+  const {artifacts}=read(join(directory,'planning.json'));
+  assert.equal(linked.firmware,code.firmware);
+  assert.equal(linked.affinity,functions.prism_affinity.address);
+  assert.deepEqual(Object.keys(linked.regions).sort(),['alloc','dealloc']);
+  const root=bind('space.domain',{owner:x.owner,domain:x.domain,affinity:functions.prism_affinity},[admitted]);
+  const representation=bind('space.representation',{free:x.free,record:x.record,normal:x.normal,suffix:x.suffix},[root]);
+  const width=bind('space.width',x.width,[representation]);
+  const alignment=bind('space.alignment',x.alignment,[representation]);
+  const start=bind('space.start',x.acquire.start,[alignment]);
+  const fit=bind('space.fits',x.acquire.fits,[start,width]);
+  const witness=bind('space.witness',x.acquire.witness,[fit]);
+  const grant=bind('space.difference',x.acquire.result,[witness]);
+  const retire=bind('space.union',x.retire,[grant]);
+  const boundary=bind('space.charged',x.reserve.charge,[grant,retire]);
+  const capacity=bind('space.capacity',{first:x.first,limit:x.limit,result:x.capacity},[boundary]);
+  const borrow=bind('space.borrow',x.borrow,[capacity]);
+  const release=bind('space.revoked',x.reserve.evidence,[borrow,retire]);
+  const visible=bind('space.visible',x.reserve.release,[release]);
+  const evidence=[];
+  for(const [op,region] of Object.entries(linked.regions).sort()){
+    assert.match(region.digest,/^[0-9a-f]{64}$/);
+    const {address,bytes}=region;
+    assert.ok([address,bytes].every(v=>Number.isSafeInteger(v)&&v>0&&v%4===0));
+    for(const sites of [region.guards,region.stores]){
+      assert.ok(sites.length>0);
+      assert.deepEqual(sites,[...new Set(sites)].sort((a,b)=>a-b));
+      for(const pc of sites)assert.ok(Number.isSafeInteger(pc)&&pc%4===0&&pc>=address&&pc<address+bytes);
+    }
+    evidence.push(bind('space.'+op,region,[root,op==='alloc'?grant:retire]));
+  }
+  services.push(bind('space.linked',{observations:x.observations,source:artifacts.platform},
+    [visible,...evidence]));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');

@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:576d8fb92c61b926415e018681dbae253ac968ed0bc2cc7fc84ad3a9b6362707",
+    "modelKappa": "blake3:bccb19425dd90f15c920cc47a5d30205e585bc87cfe104447a371fc60d95c861",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.19.0",
+      "version": "1.20.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -102,7 +102,8 @@
             "DemandFrontier",
             "DisjointFrame",
             "VerifiedOperand",
-            "Workload"
+            "Workload",
+            "PhysicalExtent"
           ],
           "processes": [
             "Bind",
@@ -240,6 +241,26 @@
               "from": "Dispatch",
               "to": "Workload",
               "label": "realizes only demanded dependencies in causal order"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "establishes ownership of the private address domain",
+              "from": "Bind"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "prices payloads and derives the complement of live demand",
+              "from": "Compile"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "resolves disjoint aligned spans and scoped leases",
+              "from": "Dispatch"
+            },
+            {
+              "to": "PhysicalExtent",
+              "label": "returns maximal free intervals and publishes reclaimed pages after revocation",
+              "from": "Settle"
             }
           ]
         },
@@ -356,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.19.0",
+          "version": "1.20.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -377,7 +398,8 @@
             "DemandFrontier": "A request owns its exact prefix and observed outputs. Rank witnesses live for one selection. Only confirmed causal dependencies survive an observation. Dirty address words belong to their request or settlement interval.",
             "DisjointFrame": "One activation, layer and position own the exclusive head slices until the provider joins. No worker retains a borrow. Zero origin is established by the absence of predecessor memory on entry to that layer. A restored or allocated predecessor is always live.",
             "VerifiedOperand": "A verified source slice belongs to a pinned admitted extent. Its executable view cannot escape the lease. A split unit is complete only after all constituent bytes are verified. Signed grid vectors are shared by the consumers of this group. Per-consumer partial sums do not escape the block.",
-            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests."
+            "Workload": "The linked model owns its admitted graph. Each request owns the concrete inputs and temporary values. Only confirmed state can cross requests.",
+            "PhysicalExtent": "A live value retains its address until release. Reservation and consumption share the same representation law. Page leases exclude conflicting writes."
           },
           "execution": {
             "provider": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
@@ -980,8 +1002,8 @@
                 "publish": "afterSuccess"
               },
               "storage": {
-                "allocation": "binaryClass",
-                "alignment": "pointer",
+                "allocation": "intervalComplement",
+                "alignment": "layout",
                 "reserve": [
                   "workspace",
                   "products",
@@ -1189,7 +1211,7 @@
                   "joined": "output"
                 }
               },
-              "platform": "blake3:45e4da0444b6bd8dad11571aef64bb27978f80690a8443464359751452d44d70",
+              "platform": "blake3:32623987b86a4957b1fe03d7fef262904f468f39ff431767bc483727d7104b09",
               "successors": {
                 "condition": {
                   "tokenHistory": [],
@@ -1273,7 +1295,7 @@
                 }
               }
             },
-            "implementation": "blake3:65b88416b358eaa6c752ff710c16cbf4bf272ba81059ee455a086b9e580aa00e",
+            "implementation": "blake3:27f910f91f0f17b50e3034ce1b67d50e9c7d5deae331a44bc96bc9e431a8eefb",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -3301,7 +3323,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:576d8fb92c61b926415e018681dbae253ac968ed0bc2cc7fc84ad3a9b6362707"
+      "modelKappa": "blake3:bccb19425dd90f15c920cc47a5d30205e585bc87cfe104447a371fc60d95c861"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -3310,9 +3332,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:aa0576b3b2682fa7219d88c27dd55e3bebfd373e31a882e793035c828d84c51b",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU3NmQ4ZmI5MmM2MWI5MjY0MTVlMDE4NjgxZGJhZTI1M2FjOTY4ZWQwYmMyY2M3ZmM4NGFkM2E5YjYzNjI3MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRELBABBBAsEAEEaC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU3NmQ4ZmI5MmM2MWI5MjY0MTVlMDE4NjgxZGJhZTI1M2FjOTY4ZWQwYmMyY2M3ZmM4NGFkM2E5YjYzNjI3MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:549935141a36f7b1b000912ce28ac86a50cce57a2ffaca2f50b98bfa0611ce63",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmJjY2IxOTQyNWRkOTBmMTVjOTIwY2M0N2E1ZDMwMjA1ZTU4NWJjODdjZmUxMDQ0NDdhMzcxZmM2MGQ5NWM4NjEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmJjY2IxOTQyNWRkOTBmMTVjOTIwY2M0N2E1ZDMwMjA1ZTU4NWJjODdjZmUxMDQ0NDdhMzcxZmM2MGQ5NWM4NjEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -3325,17 +3347,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:576d8fb92c61b926415e018681dbae253ac968ed0bc2cc7fc84ad3a9b6362707",
-      "outputBlake3": "blake3:aa0576b3b2682fa7219d88c27dd55e3bebfd373e31a882e793035c828d84c51b",
+      "sourceModelKappa": "blake3:bccb19425dd90f15c920cc47a5d30205e585bc87cfe104447a371fc60d95c861",
+      "outputBlake3": "blake3:549935141a36f7b1b000912ce28ac86a50cce57a2ffaca2f50b98bfa0611ce63",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "7beb5a837e7be9474e61c4ca8b597173a94e05df3c765a462828d134ffa603fc"
+      "emissionTagSha256": "0a2bb2a654e05a8a2e004217b4d07eb8deb56dd65cad672714d1ad9bbf728843"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:576d8fb92c61b926415e018681dbae253ac968ed0bc2cc7fc84ad3a9b6362707",
+    "modelKappa": "blake3:bccb19425dd90f15c920cc47a5d30205e585bc87cfe104447a371fc60d95c861",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,
