@@ -6,6 +6,7 @@ producer. The summaries below are relative to entry, never physical grants.
 from collections import Counter, defaultdict, deque
 
 from control import WORD
+from demand import geometry
 from families import OPEN, Conditional, require
 
 
@@ -133,14 +134,16 @@ class Frames:
                 continue
             # Every admitted external leaf also needs its precise system
             # premise below. One opaque site excludes the entire summary.
-            opaque=r['effects']['uses'].get('external',0)!=len(r['retirements'])
+            opaque=[(i,m) for i,m,kind,_,_ in rows['footprint'] if kind=='CALLOTHER']!=[
+                (i,m) for i,m,*_ in r['retirements']]
             if escapes or opaque or not rows['returns']:
                 continue
             for i,_,_ in r['system']:
                 obligations.add(('exception or system effect',(program,start+WORD*i)))
             for i,*_ in rows['returns']:
                 obligations.add(('return target',(program,start+WORD*i)))
-            stores=[(at,n) for op,n,at in memory.values() if op=='STORE' and at is not None]
+            plan=r['demand']
+            stores=geometry(plan['spans'],'STORE')
             self.unknown[start]=[(start+i*WORD,m,n) for (i,m),(op,n,at) in memory.items()
                                  if op=='STORE' and at is None]
             waiting={dst for dst,_ in children}

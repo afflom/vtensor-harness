@@ -80,6 +80,52 @@ theorem protectedSpan (before after : Int → Byte) (base delta a b n m modulus 
     exact apart
   exact nohit (overlap _ _ _ _ _ _ _ hi hj hn hm hit)
 
+-- Bounds for the lifted address graph are over integer endpoints. A
+-- node can denote any incoming base, including a passed stack alias.
+-- For finite results, local coverage and edge containment suffice at
+-- arbitrary depth. A witness for each endpoint rules out over-reservation.
+inductive Demand (localPoint : Node → Int → Prop) (edge : Node → Node → Int → Prop) :
+    Node → Int → Prop where
+  | own {p x} : localPoint p x → Demand localPoint edge p x
+  | nested {p q d x} : edge p q d → Demand localPoint edge q x →
+      Demand localPoint edge p (d+x)
+
+theorem tight {localPoint : Node → Int → Prop} {edge : Node → Node → Int → Prop}
+    (lo hi : Node → Int)
+    (cover : ∀ p x, localPoint p x → lo p ≤ x ∧ x ≤ hi p)
+    (includeEdge : ∀ p q d, edge p q d → lo p ≤ d+lo q ∧ d+hi q ≤ hi p)
+    (p : Node) (low : Demand localPoint edge p (lo p))
+    (high : Demand localPoint edge p (hi p)) (left right base : Int) :
+    (∀ x, Demand localPoint edge p x → left ≤ base+x ∧ base+x ≤ right) ↔
+      left-lo p ≤ base ∧ base ≤ right-hi p := by
+  constructor
+  · intro h
+    have l := h _ low
+    have r := h _ high
+    omega
+  · have bounded : ∀ u x, Demand localPoint edge u x → lo u ≤ x ∧ x ≤ hi u := by
+      intro u x hx
+      induction hx with
+      | own w => exact cover _ _ w
+      | nested e _ ih =>
+        have inter := includeEdge _ _ _ e
+        omega
+    intro h x hx
+    have b := bounded p x hx
+    omega
+
+-- The transfer law deals in modular machine addresses. Geometric
+-- placement must fit in the actual address space before it can justify
+-- an integer comparison at an accessed byte (exclusive upper endpoint).
+theorem inside (left right modulus base lo hi x : Int)
+    (domain : 0 ≤ left ∧ right ≤ modulus)
+    (fit : left-lo ≤ base ∧ base ≤ right-hi)
+    (byte : lo ≤ x ∧ x < hi) :
+    (base+x) % modulus = base+x ∧ left ≤ base+x ∧ base+x < right := by
+  exact ⟨Int.emod_eq_of_lt (by omega) (by omega), by omega, by omega⟩
+
+#print axioms inside
+#print axioms tight
 #print axioms compose
 #print axioms rebase
 #print axioms protectedSpan

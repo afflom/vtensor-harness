@@ -20,6 +20,7 @@ from integer import precision
 from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
 from authority import callee_family
+from demand import project as byte_demand, cover_family, constraints
 from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
 
@@ -194,10 +195,13 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
                         'different entry code')
             execution.begin()
             continuity=machine.solve(code,start,transfers,operands,sinks,execution.observe)
-            regions.append(dict(retirements=project(system,continuity),effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
+            regions.append(dict(demand=byte_demand(continuity),retirements=project(system,continuity),effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
                                 code=sha256(code).hexdigest(),entry=entry.get(start),
                                 registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
     require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
+    plans=constraints(regions,transfers,machine.profile['ports'])
+    for r in regions:
+        r['placement']=plans[r['start']]
     return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
                 realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
@@ -334,6 +338,9 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         shape=proc if program=='provider' else by_program[program]
         binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
         ordinary=(('entry and exception authority',program),)
+        plans=constraints(binary['regions'],transfers,binary['machine']['ports'])
+        for r in binary['regions']:
+            require(r['placement']==plans[r['start']],'changed invocation constraints')
         protections[program]=dict(relationships(program,binary,transfers,sinks,laws,need,binding))
         require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
         entries=receipt['processor']['functions']
@@ -359,15 +366,22 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                           [start,binary['image']],premises,under=ordinary)
             effect=[binding,r['code'],r['effects'],address(r['continuity'])]
             need('instruction refinement',key,effect)
-            need('resource and settlement',key,[effect,r['retirements']])
+            need('resource and settlement',key,[effect,r['retirements'],r['demand'],r['placement']])
             prior_access=-1
             for i,word in r['accesses']:
                 require(prior_access < i < r['words'] and type(word) is int
                         and 0 <= word < 1 << (8*WORD) and word & 0x0a000000 == 0x08000000,
                         'invalid access interval or encoding')
                 prior_access=i
-            if r['accesses'] or {'LOAD','STORE'} & r['effects']['uses'].keys():
-                need('memory authority',key,[effect,r['accesses']])
+            # The entire control frontier includes arbitrary RET registers
+            # and exception/system edges. Derive once for all consumers.
+            demand_guards=[('physical ownership',key),('control and exception sites',key)]
+            if r['continuity']['calls']:
+                demand_guards.append(('call continuation',key))
+            laws.instance('access demand',key,r['demand'],binary['machine']['ports'],r,demand_guards,
+                          under=(*ordinary,('instruction refinement',key)))
+            if r['accesses'] or {'LOAD','STORE'} & r['effects']['uses'].keys() or r['placement']['opaque']:
+                need('memory authority',key,[effect,r['accesses'],r['demand'],r['placement']])
             if r['entry'] is not None:
                 insert(by_entry,r['entry'],r['code'])
             for index,operation in r['returns']:
@@ -397,6 +411,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'lifecycle':lifecycle_family,
         'call continuation':calls_family,
         'callee frame':callee_family,
+        'access demand':cover_family,
         'relative return':relative_family,
         'stack separation':separated_family,
         'return target':destination_family,

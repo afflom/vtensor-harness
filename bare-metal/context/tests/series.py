@@ -485,6 +485,7 @@ def verify(linked):
         subprocess.run(['node',base/'tests/test_physical_frame.mjs',head/'completion.json'],cwd=base,check=True)
         compare('antecedents.py',[agenda,head/'completion.json'],head/'antecedents.md')
     subprocess.run([sys.executable,'-B',base/'tests/test_antecedents.py'],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/test_demand.py'],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/test_contexts.py'],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/test_completion.py',head],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head] +

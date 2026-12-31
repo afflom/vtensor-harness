@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from control import WORD, transfer, closed_calls
+from demand import project as demand_plan
 from instructions import decode, output
 from transfer_law import Machine, forget, meet, relationships
 
@@ -16,6 +17,14 @@ SAVE = 'stp x29,x30,[sp,#-16]!'
 RESTORE = 'ldp x29,x30,[sp],#16'
 CASES = {
     'identity':['ret'],
+    'entry_read':['mov x2,x1','add x2,x2,#8','ldp x3,x4,[x2]','str x4,[x1,#8]','ret'],
+    'entry_swap':['cbz x0,1f','mov x1,x3','1: ldr x0,[x1]','ret'],
+    'entry_partial':['mov w1,w0','str x0,[x1]','ret'],
+    'entry_return':['bl .','str x0,[x1]','ret'],
+    'entry_load':['ldr x1,[x0]','str x0,[x1]','ret'],
+    'entry_loop':['1: ldr x2,[x1],#8','cbnz x2,1b','ret'],
+    'entry_negative':['sub x2,x1,#8','str x0,[x2]','ret'],
+    'entry_branch':['cbz x0,1f','mov x2,x1','b 2f','1: mov x2,x1','2: str x0,[x2]','ret'],
     'wrong':['ret x2'],
     'move':['mov x1,x30','mov x30,xzr','ret x1'],
     'partial':['mov w30,w0','ret'],
@@ -41,6 +50,15 @@ CASES = {
     'atomic':[SAVE,'add x1,sp,#8','stxr w0,x2,[x1]',RESTORE,'ret'],
     'fallthrough':['cbz x0,1f','ret','1: nop'],
     'fallthrough_call':['cbz x0,1f','ret','1: bl .'],
+    'expose':[SAVE,'add x0,sp,#8','bl 7f',RESTORE,'ret'],
+    'use_exposed':['7: str xzr,[x0]','str xzr,[x0,#16]','ret'],
+    'via_tail':['b 8f'],
+    'passing':['b 9f'],
+    'wrapper':['9: b 10f'],
+    'unknown':['10: ldr x0,[x1]','str x2,[x0]','ret'],
+    'to_cache':['b 11f'],
+    'clear':['11: dc zva,x0','ret'],
+    'tail_child':['8: str x0,[sp,#-32]!','add sp,sp,#32','ret'],
     'outer':[SAVE,'bl 3f',RESTORE,'ret'],
     'middle':['3: '+SAVE,'bl 4f',RESTORE,'ret'],
     'innermost':['4: strb w0,[sp,#24]','ret'],
@@ -114,6 +132,60 @@ class Continuations(unittest.TestCase):
         self.assertEqual(self.cases['misaligned']['returns'][0][1:3],[True,False])
         self.assertEqual([r[1] for r in self.cases['split']['returns']],[True,False])
 
+    def test_incoming_address_dependencies(self):
+        from demand import project
+        from transfer_law import location
+        reg=list(location(self.machine.decoder.registers['x1']))
+        demand=lambda key:project(self.cases['entry_'+key])
+        self.assertEqual(demand('read'),dict(spans=[
+            ['LOAD',reg,'8','24'],['STORE',reg,'8','16']],operands=[]))
+        self.assertEqual(demand('negative')['spans'],[['STORE',reg,'-8','0']])
+        self.assertEqual(demand('branch')['spans'],[['STORE',reg,'0','8']])
+        for key in ('swap','partial','return','loop'):
+            self.assertEqual(demand(key)['spans'],[],key)
+            self.assertEqual(len(demand(key)['operands']),1,key)
+        self.assertEqual(len(demand('load')['operands']),1)
+        self.assertEqual(demand('load')['operands'][0][2],'STORE')
+        # A foreign continuation may bypass the register definition.
+        code,start,branches,ops=self.inputs['entry_read']
+        proof=self.machine.solve(code,start,{**branches,start-WORD:('b',start+2*WORD)},ops,set())
+        self.assertFalse(proof['addresses'])
+
+    def test_handoff(self):
+        from demand import project, constraints
+        from copy import deepcopy
+        frames,regions=self.frames('expose','use_exposed','via_tail','tail_child')
+        for r in regions:
+            r['demand']=project(r['continuity'])
+        src,child,tail,end=regions
+        sp=self.machine.profile['ports'][0]
+        def bounds(items):
+            return constraints(items,frames.transfers,self.machine.profile['ports'])
+        plans=bounds(regions)
+        # x0 is &savedLR. The additional store reaches above entry SP.
+        # Both stores remain live exclusion demands at the called site.
+        self.assertTrue(frames.pending[child['start']])
+        self.assertEqual(plans[src['start']]['closure'],[[sp,['-16','16']]])
+        self.assertEqual(plans[tail['start']]['closure'],[[sp,['-32','0']]])
+        unknown=deepcopy(regions)
+        unknown[0]['continuity']['outgoing'][0][-1]=[
+            row for row in unknown[0]['continuity']['outgoing'][0][-1] if row[0]==sp]
+        self.assertTrue(bounds(unknown)[src['start']]['pending'])
+        unknown[2]['continuity']['outgoing'].clear()
+        with self.assertRaises(ValueError):
+            bounds(unknown)
+
+    def test_transitive_pending(self):
+        from demand import constraints
+        frames,regions=self.frames('passing','wrapper','unknown','to_cache','clear')
+        plans=constraints(regions,frames.transfers,self.machine.profile['ports'])
+        self.assertTrue(all(plans[r['start']]['unresolved'] for r in regions))
+        # The unknown store has no direct branch to discharge. Its
+        # ancestors still need an execution-time operand and a grant.
+        self.assertTrue(regions[2]['demand']['operands'])
+        self.assertFalse(plans[regions[0]['start']]['pending'])
+        self.assertTrue(plans[regions[-1]['start']]['opaque'])
+
     def test_ranges(self):
         for k in range(16):
             self.assertEqual(self.cases['write'+str(k)]['returns'][0][1],k<8)
@@ -139,7 +211,7 @@ class Continuations(unittest.TestCase):
         class Recorder:
             def instance(self,kind,coord,claim,basis,env,premises=(),*,under=()):
                 calls[kind]=premises
-        region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=self.cases['dynamic'],
+        region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=self.cases['dynamic'],demand=demand_plan(self.cases['dynamic']),
                     returns=[[i,operands[start+i*WORD]] for i,*_ in self.cases['dynamic']['returns']],
                     accesses=[],system=[],code='test',effects={'uses':{}})
         image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
@@ -199,7 +271,7 @@ class Continuations(unittest.TestCase):
                 def instance(self,kind,coord,claim,basis,env,premises=(),*,under=()):
                     joined[kind]=premises
             system=[[0,None,'hvc']] if key=='external' else []
-            region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=proof,
+            region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=proof,demand=demand_plan(proof),
                         returns=[[i,operands[start+i*WORD]] for i,*_ in proof['returns']],
                         accesses=[[i,None] for i,op in enumerate(CASES[key]) if op in (SAVE,RESTORE)],system=system,code='test',
                         effects={'uses':{'external':1} if system else {'STORE':2,'STORE bytes':16,'LOAD':2,'LOAD bytes':16}})
@@ -224,7 +296,7 @@ class Continuations(unittest.TestCase):
                     counts[name+' bytes']+=n
             counts['external']=sum(row[2]=='CALLOTHER' for row in proof['footprint'])
             regions.append(dict(retirements=[],start=address,words=len(body)//WORD,code=key,
-                continuity=proof,effects=dict(uses=counts),accesses=[],system=[]))
+                continuity=proof,demand=demand_plan(proof),effects=dict(uses=counts),accesses=[],system=[]))
         return Frames('guest',regions,edges,self.machine.width),regions
 
     def test_reloaded_call_placement(self):
@@ -376,7 +448,7 @@ class Continuations(unittest.TestCase):
         from copy import deepcopy
         body,start,branches,_=self.inputs['spilled']
         proof=self.cases['spilled']
-        target=dict(retirements=[],start=start,words=len(body)//WORD,code='spill',continuity=proof,
+        target=dict(retirements=[],start=start,words=len(body)//WORD,code='spill',continuity=proof,demand=demand_plan(proof),
                     effects={'uses':{'LOAD':1,'LOAD bytes':8,'STORE':2,'STORE bytes':9}},
                     accesses=[],system=[])
         # A known destination register does not grant authority over the

@@ -1,6 +1,6 @@
 # Outstanding proof dependencies
 
-Of 7,733 open claims, 5,117 have no further derivation recorded and 2,616 have a conditional rule. 0 depend on an unresolved cycle.
+Of 8,434 open claims, 5,138 have no further derivation recorded and 3,296 have a conditional rule. 0 depend on an unresolved cycle.
 
 Each row groups conclusions by their complete set of outstanding prerequisite kinds. The verifier requires evidence at every referenced coordinate. These counts do not establish correctness or estimate latency.
 
@@ -8,20 +8,26 @@ Each row groups conclusions by their complete set of outstanding prerequisite ki
 |---|---|---:|
 | relative return | callee frame + entry and exception authority + live write exclusion + memory authority | 273 |
 | return target | callee frame + entry and exception authority + live write exclusion + memory authority | 273 |
+| access demand | callee frame + entry and exception authority + live write exclusion + memory authority | 226 |
 | control and exception sites | callee frame + entry and exception authority + live write exclusion + memory authority | 226 |
 | stack separation | callee frame + entry and exception authority + live write exclusion + memory authority | 226 |
 | return target | entry and exception authority | 128 |
 | relative return | entry and exception authority + live write exclusion + memory authority | 96 |
 | return target | entry and exception authority + live write exclusion + memory authority | 96 |
+| access demand | entry and exception authority | 94 |
 | control and exception sites | entry and exception authority | 94 |
 | relative return | callee frame + entry and exception authority + indirect targets + memory authority | 65 |
 | return target | callee frame + entry and exception authority + indirect targets + memory authority | 65 |
 | relative return | callee frame + entry and exception authority + memory authority | 57 |
 | return target | callee frame + entry and exception authority + memory authority | 57 |
+| access demand | callee frame + entry and exception authority + memory authority | 55 |
 | control and exception sites | callee frame + entry and exception authority + memory authority | 55 |
 | stack separation | callee frame + entry and exception authority + memory authority | 55 |
+| access demand | entry and exception authority + live write exclusion + memory authority | 48 |
 | control and exception sites | entry and exception authority + live write exclusion + memory authority | 48 |
 | stack separation | entry and exception authority + live write exclusion + memory authority | 48 |
+| access demand | callee frame + entry and exception authority + indirect targets + memory authority | 42 |
+| access demand | entry and exception authority + exception or system effect + external frame effect | 42 |
 | control and exception sites | callee frame + entry and exception authority + indirect targets + memory authority | 42 |
 | control and exception sites | entry and exception authority + exception or system effect + external frame effect | 42 |
 | relative return | exception or system effect + external frame effect | 42 |
@@ -30,27 +36,36 @@ Each row groups conclusions by their complete set of outstanding prerequisite ki
 | return target | entry and exception authority + relative return | 33 |
 | relative return | callee frame + entry and exception authority + indirect targets + live write exclusion + memory authority | 32 |
 | return target | callee frame + entry and exception authority + indirect targets + live write exclusion + memory authority | 32 |
+| access demand | callee frame + entry and exception authority + indirect targets + live write exclusion + memory authority | 29 |
 | control and exception sites | callee frame + entry and exception authority + indirect targets + live write exclusion + memory authority | 29 |
 | stack separation | callee frame + entry and exception authority + indirect targets + live write exclusion + memory authority | 29 |
 | callee frame | entry and exception authority + live write exclusion + memory authority | 26 |
+| access demand | indirect targets | 23 |
 | control and exception sites | indirect targets | 23 |
+| access demand | exception or system effect | 22 |
 | control and exception sites | exception or system effect | 22 |
 | relative return | entry and exception authority + memory authority | 22 |
 | return target | entry and exception authority + memory authority | 22 |
+| access demand | entry and exception authority + exception or system effect | 21 |
 | control and exception sites | entry and exception authority + exception or system effect | 21 |
 | relative return | exception or system effect | 21 |
 | return target | entry and exception authority + exception or system effect | 21 |
+| access demand | entry and exception authority + relative return | 17 |
 | control and exception sites | entry and exception authority + relative return | 17 |
+| access demand | entry and exception authority + indirect targets + relative return | 16 |
+| access demand | entry and exception authority + memory authority | 16 |
 | control and exception sites | entry and exception authority + indirect targets + relative return | 16 |
 | control and exception sites | entry and exception authority + memory authority | 16 |
 | relative return | callee frame + entry and exception authority + external frame effect + live write exclusion + memory authority | 16 |
 | return target | callee frame + entry and exception authority + external frame effect + live write exclusion + memory authority | 16 |
 | stack separation | entry and exception authority + memory authority | 16 |
+| access demand | callee frame + entry and exception authority + external frame effect + live write exclusion + memory authority | 15 |
 | control and exception sites | callee frame + entry and exception authority + external frame effect + live write exclusion + memory authority | 15 |
 | stack separation | callee frame + entry and exception authority + external frame effect + live write exclusion + memory authority | 15 |
 | relative return | callee frame + entry and exception authority + exception or system effect + live write exclusion + memory authority | 8 |
 | return target | callee frame + entry and exception authority + exception or system effect + live write exclusion + memory authority | 8 |
 | external frame effect | exception or system effect | 7 |
+| access demand | callee frame + entry and exception authority + exception or system effect + live write exclusion + memory authority | 6 |
 | control and exception sites | callee frame + entry and exception authority + exception or system effect + live write exclusion + memory authority | 6 |
 | stack separation | callee frame + entry and exception authority + exception or system effect + live write exclusion + memory authority | 6 |
 | relative return | entry and exception authority + exception or system effect + live write exclusion + memory authority | 5 |
@@ -58,12 +73,17 @@ Each row groups conclusions by their complete set of outstanding prerequisite ki
 | callee frame | entry and exception authority + memory authority | 4 |
 | relative return | entry and exception authority + external frame effect + live write exclusion + memory authority | 4 |
 | return target | entry and exception authority + external frame effect + live write exclusion + memory authority | 4 |
+| access demand | entry and exception authority + exception or system effect + live write exclusion + memory authority | 3 |
 | callee frame | entry and exception authority + exception or system effect + memory authority | 3 |
 | control and exception sites | entry and exception authority + exception or system effect + live write exclusion + memory authority | 3 |
 | signed prefix safety | absolute contribution bound | 3 |
 | stack separation | entry and exception authority + exception or system effect + live write exclusion + memory authority | 3 |
+| access demand | entry and exception authority + external frame effect + live write exclusion + memory authority | 2 |
 | control and exception sites | entry and exception authority + external frame effect + live write exclusion + memory authority | 2 |
 | stack separation | entry and exception authority + external frame effect + live write exclusion + memory authority | 2 |
+| access demand | callee frame + entry and exception authority + exception or system effect + external frame effect + live write exclusion + memory authority | 1 |
+| access demand | callee frame + entry and exception authority + exception or system effect + memory authority | 1 |
+| access demand | entry and exception authority + external frame effect | 1 |
 | control and exception sites | callee frame + entry and exception authority + exception or system effect + external frame effect + live write exclusion + memory authority | 1 |
 | control and exception sites | callee frame + entry and exception authority + exception or system effect + memory authority | 1 |
 | control and exception sites | entry and exception authority + external frame effect | 1 |
@@ -83,14 +103,14 @@ These figures count dependent conclusions only. The intersection identifies rela
 | Prerequisite | Dependent claims | Requiring this alone | Always required alongside |
 |---|---:|---:|---|
 | absolute contribution bound | 3 | 3 | — |
-| callee frame | 1,656 | 0 | entry and exception authority + memory authority |
-| entry and exception authority | 2,497 | 222 | — |
-| exception or system effect | 273 | 50 | — |
-| external frame effect | 207 | 1 | — |
-| indirect targets | 375 | 23 | — |
-| live write exclusion | 1,556 | 0 | entry and exception authority + memory authority |
-| memory authority | 2,081 | 0 | entry and exception authority |
-| relative return | 66 | 0 | entry and exception authority |
+| callee frame | 2,031 | 0 | entry and exception authority + memory authority |
+| entry and exception authority | 3,132 | 316 | — |
+| exception or system effect | 369 | 72 | — |
+| external frame effect | 268 | 1 | — |
+| indirect targets | 485 | 46 | — |
+| live write exclusion | 1,886 | 0 | entry and exception authority + memory authority |
+| memory authority | 2,525 | 0 | entry and exception authority |
+| relative return | 99 | 0 | entry and exception authority |
 
 ## No further derivation recorded
 
@@ -98,7 +118,7 @@ These figures count dependent conclusions only. The intersection identifies rela
 |---|---:|
 | instruction refinement | 967 |
 | resource and settlement | 967 |
-| memory authority | 858 |
+| memory authority | 879 |
 | physical transition | 440 |
 | indirect targets | 416 |
 | callee frame | 375 |

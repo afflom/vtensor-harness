@@ -7,6 +7,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | Obligation | Required | Established | Open |
 |---|---:|---:|---:|
 | absolute contribution bound | 3 | 0 | 3 |
+| access demand | 967 | 287 | 680 |
 | call continuation | 661 | 661 | 0 |
 | callee frame | 408 | 0 | 408 |
 | compiler origin | 207 | 207 | 0 |
@@ -22,7 +23,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | literal exclusion | 7 | 0 | 7 |
 | live write exclusion | 338 | 0 | 338 |
 | mapped realization | 28 | 28 | 0 |
-| memory authority | 858 | 0 | 858 |
+| memory authority | 879 | 0 | 879 |
 | packaged operand | 15 | 0 | 15 |
 | physical ownership | 967 | 967 | 0 |
 | physical transition | 440 | 0 | 440 |
@@ -38,6 +39,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 
 | Judgment | Distinct inputs | Uses | Discharged |
 |---|---:|---:|---:|
+| access demand | 1 | 967 | 287 |
 | call continuation | 1 | 661 | 661 |
 | callee frame | 1 | 408 | 0 |
 | control and exception sites | 7 | 967 | 287 |
@@ -54,6 +56,8 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 Control and exception sites, exception or system effect, external frame effect and relative return are implications under the owning program’s entry and exception authority. A proof of an implication gives no execution grant. An application outside that context also requires the original authority. The corresponding roots remain open above.
 
 “Control and exception sites” is a static instruction-site judgment. It checks the direct-transfer span and the local register transfers and explicit exception or system encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, memory authority, exclusion of literal pools, callee behavior and transitive control flow. Those properties require separate evidence.
+
+Access demand is conditional on instruction refinement, ordinary entry, indirect transfers, system effects and verified return targets. Entry authority requires evidence for excluded continuations and proof that every normal resumption restores the stack pointer at its call site. A finite envelope cannot discharge this condition. Opaque external effects retain memory authority obligations.
 
 The [Sail projection](../../../DERIVATION.md#projecting-ordinary-retirement) proves local fallthrough after post-decode checks. Ordered events and monitor writes remain in settlement. The enclosing provider owes entry, exception and inter-core visibility evidence. The integer rule bounds signed sums for all admitted prefixes. It does not certify rounding or identify an executing instruction.
 
@@ -129,6 +133,22 @@ Each explicit memory access belongs to one instruction and one ordered transfer.
 | moments / energy (71779b108495) | 258 | 685 | 374 | 332 | 58 |
 | moments / sum (71779b108495) | 258 | 685 | 374 | 332 | 58 |
 | moments / variation (71779b108495) | 258 | 684 | 374 | 329 | 58 |
+
+## Affine access and placement
+
+The table counts explicit load and store micro-operations. Each interval is relative to one incoming register and one access mode. The compiler keeps the original order, widths and dynamic operands. Intervals measure support, independently of traffic.
+
+| Workload | Stack | Other incoming registers | Unresolved operands | Coalesced spans | Complete local coordinates |
+|---|---:|---:|---:|---:|---:|
+| Full provider | 18,235 | 1,255 | 28,454 | 2,039 | 59 |
+| history / output (bcaf2138c926) | 765 | 326 | 932 | 232 | 35 |
+| history / output (ce08cff37923) | 632 | 290 | 725 | 171 | 30 |
+| matrix / output (4d930ef0fd45) | 733 | 289 | 935 | 223 | 34 |
+| moments / energy (71779b108495) | 632 | 290 | 727 | 171 | 30 |
+| moments / sum (71779b108495) | 632 | 290 | 727 | 171 | 30 |
+| moments / variation (71779b108495) | 632 | 290 | 723 | 171 | 30 |
+
+The graph retains 7,375 outgoing edges and 4,082 unresolved direct destination or operand bindings. 931 regions reach a missing binding, unresolved control or external effect, dynamic operand or unresolved cycle. Over the disclosed affine edges, 202 stack envelopes expand beyond local demand. 489 have finite endpoints and 478 reach nonzero displacement cycles. Of the finite envelopes, 489 admit at least one geometric origin in their image’s primary reserve. This is an isolated containment test. It grants no permission, proves no particular invocation fits and excludes dynamic demand, alignment, aliasing and interference. The complete per-owner memory and settlement obligations remain necessary.
 
 | Effect on the demanded caller span | Occurrences |
 |---|---:|

@@ -1,5 +1,6 @@
 """Counterexamples to completion by counting, hashing or ownership alone."""
 from copy import deepcopy
+from control import WORD
 from pathlib import Path
 import sys
 from completion import account, difference, insert, load, requirements, require, digest
@@ -20,6 +21,25 @@ def challenge(folder):
         counts=summary['counts'][kind]
         require(sum(r[1] for r in rows)==counts['required'] and
                 sum(r[2] for r in rows)==counts['established'],'partial family accounting')
+    for (program,entry),claim in agenda.get('access demand',[]):
+        expected=[('entry and exception authority',program),
+                  ('instruction refinement',(program,entry))]
+        require(list(claim['assuming'])==expected,'unconditional placement credit')
+    access=set(missing.get('access demand',[]))
+    require(set(missing['control and exception sites'])<=access,'unguarded return or exception')
+    for prog,claim in agenda['entry and exception authority']:
+        resumption=claim[-1]
+        require(resumption['restoreSPOnResumption']==images[prog]['machine']['ports'][0],
+                'resumption lost its stack port')
+        expected=sorted((r['start']+i*WORD,i in r['continuity']['excluded'])
+                        for r in images[prog]['regions'] for i in r['continuity']['calls'])
+        require(expected==[(row[0],row[-1]) for row in resumption['calls']],
+                'unbound non-return assumption')
+    owners={key for key,claim in agenda['memory authority']}
+    for program,image in images.items():
+        for region in image['regions']:
+            if region['placement']['opaque']:
+                require((program,region['start']) in owners,'hidden memory effect')
     require(summary == proof['summary'], 'wrong obligation inventory')
     require(summary['complete'] == (not missing), 'vacuous closure')
     for kind, row in summary['counts'].items():
@@ -148,6 +168,14 @@ def challenge(folder):
     test(lambda table:table['provider'].update(control=''))
     test(lambda table:table['provider']['machine']['reference'].clear())
     test(lambda table:next(c for c in frames(table) if c['calls'])['calls'].pop())
+    def examples(table):
+        return table['provider']['regions']
+    test(lambda t:next(r['demand']['spans'] for r in examples(t) if r['demand']['spans']).pop())
+    test(lambda t:next(r['demand']['operands'] for r in examples(t) if r['demand']['operands']).pop())
+    test(lambda t:next(c['addresses'] for c in frames(t) if c['addresses']).pop())
+    test(lambda t:next(r['continuity']['outgoing'] for r in examples(t) if r['continuity']['outgoing']).pop())
+    test(lambda t:next(r['placement'] for r in examples(t) if r['placement']['closure']).update(closure=None))
+    test(lambda t:next(r['placement'] for r in examples(t) if r['placement']['unresolved']).update(unresolved=False))
     def access(table):
         return next(row for c in frames(table) for row in c['footprint'] if row[2]=='STORE')
     test(lambda table:access(table).__setitem__(3,0))

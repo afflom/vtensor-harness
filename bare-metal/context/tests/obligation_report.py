@@ -4,6 +4,8 @@ from pathlib import Path
 import json
 import sys
 
+from demand import placement
+
 
 def render(directory):
     report=json.loads((directory/'completion.json').read_bytes())
@@ -34,6 +36,11 @@ def render(directory):
             'encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, '
             'memory authority, exclusion of literal pools, callee behavior and transitive control flow. '
             'Those properties require separate evidence.',
+            '', 'Access demand is conditional on instruction refinement, ordinary entry, indirect transfers, '
+            'system effects and verified return targets. Entry authority requires evidence for excluded '
+            'continuations and proof that every normal resumption restores '
+            'the stack pointer at its call site. A finite envelope cannot discharge this condition. '
+            'Opaque external effects retain memory authority obligations.',
             '', 'The [Sail projection](../../../DERIVATION.md#projecting-ordinary-retirement) proves local '
             'fallthrough after post-decode checks. Ordered events and monitor writes remain in settlement. '
             'The enclosing provider owes entry, exception and inter-core visibility evidence. '
@@ -115,6 +122,51 @@ def render(directory):
         slots.update(uses)
         lines.append(f"| {names[key]} | {counts['LOAD',True]:,} | {counts['LOAD',False]:,} | "
                      f"{counts['STORE',True]:,} | {counts['STORE',False]:,} | {demand:,} |")
+    lines+=['','## Affine access and placement','',
+            'The table counts explicit load and store micro-operations. Each interval is relative '
+            'to one incoming register and one access mode. The compiler keeps the original order, '
+            'widths and dynamic operands. Intervals measure support, independently of traffic.',
+            '', '| Workload | Stack | Other incoming registers | Unresolved operands | Coalesced spans | Complete local coordinates |',
+            '|---|---:|---:|---:|---:|---:|']
+    totals=Counter()
+    for key,p in sorted(report['programs'].items(),key=lambda row:names[row[0]]):
+        sp=p['machine']['ports'][0]
+        layout=p['realization']
+        local=Counter()
+        for r in p['regions']:
+            demand=r['demand']
+            c=r['continuity']
+            local['stack']+=sum(at is not None and op in ('LOAD','STORE') for _,_,op,_,at in c['footprint'])
+            local['other']+=len(c['addresses'])
+            local['late']+=len(demand['operands'])
+            local['spans']+=len(demand['spans'])
+            local['full']+=bool(demand['spans'] and not demand['operands'])
+            plan=r['placement']
+            end=next(limits for port,limits in plan['closure'] if port==sp)
+            local['unresolved']+=plan['unresolved']
+            local['pending']+=len(plan['pending'])
+            local['edges']+=len(c['outgoing'])
+            if end is None:
+                local['cycle']+=1
+            else:
+                pair=tuple(map(int,end))
+                local['expanded']+=end!=plan['local']
+                local['finite']+=1
+                fit=placement(pair,layout['limit']-layout['stack'],layout['limit'],1<<(8*sp[2]))
+                local['fit']+=fit is not None
+        totals.update(local)
+        lines.append('| '+names[key]+' | '+' | '.join(f'{local[k]:,}' for k in
+                     ['stack','other','late','spans','full'])+' |')
+    lines+=['',f"The graph retains {totals['edges']:,} outgoing edges and {totals['pending']:,} unresolved "
+             "direct destination or operand bindings. "
+             f"{totals['unresolved']:,} regions reach a missing binding, unresolved control or external effect, dynamic operand or unresolved cycle. "
+             "Over the disclosed affine edges, "
+             f"{totals['expanded']:,} stack envelopes expand beyond local demand. "
+             f"{totals['finite']:,} have finite endpoints and {totals['cycle']:,} reach nonzero displacement cycles. "
+             f"Of the finite envelopes, {totals['fit']:,} admit at least one geometric origin in their image’s "
+             "primary reserve. This is an isolated containment test. It grants no permission, proves no "
+             "particular invocation fits and excludes dynamic demand, alignment, aliasing and interference. "
+             "The complete per-owner memory and settlement obligations remain necessary."]
     lines+=['','| Effect on the demanded caller span | Occurrences |','|---|---:|']
     lines.extend(f'| {name} | {n:,} |' for name,n in sorted(slots.items()))
     lines+=['','These are static comparisons of explicit stores. Disjoint writes and empty write sets '

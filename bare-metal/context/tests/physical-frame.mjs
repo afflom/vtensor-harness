@@ -49,9 +49,11 @@ export function physicalFrame({programs,summary},platform) {
       const expression=derive('transfer',[start,n],[machine,operand(code),operand(effects.definitions)]);
       const placed=derive('link',[start,n],[expression,operand(section)]);
       regions.push(placed);
-      const {footprint,...continuation}=continuity;
-      const accesses=derive('address',[start,n],[expression,operand(footprint)]);
-      checks.push(derive('verify',[start,n],[placed,grants[mapping],accesses,operand(effects),
+      const {footprint,addresses,...continuation}=continuity;
+      const demand=derive('demand',p.machine.ports,[operand(region.demand)]);
+      const accesses=derive('address',[start,n],[expression,operand(footprint),operand(addresses),demand]);
+      const placement=derive('placement',[start,n],[accesses,operand(region.placement)]);
+      checks.push(derive('verify',[start,n],[placed,grants[mapping],placement,operand(effects),
         operand(continuation),operand(region.retirements),operand([region.registerTransfers,region.returns,region.system,region.accesses])]));
     }
     const image=derive('compose',p.image,[...regions,operand([r.linker,r.data,r.extents])]);

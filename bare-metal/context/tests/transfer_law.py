@@ -51,7 +51,7 @@ def affine(op, left, right, modulus):
         return None
     if op=='INT_ADD' and left[0]=='constant':
         left,right=right,left
-    if left[0] in ('stack','constant') and right[0]=='constant':
+    if (left[0] in ('stack','constant') or isinstance(left[0],tuple)) and right[0]=='constant':
         delta=right[1] if op=='INT_ADD' else -right[1]
         return left[0],(left[1]+delta) % modulus,left[2]|right[2]
 
@@ -159,12 +159,14 @@ class Machine:
                 calls.append(i)
         return rows,calls
 
-    def step(self, before, row, dependency, project=None, *, retirement=None):
+    def signed(self,offset):
+        sign=self.modulus//2
+        return (offset^sign)-sign
+
+    def step(self, before, row, dependency, project=None, *, retirement=None, refer=None):
         state=before.copy()
         target=None
-        sign=self.modulus//2
-        def signed(offset):
-            return (offset^sign)-sign
+        signed=self.signed
         # No unconditional value from a conditionally executed micro-op.
         local=any(name=='SKIP' or (name in ('BRANCH','CBRANCH') and args[0][0]=='const') for name,_,args in row)
         for micro,(name,dst,args) in enumerate(row):
@@ -202,6 +204,8 @@ class Machine:
                     # reconstructed from memory has its own ownership premise.
                     offset=signed(base[1]) if not local and base and base[0]=='stack' else None
                     project(micro,name,size,offset)
+                    if refer is not None and not local and base and isinstance(base[0],tuple):
+                        refer(micro,base[0],signed(base[1]))
                 elif base is not None and base[0]=='stack':
                     slot=('slot',base[1],size)
                     offset=signed(base[1])
@@ -270,6 +274,14 @@ class Machine:
         # independent of memory contents. It assumes only an ordinary
         # resumption restores SP. Each such dependency remains explicit.
         entry={pc:dict(s) for pc,s in states.items()}
+        # The operand is the incoming value, never a grant. Use SLEIGH byte
+        # coordinates, including all input aliases invalidated by a write.
+        # An external edge into the interior receives no entry facts.
+        for row in rows:
+            for name,_,args in row:
+                for key in args:
+                    if isinstance(key,tuple) and key[0]=='register' and key[2]==self.width and key not in (self.sp,self.pc):
+                        entry[start][key]=(key,0,0)
         def reach(points,project):
             queue=deque(points)
             while queue:
@@ -291,11 +303,32 @@ class Machine:
         placements={i:WORDS[word] for i,word in admitted if WORDS[word]['event']}
         reach(entry,lambda *_:None)
         footprint=[]
+        addresses=[]
+        outgoing=[]
         for i,row in enumerate(rows):
             point=entry.get(start+i*WORD)
             def include(step,op,size,offset):
                 footprint.append([i,step,op,size,str(offset) if point is not None and offset is not None else None])
-            self.step(point or {},row,lambda _:0,include,retirement=placements.get(i))
+            def refer(step,port,offset):
+                if point is not None:
+                    addresses.append([i,step,list(port),str(offset)])
+            after,_=self.step(point or {},row,lambda _:0,include,retirement=placements.get(i),refer=refer)
+            pc=start+i*WORD
+            kind,dst=transfers.get(pc,(None,None))
+            def send(op,target,facts):
+                # A call writes the link before entry. A tail branch
+                # preserves it. Only positive symbolic facts travel.
+                bindings=[]
+                for port,(base,offset,_) in sorted(facts.items()):
+                    if port[0]!='register' or port==self.pc or (port==self.link and op in ('bl','blr')):
+                        continue
+                    if base=='stack' or isinstance(base,tuple):
+                        bindings.append([list(port),list(self.sp if base=='stack' else base),str(self.signed(offset))])
+                outgoing.append([i,op,target,bindings])
+            if kind in ('bl','blr','br') or (dst is not None and not start<=dst<stop):
+                send(kind,dst,point or {})
+            if pc+WORD==stop and kind not in ('br','b','brk','ret') and pc not in sinks:
+                send('next',stop,after if point is not None else {})
         del entry
         reach(states,None)
         # Recheck every edge against the fixed point. Missing results and
@@ -354,7 +387,7 @@ class Machine:
                     conditions.append(list(key))
             exits.append([i,lr,balanced,sorted(indices[k] for k in effects)])
         excluded=[i for i in calls if start+i*WORD in sinks]
-        return dict(admitted=admitted,calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states),footprint=footprint)
+        return dict(admitted=admitted,calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states),footprint=footprint,addresses=addresses,outgoing=outgoing)
 
 
 def separated_family(width):
@@ -419,9 +452,16 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
     # particular boot, core launches, interrupts and foreign branch targets
     # cannot be treated as ordinary calls by stipulation.
     entrances=[[pc,op] for pc,(op,_) in sorted(transfers.items()) if op in ('br','blr','ret')]
+    # Resumption is a possible entrance. Its contract is derived from
+    # control and the machine ports, independent of any inferred address,
+    # placement or settlement. Dead continuations require proof over the
+    # actual linked subgraph. A returning call must restore its input SP.
+    resumes=dict(restoreSPOnResumption=ports[0],calls=[
+        [pc,op,target,pc+WORD,pc in sinks] for pc,(op,target) in sorted(transfers.items())
+        if op in ('bl','blr')])
     need('entry and exception authority',program,
          [binding,binary['control'],binary['launches'],binary['mappings'],ports,entrances,
-          entry_guards(binary['regions'])])
+          entry_guards(binary['regions']),resumes])
     from authority import Frames
     ordinary=(('entry and exception authority',program),)
     for region in binary['regions']:
@@ -432,7 +472,7 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
         start=r['start']
         owner=(program,start)
         report=r['continuity']
-        require(set(report)=={'admitted','calls','excluded','returns','conditions','visited','footprint'} and
+        require(set(report)=={'admitted','calls','excluded','returns','conditions','visited','footprint','addresses','outgoing'} and
                 0<report['visited']<=r['words'],'invalid transfer image')
         ops={i:transfers[start+i*WORD] for i in range(r['words']) if start+i*WORD in transfers}
         calls=[i for i,(kind,_) in ops.items() if kind in ('bl','blr')]
