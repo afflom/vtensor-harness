@@ -3,7 +3,9 @@ include!("../.local/system/workloads.rs");
 
 // These borrows are the linear state edge. No stage or temporary can
 // outlive the request that owns its hidden rows and causal state.
+type Phase = math::Phase<{ ATTENTION_ROTARY / math::PLANES }>;
 struct StageFrame<'a> {
+    phases: &'a [Phase],
     hidden: &'a mut [V],
     state: &'a mut State,
     history: &'a [usize],
@@ -13,9 +15,6 @@ struct StageFrame<'a> {
 use half::f16;
 use prism_products::{ops, provider::Operation};
 
-#[allow(unused_parens)]
-#[path = "../.local/system/arithmetic.rs"]
-mod law;
 include!("../.local/system/routes.rs");
 include!("../.local/system/mixture.rs");
 include!("../.local/system/maps.rs");
@@ -346,7 +345,10 @@ impl Layer<'_, '_> {
         }
         self.mat(INPUT_STATE_OUTPUT, &results)
     }
-    fn visible(&mut self, raw: &[f32], query: Option<V>, s: &mut State, pos: usize, observe: bool) {
+    fn visible(
+        &mut self, raw: &[f32], query: Option<V>, s: &mut State, pos: usize,
+        observe: bool, phases: &[Phase],
+    ) {
         let layer = self.1.unwrap();
         let group = COMPRESSION[layer];
         if group == 0 {
@@ -364,7 +366,13 @@ impl Layer<'_, '_> {
                 false,
                 self.0.db,
             );
-            rotate(&mut pooled, ATTENTION_IDX, pos + 1 - group);
+            // A compressed coordinate can precede this traversal or be
+            // restored from history without a current activation.
+            if group <= phases.len() {
+                phases[phases.len() - group].apply(&mut pooled, ATTENTION_IDX);
+            } else {
+                Phase::new(ATTENTION_THETA, pos + 1 - group).apply(&mut pooled, ATTENTION_IDX);
+            }
             s.pool.push(
                 &mut self.0.db.archive,
                 self.1.unwrap(),
@@ -384,7 +392,7 @@ impl Layer<'_, '_> {
                 false,
                 self.0.db,
             );
-            rotate(&mut q, ATTENTION_IDX, pos);
+            phases.last().unwrap().apply(&mut q, ATTENTION_IDX);
             Some(q)
         } else {
             None
@@ -398,7 +406,10 @@ impl Layer<'_, '_> {
         );
     }
 
-    fn attention(&mut self, xs: &[V], s: &mut State, first: usize, skip: usize) -> Vec<V> {
+    fn attention(
+        &mut self, xs: &[V], s: &mut State, first: usize, skip: usize, phases: &[Phase],
+    ) -> Vec<V> {
+        assert_eq!(xs.len(), phases.len());
         let d = ATTENTION_D;
         let p = packets(xs);
         let src = refs(&p);
@@ -434,7 +445,7 @@ impl Layer<'_, '_> {
         for (offset, (key, value)) in keys.into_iter().zip(values).enumerate() {
             let pos = first + offset;
             let mut k = norm(&key, d, &self.param(INPUT_KEY_NORM), false, self.0.db);
-            rotate(&mut k, d, pos);
+            phases[offset].apply(&mut k, d);
             s.kv.push(
                 group.max(1),
                 &k.into_iter().map(f16::from_f32).collect::<Vec<_>>(),
@@ -453,7 +464,7 @@ impl Layer<'_, '_> {
                     index: index.clone(),
                 });
             }
-            self.visible(&index, query, s, pos, offset >= skip);
+            self.visible(&index, query, s, pos, offset >= skip, &phases[..=offset]);
             if offset < skip {
                 continue;
             }
@@ -465,7 +476,7 @@ impl Layer<'_, '_> {
                 gate.extend_from_slice(&pair[d..])
             }
             let mut q = norm(&query, d, &self.param(INPUT_QUERY_NORM), false, self.0.db);
-            rotate(&mut q, d, pos);
+            phases[offset].apply(&mut q, d);
             let mut y = vec![0.; q.len()];
             let mut pivots = [f32::NEG_INFINITY; ATTENTION_HEADS];
             let mut masses = [0.0f32; ATTENTION_HEADS];
@@ -651,20 +662,6 @@ impl Layer<'_, '_> {
         assert_eq!(gates.len(), hidden.len());
         for ((h, y), g) in hidden.iter_mut().zip(ys).zip(gates) {
             ops::inject(h, &y, &g).expect("invalid injection")
-        }
-    }
-}
-fn rotate(x: &mut [f32], width: usize, pos: usize) {
-    let r = ATTENTION_ROTARY;
-    let ratio = law::frequency(ATTENTION_THETA as f64, r as f64);
-    let mut theta = pos as f32;
-    for j in 0..r / 2 {
-        let (s, c) = crate::math::rotation(theta);
-        theta = law::product(theta, ratio);
-        for block in x.chunks_exact_mut(width) {
-            let (a, b) = (block[j], block[j + r / 2]);
-            block[j] = law::rotary_real(a, b, c, s);
-            block[j + r / 2] = law::rotary_imag(a, b, c, s);
         }
     }
 }

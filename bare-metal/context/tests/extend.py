@@ -87,3 +87,5 @@ with tempfile.TemporaryDirectory() as tmp:
         artifact.write(paths[0].read_bytes())
 (records/'footprint.json').write_bytes(run('footprint.py'))
 run('placement.py', records, '--linked')
+# Retain both observations even when launch order reverses the apparent gain.
+sys.stdout.buffer.write(run('reverse.py',args.previous.resolve(),args.candidate.resolve(),records))

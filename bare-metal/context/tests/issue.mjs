@@ -1,3 +1,5 @@
+import {scalars} from '../system/scalars.mjs';
+import {checkScalars} from './scalars.mjs';
 import {adapter} from "../system/frames.mjs";
 import {meter} from '../system/extent.mjs';
 import {integers} from "../system/integer.mjs";
@@ -43,6 +45,7 @@ for(const file of files) {
   if(decoder) {
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
+    checkScalars(x.scalars,admit(read('system/arithmetic.json')).execution,kappa);
   }
   if(platform)x.implementation=platformIdentity(kappa);
   const prismModel={...model,modelKappa:kappa(Buffer.from(canonicalJson(model)))};
@@ -67,6 +70,7 @@ for(const file of files) {
     activationPrograms(x.activations,resolved,layouts,kappa);
     codec(x.continuation);
     folds(x.indexed,kappa);
+    scalars(x.scalars,admit(read('system/arithmetic.json')).execution,kappa);
     ordered(x.ordered,x.maps,admit(read('system/arithmetic.json')).execution);
     reservation(model.facets.desiredState.reservation,admit(read('system/board.json')).execution,x.continuation.wordBits);
   }

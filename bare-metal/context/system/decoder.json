@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:5d01548609b7a64d944a951b7a5c296139777380bfc66586c6acb0306f87ad28",
+    "modelKappa": "blake3:1904130bd751c424734fdb39d718106738c87f8dab830d22424e7ccf3dd3a64f",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.22.0",
+      "version": "1.23.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.22.0",
+          "version": "1.23.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1295,7 +1295,7 @@
                 }
               }
             },
-            "implementation": "blake3:fee42a2a69a7a8252c0a09421011ae28b5d8ef5fd123886dc19f2e96ca91b1e8",
+            "implementation": "blake3:77c377f8524050fea35b8735dcf9d5870e5b3629b35a4b43703c36b16744c8d8",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -3149,6 +3149,779 @@
                   "latest exact join"
                 ]
               }
+            },
+            "scalars": {
+              "functions": {
+                "logPositive": {
+                  "ports": [
+                    [
+                      "x",
+                      "bits"
+                    ]
+                  ],
+                  "result": [
+                    "bits"
+                  ],
+                  "body": [
+                    [
+                      "case",
+                      "reference_log_prepare",
+                      [
+                        "x"
+                      ],
+                      [
+                        [
+                          [
+                            "v"
+                          ],
+                          [
+                            [
+                              "yield",
+                              "v"
+                            ]
+                          ]
+                        ],
+                        [
+                          [],
+                          [
+                            [
+                              [
+                                "normalized"
+                              ],
+                              "flag",
+                              false
+                            ],
+                            [
+                              [
+                                "offset"
+                              ],
+                              "reference_log_offset",
+                              "x",
+                              "normalized"
+                            ],
+                            [
+                              [
+                                "reduced",
+                                "segment"
+                              ],
+                              "reference_log_segment",
+                              "offset"
+                            ],
+                            [
+                              [
+                                "magnitude",
+                                "logTwo"
+                              ],
+                              "reference_log_power",
+                              "offset"
+                            ],
+                            [
+                              [
+                                "inverse",
+                                "center"
+                              ],
+                              "reference_log_center",
+                              "segment"
+                            ],
+                            [
+                              [
+                                "input"
+                              ],
+                              "decode",
+                              "reduced"
+                            ],
+                            [
+                              [
+                                "logTwoValue"
+                              ],
+                              "expand",
+                              "logTwo"
+                            ],
+                            [
+                              [
+                                "inverseValue"
+                              ],
+                              "expand",
+                              "inverse"
+                            ],
+                            [
+                              [
+                                "centerValue"
+                              ],
+                              "expand",
+                              "center"
+                            ],
+                            [
+                              [
+                                "k5"
+                              ],
+                              "binary64",
+                              "bff0000000000000"
+                            ],
+                            [
+                              [
+                                "k6"
+                              ],
+                              "binary64",
+                              "bfd00ea348b88334"
+                            ],
+                            [
+                              [
+                                "k7"
+                              ],
+                              "binary64",
+                              "3fd5575b0be00b6a"
+                            ],
+                            [
+                              [
+                                "k8"
+                              ],
+                              "binary64",
+                              "bfdffffef20a4123"
+                            ],
+                            [
+                              [
+                                "t0"
+                              ],
+                              "promote",
+                              "input"
+                            ],
+                            [
+                              [
+                                "t1"
+                              ],
+                              "convert",
+                              "magnitude"
+                            ],
+                            [
+                              [
+                                "t2"
+                              ],
+                              "mul64",
+                              "t1",
+                              "logTwoValue"
+                            ],
+                            [
+                              [
+                                "t3"
+                              ],
+                              "add64",
+                              "centerValue",
+                              "t2"
+                            ],
+                            [
+                              [
+                                "t4"
+                              ],
+                              "mul64",
+                              "t0",
+                              "inverseValue"
+                            ],
+                            [
+                              [
+                                "t5"
+                              ],
+                              "add64",
+                              "t4",
+                              "k5"
+                            ],
+                            [
+                              [
+                                "t6"
+                              ],
+                              "mul64",
+                              "t5",
+                              "t5"
+                            ],
+                            [
+                              [
+                                "t7"
+                              ],
+                              "mul64",
+                              "k7",
+                              "t5"
+                            ],
+                            [
+                              [
+                                "t8"
+                              ],
+                              "add64",
+                              "t7",
+                              "k8"
+                            ],
+                            [
+                              [
+                                "t9"
+                              ],
+                              "mul64",
+                              "k6",
+                              "t6"
+                            ],
+                            [
+                              [
+                                "t10"
+                              ],
+                              "add64",
+                              "t9",
+                              "t8"
+                            ],
+                            [
+                              [
+                                "t11"
+                              ],
+                              "mul64",
+                              "t10",
+                              "t6"
+                            ],
+                            [
+                              [
+                                "t12"
+                              ],
+                              "add64",
+                              "t3",
+                              "t5"
+                            ],
+                            [
+                              [
+                                "t13"
+                              ],
+                              "add64",
+                              "t11",
+                              "t12"
+                            ],
+                            [
+                              [
+                                "t14"
+                              ],
+                              "round",
+                              "t13"
+                            ],
+                            [
+                              [
+                                "answer"
+                              ],
+                              "encode",
+                              "t14"
+                            ],
+                            [
+                              "yield",
+                              "answer"
+                            ]
+                          ]
+                        ],
+                        [
+                          [
+                            "reason"
+                          ],
+                          [
+                            [
+                              "refuse"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                "smooth": {
+                  "ports": [
+                    [
+                      "alpha",
+                      "f32"
+                    ]
+                  ],
+                  "result": [
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "x"
+                      ],
+                      "encode",
+                      "alpha"
+                    ],
+                    [
+                      "case",
+                      "softplus",
+                      [
+                        0,
+                        "x"
+                      ],
+                      [
+                        [
+                          [
+                            "answer"
+                          ],
+                          [
+                            [
+                              [
+                                "out"
+                              ],
+                              "decode",
+                              "answer"
+                            ],
+                            [
+                              "yield",
+                              "out"
+                            ]
+                          ]
+                        ],
+                        [
+                          [
+                            "arg"
+                          ],
+                          [
+                            [
+                              [
+                                "a"
+                              ],
+                              "decode",
+                              "arg"
+                            ],
+                            [
+                              [
+                                "e"
+                              ],
+                              "exponential",
+                              "a"
+                            ],
+                            [
+                              [
+                                "b"
+                              ],
+                              "encode",
+                              "e"
+                            ],
+                            [
+                              "case",
+                              "softplus",
+                              [
+                                1,
+                                "b"
+                              ],
+                              [
+                                [
+                                  [
+                                    "answer"
+                                  ],
+                                  [
+                                    [
+                                      [
+                                        "out"
+                                      ],
+                                      "decode",
+                                      "answer"
+                                    ],
+                                    [
+                                      "yield",
+                                      "out"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  [
+                                    "unused"
+                                  ],
+                                  [
+                                    [
+                                      "refuse"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  [
+                                    "unit",
+                                    "value"
+                                  ],
+                                  [
+                                    [
+                                      [
+                                        "log"
+                                      ],
+                                      "apply.logPositive",
+                                      "unit"
+                                    ],
+                                    [
+                                      "case",
+                                      "softplus",
+                                      [
+                                        2,
+                                        "unit",
+                                        "value",
+                                        "log"
+                                      ],
+                                      [
+                                        [
+                                          [
+                                            "answer"
+                                          ],
+                                          [
+                                            [
+                                              [
+                                                "out"
+                                              ],
+                                              "decode",
+                                              "answer"
+                                            ],
+                                            [
+                                              "yield",
+                                              "out"
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          [
+                                            "unused"
+                                          ],
+                                          [
+                                            [
+                                              "refuse"
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          [
+                                            "u",
+                                            "v"
+                                          ],
+                                          [
+                                            [
+                                              "refuse"
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          [
+                            "u",
+                            "v"
+                          ],
+                          [
+                            [
+                              "refuse"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                "rotation": {
+                  "ports": [
+                    [
+                      "angle",
+                      "f32"
+                    ]
+                  ],
+                  "result": [
+                    "f32",
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "x"
+                      ],
+                      "encode",
+                      "angle"
+                    ],
+                    [
+                      "case",
+                      "circular_prepare",
+                      [
+                        "x"
+                      ],
+                      [
+                        [
+                          [
+                            "s",
+                            "c"
+                          ],
+                          [
+                            [
+                              [
+                                "sin"
+                              ],
+                              "decode",
+                              "s"
+                            ],
+                            [
+                              [
+                                "cos"
+                              ],
+                              "decode",
+                              "c"
+                            ],
+                            [
+                              "yield",
+                              "sin",
+                              "cos"
+                            ]
+                          ]
+                        ],
+                        [
+                          [
+                            "negative",
+                            "mantissa",
+                            "shift"
+                          ],
+                          [
+                            [
+                              "case",
+                              "circular_reduce",
+                              [
+                                "mantissa",
+                                "shift"
+                              ],
+                              [
+                                [
+                                  [
+                                    "quadrant",
+                                    "upper",
+                                    "fraction"
+                                  ],
+                                  [
+                                    [
+                                      [
+                                        "square"
+                                      ],
+                                      "circular_square",
+                                      "fraction"
+                                    ],
+                                    [
+                                      "case",
+                                      "circular_magnitudes",
+                                      [
+                                        "fraction",
+                                        "square"
+                                      ],
+                                      [
+                                        [
+                                          [
+                                            "a",
+                                            "b"
+                                          ],
+                                          [
+                                            [
+                                              "case",
+                                              "circular_orient",
+                                              [
+                                                "negative",
+                                                "quadrant",
+                                                "upper",
+                                                "a",
+                                                "b"
+                                              ],
+                                              [
+                                                [
+                                                  [
+                                                    "s",
+                                                    "c"
+                                                  ],
+                                                  [
+                                                    [
+                                                      [
+                                                        "sin"
+                                                      ],
+                                                      "decode",
+                                                      "s"
+                                                    ],
+                                                    [
+                                                      [
+                                                        "cos"
+                                                      ],
+                                                      "decode",
+                                                      "c"
+                                                    ],
+                                                    [
+                                                      "yield",
+                                                      "sin",
+                                                      "cos"
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                },
+                "seed": {
+                  "ports": [
+                    [
+                      "position",
+                      "index"
+                    ]
+                  ],
+                  "result": [
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "initial"
+                      ],
+                      "coordinate",
+                      "position"
+                    ],
+                    [
+                      "yield",
+                      "initial"
+                    ]
+                  ]
+                },
+                "ratio": {
+                  "ports": [
+                    [
+                      "base",
+                      "f32"
+                    ],
+                    [
+                      "width",
+                      "index"
+                    ]
+                  ],
+                  "result": [
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "b"
+                      ],
+                      "promote",
+                      "base"
+                    ],
+                    [
+                      [
+                        "w"
+                      ],
+                      "dimension",
+                      "width"
+                    ],
+                    [
+                      [
+                        "r"
+                      ],
+                      "law.frequency",
+                      "b",
+                      "w"
+                    ],
+                    [
+                      "yield",
+                      "r"
+                    ]
+                  ]
+                },
+                "advance": {
+                  "ports": [
+                    [
+                      "angle",
+                      "f32"
+                    ],
+                    [
+                      "factor",
+                      "f32"
+                    ]
+                  ],
+                  "result": [
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "next"
+                      ],
+                      "law.product",
+                      "angle",
+                      "factor"
+                    ],
+                    [
+                      "yield",
+                      "next"
+                    ]
+                  ]
+                },
+                "transform": {
+                  "ports": [
+                    [
+                      "a",
+                      "f32"
+                    ],
+                    [
+                      "b",
+                      "f32"
+                    ],
+                    [
+                      "s",
+                      "f32"
+                    ],
+                    [
+                      "c",
+                      "f32"
+                    ]
+                  ],
+                  "result": [
+                    "f32",
+                    "f32"
+                  ],
+                  "body": [
+                    [
+                      [
+                        "real"
+                      ],
+                      "law.rotary_real",
+                      "a",
+                      "b",
+                      "c",
+                      "s"
+                    ],
+                    [
+                      [
+                        "imag"
+                      ],
+                      "law.rotary_imag",
+                      "a",
+                      "b",
+                      "c",
+                      "s"
+                    ],
+                    [
+                      "yield",
+                      "real",
+                      "imag"
+                    ]
+                  ]
+                }
+              },
+              "scan": {
+                "seed": "seed",
+                "invariant": "ratio",
+                "advance": "advance",
+                "observe": "rotation",
+                "update": "transform",
+                "order": "ascending",
+                "partition": "equalContiguous",
+                "ownership": "exclusive"
+              }
             }
           },
           "kappaProgram": {
@@ -3231,35 +4004,46 @@
                 [
                   "bytes",
                   "f32",
-                  [
-                    "scale",
-                    "streams",
-                    "hidden"
-                  ]
+                  "phase"
                 ]
               ],
               [
-                "sum",
-                "operands",
+                "add",
                 [
-                  "scale",
-                  "copies",
+                  "allocate",
                   [
-                    "add",
+                    "bytes",
+                    "f32",
                     [
-                      "allocate",
-                      [
-                        "bytes",
-                        "f32",
-                        "input"
-                      ]
-                    ],
+                      "scale",
+                      "streams",
+                      "hidden"
+                    ]
+                  ]
+                ],
+                [
+                  "sum",
+                  "operands",
+                  [
+                    "scale",
+                    "copies",
                     [
-                      "allocate",
+                      "add",
                       [
-                        "bytes",
-                        "f32",
-                        "output"
+                        "allocate",
+                        [
+                          "bytes",
+                          "f32",
+                          "input"
+                        ]
+                      ],
+                      [
+                        "allocate",
+                        [
+                          "bytes",
+                          "f32",
+                          "output"
+                        ]
                       ]
                     ]
                   ]
@@ -3323,7 +4107,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:5d01548609b7a64d944a951b7a5c296139777380bfc66586c6acb0306f87ad28"
+      "modelKappa": "blake3:1904130bd751c424734fdb39d718106738c87f8dab830d22424e7ccf3dd3a64f"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -3332,9 +4116,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:43a42dee11bfa7024e1e55b528eac0afaaffeac6d80947c39ded712ebc3caa62",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjVkMDE1NDg2MDliN2E2NGQ5NDRhOTUxYjdhNWMyOTYxMzk3NzczODBiZmM2NjU4NmM2YWNiMDMwNmY4N2FkMjgAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjVkMDE1NDg2MDliN2E2NGQ5NDRhOTUxYjdhNWMyOTYxMzk3NzczODBiZmM2NjU4NmM2YWNiMDMwNmY4N2FkMjgAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:6a1fab445972dbb6c256b8a0f135f79d4c7fe68d6c13cd5f5ccdd0adc720dff3",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjE5MDQxMzBiZDc1MWM0MjQ3MzRmZGIzOWQ3MTgxMDY3MzhjODdmOGRhYjgzMGQyMjQyNGU3Y2NmM2RkM2E2NGYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjE5MDQxMzBiZDc1MWM0MjQ3MzRmZGIzOWQ3MTgxMDY3MzhjODdmOGRhYjgzMGQyMjQyNGU3Y2NmM2RkM2E2NGYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -3347,17 +4131,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:5d01548609b7a64d944a951b7a5c296139777380bfc66586c6acb0306f87ad28",
-      "outputBlake3": "blake3:43a42dee11bfa7024e1e55b528eac0afaaffeac6d80947c39ded712ebc3caa62",
+      "sourceModelKappa": "blake3:1904130bd751c424734fdb39d718106738c87f8dab830d22424e7ccf3dd3a64f",
+      "outputBlake3": "blake3:6a1fab445972dbb6c256b8a0f135f79d4c7fe68d6c13cd5f5ccdd0adc720dff3",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "d647fbe07415696f230bd8810c09b75f13d9af75b62f37ec88f3fe01073a793d"
+      "emissionTagSha256": "04dd5b7e0a8c5d8ab50ccf507104b11a0ed8ab518170afa573393bb1a62a71b5"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:5d01548609b7a64d944a951b7a5c296139777380bfc66586c6acb0306f87ad28",
+    "modelKappa": "blake3:1904130bd751c424734fdb39d718106738c87f8dab830d22424e7ccf3dd3a64f",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

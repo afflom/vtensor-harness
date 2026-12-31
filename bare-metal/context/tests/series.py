@@ -127,6 +127,9 @@ def verify(linked):
             accounted += len(request_costs(directory)['requests'])
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'scalars' in model['facets']['desiredState']['execution']:
+            subprocess.run([sys.executable,'-B',base/'tests/phases.py',directory,model_dir/'decoder.json'],
+                           cwd=base,check=True)
         if 'integer' in model['facets']['desiredState']['execution']:
             subprocess.run([sys.executable, '-B', base/'tests/targets.py', directory,
                             '--replay', directory/'cpu-reverse'], cwd=base, check=True)

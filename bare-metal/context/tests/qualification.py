@@ -146,11 +146,13 @@ def progression(trace, output, count):
 
 result = dict(platform=pins['platform'],decoder=pins['decoder'],
               checkpointPositions=saved,previous=previous,candidate=current,reverse=reverse,**runs)
-if (data/'stream').exists():
+for order in ['stream', 'stream-reverse']:
+    if not (data/order).exists():
+        continue
     extended = {}
     for tag in ('previous','candidate'):
-        trace = read('stream/'+tag)
-        scores = continuation.inspect(data/'stream',tag)
+        trace = read(order+'/'+tag)
+        scores = continuation.inspect(data/order,tag)
         short = result[tag]
         report = metrics(trace)
         for key in ('firmware','privateBytes','sharedBytes','cpus','guestTicksPerSecond','scoresPerReadout'):
@@ -175,5 +177,11 @@ if (data/'stream').exists():
         require(all(math.isfinite(t) and t>0 for t in [report['firstSeconds'],*intervals]),'invalid generation clock')
         report.update(formats=formats,followingPerSecond=len(intervals)/sum(intervals))
         extended[tag]=report
-    result['stream']=extended
+    if order!='stream':
+        for tag,report in extended.items():
+            for key in ('firmware','scoresPerReadout','scoreDigests','streamedBlocks'):
+                require(report[key]==result['stream'][tag][key],'reverse changed '+key)
+            require((data/order/(tag+'.out')).read_bytes()==(data/'stream'/(tag+'.out')).read_bytes(),
+                    'different emitted bytes between launch orders')
+    result[order]=extended
 print(json.dumps(result,indent=2))

@@ -2,7 +2,8 @@
 // each occurrence to its owning ABI and the exact checked ELF function.
 // Two consumers of the same law need separate dynamic synchronization.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {scalarFlow} from './scalar-flow.mjs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {runtimeCompiler} from '../system/contract.mjs';
 const harness=resolve(process.env.HARNESS||'../..');
@@ -278,6 +279,12 @@ if(execution.frameUnit){
   });
   services.push(bind('unit.closure',{platform},compiled));
 }
+const archive=join(directory,'decoder.json');
+const decoder=admit(read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json'));
+if(decoder.execution.scalars) {
+  assert.equal(decoder.execution.runtime.platform,platform);
+  services.push(scalarFlow(bind,admitted,decoder,read(join(directory,'planning.json'))));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');
@@ -301,7 +308,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('unit.'))continue;
+    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));
@@ -313,6 +320,6 @@ if(execution.frameUnit){
       count++;
     }
   }
-  console.log('Refused',count,'frame workflow substitutions and dependency omissions');
+  console.log('Refused',count,'frame and numerical workflow substitutions and dependency omissions');
 }
 console.log('Verified',steps.length,'physical relationships and',services.length,'outputs at',seal);

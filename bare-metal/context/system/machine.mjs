@@ -130,10 +130,13 @@ function sequence(x,definitions,programs) {
   return `impl Sequence {
     fn traverse(&mut self,f:&mut Frontier<'_>,hidden:&mut [V],predict:bool){
         assert_eq!(self.states.len(),STAGES.len());
+        let phases=if STAGES.iter().any(|s|!s.2){
+            Phase::domain(ATTENTION_THETA,self.history.len()-hidden.len()..self.history.len())
+        }else{Vec::new()};
         for (&(i,_,_),state) in STAGES.iter().zip(&mut self.states){
             let last=i+1==STAGES.len();
             let outputs=if last {usize::from(predict)} else {hidden.len()};
-            let frame=StageFrame{hidden,state,history:&self.history,outputs};
+            let frame=StageFrame{phases:&phases,hidden,state,history:&self.history,outputs};
             let host=(&mut *f,Some(i));
             if outputs!=0 { ${x.intermediate}!(host,frame); }
             else { let _=${x.terminal.advance}!(host,frame); }
@@ -166,7 +169,7 @@ impl Layer<'_, '_> {
         let ys=if STAGES[self.1.unwrap()].2 {
             self.recurrent(&x,frame.state,skip)
         }else{
-            self.attention(&x,frame.state,frame.history.len()-frame.hidden.len(),skip)
+            self.attention(&x,frame.state,frame.history.len()-frame.hidden.len(),skip,frame.phases)
         };
         assert_eq!(ys.len(),frame.outputs);
         self.0.db.receipt.omitted+=skip;
@@ -194,7 +197,7 @@ function restoration(spec,plans){
     shift:[['value'],v=>'remember(&mut state.ple,'+v+',(EMBEDDING_KERNEL-1)*EMBEDDING_NGRAM,remaining);'],
     delta:[['keys','decays','corrections'],(...args)=>'restore_delta(f,state,'+args.join(',')+');'],
     append:[['row'],v=>'assert_eq!(state.kv.count,pos);let (k,v)='+v+'.split_at(context::KV);state.kv.push(COMPRESSION[i].max(1),k,v);'],
-    poolKeys:[['index'],v=>'Layer(f,Some(i),RESTORE).visible('+v+',None,state,pos,false);']
+    poolKeys:[['index'],v=>'Layer(f,Some(i),RESTORE).visible('+v+',None,state,pos,false,&[]);']
   };
   const kernel={shift:[['raw'],v=>'remember(&mut state.history,'+v+',KERNEL-1,remaining);']};
   const coupled=Object.keys(plans).filter(k=>plans[k].successors.length);

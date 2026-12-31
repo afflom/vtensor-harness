@@ -618,7 +618,9 @@ mod math;
 
 include!(env!("PACKET_ORACLE"));
 mod packets;
+mod scalar_trial;
 fn check_numerical_program() {
+    scalar_trial::check();
     packets::compare();
     use dispatch::reduce;
     use half::{bf16, f16};

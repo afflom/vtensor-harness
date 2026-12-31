@@ -31,3 +31,16 @@ if any((root/'examples').rglob('*.rs')):
 if sha256((root/'tests/notifications.rs').read_bytes()).hexdigest() != platform['notificationTest']:
     raise ValueError('unbound test guest')
 print('Classified',len(actual),'executable inputs across',len(groups),'trust boundaries',file=sys.stderr)
+
+# A source digest alone would admit a newly hand-coded scalar evaluator.
+# Keep this ABI module import-only. The old interpreter belongs to tests.
+bindings = [line.strip() for line in (root/'src/math.rs').read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith('//')]
+if bindings != ['use crate::law;', 'include!("../.local/math.rs");',
+                'include!("../.local/system/scalars.rs");']:
+    raise ValueError('unadmitted scalar implementation')
+for path in (root/'src').glob('*.rs'):
+    source = path.read_text()
+    if any(token in source for token in ['scalar_oracle', 'reference_log_', 'softplus::',
+                                          'circular_prepare::', 'law::rotary_', 'law::frequency(']):
+        raise ValueError(('bypassed numerical graph', path.name))

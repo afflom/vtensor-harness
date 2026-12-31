@@ -8,7 +8,7 @@ function positive(n) {
   assert.ok(Number.isSafeInteger(n) && n>0,'invalid or overflowing extent');
   return n;
 }
-const axes={hidden:'lanes',streams:'count',input:'lanes',output:'lanes',copies:'count'};
+const axes={phase:'lanes',hidden:'lanes',streams:'count',input:'lanes',output:'lanes',copies:'count'};
 const rowAxes=new Set(['input','output','copies']);
 
 // Compile typed folds. A generator can consume its row variables only
@@ -18,7 +18,7 @@ function expression(node, scopes, dependencies, platform, pointer) {
     assert.ok(Object.hasOwn(axes,node) && scopes.has(rowAxes.has(node)?'operands':'stages'),
       'unbound dimension');
     dependencies.add(node);
-    return {unit:axes[node],run:env=>positive(env[node])};
+    return {unit:axes[node],run:env=>node==='phase'&&env.phase===0?0:positive(env[node])};
   }
   assert.ok(Array.isArray(node),'invalid reservation expression');
   const [op,...args]=node;
@@ -36,14 +36,20 @@ function expression(node, scopes, dependencies, platform, pointer) {
     assert.ok(args.length===2 && args[0]==='f32','unsupported workspace representation');
     const value=expression(args[1],scopes,dependencies,platform,pointer);
     assert.equal(value.unit,'lanes');
-    return {unit:'bytes',run:env=>positive(value.run(env)*Float32Array.BYTES_PER_ELEMENT)};
+    return {unit:'bytes',run:env=>{
+      const lanes=value.run(env);
+      return lanes===0?0:positive(lanes*Float32Array.BYTES_PER_ELEMENT);
+    }};
   }
   if(op==='allocate') {
     assert.equal(args.length,1);
     const allocated=allocationPrice(platform,pointer);
     const value=expression(args[0],scopes,dependencies,platform,pointer);
     assert.equal(value.unit,'bytes');
-    return {unit:'bytes',run:env=>positive(allocated(value.run(env)))};
+    return {unit:'bytes',run:env=>{
+      const bytes=value.run(env);
+      return bytes===0?0:positive(allocated(bytes));
+    }};
   }
   assert.ok(args.length===2 && ['add','scale'].includes(op),'unknown reservation operation');
   const [a,b]=args.map(x=>expression(x,scopes,dependencies,platform,pointer));
@@ -61,7 +67,7 @@ export function reservation(form,platform,wordBits) {
   const value=expression(form,new Set(),dependencies,platform,positive(wordBits/8));
   assert.equal(value.unit,'bytes');
   assert.deepEqual([...dependencies].sort(),Object.keys(axes).sort(),'incomplete geometry');
-  return (stages,hidden,streams)=>positive(value.run({stages,hidden,streams}));
+  return (stages,hidden,streams,phase)=>positive(value.run({stages,hidden,streams,phase}));
 }
 
 // Resolve each observation's authorized operand set once. The per-position
@@ -99,7 +105,7 @@ export function profiles(resolve,programs,sequence,geometry) {
   for(const [name,key] of Object.entries(sequence.terminal)) {
     const live=new Set([...trunk,stage(stages.length-1,key)]);
     for(const layout of live)if(!prices.has(layout))
-      prices.set(layout,resolve([layout],hidden,streams));
+      prices.set(layout,resolve([layout],hidden,streams,geometry.phase));
     peaks[name]=[...live].reduce((peak,layout)=>Math.max(peak,prices.get(layout)),0);
   }
   return {peaks,distinctLayouts:layouts.size,stages:stages.length};

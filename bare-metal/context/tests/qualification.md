@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/unit/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/unit/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/wave/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/wave/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -1013,7 +1013,7 @@ All four Linux requests matched the guest score sequence and output bytes. Each 
 | Control first | Control | 6.50 s | 3.91 s | 15.37 s | 26,005 |
 | Control first | Candidate | 6.75 s | 3.92 s | 15.57 s | 26,005 |
 
-Use the [full guest comparison](#full-guest-comparison) with the control from `fa24821` and run both host orders. From `bare-metal/context`, the following commands replay the results. The last two contact the public Console.
+To reproduce this historical trial, use the [full guest comparison](#full-guest-comparison) at `9e1d8aa` with the control from `fa24821`. At the current revision, replay the archived receipt from `bare-metal/context`.
 
 ```bash
 bash ../check.sh --laws
@@ -1022,6 +1022,80 @@ node tests/unit.mjs
 python3 -B tests/programs.py
 python3 -B tests/costs.py checks/unit
 python3 -B tests/series.py --linked
-node tests/observations.mjs checks/unit --verify
-node tests/issue.mjs --verify system/board.json checks/unit/scratch.json system/decoder.json
+node tests/observations.mjs checks/unit --input <system/board.json
 ```
+
+## Scalar and scan comparison
+
+The control is [9e1d8aa](https://github.com/afflom/vtensor-harness/commit/9e1d8aa) with its [archived decoder](../checks/unit/decoder.json). The [new decoder](../system/decoder.json) defines ordered scalar operations, total alternative handling and a shared position scan. The platform receipt is unchanged. The [workflow](../checks/wave/physical-flow.json) binds 330 relationships and 15 outputs. Local replay rejected 334 substitutions and dependency omissions across the numerical and frame portions. The [contract tests](scalars.mjs) rejected 29 invalid forms and distinguished 16 well-typed changes to binary64 coefficients or operations.
+
+The [independent interpreter](scalar_oracle.rs) and [differential](scalar_trial.rs) compared 11,253 softplus inputs, 8,193 circular pairs and 119 position scans. The [three carrier runs](../checks/wave/rows.log) checked the same cases and the original packed rows. A separate admitted-language exercise changes the recurrence, observation count and layout to a scaled three-plane permutation. That exercise runs locally with the same compiler. It has no independent Console receipt.
+
+The [phase count](phases.py) is a logical count derived from model dimensions and the frontiers in the fresh eight-prediction traces. The first two positions share one traversal. Seven single-position traversals follow. The ten attention layers consume 90 keys, 89 output queries and 20 pooled keys. The final layer omits one prompt query. The sparse selection boundary is beyond this fixture.
+
+| Quantity | Separate phase calculations | Shared position scan |
+|---|---:|---:|
+| Active-position scans | 179 | 9 |
+| Compressed anchors before the traversal | 20 | 20 |
+| Circular pairs at 32 coordinates per scan | 6,368 | 928 |
+| Peak payload of the shared position array | 0 B | 512 B |
+| Workspace reservation per position | 840,096 B | 840,352 B |
+
+The extra reservation reduces the initial capacity estimate from 2,901 to 2,900 positions per batch on the measured guest. The declared context remains 1,048,576 positions. The shared array is scoped to one traversal. Earlier anchors are calculated on demand for each layer. The count excludes intermediate stack storage, the cost of reading shared pairs and allocator overhead. It does not measure executed machine instructions or the guest's total memory peak.
+
+### Fresh inference
+
+The [comparison](../checks/wave/result.json) uses the same two fresh input positions, six emulated AArch64 CPUs, 2,349 MiB private memory and 1,825,767,424 bytes of shared read-only mapping. Each guest starts from an empty prefix. Elapsed intervals below begin at submission and exclude preparation and boot.
+
+| Trial order | Decoder | First text | Next interval | Two predictions |
+|---|---|---:|---:|---:|
+| Control first | Control | 10.44 s | 4.89 s | 15.33 s |
+| Control first | Candidate | 10.60 s | 7.01 s | 17.61 s |
+| Candidate first | Candidate | 14.25 s | 7.17 s | 21.42 s |
+| Candidate first | Control | 12.56 s | 6.84 s | 19.40 s |
+
+Both short comparisons were slower with the candidate. All four received 841,154,560 fill bytes and accessed 3,631,578,880 mapped view bytes. The [pressure trial](../checks/wave/pressure.log) ran fresh, repeated and divergent requests at 423 MiB private RAM with the shared mapping still attached. The [checkpoint trial](../checks/wave/coexist.json) restored 45 positions within the new numerical contract. Prior sessions stay bound to the previous firmware.
+
+### Extended guest trials
+
+Each fresh run covered eight predictions and 1,986,560 ordered scores. The rate covers the seven intervals after first text. Preparation and boot are outside the response interval. The final three columns are components of guest request time.
+
+| Launch order | Decoder | Prepare | Boot | First text | Following per second | Total response | Projections | I/O | Verify |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.97 s | 0.089 s | 13.38 s | 0.143 | 62.32 s | 41.23 s | 3.82 s | 6.23 s |
+| Control first | Candidate | 6.17 s | 0.113 s | 14.88 s | 0.108 | 79.54 s | 52.59 s | 5.05 s | 7.75 s |
+| Candidate first | Candidate | 5.32 s | 0.168 s | 14.99 s | 0.130 | 68.71 s | 46.89 s | 2.36 s | 7.19 s |
+| Candidate first | Control | 5.38 s | 0.100 s | 13.85 s | 0.093 | 89.42 s | 61.74 s | 4.29 s | 8.42 s |
+
+All four trials received 1,646,198,784 bytes of verified fills for the request and accessed 14,526,449,408 bytes of mapped views. They reported 222,972,263 projection units. All ten [worker inventories](../checks/wave/instructions.json) matched the [control](../checks/wave/control-instructions.json) on the recorded instruction metrics. The remaining guest interval, including synchronization and other computation, ranged from 11.04 to 14.98 seconds. The [compiler phases](../checks/wave/planning.json) totaled 486.74 ms excluding process startup, Console calls, Rust compilation and linking.
+
+The faster decoder changed with launch order. In both pairs the second guest took longer overall. First text was slower with the candidate in each pair. Projection time changed by more than the corresponding change in the other cost components combined. These two pairs establish neither a causal explanation for that timing variation nor a reliable improvement in response latency. Routing and numerical demand remained equal. Reducing the cost of the dominant projection streams and measuring time spent waiting for them remain separate work.
+
+### Linux comparison
+
+The reference CLI ran the same number of new input positions and generated scores. Both orders matched all guest score digests, predicted tokens and bytes. Linux uses one worker in these runs. Preparation sums the operand and parameter binding clocks. The reported request time starts after activation.
+
+| Order | Decoder | Preparation | First text | Eight predictions | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 8.45 s | 5.00 s | 18.87 s | 2,311,847,936 | 5,352 |
+| Candidate first | Control | 7.38 s | 4.16 s | 16.68 s | 2,310,209,536 | 26,005 |
+| Control first | Control | 7.46 s | 4.46 s | 17.33 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 14.06 s | 4.36 s | 17.90 s | 2,310,209,536 | 26,005 |
+
+The first candidate trial retained 22 transient pages and verified 25 extra pages. Fewer reader calls did not make it faster. The other three trials had identical fill demand. Operand verification alone took 12.77 seconds during activation of the last candidate. These runs establish numerical continuity and a reduction in logical phase demand. Neither the Linux trials nor this QEMU setup establish a speedup on physical AArch64 hardware. The OpenCode service and browser were outside this comparison.
+
+### Reproduction
+
+Use the [full guest comparison](#full-guest-comparison) with a control built at `9e1d8aa`. The [extension](extend.py) runs the long trajectory in both launch orders. It derives the prediction count and RAM grant from the control record, compares full scores and bytes, and retains both elapsed intervals. Run the following from `bare-metal/context` with the matching Linux binaries and a fresh host directory.
+
+```bash
+python3 -B tests/run.py "$candidate/prism.img" > "$evidence/rows.log"
+python3 -B tests/targets.py "$evidence" --run "$candidate/prism.img" "$host_results"
+python3 -B tests/targets.py "$evidence" --control "$previous/prism-chat" "$candidate/prism.img" "$host_results"
+cp "$host_results"/{host,control}.{log,out} "$evidence/"
+python3 -B tests/targets.py "$evidence" --reverse "$previous/prism-chat" "$candidate/prism.img" "$evidence/cpu-reverse"
+python3 -B tests/phases.py "$evidence" system/decoder.json
+python3 -B tests/costs.py "$evidence"
+```
+
+For the published run, replay `bash ../check.sh --laws` without weights. A complete build can also run `bash tests/rebuild.sh`. Use `node tests/observations.mjs checks/wave --verify` and `node tests/issue.mjs --verify system/board.json checks/wave/scratch.json system/decoder.json` for online verification.

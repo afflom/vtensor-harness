@@ -192,13 +192,32 @@
       "src/correction.rs",
       "src/decode.rs",
       "src/host.rs",
-      "src/math.rs",
       "src/sdk.rs",
       "system/capture.patch",
       "system/machine.mjs",
       "system/numerical-host.patch",
       "system/numerics.mjs",
       "system/realize.mjs"
+    ]
+  },
+  "scalar": {
+    "relationship": "Compose typed numerical decisions and share immutable scan observations over disjoint planes",
+    "effects": "Read verified tables, reject invalid branches and update exclusive lane tuples from one prior version",
+    "precision": "Typed bit carriers, ordered binary64 operations, explicit binary32 rounding and tuple correspondence",
+    "depends": "Admitted scalar graph, arithmetic laws, model extents and pinned Verdant ABI",
+    "evidence": [
+      "tests/Scalars.lean",
+      "tests/scalars.mjs",
+      "tests/scalar-flow.mjs",
+      "tests/scalar_trial.rs",
+      "tests/scalar_oracle.rs",
+      "tests/logarithm.rs",
+      "tests/planes.rs",
+      "tests/phases.py"
+    ],
+    "sources": [
+      "src/math.rs",
+      "system/scalars.mjs"
     ]
   },
   "sdk": {

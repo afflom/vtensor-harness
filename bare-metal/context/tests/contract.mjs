@@ -265,6 +265,8 @@ import {bindBoard,boardFiles} from '../system/board.mjs';
 import {machine} from '../system/machine.mjs';
 const boardCompiler=await runtimeCompiler(harness);
 
+import {checkScalars} from './scalars.mjs';
+checkScalars(definition.execution.scalars,linked.execution,kappa);
 const policy=definition.execution.runtime;
 const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware);
 assert.equal(compiled.files.platform,boardFiles(physical).platform);

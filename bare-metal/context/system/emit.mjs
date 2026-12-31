@@ -2,6 +2,7 @@ import {linker} from './layout.mjs';
 import {placement} from './extent.mjs';
 import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
 import {strides} from './fields.mjs';
+import {planeScan} from './scalars.mjs';
 import {profiles,reservation} from './geometry.mjs';
 import {stateIdentity} from './continuity.mjs';
 import {pathToFileURL} from 'node:url';
@@ -61,6 +62,14 @@ fs.writeFileSync(dir+'regions.json',JSON.stringify(Object.fromEntries(
 for (const [key,p] of programs) console.log('Demand',key,p.calls.join(' '));
 const desired=issued.admission.prismModel.facets.desiredState;
 const resolveExtent=reservation(desired.reservation,decoder.platform,desired.execution.continuation.wordBits);
+const {functions,scan}=desired.execution.scalars;
+const {lanes:planeCount}=planeScan(scan,functions);
+if(geometry.scan){
+  const {idx,d,theta,rotary}=geometry.scan;
+  assert.ok(Number.isSafeInteger(rotary)&&rotary>0&&rotary%planeCount===0&&rotary<=d&&rotary<=idx,'invalid scan partition');
+  assert.ok(Number.isFinite(theta)&&theta>0,'invalid scan base');
+  geometry.phase=rotary/planeCount*functions[scan.observe].result.length;
+}else geometry.phase=0;
 const profile=profiles(resolveExtent,programs,desired.execution.runtime.sequence,geometry);
 fs.writeFileSync(dir+'profiles.json',JSON.stringify(profile,null,2)+'\n');
 const digest=(paths)=>kappa(Buffer.from(JSON.stringify(paths.map(path=>[path,kappa(fs.readFileSync(path))]))));

@@ -62,7 +62,8 @@ require(params['layers'],set(map(symbol,link['readout']+link['input'])))
 (plan/'stages.json').write_text(json.dumps(stages,sort_keys=True,separators=(',',':')))
 # Shape inputs are indexed by admitted roles, independent of tensor names.
 table=weights
-geometry=dict(hidden=params['h'],streams=params['streams'],selected=params['slot'],
+geometry=dict(scan=params['attention'] if any(not s['recurrent'] for s in stages) else None,
+              hidden=params['h'],streams=params['streams'],selected=params['slot'],
               stages=[{role:table[i-1][3:] for role,i in zip(ports,slots[stage['layer']]) if i}
                       for stage in stages])
 subprocess.run(['node','system/emit.mjs',harness],check=True,

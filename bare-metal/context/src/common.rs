@@ -22,6 +22,9 @@ mod language;
 mod decode;
 
 mod lex;
+#[allow(unused_parens)]
+#[path = "../.local/system/arithmetic.rs"]
+mod law;
 mod math;
 mod ports;
 

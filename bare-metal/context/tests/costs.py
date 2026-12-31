@@ -56,9 +56,11 @@ def compare(folder):
     require(footprint['firmware']==result['candidate']['firmware'],'foreign page geometry')
     page=footprint['pageBytes']
     trials={}
-    for anchor, names in [('',('previous','candidate')),('reverse/',('previous','candidate')),
-                          ('stream/',('previous','candidate')),('',('host','control')),
-                          ('cpu-reverse/',('host','control'))]:
+    guests=['','reverse/','stream/']
+    if 'stream-reverse' in result:
+        guests.append('stream-reverse/')
+    for anchor, names in ([(key,('previous','candidate')) for key in guests] +
+                          [('',('host','control')),('cpu-reverse/',('host','control'))]):
         for name in names:
             label=anchor+name
             trace=(folder/(label+'.log')).read_text()
