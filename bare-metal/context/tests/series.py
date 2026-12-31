@@ -71,6 +71,10 @@ def verify_frames(directory, previous, live):
         raise ValueError('unbound diskless program')
     linked = validate(directory)[addresses[0]]
     check('\n'.join(events),(linked['bank'],linked['stack']))
+    if live or (directory/'lease').exists():
+        subprocess.run([sys.executable,'-B',base/'tests/pressure_pair.py',directory],cwd=base,check=True)
+    if live or (directory/'standalone.json').exists():
+        subprocess.run([sys.executable,'-B',base/'tests/standalone.py',directory],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/frame_pressure.py',directory],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/streaming.py',previous,directory],cwd=base,check=True)
 

@@ -153,7 +153,7 @@ fn measured_width_matches_exhaustive_pricing() {
                         n.div_ceil(k) as u64 * issue + restore
                     };
                     let best = (start..=physical.min(n)).min_by_key(cost).unwrap();
-                    assert_eq!(c.width(n, held, physical, 1), best);
+                    assert_eq!(c.width(n, held, physical), best);
                 }
             }
         }
@@ -200,11 +200,11 @@ fn verification_savings_change_the_extent_choice() {
     }
     serial.observe(4, 20, 32);
     concurrent.observe(4, 20, 8);
-    assert_eq!(serial.width(64, 0, 64, 1), 1);
-    assert!(concurrent.width(64, 0, 64, 1) > 1);
+    assert_eq!(serial.width(64, 0, 64), 1);
+    assert!(concurrent.width(64, 0, 64) > 1);
     // If batch overhead consumes all savings, preserve the resident set.
     concurrent.observe(4, 44, 32);
-    assert_eq!(concurrent.width(64, 0, 64, 1), 1);
+    assert_eq!(concurrent.width(64, 0, 64), 1);
 }
 
 #[test]
@@ -322,23 +322,76 @@ fn temporary_ownership_ends_at_overwrite_or_heap_growth() {
 }
 
 #[test]
-fn repeated_transfer_cost_matches_exhaustive_search() {
-    let mut c = arena::Costs::default();
-    c.observe(1, 30, 3);
-    c.observe(4, 60, 12);
-    for n in 2usize..=64 {
-        for seen in 1usize..=16 {
-            for held in 0usize..=n {
-                let want = (held.max(1)..=n)
-                    .min_by_key(|&k| {
-                        let displacement = if k <= held.max(1) { 0 } else { (k - held) * 33 };
-                        displacement + n.div_ceil(k) * 20 * seen
-                    })
-                    .unwrap();
-                assert_eq!(c.width(n, held, n, seen), want);
+fn prefix_price_matches_all_complete_partitions() {
+    // Independent contiguous cuts, including adjacent pieces that cannot
+    // coalesce because each descriptor is an independently claimed span.
+    for pages in 1..=10usize {
+        for cuts in 0..1usize << (pages - 1) {
+            let mut parts = Vec::new();
+            let mut offset = 0;
+            for end in 1..=pages {
+                if end == pages || cuts & (1 << (end - 1)) != 0 {
+                    parts.push(arena::Span {
+                        first: offset + parts.len(),
+                        count: end - offset,
+                        offset,
+                    });
+                    offset = end;
+                }
+            }
+            for evidence in [
+                None,
+                Some((7, 0)),
+                Some((11, 5)),
+                Some((33, 20)),
+                Some((7, 7)),
+            ] {
+                let mut c = arena::Costs::default();
+                if let Some((restore, saving)) = evidence {
+                    c.observe(1, restore, 0);
+                    c.observe(pages + 1, restore + pages as u64 * (restore - saving), 0);
+                }
+                for cap in 0..=pages {
+                    for held in 0..=cap {
+                        let mut best = None;
+                        let mut covered = 0;
+                        for k in 0..=parts.len() {
+                            if k > 0 {
+                                covered += parts[k - 1].count;
+                            }
+                            if k == 1 || covered > cap {
+                                continue;
+                            }
+                            let lost = covered.saturating_sub(held);
+                            if lost > 0 && evidence.is_none() {
+                                continue;
+                            }
+                            let mut issues = usize::from(k != 0);
+                            let width = covered.max(held).max(1);
+                            for part in &parts[k..] {
+                                issues += (0..part.count).step_by(width).count();
+                            }
+                            let ticks = evidence.map(|(r, s)| lost as u64 * r + issues as u64 * s);
+                            let rank = (ticks, lost, issues, k);
+                            if best.is_none_or(|b| rank < b) {
+                                best = Some(rank);
+                            }
+                        }
+                        assert_eq!(c.prefix(&parts, held, cap), best.unwrap().3);
+                    }
+                }
             }
         }
     }
+}
+
+#[test]
+fn undisclosed_capacity_and_demand() {
+    let c = arena::Costs::default();
+    assert_eq!(c.width(10, 0, 0), 0);
+    assert_eq!(c.width(0, 4, 9), 0);
+    assert_eq!(c.width(10, 4, 8), 4);
+    assert_eq!(c.width(10, 0, 8), 1);
 }
 
 #[test]
@@ -593,8 +646,12 @@ fn pressure_prices_one_lease_across_nonadjacent_selected_extents() {
     }
     // A pinned earlier demand excludes the tail from this bid.
     assert!(a.schedule(&work, PAGE, 11, &costs).is_none());
-    // A single use does not cover displacement. Repetition changes the bid.
+    // Repetition cannot manufacture additional demand. An admitted
+    // workspace that already covers the spans changes the opportunity cost.
     assert!(a.schedule(&work, PAGE, 1, &costs).is_none());
+    assert!(a.schedule(&work, PAGE, 1, &costs).is_none());
+    let lease = a.transient(12, 20, &costs).unwrap();
+    assert!(lease.count >= work.len());
     let (run, n, durable) = a.schedule(&work, PAGE, 1, &costs).unwrap();
     assert!(!durable && n >= 2 && run.slot < 11);
     assert!(get(&mut a, 0));
@@ -687,7 +744,7 @@ fn fractional_tick_rates_choose_the_true_minimum() {
     c.observe(1, 1, 2);
     c.observe(4, 4, 4);
     assert_eq!(c.evidence(), (2, 5, 1, 4, 8));
-    assert!(c.width(64, 0, 64, 1) > 1);
+    assert!(c.width(64, 0, 64) > 1);
     // A common denominator of six represents a 2.5 tick restoration
     // by 15 and a two-thirds tick saving by 4.
     for n in 1..=96usize {
@@ -700,7 +757,7 @@ fn fractional_tick_rates_choose_the_true_minimum() {
                         displacement * 15 + n.div_ceil(width) * 4
                     })
                     .unwrap();
-                assert_eq!(c.width(n, held, physical, 1), expected);
+                assert_eq!(c.width(n, held, physical), expected);
             }
         }
     }

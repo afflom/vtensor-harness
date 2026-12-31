@@ -48,6 +48,7 @@ node tests/guard.mjs "$records" --linked
 python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \
     "$candidate/prism-board-chat.pyz" "$foreign/prism-board-chat.pyz" "$work/session"
 python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
+python3 tests/pressure_pair.py "$records" "$control" "$candidate"
 python3 tests/preparation.py "$records"
 python3 tests/placement.py "$records" --linked
 node tests/bindings.mjs "$records" --linked

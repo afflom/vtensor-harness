@@ -1,7 +1,7 @@
 //! A Store pins the volume and digest table. A verified page is addressed
 //! by its index within that volume, independent of its current RAM offset.
 use super::{virt, PAGE};
-use alloc::collections::{BTreeMap, BinaryHeap};
+use alloc::collections::BinaryHeap;
 use alloc::{vec, vec::Vec};
 use core::cmp::Reverse;
 
@@ -109,9 +109,6 @@ pub struct Arena {
     epochs: Vec<Epoch>,
     observed: Touched,
     pending: Touched,
-    schedules: usize,
-    spans: BTreeMap<usize, usize>,
-    range: core::ops::Range<usize>,
     borrowed: Option<(usize, Extent, Epoch)>,
     request: usize,
 }
@@ -129,10 +126,7 @@ impl Arena {
             least: BinaryHeap::with_capacity(capacity),
             observed: Touched::new(pages),
             pending: Touched::new(pages),
-            schedules: 0,
             borrowed: None,
-            spans: BTreeMap::new(),
-            range: 0..0,
             request: 0,
         }
     }
@@ -219,9 +213,6 @@ impl Arena {
         (self.observed.changed.len(), self.pending.changed.len())
     }
     pub fn settle(&mut self) {
-        self.spans.clear();
-        self.schedules = 0;
-        self.range = 0..0;
         self.pending.drain(|i, mut mask| {
             while mask != 0 {
                 let page = i * usize::BITS as usize + mask.trailing_zeros() as usize;
@@ -273,22 +264,7 @@ impl Arena {
         let n = (index..index + limit)
             .take_while(|&i| self.slot[i] >= cap && self.demand[i] <= minimum)
             .count();
-        // A persistent workspace is paid for once across equal demands.
-        // Do not count the remaining fragments of a split run as new work.
-        if n < 2 {
-            return None;
-        }
-        let uses = if self.range.contains(&index) {
-            1
-        } else {
-            self.range = index..index + n;
-            let seen = self.spans.entry(n).or_default();
-            *seen += 1;
-            *seen
-        };
-        // Recording a new shape can advance the shared heap.
-        let physical = virt::page_capacity(PAGE);
-        let width = price.width(n, self.workspace(), physical, uses);
+        let width = price.width(n, self.workspace(), physical);
         if width < 2 {
             return None;
         }
@@ -497,14 +473,11 @@ impl Arena {
         if eligible < 2 {
             return None;
         }
-        self.schedules += 1;
-        let width = price.width(
-            parts[eligible - 1].end(),
+        let n = price.prefix(
+            &parts[..eligible],
             physical.saturating_sub(self.capacity()),
             physical - protected,
-            self.schedules,
         );
-        let n = parts[..eligible].partition_point(|s| s.end() <= width);
         if n < 2 {
             return None;
         }
@@ -649,48 +622,6 @@ impl Costs {
             self.run_pages += pages as u64;
             self.run_ticks += duration(io, verify);
         }
-    }
-    pub fn width(&self, n: usize, existing: usize, physical: usize, uses: usize) -> usize {
-        let max = n.min(physical);
-        let held = existing.min(max);
-        if max <= 1 || held == max {
-            return max;
-        }
-        let current = held.max(1);
-        let Some((restore, saving)) = prices(
-            self.singles as u128,
-            self.single_ticks,
-            self.runs as u128,
-            self.run_pages as u128,
-            self.run_ticks,
-        ) else {
-            return current;
-        };
-        let issue = saving
-            .checked_mul(uses as u128)
-            .expect("issue exceeds domain");
-        let mut winner = current;
-        let mut best = transfer_cost(0, restore, issue, n.div_ceil(current) as u128);
-        let mut width = current + 1;
-        while width <= max {
-            let displaced = (width - held) as u128;
-            let displacement = transfer_cost(displaced, restore, issue, 0);
-            if displacement >= best {
-                break;
-            }
-            let requests = n.div_ceil(width);
-            let cost = transfer_cost(displaced, restore, issue, requests as u128);
-            if cost < best {
-                best = cost;
-                winner = width;
-            }
-            // Only the first width at a given request count can win.
-            if requests == 1 {
-                break;
-            }
-            width = n.div_ceil(requests - 1);
-        }
-        winner
     }
 }
 

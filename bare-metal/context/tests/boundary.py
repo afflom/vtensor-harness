@@ -76,3 +76,11 @@ for name in ('coefficients', 'packed', 'host_rows'):
     for bypass in ('fn residues<', 'fn residue_product<', 'KIND == Q6_K', 'fn planes<'):
         if bypass in source:
             raise ValueError(('bypassed residue lowering', name, bypass))
+
+# The arena binds page ownership. The admitted demand graph owns pricing.
+arena = (root/'src/arena.rs').read_text()
+if arena.count('include!("../.local/system/costs.rs");') != 1:
+    raise ValueError('missing placement program')
+for bypass in ('fn width(', 'fn prefix(', 'self.schedules', 'self.spans.entry(', 'transfer_cost('):
+    if bypass in arena:
+        raise ValueError(('unadmitted placement decision', bypass))

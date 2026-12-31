@@ -1,3 +1,4 @@
+import {selection} from './selection.mjs';
 // Lower the provider facets at link time. Never splice unchecked names from
 // a receipt into source. The target exposes typed physical operations.
 import assert from 'node:assert/strict';
@@ -24,8 +25,8 @@ const checked={mul:(a,b)=>'('+a+').checked_mul('+b+').unwrap()',
 const prices={mul:(a,b)=>'('+a+').saturating_mul('+b+')',
   add:(a,b)=>'('+a+').saturating_add('+b+')'};
 
-function accounting(s) {
-  exact(s,'allocation alignment reserve retain cost summary measurement');
+export function accounting(s) {
+  exact(s,'allocation alignment reserve retain cost summary measurement selection');
   assert.equal(s.allocation,'intervalComplement');
   assert.equal(s.alignment,'layout');
   assert.deepEqual([...s.reserve].sort(),['history','products','workspace']);
@@ -34,13 +35,13 @@ function accounting(s) {
   assert.equal(op,'gt');
   const a=expression(benefit,{elapsed:'elapsed',pages:'pages',page:'page'},prices);
   const b=expression(restoration,{bytes:'bytes',restore:'restore'},prices);
-  const cost=expression(s.cost,{displaced:'displaced',single:'single',issue:'issue',requests:'requests'},prices);
+  const cost=expression(s.cost,{displaced:'displaced',single:'single',issue:'issue',requests:'requests'},checked);
   return meter(s.measurement)+'\n'+`#[inline] fn retain_value(elapsed:u128,pages:u128,page:u128,bytes:u128,restore:u128)->bool{
     pages>0 && restore>0 && ${a} > ${b}
 }
 #[inline] fn transfer_cost(displaced:u128,single:u128,issue:u128,requests:u128)->u128{
     ${cost}
-}`;
+}`+'\n'+selection(s.selection,s.cost);
 }
 
 // A single schema describes both the storage charge and the frame checked

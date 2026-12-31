@@ -34,13 +34,15 @@ def demands(ram):
     return width,rows,[large,small]
 
 
-def run(image, record, requests):
+def run(image, record, requests, *, kernel='prism-linear.elf'):
     digest = sha256(image.read_bytes()).hexdigest()
     if digest != record['sha256']:
         raise ValueError('unbound diskless image')
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        elf = root/'prism-linear.elf'
+        if Path(kernel).name != kernel:
+            raise ValueError('invalid kernel name')
+        elf = root/kernel
         # The process receives a kernel only. Arguments are rebuilt below
         # from trusted board construction and checked against both receipts.
         elf.write_bytes(image.read_bytes())

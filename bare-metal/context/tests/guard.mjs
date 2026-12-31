@@ -41,6 +41,14 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.placement,
+  b=>b.program.equivalence.substitutions.placement.preserve.reverse(),
+  b=>b.program.equivalence.substitutions.placement.evidence=altered,
+  b=>b.program.equivalence.substitutions.placement.inputs['src/arena.rs']=altered,
+  b=>b.program.equivalence.substitutions.placement.linked['.local/system/costs.rs']=altered,
+  b=>b.artifacts['src/arena.rs']=altered,
+  b=>b.artifacts['.local/system/costs.rs']=altered,
+  b=>b.program.runtime.storage.selection.domains.width.requests[1]='held',
   b=>delete b.program.equivalence.substitutions.alphabet,
   b=>b.program.equivalence.substitutions.alphabet.actions.reverse(),
   b=>b.program.equivalence.substitutions.alphabet.order='big',

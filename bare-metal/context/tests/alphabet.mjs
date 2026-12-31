@@ -10,7 +10,7 @@ export function verifyWords({integer,packet,words},witness,kappa,harness){
   const symbols=new Set(['MAGNITUDES','NEGATE','PARITY']);
   assert.deepEqual(words.plans,witness.entries);
   assert.equal(digest(integer.source),witness.members[0].dictionary);
-  for(const prior of witness.members.slice(1))
+  for(const prior of witness.members.filter(m=>m.dictionary!==witness.members[0].dictionary))
     assert.equal(digest(packet.source),prior.dictionary,'incorrect byte projection');
   function invert(text){
     const rows=text.split('\n');

@@ -204,6 +204,20 @@ def provenance(root, folders):
             need(trace(log,event) == row[field], 'foreign activation '+event)
         member, = [v for v in read(root/'continuation.json')['witness']['members']
                    if v['contract']=='blake3:'+row['contract']]
+        if 'prior' in member:
+            archived = read(linked/'continuation.json')
+            need(archived['continuation']==member['contract'],'unbound placement predecessor')
+            spec = root/'decoder.json'
+            if not spec.exists():
+                spec = Path(__file__).resolve().parents[1]/'system/decoder.json'
+            app = read(spec)['admission']['prismModel']['facets']['desiredState']['execution']
+            placement_rule = app['equivalence']['substitutions']['placement']
+            actual = archived['artifacts']
+            files = placement_rule['inputs' if member['prior'] else 'linked']
+            need(set(files)=={'src/arena.rs','.local/system/costs.rs'} and
+                 all(actual[name]==digest for name,digest in files.items()),'wrong physical placement')
+            need(actual['.local/system/costs.rs']==read(linked/'planning.json')['artifacts']['costs']['address'],
+                 'unbound cost program')
         if 'dictionary' in member:
             need(member['dictionary']==read(linked/'planning.json')['artifacts']['integer']['address'],
                  'predecessor did not execute the admitted dictionary program')

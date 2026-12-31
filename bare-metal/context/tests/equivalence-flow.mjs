@@ -6,7 +6,7 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
   const {facets,operator,modelKappa}=model;
   const {execution}=facets.desiredState;
   const {equivalence,implementation,runtime,...base}=execution;
-  const {platform:board,...relations}=runtime;
+  const {platform:board,...original}=runtime;
   const {artifacts,witness,continuation,root}=receipt;
   assert.equal(board,platform.modelKappa);
   assert.equal(receipt.modelKappa,projection.modelKappa);
@@ -68,7 +68,22 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     dependencies.push(bind('continuity.alphabet.linked',{firmware:alphabet.firmware,
       host:alphabet.host,product:plan.artifacts.integer,workers:alphabet.workers},needs));
   }
-  for(const {contract,projection:source,dictionary} of witness.members){
+  const placement=equivalence.substitutions.placement;
+  if(placement){
+    const {selection,cost,measurement}=original.storage;
+    const {domains,...constraints}=selection;
+    const files=['.local/system/costs.rs','src/arena.rs'];
+    assert.deepEqual(Object.keys(placement.inputs).sort(),files);
+    assert.deepEqual(placement.linked,Object.fromEntries(files.map(f=>[f,data[f]])));
+    const prices=bind('continuity.placement.price',{constraints,cost,measurement},[representation]);
+    const choices=Object.entries(domains).sort(([a],[b])=>a<b?-1:1).map(([key,domain])=>
+      bind('continuity.placement.'+key,domain,[prices]));
+    const before=bind('continuity.placement.prior',{inputs:placement.inputs,evidence:placement.evidence},[input]);
+    dependencies.push(bind('continuity.placement.linked',{linked:placement.linked,preserve:placement.preserve,
+      product:plan.artifacts.costs},[...choices,before]));
+  }
+  for(const {contract,projection:source,dictionary,prior} of witness.members){
+    const relations=structuredClone(original);
     const semantics=structuredClone(base);
     const direct=source===normal;
     if(!direct)delete semantics.residues.realization.coordinates;
@@ -81,13 +96,24 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
       assert.ok(!linked||direct,'missing inverse step');
       key=linked?'aligned':direct;
     }
+    if(placement){
+      assert.equal(typeof prior,'boolean');
+      if(prior){
+        delete relations.storage.selection;
+        Object.assign(operands,placement.inputs);
+      }else{
+        assert.equal(key,'aligned');
+        key='active';
+      }
+    }
     assert.ok(!members.has(key));
     const identity={model:projection.modelKappa,weights:root,semantics,relations,authority,artifacts:operands};
     assert.equal(hash(identity),contract,'continuation mismatch');
     const dependency=bind('continuity.basis.'+members.size,{source,identity},dependencies);
     members.set(key,bind('continuity.member.'+members.size,{contract},[dependency]));
-    if(key===(packing?'aligned':true))assert.equal(continuation,contract);
+    if(key===(placement?'active':packing?'aligned':true))assert.equal(continuation,contract);
   }
+  if(placement)assert.ok(members.has('active'));
   if(packing)assert.ok(members.has('aligned'));
   assert.ok(members.has(true)&&members.has(false));
   assert.equal(witness.normal,continuation);

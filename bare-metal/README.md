@@ -6,6 +6,8 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
+The [placement compiler](RUNTIME.md#placement-from-disclosed-demand) prices actual page demands and complete span boundaries from the measured provider. The [standalone instrument](RUNTIME.md#one-gib-instrument-trial) exercises an independent mathematical observation in a single 1 GiB machine without external storage or network access.
+
 The compiler [aligns immutable coefficient entries](RUNTIME.md#immutable-dictionary-entries) before the first input. Both CPU targets use the same dictionary bytes. The [comparison](context/tests/qualification.md#aligned-dictionary-comparison) checks AArch64 instruction counts, end-to-end timing and checkpoint compatibility.
 
 Before boot, the [projection verifier](RUNTIME.md#activation-of-an-immutable-page-domain) assigns disjoint ranges of the sealed image to the processors available to the launcher. Rebooting inside that launcher retains the verified mapping. The [paired trials](context/tests/qualification.md#immutable-acquisition-comparison) separate preparation, guest boot, first prediction and subsequent generation.

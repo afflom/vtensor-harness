@@ -283,6 +283,20 @@ if(execution.frameUnit){
     return bind('unit.image.'+key.split(':')[1],{program:programs.get(key),image},[exposed]);
   });
   services.push(bind('unit.closure',{platform},compiled));
+  const evidence=join(directory,'standalone.json');
+  if(existsSync(evidence)){
+    const {program,launch,trial,domain,bootReserved}=read(evidence);
+    const [key]=Object.keys(images).filter(k=>images[k].sha256===program);
+    assert.ok(key);
+    assert.match(trial.sha256,/^[0-9a-f]{64}$/);
+    assert.ok(trial.events.includes('PROGRAM '+key));
+    assert.ok(trial.events.includes('PLATFORM '+platform));
+    const predecessor='unit.image.'+key.split(':')[1];
+    const boot=bind('unit.standalone.boot',{launch,program,bootReserved,seal:trial.sha256},[predecessor]);
+    const demand=bind('unit.standalone.demand',domain,[predecessor]);
+    const results=trial.events.filter(e=>/^(VALUE|REFUSAL|REJECT|SETTLED|DONE) /.test(e));
+    services.push(bind('unit.standalone.result',results,[boot,demand]));
+  }
 }
 const archive=join(directory,'decoder.json');
 const decoderRecord=read(mode==='--input'&&existsSync(archive)?archive:'system/decoder.json');

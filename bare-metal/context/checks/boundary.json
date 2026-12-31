@@ -57,6 +57,9 @@
       "tests/dma.py",
       "tests/ownership.rs",
       "tests/Intervals.lean",
+      "tests/Selection.lean",
+      "tests/selection.mjs",
+      "tests/acquisition.rs",
       "tests/intervals.mjs",
       "tests/intervals.rs",
       "tests/partition.py",
@@ -71,10 +74,12 @@
       "tests/preparation.py",
       "tests/launcher.py",
       "tests/seals.py",
+      "tests/pressure_pair.py",
       "tests/pressure.py"
     ],
     "sources": [
       "src/arena.rs",
+      "system/selection.mjs",
       "src/heap.rs",
       "system/intervals.mjs",
       "src/mapping.rs",
@@ -288,6 +293,8 @@
       "tests/Frames.lean",
       "tests/streaming.py",
       "tests/frame_pressure.py",
+      "tests/standalone.py",
+      "tests/Moments.lean",
       "tests/admission.py"
     ],
     "sources": [
