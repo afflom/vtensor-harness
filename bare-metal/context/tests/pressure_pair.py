@@ -20,6 +20,9 @@ def compare(directory, versions=()):
     origin = board['admission']['prismModel']['facets']['desiredState']['execution']['memory']['ram']
     require(page==mapping['pageBytes'],'unbound page geometry')
     benchmark = (directory/'pressure.log').read_text()
+    control, = [p.parent for p in Path('checks').glob('*/result.json')
+                if json.loads(p.read_bytes())['candidate']['firmware']==pair['previous']['firmware']]
+    references={'previous':control,'candidate':directory}
     folder = directory/'lease'
     if versions:
         folder.mkdir()
@@ -32,17 +35,11 @@ def compare(directory, versions=()):
                 # The original pressure protocol sizes the guest from the
                 # admission run. Reuse that geometry for both executables.
                 source = dict(zip(('previous','candidate'),versions,strict=True))[role].resolve()
-                with TemporaryDirectory(dir=".local") as tmp:
+                with TemporaryDirectory() as tmp:
                     root = Path(tmp)
-                    for name in ('prism-board-chat.pyz','prism.img'):
-                        (root/name).hardlink_to(source/name)
-                    linked = (directory/'board.log').read_text()
-                    if role=='previous':
-                        control, = [p.parent for p in Path('checks').glob('*/result.json')
-                                    if json.loads(p.read_bytes())['candidate']['firmware']==pair[role]['firmware']]
-                        linked = (control/'board.log').read_text()
-                    (root/'board.log').write_text(linked)
-                    subprocess.run([sys.executable,'-B','tests/pressure.py',tmp],check=True)
+                    (root/'board.log').write_bytes((references[role]/'board.log').read_bytes())
+                    subprocess.run([sys.executable,'-B','tests/pressure.py',tmp,
+                                    '--launcher',source/'prism-board-chat.pyz'],check=True)
                     lines = (root/'pressure.log').read_text().splitlines()
                     end, = [i for i,e in enumerate(lines) if e.startswith('DONE ')]
                     target.write_text('\n'.join(lines[:end+1])+'\n')
@@ -50,7 +47,9 @@ def compare(directory, versions=()):
             require(text.startswith('firmware '+pair[role]['firmware']+'\n') and
                     text.endswith('DONE requests 3 state Cold\n'),'unbound guest')
             require(len(settlement(text,mapping,origin))==3,'unsettled leases')
-            for prefix in ('PHYSICAL ', 'PLATFORM ', 'image ', 'TEAM cpus ', 'prediction ', 'CONTINUATION '):
+            reference = json.loads((references[role]/'result.json').read_bytes())
+            require(re.findall(r'^PLATFORM (.+)$',text,re.M)==[reference['platform']],'unbound platform')
+            for prefix in ('PHYSICAL ', 'image ', 'TEAM cpus ', 'prediction ', 'CONTINUATION '):
                 def rows(trace):
                     return [line for line in trace.splitlines() if line.startswith(prefix)]
                 require(rows(text)==rows(benchmark) and rows(text),'different '+prefix)

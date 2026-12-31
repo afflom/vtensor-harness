@@ -33,6 +33,15 @@ if(process.argv.includes('--linked')){
   assert.deepEqual(read('.local/system/continuation.json'),receipt);
   for(const [path,digest] of Object.entries(artifacts))if(path.includes('/'))
     assert.equal(kappa(readFileSync(path)),digest,'linked input '+path);
+  // Independently invert the one permitted textual change in the linked
+  // projection. An added instruction or second replacement cannot qualify.
+  const target=readFileSync('.local/system/platform.rs','utf8');
+  const label=address=>'pub const ADDRESS:&str="'+address+'";';
+  const fields=target.split(label(program.runtime.platform));
+  assert.equal(fields.length,2);
+  assert.equal(kappa(Buffer.from(fields.join(label(witness.platform.identity)))),witness.platform.prior);
+  assert.notEqual(kappa(Buffer.from(fields.join(label(witness.platform.identity))+' ')),witness.platform.prior);
+  assert.equal(kappa(Buffer.from(target)),witness.platform.linked);
   const activation=readFileSync('.local/system/activation.rs','utf8');
   assert.ok(activation.endsWith(guard));
   const [,bytes]=activation.match(/^const CONTINUATION_ID: .*?=\[([0-9,]+)\];$/m);
@@ -41,6 +50,10 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.platform,
+  b=>b.program.equivalence.substitutions.platform.evidence=altered,
+  b=>b.program.equivalence.substitutions.platform.relation='trust',
+  b=>b.artifacts['.local/system/platform.rs']=altered,
   b=>delete b.program.equivalence.substitutions.placement,
   b=>b.program.equivalence.substitutions.placement.preserve.reverse(),
   b=>b.program.equivalence.substitutions.placement.evidence=altered,

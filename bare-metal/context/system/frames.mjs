@@ -16,11 +16,14 @@ const error=s=>{
 const check=(ok,reason)=>block('if !('+ok+')',error(reason));
 
 export function grants(g) {
-  exact(g,'stackBytes operators input output team borrow precision window');
+  exact(g,'stackBytes operators input output team borrow precision window observation');
   const {stackBytes,operators,precision,...effects}=g;
   assert.ok(Number.isSafeInteger(stackBytes)&&stackBytes>0,'invalid stack grant');
   assert.deepEqual(effects,{input:'ordered exclusive',output:'complete observation',
     team:'joined disjoint indices',borrow:'immutable to join',
+    observation:{domain:'ordered exclusive span',common:'same sample and ordinal',
+      join:'product of independent carries',repeat:'retain through last read',
+      publication:'after complete input and successful reductions'},
     window:{maximize:'simultaneous consumers',minimize:'borrowed bytes',capacity:'unallocated suffix'}},
     'unsupported frame effects');
   for(const [available,defined] of [[operators,['observe','span','collect','map','fold']],
@@ -148,6 +151,11 @@ function emit(p) {
   switch(p.op) {
     case 'observe': {
       const x=p.operands.find(o=>o.op==='span');
+      if(p.access==='cursor'){
+        return line('let count='+x.n+';',check('count<=frame.remaining','short input'),
+          evaluate('let '+p.id+'=observe!(self,count,||{let mut byte=[0u8];frame.read(&mut byte)?;Ok::<_,&\'static str>(byte[0])})?;'));
+      }
+      assert.equal(p.access,'retained','unresolved input lifetime');
       return line(check(x.n+'<=frame.remaining','short input'),check(x.n+'<=heap::page_capacity(1)','capacity'),
         evaluate('let '+p.id+'=frame.borrow('+x.n+',|'+x.id+'|'+observe(p)+')??;'));
     }

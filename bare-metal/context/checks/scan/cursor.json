@@ -1,0 +1,136 @@
+{
+  "blake3:baa2a077581900bf325d0c4a67d6703f79f6f41075d549b66a10afbf4c0708ed": {
+    "program": "65344327cdc7ae1c28ae7d6c147a42e45768e97a982a7689df4dbfe991890835",
+    "launch": [
+      "qemu-system-aarch64",
+      "-accel",
+      "tcg,thread=multi",
+      "-cpu",
+      "max",
+      "-smp",
+      "6",
+      "-m",
+      "1M",
+      "-nodefaults",
+      "-no-reboot",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nic",
+      "none",
+      "-M",
+      "virt,gic-version=3",
+      "-chardev",
+      "stdio,id=board,signal=off",
+      "-serial",
+      "chardev:board",
+      "-kernel",
+      "prism-integral.elf"
+    ],
+    "trial": {
+      "sha256": "6e1e2e934597f01dc7bec7276d67f0f53f87ffbf6dae8c2af69eae340e09e737",
+      "events": [
+        "BOOT bank 1074359712 input_end 1074360592 secondary 1074360592 heap 1074688272 limit 1074790400",
+        "TEAM cpus 6 stack_bytes 65536",
+        "PLATFORM blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
+        "PROGRAM blake3:baa2a077581900bf325d0c4a67d6703f79f6f41075d549b66a10afbf4c0708ed",
+        "OWNERSHIP lines 288 ports 32 bitmap 0",
+        "READY Ready",
+        "VALUE 94590033992367873",
+        "TEAM joined 1 worker_batches 0 available 6",
+        "SETTLED 1 Ready",
+        "READY Ready",
+        "VALUE 16139",
+        "TEAM joined 1 worker_batches 0 available 6",
+        "SETTLED 2 Ready",
+        "READY Ready",
+        "TEAM offline 0",
+        "DONE requests 2 state Cold"
+      ],
+      "requestNs": [
+        8985901701,
+        447995
+      ]
+    },
+    "inputs": [
+      {
+        "bytes": 1048577,
+        "digest": "ea163ed76ac0e3619f491223abe1448c5aee991ad6a9c85cfbed9d12e89174b7",
+        "expected": "VALUE 94590033992367873"
+      },
+      {
+        "bytes": 3,
+        "digest": "dcc70450def201932ecbf21679d4300101814c27e7812126e372e6a0067602ec",
+        "expected": "VALUE 16139"
+      }
+    ]
+  },
+  "blake3:33288f9186aea00fede4ba2195e5562367e32c9e19ba8613d53b6c114f6c6517": {
+    "program": "a87ddc03386a51ea091775202e786e23239bc9bce4ebd1f0ecc014ba29657cc7",
+    "launch": [
+      "qemu-system-aarch64",
+      "-accel",
+      "tcg,thread=multi",
+      "-cpu",
+      "max",
+      "-smp",
+      "6",
+      "-m",
+      "1M",
+      "-nodefaults",
+      "-no-reboot",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nic",
+      "none",
+      "-M",
+      "virt,gic-version=3",
+      "-chardev",
+      "stdio,id=board,signal=off",
+      "-serial",
+      "chardev:board",
+      "-kernel",
+      "prism-signal.elf"
+    ],
+    "trial": {
+      "sha256": "820e17acdb896ccb961585e317ccb9f30f335fb66cfae3e455636c248bac5413",
+      "events": [
+        "BOOT bank 1074359824 input_end 1074360704 secondary 1074360704 heap 1074688384 limit 1074790400",
+        "TEAM cpus 6 stack_bytes 65536",
+        "PLATFORM blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
+        "PROGRAM blake3:33288f9186aea00fede4ba2195e5562367e32c9e19ba8613d53b6c114f6c6517",
+        "OWNERSHIP lines 288 ports 32 bitmap 0",
+        "READY Ready",
+        "VALUE 6004730383302656",
+        "TEAM joined 1 worker_batches 0 available 6",
+        "SETTLED 1 Ready",
+        "READY Ready",
+        "VALUE 97578",
+        "TEAM joined 1 worker_batches 0 available 6",
+        "SETTLED 2 Ready",
+        "READY Ready",
+        "TEAM offline 0",
+        "DONE requests 2 state Cold"
+      ],
+      "requestNs": [
+        10297629426,
+        279204
+      ]
+    },
+    "inputs": [
+      {
+        "bytes": 1048577,
+        "digest": "ea163ed76ac0e3619f491223abe1448c5aee991ad6a9c85cfbed9d12e89174b7",
+        "expected": "VALUE 6004730383302656"
+      },
+      {
+        "bytes": 3,
+        "digest": "dcc70450def201932ecbf21679d4300101814c27e7812126e372e6a0067602ec",
+        "expected": "VALUE 97578"
+      }
+    ]
+  }
+}

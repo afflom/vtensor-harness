@@ -2,6 +2,7 @@
 // coordinates of both physical programs yields the same ordered accesses.
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
+import {platformProgram} from './board.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -123,6 +124,34 @@ export function lift(source,evidence,units){
   return result;
 }
 
+function precedent(evidence,kappa){
+  const matches=readdirSync('checks').map(name=>'checks/'+name+'/continuation.json')
+    .filter(path=>existsSync(path)&&kappa(readFileSync(path))===evidence);
+  assert.equal(matches.length,1,'missing or ambiguous predecessor evidence');
+  return matches[0];
+}
+
+// An independent entry point may change the board admission. Recompile
+// the current platform projection with the previous identity as its sole
+// changed input. Every other artifact remains bound by stateIdentity.
+function platformBinding(rule,identity,kappa){
+  const {evidence,relation,...extra}=rule;
+  assert.deepEqual(extra,{});
+  assert.equal(relation,'platform address only');
+  const path=precedent(evidence,kappa);
+  const read=name=>JSON.parse(readFileSync(name));
+  const old=read(path.replace(/continuation[.]json$/,'board.json')).admission.prismModel;
+  const current=read('system/board.json').admission.prismModel;
+  assert.equal(identity,current.modelKappa);
+  assert.notEqual(old.modelKappa,identity);
+  assert.deepEqual(old.facets.authorization,current.facets.authorization);
+  const execution=current.facets.desiredState.execution;
+  const project=modelKappa=>address(kappa,platformProgram({modelKappa,execution}));
+  const prior=project(old.modelKappa);
+  assert.equal(prior,read(path).artifacts['.local/system/platform.rs'],'platform behavior changed');
+  return {prior,linked:project(identity),identity:old.modelKappa};
+}
+
 // A physical substitution may change only the admitted allocator and
 // the derived tariff. The historical receipt supplies their identities,
 // never an authorizing continuation key.
@@ -133,17 +162,15 @@ function placementBinding(rule,storage,kappa){
   const charges='.local/system/costs.rs',owner='src/arena.rs';
   assert.deepEqual(linked,{[charges]:address(kappa,accounting(storage)+'\n'),
     [owner]:kappa(readFileSync(owner))},'unauthorized placement input');
-  const matches=readdirSync('checks').map(name=>'checks/'+name+'/continuation.json')
-    .filter(path=>existsSync(path)&&kappa(readFileSync(path))===evidence);
-  assert.equal(matches.length,1,'missing or ambiguous placement evidence');
-  const prior=JSON.parse(readFileSync(matches[0]));
+  const prior=JSON.parse(readFileSync(precedent(evidence,kappa)));
   assert.deepEqual(inputs,{[owner]:prior.artifacts[owner],[charges]:prior.artifacts[charges]},
     'foreign predecessor implementation');
   return {inputs,linked};
 }
 
 export function equivalence(program,units,kappa){
-  const {observation,normal,substitutions:{placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const platform=platformBinding(stamp,program.runtime.platform,kappa);
   const partition=placementBinding(placement,program.runtime.storage,kappa);
   const words=alphabet(packing,units);
   const packet=integers(program.integer,units,kappa);
@@ -158,7 +185,7 @@ export function equivalence(program,units,kappa){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -166,7 +193,7 @@ export function equivalence(program,units,kappa){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition}=equivalence(program,units,kappa);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform}=equivalence(program,units,kappa);
   const digest=value=>address(kappa,value);
   const field=key=>'.local/system/'+key+'.rs';
   const wire=codec(program.continuation);
@@ -177,20 +204,22 @@ export function closure(state,units,kappa,canonicalJson){
   assert.equal(artifacts[field('integer')],digest(integer.source),'unverified dictionary placement');
   for(const [file,id] of Object.entries(partition.linked))
     assert.equal(artifacts[file],id,'unverified placement binding');
-  function instantiate(law,source,product,prior=false){
+  assert.equal(artifacts[field('platform')],platform.linked,'unbound platform projection');
+  function instantiate(law,source,product,prior=false,stamp=platform.prior){
     const {selection,...storage}=base.runtime.storage;
     const runtime=prior?{...base.runtime,storage}:base.runtime;
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...artifacts,...placement,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...artifacts,...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
-    return {contract,projection,dictionary,prior};
+    return {contract,projection,dictionary,prior,platform:stamp};
   }
   // Invert placement, dictionary packing and ordered coordinates successively.
-  const normal=instantiate(base.residues,active.source,integer.source);
-  const members=[normal,instantiate(base.residues,active.source,integer.source,true),
+  const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked);
+  const members=[normal,instantiate(base.residues,active.source,integer.source),
+    instantiate(base.residues,active.source,integer.source,true),
     instantiate(base.residues,active.source,packet.source,true),
     instantiate(abstract.law,abstract.source,packet.source,true)];
   const continuation=normal.contract;
@@ -203,6 +232,6 @@ export function closure(state,units,kappa,canonicalJson){
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
   const witness={rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
-    entries:words.plans,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
+    entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

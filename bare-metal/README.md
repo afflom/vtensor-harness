@@ -30,6 +30,8 @@ The [boot layout](RUNTIME.md#image-placement-from-linked-demand) is generated fr
 
 The [interrupt contract](RUNTIME.md#interrupt-ownership) binds device completion to the discovered owner. The [guest comparison](context/tests/qualification.md#interrupt-ownership-comparison) covers the full decoder, a diskless model and a second board assignment.
 
+The [ordered input trial](context/tests/qualification.md#ordered-input-comparison) sends more bytes than the entire guest can hold. Two separately admitted computations retain only their running state. The same compiler preserves input when a later dependency requires a second pass.
+
 ## Readiness and continuation
 
 The [reservation compiler](RUNTIME.md#what-is-known-before-a-request) prices the admitted shapes before boot. [Checkpoint handoff](context/tests/qualification.md#verified-continuation-comparison) tests restoration across two different realizations of the same ordered projection. The compiler derives [compatible contracts](RUNTIME.md#continuation-across-equivalent-representations) before boot. Distinct named sessions can coexist in one directory. Each guest requires its own physical resources.

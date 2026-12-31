@@ -207,6 +207,10 @@ def provenance(root, folders):
         if 'prior' in member:
             archived = read(linked/'continuation.json')
             need(archived['continuation']==member['contract'],'unbound placement predecessor')
+            if 'platform' in member:
+                need(member['platform']==archived['artifacts']['.local/system/platform.rs']==
+                     read(linked/'planning.json')['artifacts']['platform']['address'],
+                     'unverified platform program')
             spec = root/'decoder.json'
             if not spec.exists():
                 spec = Path(__file__).resolve().parents[1]/'system/decoder.json'

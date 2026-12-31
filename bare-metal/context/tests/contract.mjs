@@ -155,7 +155,7 @@ refuseBinding('decoder on diskless interface',
 assert.deepEqual(link(permuted,'signal',['moments']),link(models,'signal',['moments']));
 const alternative=structuredClone(models);
 alternative.moments.observations.match='energy';
-assert.equal(frameProgram(alternative,'signal','moments','match'),
+assert.deepEqual(frameProgram(alternative,'signal','moments','match'),
              frameProgram(models,'signal','moments','energy'));
 console.log('Verified stable dependency ordering and model-independent Rust binding');
 

@@ -11,6 +11,7 @@ from continuity import validate_schedule
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('directory', type=Path)
+parser.add_argument('--launcher', type=Path)
 parser.add_argument('--check-only', action='store_true')
 args = parser.parse_args()
 dest = args.directory.resolve()
@@ -29,7 +30,7 @@ resident = number(r'resident_pages (\d+)', control)
 # This is a pressure test, never a sizing policy in the provider.
 mib = (ram - (capacity-resident//2)*page) // (1<<20)
 prompt = (root/'checks/shared/raw.txt').read_text().strip()
-command = [sys.executable, '-B', str(dest/'prism-board-chat.pyz'), '--trace',
+command = [sys.executable, '-B', str(args.launcher if args.launcher is not None else dest/'prism-board-chat.pyz'), '--trace',
            '--ram', str(mib), '--raw', '--tokens', '1', prompt, prompt, 'hi?', '/quit']
 log = dest/'pressure.log'
 if not args.check_only:

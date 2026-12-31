@@ -21,8 +21,8 @@ for(const key of ['states','events','initial','cells'])
 const platform=bindBoard({admit,kappa},board);
 replay(graph,source);
 const abi=frameABI(graph.execution,kappa,platform.execution.frames);
-const body=frameProgram(graph.execution.workloads,provider,name,observation,{[provider]:abi});
-const frame=adapter(abi.plan);
+const {body,transport}=frameProgram(graph.execution.workloads,provider,name,observation,{[provider]:abi});
+const frame=adapter(transport);
 const identity=kappa(Buffer.from(JSON.stringify([
   board.modelKappa,platform.modelKappa,graph.modelKappa,provider,name,observation,abi.frame,frame,body
 ])));

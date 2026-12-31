@@ -82,7 +82,12 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     dependencies.push(bind('continuity.placement.linked',{linked:placement.linked,preserve:placement.preserve,
       product:plan.artifacts.costs},[...choices,before]));
   }
-  for(const {contract,projection:source,dictionary,prior} of witness.members){
+  const rebinding=equivalence.substitutions.platform;
+  if(rebinding){
+    assert.equal(witness.platform.linked,plan.artifacts.platform.address);
+    dependencies.push(bind('continuity.platform.identity',{rebinding,proof:witness.platform},[input,representation]));
+  }
+  for(const {contract,projection:source,dictionary,prior,platform:stamp} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);
     const direct=source===normal;
@@ -106,13 +111,23 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
         key='active';
       }
     }
+    if(rebinding){
+      if(stamp===witness.platform.linked){
+        assert.equal(key,'active');
+        key='current';
+      }else{
+        assert.equal(stamp,witness.platform.prior);
+        operands['.local/system/platform.rs']=stamp;
+      }
+    }
     assert.ok(!members.has(key));
     const identity={model:projection.modelKappa,weights:root,semantics,relations,authority,artifacts:operands};
     assert.equal(hash(identity),contract,'continuation mismatch');
     const dependency=bind('continuity.basis.'+members.size,{source,identity},dependencies);
     members.set(key,bind('continuity.member.'+members.size,{contract},[dependency]));
-    if(key===(placement?'active':packing?'aligned':true))assert.equal(continuation,contract);
+    if(key===(rebinding?'current':placement?'active':packing?'aligned':true))assert.equal(continuation,contract);
   }
+  if(rebinding)assert.ok(members.has('current'));
   if(placement)assert.ok(members.has('active'));
   if(packing)assert.ok(members.has('aligned'));
   assert.ok(members.has(true)&&members.has(false));

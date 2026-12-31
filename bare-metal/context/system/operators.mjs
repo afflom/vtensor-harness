@@ -147,7 +147,10 @@ export function frameABI(execution,kappa,grant) {
       return type==='i128'?'integer':'word';
     });
     assert.ok(['i128','i64'].includes(fold.type),'unsupported frame output');
-    operations[name]={args,returns:[fold.type==='i128'?'integer':'word'],pure:true,fold};
+    const cursor=plan.root.op==='observe'&&args.every(t=>t==='samples')&&
+      def.axes.length===1&&def.axes[0][1].length===1
+      ?indexed(def,grant.precision,kappa,{cursor:true}):null;
+    operations[name]={cursor,args,returns:[fold.type==='i128'?'integer':'word'],pure:true,fold};
   }
   const types=['samples','integer','word','shared'];
   const used=new Set(Object.values(execution.workloads).flatMap(graph=>graph.nodes.map(row=>row[1])));
@@ -156,11 +159,55 @@ export function frameABI(execution,kappa,grant) {
   for(const name of Object.keys(execution.workloads))link(execution.workloads,'frame',[name],{frame:abi});
   return abi;
 }
+
+// A direct observer owns one input. All its sample ports therefore refer
+// to the same ordered extent. A reducer requiring a computed scalar input
+// cannot in general start until that scalar is known. Its span stays live.
+function orderedInput(plan,abi) {
+  assert.deepEqual(plan.inputs,['samples']);
+  const definitions=new Set(), initial=[],updates=[],final=[];
+  const checked=expr=>expr+'.ok_or("numerical overflow")?';
+  for(const {op,operands,ids} of plan.bindings) {
+    const {cursor,args,fold}=abi.operations[op];
+    assert.equal(ids.length,1);
+    const [id]=ids;
+    if(!args.includes('samples')){
+      definitions.add(fold.source);
+      final.push('let '+id+'='+checked(fold.symbol+'('+operands.join(',')+')')+';');
+      continue;
+    }
+    if(!cursor)return {access:'retained'};
+    assert.equal(new Set(operands).size,1,'distinct sample identities');
+    definitions.add(cursor.source);
+    const symbol=cursor.symbol;
+    if(cursor.step){
+      initial.push('let mut '+id+'='+checked(symbol+'_seed(count)')+';');
+      updates.push(id+'='+checked(symbol+'_next(count,'+id+',sample)')+';');
+    }
+    final.push('let '+id+'='+checked(symbol+'_finish(count'+(cursor.step?','+id:'')+')')+';');
+  }
+  // Even a dimension-only observation consumes the entire ordered input.
+  // Publication happens outside this closure after frame settlement.
+  const body=[...definitions,'macro_rules! observe { ($host:ident,$count:expr,$read:expr) => {{',
+    "(|| -> Result<_, &'static str> {",'let count=$count;','let mut read=$read;',...initial,
+    'for _ in 0..count {','let sample=read()?;',...updates,'}',...final,
+    'Ok('+plan.answer+')})()','}}; }'].join('\n');
+  return {access:'cursor',body};
+}
+
 export function frameProgram(models,provider,name,observation,registry) {
   assert.ok(Object.hasOwn(registry,provider) && registry[provider].frame,
     'provider has no diskless frame interface');
+  const abi=registry[provider];
   const plan=link(models,provider,[name],registry).get(observation);
   assert.ok(plan,'unbound observation');
-  const sources=new Set(plan.calls.map(op=>registry[provider].operations[op].fold.source));
-  return [...sources,emit('observe',plan)].join('\n');
+  const transport=structuredClone(abi.plan);
+  if(transport.root.op==='observe'){
+    const resolved=orderedInput(plan,abi);
+    transport.root.access=resolved.access;
+    if(resolved.access==='cursor')return {body:resolved.body,transport};
+    assert.equal(resolved.access,'retained');
+  }
+  const sources=new Set(plan.calls.map(op=>abi.operations[op].fold.source));
+  return {body:[...sources,emit('observe',plan)].join('\n'),transport};
 }

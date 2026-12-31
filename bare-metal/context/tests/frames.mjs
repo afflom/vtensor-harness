@@ -27,8 +27,14 @@ const integral=sample('integral');
 assert.deepEqual(bank.indexed,integral.indexed);
 assert.deepEqual(bank.workloads,integral.workloads);
 assert.deepEqual(test(bank).frame,test(integral).frame);
-assert.notEqual(adapter(test(bank).plan),adapter(test(integral).plan));
-assert.equal(adapter(test(signal).plan),adapter(test(integral).plan));
+function acquire(x){
+  const [name]=Object.keys(x.workloads);
+  const [out]=Object.keys(x.workloads[name].observations);
+  return adapter(frameProgram(x.workloads,x.capability,name,out,{[x.capability]:test(x)}).transport);
+}
+assert.notEqual(acquire(bank),acquire(integral));
+assert.equal(acquire(signal),acquire(integral));
+assert.throws(()=>adapter(test(signal).plan),/unresolved input lifetime/);
 const renamed={...linear,capability:'another'};
 assert.deepEqual(test(renamed),test(linear));
 for(const mutate of [
@@ -75,8 +81,8 @@ for(const file of readdirSync('examples').filter(f=>f.endsWith('.json')).sort())
   assert.equal(modelKappa,address);
   const abi=test(x);
   for(const [workload,graph] of Object.entries(x.workloads))for(const key of Object.keys(graph.observations)) {
-    const body=frameProgram(x.workloads,x.capability,workload,key,{[x.capability]:abi});
-    const source=adapter(abi.plan);
+    const {body,transport}=frameProgram(x.workloads,x.capability,workload,key,{[x.capability]:abi});
+    const source=adapter(transport);
     const input={console:receipt,source:read('../inputs/products/lifecycle.rs'),workload:{evidence,root:address}};
     const dir=mkdtempSync(resolve(tmpdir(),'frame-link-'));
     let linked;

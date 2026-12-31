@@ -79,7 +79,7 @@ export function lower(graph, abi) {
         for(let i=owner.args.length;i>0;) stack.push(owner.args[--i]);
       }
     }
-    const slots=new Map(), memo=new Map(), calls=[], code=[], accesses=[];
+    const slots=new Map(), memo=new Map(), calls=[],bindings=[], code=[], accesses=[];
     let serial=0;
     const fresh=()=> '_v'+serial++;
     const params=inputs.map(([key],i)=>{
@@ -109,6 +109,7 @@ export function lower(graph, abi) {
         const check=call.fold ? '.ok_or("numerical overflow")?' : call.fallible?'?':'';
         code.push('let '+pattern+' = '+target+'('+operands.join(',')+')'+check+';');
         calls.push(op);
+        if(abi.frame)bindings.push({op,operands,ids});
         if(shared) memo.set(key,ids);
       }
       outputs.forEach((out,i)=>slots.set(out,ids[i]));
@@ -116,7 +117,8 @@ export function lower(graph, abi) {
     if(abi.frame) code.unshift("(|| -> Result<_, &'static str> {");
     code.push(abi.frame?'Ok('+slots.get(root)+')})()':slots.get(root));
     const source=' { ($host:ident,'+params.join(',')+') => {{\n'+code.join('\n')+'\n}}; }\n';
-    result.set(observation,{source,calls,accesses,root:port(root).type,inputs:inputs.map(([,type])=>type)});
+    const demand=abi.frame?{bindings,answer:slots.get(root)}:{};
+    result.set(observation,{source,calls,accesses,...demand,root:port(root).type,inputs:inputs.map(([,type])=>type)});
   }
   assert.equal(reachable.size,nodes.length,'operation without observation');
   assert.equal(usedInputs.size,inputs.length,'input without observation');

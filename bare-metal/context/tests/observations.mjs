@@ -283,6 +283,35 @@ if(execution.frameUnit){
     return bind('unit.image.'+key.split(':')[1],{program:programs.get(key),image},[exposed]);
   });
   services.push(bind('unit.closure',{platform},compiled));
+  if(execution.frames.observation){
+    const rule=bind('unit.cursor.law',execution.frames.observation,[environment]);
+    const trials=read(join(directory,'cursor.json'));
+    assert.ok(Object.keys(trials).length);
+    const witnesses=Object.entries(trials).sort().map(([key,{program,launch,trial,inputs}],index)=>{
+      assert.equal(program,images[key].sha256);
+      assert.ok(trial.events.includes('PROGRAM '+key)&&trial.events.includes('PLATFORM '+platform));
+      const image='unit.image.'+key.split(':')[1];
+      const ready=trial.events.indexOf('READY Ready');
+      assert.ok(ready>0);
+      const activation=trial.events.slice(0,ready+1);
+      const capacity=bind('unit.cursor.grant.'+index,{program,launch,activation,seal:trial.sha256},[rule,image]);
+      // Each subsequent read depends on settlement and renewed readiness.
+      let predecessor=capacity, start=ready+1;
+      for(const [i,input] of inputs.entries()){
+        const request=bind('unit.cursor.input.'+index+'.'+i,input,[predecessor]);
+        const end=trial.events.indexOf('READY Ready',start);
+        assert.ok(end>start);
+        assert.equal(trial.events[end-1],'SETTLED '+(i+1)+' Ready');
+        const outcome=trial.events.slice(start,end+1);
+        assert.deepEqual(outcome.filter(e=>/^(VALUE|REFUSAL|REJECT|FAIL) /.test(e)),[input.expected]);
+        predecessor=bind('unit.cursor.output.'+index+'.'+i,outcome,[request]);
+        start=end+1;
+      }
+      assert.equal(trial.events.at(-1),'DONE requests '+inputs.length+' state Cold');
+      return bind('unit.cursor.release.'+index,trial.events.slice(start),[predecessor]);
+    });
+    services.push(bind('unit.cursor.settled',{platform},witnesses));
+  }
   const evidence=join(directory,'standalone.json');
   if(existsSync(evidence)){
     const {program,launch,trial,domain,bootReserved}=read(evidence);

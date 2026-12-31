@@ -54,7 +54,19 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
-def verify_frames(directory, previous, live):
+def cursor_demand(directory, filename):
+    """Compare semantic inputs and physical grants across changed program addresses."""
+    trials = json.loads((directory/filename).read_bytes())
+    programs = json.loads((directory/'programs.json').read_bytes())
+    rows = [r for r in programs['results'] if r['program'] in trials]
+    demand = {(r['model'], r['workload'], r['observation']):
+              (trials[r['program']]['launch'], trials[r['program']]['inputs']) for r in rows}
+    if not demand or len(demand) != len(rows) or len(rows) != len(trials):
+        raise ValueError('unbound or duplicate cursor observation')
+    return demand
+
+
+def verify_frames(directory, previous, live, ordered):
     from programs import validate
     from placement import check
     disk = directory/'diskless.json'
@@ -73,6 +85,14 @@ def verify_frames(directory, previous, live):
     check('\n'.join(events),(linked['bank'],linked['stack']))
     if live or (directory/'lease').exists():
         subprocess.run([sys.executable,'-B',base/'tests/pressure_pair.py',directory],cwd=base,check=True)
+    if directory in ordered:
+        subprocess.run([sys.executable,'-B',base/'tests/cursor.py',directory],cwd=base,check=True)
+        if previous not in ordered:
+            subprocess.run([sys.executable,'-B',base/'tests/cursor.py',previous,'--control'],cwd=base,check=True)
+            if cursor_demand(previous,'cursor-control.json') != cursor_demand(directory,'cursor.json'):
+                raise ValueError('changed cursor demand or machine grant')
+    elif (directory/'cursor.json').exists():
+        raise ValueError('cursor observation without a grant')
     if live or (directory/'standalone.json').exists():
         subprocess.run([sys.executable,'-B',base/'tests/standalone.py',directory],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/frame_pressure.py',directory],cwd=base,check=True)
@@ -135,6 +155,7 @@ def verify(linked):
     variants=[base/'system/board.json', *checks.glob('*/board.json')]
     boards={sha256(data).hexdigest():data for data in (file.read_bytes() for file in variants)}
     by_image = {}
+    ordered = set()
     folders = {}
     accounted = 0
     for result in checks.glob('*/result.json'):
@@ -192,6 +213,9 @@ def verify(linked):
             pins=json.loads(((checks if live else directory)/'provider.json').read_bytes())
             source=boards[pins['platformRecord']]
             admission=json.loads(source)['admission']
+            execution = admission['prismModel']['facets']['desiredState']['execution']
+            if 'observation' in execution.get('frames', {}):
+                ordered.add(directory)
             if admission['modelKappa']!=run['platform']:
                 raise ValueError('unbound processor grant')
             if 'extents' in admission['prismModel']['facets']['desiredState']['execution']:
@@ -237,7 +261,7 @@ def verify(linked):
         if entry in by_image:
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
-            verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head)
+            verify_frames(folders[visited[-1]], folders[entry], folders[visited[-1]] == head, ordered)
     if len(visited) != len(by_image):
         raise ValueError('disconnected comparisons')
     print('Reconciled',accounted,'request traces against physical fills and logical demand')

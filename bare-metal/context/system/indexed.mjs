@@ -17,10 +17,19 @@ const rounding={nearestEven:'roundevenf',nearestAway:'roundf'};
 const narrow={binary16:'f16',nearestEvenBfloat:'bf16'};
 function row(r,n) { assert.ok(Array.isArray(r)&&r.length===n,'invalid arity'); }
 
-export function indexed(def, capabilities, kappa) {
+export function indexed(def, capabilities, kappa, {cursor=false}={}) {
   const {ports,axes,outer,reduce,write,state,result,nonempty=[]}=def;
   assert.deepEqual(Object.keys(def).filter(k=>k!=='nonempty').sort(),['axes','outer','ports','reduce','result','state','write']);
   assert.ok(ports.length && [ports,axes,outer,reduce,write,state].every(Array.isArray));
+  // A cursor observes a single rank-one coordinate. Its ports have
+  // already been unified by the consumer graph at this call site.
+  if(cursor){
+    assert.equal(axes.length,1);
+    assert.equal(axes[0][1].length,1);
+    assert.ok(ports.every(([,t,m,s])=>t==='i8'&&m==='read'&&s.length===1&&s[0]===axes[0][0]));
+    assert.ok(!(outer.length+write.length));
+  }
+  const phases=new Map();
   const scope=new Map(), dims=new Map(), params=[], statements=[], bindings=[];
   const refs=new Set(), carryEdges=new Map();
   let dependencies;
@@ -107,6 +116,10 @@ export function indexed(def, capabilities, kappa) {
           return {type:p.type,id:p.id,d:carry?keys.length:0};
         }
         assert.ok(p.mode!=='write' && (p.mode!=='update'||store),'invalid ownership');
+        if(cursor){
+          assert.ok(carry&&depth(p.shape[0])===1,'read outside current sample');
+          return {type:p.type,id:'sample as i8',d:1};
+        }
         const index=p.shape.length?'['+offset(p)+']':'';
         const load=p.mode==='atomic'?'.load(core::sync::atomic::Ordering::Relaxed)':p.type==='i8'?' as i8':'';
         return {type:p.type,id:p.id+index+load,d:Math.max(0,...p.shape.map(depth))};
@@ -178,6 +191,9 @@ export function indexed(def, capabilities, kappa) {
       if(carry||store)carryEdges.set(store?null:state[i][0],dependencies);
       return value;
     });
+    if(cursor)phases.set(carry?'next':store?'finish':'seed',{
+      bindings:levels.flat(),result:values.map(v=>v.id)
+    });
     levels.forEach((list,i)=>{
       if(i) statements.push(loop([keys[i-1]]));
       statements.push(...list);
@@ -223,6 +239,29 @@ export function indexed(def, capabilities, kappa) {
   const identity=kappa(Buffer.from(JSON.stringify(law)));
   assert.match(identity,/^blake3:[a-f0-9]{64}$/);
   const symbol='fold_'+identity.slice(7);
+  if(cursor){
+    const step=state.length>0;
+    const pack=items=>items.length?tuple(items):'()';
+    const shape=pack(state.map(([,t])=>physical(t)));
+    const carry=pack(state.map(([k])=>scope.get(k).id));
+    const parts=[];
+    // Lower the same typed phase expressions through three boundaries.
+    // A single simultaneous tuple update preserves reads of the old state.
+    for(const [name,{bindings,result}] of phases){
+      const params=['n0:usize'];
+      const body=[];
+      if(name!=='seed'&&step){
+        params.push('state:'+shape);
+        body.push('let '+carry+'=state;');
+      }
+      if(name==='next')params.push('sample:u8');
+      if(nonempty.length&&name===(step?'seed':'finish'))body.push('if n0==0{return None;}');
+      const terminal=name==='finish';
+      parts.push(['fn '+symbol+'_'+name+'('+params.join(',')+')->Option<'+(terminal?type:shape)+'>{',
+        ...body,...bindings,'Some('+(terminal?result[0]:pack(result))+')','}'].join('\n'));
+    }
+    return {identity,source:parts.join('\n'),symbol,type,step};
+  }
   const source='pub fn '+symbol+'('+params.join(',')+')->Option<'+type+'>{\n'+statements.join('\n')+'\n}\n';
   return {identity,source,symbol,type};
 }

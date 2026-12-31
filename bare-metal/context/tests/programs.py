@@ -121,6 +121,7 @@ def qualify(directory,previous,candidate):
     def run(name,*args):
         subprocess.run([sys.executable,'-B',base/'tests'/name,*args],cwd=base,check=True)
     run('standalone.py',directory,'--run')
+    run('cursor.py',directory,'--run')
     run('frame_pressure.py',directory,'--run',ram)
     run('streaming.py',prior,directory,'--images',previous,candidate)
     run('workloads.py',ram,directory/'programs.json')

@@ -10,7 +10,7 @@ import {readFileSync} from 'node:fs';
 import {protocol} from './protocol.mjs';
 import {transport} from './transport.mjs';
 
-export function boardFiles(graph,policy){
+export function platformProgram(graph,policy){
   const {uart:u,memory:m,transport:t,allocation,alignment}=graph.execution;
   assert.equal(graph.execution.capability,'platform');
   grants(graph.execution.frames);
@@ -32,7 +32,11 @@ export function boardFiles(graph,policy){
 pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
 `+intervalProgram(graph.execution);
-  return {platform,protocol:protocol(graph),...transport(t)};
+  return platform;
+}
+
+export function boardFiles(graph,policy){
+  return {platform:platformProgram(graph,policy),protocol:protocol(graph),...transport(graph.execution.transport)};
 }
 
 export function platformIdentity(kappa){

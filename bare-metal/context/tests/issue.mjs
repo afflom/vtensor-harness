@@ -87,12 +87,11 @@ for(const file of files) {
   else {
     const grants=admit(read('system/board.json')).execution.frames;
     const abi=frameABI(x,kappa,grants);
-    adapter(abi.plan);
     assert.ok(Object.keys(x.workloads).length,'empty workload');
     for(const [entry,workload] of Object.entries(x.workloads)) {
       assert.ok(Object.keys(workload.observations).length,'empty observation');
       for(const name of Object.keys(workload.observations))
-        frameProgram(x.workloads,x.capability,entry,name,{[x.capability]:abi});
+        adapter(frameProgram(x.workloads,x.capability,entry,name,{[x.capability]:abi}).transport);
     }
   }
   if(verify){
