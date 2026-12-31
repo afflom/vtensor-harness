@@ -3,14 +3,14 @@
 //! A Store never rebinds its volume. The numerical program is immutable.
 use alloc::{
     boxed::Box,
-    collections::{BTreeMap, BinaryHeap},
+    collections::BTreeMap,
     rc::Rc,
     vec::Vec,
 };
 use core::mem::size_of;
 
 use super::{demand::Exact, packed};
-use core::cmp::{Ordering, Reverse};
+use core::cmp::Ordering;
 
 // The key is the operand actually consumed by the kernel. Float identity
 // includes signed zero. Integer codes with a different scale do not alias.

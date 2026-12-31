@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:75f75636055e9a8e5f8a94820b1a93d5779b94482ebff4e755b6e03ed803bade",
+    "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.42.0",
+      "version": "1.43.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.42.0",
+          "version": "1.43.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:95712c663015cfa20e0f1d0bedd3b61f216a0cfe7b416a4c15a7a616ea7dbca3",
+            "implementation": "blake3:24aaf362de6aeea9ba7861c8d5fec7bd77fe03f869f9462af183aa8bd05821e7",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -9631,7 +9631,17 @@
                               "ranks"
                             ],
                             "value": [
-                              "list"
+                              "list",
+                              [
+                                "total",
+                                [
+                                  "values",
+                                  [
+                                    "index",
+                                    "self"
+                                  ]
+                                ]
+                              ]
                             ]
                           },
                           "owners": {
@@ -9650,28 +9660,8 @@
                             "body": {
                               "root": "members",
                               "nodes": {
-                                "rent": {
-                                  "prior": null,
-                                  "outputs": [
-                                    "share"
-                                  ],
-                                  "value": [
-                                    "split",
-                                    [
-                                      "backing",
-                                      "input"
-                                    ],
-                                    [
-                                      "length",
-                                      [
-                                        "members",
-                                        "input"
-                                      ]
-                                    ]
-                                  ]
-                                },
                                 "members": {
-                                  "prior": "rent",
+                                  "prior": null,
                                   "each": [
                                     "results",
                                     [
@@ -9686,111 +9676,22 @@
                                   "body": {
                                     "root": "candidate",
                                     "nodes": {
-                                      "benefit": {
-                                        "prior": null,
-                                        "outputs": [
-                                          "benefit"
-                                        ],
-                                        "value": [
-                                          "benefit",
-                                          [
-                                            "ticks",
-                                            [
-                                              "cost",
-                                              "p"
-                                            ]
-                                          ],
-                                          [
-                                            "frequency",
-                                            [
-                                              "uses",
-                                              "p"
-                                            ]
-                                          ]
-                                        ]
-                                      },
-                                      "rent": {
-                                        "prior": "benefit",
-                                        "outputs": [
-                                          "rent"
-                                        ],
-                                        "value": [
-                                          "rent",
-                                          [
-                                            "size",
-                                            [
-                                              "group",
-                                              [
-                                                "plus",
-                                                [
-                                                  "stored",
-                                                  "p"
-                                                ],
-                                                "share"
-                                              ]
-                                            ]
-                                          ],
-                                          [
-                                            "span",
-                                            [
-                                              "interval",
-                                              [
-                                                "distance",
-                                                "epoch",
-                                                [
-                                                  "last",
-                                                  "p"
-                                                ]
-                                              ]
-                                            ]
-                                          ]
-                                        ]
-                                      },
-                                      "ratio": {
-                                        "prior": "rent",
-                                        "outputs": [
-                                          "score"
-                                        ],
-                                        "value": [
-                                          "ratio",
-                                          [
-                                            "scaled",
-                                            "benefit",
-                                            [
-                                              "size",
-                                              [
-                                                "scale"
-                                              ]
-                                            ]
-                                          ],
-                                          "rent"
-                                        ]
-                                      },
                                       "candidate": {
-                                        "prior": "ratio",
+                                        "prior": null,
                                         "outputs": [],
                                         "value": [
                                           "append",
                                           "ranks",
                                           [
-                                            "minimum",
+                                            "tuple",
+                                            "p",
+                                            "input",
                                             [
-                                              "tuple",
-                                              "score",
-                                              [
-                                                "last",
-                                                "p"
-                                              ],
-                                              [
-                                                "ordinal",
-                                                "ranks"
-                                              ],
-                                              "base",
-                                              [
-                                                "clone",
-                                                "key"
-                                              ]
-                                            ]
+                                              "ordinal",
+                                              "ranks"
+                                            ],
+                                            "base",
+                                            "key"
                                           ]
                                         ]
                                       }
@@ -9801,13 +9702,40 @@
                             }
                           },
                           "ranking": {
-                            "prior": "owners",
+                            "prior": "sort",
                             "outputs": [
                               "ranks"
                             ],
                             "value": [
-                              "order",
-                              "ranks"
+                              "collectRows",
+                              [
+                                "map",
+                                [
+                                  "consume",
+                                  "ranks"
+                                ],
+                                [
+                                  "coordinates",
+                                  [
+                                    null,
+                                    null,
+                                    null,
+                                    "op",
+                                    "k"
+                                  ],
+                                  [
+                                    "identity",
+                                    [
+                                      "dereference",
+                                      "op"
+                                    ],
+                                    [
+                                      "clone",
+                                      "k"
+                                    ]
+                                  ]
+                                ]
+                              ]
                             ],
                             "rebind": true
                           },
@@ -9823,9 +9751,6 @@
                               "capacity"
                             ],
                             "bind": [
-                              null,
-                              null,
-                              null,
                               "base",
                               "key"
                             ],
@@ -10006,13 +9931,491 @@
                           "complete": {
                             "prior": "repay",
                             "finish": true
+                          },
+                          "sort": {
+                            "prior": "owners",
+                            "outputs": [],
+                            "value": [
+                              "sort",
+                              "ranks",
+                              [
+                                "ordering",
+                                [
+                                  "u",
+                                  "v"
+                                ],
+                                [
+                                  "compare",
+                                  "v",
+                                  "u",
+                                  "epoch"
+                                ]
+                              ]
+                            ]
+                          }
+                        }
+                      },
+                      "compare": {
+                        "root": "result",
+                        "nodes": {
+                          "l_benefit": {
+                            "prior": null,
+                            "value": [
+                              "factor",
+                              [
+                                "widecost",
+                                [
+                                  "cost",
+                                  [
+                                    "payloadRef",
+                                    "a"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "widefrequency",
+                                [
+                                  "uses",
+                                  [
+                                    "payloadRef",
+                                    "a"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "l_benefit"
+                            ]
+                          },
+                          "l_count": {
+                            "prior": "l_benefit",
+                            "value": [
+                              "widebytes",
+                              [
+                                "length",
+                                [
+                                  "members",
+                                  [
+                                    "family",
+                                    "a"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "l_count"
+                            ]
+                          },
+                          "l_volume": {
+                            "prior": "l_count",
+                            "value": [
+                              "sum",
+                              [
+                                "factor",
+                                [
+                                  "widebytes",
+                                  [
+                                    "stored",
+                                    [
+                                      "payloadRef",
+                                      "a"
+                                    ]
+                                  ]
+                                ],
+                                "l_count"
+                              ],
+                              [
+                                "widebytes",
+                                [
+                                  "backing",
+                                  [
+                                    "family",
+                                    "a"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "l_volume"
+                            ]
+                          },
+                          "l_elapsed": {
+                            "prior": "l_volume",
+                            "value": [
+                              "widespan",
+                              [
+                                "interval",
+                                [
+                                  "distance",
+                                  "epoch",
+                                  [
+                                    "last",
+                                    [
+                                      "payloadRef",
+                                      "a"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "l_elapsed"
+                            ]
+                          },
+                          "r_benefit": {
+                            "prior": "l_elapsed",
+                            "value": [
+                              "factor",
+                              [
+                                "widecost",
+                                [
+                                  "cost",
+                                  [
+                                    "payloadRef",
+                                    "b"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "widefrequency",
+                                [
+                                  "uses",
+                                  [
+                                    "payloadRef",
+                                    "b"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "r_benefit"
+                            ]
+                          },
+                          "r_count": {
+                            "prior": "r_benefit",
+                            "value": [
+                              "widebytes",
+                              [
+                                "length",
+                                [
+                                  "members",
+                                  [
+                                    "family",
+                                    "b"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "r_count"
+                            ]
+                          },
+                          "r_volume": {
+                            "prior": "r_count",
+                            "value": [
+                              "sum",
+                              [
+                                "factor",
+                                [
+                                  "widebytes",
+                                  [
+                                    "stored",
+                                    [
+                                      "payloadRef",
+                                      "b"
+                                    ]
+                                  ]
+                                ],
+                                "r_count"
+                              ],
+                              [
+                                "widebytes",
+                                [
+                                  "backing",
+                                  [
+                                    "family",
+                                    "b"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "r_volume"
+                            ]
+                          },
+                          "r_elapsed": {
+                            "prior": "r_volume",
+                            "value": [
+                              "widespan",
+                              [
+                                "interval",
+                                [
+                                  "distance",
+                                  "epoch",
+                                  [
+                                    "last",
+                                    [
+                                      "payloadRef",
+                                      "b"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "r_elapsed"
+                            ]
+                          },
+                          "x_factor_2": {
+                            "prior": "r_elapsed",
+                            "value": [
+                              "factor",
+                              "l_count",
+                              "r_elapsed"
+                            ],
+                            "outputs": [
+                              "x_factor_2"
+                            ]
+                          },
+                          "x_0_0": {
+                            "prior": "x_factor_2",
+                            "outputs": [
+                              "x_0_0_low",
+                              "x_0_0_high"
+                            ],
+                            "value": [
+                              "times",
+                              "l_benefit",
+                              "r_volume",
+                              [
+                                "nothing"
+                              ]
+                            ]
+                          },
+                          "x_1_0": {
+                            "prior": "x_0_0",
+                            "outputs": [
+                              "x_1_0_low",
+                              "x_1_0_high"
+                            ],
+                            "value": [
+                              "times",
+                              "x_0_0_low",
+                              "x_factor_2",
+                              [
+                                "nothing"
+                              ]
+                            ]
+                          },
+                          "x_1_1": {
+                            "prior": "x_1_0",
+                            "outputs": [
+                              "x_1_1_low",
+                              "x_1_1_high"
+                            ],
+                            "value": [
+                              "times",
+                              "x_0_0_high",
+                              "x_factor_2",
+                              "x_1_0_high"
+                            ]
+                          },
+                          "x": {
+                            "prior": "x_1_1",
+                            "value": [
+                              "limbs",
+                              "x_1_1_high",
+                              "x_1_1_low",
+                              "x_1_0_low"
+                            ],
+                            "outputs": [
+                              "x"
+                            ]
+                          },
+                          "y_factor_2": {
+                            "prior": "x",
+                            "value": [
+                              "factor",
+                              "r_count",
+                              "l_elapsed"
+                            ],
+                            "outputs": [
+                              "y_factor_2"
+                            ]
+                          },
+                          "y_0_0": {
+                            "prior": "y_factor_2",
+                            "outputs": [
+                              "y_0_0_low",
+                              "y_0_0_high"
+                            ],
+                            "value": [
+                              "times",
+                              "r_benefit",
+                              "l_volume",
+                              [
+                                "nothing"
+                              ]
+                            ]
+                          },
+                          "y_1_0": {
+                            "prior": "y_0_0",
+                            "outputs": [
+                              "y_1_0_low",
+                              "y_1_0_high"
+                            ],
+                            "value": [
+                              "times",
+                              "y_0_0_low",
+                              "y_factor_2",
+                              [
+                                "nothing"
+                              ]
+                            ]
+                          },
+                          "y_1_1": {
+                            "prior": "y_1_0",
+                            "outputs": [
+                              "y_1_1_low",
+                              "y_1_1_high"
+                            ],
+                            "value": [
+                              "times",
+                              "y_0_0_high",
+                              "y_factor_2",
+                              "y_1_0_high"
+                            ]
+                          },
+                          "y": {
+                            "prior": "y_1_1",
+                            "value": [
+                              "limbs",
+                              "y_1_1_high",
+                              "y_1_1_low",
+                              "y_1_0_low"
+                            ],
+                            "outputs": [
+                              "y"
+                            ]
+                          },
+                          "result": {
+                            "prior": "y",
+                            "observe": [
+                              "then",
+                              [
+                                "then",
+                                [
+                                  "compareWide",
+                                  "x",
+                                  [
+                                    "refWide",
+                                    "y"
+                                  ]
+                                ],
+                                [
+                                  "compareWord",
+                                  [
+                                    "last",
+                                    [
+                                      "payloadRef",
+                                      "a"
+                                    ]
+                                  ],
+                                  [
+                                    "refWord",
+                                    [
+                                      "last",
+                                      [
+                                        "payloadRef",
+                                        "b"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "compareWord",
+                                [
+                                  "sequence",
+                                  "a"
+                                ],
+                                [
+                                  "refWord",
+                                  [
+                                    "sequence",
+                                    "b"
+                                  ]
+                                ]
+                              ]
+                            ]
                           }
                         }
                       }
+                    },
+                    "order": {
+                      "terms": [
+                        [
+                          "benefit",
+                          [
+                            "factor",
+                            [
+                              "cost"
+                            ],
+                            [
+                              "frequency"
+                            ]
+                          ]
+                        ],
+                        [
+                          "count",
+                          [
+                            "members"
+                          ]
+                        ],
+                        [
+                          "volume",
+                          [
+                            "sum",
+                            [
+                              "factor",
+                              [
+                                "bytes"
+                              ],
+                              "count"
+                            ],
+                            [
+                              "backing"
+                            ]
+                          ]
+                        ],
+                        [
+                          "elapsed",
+                          [
+                            "age",
+                            [
+                              "last"
+                            ]
+                          ]
+                        ]
+                      ],
+                      "numerator": [
+                        "benefit",
+                        null,
+                        "count"
+                      ],
+                      "denominator": [
+                        null,
+                        "volume",
+                        "elapsed"
+                      ],
+                      "ties": [
+                        "last",
+                        "ordinal"
+                      ]
                     }
                   },
                   "evidence": "blake3:999dee6f4d21cdbfe6015d37c40912f325eb52f94024e7b28d700ac34804fae2",
-                  "resolution": "blake3:80aeeb86b31030166f36b8562c8b5ee41b2bdd7cb9367ffb44ac633fda417d1c"
+                  "resolution": "blake3:378f5e6c5004ac3be06d57ab6785e1846f9496316c984d483a0a690c1f7b5ac3"
                 }
               }
             }
@@ -10263,7 +10666,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:75f75636055e9a8e5f8a94820b1a93d5779b94482ebff4e755b6e03ed803bade"
+      "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -10272,9 +10675,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:37087be52f8fbee82c99e55b82f4d7d1768800ddf1381cc8d7b129b36b527a72",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjc1Zjc1NjM2MDU1ZTlhOGU1ZjhhOTQ4MjBiMWE5M2Q1Nzc5Yjk0NDgyZWJmZjRlNzU1YjZlMDNlZDgwM2JhZGUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjc1Zjc1NjM2MDU1ZTlhOGU1ZjhhOTQ4MjBiMWE5M2Q1Nzc5Yjk0NDgyZWJmZjRlNzU1YjZlMDNlZDgwM2JhZGUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:6fd67ac0b607c610f68af3fa8cd95ae76c478165320b0cbf7eebd3ee4487973d",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQxMGY5ZTI5OTU2MzIyMDE4MzIzMTM5NDI4MzY2NDQyOWFhYTE0NDc1ZGUwZjJkZDBjOWY2M2M5Yzk3Nzk3YTkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmQxMGY5ZTI5OTU2MzIyMDE4MzIzMTM5NDI4MzY2NDQyOWFhYTE0NDc1ZGUwZjJkZDBjOWY2M2M5Yzk3Nzk3YTkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -10287,17 +10690,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:75f75636055e9a8e5f8a94820b1a93d5779b94482ebff4e755b6e03ed803bade",
-      "outputBlake3": "blake3:37087be52f8fbee82c99e55b82f4d7d1768800ddf1381cc8d7b129b36b527a72",
+      "sourceModelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
+      "outputBlake3": "blake3:6fd67ac0b607c610f68af3fa8cd95ae76c478165320b0cbf7eebd3ee4487973d",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "31de2815bd06287ee93bfa66118d00565cf5aad51ba15dc2610d3306c81d208d"
+      "emissionTagSha256": "4479a6d731b7455330da821982b986b07a1cbba90af1b0dd2cbe00016d3d6a99"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:75f75636055e9a8e5f8a94820b1a93d5779b94482ebff4e755b6e03ed803bade",
+    "modelKappa": "blake3:d10f9e299563220183231394283664429aaa14475de0f2dd0c9f63c9c97797a9",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

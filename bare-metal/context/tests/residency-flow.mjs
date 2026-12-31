@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {inspectRegions} from './resolution-flow.mjs';
+import {verifyRate} from "./rate.mjs";
 
 const adapter='src/reuse.rs',unit='.local/system/residency.rs';
 const methods=['contains','inventory','ready','get','input_charge','result_charge','retain','settle'];
@@ -54,8 +55,48 @@ const language={
   references:{results:0},variants:{empty:'Entry::Vacant',full:'Entry::Occupied'},
   preamble:{retain:'use alloc::collections::btree_map::Entry;'}
 };
+
+// The current order consumes borrowed rows and returns the coordinates
+// alone. Retain the old reader for independently replaying sealed history.
+const ordered=new Map(grammar);
+const changes={
+  counts:{values:'@.values()'},extent:{total:'@.sum()'},list:{list:'Vec::with_capacity(@)'},
+  'each:address,item':{results:'&@'},ordering:{compare:'Self::compare(@,@,@)',
+    compareWide:'@.cmp(@)',compareWord:'@.cmp(@)',then:'@.then(@)'},
+  effect:{sort:'@.sort_unstable_by(@)'},rows:{consume:'@.into_iter()'},
+  operator:{dereference:'*@'},coordinate:{identity:'(@,@)'},coordinates:{map:'@.map(@)'},
+  queue:{collectRows:'@.collect::<Vec<_>>()'},item:{payloadRef:'@.0'},owner:{family:'@.1'},
+  epoch:{sequence:'@.2'},wide:{widecost:'u128::from(@)',widefrequency:'@ as u128',
+    widebytes:'u128::try_from(@).unwrap()',widespan:'@ as u128',
+    factor:'@.checked_mul(@).unwrap()',sum:'@.checked_add(@).unwrap()',nothing:'0u128'},
+  'wide wide':{times:'@.carrying_mul(@,@)'},triple:{limbs:'(@,@,@)'},wideRef:{refWide:'&@'},wordRef:{refWord:'&@'}
+};
+for(const [type,forms] of Object.entries(changes))
+  for(const [op,syntax] of Object.entries(forms))ordered.set(op,{type,syntax});
+const exact={...language,methods:[...methods,'compare'],grammar:ordered,wrapper:false,references:{},
+  calls:{...language.calls,compare:'compare'},
+  functions:{...language.functions,ordering:['comparator','|u,v|','',['u','v']],
+    coordinates:['projection','|(_,_,_,op,k)|','',[null,null,null,'op','k']]}};
+
+function stable(tokens,derived){
+  const start=tokens.findIndex((t,i)=>t==='ranks'&&tokens[i-1]==='mut')-2;
+  const stop=tokens.indexOf('while',start);
+  assert.ok(start>0&&stop>start);
+  const result=[...tokens.slice(0,start),...tokens.slice(stop)];
+  if(derived){
+    const cmp=result.indexOf('compare');
+    assert.equal(result[cmp-1],'fn');
+    return [...result.slice(0,cmp-1),'}'];
+  }
+  const rev=result.indexOf('Reverse');
+  const end=result.indexOf('=',rev);
+  assert.deepEqual(result.slice(rev,end),lex('Reverse((_,_,_,base,key))'));
+  result.splice(rev,end-rev,...lex('(base,key)'));
+  return result;
+}
+
 function lex(text){
-  const parts=text.replace(/\/\/[^\n]*/g,'').match(/"[^"]*"|\w+|::|->|=>|==|\|\||\+=|-=|<=|\S/g);
+  const parts=text.replace(/\/\/[^\n]*/g,'').match(/"[^"]*"|\d+|[a-zA-Z_]\w*|::|->|=>|==|\|\||\+=|-=|<=|\S/g);
   return parts.filter((part,i)=>!(part===','&&[')', '}'].includes(parts[i+1])));
 }
 export function recoverStore(kappa,rule,files,receipt){
@@ -68,9 +109,13 @@ export function recoverStore(kappa,rule,files,receipt){
   const hash=s=>kappa(Buffer.from(s));
   assert.equal(hash(original),prior.artifacts[adapter]);
   const before=original.slice(0,original.indexOf('impl Products {'));
-  assert.equal(files[adapter],before+'include!("../'+unit+'");\n');
+  const precise=Object.hasOwn(rule.domain,'order');
+  const header=precise?before.replace('{BTreeMap, BinaryHeap}','BTreeMap').replace('{Ordering, Reverse}','Ordering'):before;
+  assert.equal(files[adapter],header+'include!("../'+unit+'");\n');
   const tokens=lex(files[unit]);
-  assert.deepEqual(tokens,lex(original.slice(before.length)),'store behavior changed');
+  const priorBody=lex(original.slice(before.length));
+  if(precise)assert.deepEqual(stable(tokens,true),stable(priorBody,false),'store behavior changed');
+  else assert.deepEqual(tokens,priorBody,'store behavior changed');
   const proof={prior:hash(original),adapter:hash(files[adapter]),unit:hash(files[unit]),
     count:tokens.length,resolution:rule.resolution};
   assert.deepEqual(receipt.witness.residency,proof);
@@ -78,15 +123,18 @@ export function recoverStore(kappa,rule,files,receipt){
   assert.equal(proof.adapter,receipt.artifacts[adapter]);
   return proof;
 }
-export function inspectStore({graphs,authority},source,bind,root){
-  const phases=Object.fromEntries(methods.map(name=>[name,{entry:'held',exit:'held',steps:authority[name]??{}}]));
-  return inspectRegions({graphs,authority:phases},source,bind,root,language);
+export function inspectStore({graphs,authority,order},source,bind,root){
+  const reader=order?exact:language;
+  if(order)verifyRate(graphs.compare);
+  const phases=Object.fromEntries(reader.methods.map(name=>[name,{entry:'held',exit:'held',steps:authority[name]??{}}]));
+  return inspectRegions({graphs,authority:phases},source,bind,root,reader);
 }
 export function storeFlow(bind,kappa,decoder,files,receipt){
   const rule=decoder.execution.equivalence.substitutions.residency;
   assert.equal(rule.relation,'shared backing');
   const witness=recoverStore(kappa,rule,files,receipt);
-  const root=bind('store.domain',{authority:rule.domain.authority,evidence:rule.evidence},
+  const root=bind('store.domain',{authority:rule.domain.authority,evidence:rule.evidence,
+    ...(rule.domain.order?{order:rule.domain.order}:{})},
     ['continuity.residency','product.closed']);
   const {proof,ends}=inspectStore(rule.domain,files[unit],bind,root);
   assert.equal(kappa(Buffer.from(JSON.stringify([proof,files[unit]]))),rule.resolution);

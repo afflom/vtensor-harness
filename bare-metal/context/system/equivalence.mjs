@@ -296,7 +296,7 @@ function extract(program,rule,kappa,target,relation){
   const current=readFileSync(adapter,'utf8');
   const compiled=target.compile(domain,kappa);
   assert.equal(compiled.resolution,resolution,'unverified derivation '+adapter);
-  const count=target.reconcile(old,current,compiled.source);
+  const count=target.reconcile(old,current,compiled.source,domain,kappa);
   const witness={resolution,prior,adapter:address(kappa,current),unit:address(kappa,compiled.source),count};
   return {source:compiled.source,witness};
 }

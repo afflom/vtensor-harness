@@ -5,6 +5,16 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 node tests/frontier.mjs "$tmp/sample.rs"
 node tests/resolution.mjs "$tmp/integral.rs"
+node tests/ratio.mjs "$tmp"
+rustc --edition=2021 -Coverflow-checks=yes "$tmp/fraction.rs" -o "$tmp/fraction"
+"$tmp/fraction" < "$tmp/fractions.txt"
+echo "Matched $(wc -l < "$tmp/fractions.txt") full-width comparisons against arbitrary-precision cross products"
+echo 'Archived settlement'
+rustc --edition=2021 -O -Coverflow-checks=yes --cfg archived tests/settlement.rs -o "$tmp/control"
+"$tmp/control"
+echo 'Current settlement'
+rustc --edition=2021 -O -Coverflow-checks=yes tests/settlement.rs -o "$tmp/settlement"
+"$tmp/settlement"
 node tests/backing.mjs "$tmp/events.rs"
 EVENT_LEDGER="$tmp/events.rs" rustc --edition=2021 -Coverflow-checks=yes tests/history_events.rs -o "$tmp/events"
 "$tmp/events"

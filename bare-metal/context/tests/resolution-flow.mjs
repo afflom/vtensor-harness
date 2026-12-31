@@ -187,6 +187,8 @@ export function inspectRegions(domain,source,bind,root,language){
             if(node.value[0]==='unpack'){
               assert.deepEqual(node.outputs,['w','through']);
               match('Operand{weight:w,through}');
+            }else if(node.outputs.length>1){
+              match('('+node.outputs.map(n=>n??'_').join(',')+')');
             }else{
               assert.equal(node.outputs.length,1);
               match(node.outputs[0]);
@@ -232,7 +234,9 @@ export function inspectRegions(domain,source,bind,root,language){
         }else if('drain' in node){
           match('while');term(node.while);
           const names=node.bind.map(x=>x??'_');
-          match('{let Reverse(('+names.join(',')+'))='+node.drain+'.pop().unwrap();');
+          const pair='('+names.join(',')+')';
+          const pattern=language.wrapper===false?pair:'Reverse('+pair+')';
+          match('{let '+pattern+'='+node.drain+'.pop().unwrap();');
           assert.ok(!child(node.body,'consume').closed);
           match('}');
         }else if('finish' in node){

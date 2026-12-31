@@ -1,6 +1,7 @@
 // The store vocabulary describes representations, field types and primitive
 // target operations. Demand, order and authority belong to the admitted graph.
 import assert from 'node:assert/strict';
+import {comparison} from './rational.mjs';
 import {regions} from './regions.mjs';
 export const unit='.local/system/residency.rs', adapter='src/reuse.rs';
 const abi={
@@ -79,32 +80,47 @@ const abi={
   clear:['owners','effect','method','clear'],
   reset:['index','effect','method','clear'],
   assign:['extent extent','effect','assign','='],
-  list:['','list','call','Vec::new'],
+  values:['index','counts','method','values'],
+  total:['counts','extent','method','sum'],
+  list:['extent','list','call','Vec::with_capacity'],
   inputs:['owners','each:key,owner','borrow','&'],
-  results:['members','each:&operator,item','borrow','&'],
+  results:['members','each:address,item','borrow','&'],
   backing:['owner','extent','field','bytes'],
   length:['members','extent','method','len'],
-  split:['extent extent','extent','method','div_ceil'],
   cost:['item','ticks','field','cost'],
   stored:['item','extent','field','bytes'],
-  ticks:['ticks','duration','call','u128::from'],
-  frequency:['uses','frequency','cast','u128'],
-  benefit:['duration frequency','benefit','binary','*'],
-  size:['extent','size','cast','u128'],
   distance:['epoch epoch','distance','binary','-'],
-  span:['distance','span','cast','u128'],
-  group:['extent','extent','group'],
   interval:['distance','distance','group'],
-  rent:['size span','rent','binary','*'],
-  scale:['','extent','literal','usize::MAX'],
-  scaled:['benefit size','scaled','method','saturating_mul'],
-  ratio:['scaled rent','priority','binary','/'],
   ordinal:['list','ordinal','method','len'],
-  tuple:['priority epoch ordinal operator owned','rank','tuple'],
-  minimum:['rank','reverse','call','Reverse'],
-  append:['list reverse','effect','method','push',null,[0]],
-  order:['list','queue','call','BinaryHeap::from'],
-  queue:['','queue','queue','Reverse',['priority','epoch','ordinal','operator','owned']],
+  tuple:['item owner ordinal address key','rank','tuple'],
+  append:['list rank','effect','method','push',null,[0]],
+  compare:['row row epoch','ordering','call','Self::compare'],
+  ordering:['row row','comparator','lambda','ordering',{}],
+  sort:['list comparator','effect','method','sort_unstable_by',null,[0]],
+  consume:['list','rows','method','into_iter'],
+  dereference:['address','operator','borrow','*'],
+  identity:['operator owned','coordinate','tuple'],
+  coordinates:['item owner ordinal address key','projection','lambda','coordinate',{tuple:true}],
+  map:['rows projection','coordinates','method','map'],
+  collectRows:['coordinates','queue','method','collect::<Vec<_>>'],
+  queue:['','queue','queue',null,['operator','owned']],
+  payloadRef:['row','item','field','0'],
+  family:['row','owner','field','1'],
+  sequence:['row','epoch','field','2'],
+  widecost:['ticks','wide','call','u128::from'],
+  widefrequency:['uses','wide','cast','u128'],
+  widebytes:['extent','wide','checkedCall','u128::try_from'],
+  widespan:['distance','wide','cast','u128'],
+  factor:['wide wide','wide','member','checked_mul'],
+  sum:['wide wide','wide','member','checked_add'],
+  nothing:['','wide','literal','0u128'],
+  times:['wide wide wide','wide wide','method','carrying_mul'],
+  limbs:['wide wide wide','triple','tuple'],
+  refWide:['triple','wideRef','borrow','&'],
+  refWord:['epoch','wordRef','borrow','&'],
+  compareWide:['triple wideRef','ordering','method','cmp'],
+  compareWord:['epoch wordRef','ordering','method','cmp'],
+  then:['ordering ordering','ordering','method','then'],
   borrow:['owned','key','borrow','&'],
   expectOwner:['owners key','owner','member','get_mut'],
   remove:['members address','item','member','remove'],
@@ -123,11 +139,40 @@ const methods={
   result_charge:['fn result_charge(y:&impl Value)->usize',{y:'value'},'extent'],
   retain:['pub fn retain(&mut self,base:Operator,x:&Key,y:&impl Value,cost:u64,budget:usize,worth:impl FnOnce(usize,u64)->bool)->bool',
     {self:'store',base:'operator',x:'key',y:'value',cost:'ticks',budget:'extent',worth:'tariff'},'flag'],
-  settle:['pub fn settle(&mut self,capacity:usize)',{self:'store',capacity:'extent'},'effect']
+  settle:['pub fn settle(&mut self,capacity:usize)',{self:'store',capacity:'extent'},'effect'],
+  compare:['fn compare(a:&(&Product,&Input,usize,&Operator,&Key),b:&(&Product,&Input,usize,&Operator,&Key),epoch:usize)->Ordering',
+    {a:'row',b:'row',epoch:'epoch'},'ordering']
 };
 
+
+// Only a permutation of the original live coordinates is substitutable.
+// The two nested enumerations cover each (input, operator) exactly once.
+// A borrowed row may reorder these pairs but cannot substitute its key.
+function permutation({candidates,owners,sort,ranking,repay}){
+  assert.deepEqual(candidates,{prior:'exhausted',outputs:['ranks'],value:['list',['total',['values',['index','self']]]]});
+  assert.equal(owners.prior,'candidates');
+  assert.deepEqual(owners.each,['inputs',['owners','self']]);
+  const [key,input]=owners.bind;
+  const members=owners.body.nodes[owners.body.root];
+  assert.equal(members.prior,null);
+  assert.deepEqual(members.each,['results',['members',input]]);
+  const [op,item]=members.bind;
+  assert.deepEqual(members.body.nodes[members.body.root],{prior:null,outputs:[],
+    value:['append','ranks',['tuple',item,input,['ordinal','ranks'],op,key]]});
+  const [a,b]=sort.value[2][1];
+  assert.deepEqual(sort,{prior:'owners',outputs:[],value:['sort','ranks',['ordering',[a,b],['compare',b,a,'epoch']]]});
+  const [,,,base,owner]=ranking.value[1][2][1];
+  assert.deepEqual(ranking,{prior:'sort',outputs:['ranks'],rebind:true,
+    value:['collectRows',['map',['consume','ranks'],['coordinates',[null,null,null,base,owner],
+      ['identity',['dereference',base],['clone',owner]]]]]});
+  assert.equal(repay.prior,'ranking');
+  assert.deepEqual(repay.bind,['base','key']);
+}
+
 export function compile(domain,kappa){
-  const {graphs,authority,...rest}=domain;
+  const {graphs,authority,order,...rest}=domain;
+  assert.deepEqual(graphs.compare,comparison(order));
+  permutation(graphs.settle.nodes);
   assert.deepEqual(rest,{});
   assert.deepEqual(Object.keys(graphs).sort(),Object.keys(methods).sort());
   // The provider's ledger protocol constrains effects independently
@@ -164,14 +209,22 @@ function tokens(text){
   }
   return list.filter((x,i)=>x!==','||!['}',')'].includes(list[i+1]));
 }
-export function reconcile(old,physical,generated){
+function invariant(source,derived){
+  const start=source.indexOf('let mut ranks');
+  const end=source.indexOf('while ',start);
+  assert.ok(start>0&&end>start);
+  const prefix=source.slice(0,start),suffix=source.slice(end);
+  if(!derived)return prefix+suffix.replace(/Reverse\(\(\s*_,\s*_,\s*_,\s*base,\s*key\)\)/,'(base,key)');
+  return prefix+suffix.replace(/^    fn compare\([^]*?^    }\n/m,'');
+}
+export function reconcile(old,physical,generated,domain,kappa){
   const marker='impl Products {';
   const parts=old.split(marker);
   assert.equal(parts.length,2);
-  assert.equal(physical,parts[0]+'include!("../'+unit+'");\n','changed store adapter');
-  const expected=tokens(marker+parts[1]),actual=tokens(generated);
-  const i=actual.findIndex((x,i)=>x!==expected[i]);
-  assert.ok(i===-1&&expected.length===actual.length,
-    'unverified store substitution at '+i+': '+expected.slice(i,i+10)+' versus '+actual.slice(i,i+10));
-  return actual.length;
+  assert.equal(physical,parts[0].replace('collections::{BTreeMap, BinaryHeap}','collections::BTreeMap')
+    .replace('use core::cmp::{Ordering, Reverse};','use core::cmp::Ordering;')+'include!("../'+unit+'");\n','changed store adapter');
+  assert.equal(generated,compile(domain,kappa).source);
+  const expected=tokens(invariant(marker+parts[1],false)),actual=tokens(invariant(generated,true));
+  assert.deepEqual(actual,expected,'unverified store substitution');
+  return tokens(generated).length;
 }

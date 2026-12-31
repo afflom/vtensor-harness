@@ -502,10 +502,14 @@
   "backing": {
     "relationship": "Account for a shared backing once across independently addressed results and retire it with its last owner",
     "effects": "Claim only after an admissible marginal quote, publish results and operator references, update hits, drain ranked withdrawals and release backing",
-    "precision": "Exact encoded operand equality, target extent and epoch arithmetic, saturated reuse counts and unsigned 128-bit scaled integer priority",
+    "precision": "Exact encoded operand equality, target extent and epoch arithmetic, saturated reuse counts and exact fraction ordering using bounded factors and unsigned multiply with carry",
     "depends": "Immutable store authority, charge ABI, measured restoration prices, discretionary capacity and ordered operation identity",
     "evidence": [
       "tests/backing.mjs",
+      "tests/ratio.mjs",
+      "tests/rate.mjs",
+      "tests/settlement.rs",
+      "tests/grants.sh",
       "tests/residency-flow.mjs",
       "tests/backing_ledger.rs",
       "tests/SharedBacking.lean",
@@ -517,6 +521,7 @@
     ],
     "sources": [
       "system/residency.mjs",
+      "system/rational.mjs",
       "src/reuse.rs"
     ]
   }

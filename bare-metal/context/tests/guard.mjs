@@ -65,6 +65,8 @@ const refusal=[
   b=>b.program.equivalence.substitutions.residency.resolution=altered,
   b=>b.program.equivalence.substitutions.residency.domain.graphs.retain.nodes.marginal.variants.pop(),
   b=>b.program.equivalence.substitutions.residency.domain.graphs.settle.nodes.repay.bind.reverse(),
+  b=>b.program.equivalence.substitutions.residency.domain.order.numerator.reverse(),
+  b=>b.program.equivalence.substitutions.residency.domain.graphs.compare.nodes.x_1_1.value[3]=['nothing'],
   b=>b.program.equivalence.substitutions.residency.domain.graphs.get.nodes.observe.value.pop(),
   b=>b.artifacts['.local/system/residency.rs']=altered,
   b=>b.artifacts['src/reuse.rs']=altered,

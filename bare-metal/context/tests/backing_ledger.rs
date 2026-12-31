@@ -1,4 +1,4 @@
-// Direct finite ledger oracle. The target uses nested maps and a heap.
+// Direct finite ledger oracle. The target uses nested maps and borrowed rows.
 // This test prices individual allocations once, builds the live relation
 // as a flat set, and recomputes its occupancy after each withdrawal.
 use super::reuse::{Key, Operator, Products};
@@ -45,17 +45,12 @@ fn inventory(live: &[Item]) -> (usize, usize, usize) {
     (keys.len(), shared, bytes + shared)
 }
 
-fn score(x: &Item, live: &[Item], epoch: usize) -> (u128, usize, usize, usize) {
-    let owners = live.iter().filter(|y| y.owner == x.owner).count();
-    let attributed = (x.backing + owners - 1) / owners;
-    let denominator = (x.result + attributed) as u128 * (epoch - x.last) as u128;
-    let numerator = (x.elapsed as u128 * x.uses as u128).checked_mul(usize::MAX as u128);
-    // The currently admitted law saturates at the target's wide bound.
+fn fraction(x: &Item, live: &[Item], epoch: usize) -> (u128, u128) {
+    // The small flat fixture fits a single u128 even at maximum tick cost.
+    let n = live.iter().filter(|y| y.owner == x.owner).count() as u128;
     (
-        numerator.unwrap_or(u128::MAX) / denominator,
-        x.last,
-        x.owner,
-        x.op,
+        x.elapsed as u128 * x.uses as u128 * n,
+        (x.result as u128 * n + x.backing as u128) * (epoch - x.last) as u128,
     )
 }
 
@@ -129,7 +124,11 @@ fn exact_physical_lifetime() {
             }
         }
         let mut order = ranked.clone();
-        order.sort_by_key(|item| score(item, &ranked, 2));
+        order.sort_by(|a, b| {
+            let (an, ad) = fraction(a, &ranked, 2);
+            let (bn, bd) = fraction(b, &ranked, 2);
+            (an * bd, a.last, a.owner, a.op).cmp(&(bn * ad, b.last, b.owner, b.op))
+        });
         for n in 0..=order.len() {
             let capacity = inventory(&order[n..]).2;
             for cap in [capacity, capacity.saturating_sub(1)] {

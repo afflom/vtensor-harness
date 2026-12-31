@@ -141,4 +141,38 @@ theorem ledger (backing : Owner → Nat) (xs : List (Owner × Nat)) (capacity : 
 #print axioms orderIndependent
 #print axioms suffix
 #print axioms ledger
+
+-- Cost ordering is local to a single snapshot. No integer division of
+-- shared charges, fixed-point conversion or future-use prediction enters
+-- the comparison. Swap the two rows to obtain the other cross product.
+theorem cross (ticks uses count otherBytes otherCount otherBacking otherAge : Nat) :
+    ticks * uses * count * ((otherBytes * otherCount + otherBacking) * otherAge) =
+    (ticks * uses) * (otherBytes * otherCount + otherBacking) * (count * otherAge) := by
+  simp only [Nat.mul_left_comm, Nat.mul_assoc, Nat.mul_comm]
+
+-- Each carrying multiply returns its remainder and quotient. Compose
+-- three such operations into one exact product, for any radix.
+theorem carry (base a b c lo hi carryOut x y z : Nat)
+    (first : a * b = lo + base * hi)
+    (lower : lo * c = x + base * carryOut)
+    (upper : hi * c + carryOut = y + base * z) :
+    a * b * c = x + base * (y + base * z) := by
+  rw [first, Nat.add_mul, Nat.mul_assoc base hi c, lower, ← upper, Nat.mul_add]
+  omega
+
+theorem limbOrder (base x y u v : Nat) (hx : x < base) (hy : y < base) :
+    x + base * u < y + base * v ↔ u < v ∨ (u = v ∧ x < y) := by
+  rcases Nat.lt_trichotomy u v with h | h | h
+  · have hu := Nat.mul_le_mul_left base (Nat.succ_le_of_lt h)
+    rw [Nat.mul_succ] at hu
+    omega
+  · subst v
+    omega
+  · have hv := Nat.mul_le_mul_left base (Nat.succ_le_of_lt h)
+    rw [Nat.mul_succ] at hv
+    omega
+
+#print axioms cross
+#print axioms carry
+#print axioms limbOrder
 end SharedBacking

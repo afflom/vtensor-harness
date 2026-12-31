@@ -117,6 +117,62 @@ def verify_extraction(directory, previous):
           len(new['witness']['members']),'unchanged state contracts')
 
 
+def verify_order_transition(directory, previous):
+    """Separate changes of physical order from logical state changes."""
+    def read(d, name):
+        return json.loads((d/(name+'.json')).read_bytes())
+    if not all((d/'continuation.json').exists() for d in (directory, previous)):
+        return
+    records = [read(d, 'continuation') for d in (previous, directory)]
+    if not all('residency' in r['witness'] for r in records):
+        return
+
+    def split(d):
+        path = base/'system' if d == current() else d
+        graph = read(path, 'decoder')['admission']['prismModel']['facets']['desiredState']['execution']
+        domain = graph['equivalence']['substitutions']['residency']['domain']
+        return graph, domain
+
+    (before, old), (after, new) = map(split, (previous, directory))
+    if ('order' in new) == ('order' in old):
+        return
+    if 'order' in old:
+        raise ValueError('lost precision contract')
+    # Preserve the complete release body and its guard. Only the
+    # construction and permutation of the input relation can change.
+    new.pop('order')
+    new['graphs'].pop('compare')
+    new['graphs']['settle']['nodes'].pop('sort')
+    programs = []
+    for d, graph, domain, record in zip((previous,directory), (before,after), (old,new), records):
+        nodes = domain['graphs']['settle']['nodes']
+        for key in ('candidates', 'owners', 'ranking'):
+            nodes.pop(key)
+        if nodes['repay'].pop('bind')[-2:] != ['base','key']:
+            raise ValueError('wrong retirement coordinate')
+        rule = graph['equivalence']['substitutions']['residency']
+        witness = record['witness']['residency']
+        if witness.pop('resolution') != rule.pop('resolution'):
+            raise ValueError('unbound ordering graph')
+        witness.pop('count')
+        graph.pop('implementation')
+        record.pop('surfaceId')
+        record['witness'].pop('rule')
+        files = read(d, 'recording')
+        plan = read(d, 'planning')['artifacts']
+        for key, path in [('unit','.local/system/residency.rs'), ('adapter','src/reuse.rs')]:
+            digest = witness.pop(key)
+            if record['artifacts'].pop(path) != digest:
+                raise ValueError('changed store evidence')
+            body = files.pop(path)
+            if key == 'unit' and plan.pop('residency') != dict(bytes=len(body.encode()), address=digest):
+                raise ValueError('unverified ordering executable')
+        programs.append((graph,record,files,plan))
+    if programs[0] != programs[1]:
+        raise ValueError('non-ordering change during physical permutation')
+    print('Reconciled exact rate ordering with unchanged owners, withdrawals and continuation identities')
+
+
 def verify_branch_transition(directory, previous):
     """Check the expansion of the sequence graph independently of its compiler."""
     def read(root, name):
@@ -551,6 +607,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
+            verify_order_transition(folders[visited[-1]], folders[entry])
             verify_extraction(folders[visited[-1]], folders[entry])
             verify_branch_transition(folders[visited[-1]], folders[entry])
             verify_frontier_transition(folders[visited[-1]], folders[entry])

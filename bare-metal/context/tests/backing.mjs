@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {runtimeCompiler} from '../system/contract.mjs';
 import {compile,reconcile,adapter,unit} from '../system/residency.mjs';
+import {comparison} from '../system/rational.mjs';
+import {verifyRate} from './rate.mjs';
 import {regions} from '../system/regions.mjs';
 import {sources} from './recording-flow.mjs';
 import {storeFlow,inspectStore,recoverStore} from './residency-flow.mjs';
@@ -21,7 +23,7 @@ const receipt=read(archives[0]+'continuation.json');
 const {source,resolution,proof}=compile(rule.domain,kappa);
 assert.equal(resolution,rule.resolution);
 assert.equal(source,files[unit]);
-const count=reconcile(old,files[adapter],source);
+const count=reconcile(old,files[adapter],source,rule.domain,kappa);
 const keys=new Set(['continuity.residency','product.closed']);
 const bind=(id,_,deps)=>{
   assert.ok(!keys.has(id)&&deps.length&&deps.every(key=>keys.has(key)));
@@ -36,6 +38,30 @@ for(const graph of Object.values(shuffled.graphs))
   graph.nodes=Object.fromEntries(Object.entries(graph.nodes).reverse());
 assert.deepEqual(compile(shuffled,kappa),{source,resolution,proof});
 assert.deepEqual(inspect(shuffled,source),proof);
+// Change the factor schedule. An independent polynomial reader must
+// recover the same rate from different code and different carry chains.
+const regrouped=structuredClone(rule.domain);
+regrouped.order.numerator=['count','benefit',null];
+regrouped.order.denominator=['elapsed',null,'volume'];
+regrouped.graphs.compare=comparison(regrouped.order);
+const other=compile(regrouped,kappa);
+assert.notEqual(other.source,source);
+assert.notEqual(other.resolution,resolution);
+assert.deepEqual(inspect(regrouped,other.source),other.proof);
+assert.equal(reconcile(old,files[adapter],other.source,regrouped,kappa),count);
+// A coherent alternative program with its own graph address is still
+// obliged to realize the declared shared-occupancy ratio.
+for(const change of [
+  n=>n.x_1_1.value[3]=['nothing'],
+  n=>n.x.value.splice(1,2,n.x.value[2],n.x.value[1]),
+  n=>n.y_0_0.value[1]='l_benefit',
+  n=>n.l_volume.value[2]=['widebytes',['backing',['family','b']]],
+  n=>n.x_factor_2.value[2]='l_elapsed'
+]){
+  const comparison=structuredClone(rule.domain.graphs.compare);
+  change(comparison.nodes);
+  assert.throws(()=>verifyRate(comparison),/invalid cross product/);
+}
 const negative=[
   g=>delete g.contains,
   g=>g.inventory.root='absent',
@@ -58,18 +84,32 @@ const negative=[
   (g,r,s)=>s.exhausted.yes.nodes.exit.finish=false,
   (g,r,s)=>s.ranking.rebind=false,
   (g,r,s)=>s.repay.bind.pop(),
-  (g,r,s)=>s.repay.bind[0]='base',
+  (g,r,s)=>s.repay.bind[1]='base',
   (g,r,s)=>s.repay.drain='capacity',
   (g,r,s)=>s.repay.while=['exceeds','epoch','capacity'],
   (g,r,s)=>s.repay.body.nodes.owner.value[2]='ranks',
   (g,r,s)=>s.repay.body.nodes.drop={prior:'references',finish:true},
-  (g,r,s)=>s.owners.body.nodes.members.body.nodes.ratio.value[2]='benefit',
-  (g,r,s)=>s.owners.body.nodes.members.body.nodes.rent.value[1]=['span',['distance','epoch',['last','p']]]
+  (g,r,s)=>s.owners.body.nodes.members.body.nodes.candidate.value[2][1]='input',
+  (g,r,s)=>s.sort.value[2][2].splice(1,2,'u','v'),
+  (g,r,s)=>s.ranking.value[1][2][2][1][1]='k',
+  g=>g.compare.nodes.x_1_1.value[3]=['nothing'],
+  g=>g.compare.nodes.x.value.reverse(),
+  g=>g.compare.nodes.result.observe[1][2][1][1]='a'
 ];
 for(const edit of negative){
   const d=structuredClone(rule.domain),g=d.graphs;
   edit(g,g.retain.nodes,g.settle.nodes);
   assert.throws(()=>compile(d,kappa),String(edit));
+}
+for(const change of [
+  o=>o.denominator[2]='benefit', // zero-cost result
+  o=>o.numerator[2]='volume',    // product exceeds a double word
+  o=>o.terms[2][1][2]=['members'],
+  o=>o.ties.reverse()
+]){
+  const d=structuredClone(rule.domain);
+  change(d.order);
+  assert.throws(()=>compile(d,kappa));
 }
 for(const method of Object.keys(rule.domain.authority)){
   const d=structuredClone(rule.domain);
@@ -88,7 +128,7 @@ const substitutions=[
   (g,r,s)=>s.repay.while[1]=['shared','self'],
   (g,r,s)=>s.repay.body.nodes.remaining.yes.nodes.shared.value[1]=['charge','self'],
   (g,r,s)=>s.repay.body.nodes.drop.value[2]=['zero'],
-  (g,r,s)=>s.owners.body.nodes.members.body.nodes.ratio.value[1][2]=['size',['unit']]
+  (g,r,s)=>s.sufficient.select[1]=['shared','self']
 ];
 for(const edit of substitutions){
   const copy=structuredClone(rule),g=copy.domain.graphs;
@@ -99,7 +139,7 @@ for(const edit of substitutions){
   const forged=structuredClone(receipt);
   forged.witness.residency.resolution=copy.resolution;
   forged.witness.residency.unit=forged.artifacts[unit]=kappa(Buffer.from(projection.source));
-  assert.throws(()=>reconcile(old,files[adapter],projection.source));
+  assert.throws(()=>reconcile(old,files[adapter],projection.source,copy.domain,kappa));
   assert.throws(()=>recoverStore(kappa,copy,{...files,[unit]:projection.source},forged),/store behavior changed/);
   assert.throws(()=>inspect(rule.domain,projection.source));
 }
@@ -108,7 +148,7 @@ for(const [index,line] of source.split('\n').entries()){
   const lines=source.split('\n');
   lines[index]+='!';
   const altered=lines.join('\n');
-  assert.throws(()=>reconcile(old,files[adapter],altered));
+  assert.throws(()=>reconcile(old,files[adapter],altered,rule.domain,kappa));
   assert.throws(()=>recoverStore(kappa,rule,{...files,[unit]:altered},receipt));
 }
 console.log('Recovered',count,'tokens,',proof.reduce((n,[,t])=>n+t.length,0),'typed occurrences,',

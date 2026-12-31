@@ -130,6 +130,7 @@ export function terms(abi,used,trace){
       case 'borrow':return done(output,name+a);
       case 'binary':return done(output,a+name+b);
       case 'at':return done(output,a+'['+b+']');
+      case 'checkedCall':return done(output,name+call+'.unwrap()');
       case 'member':return done(output,a+'.'+name+'('+rest+').unwrap()');
       case 'expect':return done(output,a+'.'+name+'('+rest+').expect('+JSON.stringify(fields)+')');
       case 'assign':return done(output,a+name+b);
