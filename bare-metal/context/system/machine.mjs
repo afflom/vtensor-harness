@@ -4,7 +4,7 @@ import {selection} from './selection.mjs';
 import assert from 'node:assert/strict';
 import {meter} from './extent.mjs';
 import {boardFiles} from './board.mjs';
-import {lower} from './workloads.mjs';
+import {scheduleFold} from './fold.mjs';
 import {partition} from './partition.mjs';
 
 function exact(record,keys) {
@@ -179,11 +179,11 @@ impl Layer<'_, '_> {
 }`;
 }
 
-export function machine(x,relations,programs,projection,platform) {
+export function machine(x,relations,programs,projection,platform,domain,order) {
   exact(x,'sequence storage changes platform lexical successors mixture');
   assert.equal(x.platform,platform.modelKappa,'unbound platform');
   return {
-    mixture:mixture(x.mixture),
+    mixture:scheduleFold(x.mixture,domain,order).source,
     machine:sequence(x.sequence,relations.definitions,programs)+'\n'+changes(x.storage,x.changes)+'\n'+restoration(x,projection.plans)+'\n',
     costs:accounting(x.storage)+'\n',
     partition:partition(x.lexical,relations.lexical,projection.language),
@@ -248,38 +248,4 @@ function restoration(spec,plans){
         assert!(conditioning.next().is_none());
     }
 }`;
-}
-
-// Per-position activation packets are borrowed. A projection result or
-// selection belongs to a single consumer. Use the workload linker to
-// establish the order and lifetimes before any physical scheduling.
-function mixture(program){
-  const operations={
-    project_routes:{args:['packets'],returns:['logits','gate']},
-    select_experts:{args:['logits'],returns:['routes','gains']},
-    selected_products:{args:['packets','routes'],returns:['routed']},
-    shared_products:{args:['packets'],returns:['shared']},
-    combine_experts:{args:['routed','gains','shared','gate'],returns:['output']}
-  };
-  const types=[...new Set(Object.values(operations).flatMap(o=>[...o.args,...o.returns]))];
-  const plans=lower(program,{operations,types,copy:['packets']});
-  assert.deepEqual([...plans.keys()],['mixture']);
-  const entry=plans.get('mixture');
-  assert.deepEqual(entry.inputs,['packets']);
-  assert.equal(entry.root,'output');
-  assert.deepEqual([...entry.calls].sort(),Object.keys(operations).sort(),'incomplete expert operation');
-  // The checked linear graph gives the routed value and gains exactly
-  // one common consumer. Move the gains edge to the producer and replace
-  // its private value by the prefix carry. Recheck ownership and liveness.
-  const fused=structuredClone(program);
-  const producer=fused.nodes.find(n=>n[1]==='selected_products');
-  const consumer=fused.nodes.find(n=>n[1]==='combine_experts');
-  assert.equal(consumer[2],producer[0][0]);
-  producer.push(...consumer.splice(3,1));
-  operations.selected_products.args.push('gains');
-  operations.selected_products.returns=['carry'];
-  operations.combine_experts.args=['carry','shared','gate'];
-  const scheduled=lower(fused,{operations,types:[...types,'carry'],copy:['packets']}).get('mixture');
-  assert.deepEqual(scheduled.calls,entry.calls,'changed physical issue order');
-  return 'macro_rules! mixture'+scheduled.source;
 }

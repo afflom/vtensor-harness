@@ -47,7 +47,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
-    ...machine(x.runtime,relations,programs,projection,platform),
+    ...machine(x.runtime,relations,programs,projection,platform,x.equivalence.substitutions.fold.domain,x.ordered),
     ports:'#[allow(non_camel_case_types)]\n#[derive(Clone,Copy)]\n#[repr(usize)]\npub enum Port {\n'+
       relations.ports.map(name=>'    '+name+',').join('\n')+'\n}\n',
     // The released rank module is already embedded in a no_std crate.

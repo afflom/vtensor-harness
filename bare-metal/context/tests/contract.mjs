@@ -274,7 +274,8 @@ checkResidues(definition.execution.residues,compiled,kappa);
 import {checkEvolution} from './evolution.mjs';
 checkEvolution(definition.execution,linked.execution,kappa,compiled.files);
 const policy=definition.execution.runtime;
-const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware);
+const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware,
+  definition.execution.equivalence.substitutions.fold.domain,definition.execution.ordered);
 assert.equal(compiled.files.platform,boardFiles(physical).platform);
 assert.equal(generate(policy).machine,compiled.files.machine);
 assert.throws(()=>bindBoard(boardCompiler,definition));

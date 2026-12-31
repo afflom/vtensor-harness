@@ -142,13 +142,14 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control and compatible writer at `b5368d6` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control at `20296ab`, the compatible writer at `b5368d6` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
 node tests/processor.mjs --derive > "$candidate/scratch-input.json"
 node tests/issue.mjs --record "$evidence/scratch.json" "$candidate/scratch-input.json"
 node tests/processor.mjs "$evidence/scratch.json"
+node tests/issue.mjs --verify system/board.json "$evidence/scratch.json" system/decoder.json > "$evidence/console-replay.log"
 bash tests/compare.sh "$previous" "$candidate" "$writer" "$foreign" "$evidence"
 node tests/observations.mjs "$evidence" --issue
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
@@ -159,9 +160,9 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
+The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It captures the row differential in `rows.log` and replays both the stream and phase checks before returning success. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/bank/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/bank/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/typed-fold/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/typed-fold/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1812,3 +1813,38 @@ The [continuation witness](../checks/bank/continuation.json) retains the five pr
 Independent pressure runs requested 423 MiB for the control and 422 MiB for the candidate. The [paired runner](pressure_pair.py) applies the candidate's measured private grant to both builds and checks the sealed mapping separately. All [four matched runs](../checks/bank/lease/) produced the same predictions. Fresh requests issued 547 reads and verified 666,435,584 bytes. Exact repeats issued no reads and performed no score reduction. Divergent requests issued 268 reads and verified 295,960,576 bytes. These trials still use an external immutable mapping and block storage.
 
 The [Console workflow](../checks/bank/physical-flow.json) covers 489 relationships and 23 outputs in four linked checkpoints. The independent verifier rejected 803 substitutions and omissions. The guest refusal trials separately test enforcement by the linked executable.
+
+## Typed fold comparison
+
+The [admitted decoder](../system/decoder.json) describes the fold through the ports, ownership and ordered coordinates of the contributing operations. Its [control](../checks/bank/decoder.json) is revision `20296ab`. The [compiler](../system/fold.mjs) derives the physical edges from the logical graph. The previous compiler identified particular methods and moved an operand by argument number.
+
+### Independent checks
+
+The [inverse verifier](fold-flow.mjs) reads the [emitted call sequence](../checks/typed-fold/fold.rs) without importing either linker. It reconstructs the producer of each coordinate and factor, restores the original consumer arguments, checks physical ownership and reconciles the recovered graph with the admission. A change in the update, call sequence or release program needs new compatibility evidence before it can inherit this fold certificate.
+
+The [compiler trial](fold.mjs) checks invariance under local renaming and node declaration order. It also checks two simultaneous streams with the same types. Swapping their factors preserves the types and use counts. The compiler rejects the swap because the factors and coordinates would originate in different invocations. Across the three graphs the trial rejected 50 invalid contracts and incomplete programs and all 160 substitutions of a different available physical value at an input or result.
+
+The independent signal graph measures an alternating sum of weighted squared samples with a final offset. The generated call sequence matched the separate integer calculation at all nine lengths, including zero. This is a Rust compiler test. The six diskless guest workloads were independently booted and their [image records](../checks/typed-fold/program-images.json) matched the [prior records](../checks/bank/program-images.json) byte for byte. The [Lean proof](Fold.lean) covers the order-preserving transformation for arbitrary pure producer and update functions and arbitrary partitions. It makes no assumption of exact real arithmetic or associativity.
+
+### Reference execution
+
+The [compiler evidence](../checks/typed-fold/planning.json) records 92.79 ms for the decoder and platform stage, compared with 113.58 ms in the [earlier build](../checks/bank/planning.json). These are individual observations. All 34 recorded output addresses match. The decoder admission and firmware identities changed. The continuation identity and the [artifacts it binds](../checks/typed-fold/continuation.json) were preserved.
+
+| Eight predictions | Control first | Candidate first | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| QEMU, control launched first | 10.52 s | 9.41 s | 54.11 s | 54.31 s |
+| QEMU, candidate launched first | 8.06 s | 8.31 s | 45.94 s | 50.14 s |
+| Linux, candidate launched first | 3.82 s | 3.76 s | 16.38 s | 15.31 s |
+| Linux, control launched first | 4.04 s | 3.61 s | 15.71 s | 14.94 s |
+
+The [QEMU runs](../checks/typed-fold/result.json) measure request time on the guest clock, with first prediction as the initial observation. The [Linux trial](../checks/typed-fold/host.log) and [reverse trial](../checks/typed-fold/cpu-reverse/host.log) report time to first text. These are raw decoder runs with two new input positions and no reused positions. All eight score digests, representing 1,986,560 scores per run, and emitted bytes matched. Following the first prediction, candidate QEMU rates were 0.156 and 0.167 positions/s versus 0.161 and 0.185 for the control. Mean total duration increased from 50.02 to 52.22 s in QEMU and decreased from 16.05 to 15.13 s in Linux. Two orders and unchanged generated programs provide no evidence for a general speedup.
+
+The [release records](../checks/typed-fold/stream/candidate.log) show 2,872 contributions and 359 terminal accumulators, with 1,923 contributions waiting for their rank. Both builds released 2,513 intermediate rows before the final projection. Peak routed rows remained 16 (131,072 bytes). Each guest run traversed 222,972,263 blocks and read 1,646,198,784 bytes. The new derivation preserves the earlier lifetime reduction. It produced no further reduction in physical demand for this fixture.
+
+### Continuation and resource checks
+
+The [transfer](../checks/typed-fold/transfer.json) reads the compatible writer's state from `b5368d6`. Both readers reused 53 positions, added 14, received 67,343,872 bytes, and evaluated 310,590,243 products. They produced token 9764 with identical score and successor digests and matching visible bytes. First prediction took 55.443 s on the old reader and 55.444 s on the new one. The unrelated checkpoint failed before readiness with no change to saved bytes.
+
+The [paired pressure trials](../checks/typed-fold/lease/) use 423 MiB private RAM with a separate sealed mapping and block devices. Both builds issued 543 reads and verified 666,435,584 bytes on fresh input. Exact repeat required no reads or score reductions. Divergence issued 265 reads and verified 294,912,000 bytes. These figures are for matched conditions within this comparison. The earlier boot trial used a different private grant.
+
+The [Console evidence](../checks/typed-fold/physical-flow.json) contains linked checkpoints of 128, 128, 128 and 118 steps. Removing three linking steps leaves 499 dependencies and 24 outputs. The independent workflow checks refused 830 altered bindings and omitted dependencies. Console verifies this dependency workflow and the model's lifecycle. The local linker and AArch64 toolchain still provide instruction lowering. The numerical kernels and transport primitives called by the schedule remain separate verification obligations.

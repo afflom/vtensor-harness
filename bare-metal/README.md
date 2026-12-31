@@ -54,6 +54,8 @@ The [ordered row compiler](RUNTIME.md#ordered-row-programs) links projection con
 
 The [indexed compiler and protocol](RUNTIME.md#compilation-from-indexed-relationships) lower admitted numerical definitions and request transitions for the decoder and diskless workloads. The [QEMU comparison and instructions](context/tests/qualification.md) include full-vector checks, pressure, restoration, reversed timing order and the remaining verification boundary.
 
+The [ordered fold compiler](RUNTIME.md#ordered-release-of-routed-contributions) derives early release from typed data dependencies. Its [independent test](context/tests/fold.mjs) uses a signal-processing graph with different operation names, argument positions and result order.
+
 ## Check the recorded runs without weights
 
 From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies.

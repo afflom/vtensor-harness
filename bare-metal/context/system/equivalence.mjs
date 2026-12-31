@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {platformProgram,processorProgram} from './board.mjs';
+import {scheduleFold} from './fold.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -183,8 +184,26 @@ function placementBinding(rule,storage,kappa){
   return {inputs,linked};
 }
 
+// Require the same linked update, release barrier and carrier ABI that
+// established the ordered execution. A new lowering needs fresh evidence.
+function foldBinding(program,rule,kappa){
+  const {domain,evidence,...relation}=rule;
+  assert.deepEqual(relation,{relation:'ordered prefix'});
+  const proof=JSON.parse(readFileSync(precedent(evidence,kappa)));
+  const {source}=scheduleFold(program.runtime.mixture,domain,program.ordered);
+  const required=Object.fromEntries(['mixture','release','maps'].map(key=>{
+    const path='.local/system/'+key+'.rs';
+    const expected=proof.artifacts[path];
+    assert.match(expected,/^blake3:[0-9a-f]{64}$/);
+    return [path,expected];
+  }));
+  assert.equal(address(kappa,source),required['.local/system/mixture.rs'],'unauthorized ordered calls');
+  return required;
+}
+
 export function equivalence(program,units,kappa){
-  const {observation,normal,substitutions:{platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const fold=foldBinding(program,contraction,kappa);
   const platform=platformBinding(stamp,program.runtime.platform,kappa);
   const partition=placementBinding(placement,program.runtime.storage,kappa);
   const words=alphabet(packing,units);
@@ -200,7 +219,7 @@ export function equivalence(program,units,kappa){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -208,7 +227,7 @@ export function equivalence(program,units,kappa){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform}=equivalence(program,units,kappa);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold}=equivalence(program,units,kappa);
   const digest=value=>address(kappa,value);
   const field=key=>'.local/system/'+key+'.rs';
   const wire=codec(program.continuation);
@@ -220,6 +239,8 @@ export function closure(state,units,kappa,canonicalJson){
   for(const [file,id] of Object.entries(partition.linked))
     assert.equal(artifacts[file],id,'unverified placement binding');
   assert.equal(artifacts[field('platform')],platform.linked,'unbound platform projection');
+  for(const [file,expected] of Object.entries(fold))
+    assert.equal(artifacts[file],expected,'unbound ordered reduction');
   const earlier={};
   for(const [file,[previous,current]] of Object.entries(platform.bindings)){
     assert.equal(artifacts[file],current,'unbound physical reader');

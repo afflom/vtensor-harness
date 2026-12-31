@@ -45,6 +45,7 @@ python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/continuation.json "$records/"
 node tests/guard.mjs "$records" --linked
+cp .local/system/mixture.rs "$records/fold.rs"
 python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \
     "$candidate/prism-board-chat.pyz" "$foreign/prism-board-chat.pyz" "$work/session"
 python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
@@ -52,4 +53,10 @@ python3 tests/pressure_pair.py "$records" "$control" "$candidate"
 python3 tests/preparation.py "$records"
 python3 tests/placement.py "$records" --linked
 node tests/bindings.mjs "$records" --linked
+# Retain the exact row differential with this comparison. Offline replay
+# requires it for both the ordered stream and the shared phase observations.
+python3 tests/run.py "$candidate/prism.img" > "$work/rows.log"
+mv "$work/rows.log" "$records/rows.log"
+python3 tests/streams.py "$records" system/decoder.json
+python3 tests/phases.py "$records" system/decoder.json
 )

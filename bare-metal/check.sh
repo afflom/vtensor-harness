@@ -36,6 +36,7 @@ if (( $# )); then
     node tests/selection.mjs
     node tests/cursor.mjs
     node tests/bank.mjs
+    node tests/fold.mjs
     node tests/unit.mjs
     python3 tests/grants.py
     node tests/indexed.mjs
@@ -63,6 +64,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Cursor
     lean -DwarningAsError=true -R tests -o target/proof/Bank.olean tests/Bank.lean | cmp - checks/bank-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Bank
+    lean -DwarningAsError=true -R tests -o target/proof/Fold.olean tests/Fold.lean | cmp - checks/fold-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Fold
     lean -DwarningAsError=true -R tests -o target/proof/Precision.olean tests/Precision.lean | cmp - checks/precision-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Precision
     lean -DwarningAsError=true -R tests -o target/proof/Residues.olean tests/Residues.lean | cmp - checks/residue-axioms.log

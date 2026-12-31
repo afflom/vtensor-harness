@@ -55,6 +55,13 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.fold,
+  b=>b.program.equivalence.substitutions.fold.evidence=altered,
+  b=>b.program.equivalence.substitutions.fold.domain.reduction.domain.reverse(),
+  b=>b.program.equivalence.substitutions.fold.domain.reduction.factor='forged',
+  b=>b.program.equivalence.substitutions.fold.domain.borrow.push('gains'),
+  b=>b.program.ordered.delivery='descending',
+  ...['maps','mixture','release'].map(key=>b=>b.artifacts['.local/system/'+key+'.rs']=altered),
   b=>delete b.program.equivalence.substitutions.platform,
   b=>b.program.equivalence.substitutions.platform.evidence=altered,
   b=>b.program.equivalence.substitutions.platform.relation='trust',
