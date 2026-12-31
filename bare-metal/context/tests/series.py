@@ -468,6 +468,8 @@ def physical(directory,record):
 
 def verify(linked):
     head = current()
+    if linked:
+        subprocess.run([sys.executable,'-B',base/'tests/test_transfer_law.py'],cwd=base,check=True)
     inventory=[sys.executable,'-B',base/'tests/completion.py',head]
     with TemporaryDirectory() as scratch:
         agenda=Path(scratch)/'agenda.json'

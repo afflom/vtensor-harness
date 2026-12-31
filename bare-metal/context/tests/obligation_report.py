@@ -55,7 +55,27 @@ def render(directory):
             '| LLVM operation | Occurrences |','|---|---:|']
     for key,n in effects.most_common():
         lines.append(f'| `{key}` | {n:,} |')
-    lines+=['','## Inspect the difference','',
+    lines+=['', '## Normal-entry continuation evidence','',
+            '| Workload and observation | Calls | No normal resumption | Returns | Link and stack identities, subject to premises |',
+            '|---|---:|---:|---:|---:|']
+    totals=Counter()
+    for address,program in sorted(report['programs'].items(),key=lambda p:names[p[0]]):
+        row=Counter()
+        for region in program['regions']:
+            proof=region['continuity']
+            row.update({k:len(proof[k]) for k in ('calls','excluded','returns')})
+            row['pair']+=sum(link and stack for _,link,stack,_ in proof['returns'])
+        totals.update(row)
+        lines.append(f"| {names[address]} | {row['calls']:,} | {row['excluded']:,} | {row['returns']:,} | {row['pair']:,} |")
+    local=s['counts']['relative return']['established']
+    lines+=['',f"The call rule covers {totals['calls']:,} instructions in "
+            f"{s['counts']['call continuation']['required']:,} regions. "
+            f"Of {totals['returns']:,} returns, {local:,} satisfy the local rule, "
+            f"{totals['pair']-local:,} require additional premises and "
+            f"{totals['returns']-totals['pair']:,} lack at least one required identity. "
+            "A local identity applies only to normal paths from the region entry. "
+            "Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.",
+            '','## Inspect the difference','',
             'From `bare-metal/context` use `python3 -B tests/completion.py --missing /tmp/open.json --agenda /tmp/agenda.json`. '
             'Image coordinates in that output use the program key and virtual address in '
             '[completion.json](completion.json). The [strict gate](../../../DERIVATION.md#whole-runtime-completion) '

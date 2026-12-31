@@ -179,6 +179,34 @@ def verify_closure(rules, facts, ranks):
     require(justified == ranks.keys(), 'unfounded return path')
 
 
+def closed_calls(transfers, barriers):
+    """Calls that cannot reach *any* potential escape on ordinary paths.
+
+    A first escape is sufficient to refuse exclusion. In particular, a
+    nested RET might bypass its caller. A callee reaching BLR or a trap
+    might resume anywhere. No return convention is assumed. At BL follow
+    the target, since reaching its continuation would already require
+    either an escape or a direct path back from that target.
+    """
+    facts=set(barriers)
+    sites=sorted(facts | transfers.keys())
+    def next_site(address):
+        i=bisect_left(sites,address)
+        require(i<len(sites),'missing control frontier')
+        return sites[i]
+    rules=[]
+    for pc,(op,dest) in transfers.items():
+        if op not in DIRECT_NAMES:
+            facts.add(pc)
+            continue
+        rules.append((pc,(next_site(dest),)))
+        if op not in ('bl','b'):
+            rules.append((pc,(next_site(pc+WORD),)))
+    possible=consequence(rules,facts)
+    verify_closure(rules,facts,possible)
+    return {pc for pc,(op,_) in transfers.items() if op=='bl' and pc not in possible}
+
+
 def outlined(spans, transfers, launches, islands):
     """An outlined single memory effect has a unique, local continuation.
 

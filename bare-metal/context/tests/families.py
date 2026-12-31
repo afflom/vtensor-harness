@@ -4,7 +4,7 @@ from hashlib import sha256
 import json
 import struct
 
-from control import WORD, recover, transfer
+from control import WORD, recover, transfer, closed_calls
 from instructions import decode
 from processor import PROFILE
 
@@ -144,6 +144,7 @@ def bounds_family(plan):
 
 def audit_control(binary, graph, receipt):
     spans, transfers, launches, summary = recover(graph, receipt, PROFILE)
+    sinks=closed_calls(transfers,(r['start']+i*WORD for r in binary['regions'] for i,_,_ in r['system']))
     require(graph['image'] == binary['image'] and address(graph) == binary['control'],
             'wrong control relation')
     regions = binary['regions']
@@ -169,7 +170,7 @@ def audit_control(binary, graph, receipt):
                     and Counter(entry['operations']) == region['operations'], 'changed processor entry')
     require(outside == receipt['outside']['systemSites'], 'changed outside effects')
 
-    return binary['image'], dict(spans)
+    return (binary['image'], dict(spans)), transfers, sinks
 
 
 def instances(directory):

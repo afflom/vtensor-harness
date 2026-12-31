@@ -13,1240 +13,206 @@
     "retryAfterSec": 0,
     "stepIndex": 0,
     "confirmedCount": 0,
-    "totalSteps": 117,
+    "totalSteps": 19,
     "steps": [
       {
         "id": "import",
         "state": "Queued",
         "requires": [],
-        "payloadKappa": "blake3:262bfbc8460f11e752d6e9fb76f32b91b3c794e683999d8354247c888535dda4",
-        "idempotencyKey": "blake3:c611964cd4a6a817fe0d5cda68d10a8b62e951bef14d6efdfb4ea08f7e9e3a17",
+        "payloadKappa": "blake3:0a3c38addb5d2bdc287660550057b83454f2a8bf1659857e96a215d45f49e862",
+        "idempotencyKey": "blake3:94ab1722edf487a40139d548ed123c444fd8d750932198131bbf61e7ea4bbd2f",
         "attempts": 0
       },
       {
-        "id": "store.inventory.usage",
+        "id": "completeness.requirement.17",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:1ac035edea737a57c323734c809c634204e852abedce4b590f0cd5129c751fa3",
-        "idempotencyKey": "blake3:8985b095045231fdc8925c708216afd34cc8a9e0def4539a2b0fda34256b9040",
+        "payloadKappa": "blake3:e5ea6f5f2376eb7b558f20a4fea3d672334f414a2af2a11b54551f51cd01553e",
+        "idempotencyKey": "blake3:088674ba9a4af4740e2c2867c804fbb3b95fa9a63663d8f238e5ffec64628b7b",
         "attempts": 0
       },
       {
-        "id": "store.ready.available",
+        "id": "completeness.requirement.18",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:efb9273f9af4a5fd1b766b5426c105a87a341901430e79e9e941e1813163c88f",
-        "idempotencyKey": "blake3:061825d59d675b9effed3dc6cbd660588dea9f0e085f2058e345893646f46ec0",
+        "payloadKappa": "blake3:0f5b0c92bde0ff866844d1188eb4bc9b651a6dc1fc4ed0163339870a9ba7b867",
+        "idempotencyKey": "blake3:189c1e3e0043c953abc41b0dc95b60c980cb8bf12490e0d986efaa9215ea4d42",
         "attempts": 0
       },
       {
-        "id": "store.get.owner",
+        "id": "completeness.requirement.19",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:b1ffa90e00b3cc370c21608346cefcb64dc5fb25962cc5a3d60a1d496ac4fb65",
-        "idempotencyKey": "blake3:88bbc8c24cc0b58a8cde90f162b47599bce6625a57dd3e2412ac0e610cb63f14",
+        "payloadKappa": "blake3:82faf97acad9c153261afb0b0ab6f8e766d759dec5598ae7d03d4ea40ecd20c3",
+        "idempotencyKey": "blake3:9ef870efe427e4af88cd0a2189cc7727e6d66cb8ba2992b90f2472e71f9dcc9f",
         "attempts": 0
       },
       {
-        "id": "store.get.product",
-        "state": "Queued",
-        "requires": [
-          "store.get.owner"
-        ],
-        "payloadKappa": "blake3:d1f856e6851341649ae1f1814178e10da2619a7cd3edc61d0ae74ff0e0df65bb",
-        "idempotencyKey": "blake3:66d39df441452c98dc1c9556f3e6f80a43e2866458511f6fd75685d294fc5fa2",
-        "attempts": 0
-      },
-      {
-        "id": "store.get.observe",
-        "state": "Queued",
-        "requires": [
-          "store.get.product"
-        ],
-        "payloadKappa": "blake3:59e8589f327a834e3499021ba5164d87e0adcc313c718982c3b3d2790c0f73fe",
-        "idempotencyKey": "blake3:6d9877405908d4eaa3992c277bd6bee790dcac167e364c2b7e6c8ef6bc9efdef",
-        "attempts": 0
-      },
-      {
-        "id": "store.get.access",
-        "state": "Queued",
-        "requires": [
-          "store.get.observe"
-        ],
-        "payloadKappa": "blake3:70549855510485b2fd2686c4c240f5a2b5075d6ad3b9be25c22f4f8bc0fc64c6",
-        "idempotencyKey": "blake3:d4a6ded4682e623feb6b5fa2ce9020504ce12f3be1ee166747e981df222b4711",
-        "attempts": 0
-      },
-      {
-        "id": "store.get.resolve",
-        "state": "Queued",
-        "requires": [
-          "store.get.access"
-        ],
-        "payloadKappa": "blake3:c66a966cc8f942d9a4d1e9c8dd5395bf85eb7468ade74ea0b26e68062380beaf",
-        "idempotencyKey": "blake3:46c7b8fae3ea6de93067f6b5976f10602c6328f768a7d8162bd59c1ce08855c8",
-        "attempts": 0
-      },
-      {
-        "id": "store.input_charge.allocation",
+        "id": "completeness.requirement.20",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:f4b4f2ee73731b2c7c5f07642b7987a838b65cc7847696bdb865f68be7d4c838",
-        "idempotencyKey": "blake3:51bd420721b28c0a17c4cfa2428c6c9335256e0f3441df34c3a787919e58570d",
+        "payloadKappa": "blake3:2f841d0c9d33eeee4a7b95fda2555bc6be76bedf49bd2c2bc9a4b0cfe8682700",
+        "idempotencyKey": "blake3:ed18d9e4b3622b52be640018e2722598e60a18427b162dae067804f4dcc4ed09",
         "attempts": 0
       },
       {
-        "id": "store.result_charge.allocation",
+        "id": "completeness.requirement.21",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:498b9c13f6f7533518dd4c7c5b9de6feb23c0700d70c0f22d039cee5693a37ab",
-        "idempotencyKey": "blake3:edde9a81ee32220245a0e47d250e26add1d3c88cce082e0b0a31827316d15d96",
+        "payloadKappa": "blake3:7e1a2cf2a7aec5cffc835fcafe636033ae7b99c73127f747dc6114f46ed0c332",
+        "idempotencyKey": "blake3:1a99f782a7abc22a9dd185fefcb95dfbf97862cf1d30fb79a8b078eae8864575",
         "attempts": 0
       },
       {
-        "id": "store.retain.result",
+        "id": "completeness.requirement.22",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:ba84bbf8975d7ef2bd08de48cdfe5da986acb00fd516d1265f8049d8d6e1445d",
-        "idempotencyKey": "blake3:76e5ab4dccbee0878f0bca95d3134f3fea1df3f6689c2e448cb1bc851c1053bc",
+        "payloadKappa": "blake3:ee616627fd7a2402483c1e2fd381985f08882f47849477506685659a99e497af",
+        "idempotencyKey": "blake3:2108974e16e55a6eb0e84cb133f8d58e207b5aebf1055928cf786802be1484cf",
         "attempts": 0
       },
       {
-        "id": "store.retain.available",
-        "state": "Queued",
-        "requires": [
-          "store.retain.result"
-        ],
-        "payloadKappa": "blake3:424f94d40dc652751cd5f864cd82b39f4ba542080b3b286d0751766318b7edd0",
-        "idempotencyKey": "blake3:46079eb8bfa5fd8629fed16273379a073b1cab1251e9339ca66886090f86d201",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.minimum.yes.refuse",
-        "state": "Queued",
-        "requires": [
-          "store.retain.available"
-        ],
-        "payloadKappa": "blake3:1dcb4fe3f76af29e324e555cb866560cbebf18c831c398822bcb789e8397ded9",
-        "idempotencyKey": "blake3:b1968c685f51bcb3fcd7f7806478e34c3343a2fade4b13e5f347489c9dc41d16",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.minimum",
-        "state": "Queued",
-        "requires": [
-          "store.retain.available",
-          "store.retain.minimum.yes.refuse"
-        ],
-        "payloadKappa": "blake3:a529e5517d1de77ac233104866a19bd8997354ca04f6cedc80ce909c9c7e157c",
-        "idempotencyKey": "blake3:3005c2d93d1bd0525988930e06d5d8a38a2ecb8dd20d55a11cad71b2d2dbb007",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.owner",
-        "state": "Queued",
-        "requires": [
-          "store.retain.minimum"
-        ],
-        "payloadKappa": "blake3:0d4614b053c23c358f59687036083bb7bc04ca16cc87e2e75d6878aef0a1b2a5",
-        "idempotencyKey": "blake3:d67a42ba8ee3fd4f2271407837eef878b5cf060c80742406d59dac04be168fc7",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.marginal.empty.cost",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.retain.owner"
-        ],
-        "payloadKappa": "blake3:fd86537a9e811585f2de2dace1d0bb9c95fb46fb828db4b8a207226180ff865c",
-        "idempotencyKey": "blake3:09e1fc63f1be59e33d71e7b295bdbafd9f6dd23c81ce180caa1f6abad438d53f",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.marginal.full.exclusive",
-        "state": "Queued",
-        "requires": [
-          "store.retain.owner"
-        ],
-        "payloadKappa": "blake3:34b1b53435c92090df4be770081baa0806f5fec62ab8e212bbea698c008753e0",
-        "idempotencyKey": "blake3:25f1149a19b458370fc5230618cee35167bd40d7ac687e969a5c4201233008fa",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.marginal.full.shared",
-        "state": "Queued",
-        "requires": [
-          "store.retain.marginal.full.exclusive"
-        ],
-        "payloadKappa": "blake3:9c43193641085d3007600403d5fe118da2d71fdae83f94312a15f53dd8c3e1b6",
-        "idempotencyKey": "blake3:060b9734b134ae4e26e8ab06ebb32bcb2ba8d06f1df9f7a768ed079654c27a2d",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.marginal",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.retain.owner",
-          "store.retain.marginal.empty.cost",
-          "store.retain.marginal.full.shared"
-        ],
-        "payloadKappa": "blake3:4aa593afe9f5060e80abfdcc4d8bf5a7114a71012a1ab2f80ad17adf396c92b3",
-        "idempotencyKey": "blake3:936efcfade723469a3b2591c0628746df5bf0300906b1e4a32ab4ccc72faabcf",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.admission.yes.refuse",
-        "state": "Queued",
-        "requires": [
-          "store.retain.marginal"
-        ],
-        "payloadKappa": "blake3:f67241ef0aaa462471bfe4395aa969dfdde13171f9e22576a52d8cec7ffb6ea3",
-        "idempotencyKey": "blake3:ee2bc03db332f7a927f7ea9af42e634c766e64b9a92c869e9e613a24119a12de",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.admission",
-        "state": "Queued",
-        "requires": [
-          "store.retain.marginal",
-          "store.retain.admission.yes.refuse"
-        ],
-        "payloadKappa": "blake3:d94535b66ec53a26458874e21b6cec4585b3232d87d82888ad1e409fca9893d3",
-        "idempotencyKey": "blake3:6b1e14b484012c3b21a426ad3c3057dd26e3d102c3a6d4d57c28862e6634dcda",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.acquire",
-        "state": "Queued",
-        "requires": [
-          "store.retain.admission"
-        ],
-        "payloadKappa": "blake3:05a1945de00e9a2f9f7122459219f0f1d868d7a50ee860f5a5b63082e7cb60f8",
-        "idempotencyKey": "blake3:933f72a18a0d795926b79bde33e1cf9465e4f653afd68bc1edeb632197888749",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.publish",
-        "state": "Queued",
-        "requires": [
-          "store.retain.acquire"
-        ],
-        "payloadKappa": "blake3:9c47f3ab4f867ea8a025e1f597bb82b05d5fa4ca037114735ddf58c526561c6e",
-        "idempotencyKey": "blake3:46a62e3f609a4846e90189a20a9ab732f79596e758446c9ba0a6ff3254cc9538",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.reference",
-        "state": "Queued",
-        "requires": [
-          "store.retain.publish"
-        ],
-        "payloadKappa": "blake3:4d8523c8103174bbc47a0252674340eca58fe8256780278c20d78f06c5095633",
-        "idempotencyKey": "blake3:505868b7bb5a5a82b48c16cea8886a50c23a424b681f01381d0cfeb56ea7e940",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.shared",
-        "state": "Queued",
-        "requires": [
-          "store.retain.reference"
-        ],
-        "payloadKappa": "blake3:62e55f1e52b4553b720d08a3aa10eb651249fa01db4019ce0c7a1849f85ebdf0",
-        "idempotencyKey": "blake3:9ccf1b2b6256b2dd007435c7dda9b25a1adabb8d0b151329a1921e835068541a",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.total",
-        "state": "Queued",
-        "requires": [
-          "store.retain.shared"
-        ],
-        "payloadKappa": "blake3:f1095459a1895fcf42efedc6602cec431ac8c8f8a7caa3fa46ebe5f01a252c24",
-        "idempotencyKey": "blake3:812023c1bc3c620949f600db41f6ad861e17ab8a2ae3596ee3252d8d1c014a21",
-        "attempts": 0
-      },
-      {
-        "id": "store.retain.complete",
-        "state": "Queued",
-        "requires": [
-          "store.retain.total"
-        ],
-        "payloadKappa": "blake3:21e1663f77767d7a119c6a0667d55d55715394b55aa9273384e8663fcd107332",
-        "idempotencyKey": "blake3:7671a8b7617031a15424936d5cd9c0ce00739e5db063a5489ad7777ac25d2797",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.advance",
+        "id": "completeness.requirement.23",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:38c3a241c508ca08364095adad64e22896685a4c888c07428281b2b9b121647b",
-        "idempotencyKey": "blake3:d6eb264d022dc8ffa3eb7522d6c052647d0e83b5abc4e2c0bdcfe0fab5cfc4de",
+        "payloadKappa": "blake3:80dcb2f8324a3c041016950551aec31531a9aa03f5c6c32576c465b6014ae886",
+        "idempotencyKey": "blake3:6622dbb4f186bc765a0f958b8ddbc30f3492c0c049d211debd4dc264406a8e79",
         "attempts": 0
       },
       {
-        "id": "store.settle.sufficient.yes.exit",
-        "state": "Queued",
-        "requires": [
-          "store.settle.advance"
-        ],
-        "payloadKappa": "blake3:910fbe0eee37436da1956e0413d7861c556eda36c0755d5737d2644c4a20fa8b",
-        "idempotencyKey": "blake3:6cb86113f0d49e822b451cf91aec40d7351965899a2d17591f7ddfca6499b7da",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.sufficient",
-        "state": "Queued",
-        "requires": [
-          "store.settle.advance",
-          "store.settle.sufficient.yes.exit"
-        ],
-        "payloadKappa": "blake3:da67515e4e394d3f0295c16091fa6f12f16561ab5665f22264b1146059501083",
-        "idempotencyKey": "blake3:88c9930ded34cf90c2266f34e743009b05c46cf40ebadfd4217ea6e11af3534c",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.instant",
-        "state": "Queued",
-        "requires": [
-          "store.settle.sufficient"
-        ],
-        "payloadKappa": "blake3:bf677d9fbaf0bd502dd85426212ab3c486afb097822122a10c6a859e84f7dfdf",
-        "idempotencyKey": "blake3:ef1112639f954f9186d386472a785024000be9fb0306dfe2420c11f24a662ed0",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted.yes.owners",
-        "state": "Queued",
-        "requires": [
-          "store.settle.instant"
-        ],
-        "payloadKappa": "blake3:2a4e75fe93a31be2dd611a357237775726ba8dccbd8cd33aed3f133263af7bdb",
-        "idempotencyKey": "blake3:8bff6d211253a25e9b3a2f65060d6f949d7fddd0b1d138fd2daf401319ccb634",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted.yes.references",
-        "state": "Queued",
-        "requires": [
-          "store.settle.exhausted.yes.owners"
-        ],
-        "payloadKappa": "blake3:c3b0c84663e611c3789315dfdb6d4d7724a87e1cc2905fc021ea805e94b938b6",
-        "idempotencyKey": "blake3:cafeff750a3272ccc440da3f013e47d2c488011ea2126a509040801fee5d7b7e",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted.yes.total",
-        "state": "Queued",
-        "requires": [
-          "store.settle.exhausted.yes.references"
-        ],
-        "payloadKappa": "blake3:44d2f6780be6fabd940237e0afb08f4bd82dae6185cc142f9ca97e4c1faadd4e",
-        "idempotencyKey": "blake3:155858c17a91989afcb0cc32b7d402eb21364017d81e4b0f8e66c2be98aae6b4",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted.yes.shared",
-        "state": "Queued",
-        "requires": [
-          "store.settle.exhausted.yes.total"
-        ],
-        "payloadKappa": "blake3:11efd5e2e5752b0acfc34ae3956f87862c385aacec956d3aace9b3abff14df5b",
-        "idempotencyKey": "blake3:6f1fe15e85f12faa8707df8116b3b7bfebb8ece483625f0ea549f4fc0de10cff",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted.yes.exit",
-        "state": "Queued",
-        "requires": [
-          "store.settle.exhausted.yes.shared"
-        ],
-        "payloadKappa": "blake3:ef4d2e01d5fd0a4b601f4ed418eb0584ff7ce1de0bfb6735780ad5f5a39f735d",
-        "idempotencyKey": "blake3:579cb2830914b2db7fcf40c215a0ab15ded7064848aaf1bc7855604f87d5c356",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.exhausted",
-        "state": "Queued",
-        "requires": [
-          "store.settle.instant",
-          "store.settle.exhausted.yes.exit"
-        ],
-        "payloadKappa": "blake3:85a1950b450885aa18406cd07c125ce9f66ba047dddb276473f452c1bca6f917",
-        "idempotencyKey": "blake3:f19d0382c2bcce31eb4a9018b8aad0fe073db758066990e3cccf076cfc76c4bb",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.candidates",
-        "state": "Queued",
-        "requires": [
-          "store.settle.exhausted"
-        ],
-        "payloadKappa": "blake3:31daa5031880a4d507615148272db0253faba79d5c0ade1c1c864f64d490a7be",
-        "idempotencyKey": "blake3:83becc6df1f9f4200fbbd8bd38700ebec13c0d0485130d568233780651124f92",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.floor",
-        "state": "Queued",
-        "requires": [
-          "store.settle.candidates"
-        ],
-        "payloadKappa": "blake3:22f9649298903368dad8587739d3096e8877865e06f97a49612ae5719479bf64",
-        "idempotencyKey": "blake3:5d2dba3949bbabf3a38501db5d7ad854da4d2972335544ebf7beee0add8beed5",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.owners.each.released",
-        "state": "Queued",
-        "requires": [
-          "store.settle.floor"
-        ],
-        "payloadKappa": "blake3:72ffcc7f2f3b875cd27a01fb5c1935f279717efaa3279b7668f316c4b6cdf358",
-        "idempotencyKey": "blake3:501eb787d2998dbc44abc97baba9ba0231611053146486676c967217126527b4",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.owners.each.members.each.limit",
-        "state": "Queued",
-        "requires": [
-          "store.settle.owners.each.released"
-        ],
-        "payloadKappa": "blake3:2a934f4a24149eb774ec9628b3c0a7998e85a98b85ffa2e13a1b9f4febd04b57",
-        "idempotencyKey": "blake3:fb4b5fe0bdd9ede81aa4945b816eebaca16c69ae0f6666b260a7a033eea761a7",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.owners.each.members.each.candidate",
-        "state": "Queued",
-        "requires": [
-          "store.settle.owners.each.members.each.limit"
-        ],
-        "payloadKappa": "blake3:0a9a5167e1eaa7b3f7c3131c270da1e0eee35a705b579010f83e26e0a6453fdd",
-        "idempotencyKey": "blake3:eb90e7074b7e30129071f60991793d1de5d304c81fe54e1ae16d6d14a094ba16",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.owners.each.members",
-        "state": "Queued",
-        "requires": [
-          "store.settle.owners.each.released",
-          "store.settle.owners.each.members.each.candidate"
-        ],
-        "payloadKappa": "blake3:d10163a169925ddd056bb0814fc39e819be92927d374c3736a4417e68f37c70b",
-        "idempotencyKey": "blake3:f16899a5b6ce5bc2fad32a0508a3e343d75e4224cb2f4248153cfca29ea2e786",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.owners",
-        "state": "Queued",
-        "requires": [
-          "store.settle.floor",
-          "store.settle.owners.each.members"
-        ],
-        "payloadKappa": "blake3:9a6cb9d5f84fcf2e510c1fbe7bf267c3113fc0c4a222eaee8f19faa58ec27d6a",
-        "idempotencyKey": "blake3:edcea22bb2309ccde459fe2df6c377bd2d4f0c52246c1b9e840e263b87249bdf",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.bound",
-        "state": "Queued",
-        "requires": [
-          "store.settle.owners"
-        ],
-        "payloadKappa": "blake3:657aaee3d1523fa188e007f19d7e30804795639149d5be32f3404bcd0e1ed62a",
-        "idempotencyKey": "blake3:c06c58277de77bb028be67ba890bb354dd4690be73af1e22edc4673a6f1655bf",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.frontier.yes.partition",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.settle.bound"
-        ],
-        "payloadKappa": "blake3:80cd961242deccb5a1005197db055f92aec53dcd1491ec197d450dc73ae3f6c2",
-        "idempotencyKey": "blake3:234cca61494134a70ac36a6619c713dd7912be8d6e802683dd1dbe71d6fafe19",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.frontier.yes.trim",
-        "state": "Queued",
-        "requires": [
-          "store.settle.frontier.yes.partition"
-        ],
-        "payloadKappa": "blake3:66c2def377f2907aca34f8493971fc0f52eef9f98c055b9f4358419a60b02dca",
-        "idempotencyKey": "blake3:84f939c0b859afb9e6b20ee589b13b1042181ef02a4190f66b65a756d968747a",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.frontier",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.settle.bound",
-          "store.settle.frontier.yes.trim"
-        ],
-        "payloadKappa": "blake3:1319a59073643599b5b68df7e599aaa835c08da4fa2d584b0a9bf95e90d1466d",
-        "idempotencyKey": "blake3:799d8689d37b4406cdb744e6849ed18925574c9051e2edd93ae3306d65eae0e3",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.sort",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.settle.frontier"
-        ],
-        "payloadKappa": "blake3:a695752aab2b662258048a5aa90798d43b4f26457bd95a0291cc0cf5eca10ba7",
-        "idempotencyKey": "blake3:400f7f35e0f5a3df4cffa4d168103d0ecd9521a2435a233e1eb8177f51d5d1af",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.ranking",
-        "state": "Queued",
-        "requires": [
-          "store.settle.sort"
-        ],
-        "payloadKappa": "blake3:4ed807a0062037aa44f2fb5fb59d818d98350fb9f07ca99395b61d79a74df0ed",
-        "idempotencyKey": "blake3:87414cfbcce92e0f70c777b1a00efe222ff0b17b12407541e42a0234580edbe2",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.owner",
-        "state": "Queued",
-        "requires": [
-          "store.settle.ranking"
-        ],
-        "payloadKappa": "blake3:f75351b3ad785fa0fca64ec96dfc4c8104977703b31e3af988c76b02d86c1904",
-        "idempotencyKey": "blake3:68b3295c071e765651c74c8eb0bbbee081ed45723e09c7a53d8b649bd4808e40",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.release",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.owner"
-        ],
-        "payloadKappa": "blake3:f8e9264af4f002cf4af4d059b274801c6736f20d7b24582527878e101f7eb2b0",
-        "idempotencyKey": "blake3:81ed27c1907b162b6b05dd4bb6b428011e7763ee877ad4fe5d7f0f2398ee3acc",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.remaining.yes.total",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.release"
-        ],
-        "payloadKappa": "blake3:349bdf88260f3fbd00977c422b20912ec90badf2f9aa6f7689f1e8afef497455",
-        "idempotencyKey": "blake3:e0bf65c4b5406781e1b85f13c685ab1ccdb9306777508ab6befc54d31b647107",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.remaining.yes.shared",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.remaining.yes.total"
-        ],
-        "payloadKappa": "blake3:fb7286115182308035ed681ac64e4b4ad73f627d35c90c65955d6ccdd5a98e38",
-        "idempotencyKey": "blake3:ac4fea551daaf2c02bb2a7ddb190b4c5afd97c0c8a8ef2598197a7a2a66227ad",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.remaining.yes.retire",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.remaining.yes.shared"
-        ],
-        "payloadKappa": "blake3:95c22fa0b8fb734b8577ad4aaac94db8f0fbdb748af3107a7a2d32e9137f600d",
-        "idempotencyKey": "blake3:bafc7678e24cdbeb7a274523478439b4ea98eb7071e935ae530812ed3ac4f8a3",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.remaining",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.release",
-          "store.settle.repay.consume.remaining.yes.retire"
-        ],
-        "payloadKappa": "blake3:389f0431be9009dca909c4a558f70307e1e216543077c2f95dd2b25afdee2a76",
-        "idempotencyKey": "blake3:2f23cbfb0331b147e167ed671167ac11962ec683ff9830cba6cba1b4776bbeb4",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.references",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.remaining"
-        ],
-        "payloadKappa": "blake3:ee24e9a34fa1679c6bb20ea88f7258e838b4fee039454c8c1128623aec996400",
-        "idempotencyKey": "blake3:3d8b7cb3147aa6d982f8ce0afe40e4bb90cf2096aa222f4acd577875c4894093",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.drop",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.references"
-        ],
-        "payloadKappa": "blake3:68ec55589324f3295ffec4b8eee567bbbd4a8561a683409bf8276abe24eb1599",
-        "idempotencyKey": "blake3:c2ba16b4baad66dc2445bb41f535a4c4ddf4f278303504894e1ad3fd6c883400",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.unused.yes.retire",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.drop"
-        ],
-        "payloadKappa": "blake3:912d1b0eb5c55db99dd4dff4d941bc75cf7d2289e5fb41c315fb28927b1a8558",
-        "idempotencyKey": "blake3:21f4d86cbc1ad55d6bd276d79094e2a13a48d65a6ba07043f9cf6d62eed8b5d2",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay.consume.unused",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay.consume.drop",
-          "store.settle.repay.consume.unused.yes.retire"
-        ],
-        "payloadKappa": "blake3:f9308561b7cd4151d24b3333283223991f51e0bd4a77859c68f9b4e9dd0c5898",
-        "idempotencyKey": "blake3:93e5195ffd80f841878756a3e02fa3b6df994554a79c0c63f51185824883b85c",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.repay",
-        "state": "Queued",
-        "requires": [
-          "store.settle.ranking",
-          "store.settle.repay.consume.unused"
-        ],
-        "payloadKappa": "blake3:9ba31232d711365f52746fcad0c55d4c985ae343f01bc71f2c8f181ab588a17c",
-        "idempotencyKey": "blake3:c88d9b86d9746ff3ea5fc163f984b6bed8013092d4dc90460f21fbabbc0ba49a",
-        "attempts": 0
-      },
-      {
-        "id": "store.settle.complete",
-        "state": "Queued",
-        "requires": [
-          "store.settle.repay"
-        ],
-        "payloadKappa": "blake3:93dfb6cc67524426f9c1ff8d71177c10a516c61f7a067e7d4c5cd54153519e25",
-        "idempotencyKey": "blake3:eb933f1d964c46b90f666364a8ca12bcb299de0c43fedeaf662b2c9081aac454",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.l_benefit",
+        "id": "completeness.requirement.24",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:22c89b9c199a5b55c160bf82e38c7ee93c35d85eb8c8029fd7834d31c9d81bba",
-        "idempotencyKey": "blake3:5ec241615387ee03866c37a0e54a844120da3358478ee0a9c7d491bac628376f",
+        "payloadKappa": "blake3:c3cf6196fdbb5db92de22a02fa3e07a00250f1afa657644e08915e45ddc0f727",
+        "idempotencyKey": "blake3:d344511e3d2ed869ced70b8aa20fb1cf6923687534aca61b843137e5ac8ec775",
         "attempts": 0
       },
       {
-        "id": "store.compare.l_count",
-        "state": "Queued",
-        "requires": [
-          "store.compare.l_benefit"
-        ],
-        "payloadKappa": "blake3:858cbccbe25aa2233907ff0e31d2160173a2a5d8c91bb6b934f5490db7fc9be9",
-        "idempotencyKey": "blake3:7c8fc2504397dd9fa14c6fe33b7a086979b54f25d36091ebbc10f0ebfeacbb96",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.l_volume",
-        "state": "Queued",
-        "requires": [
-          "store.compare.l_count"
-        ],
-        "payloadKappa": "blake3:f569fee41a9cc5a375c1ca9ce6eef50477ae3895045b63031eddc5ffd8408c9d",
-        "idempotencyKey": "blake3:9b0d8b4d86d6620bf39c3e34138b18bff36e510add835cbdb3455fc23b3793f3",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.l_elapsed",
-        "state": "Queued",
-        "requires": [
-          "store.compare.l_volume"
-        ],
-        "payloadKappa": "blake3:8acc3b2db3b5979d3aa238f52133220d2e78525ab81ad82045f2bdb98d44f661",
-        "idempotencyKey": "blake3:288b2eadf5e607a378fdf5f4ca3caf7a612faed714d609c862948d5d3d98ec23",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.r_benefit",
-        "state": "Queued",
-        "requires": [
-          "store.compare.l_elapsed"
-        ],
-        "payloadKappa": "blake3:d2cfac6d64c7fb8bdbf9777c86cc4a96b31488fe0595b9672995b6dab72670a9",
-        "idempotencyKey": "blake3:6c5badbe2eba253b8bab6b044388d759a7a46b60ff72ae9bad67e8e1e9d6af27",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.r_count",
-        "state": "Queued",
-        "requires": [
-          "store.compare.r_benefit"
-        ],
-        "payloadKappa": "blake3:d28328da2c3ab407cedd2f9de134bdad5112ae145ed326daf06703b3dfd53c9d",
-        "idempotencyKey": "blake3:9cd13cdc897f3d23ed0997ce38db0a321f89065e313a3aed6e17a0d2f15222fd",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.r_volume",
-        "state": "Queued",
-        "requires": [
-          "store.compare.r_count"
-        ],
-        "payloadKappa": "blake3:b2245a26dd375e32560490809690c8ed65f12b782b7ead09e3e5845ce0d01133",
-        "idempotencyKey": "blake3:101135f4d7aa1bbfc9b8e22efd8958ce97122cbbcf5e2bd84b71662c4b3133da",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.r_elapsed",
-        "state": "Queued",
-        "requires": [
-          "store.compare.r_volume"
-        ],
-        "payloadKappa": "blake3:8b0051bee680b9f21cf7b6d9633352ff9d5ea38fa6b36b640c00c5ee43033aa8",
-        "idempotencyKey": "blake3:e5f9c73eab591ef298e514d313512d6ef65cd5eb620b539f1324ed557746b55b",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.x_factor_2",
-        "state": "Queued",
-        "requires": [
-          "store.compare.r_elapsed"
-        ],
-        "payloadKappa": "blake3:d46dcd98744b779f17eab1c095820d4323eb66b55c92031e920831632c507697",
-        "idempotencyKey": "blake3:d4e8c6ea18c41d2744ee63014d0968832aa3b292fb99ff50c0ec3b0c9bf3a1cd",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.x_0_0",
-        "state": "Queued",
-        "requires": [
-          "store.compare.x_factor_2"
-        ],
-        "payloadKappa": "blake3:ff9a58771be9b1ad92a007f057f0c26714279edacaa4312c76548fcf4bffa568",
-        "idempotencyKey": "blake3:b472d484431c1a4c3d9ed79c2dbd77aee42678cc3f4a5bb50fec23039189b647",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.x_1_0",
-        "state": "Queued",
-        "requires": [
-          "store.compare.x_0_0"
-        ],
-        "payloadKappa": "blake3:743b00e4cf66c61ac7e8053f7784604ab50632c30f6464d02b806b1683f4b620",
-        "idempotencyKey": "blake3:aa8222d2897483bc7e427fa91f168834b42c884dc512e093e73a1718a6eec854",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.x_1_1",
-        "state": "Queued",
-        "requires": [
-          "store.compare.x_1_0"
-        ],
-        "payloadKappa": "blake3:d3592f8ba48e308b245417b8ff8c6b3a6dc1a1b1be7311badd394af929548dc6",
-        "idempotencyKey": "blake3:65bdb1c2c422291f963b26e83d7ca5dd4e37df421dd5efe0445ca749e1845178",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.x",
-        "state": "Queued",
-        "requires": [
-          "store.compare.x_1_1"
-        ],
-        "payloadKappa": "blake3:68216a378559518094bacb9fb2591532d306ef9fdfc937d6bec3c0afb733a259",
-        "idempotencyKey": "blake3:a77e9200c5e266f45237051fd9dd4b7df1da12c5ac30a9e8501e7c300eb5a164",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.y_factor_2",
-        "state": "Queued",
-        "requires": [
-          "store.compare.x"
-        ],
-        "payloadKappa": "blake3:c0921828939d1dfe86f95a8e9bd66f509e4ba6533002f3ddea1abfb9ba8e1399",
-        "idempotencyKey": "blake3:48677291e0e887929f92eb34afa33246101bd25298406615c4681faea2046488",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.y_0_0",
-        "state": "Queued",
-        "requires": [
-          "store.compare.y_factor_2"
-        ],
-        "payloadKappa": "blake3:e9d5e15a259d0bccb82ea3f9b2f80b34dffc6736960f1568d0eb39831b045a3e",
-        "idempotencyKey": "blake3:6e064018baca70c8a8987710fd1ad5cb32f1a4d7d9bffb7de5cdddee055f60c7",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.y_1_0",
-        "state": "Queued",
-        "requires": [
-          "store.compare.y_0_0"
-        ],
-        "payloadKappa": "blake3:9d8e1dc1f6ec19bd986a818ed9495b5c44f8b75b32d25079be5fb96f191420cd",
-        "idempotencyKey": "blake3:6d4ed9e9aed3000baad3689beb65192f4bb546f26e3100b0b98d4fbfd3785c1b",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.y_1_1",
-        "state": "Queued",
-        "requires": [
-          "store.compare.y_1_0"
-        ],
-        "payloadKappa": "blake3:6db1f1695d2299a5cd22f758209f92c694760ba8bd7d8f1529bb33634669a225",
-        "idempotencyKey": "blake3:192eee4de5fc0ba1e9b9e714b538fa6302fb5ec756b33ef56c8f4169f350736e",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.y",
-        "state": "Queued",
-        "requires": [
-          "store.compare.y_1_1"
-        ],
-        "payloadKappa": "blake3:bfeacd1eed51de4d30baf9de1c0859feb8b1843795fcd7457b646f5e019f86d2",
-        "idempotencyKey": "blake3:cd7a84ab49d776c7165bec6963b16ff4167e78ab304751c698a77a6482a2a547",
-        "attempts": 0
-      },
-      {
-        "id": "store.compare.result",
-        "state": "Queued",
-        "requires": [
-          "store.compare.y"
-        ],
-        "payloadKappa": "blake3:73b24867bb4336081a8f59da672b051171397075f26b9a9da8caf553da2dfea4",
-        "idempotencyKey": "blake3:a5f053f7190cd8fc06d23fa639c9f711ea0a7b6ac4f45b65dfad71d05aa0bcc7",
-        "attempts": 0
-      },
-      {
-        "id": "store.closed",
-        "state": "Queued",
-        "requires": [
-          "import",
-          "store.inventory.usage",
-          "store.ready.available",
-          "store.get.resolve",
-          "store.input_charge.allocation",
-          "store.result_charge.allocation",
-          "store.retain.complete",
-          "store.settle.complete",
-          "store.compare.result"
-        ],
-        "payloadKappa": "blake3:4050cb6908386660669f9b986973d2fd98805cc6298b9bed67e96456e9fc7e2c",
-        "idempotencyKey": "blake3:cf16449b3dd8eef2f7dcbc9cfd863c235b3cb1c0b308f8c2529f5a6f93941b45",
-        "attempts": 0
-      },
-      {
-        "id": "fold.interface",
+        "id": "completeness.requirement.25",
         "state": "Queued",
         "requires": [
           "import"
         ],
-        "payloadKappa": "blake3:d7ba6bff9089b4b32b3df1dc9f46b706b7d2d8acd16351ffe301ae03529dc075",
-        "idempotencyKey": "blake3:16b47c6fe89d5a5767e1a1e2fd67cb81f78f61ae437c89533bbaffbc2946bfc4",
-        "attempts": 0
-      },
-      {
-        "id": "fold.call.0",
-        "state": "Queued",
-        "requires": [
-          "fold.interface"
-        ],
-        "payloadKappa": "blake3:9fa126927fcbb7e4fbf7d68b7b349684605c26642e7d0ff6df6543cc2719e88d",
-        "idempotencyKey": "blake3:e40dc20fe62f2ab891f3ac560a1406402af7eaf160987fa445586a3580b6bf01",
-        "attempts": 0
-      },
-      {
-        "id": "fold.call.1",
-        "state": "Queued",
-        "requires": [
-          "fold.call.0"
-        ],
-        "payloadKappa": "blake3:867a9815971e5be0ecf3b651994dd06e999ca72a81dc20731883096415941c1e",
-        "idempotencyKey": "blake3:0794e856bb58eff10c7ebd143d632786b57a9a19572606ab7267ee671aec8316",
-        "attempts": 0
-      },
-      {
-        "id": "fold.call.2",
-        "state": "Queued",
-        "requires": [
-          "fold.call.1",
-          "fold.interface"
-        ],
-        "payloadKappa": "blake3:0e45963187728bd831b3ed76d7605f498c5b24ce18ff43f8e460768b73bd290b",
-        "idempotencyKey": "blake3:0c7dbfedca6a857fda29729b1e0b990717d747997283a09d05883e712d4c36ed",
-        "attempts": 0
-      },
-      {
-        "id": "fold.call.3",
-        "state": "Queued",
-        "requires": [
-          "fold.call.2",
-          "fold.interface"
-        ],
-        "payloadKappa": "blake3:4d95ab73f4b6b17d57152fe9d91cf3a1d67c46b3d62a8a618b2b37265470f21d",
-        "idempotencyKey": "blake3:88e81bd1f85899d4486520519461d6bc3bac3ba7f45cbafe2077025205e49ce3",
-        "attempts": 0
-      },
-      {
-        "id": "fold.call.4",
-        "state": "Queued",
-        "requires": [
-          "fold.call.3",
-          "fold.call.2",
-          "fold.call.0",
-          "fold.call.1"
-        ],
-        "payloadKappa": "blake3:13e876b35dbd382f26b24d1d3116381d1b2a82be117184e222e6e27de16580fa",
-        "idempotencyKey": "blake3:4e0c0f26ecb8906fb2f47fce2b2c3ee3c388a7c7b3e894be47fc789b3251f72b",
-        "attempts": 0
-      },
-      {
-        "id": "fold.release",
-        "state": "Queued",
-        "requires": [
-          "fold.call.4"
-        ],
-        "payloadKappa": "blake3:ea810d6c547e1aef82285c4168269fecac1282025c31bb4db1f49457d63b80fa",
-        "idempotencyKey": "blake3:65efafb287db6b2a12da3f87fa024e616a2646234e74ed42d66336e996baf7e8",
-        "attempts": 0
-      },
-      {
-        "id": "fold.maps",
-        "state": "Queued",
-        "requires": [
-          "fold.call.4"
-        ],
-        "payloadKappa": "blake3:1407d27a15d4135d3b3e058f78ab4ed0344070dc8b036f937daa00f56e80cc3f",
-        "idempotencyKey": "blake3:fac56eaee55055320affe65a4b8c7d956a77662d6ae335b6597d043afa98264b",
-        "attempts": 0
-      },
-      {
-        "id": "fold.mixture",
-        "state": "Queued",
-        "requires": [
-          "fold.call.4"
-        ],
-        "payloadKappa": "blake3:4539e58b9abaee1c61393c42dbf6b6ea00cab4add14500f7359a5a6743dea2b6",
-        "idempotencyKey": "blake3:efa6e0a2e208df88f6849966c45c78b238dc1eaa7316253ad237f1c66d0e536f",
-        "attempts": 0
-      },
-      {
-        "id": "fold.settlement",
-        "state": "Queued",
-        "requires": [
-          "fold.release",
-          "fold.maps",
-          "fold.mixture"
-        ],
-        "payloadKappa": "blake3:ab3eaaffc55dc142c0bb821162d55f2ceb8091adcca1f75d07f509c61eb81df8",
-        "idempotencyKey": "blake3:1c71561b741651d0f29ed722cc52a3f3bb2030a4ef4f64ad7f98d9ed06a05a6c",
-        "attempts": 0
-      },
-      {
-        "id": "cover.scope",
-        "state": "Queued",
-        "requires": [
-          "import"
-        ],
-        "payloadKappa": "blake3:d94c53e7ab02fb77ddf2583c5ccda1729845080a040f14b64b50ec99c2c2b4d8",
-        "idempotencyKey": "blake3:7b69c3d3330b2dee43f1a0eb52e94838ca81b55ecbafda3588990df8d673ecab",
-        "attempts": 0
-      },
-      {
-        "id": "cover.partition",
-        "state": "Queued",
-        "requires": [
-          "cover.scope"
-        ],
-        "payloadKappa": "blake3:721cf6b0fb5092982a658447910abd14938daa74dbf195f2dd553cfed6d01f74",
-        "idempotencyKey": "blake3:88dbc76e1333ef06dde2c9626bd5190b237df5d96efce1139552d5fdc6b0bc20",
-        "attempts": 0
-      },
-      {
-        "id": "cover.leaf",
-        "state": "Queued",
-        "requires": [
-          "cover.scope"
-        ],
-        "payloadKappa": "blake3:7ced871c7e6c6a4635e0f4a6c5435920d3abfaffb22a1f7aeda4d0064ae2fe97",
-        "idempotencyKey": "blake3:8ca98b2d75c4ef932fc03055ac2d124f75f24dc870b5624b58ffe3bd00d4599b",
-        "attempts": 0
-      },
-      {
-        "id": "cover.reduction",
-        "state": "Queued",
-        "requires": [
-          "cover.leaf"
-        ],
-        "payloadKappa": "blake3:d30863397a8e3c952cda33f9f9486757d8961fca8abece830b5635760d4bffff",
-        "idempotencyKey": "blake3:1e3b9a0991d1f19b2507acbe3c4d575d7294b84f1d1d5d6435f8dba6aff627da",
-        "attempts": 0
-      },
-      {
-        "id": "cover.acquire",
-        "state": "Queued",
-        "requires": [
-          "cover.scope",
-          "cover.partition"
-        ],
-        "payloadKappa": "blake3:e241d767e82038e75176c14dcffbc6951ae50d382a0b6b3219a5347acb8f336d",
-        "idempotencyKey": "blake3:4d1c75d6df4439d188721ddef9601e34959b4afa84892e6282c38f0abc9f4ef9",
-        "attempts": 0
-      },
-      {
-        "id": "cover.freeze",
-        "state": "Queued",
-        "requires": [
-          "cover.acquire"
-        ],
-        "payloadKappa": "blake3:1e125fffbbc0a1af34a7e9aa4e03dcab6a42b44b787cbe50534915cbddca6b34",
-        "idempotencyKey": "blake3:121e5b0ec1bc594fb092c195feefd6a19b84a646615477c48051a8a7c9eafa2b",
-        "attempts": 0
-      },
-      {
-        "id": "cover.observe",
-        "state": "Queued",
-        "requires": [
-          "cover.freeze",
-          "cover.leaf",
-          "cover.partition"
-        ],
-        "payloadKappa": "blake3:8cdbdf504953ec57b27755871e03f9fc54265f23a154e2ac52d4c75e89f2bc06",
-        "idempotencyKey": "blake3:2cc04a8eb553126f5b7cca430d78381c30025de38560a2039540c57318c780ed",
-        "attempts": 0
-      },
-      {
-        "id": "cover.join",
-        "state": "Queued",
-        "requires": [
-          "cover.observe",
-          "cover.reduction"
-        ],
-        "payloadKappa": "blake3:40835118fd311fe39f3ca43429acf7f5248158b154f312b8217ed26b4686c298",
-        "idempotencyKey": "blake3:df3409d437a2dc33e160646d6bd02bc3782178585d5dd1f87d540ec6875e7294",
-        "attempts": 0
-      },
-      {
-        "id": "cover.publish",
-        "state": "Queued",
-        "requires": [
-          "cover.join"
-        ],
-        "payloadKappa": "blake3:26e9cea6308937782f9ec950d0ad0a54b2184d214df85c2c92d67782126ad216",
-        "idempotencyKey": "blake3:f11e71f0f619efd0661b21521cf61bd9cd55fbb69b80eb467174f838ddf51311",
-        "attempts": 0
-      },
-      {
-        "id": "cover.grant",
-        "state": "Queued",
-        "requires": [
-          "cover.publish",
-          "cover.scope"
-        ],
-        "payloadKappa": "blake3:8da4ff1d3681e4536a9cc95898bec710a818ecec865ab13ffad6f4551d925de0",
-        "idempotencyKey": "blake3:8b81945558f79dbcac177373dc762fe3eaa4998906526a92de62988a688d0046",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.scope",
-        "state": "Queued",
-        "requires": [
-          "import"
-        ],
-        "payloadKappa": "blake3:d1dfe00cb9ad7d510bfe280521a02079315c58c158ac115c8ef7a3fbecef7c8f",
-        "idempotencyKey": "blake3:e83e140895f45f2c23e80a1e72504e16e105db6c0bfad8e7f6eea02f5b052bca",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.0",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:7620076cd980ce8cb6a08a69bd76b16c3d8c1be9d767774375e175ca7a1f2c76",
-        "idempotencyKey": "blake3:c4fd5f1712a474916707c077740245039927def2a6dd0655c1d396326ca7b777",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.1",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:10cfc17addd979ebc660bb19e6cbfe8ff9b19bdaccaac3ba870d23849a18df9e",
-        "idempotencyKey": "blake3:5163787e6f385c7a1728e9cb453f5666cc88d2d76b5622352c8a935c0c6ba37b",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.2",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:2a860bb60a4561a6af730ce5876bd9485b2940da13caad76388b17dd1a2336cb",
-        "idempotencyKey": "blake3:d49503dc17c20d068b6f080929470b7316e00ea01bcfdf5a73d2c98e0c12df4f",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.3",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:9f634e4ccdd7de35fb4632367b2dcfd14d8dc501066f29d1551c9e1f382d3af9",
-        "idempotencyKey": "blake3:33fdd66f901c8948f492845dfea750e3624b6412831dd5e02e9969f68f558771",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.4",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:293b43fbe5cea015231e91a1f7db5a3f04b2944eac549840edcd9fbd1fc4da26",
-        "idempotencyKey": "blake3:bc677192a9a58d39be1d6f417f88eddc4db6d51fd76d67859784ccaf1a43c31e",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.5",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:36cbc1cff71ce09285cca387c59e3f7af5c6fa0e5781bf069391973701dbaf9c",
-        "idempotencyKey": "blake3:4c78a4586401c1106172d337a2b91e981bfbee91ef4ba324e7dbfde3d246ca7f",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.image.6",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:3cf033762b25bfec22b051aed26291da68ed8567ee817223c5910fae464c99ed",
-        "idempotencyKey": "blake3:1d683d9f8c5dee584b67b60cb5d9c59e0cd0d2a9c2d75c53fa5a638785d45992",
-        "attempts": 0
-      },
-      {
-        "id": "completeness.rules",
-        "state": "Queued",
-        "requires": [
-          "completeness.scope"
-        ],
-        "payloadKappa": "blake3:17570f299d8e35f86f4269af9731c08a2c72619ad18fae9ce9e848289f8b58ed",
-        "idempotencyKey": "blake3:6a25e4ac8b7700e8c13afba811c1868851c7ba31946272840ba638708635cdb0",
+        "payloadKappa": "blake3:7636e65a1986086f6820d3f232cbb7f6b371267ece82db3d03703cb7922c1949",
+        "idempotencyKey": "blake3:6aeb891d6a380b946349db9a6304cb7450502a152526f4ddc6d3397e423afe7e",
         "attempts": 0
       },
       {
         "id": "completeness.family.0",
         "state": "Queued",
         "requires": [
-          "completeness.rules",
-          "completeness.image.0",
-          "completeness.image.1",
-          "completeness.image.2",
-          "completeness.image.3",
-          "completeness.image.4",
-          "completeness.image.5",
-          "completeness.image.6"
+          "import"
         ],
-        "payloadKappa": "blake3:ec95a28949ad6d3906e6ecb707cae6b22053adbde90aa6ec637f4b7644c5f119",
-        "idempotencyKey": "blake3:e9a9e709ab6668caddd25f0eec768a884b09e5002ee993bbc91974ac94bab157",
+        "payloadKappa": "blake3:116059bba9d262ce9a183cb97ee340c367a554e3bc1bdd3eec7409e99b5e52e2",
+        "idempotencyKey": "blake3:61bc17cd66124727869fbf1bcb4a42e00dfb2093e5c786e93bc9ce5159b6739c",
         "attempts": 0
       },
       {
         "id": "completeness.family.1",
         "state": "Queued",
         "requires": [
-          "completeness.rules",
-          "completeness.image.0",
-          "completeness.image.1",
-          "completeness.image.2",
-          "completeness.image.3",
-          "completeness.image.4",
-          "completeness.image.5",
-          "completeness.image.6"
+          "import",
+          "completeness.requirement.21"
         ],
-        "payloadKappa": "blake3:af2061cf0dcb99988ff02819f398b1bcf47d0fc3169b6f370fe9ba3e7db63978",
-        "idempotencyKey": "blake3:e04e1b9b410b96c7b6b58d72aa9af0238bf494d8e29b1b46ffd99a460cfeffa9",
+        "payloadKappa": "blake3:be7a6384623b408e42ace647674a8ed22c7ef7f5c0c9aa108a22b735eaac708d",
+        "idempotencyKey": "blake3:815159e53413be611843a9a1fdbda38b3ccfe18dde53d093bde64c6d99998e25",
         "attempts": 0
       },
       {
         "id": "completeness.family.2",
         "state": "Queued",
         "requires": [
-          "completeness.rules",
-          "completeness.image.0",
-          "completeness.image.1",
-          "completeness.image.2",
-          "completeness.image.3",
-          "completeness.image.4",
-          "completeness.image.5",
-          "completeness.image.6"
+          "import"
         ],
-        "payloadKappa": "blake3:c0439d99c97c50deb2e6be1e0e142875b3c19092998b5009ee1ebfa2acdadb69",
-        "idempotencyKey": "blake3:2e7adae04ca8c0775e0bfa77bc4a975f967adba4a13329f156a0a9c136240e3b",
+        "payloadKappa": "blake3:503cc6930051aa3320716feb7ad9aa5609280d5411098b359677f8ac2d838ec0",
+        "idempotencyKey": "blake3:5bed972b1a51825aff264eff161ebdc0bd1ed749ba709899e50b3c8b79c55275",
         "attempts": 0
       },
       {
         "id": "completeness.family.3",
         "state": "Queued",
         "requires": [
-          "completeness.rules",
-          "completeness.image.0",
-          "completeness.image.1",
-          "completeness.image.2",
-          "completeness.image.3",
-          "completeness.image.4",
-          "completeness.image.5",
-          "completeness.image.6"
+          "import"
         ],
-        "payloadKappa": "blake3:56c58349d46fe06a3f1c60eeb1e42c31d6727a10ab3b1b6d4dcbda6538c3ce34",
-        "idempotencyKey": "blake3:a9c93c97ece51adb17d9c2a3a77bcf1281c492fb3be63828d2c8bb8e0174603e",
+        "payloadKappa": "blake3:a6819024acd6270bd41b3b723fb2e193469c30cf089c4c66b254bb52bbd6ac30",
+        "idempotencyKey": "blake3:b1a30aad3bb37f6477668ebe5cd5ca422ac57981a61aecc6a780e043a133175d",
+        "attempts": 0
+      },
+      {
+        "id": "completeness.family.4",
+        "state": "Queued",
+        "requires": [
+          "import",
+          "completeness.requirement.19",
+          "completeness.requirement.25"
+        ],
+        "payloadKappa": "blake3:116f558d9746312639437460c2097015b8fd9fa8cd70e28bdd165770eee76105",
+        "idempotencyKey": "blake3:a2b9973c505fe4c5ff6c5304e4a8d7d46644e727ecce8a923654ee2a9e4c6683",
+        "attempts": 0
+      },
+      {
+        "id": "completeness.family.5",
+        "state": "Queued",
+        "requires": [
+          "import",
+          "completeness.requirement.21",
+          "completeness.requirement.19"
+        ],
+        "payloadKappa": "blake3:23da926d468d7db67aad9a1a1a43235a6568140e364fafa36ab12efcfe23b48d",
+        "idempotencyKey": "blake3:8a86bfea5afcb0dfe785f87a69dbd5496dfe1794893222def2eee3e23557ca62",
+        "attempts": 0
+      },
+      {
+        "id": "completeness.family.6",
+        "state": "Queued",
+        "requires": [
+          "import",
+          "completeness.requirement.23"
+        ],
+        "payloadKappa": "blake3:02fa5bae9db2b5e8d5c57f66185a30ef7be7ddd548e044a980031e7e53ab2bf3",
+        "idempotencyKey": "blake3:707b1af665aa8217dd61663b7c0895972d69e2118aca9c3ce98374bfaa9e6c9b",
         "attempts": 0
       },
       {
         "id": "completeness.difference",
         "state": "Queued",
         "requires": [
-          "completeness.rules",
-          "completeness.image.0",
-          "completeness.image.1",
-          "completeness.image.2",
-          "completeness.image.3",
-          "completeness.image.4",
-          "completeness.image.5",
-          "completeness.image.6",
+          "import",
+          "completeness.requirement.17",
+          "completeness.requirement.18",
+          "completeness.requirement.19",
+          "completeness.requirement.20",
+          "completeness.requirement.21",
+          "completeness.requirement.22",
+          "completeness.requirement.23",
+          "completeness.requirement.24",
+          "completeness.requirement.25",
           "completeness.family.0",
           "completeness.family.1",
           "completeness.family.2",
-          "completeness.family.3"
+          "completeness.family.3",
+          "completeness.family.4",
+          "completeness.family.5",
+          "completeness.family.6"
         ],
-        "payloadKappa": "blake3:3f7bd8b3a413f6804684468f11eac60c033cec714ea7460c3b24048ea0e842c2",
-        "idempotencyKey": "blake3:5e0e705a8194b0a4f11222b966d2363c883e4262981ab597d6ce997c951b9f32",
+        "payloadKappa": "blake3:5d96421d822ac3cd4ac8509eba99ba741e3a17fcf3b0cbd2a94c96b334d97738",
+        "idempotencyKey": "blake3:d2934411e1131a743905bd3123d7b49e4c15a638117a42ecd99e9fab12a605f2",
         "attempts": 0
       },
       {
@@ -1254,19 +220,16 @@
         "state": "Queued",
         "requires": [
           "import",
-          "store.closed",
-          "fold.settlement",
-          "cover.grant",
           "completeness.difference"
         ],
         "payloadKappa": "blake3:4b58afb1eb8a9b81d9c4c93a03cf6f1242a005e9b5ce2ce24996345d74c2acc1",
-        "idempotencyKey": "blake3:1a161110b3dfcad6195e7facd8e42e2999032c878b04243bd42b897db1e0b655",
+        "idempotencyKey": "blake3:8103b6cdd99d7752f143ced8bcbcbbdf29d958880c4b1341cdacfefa4c91a6db",
         "attempts": 0
       }
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:67bc9b9ca499183f20159a1daa13fd2e43f86e273697bbf7dc43b6eece9e5d90",
+    "checkpointKappa": "blake3:005e8ea1a16d8d5c2bfa024528d80ad0640cedf0c2761d3ea42dd3b3c7c3ffa8",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
@@ -1275,10 +238,10 @@
       "specVersion": "1.61.0",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:67bc9b9ca499183f20159a1daa13fd2e43f86e273697bbf7dc43b6eece9e5d90",
-      "outputBlake3": "blake3:67bc9b9ca499183f20159a1daa13fd2e43f86e273697bbf7dc43b6eece9e5d90",
+      "sourceModelKappa": "blake3:005e8ea1a16d8d5c2bfa024528d80ad0640cedf0c2761d3ea42dd3b3c7c3ffa8",
+      "outputBlake3": "blake3:005e8ea1a16d8d5c2bfa024528d80ad0640cedf0c2761d3ea42dd3b3c7c3ffa8",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "2468ecc3fa9fa2f3ddba1f6c6e3c84cba960ab478057a8e4117d6c899c8a1849"
+      "emissionTagSha256": "91a837bf4a3a520691fd209c8ae2ef780b46c383247af3dfb8c1cc8e28c66068"
     }
   },
   "verification": {
@@ -12331,6 +11294,1362 @@
           "outputBlake3": "blake3:e9906ecc140ad647ac0e1a22349891ffff10eaaa500eb56fd3af970ec8b76290",
           "target": "uor://uor/runtime/flow-control",
           "emissionTagSha256": "a05a017182e3bbcc810f8a77c8a89f77b7dc59f4e1d1b3ed81b62506f3492dcd"
+        }
+      },
+      "verification": {
+        "verified": true,
+        "contradictions": [],
+        "admissionKernelVersion": "7.9.0"
+      }
+    },
+    {
+      "checkpoint": {
+        "type": "uor.flow-run.v1",
+        "specVersion": "1.61.0",
+        "admissionKernelVersion": "7.9.0",
+        "flowId": "flow-default",
+        "state": "Queued",
+        "credits": 1,
+        "minCredits": 1,
+        "maxCredits": 8,
+        "consecutiveFailures": 0,
+        "circuitBreakerOpen": false,
+        "retryAfterSec": 0,
+        "stepIndex": 0,
+        "confirmedCount": 0,
+        "totalSteps": 128,
+        "steps": [
+          {
+            "id": "import",
+            "state": "Queued",
+            "requires": [],
+            "payloadKappa": "blake3:c204552c4be4fa779876c0bddf3c4ad364211d1f4e74e39892d132e74d739268",
+            "idempotencyKey": "blake3:1250c52cbcaaad7ede0d76e0dab56eb51f4accb7cd0731bc4877d02e24a3e8de",
+            "attempts": 0
+          },
+          {
+            "id": "store.inventory.usage",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:1ac035edea737a57c323734c809c634204e852abedce4b590f0cd5129c751fa3",
+            "idempotencyKey": "blake3:8985b095045231fdc8925c708216afd34cc8a9e0def4539a2b0fda34256b9040",
+            "attempts": 0
+          },
+          {
+            "id": "store.ready.available",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:efb9273f9af4a5fd1b766b5426c105a87a341901430e79e9e941e1813163c88f",
+            "idempotencyKey": "blake3:061825d59d675b9effed3dc6cbd660588dea9f0e085f2058e345893646f46ec0",
+            "attempts": 0
+          },
+          {
+            "id": "store.get.owner",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:b1ffa90e00b3cc370c21608346cefcb64dc5fb25962cc5a3d60a1d496ac4fb65",
+            "idempotencyKey": "blake3:88bbc8c24cc0b58a8cde90f162b47599bce6625a57dd3e2412ac0e610cb63f14",
+            "attempts": 0
+          },
+          {
+            "id": "store.get.product",
+            "state": "Queued",
+            "requires": [
+              "store.get.owner"
+            ],
+            "payloadKappa": "blake3:d1f856e6851341649ae1f1814178e10da2619a7cd3edc61d0ae74ff0e0df65bb",
+            "idempotencyKey": "blake3:66d39df441452c98dc1c9556f3e6f80a43e2866458511f6fd75685d294fc5fa2",
+            "attempts": 0
+          },
+          {
+            "id": "store.get.observe",
+            "state": "Queued",
+            "requires": [
+              "store.get.product"
+            ],
+            "payloadKappa": "blake3:59e8589f327a834e3499021ba5164d87e0adcc313c718982c3b3d2790c0f73fe",
+            "idempotencyKey": "blake3:6d9877405908d4eaa3992c277bd6bee790dcac167e364c2b7e6c8ef6bc9efdef",
+            "attempts": 0
+          },
+          {
+            "id": "store.get.access",
+            "state": "Queued",
+            "requires": [
+              "store.get.observe"
+            ],
+            "payloadKappa": "blake3:70549855510485b2fd2686c4c240f5a2b5075d6ad3b9be25c22f4f8bc0fc64c6",
+            "idempotencyKey": "blake3:d4a6ded4682e623feb6b5fa2ce9020504ce12f3be1ee166747e981df222b4711",
+            "attempts": 0
+          },
+          {
+            "id": "store.get.resolve",
+            "state": "Queued",
+            "requires": [
+              "store.get.access"
+            ],
+            "payloadKappa": "blake3:c66a966cc8f942d9a4d1e9c8dd5395bf85eb7468ade74ea0b26e68062380beaf",
+            "idempotencyKey": "blake3:46c7b8fae3ea6de93067f6b5976f10602c6328f768a7d8162bd59c1ce08855c8",
+            "attempts": 0
+          },
+          {
+            "id": "store.input_charge.allocation",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:f4b4f2ee73731b2c7c5f07642b7987a838b65cc7847696bdb865f68be7d4c838",
+            "idempotencyKey": "blake3:51bd420721b28c0a17c4cfa2428c6c9335256e0f3441df34c3a787919e58570d",
+            "attempts": 0
+          },
+          {
+            "id": "store.result_charge.allocation",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:498b9c13f6f7533518dd4c7c5b9de6feb23c0700d70c0f22d039cee5693a37ab",
+            "idempotencyKey": "blake3:edde9a81ee32220245a0e47d250e26add1d3c88cce082e0b0a31827316d15d96",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.result",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:ba84bbf8975d7ef2bd08de48cdfe5da986acb00fd516d1265f8049d8d6e1445d",
+            "idempotencyKey": "blake3:76e5ab4dccbee0878f0bca95d3134f3fea1df3f6689c2e448cb1bc851c1053bc",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.available",
+            "state": "Queued",
+            "requires": [
+              "store.retain.result"
+            ],
+            "payloadKappa": "blake3:424f94d40dc652751cd5f864cd82b39f4ba542080b3b286d0751766318b7edd0",
+            "idempotencyKey": "blake3:46079eb8bfa5fd8629fed16273379a073b1cab1251e9339ca66886090f86d201",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.minimum.yes.refuse",
+            "state": "Queued",
+            "requires": [
+              "store.retain.available"
+            ],
+            "payloadKappa": "blake3:1dcb4fe3f76af29e324e555cb866560cbebf18c831c398822bcb789e8397ded9",
+            "idempotencyKey": "blake3:b1968c685f51bcb3fcd7f7806478e34c3343a2fade4b13e5f347489c9dc41d16",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.minimum",
+            "state": "Queued",
+            "requires": [
+              "store.retain.available",
+              "store.retain.minimum.yes.refuse"
+            ],
+            "payloadKappa": "blake3:a529e5517d1de77ac233104866a19bd8997354ca04f6cedc80ce909c9c7e157c",
+            "idempotencyKey": "blake3:3005c2d93d1bd0525988930e06d5d8a38a2ecb8dd20d55a11cad71b2d2dbb007",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.owner",
+            "state": "Queued",
+            "requires": [
+              "store.retain.minimum"
+            ],
+            "payloadKappa": "blake3:0d4614b053c23c358f59687036083bb7bc04ca16cc87e2e75d6878aef0a1b2a5",
+            "idempotencyKey": "blake3:d67a42ba8ee3fd4f2271407837eef878b5cf060c80742406d59dac04be168fc7",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.marginal.empty.cost",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.retain.owner"
+            ],
+            "payloadKappa": "blake3:fd86537a9e811585f2de2dace1d0bb9c95fb46fb828db4b8a207226180ff865c",
+            "idempotencyKey": "blake3:09e1fc63f1be59e33d71e7b295bdbafd9f6dd23c81ce180caa1f6abad438d53f",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.marginal.full.exclusive",
+            "state": "Queued",
+            "requires": [
+              "store.retain.owner"
+            ],
+            "payloadKappa": "blake3:34b1b53435c92090df4be770081baa0806f5fec62ab8e212bbea698c008753e0",
+            "idempotencyKey": "blake3:25f1149a19b458370fc5230618cee35167bd40d7ac687e969a5c4201233008fa",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.marginal.full.shared",
+            "state": "Queued",
+            "requires": [
+              "store.retain.marginal.full.exclusive"
+            ],
+            "payloadKappa": "blake3:9c43193641085d3007600403d5fe118da2d71fdae83f94312a15f53dd8c3e1b6",
+            "idempotencyKey": "blake3:060b9734b134ae4e26e8ab06ebb32bcb2ba8d06f1df9f7a768ed079654c27a2d",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.marginal",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.retain.owner",
+              "store.retain.marginal.empty.cost",
+              "store.retain.marginal.full.shared"
+            ],
+            "payloadKappa": "blake3:4aa593afe9f5060e80abfdcc4d8bf5a7114a71012a1ab2f80ad17adf396c92b3",
+            "idempotencyKey": "blake3:936efcfade723469a3b2591c0628746df5bf0300906b1e4a32ab4ccc72faabcf",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.admission.yes.refuse",
+            "state": "Queued",
+            "requires": [
+              "store.retain.marginal"
+            ],
+            "payloadKappa": "blake3:f67241ef0aaa462471bfe4395aa969dfdde13171f9e22576a52d8cec7ffb6ea3",
+            "idempotencyKey": "blake3:ee2bc03db332f7a927f7ea9af42e634c766e64b9a92c869e9e613a24119a12de",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.admission",
+            "state": "Queued",
+            "requires": [
+              "store.retain.marginal",
+              "store.retain.admission.yes.refuse"
+            ],
+            "payloadKappa": "blake3:d94535b66ec53a26458874e21b6cec4585b3232d87d82888ad1e409fca9893d3",
+            "idempotencyKey": "blake3:6b1e14b484012c3b21a426ad3c3057dd26e3d102c3a6d4d57c28862e6634dcda",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.acquire",
+            "state": "Queued",
+            "requires": [
+              "store.retain.admission"
+            ],
+            "payloadKappa": "blake3:05a1945de00e9a2f9f7122459219f0f1d868d7a50ee860f5a5b63082e7cb60f8",
+            "idempotencyKey": "blake3:933f72a18a0d795926b79bde33e1cf9465e4f653afd68bc1edeb632197888749",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.publish",
+            "state": "Queued",
+            "requires": [
+              "store.retain.acquire"
+            ],
+            "payloadKappa": "blake3:9c47f3ab4f867ea8a025e1f597bb82b05d5fa4ca037114735ddf58c526561c6e",
+            "idempotencyKey": "blake3:46a62e3f609a4846e90189a20a9ab732f79596e758446c9ba0a6ff3254cc9538",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.reference",
+            "state": "Queued",
+            "requires": [
+              "store.retain.publish"
+            ],
+            "payloadKappa": "blake3:4d8523c8103174bbc47a0252674340eca58fe8256780278c20d78f06c5095633",
+            "idempotencyKey": "blake3:505868b7bb5a5a82b48c16cea8886a50c23a424b681f01381d0cfeb56ea7e940",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.shared",
+            "state": "Queued",
+            "requires": [
+              "store.retain.reference"
+            ],
+            "payloadKappa": "blake3:62e55f1e52b4553b720d08a3aa10eb651249fa01db4019ce0c7a1849f85ebdf0",
+            "idempotencyKey": "blake3:9ccf1b2b6256b2dd007435c7dda9b25a1adabb8d0b151329a1921e835068541a",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.total",
+            "state": "Queued",
+            "requires": [
+              "store.retain.shared"
+            ],
+            "payloadKappa": "blake3:f1095459a1895fcf42efedc6602cec431ac8c8f8a7caa3fa46ebe5f01a252c24",
+            "idempotencyKey": "blake3:812023c1bc3c620949f600db41f6ad861e17ab8a2ae3596ee3252d8d1c014a21",
+            "attempts": 0
+          },
+          {
+            "id": "store.retain.complete",
+            "state": "Queued",
+            "requires": [
+              "store.retain.total"
+            ],
+            "payloadKappa": "blake3:21e1663f77767d7a119c6a0667d55d55715394b55aa9273384e8663fcd107332",
+            "idempotencyKey": "blake3:7671a8b7617031a15424936d5cd9c0ce00739e5db063a5489ad7777ac25d2797",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.advance",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:38c3a241c508ca08364095adad64e22896685a4c888c07428281b2b9b121647b",
+            "idempotencyKey": "blake3:d6eb264d022dc8ffa3eb7522d6c052647d0e83b5abc4e2c0bdcfe0fab5cfc4de",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.sufficient.yes.exit",
+            "state": "Queued",
+            "requires": [
+              "store.settle.advance"
+            ],
+            "payloadKappa": "blake3:910fbe0eee37436da1956e0413d7861c556eda36c0755d5737d2644c4a20fa8b",
+            "idempotencyKey": "blake3:6cb86113f0d49e822b451cf91aec40d7351965899a2d17591f7ddfca6499b7da",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.sufficient",
+            "state": "Queued",
+            "requires": [
+              "store.settle.advance",
+              "store.settle.sufficient.yes.exit"
+            ],
+            "payloadKappa": "blake3:da67515e4e394d3f0295c16091fa6f12f16561ab5665f22264b1146059501083",
+            "idempotencyKey": "blake3:88c9930ded34cf90c2266f34e743009b05c46cf40ebadfd4217ea6e11af3534c",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.instant",
+            "state": "Queued",
+            "requires": [
+              "store.settle.sufficient"
+            ],
+            "payloadKappa": "blake3:bf677d9fbaf0bd502dd85426212ab3c486afb097822122a10c6a859e84f7dfdf",
+            "idempotencyKey": "blake3:ef1112639f954f9186d386472a785024000be9fb0306dfe2420c11f24a662ed0",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted.yes.owners",
+            "state": "Queued",
+            "requires": [
+              "store.settle.instant"
+            ],
+            "payloadKappa": "blake3:2a4e75fe93a31be2dd611a357237775726ba8dccbd8cd33aed3f133263af7bdb",
+            "idempotencyKey": "blake3:8bff6d211253a25e9b3a2f65060d6f949d7fddd0b1d138fd2daf401319ccb634",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted.yes.references",
+            "state": "Queued",
+            "requires": [
+              "store.settle.exhausted.yes.owners"
+            ],
+            "payloadKappa": "blake3:c3b0c84663e611c3789315dfdb6d4d7724a87e1cc2905fc021ea805e94b938b6",
+            "idempotencyKey": "blake3:cafeff750a3272ccc440da3f013e47d2c488011ea2126a509040801fee5d7b7e",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted.yes.total",
+            "state": "Queued",
+            "requires": [
+              "store.settle.exhausted.yes.references"
+            ],
+            "payloadKappa": "blake3:44d2f6780be6fabd940237e0afb08f4bd82dae6185cc142f9ca97e4c1faadd4e",
+            "idempotencyKey": "blake3:155858c17a91989afcb0cc32b7d402eb21364017d81e4b0f8e66c2be98aae6b4",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted.yes.shared",
+            "state": "Queued",
+            "requires": [
+              "store.settle.exhausted.yes.total"
+            ],
+            "payloadKappa": "blake3:11efd5e2e5752b0acfc34ae3956f87862c385aacec956d3aace9b3abff14df5b",
+            "idempotencyKey": "blake3:6f1fe15e85f12faa8707df8116b3b7bfebb8ece483625f0ea549f4fc0de10cff",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted.yes.exit",
+            "state": "Queued",
+            "requires": [
+              "store.settle.exhausted.yes.shared"
+            ],
+            "payloadKappa": "blake3:ef4d2e01d5fd0a4b601f4ed418eb0584ff7ce1de0bfb6735780ad5f5a39f735d",
+            "idempotencyKey": "blake3:579cb2830914b2db7fcf40c215a0ab15ded7064848aaf1bc7855604f87d5c356",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.exhausted",
+            "state": "Queued",
+            "requires": [
+              "store.settle.instant",
+              "store.settle.exhausted.yes.exit"
+            ],
+            "payloadKappa": "blake3:85a1950b450885aa18406cd07c125ce9f66ba047dddb276473f452c1bca6f917",
+            "idempotencyKey": "blake3:f19d0382c2bcce31eb4a9018b8aad0fe073db758066990e3cccf076cfc76c4bb",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.candidates",
+            "state": "Queued",
+            "requires": [
+              "store.settle.exhausted"
+            ],
+            "payloadKappa": "blake3:31daa5031880a4d507615148272db0253faba79d5c0ade1c1c864f64d490a7be",
+            "idempotencyKey": "blake3:83becc6df1f9f4200fbbd8bd38700ebec13c0d0485130d568233780651124f92",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.floor",
+            "state": "Queued",
+            "requires": [
+              "store.settle.candidates"
+            ],
+            "payloadKappa": "blake3:22f9649298903368dad8587739d3096e8877865e06f97a49612ae5719479bf64",
+            "idempotencyKey": "blake3:5d2dba3949bbabf3a38501db5d7ad854da4d2972335544ebf7beee0add8beed5",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.owners.each.released",
+            "state": "Queued",
+            "requires": [
+              "store.settle.floor"
+            ],
+            "payloadKappa": "blake3:72ffcc7f2f3b875cd27a01fb5c1935f279717efaa3279b7668f316c4b6cdf358",
+            "idempotencyKey": "blake3:501eb787d2998dbc44abc97baba9ba0231611053146486676c967217126527b4",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.owners.each.members.each.limit",
+            "state": "Queued",
+            "requires": [
+              "store.settle.owners.each.released"
+            ],
+            "payloadKappa": "blake3:2a934f4a24149eb774ec9628b3c0a7998e85a98b85ffa2e13a1b9f4febd04b57",
+            "idempotencyKey": "blake3:fb4b5fe0bdd9ede81aa4945b816eebaca16c69ae0f6666b260a7a033eea761a7",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.owners.each.members.each.candidate",
+            "state": "Queued",
+            "requires": [
+              "store.settle.owners.each.members.each.limit"
+            ],
+            "payloadKappa": "blake3:0a9a5167e1eaa7b3f7c3131c270da1e0eee35a705b579010f83e26e0a6453fdd",
+            "idempotencyKey": "blake3:eb90e7074b7e30129071f60991793d1de5d304c81fe54e1ae16d6d14a094ba16",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.owners.each.members",
+            "state": "Queued",
+            "requires": [
+              "store.settle.owners.each.released",
+              "store.settle.owners.each.members.each.candidate"
+            ],
+            "payloadKappa": "blake3:d10163a169925ddd056bb0814fc39e819be92927d374c3736a4417e68f37c70b",
+            "idempotencyKey": "blake3:f16899a5b6ce5bc2fad32a0508a3e343d75e4224cb2f4248153cfca29ea2e786",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.owners",
+            "state": "Queued",
+            "requires": [
+              "store.settle.floor",
+              "store.settle.owners.each.members"
+            ],
+            "payloadKappa": "blake3:9a6cb9d5f84fcf2e510c1fbe7bf267c3113fc0c4a222eaee8f19faa58ec27d6a",
+            "idempotencyKey": "blake3:edcea22bb2309ccde459fe2df6c377bd2d4f0c52246c1b9e840e263b87249bdf",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.bound",
+            "state": "Queued",
+            "requires": [
+              "store.settle.owners"
+            ],
+            "payloadKappa": "blake3:657aaee3d1523fa188e007f19d7e30804795639149d5be32f3404bcd0e1ed62a",
+            "idempotencyKey": "blake3:c06c58277de77bb028be67ba890bb354dd4690be73af1e22edc4673a6f1655bf",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.frontier.yes.partition",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.settle.bound"
+            ],
+            "payloadKappa": "blake3:80cd961242deccb5a1005197db055f92aec53dcd1491ec197d450dc73ae3f6c2",
+            "idempotencyKey": "blake3:234cca61494134a70ac36a6619c713dd7912be8d6e802683dd1dbe71d6fafe19",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.frontier.yes.trim",
+            "state": "Queued",
+            "requires": [
+              "store.settle.frontier.yes.partition"
+            ],
+            "payloadKappa": "blake3:66c2def377f2907aca34f8493971fc0f52eef9f98c055b9f4358419a60b02dca",
+            "idempotencyKey": "blake3:84f939c0b859afb9e6b20ee589b13b1042181ef02a4190f66b65a756d968747a",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.frontier",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.settle.bound",
+              "store.settle.frontier.yes.trim"
+            ],
+            "payloadKappa": "blake3:1319a59073643599b5b68df7e599aaa835c08da4fa2d584b0a9bf95e90d1466d",
+            "idempotencyKey": "blake3:799d8689d37b4406cdb744e6849ed18925574c9051e2edd93ae3306d65eae0e3",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.sort",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.settle.frontier"
+            ],
+            "payloadKappa": "blake3:a695752aab2b662258048a5aa90798d43b4f26457bd95a0291cc0cf5eca10ba7",
+            "idempotencyKey": "blake3:400f7f35e0f5a3df4cffa4d168103d0ecd9521a2435a233e1eb8177f51d5d1af",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.ranking",
+            "state": "Queued",
+            "requires": [
+              "store.settle.sort"
+            ],
+            "payloadKappa": "blake3:4ed807a0062037aa44f2fb5fb59d818d98350fb9f07ca99395b61d79a74df0ed",
+            "idempotencyKey": "blake3:87414cfbcce92e0f70c777b1a00efe222ff0b17b12407541e42a0234580edbe2",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.owner",
+            "state": "Queued",
+            "requires": [
+              "store.settle.ranking"
+            ],
+            "payloadKappa": "blake3:f75351b3ad785fa0fca64ec96dfc4c8104977703b31e3af988c76b02d86c1904",
+            "idempotencyKey": "blake3:68b3295c071e765651c74c8eb0bbbee081ed45723e09c7a53d8b649bd4808e40",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.release",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.owner"
+            ],
+            "payloadKappa": "blake3:f8e9264af4f002cf4af4d059b274801c6736f20d7b24582527878e101f7eb2b0",
+            "idempotencyKey": "blake3:81ed27c1907b162b6b05dd4bb6b428011e7763ee877ad4fe5d7f0f2398ee3acc",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.remaining.yes.total",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.release"
+            ],
+            "payloadKappa": "blake3:349bdf88260f3fbd00977c422b20912ec90badf2f9aa6f7689f1e8afef497455",
+            "idempotencyKey": "blake3:e0bf65c4b5406781e1b85f13c685ab1ccdb9306777508ab6befc54d31b647107",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.remaining.yes.shared",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.remaining.yes.total"
+            ],
+            "payloadKappa": "blake3:fb7286115182308035ed681ac64e4b4ad73f627d35c90c65955d6ccdd5a98e38",
+            "idempotencyKey": "blake3:ac4fea551daaf2c02bb2a7ddb190b4c5afd97c0c8a8ef2598197a7a2a66227ad",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.remaining.yes.retire",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.remaining.yes.shared"
+            ],
+            "payloadKappa": "blake3:95c22fa0b8fb734b8577ad4aaac94db8f0fbdb748af3107a7a2d32e9137f600d",
+            "idempotencyKey": "blake3:bafc7678e24cdbeb7a274523478439b4ea98eb7071e935ae530812ed3ac4f8a3",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.remaining",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.release",
+              "store.settle.repay.consume.remaining.yes.retire"
+            ],
+            "payloadKappa": "blake3:389f0431be9009dca909c4a558f70307e1e216543077c2f95dd2b25afdee2a76",
+            "idempotencyKey": "blake3:2f23cbfb0331b147e167ed671167ac11962ec683ff9830cba6cba1b4776bbeb4",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.references",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.remaining"
+            ],
+            "payloadKappa": "blake3:ee24e9a34fa1679c6bb20ea88f7258e838b4fee039454c8c1128623aec996400",
+            "idempotencyKey": "blake3:3d8b7cb3147aa6d982f8ce0afe40e4bb90cf2096aa222f4acd577875c4894093",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.drop",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.references"
+            ],
+            "payloadKappa": "blake3:68ec55589324f3295ffec4b8eee567bbbd4a8561a683409bf8276abe24eb1599",
+            "idempotencyKey": "blake3:c2ba16b4baad66dc2445bb41f535a4c4ddf4f278303504894e1ad3fd6c883400",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.unused.yes.retire",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.drop"
+            ],
+            "payloadKappa": "blake3:912d1b0eb5c55db99dd4dff4d941bc75cf7d2289e5fb41c315fb28927b1a8558",
+            "idempotencyKey": "blake3:21f4d86cbc1ad55d6bd276d79094e2a13a48d65a6ba07043f9cf6d62eed8b5d2",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay.consume.unused",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay.consume.drop",
+              "store.settle.repay.consume.unused.yes.retire"
+            ],
+            "payloadKappa": "blake3:f9308561b7cd4151d24b3333283223991f51e0bd4a77859c68f9b4e9dd0c5898",
+            "idempotencyKey": "blake3:93e5195ffd80f841878756a3e02fa3b6df994554a79c0c63f51185824883b85c",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.repay",
+            "state": "Queued",
+            "requires": [
+              "store.settle.ranking",
+              "store.settle.repay.consume.unused"
+            ],
+            "payloadKappa": "blake3:9ba31232d711365f52746fcad0c55d4c985ae343f01bc71f2c8f181ab588a17c",
+            "idempotencyKey": "blake3:c88d9b86d9746ff3ea5fc163f984b6bed8013092d4dc90460f21fbabbc0ba49a",
+            "attempts": 0
+          },
+          {
+            "id": "store.settle.complete",
+            "state": "Queued",
+            "requires": [
+              "store.settle.repay"
+            ],
+            "payloadKappa": "blake3:93dfb6cc67524426f9c1ff8d71177c10a516c61f7a067e7d4c5cd54153519e25",
+            "idempotencyKey": "blake3:eb933f1d964c46b90f666364a8ca12bcb299de0c43fedeaf662b2c9081aac454",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.l_benefit",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:22c89b9c199a5b55c160bf82e38c7ee93c35d85eb8c8029fd7834d31c9d81bba",
+            "idempotencyKey": "blake3:5ec241615387ee03866c37a0e54a844120da3358478ee0a9c7d491bac628376f",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.l_count",
+            "state": "Queued",
+            "requires": [
+              "store.compare.l_benefit"
+            ],
+            "payloadKappa": "blake3:858cbccbe25aa2233907ff0e31d2160173a2a5d8c91bb6b934f5490db7fc9be9",
+            "idempotencyKey": "blake3:7c8fc2504397dd9fa14c6fe33b7a086979b54f25d36091ebbc10f0ebfeacbb96",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.l_volume",
+            "state": "Queued",
+            "requires": [
+              "store.compare.l_count"
+            ],
+            "payloadKappa": "blake3:f569fee41a9cc5a375c1ca9ce6eef50477ae3895045b63031eddc5ffd8408c9d",
+            "idempotencyKey": "blake3:9b0d8b4d86d6620bf39c3e34138b18bff36e510add835cbdb3455fc23b3793f3",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.l_elapsed",
+            "state": "Queued",
+            "requires": [
+              "store.compare.l_volume"
+            ],
+            "payloadKappa": "blake3:8acc3b2db3b5979d3aa238f52133220d2e78525ab81ad82045f2bdb98d44f661",
+            "idempotencyKey": "blake3:288b2eadf5e607a378fdf5f4ca3caf7a612faed714d609c862948d5d3d98ec23",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.r_benefit",
+            "state": "Queued",
+            "requires": [
+              "store.compare.l_elapsed"
+            ],
+            "payloadKappa": "blake3:d2cfac6d64c7fb8bdbf9777c86cc4a96b31488fe0595b9672995b6dab72670a9",
+            "idempotencyKey": "blake3:6c5badbe2eba253b8bab6b044388d759a7a46b60ff72ae9bad67e8e1e9d6af27",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.r_count",
+            "state": "Queued",
+            "requires": [
+              "store.compare.r_benefit"
+            ],
+            "payloadKappa": "blake3:d28328da2c3ab407cedd2f9de134bdad5112ae145ed326daf06703b3dfd53c9d",
+            "idempotencyKey": "blake3:9cd13cdc897f3d23ed0997ce38db0a321f89065e313a3aed6e17a0d2f15222fd",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.r_volume",
+            "state": "Queued",
+            "requires": [
+              "store.compare.r_count"
+            ],
+            "payloadKappa": "blake3:b2245a26dd375e32560490809690c8ed65f12b782b7ead09e3e5845ce0d01133",
+            "idempotencyKey": "blake3:101135f4d7aa1bbfc9b8e22efd8958ce97122cbbcf5e2bd84b71662c4b3133da",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.r_elapsed",
+            "state": "Queued",
+            "requires": [
+              "store.compare.r_volume"
+            ],
+            "payloadKappa": "blake3:8b0051bee680b9f21cf7b6d9633352ff9d5ea38fa6b36b640c00c5ee43033aa8",
+            "idempotencyKey": "blake3:e5f9c73eab591ef298e514d313512d6ef65cd5eb620b539f1324ed557746b55b",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.x_factor_2",
+            "state": "Queued",
+            "requires": [
+              "store.compare.r_elapsed"
+            ],
+            "payloadKappa": "blake3:d46dcd98744b779f17eab1c095820d4323eb66b55c92031e920831632c507697",
+            "idempotencyKey": "blake3:d4e8c6ea18c41d2744ee63014d0968832aa3b292fb99ff50c0ec3b0c9bf3a1cd",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.x_0_0",
+            "state": "Queued",
+            "requires": [
+              "store.compare.x_factor_2"
+            ],
+            "payloadKappa": "blake3:ff9a58771be9b1ad92a007f057f0c26714279edacaa4312c76548fcf4bffa568",
+            "idempotencyKey": "blake3:b472d484431c1a4c3d9ed79c2dbd77aee42678cc3f4a5bb50fec23039189b647",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.x_1_0",
+            "state": "Queued",
+            "requires": [
+              "store.compare.x_0_0"
+            ],
+            "payloadKappa": "blake3:743b00e4cf66c61ac7e8053f7784604ab50632c30f6464d02b806b1683f4b620",
+            "idempotencyKey": "blake3:aa8222d2897483bc7e427fa91f168834b42c884dc512e093e73a1718a6eec854",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.x_1_1",
+            "state": "Queued",
+            "requires": [
+              "store.compare.x_1_0"
+            ],
+            "payloadKappa": "blake3:d3592f8ba48e308b245417b8ff8c6b3a6dc1a1b1be7311badd394af929548dc6",
+            "idempotencyKey": "blake3:65bdb1c2c422291f963b26e83d7ca5dd4e37df421dd5efe0445ca749e1845178",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.x",
+            "state": "Queued",
+            "requires": [
+              "store.compare.x_1_1"
+            ],
+            "payloadKappa": "blake3:68216a378559518094bacb9fb2591532d306ef9fdfc937d6bec3c0afb733a259",
+            "idempotencyKey": "blake3:a77e9200c5e266f45237051fd9dd4b7df1da12c5ac30a9e8501e7c300eb5a164",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.y_factor_2",
+            "state": "Queued",
+            "requires": [
+              "store.compare.x"
+            ],
+            "payloadKappa": "blake3:c0921828939d1dfe86f95a8e9bd66f509e4ba6533002f3ddea1abfb9ba8e1399",
+            "idempotencyKey": "blake3:48677291e0e887929f92eb34afa33246101bd25298406615c4681faea2046488",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.y_0_0",
+            "state": "Queued",
+            "requires": [
+              "store.compare.y_factor_2"
+            ],
+            "payloadKappa": "blake3:e9d5e15a259d0bccb82ea3f9b2f80b34dffc6736960f1568d0eb39831b045a3e",
+            "idempotencyKey": "blake3:6e064018baca70c8a8987710fd1ad5cb32f1a4d7d9bffb7de5cdddee055f60c7",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.y_1_0",
+            "state": "Queued",
+            "requires": [
+              "store.compare.y_0_0"
+            ],
+            "payloadKappa": "blake3:9d8e1dc1f6ec19bd986a818ed9495b5c44f8b75b32d25079be5fb96f191420cd",
+            "idempotencyKey": "blake3:6d4ed9e9aed3000baad3689beb65192f4bb546f26e3100b0b98d4fbfd3785c1b",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.y_1_1",
+            "state": "Queued",
+            "requires": [
+              "store.compare.y_1_0"
+            ],
+            "payloadKappa": "blake3:6db1f1695d2299a5cd22f758209f92c694760ba8bd7d8f1529bb33634669a225",
+            "idempotencyKey": "blake3:192eee4de5fc0ba1e9b9e714b538fa6302fb5ec756b33ef56c8f4169f350736e",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.y",
+            "state": "Queued",
+            "requires": [
+              "store.compare.y_1_1"
+            ],
+            "payloadKappa": "blake3:bfeacd1eed51de4d30baf9de1c0859feb8b1843795fcd7457b646f5e019f86d2",
+            "idempotencyKey": "blake3:cd7a84ab49d776c7165bec6963b16ff4167e78ab304751c698a77a6482a2a547",
+            "attempts": 0
+          },
+          {
+            "id": "store.compare.result",
+            "state": "Queued",
+            "requires": [
+              "store.compare.y"
+            ],
+            "payloadKappa": "blake3:73b24867bb4336081a8f59da672b051171397075f26b9a9da8caf553da2dfea4",
+            "idempotencyKey": "blake3:a5f053f7190cd8fc06d23fa639c9f711ea0a7b6ac4f45b65dfad71d05aa0bcc7",
+            "attempts": 0
+          },
+          {
+            "id": "store.closed",
+            "state": "Queued",
+            "requires": [
+              "import",
+              "store.inventory.usage",
+              "store.ready.available",
+              "store.get.resolve",
+              "store.input_charge.allocation",
+              "store.result_charge.allocation",
+              "store.retain.complete",
+              "store.settle.complete",
+              "store.compare.result"
+            ],
+            "payloadKappa": "blake3:4050cb6908386660669f9b986973d2fd98805cc6298b9bed67e96456e9fc7e2c",
+            "idempotencyKey": "blake3:cf16449b3dd8eef2f7dcbc9cfd863c235b3cb1c0b308f8c2529f5a6f93941b45",
+            "attempts": 0
+          },
+          {
+            "id": "fold.interface",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:d7ba6bff9089b4b32b3df1dc9f46b706b7d2d8acd16351ffe301ae03529dc075",
+            "idempotencyKey": "blake3:16b47c6fe89d5a5767e1a1e2fd67cb81f78f61ae437c89533bbaffbc2946bfc4",
+            "attempts": 0
+          },
+          {
+            "id": "fold.call.0",
+            "state": "Queued",
+            "requires": [
+              "fold.interface"
+            ],
+            "payloadKappa": "blake3:9fa126927fcbb7e4fbf7d68b7b349684605c26642e7d0ff6df6543cc2719e88d",
+            "idempotencyKey": "blake3:e40dc20fe62f2ab891f3ac560a1406402af7eaf160987fa445586a3580b6bf01",
+            "attempts": 0
+          },
+          {
+            "id": "fold.call.1",
+            "state": "Queued",
+            "requires": [
+              "fold.call.0"
+            ],
+            "payloadKappa": "blake3:867a9815971e5be0ecf3b651994dd06e999ca72a81dc20731883096415941c1e",
+            "idempotencyKey": "blake3:0794e856bb58eff10c7ebd143d632786b57a9a19572606ab7267ee671aec8316",
+            "attempts": 0
+          },
+          {
+            "id": "fold.call.2",
+            "state": "Queued",
+            "requires": [
+              "fold.call.1",
+              "fold.interface"
+            ],
+            "payloadKappa": "blake3:0e45963187728bd831b3ed76d7605f498c5b24ce18ff43f8e460768b73bd290b",
+            "idempotencyKey": "blake3:0c7dbfedca6a857fda29729b1e0b990717d747997283a09d05883e712d4c36ed",
+            "attempts": 0
+          },
+          {
+            "id": "fold.call.3",
+            "state": "Queued",
+            "requires": [
+              "fold.call.2",
+              "fold.interface"
+            ],
+            "payloadKappa": "blake3:4d95ab73f4b6b17d57152fe9d91cf3a1d67c46b3d62a8a618b2b37265470f21d",
+            "idempotencyKey": "blake3:88e81bd1f85899d4486520519461d6bc3bac3ba7f45cbafe2077025205e49ce3",
+            "attempts": 0
+          },
+          {
+            "id": "fold.call.4",
+            "state": "Queued",
+            "requires": [
+              "fold.call.3",
+              "fold.call.2",
+              "fold.call.0",
+              "fold.call.1"
+            ],
+            "payloadKappa": "blake3:13e876b35dbd382f26b24d1d3116381d1b2a82be117184e222e6e27de16580fa",
+            "idempotencyKey": "blake3:4e0c0f26ecb8906fb2f47fce2b2c3ee3c388a7c7b3e894be47fc789b3251f72b",
+            "attempts": 0
+          },
+          {
+            "id": "fold.release",
+            "state": "Queued",
+            "requires": [
+              "fold.call.4"
+            ],
+            "payloadKappa": "blake3:ea810d6c547e1aef82285c4168269fecac1282025c31bb4db1f49457d63b80fa",
+            "idempotencyKey": "blake3:65efafb287db6b2a12da3f87fa024e616a2646234e74ed42d66336e996baf7e8",
+            "attempts": 0
+          },
+          {
+            "id": "fold.maps",
+            "state": "Queued",
+            "requires": [
+              "fold.call.4"
+            ],
+            "payloadKappa": "blake3:1407d27a15d4135d3b3e058f78ab4ed0344070dc8b036f937daa00f56e80cc3f",
+            "idempotencyKey": "blake3:fac56eaee55055320affe65a4b8c7d956a77662d6ae335b6597d043afa98264b",
+            "attempts": 0
+          },
+          {
+            "id": "fold.mixture",
+            "state": "Queued",
+            "requires": [
+              "fold.call.4"
+            ],
+            "payloadKappa": "blake3:4539e58b9abaee1c61393c42dbf6b6ea00cab4add14500f7359a5a6743dea2b6",
+            "idempotencyKey": "blake3:efa6e0a2e208df88f6849966c45c78b238dc1eaa7316253ad237f1c66d0e536f",
+            "attempts": 0
+          },
+          {
+            "id": "fold.settlement",
+            "state": "Queued",
+            "requires": [
+              "fold.release",
+              "fold.maps",
+              "fold.mixture"
+            ],
+            "payloadKappa": "blake3:ab3eaaffc55dc142c0bb821162d55f2ceb8091adcca1f75d07f509c61eb81df8",
+            "idempotencyKey": "blake3:1c71561b741651d0f29ed722cc52a3f3bb2030a4ef4f64ad7f98d9ed06a05a6c",
+            "attempts": 0
+          },
+          {
+            "id": "cover.scope",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:d94c53e7ab02fb77ddf2583c5ccda1729845080a040f14b64b50ec99c2c2b4d8",
+            "idempotencyKey": "blake3:7b69c3d3330b2dee43f1a0eb52e94838ca81b55ecbafda3588990df8d673ecab",
+            "attempts": 0
+          },
+          {
+            "id": "cover.partition",
+            "state": "Queued",
+            "requires": [
+              "cover.scope"
+            ],
+            "payloadKappa": "blake3:721cf6b0fb5092982a658447910abd14938daa74dbf195f2dd553cfed6d01f74",
+            "idempotencyKey": "blake3:88dbc76e1333ef06dde2c9626bd5190b237df5d96efce1139552d5fdc6b0bc20",
+            "attempts": 0
+          },
+          {
+            "id": "cover.leaf",
+            "state": "Queued",
+            "requires": [
+              "cover.scope"
+            ],
+            "payloadKappa": "blake3:7ced871c7e6c6a4635e0f4a6c5435920d3abfaffb22a1f7aeda4d0064ae2fe97",
+            "idempotencyKey": "blake3:8ca98b2d75c4ef932fc03055ac2d124f75f24dc870b5624b58ffe3bd00d4599b",
+            "attempts": 0
+          },
+          {
+            "id": "cover.reduction",
+            "state": "Queued",
+            "requires": [
+              "cover.leaf"
+            ],
+            "payloadKappa": "blake3:d30863397a8e3c952cda33f9f9486757d8961fca8abece830b5635760d4bffff",
+            "idempotencyKey": "blake3:1e3b9a0991d1f19b2507acbe3c4d575d7294b84f1d1d5d6435f8dba6aff627da",
+            "attempts": 0
+          },
+          {
+            "id": "cover.acquire",
+            "state": "Queued",
+            "requires": [
+              "cover.scope",
+              "cover.partition"
+            ],
+            "payloadKappa": "blake3:e241d767e82038e75176c14dcffbc6951ae50d382a0b6b3219a5347acb8f336d",
+            "idempotencyKey": "blake3:4d1c75d6df4439d188721ddef9601e34959b4afa84892e6282c38f0abc9f4ef9",
+            "attempts": 0
+          },
+          {
+            "id": "cover.freeze",
+            "state": "Queued",
+            "requires": [
+              "cover.acquire"
+            ],
+            "payloadKappa": "blake3:1e125fffbbc0a1af34a7e9aa4e03dcab6a42b44b787cbe50534915cbddca6b34",
+            "idempotencyKey": "blake3:121e5b0ec1bc594fb092c195feefd6a19b84a646615477c48051a8a7c9eafa2b",
+            "attempts": 0
+          },
+          {
+            "id": "cover.observe",
+            "state": "Queued",
+            "requires": [
+              "cover.freeze",
+              "cover.leaf",
+              "cover.partition"
+            ],
+            "payloadKappa": "blake3:8cdbdf504953ec57b27755871e03f9fc54265f23a154e2ac52d4c75e89f2bc06",
+            "idempotencyKey": "blake3:2cc04a8eb553126f5b7cca430d78381c30025de38560a2039540c57318c780ed",
+            "attempts": 0
+          },
+          {
+            "id": "cover.join",
+            "state": "Queued",
+            "requires": [
+              "cover.observe",
+              "cover.reduction"
+            ],
+            "payloadKappa": "blake3:40835118fd311fe39f3ca43429acf7f5248158b154f312b8217ed26b4686c298",
+            "idempotencyKey": "blake3:df3409d437a2dc33e160646d6bd02bc3782178585d5dd1f87d540ec6875e7294",
+            "attempts": 0
+          },
+          {
+            "id": "cover.publish",
+            "state": "Queued",
+            "requires": [
+              "cover.join"
+            ],
+            "payloadKappa": "blake3:26e9cea6308937782f9ec950d0ad0a54b2184d214df85c2c92d67782126ad216",
+            "idempotencyKey": "blake3:f11e71f0f619efd0661b21521cf61bd9cd55fbb69b80eb467174f838ddf51311",
+            "attempts": 0
+          },
+          {
+            "id": "cover.grant",
+            "state": "Queued",
+            "requires": [
+              "cover.publish",
+              "cover.scope"
+            ],
+            "payloadKappa": "blake3:8da4ff1d3681e4536a9cc95898bec710a818ecec865ab13ffad6f4551d925de0",
+            "idempotencyKey": "blake3:8b81945558f79dbcac177373dc762fe3eaa4998906526a92de62988a688d0046",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.scope",
+            "state": "Queued",
+            "requires": [
+              "import"
+            ],
+            "payloadKappa": "blake3:269177bfe44d1f7f0ffea191516035aa81e9c94a591fa2ad878d4fa1d21ea659",
+            "idempotencyKey": "blake3:f405d8aea4a6cf9646c9eb01a679b05036fcfde271af2f09bfed984d6508a32d",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.0",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:0a7cf005b697d2b328234b42f8608e908293fa9c6b8c41d6da5cc7da7fdd9c03",
+            "idempotencyKey": "blake3:454db141fc6c1eba4ac1a90380e196b541a97f35997c108250c6deda4af95376",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.1",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:0dae3fab4023d7982b5f077a5ba09d4981f08b7b777fe3accbe5c6697e15379b",
+            "idempotencyKey": "blake3:3df019805f92863d4fe700e0f6472885312bfc5a8c2e7e9fa47cb94dca0d8d87",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.2",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:abd887ff63d1d7dd78802c05d545ff0c5365fc1ff3bf556927bf18d0b11c65cb",
+            "idempotencyKey": "blake3:a92a90a68cd63f4556642612abd48ba013faf9f717944bbb604ea12590b13caa",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.3",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:c75529362ecfc0cce8f37c5c527dd1669173e4c616c503cc628b02009cd0e0c5",
+            "idempotencyKey": "blake3:654db29301d83e34309370f4039e507dc51e542b4314db374fa1f4e1db3fd4bd",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.4",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:e16a31cd31832a17878797da28970da17cde6f83149e0bb4507401a5f74a4b5d",
+            "idempotencyKey": "blake3:1535b926e546f5413963c9f0625b04a2b4fd4bc9632d06a61bee3089101f8de1",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.5",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:6a79ee13a4fbf16fdaf25f5947491934789aba81e2b1a4c2b8e2d345e554c155",
+            "idempotencyKey": "blake3:35e5987d7db90c00e50ef530e589c82b4b2821eca3e3887c95bfa6d720ab7a54",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.image.6",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:c9e7da6874ad3c401f31b9c4279b023c42b7f2b22d46d929644213768cce7445",
+            "idempotencyKey": "blake3:fbd1bb7a8ff79a8c584a8398c284331e64f0bda59ae7a4b17d4e2729b6255cc1",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.rules",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:9555f291d8cef188268a11e915929c5bbe8d5b3acbcca67c9b8ffd2c01c19c3e",
+            "idempotencyKey": "blake3:a7f91c56c617a5dc17cb399798ce6ccd4cc6e62a3e57978af1af3659b60a9399",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.0",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:c371f1e38857750911888196147f01c17bdd822999155571a88100eb4c2d284a",
+            "idempotencyKey": "blake3:d12ef6758cb8eb0b3e90e29e0aec4db7595863d0697226c83266b890a284a686",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.1",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:4a54fe21d3753ad3f4417416efb87efc321fc3b172b02e2540ca898de521011f",
+            "idempotencyKey": "blake3:ac5f9b4b746325eb2884356ae72bd16e77bdcac4adc21efce73cae0b268f2b04",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.2",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:a5bd12d0ce1f8b6f545796e834e2a66f4f21e444c0330d516568640a9ee050b3",
+            "idempotencyKey": "blake3:efc69b3688be01f5413151e3109587a3454f2cd8f0d0e69a6f2230a003823b4c",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.3",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:16bc214ba2650ff2bf4a0cc9039816b66f5466506a9bc1a72c237869327647ec",
+            "idempotencyKey": "blake3:e1b2f9ae899c83c2b57174c8886e10f391cb2a76da013d02c6c05910a527059c",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.4",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:e57c801e1fd51186840e51e851e6f86508155a98eb92376a3644d480aa80442f",
+            "idempotencyKey": "blake3:230b8a3cbcf403a25156951ac2d15e947145d9795df615b2d04f440cf5d5263a",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.5",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:6f11ed7a772243eed2fa6e8c3d4f1480a5b4c123c7b10f82b2276f760c3fcbd2",
+            "idempotencyKey": "blake3:0ca8c3dc2162b4982c34e307fc7c6a4b7bfa31a385862d5703b4d5ae3a59debf",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.6",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:d8ac8a069ce8e2d19925af74311a10be95a0a5c7decd6ce04ca3ae83229cba79",
+            "idempotencyKey": "blake3:9a4acd5932ab89147bd0dbeecf747c7b403da00abc59a27ed09dd680c24fe10f",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.7",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:bcf2764c3763400e718ab21d03441158ea72143024565db888ac6d08dbb7cc10",
+            "idempotencyKey": "blake3:c93836e36628ab832c84bce6988ae7f6eced9b538516fdb3f6b5dba2b8137590",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.8",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:9e015f8a783913168b373d7f37ce00f638416f305bc633c1c9db4a308c26d949",
+            "idempotencyKey": "blake3:4861a67ead0f308ebf46a0fa56b489c4f455208c267c42de3791835d69b11dee",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.9",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:11cfbbea32be21ae5521a57c52d7ae595009c5dd667a90d9b807614697ce5f28",
+            "idempotencyKey": "blake3:dc9480fc3a40e7dc3301acf5848d4513ffe99770f16de9397d4f8664fbbfc99d",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.10",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:5c752412de229292f61b56358dc6e577a52c613e956bcd6bb41b94e41ced1e96",
+            "idempotencyKey": "blake3:9dbfbd4fe076b9a80130e61427b39c30437841b85c2fa0e357e7d49761dc282c",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.11",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:2dc4ec1f627276f9de243837a0395203e99fbb11ae7928ff8c21d5a779cfb641",
+            "idempotencyKey": "blake3:30351df39e4bf2277f25744e8dff551d968f5b0746f3f504424fad04b04692ba",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.12",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:b450def07a7e76d0eea287e9f12f21326061df137381bfeca6ab469aaedde51f",
+            "idempotencyKey": "blake3:4656c2a482c403d6e41091565548be13166319383915028228b31bba179ea63c",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.13",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:10cf5302435d498879fe71248ce8928c56304c812ba0881326069f3427e69a24",
+            "idempotencyKey": "blake3:2393a5899ef5ce5e249cadfa5d1c43b1c996050522e938c0be2922608b8df138",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.14",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:08c9a82ad05eb41ea408c2938ceb493e12b074ceed028f3489750dd8f9b061e1",
+            "idempotencyKey": "blake3:209d6bb6eeee0adeaa4ccacdd45cbcf4e929515bc2ffebceffef026b1dac84eb",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.15",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:602074c687f4eb207cb0b2e1981098bd31a575c29048811a54fc4e5df167939a",
+            "idempotencyKey": "blake3:8b962e35e748324701369951c4b6ba4ed838a2ecf7782dd2c82f565e67fe06c6",
+            "attempts": 0
+          },
+          {
+            "id": "completeness.requirement.16",
+            "state": "Queued",
+            "requires": [
+              "completeness.scope"
+            ],
+            "payloadKappa": "blake3:799edb0b84452e93207868f4f1e9913eca8944e4c08216e9af72312873a23b5e",
+            "idempotencyKey": "blake3:c1888f271e8d605167dfd7aa15d2eef99f02d8821928d5acf5b49c647c5e69c6",
+            "attempts": 0
+          }
+        ],
+        "dispatchedStepIds": [],
+        "blockedByBarrier": [],
+        "checkpointKappa": "blake3:04602dd8b308e66adf8acae57a4d73c63ce85eb24d787a9dfaa9ecc44d2aca50",
+        "emissionReceipt": {
+          "type": "uor.emission-receipt.v1",
+          "origin": "graphql-api",
+          "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+          "admissionKernelVersion": "7.9.0",
+          "specVersion": "1.61.0",
+          "graphqlOp": "createFlowRun",
+          "mediaType": "application/json",
+          "sourceModelKappa": "blake3:04602dd8b308e66adf8acae57a4d73c63ce85eb24d787a9dfaa9ecc44d2aca50",
+          "outputBlake3": "blake3:04602dd8b308e66adf8acae57a4d73c63ce85eb24d787a9dfaa9ecc44d2aca50",
+          "target": "uor://uor/runtime/flow-control",
+          "emissionTagSha256": "07c05d8fdd9fadcbae359a5f7b032a3ad0fdf30cdd84f72fd03665ba3fe52be5"
         }
       },
       "verification": {

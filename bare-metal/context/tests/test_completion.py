@@ -83,6 +83,15 @@ def challenge(folder):
     test(lambda table:next(r for r in table['provider']['regions'] if r['registerTransfers'])
          ['registerTransfers'].pop())
     test(lambda table:table['provider'].update(control=''))
+    test(lambda table:table['provider']['machine']['reference'].clear())
+    def frames(table):
+        return (r['continuity'] for r in table['provider']['regions'])
+    test(lambda table:next(c for c in frames(table) if c['calls'])['calls'].pop())
+    test(lambda table:next(frames(table))['excluded'].append(-1))
+    test(lambda table:next(p for c in frames(table) for p in c['conditions']
+                           if p[1]=='external').pop())
+    test(lambda table:next(r for c in frames(table) for r in c['returns']
+                           if r[3]).__setitem__(1,False))
     auxiliary=next(name for name in images if name!='provider')
     test(lambda table:table[auxiliary]['regions'][1].update(start=table[auxiliary]['regions'][1]['start']+4))
     test(lambda table:table[auxiliary]['launches'].pop())

@@ -139,6 +139,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Processor
     lean -DwarningAsError=true -R tests -o target/proof/Control.olean tests/Control.lean | cmp - checks/control-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Control
+    lean -DwarningAsError=true -R tests -o target/proof/Transfers.olean tests/Transfers.lean | cmp - checks/transfers-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Transfers
     lean -DwarningAsError=true -R tests -o target/proof/Partition.olean tests/Partition.lean | cmp - checks/partition-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Partition
     lean -DwarningAsError=true -R tests -o target/proof/Observations.olean tests/Observations.lean | cmp - checks/observations-axioms.log

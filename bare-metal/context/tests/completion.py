@@ -17,6 +17,7 @@ from placement import symbol
 from processor import PROFILE, inspect
 from families import Families, audit_control, control_family, system_family, bounds_family, lifecycle_family, check_encoding
 from integer import precision
+from transfer_law import Machine, relationships, relative_family, destination_family, calls_family
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -125,16 +126,26 @@ def linked(image, listing=None, *, auxiliary=False):
     mappings=executable(image,text,data)
     graph = evidence(data,text,funcs,checked,PROFILE)
     processor = dict(firmware=sha256(data).hexdigest(),processor=checked,origin=origin,outside=outside)
+    from control import closed_calls
     spans, transfers, launches, report = recover(graph,processor,PROFILE)
+    barriers=set()
+    for first,last in spans:
+        offset=text[4]+first-text[3]
+        for i,(word,) in enumerate(struct.iter_unpack('<I',data[offset:offset+last-first])):
+            if word >> 24 in (0xd4,0xd5):
+                barriers.add(first+i*WORD)
+    sinks=closed_calls(transfers,barriers)
     require(intervals(data,text,checked['functions'],checked['literalBytes']) == spans,'span disagreement')
     aliases = functions(image,spans)
     entry = {v['address']:k for k,v in checked['functions'].items()}
     regions = []
+    machine=Machine()
     with decode() as disassemble:
         for start,stop in spans:
             offset = text[4]+start-text[3]
             code = data[offset:offset+stop-start]
             ops = Counter()
+            operands = {}
             dynamic,returns,system,accesses = [],[],[],[]
             for i, ((word,), operation) in enumerate(zip(struct.iter_unpack('<I',code),
                                                         disassemble(code,start),strict=True)):
@@ -142,6 +153,8 @@ def linked(image, listing=None, *, auxiliary=False):
                 check_encoding(word,operation)
                 actual = transfer(pc,word,operation)
                 require(actual == transfers.get(pc),('unexplained transfer',pc))
+                if actual and actual[0] in ('br','blr','ret'):
+                    operands[pc]=operation
                 if actual and actual[0] in ('br','blr'):
                     dynamic.append(i)
                 if actual and actual[0]=='ret':
@@ -163,12 +176,13 @@ def linked(image, listing=None, *, auxiliary=False):
             if start in entry:
                 require(checked['functions'][entry[start]]['sha256']==sha256(code).hexdigest(),
                         'different entry code')
-            regions.append(dict(start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
+            continuity=machine.solve(code,start,transfers,operands,sinks)
+            regions.append(dict(continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
                                 code=sha256(code).hexdigest(),entry=entry.get(start),
                                 registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
     require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
     return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
-                image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
+                machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
                 regions=regions)
 
 def host(directory):
@@ -291,7 +305,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             require(receipt['outside']==captured['outside'] and
                     {name:r['sha256'] for name,r in receipt['processor']['functions'].items()}
                     ==captured['functions'],'auxiliary processor mismatch')
-        frame=audit_control(binary,graph,receipt)
+        frame,transfers,sinks=audit_control(binary,graph,receipt)
+        relationships(program,binary,transfers,sinks,laws,need)
         require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
         entries=receipt['processor']['functions']
         end_entry=max(r['address']+r['instructions']*WORD for r in entries.values())
@@ -334,7 +349,6 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                 insert(by_entry,r['entry'],r['code'])
             for index,operation in r['returns']:
                 require(0<=index<r['words'],'return outside owner')
-                need('return target',(program,start+index*WORD),operation)
             for index,word,operation in r['system']:
                 require(0<=index<r['words'],'system effect outside owner')
                 pc=start+index*WORD
@@ -362,7 +376,17 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'exception or system effect':system_family,
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
+        'call continuation':calls_family,
+        'relative return':relative_family,
+        'return target':destination_family,
     },required,verified)
+    # Keep occurrence-level joins in the receipt. Lift only their incidence
+    # for Console, never their verdicts. A cycle of kinds is not necessarily
+    # a cycle of occurrences.
+    dependencies_by_kind={kind:set() for kind in schemas}
+    for (kind,_),premises in joins.items():
+        dependencies_by_kind[kind].update(parent for parent,_ in premises)
+    incidence={kind:sorted(inputs) for kind,inputs in dependencies_by_kind.items()}
     gaps=difference(required,verified)
     totals=Counter(k for k,_ in required)
     open_counts=Counter(k for k,_ in gaps)
@@ -384,7 +408,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                 terms=len(forms['terms']),models=len(models),
                 lifecycle=sum(m['lifecycle'] for m in models.values()),
                 images=len(binaries),words=sum(r['words'] for b in binaries.values() for r in b['regions']),
-                counts=counts,schemas=schemas,complete=not gaps),dict(missing)
+                counts=counts,schemas=schemas,incidence=incidence,complete=not gaps),dict(missing)
 
 
 def main():

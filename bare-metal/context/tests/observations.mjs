@@ -544,11 +544,29 @@ if(projection){
   const witnesses=images.map(([program,owner],i)=>bind('completeness.image.'+i,{program,owner},[scope]));
   const checker=bind('completeness.rules',Object.fromEntries([
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
-    'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py'
+    'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
+    'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py',
+    'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
   ].map(path=>[path,kappa(readFileSync(path))])),[scope]);
-  const rules=Object.entries(inventory.summary.schemas).sort(([a],[b])=>a.localeCompare(b))
-    .map(([judgment,uses],i)=>bind('completeness.family.'+i,{judgment,uses},[checker,...witnesses]));
-  services.push(bind('completeness.difference',inventory.summary.missing,[checker,...witnesses,...rules]));
+  const {counts,schemas,incidence}=inventory.summary;
+  assert.deepEqual(Object.keys(schemas).sort(),Object.keys(incidence).sort());
+  // A requirement can itself be conditional. Separate the required facts
+  // from the resolution phase so a cyclic input cannot issue its own proof.
+  const kinds=Object.keys(counts).sort();
+  const domains=new Map(kinds.map((kind,i)=>[kind,
+    bind('completeness.requirement.'+i,{kind,counts:counts[kind]},[scope])]));
+  const rules=Object.keys(schemas).sort().map((judgment,i)=>{
+    const inputs=incidence[judgment];
+    assert.deepEqual(inputs,[...new Set(inputs)].sort());
+    const requires=[...new Set([judgment,...inputs])].map(kind=>{
+      assert(domains.has(kind),'unresolved proof domain');
+      return domains.get(kind);
+    });
+    return bind('completeness.family.'+i,{judgment,inputs,uses:schemas[judgment]},
+      [checker,...witnesses,...requires]);
+  });
+  services.push(bind('completeness.difference',inventory.summary.missing,
+    [checker,...witnesses,...domains.values(),...rules]));
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan=Object.freeze({action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps:Object.freeze(steps)});

@@ -7,9 +7,13 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | Obligation | Required | Established | Open |
 |---|---:|---:|---:|
 | absolute contribution bound | 3 | 0 | 3 |
+| call continuation | 661 | 661 | 0 |
+| callee frame | 408 | 0 | 408 |
 | compiler origin | 207 | 207 | 0 |
 | control and exception sites | 967 | 287 | 680 |
+| entry and exception authority | 7 | 0 | 7 |
 | exception or system effect | 2,844 | 2,531 | 313 |
+| external frame effect | 90 | 0 | 90 |
 | facet realization | 96 | 0 | 96 |
 | indirect targets | 416 | 0 | 416 |
 | instruction refinement | 967 | 0 | 967 |
@@ -21,19 +25,24 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | packaged operand | 15 | 0 | 15 |
 | physical ownership | 967 | 126 | 841 |
 | physical transition | 440 | 0 | 440 |
+| relative return | 805 | 107 | 698 |
 | resource and settlement | 967 | 0 | 967 |
 | return target | 805 | 0 | 805 |
 | semantic refinement | 88 | 0 | 88 |
 | signed prefix safety | 3 | 0 | 3 |
 | source derivation | 240 | 0 | 240 |
+| stack separation | 444 | 0 | 444 |
 
 ## Applied rules
 
 | Judgment | Distinct inputs | Uses | Discharged |
 |---|---:|---:|---:|
+| call continuation | 1 | 661 | 661 |
 | control and exception sites | 7 | 967 | 287 |
 | exception or system effect | 21 | 2,844 | 2,531 |
 | lifecycle | 1 | 440 | 440 |
+| relative return | 1 | 805 | 107 |
+| return target | 1 | 805 | 0 |
 | signed prefix safety | 2 | 3 | 0 |
 
 “Control and exception sites” is a static instruction-site judgment. It checks the direct-transfer span and the local register transfers and explicit exception or system encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, memory authority, exclusion of literal pools, callee behavior and transitive control flow. Those properties require separate evidence.
@@ -70,6 +79,20 @@ These images contain 967 function intervals with 737 distinct byte sequences. Eq
 | `wfi` | 14 |
 | `brk` | 9 |
 | `dmb` | 7 |
+
+## Normal-entry continuation evidence
+
+| Workload and observation | Calls | No normal resumption | Returns | Link and stack identities, subject to premises |
+|---|---:|---:|---:|---:|
+| Full provider | 5,287 | 0 | 419 | 400 |
+| history / output (bcaf2138c926) | 277 | 0 | 76 | 73 |
+| history / output (ce08cff37923) | 197 | 0 | 59 | 57 |
+| matrix / output (4d930ef0fd45) | 276 | 0 | 74 | 71 |
+| moments / energy (71779b108495) | 197 | 0 | 59 | 57 |
+| moments / sum (71779b108495) | 197 | 0 | 59 | 57 |
+| moments / variation (71779b108495) | 197 | 0 | 59 | 57 |
+
+The call rule covers 6,628 instructions in 661 regions. Of 805 returns, 107 satisfy the local rule, 665 require additional premises and 33 lack at least one required identity. A local identity applies only to normal paths from the region entry. Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.
 
 ## Inspect the difference
 
