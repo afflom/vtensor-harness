@@ -1,3 +1,4 @@
+import {physicalFrame} from './physical-frame.mjs';
 import {reconstruct} from './imports.mjs';
 import {grantFlow,disclosures} from './grant-flow.mjs';
 import {ingressFlow} from './ingress-flow.mjs';
@@ -539,13 +540,19 @@ if(acquisition){
 if(projection){
   const inventory=captured('completion');
   assert.equal(inventory.programs.provider.image,code.firmware);
-  const scope=bind('completeness.scope',inventory.summary,[admitted]);
+  const {boundary,artifacts}=physicalFrame(inventory,platform);
+  const scope=bind('completeness.scope',{boundary,summary:inventory.summary},[admitted]);
   const images=Object.entries(inventory.programs).sort(([a],[b])=>a.localeCompare(b));
-  const witnesses=images.map(([program,owner],i)=>bind('completeness.image.'+i,{program,owner},[scope]));
+  const witnesses=images.map(([program,owner],i)=>{
+    const projection=artifacts.find(x=>x.workload===program);
+    assert.equal(projection.image,owner.image);
+    return bind('completeness.image.'+i,{program,owner,projection},[scope]);
+  });
   const checker=bind('completeness.rules',Object.fromEntries([
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
-    'tests/objects.py','tests/effects.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
+    'system/build.sh','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py',
+    'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py',
     'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
   ].map(path=>[path,kappa(readFileSync(path))])),[scope]);

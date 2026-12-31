@@ -479,6 +479,9 @@ def verify(linked):
         if linked:
             subprocess.run(['node',base/'tests/replay-effects.mjs',head/'completion.json',stream],
                            cwd=base,check=True)
+            subprocess.run([sys.executable,'-B',base/'tests/test_emission.py',head/'completion.json',stream],
+                           cwd=base,check=True)
+        subprocess.run(['node',base/'tests/test_physical_frame.mjs',head/'completion.json'],cwd=base,check=True)
         compare('antecedents.py',[agenda,head/'completion.json'],head/'antecedents.md')
     subprocess.run([sys.executable,'-B',base/'tests/test_antecedents.py'],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/test_completion.py',head],cwd=base,check=True)

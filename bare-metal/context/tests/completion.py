@@ -143,17 +143,27 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     regions = []
     machine=Machine()
     execution=Effects(machine.profile,processor['firmware'],effects)
-    origin_record=realize(archive,data,mappings,PROFILE,auxiliary)
+    sections={}
+    origin_record=realize(archive,data,mappings,PROFILE,auxiliary,sections)
+    owners={pc:owner for pc,_,_,owner in origin_record['regions']}
+    if effects:
+        execution.layout(data,text,spans,machine)
     with decode() as disassemble:
         for start,stop in spans:
             offset = text[4]+start-text[3]
             code = data[offset:offset+stop-start]
+            # Independent paths. The object projection supplies emission operands.
+            # The reference ELF supplies the transfer and control evidence.
+            owner=owners[start]
+            recipe=sections[owner][start-owner:stop-owner]
+            require(len(recipe)==len(code),'incomplete object contribution')
             ops = Counter()
             operands = {}
             dynamic,returns,system,accesses = [],[],[],[]
             for i, ((word,), operation) in enumerate(zip(struct.iter_unpack('<I',code),
-                                                        disassemble(code,start),strict=True)):
+                                                        disassemble(recipe,start),strict=True)):
                 pc = start+i*WORD
+                if effects:execution.syntax[pc]=operation
                 check_encoding(word,operation)
                 actual = transfer(pc,word,operation)
                 require(actual == transfers.get(pc),('unexplained transfer',pc))

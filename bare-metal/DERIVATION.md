@@ -93,7 +93,33 @@ The clean qualification build asks the compiler and linker for their actual inpu
 
 The [effect reader](context/tests/effects.py) derives typed transformations from the same SLEIGH operations used for the continuation fixed point. It names operand slots by first incidence, retains byte widths and overlap, and preserves the order of register, memory, control and external operations. Rebinding the slots must reconstruct every lifted operation. Canonical UOR addresses name the reusable shapes. Full operand substitutions, code coordinates, physical authority and causal history remain necessary to compare results. The current lifter and abstract interpreter are trusted verification code. Opaque external operations still need independent contracts.
 
-Use `python3 -B tests/completion.py --image image/kernel.elf --effects /tmp/prism-effects.ndjson` from the context directory to stream the derivation. Each binding carries the firmware identity, PC, instruction word, definition index and concrete operands. The ordered definitions follow each image. Run `node tests/replay-effects.mjs checks/publication/completion.json /tmp/prism-effects.ndjson` to reconstruct the code and port relationships without importing the lifter. Linked qualification runs this replay automatically. The ordinal in a definition identifies the micro-operation. The archived evidence keeps commitments and counts so ordinary replay does not need an expanded trace. These are static uses. They do not measure run-time memory traffic or latency.
+### Executable projection and its evidence
+
+The [linked frame](context/tests/physical-frame.mjs) uses Prism's intent compiler to join transfer, section origin, mapping, continuity, workload and verification dependencies. Its 2,799 distinct graph nodes cover seven images. A platform change invalidates dependent mapping evidence. An edit to one region's continuation conditions changes its verification key and corresponding image evidence. Neither change requires a new instruction encoding. These keys describe which evidence remains valid. Clean qualification still rebuilds and checks every image.
+
+From `bare-metal/context`, with the linked qualification environment active, choose a new output directory and run
+
+```sh
+run=$(mktemp -d)
+python3 -B tests/completion.py checks/publication --image image/kernel.elf --effects "$run/graph.ndjson"
+node tests/replay-effects.mjs checks/publication/completion.json "$run/graph.ndjson" "$run/images"
+python3 -B tests/test_emission.py checks/publication/completion.json "$run/graph.ndjson"
+```
+
+The [export](context/tests/effects.py) removes the instruction words from the emission input. It retains addressed transfer definitions, ordered operands, physical form identifiers and the remaining layout material. The [coordinate compiler](context/tests/coordinates.py) derives register numbers, immediates and PC-relative displacements from concrete transfer operands. Only a unique matching coordinate within the bound operation can replace a field. Register names require the exact register width. A match only compresses this occurrence. Physical qualifiers such as lane counts and alias choices remain explicit. Every emitted operation must decode to canonical spelling and lift at its placed address to exactly the requested transfer and operand substitution. A matching register list alone cannot justify changing addition to subtraction.
+
+The [assembler](context/tests/assemble.py) uses LLVM to encode each distinct concrete instruction once within an image. The [ELF reader](context/tests/check_emitted.py) independently reconstructs the complete load map, data references, section bounds and control graph from each emitted image. The [verifier](context/tests/replay-effects.mjs) checks the external program receipts, including binding order, control evidence, the placement and digest of the literal pool, and complete image digests. The output directory receives the seven ELF files and `frame.json` only after verification. Linked qualification runs assembly, verification and adverse substitutions automatically.
+
+| Measured scope | Count |
+|---|---:|
+| Transfer shapes | 1,038 |
+| Physical forms | 1,218 |
+| Instruction occurrences | 162,522 |
+| Concrete encodings across per-image dictionaries | 76,116 |
+| Numeric assembly fields derived from transfer coordinates | 333,145 |
+| Explicit physical fields | 63,082 |
+
+These are static counts. No inference acceleration follows from them. The forms still originate in relocated compiler objects. The assembler consumes ELF headers, non-code sections, the literal pool and the boot descriptor as layout inputs. LLVM, the linker, the pinned SLEIGH definitions and the qualification tools remain trusted within their respective roles. This check establishes linked reconstruction. Deriving all physical choices from a workload alone, establishing live device authority and proving complete numerical refinement remain open in the [obligation inventory](context/checks/publication/obligations.md).
 
 Initialization grants describe the admitted board's load, zero and reserve sections. The reader reconciles each section with the program headers, permissions, primary stack and bank boundary. A load grant alone cannot establish live RAM ownership, an MMIO permission or a lawful jump through a data pointer. The frame rule joins reaching stores and reloads with the same memory, entry and callee evidence. Calls retain the current stack displacement and the affected live slot. Unknown writes preserve the width, micro-operation and potentially affected slot as an open alias premise. A repeated offset in a different invocation grants no reuse. Dynamic access, possible exceptional entrances, all-exit settlement and numerical equivalence remain separate conclusions.
 

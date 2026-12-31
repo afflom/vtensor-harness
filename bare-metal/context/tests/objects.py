@@ -155,7 +155,7 @@ def apply(word,kind,pc,target):
         return insert(word,(target-pc)//WORD,shift,bits,True)
     raise ValueError('unknown executable relocation '+kind)
 
-def reproduce(root,placements,elf):
+def reproduce(root,placements,elf,sections):
     record=Elf((root/'reloc').read_bytes(),2)
     _,start,actual=elf.text()
     code,at,result=record.text()
@@ -191,6 +191,7 @@ def reproduce(root,placements,elf):
                 relocated=adr(0x10000000|(word&31),target-pc)
             write(off,relocated)
         require(image==actual[begin-start:stop-start],'unexplained words at '+hex(begin))
+        sections[begin]=bytes(image)
     require(set(site_types)==taken,'residual relocation')
     return sites
 
@@ -243,7 +244,7 @@ def reference_library(profile):
     return root/'lib/rustlib'/profile['frameUnit']['target']/'lib'
 
 
-def realize(archive,executable,mappings,profile,auxiliary):
+def realize(archive,executable,mappings,profile,auxiliary,sections):
     """Consume only the just-built LLD archive. Never run the relinked binary."""
     from relink import link
     with TemporaryDirectory() as tmp:
@@ -266,7 +267,7 @@ def realize(archive,executable,mappings,profile,auxiliary):
                     not any(executable[start+n:]),'unbound boot descriptor')
         link(root,args+['--emit-relocs'],'reloc')
         placements,elf,regions=projection(root,reference_library(profile))
-        sites=reproduce(root,placements,elf)
+        sites=reproduce(root,placements,elf,sections)
         authority=bindings(elf,mappings,profile)
         origins=[]
         for start,(end,obj,index,sdk) in placements.items():

@@ -2,6 +2,8 @@
 from collections import Counter
 from hashlib import sha256
 import json
+import re
+from base64 import b64encode
 from pathlib import Path
 import subprocess
 
@@ -66,6 +68,24 @@ class Effects:
         self.ports={tuple(v):n for n,v in enumerate(profile['ports'])}
         self.image=firmware
         self.listing=listing
+        self.syntax={}
+        self.forms={}
+
+    def emit(self,kind,value):
+        print(json.dumps([self.image,kind,value],separators=(',',':')),file=self.listing)
+
+    def layout(self,data,text,spans,machine):
+        from coordinates import Coordinates
+        self.coordinates=Coordinates(machine)
+        # Exclude every instruction. Keep headers, literal pools, data and trailer.
+        prior=0
+        gaps=[]
+        for start,stop in spans:
+            at=text[4]+start-text[3]
+            require(prior<=at and stop>start and start%WORD==stop%WORD==0,'invalid code domain')
+            gaps.append([b64encode(data[prior:at]).decode(),start,(stop-start)//WORD])
+            prior=at+stop-start
+        self.emit('layout',[gaps,b64encode(data[prior:]).decode()])
 
     def begin(self):
         self.demand=Counter()
@@ -88,7 +108,15 @@ class Effects:
         item=[pc,word,key,[str(v[1]) for v in substitution]]
         self.binding.update(json.dumps(item,separators=(',',':')).encode()+b'\n')
         if self.listing:
-            print(json.dumps([self.image,'binding',item],separators=(',',':')),file=self.listing)
+            # The opcode (including any numerical suffix) belongs to the law.
+            op,sep,args=self.syntax.pop(pc).partition('\t')
+            parts=re.split(r'(0x[0-9a-fA-F]+|[0-9]+)',args)
+            parts[0]=op+sep+parts[0]
+            fields=tuple(parts[::2])
+            plan,residual=self.coordinates.sources(pc,fields,parts[1::2],substitution)
+            form=(key,fields,plan)
+            template=self.forms.setdefault(form,len(self.forms))
+            self.emit('binding',[pc,key,item[3],template,residual])
 
     def end(self):
         return dict(terms=sorted(self.demand.items()),uses=dict(self.count),bindings=self.binding.hexdigest())
@@ -97,7 +125,10 @@ class Effects:
         terms=list(self.terms)
         keys=catalog(terms)
         if self.listing:
-            print(json.dumps([self.image,'definitions',list(zip(keys,terms))],separators=(',',':')),file=self.listing)
+            require(not self.syntax,'unconsumed syntax')
+            forms=[[keys[key],fields,plan] for key,fields,plan in self.forms]
+            self.emit('encodings',list(zip(catalog(forms),forms)))
+            self.emit('definitions',list(zip(keys,terms)))
         for region in regions:
             effect=region['effects']
             effect['definitions']=address([(keys[i],n) for i,n in effect.pop('terms')])
