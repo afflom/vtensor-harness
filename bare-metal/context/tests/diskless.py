@@ -38,7 +38,10 @@ def trial(export):
                 raise ValueError('non-monotonic platform geometry')
             ram = grant
         write_image(elf, binary.read_bytes(), RAM+(ram<<20), b'', topology, b'')
-        digest = sha256(elf.read_bytes()).hexdigest()
+        from processor import frame
+        payload = elf.read_bytes()
+        frame(payload, expected)
+        digest = sha256(payload).hexdigest()
         cmd += ['-chardev','stdio,id=board,signal=off','-serial','chardev:board','-kernel',elf.name]
         if list(root.iterdir()) != [elf] or any(x in cmd for x in ('-drive','-device','-object','-initrd')):
             raise ValueError('external boot input')

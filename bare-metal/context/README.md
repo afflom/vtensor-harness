@@ -94,15 +94,23 @@ The provider considers a table only for multiple consumers whose activation and 
 
 The owner CPU binds each table once to its live activation. Completed products retain no table. The PARTIAL receipt reports construction, additional bindings, entries, logical selections, cumulative table bytes and binding ticks. Binding includes partitioning and input preparation and contributes to request latency outside STREAM. Signed grids have a separate reduction.
 
+### Linked execution
+
+The [control verifier](../RUNTIME.md#linked-control-transfers) reconstructs static branches, call boundaries and return dependencies from the final ELF. Run `python3 tests/test_control.py` to replay the archived transfer relation. The [linked checks](tests/qualification.md#linked-transfer-verification) compare it with every instruction of the rebuilt program.
+
+The [observed transfer tests](tests/qualification.md#observed-transfers-and-compilation-inputs) check actual destinations and per-CPU returns during separate decoder and standalone boots. Run `python3 tests/indirect.py checks/ancestry` to replay the archived observations. With both release targets built, run `python3 tests/compiler_inputs.py checks/ancestry` to verify their project dependency lists.
+
 ### Causal continuity
 
 The [request compiler](../RUNTIME.md#request-resolution-and-path-ownership) combines phase and resource ownership. The generated entry points decide whether to reuse a live history, follow a chain of verified readouts, restore a prefix or execute a new suffix. The [branch trial](tests/qualification.md#request-branch-comparison) measures this change.
 
-The [sequence graph](../RUNTIME.md#sequence-construction-and-generation) governs when to consume input, carry state, observe an output and confirm each dispatch. Run `bash ../check.sh --laws` from this directory to verify the linked methods, the [transition evidence](checks/cutset/continuation.json) and independent integer workloads. The [observation contract](../RUNTIME.md#conditional-demand-and-evidence) separates work on a missing result from evidence required on every delivery.
+The [sequence graph](../RUNTIME.md#sequence-construction-and-generation) governs when to consume input, carry state, observe an output and confirm each dispatch. Run `bash ../check.sh --laws` from this directory to verify the linked methods, the [transition evidence](checks/ancestry/continuation.json) and independent integer workloads. The [observation contract](../RUNTIME.md#conditional-demand-and-evidence) separates work on a missing result from evidence required on every delivery.
 
 The [product graphs](../RUNTIME.md#ordered-product-resolution) govern ordered hit and miss resolution, numerical validation and release. Run `bash tests/frontier.sh` after staging for the independent reader, mixed-demand tests and signed event stream.
 
-The [shared store](../RUNTIME.md#shared-backing-and-result-lifetime) compiles lookup, retention and withdrawal from typed dependency graphs. The same check executes an independent time-ordered transaction stream and compares live charges with a flat ledger. It checks the generated retirement order against arbitrary-precision fractions and measures temporary allocation demand. Run `bash tests/cut.sh` to compare individual withdrawals with the complete ordering. Run `python3 tests/ledger.py checks/cutset` to reconcile the archived request measurements.
+The [ancestry graph](../RUNTIME.md#interned-ancestry) defines exact prefix sharing, observation and protected removal. The law suite independently checks divergent event histories and time-ordered corrections, including equal timestamps and empty input. Run `node tests/observations.mjs checks/ancestry --audit` to inspect the public dependency plan offline.
+
+The [shared store](../RUNTIME.md#shared-backing-and-result-lifetime) compiles lookup, retention and withdrawal from typed dependency graphs. The same check executes an independent time-ordered transaction stream and compares live charges with a flat ledger. It checks the generated retirement order against arbitrary-precision fractions and measures temporary allocation demand. Run `bash tests/cut.sh` to compare individual withdrawals with the complete ordering. Run `python3 tests/ledger.py checks/ancestry` to reconcile the archived request measurements.
 
 For IQ3_XXS and IQ3_S, one consumer reads signed dictionary groups directly from the verified unit. Multiple consumers prepare the block once and reuse its groups while preserving each independent reduction. The GRID receipt counts each group once at dispatch. FORMAT counts blocks per consumer, so a shared group contributes more than once to the applied work.
 
@@ -222,6 +230,8 @@ rustc --edition=2021 -O tests/lexical.rs -o target/test-lexical
 node tests/lexical.mjs | target/test-lexical
 ```
 
+The [incremental qualification](tests/qualification.md#incremental-grammar-qualification) compares the complete vocabulary and byte-by-byte input delivery against the reference tokenizer commitments. Run `node tests/test-partition.mjs` to exercise the grammar without checkpoint data. Run `node tests/vocabulary.mjs` after linking the tables. This exercises a streaming reference machine independently of the guest transport.
+
 ## Decoder programs and verification boundary
 
 The [Console record](system/decoder.json) contains the admitted decoder model and its emitted lifecycle. The [compiler](system/projections.mjs) regenerates the released programs and the rank implementation inside a temporary build tree. It compares their identities with the admission before linking. For this checkpoint the seven programs contain 297 operation occurrences and cover 43 distinct weight roles. These counts describe the release. The linker derives the sets from the programs.
@@ -238,7 +248,7 @@ The [Console record](system/decoder.json) contains the admitted decoder model an
 
 The [row compiler](system/numerics.mjs) reads each expression from the model. Port zero is the previous output value. Other inputs are immutable. The compiler lifts coordinate-independent terms out of the loop and preserves the declared nesting of floating-point operations. For example, the conditioning branch evaluates the two incoming contributions together before adding them to the residual. The convolution reads one column of the tap matrix. The expert mixture updates the result in selection order. The [differential tests](tests/exact.rs) cover each emitted map, including signed zero and cancellation.
 
-The model identity and provider identity have different scopes. The provider identity covers firmware sources, build scripts, hardware bindings, checkpoint description and pinned SDK input manifest. A source change requires a new admission. The trusted implementation includes the lowering rules, numerical kernels, token-pair merge queue, path index, free lists, scheduler, interrupt handling and native instructions. A digest establishes which code was linked. Proving those implementations equivalent to the graph for every possible input would require additional evidence. The Wasm receipt, Lean lemmas and full-score regression checks each have the narrower scopes described below.
+The model identity and provider identity have different scopes. The provider identity covers firmware sources, build scripts, hardware bindings, checkpoint description and pinned SDK input manifest. A source change requires a new admission. The trusted implementation includes the lowering rules, numerical kernels, token-pair merge queue, path container types, free lists, scheduler, interrupt handling and native instructions. A digest establishes which code was linked. Proving those implementations equivalent to the graph for every possible input would require additional evidence. The Wasm receipt, Lean lemmas and full-score regression checks each have the narrower scopes described below.
 
 The board also reports the released rank identity in `RANK`. The sparse index projects keys to scores as the rank program consumes them. Only the current temporary tile and the retained candidates need storage during that traversal. The historical sharing test reads the activation that was captured with its traces. A fresh run of `system/shared.sh` records the current activation alongside the new traces.
 

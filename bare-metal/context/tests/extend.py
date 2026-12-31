@@ -54,6 +54,7 @@ if json.loads(control)['firmware'] != stream['firmware']:
 (records/'control-instructions.json').write_bytes(control)
 (records/'planning.json').write_bytes(subprocess.check_output(['node','tests/planning.mjs'],cwd=base))
 (records/'processor.json').write_bytes(run('processor.py'))
+(records/'control.json').write_bytes(run('processor.py','--control'))
 (records/'dispatch.json').write_bytes(run('dispatch.py'))
 (records/'dma.json').write_bytes(run('dma.py'))
 (records/'partition.json').write_bytes(run('partition.py'))

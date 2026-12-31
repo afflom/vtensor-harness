@@ -123,6 +123,9 @@ def build(directory,*,root=None):
             if entry['program'] in observed:
                 raise ValueError(('repeated executable address',key))
             receipt = identify(image)
+            if (directory/'indirect.json').exists():
+                from indirect import verify_linked
+                verify_linked(directory, entry['program'], data, receipt)
             obligations=ownership_demand(execution['frame']['result'])
             if obligations!=[lease['owner'] for lease in entry['leases']]:
                 raise ValueError('unbound frame lifetime')

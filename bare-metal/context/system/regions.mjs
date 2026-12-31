@@ -63,6 +63,22 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
     assert.match(type,/^optional:[a-zA-Z]+$/,'expected optional value');
     return type.slice('optional:'.length);
   }
+  // Optional products can bind a borrowed element and the remainder of
+  // a collection without constructing a temporary product in memory.
+  function optional(scope,names,type){
+    if(!Array.isArray(names)){
+      bind(scope,names,item(type));
+      return names;
+    }
+    assert.ok(type.startsWith('optional:'));
+    const fields=type.slice('optional:'.length).split(',');
+    assert.ok(fields.length>1&&fields.length===names.length,'wrong optional product');
+    return '('+fields.map((field,i)=>{
+      const borrow=field.startsWith('&');
+      bind(scope,names[i],borrow?field.slice(1):field);
+      return (borrow?'&':'')+names[i];
+    }).join(',')+')';
+  }
   function emit(region,source,entry,indent,defer,path){
     const scope=new Map(source),lines=[];
     let live=entry,closed=false;
@@ -225,6 +241,40 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
         assert.equal(remaining.size,0,'missing variant');
         put('};');
         bind(scope,node.bind,node.type);
+      }else if(owns(node,'withdraw')){
+        // Observe the minimum element before removing it. The guard may
+        // pin the entire suffix. Otherwise one element must be consumed
+        // and the body cannot replenish the ordered source.
+        exact('withdraw while bind until body');
+        const condition=evaluate(node.while,'flag');
+        const markReceiver=trace.length;
+        const receiver=evaluate(node.withdraw);
+        const type=trace.length>markReceiver?trace.at(-1)[1]:scope.get(node.withdraw).type;
+        assert.ok(trace.slice(markReceiver).every(([op])=>abi[op]?.[2]==='field'),'unstable ordered receiver');
+        const [signature,,form,first,pop,fields]=get(abi,type);
+        assert.ok(!signature&&form==='ordered'&&from===live,'unbounded withdrawal');
+        assert.ok(Array.isArray(node.bind)&&node.bind.length===fields.length);
+        const inner=new Map(scope);
+        const pattern=node.bind.map((sym,i)=>{
+          if(sym===null)return '_';
+          bind(inner,sym,fields[i]);
+          return sym;
+        });
+        if(typeof node.withdraw==='string')writable(node.withdraw);
+        const start=trace.length;
+        const pinned=term(node.until,inner,indent+tab,'flag');
+        assert.ok(trace.slice(start).every(([op,output])=>!owns(transitions,op)&&output!==type),'effectful barrier');
+        put('while '+condition+'{');
+        put(tab+'let &('+pattern.join(',')+')='+receiver+'.'+first+'().unwrap();');
+        put(tab+'if '+pinned.text+'{');
+        put(tab+tab+'break;');
+        put(tab+'}');
+        put(tab+receiver+'.'+pop+'();');
+        const mark=trace.length;
+        const body=child(node.body,inner,'consume');
+        assert.ok(!body.closed&&live===body.live,'unsettled withdrawal');
+        assert.ok(trace.slice(mark).every(([,output])=>output!==type),'ordered source escaped');
+        put('}');
       }else if(owns(node,'drain')){
         // The target removes one element before entering the body.
         // The remainder is inaccessible to that body, preventing refill.
@@ -347,24 +397,31 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
         closed=yes.closed&&no.closed;
         live=yes.closed?no.live:yes.live;
       }else if(owns(node,'presence')){
-        exact('presence bind branch');
+        exact(owns(node,'absent')?'presence bind branch absent':'presence bind branch');
         const expr=evaluate(node.presence);
         const valueType=trace.length>at?trace.at(-1)[1]:scope.get(node.presence).type;
         const inner=new Map(scope);
-        bind(inner,node.bind,item(valueType));
-        put('if let Some('+node.bind+')='+expr+'{');
+        const pattern=optional(inner,node.bind,valueType);
+        put('if let Some('+pattern+')='+expr+'{');
         const present=child(node.branch,inner,'present');
         assert.ok(present.closed||present.live===live,'optional effect escapes');
+        if(owns(node,'absent')){
+          put('}else{');
+          const absent=child(node.absent,scope,'absent');
+          assert.ok(absent.closed||absent.live===live,'absent effect escapes');
+          closed=present.closed&&absent.closed;
+        }
         put('}');
       }else if(owns(node,'project')){
         exact('project bind missing');
         const expr=evaluate(node.project);
-        const type=item(trace.length>at?trace.at(-1)[1]:scope.get(node.project).type);
-        put('let Some('+identifier(node.bind)+')='+expr+' else {');
+        const inner=new Map(scope);
+        const pattern=optional(inner,node.bind,trace.length>at?trace.at(-1)[1]:scope.get(node.project).type);
+        put('let Some('+pattern+')='+expr+' else {');
         const absent=child(node.missing,scope,'missing');
         assert.ok(absent.closed,'unresolved absence');
         put('};');
-        bind(scope,node.bind,type);
+        for(const [key,value] of inner)scope.set(key,value);
       }else if(owns(node,'defined')){
         exact('defined');
         const symbol=identifier(node.defined);

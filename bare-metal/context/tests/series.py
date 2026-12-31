@@ -480,7 +480,15 @@ def verify(linked):
     if subprocess.check_output(carriers + (['--linked'] if linked else []), cwd=base) != (head/'carriers.json').read_bytes():
         raise ValueError('different signed integer plan')
     subprocess.run(['node',base/'tests/guard.mjs',head] + (['--linked'] if linked else []),cwd=base,check=True)
+    from compiler_inputs import check as check_inputs
+    check_inputs(head,json.loads((head/'compiler-inputs.json').read_bytes()),['guest'] if linked else [])
     if linked:
+        vocabulary = subprocess.check_output(['node',base/'tests/vocabulary.mjs'],cwd=base)
+        if vocabulary != (head/'vocabulary.json').read_bytes():
+            raise ValueError('different lexical reference observations')
+        from indirect import replay as replay_indirect
+        from processor import PROFILE
+        replay_indirect(head,json.loads((head/'indirect.json').read_bytes()),PROFILE,live=True)
         from transfer import check as verify_transfer, provenance
         verify_transfer(head)
         from methods import check as verify_methods
@@ -498,12 +506,13 @@ def verify(linked):
         compare('alphabet.py', [], head/'alphabet.json')
         compare('residue_isa.py', [], head/'residue-isa.json')
         compare('processor.py', [], head/'processor.json')
+        compare('processor.py', ['--control'], head/'control.json')
         compare('dispatch.py', [], head/'dispatch.json')
         compare('dma.py', [], head/'dma.json')
         compare('partition.py', [], head/'partition.json')
         physical(head,json.loads((head/'processor.json').read_bytes()))
-        subprocess.run(['node',base/'tests/observations.mjs',head],cwd=base,check=True)
         compare('footprint.py', [], head/'footprint.json')
+        subprocess.run(['node',base/'tests/observations.mjs',head],cwd=base,check=True)
         return
     variants=[base/'system/board.json', *checks.glob('*/board.json')]
     boards={sha256(data).hexdigest():data for data in (file.read_bytes() for file in variants)}
@@ -594,6 +603,16 @@ def verify(linked):
                     print('Reconciled', sum(map(len,frames.values())), 'simultaneous heap, slot and boot charges')
             observations='observations' in admission['prismModel']['facets']['desiredState']['execution']
             validate(processor,key,observations)
+            if live or (directory/'control.json').exists():
+                from control import replay as replay_control
+                control=json.loads((directory/'control.json').read_bytes())
+                replay_control(control,processor,execution)
+            if not live and (directory/'compiler-inputs.json').exists():
+                check_inputs(directory,json.loads((directory/'compiler-inputs.json').read_bytes()),[])
+            if live or (directory/'indirect.json').exists():
+                from indirect import replay as replay_indirect
+                replay_indirect(directory,json.loads((directory/'indirect.json').read_bytes()),
+                                execution,live=live)
             if observations:
                 physical(directory,processor)
                 subprocess.run(['node',base/'tests/observations.mjs',directory,'--input'],

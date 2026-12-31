@@ -65,6 +65,9 @@ if consumer.count('include!("../.local/system/frontier.rs");')!=1:
     raise ValueError('missing sequence projection')
 if (root/'src/selection.rs').read_text().count('include!("../.local/system/winner.rs");')!=1:
     raise ValueError('missing ordered observation')
+paths=(root/'src/paths.rs').read_text()
+if paths.count('include!("../.local/system/ancestry.rs");')!=1 or 'impl<T>' in paths:
+    raise ValueError('independent ancestry implementation')
 store=(root/'src/reuse.rs').read_text()
 if store.count('include!("../.local/system/residency.rs");')!=1 or 'impl Products {' in store:
     raise ValueError('independent shared store implementation')

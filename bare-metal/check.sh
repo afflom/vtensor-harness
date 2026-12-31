@@ -15,6 +15,12 @@ cp -R ../inputs ../src "$tmp/"
 cp -R checks system tests examples src Cargo.toml Cargo.lock lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
 python3 tests/boundary.py
+python3 tests/test_control.py
+python3 tests/test_indirect.py
+python3 tests/test_compiler_inputs.py
+node tests/test-partition.mjs
+rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/observer.rs -o "$tmp/test-observer"
+"$tmp/test-observer"
 python3 tests/leases.py
 python3 tests/covers.py
 python3 tests/seals.py
@@ -80,6 +86,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose SharedBacking
+    lean -DwarningAsError=true -R tests -o target/proof/Ancestry.olean tests/Ancestry.lean | cmp - checks/ancestry-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Ancestry
     lean -DwarningAsError=true -R tests -o target/proof/Walk.olean tests/Walk.lean | cmp - checks/walk-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Walk
     lean -DwarningAsError=true -R tests -o target/proof/Successors.olean tests/Successors.lean | cmp - checks/successors-axioms.log
@@ -100,6 +108,10 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frames
     lean -DwarningAsError=true -R tests -o target/proof/Processor.olean tests/Processor.lean | cmp - checks/processor-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Processor
+    lean -DwarningAsError=true -R tests -o target/proof/Control.olean tests/Control.lean | cmp - checks/control-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Control
+    lean -DwarningAsError=true -R tests -o target/proof/Partition.olean tests/Partition.lean | cmp - checks/partition-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Partition
     lean -DwarningAsError=true -R tests -o target/proof/Observations.olean tests/Observations.lean | cmp - checks/observations-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Observations
     lean -DwarningAsError=true -R tests -o target/proof/Claims.olean tests/Claims.lean | cmp - checks/claims-axioms.log

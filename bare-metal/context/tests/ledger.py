@@ -15,6 +15,7 @@ def reconcile(trace):
         return tuple(map(int, values))
 
     observed=set()
+    entry_cost=None
     before=(0,0,0)
     replays=[]
     segments=trace.split('\nCONTINUATION reused ')
@@ -29,6 +30,26 @@ def reconcile(trace):
         rows,ticks=numbers(r'REDUCTION scores (\d+) ticks (\d+)$')
         predictions=re.findall(r'^prediction \d+ token \d+ scores (\d+) blake3:([0-9a-f]+) bytes (.+)$',part,re.M)
         require(predictions and all(int(n)>0 for n,_,_ in predictions),'missing score extent')
+        # Reconcile the separate live predecessor and retained history.
+        # Either may supply the longest prefix. Detached observations
+        # require complete matches and can advance the replay boundary.
+        (matched,rebuilt,detached,entries,charge),=re.findall(
+            r'^DEPENDENCIES matched (\d+) reconstructed (\d+) detached (true|false) entries (\d+) bytes (\d+)$',
+            part,re.M)
+        resolved,=numbers(r'READOUT resolved (\d+)$')
+        matched,rebuilt,entries,charge=map(int,(matched,rebuilt,entries,charge))
+        require(matched<=prefix,'match exceeds causal input')
+        require(resolved<=len(predictions) and bool(resolved)==(detached=='true'),'unbound observations')
+        require(not resolved or (matched==prefix and not added),'incomplete observed predecessor')
+        require(rebuilt<=matched+max(0,resolved-1),'reconstruction beyond observed boundary')
+        # This provider charges one Step per entry. Recover its physical
+        # measure separately for each trace, independent of tensor geometry.
+        if entries:
+            unit,remainder=divmod(charge,entries)
+            require(unit and not remainder and entry_cost in (None,unit),'inconsistent entry charge')
+            entry_cost=unit
+        else:
+            require(charge==0,'charge without a live entry')
         require(total==shared+outputs and bool(inputs)==bool(shared)==bool(outputs),'inconsistent store inventory')
         require(inputs<=before[0]+retained,'owner without admission')
         if not retained:
@@ -58,7 +79,8 @@ def mutations(trace):
         if not re.match(r'[1-9]\d* added 0$',part,re.M) or 'GROUPS projections 0 ' not in part:
             continue
         for field in ['charge_bytes','input_charge','result_charge','skipped_matrix_bytes',
-                      'PRODUCTS reused','mixtures','retained','REDUCTION scores','EXTENTS reads']:
+                      'PRODUCTS reused','mixtures','retained','REDUCTION scores','EXTENTS reads',
+                      'READOUT resolved','entries','entries \\d+ bytes']:
             pattern=rf'({field} )(\d+)'
             def toggle(m):
                 value=int(m[2])

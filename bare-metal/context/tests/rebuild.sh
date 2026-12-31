@@ -19,7 +19,7 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     python3 inputs.py
     node tests/contract.mjs --stage
     bash system/build.sh
-    python3 tests/series.py --linked
+    python3 tests/test_control.py --linked
     python3 tests/origins.py --linked
     python3 tests/assignments.py
     python3 tests/programs.py
@@ -29,3 +29,6 @@ for file in .local/system/virt.ld .local/system/*.rs .local/system/continuation.
     cmp "$file" "$tmp/context/$file"
 done
 echo "Matched emitted Rust, linked AArch64 firmware, descriptor and layout"
+# First establish byte identity. Release verification must then admit
+# those same newly built artifacts, including the processor workflow.
+(cd "$tmp/context" && python3 tests/series.py --linked)

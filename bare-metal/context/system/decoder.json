@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
+    "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.44.0",
+      "version": "1.45.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.44.0",
+          "version": "1.45.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:086a6f3021611406013f64488d71074ab37638eb87f7a845c690cb1713afc09b",
+            "implementation": "blake3:dc568be0e5a93fe7ec2bc8cd9a2401afaddd38c49e46afc04eb086abb7b7a514",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -10550,6 +10550,858 @@
                   },
                   "evidence": "blake3:999dee6f4d21cdbfe6015d37c40912f325eb52f94024e7b28d700ac34804fae2",
                   "resolution": "blake3:06f5bd8417ff8f39e920344f656f6c1aeb8162edb24c57303435bacfd17ad7c0"
+                },
+                "ancestry": {
+                  "relation": "interned ancestry",
+                  "evidence": "blake3:2a0b1a429e9d57b3cb6d836c28efd6f7a027db52d73f18d362a20f779a69444e",
+                  "domain": {
+                    "graphs": {
+                      "default": {
+                        "root": "result",
+                        "nodes": {
+                          "result": {
+                            "observe": [
+                              "initial",
+                              [
+                                "emptyEdges"
+                              ],
+                              [
+                                "emptyOrder"
+                              ],
+                              [
+                                "zero"
+                              ],
+                              [
+                                "zero"
+                              ]
+                            ],
+                            "prior": null
+                          }
+                        }
+                      },
+                      "len": {
+                        "root": "result",
+                        "nodes": {
+                          "result": {
+                            "observe": [
+                              "length",
+                              [
+                                "edges",
+                                "self"
+                              ]
+                            ],
+                            "prior": null
+                          }
+                        }
+                      },
+                      "get": {
+                        "root": "result",
+                        "nodes": {
+                          "result": {
+                            "observe": [
+                              "lookup",
+                              [
+                                "edges",
+                                "self"
+                              ],
+                              [
+                                "key",
+                                [
+                                  "pair",
+                                  "parent",
+                                  "token"
+                                ]
+                              ]
+                            ],
+                            "prior": null
+                          }
+                        }
+                      },
+                      "touch": {
+                        "root": "result",
+                        "nodes": {
+                          "edge": {
+                            "value": [
+                              "present",
+                              [
+                                "lookupMut",
+                                [
+                                  "edges",
+                                  "self"
+                                ],
+                                [
+                                  "key",
+                                  "edge"
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "n"
+                            ],
+                            "prior": null
+                          },
+                          "refresh": {
+                            "select": [
+                              "changed",
+                              "request",
+                              [
+                                "last",
+                                "n"
+                              ]
+                            ],
+                            "yes": {
+                              "root": "update",
+                              "nodes": {
+                                "release": {
+                                  "value": [
+                                    "removeRank",
+                                    [
+                                      "erase",
+                                      [
+                                        "order",
+                                        "self"
+                                      ],
+                                      [
+                                        "rankKey",
+                                        [
+                                          "rank",
+                                          [
+                                            "last",
+                                            "n"
+                                          ],
+                                          [
+                                            "descending",
+                                            [
+                                              "id",
+                                              "n"
+                                            ]
+                                          ],
+                                          "edge"
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": null
+                                },
+                                "publish": {
+                                  "value": [
+                                    "placeRank",
+                                    [
+                                      "insert",
+                                      [
+                                        "order",
+                                        "self"
+                                      ],
+                                      [
+                                        "rank",
+                                        "request",
+                                        [
+                                          "descending",
+                                          [
+                                            "id",
+                                            "n"
+                                          ]
+                                        ],
+                                        "edge"
+                                      ]
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": "release"
+                                },
+                                "update": {
+                                  "value": [
+                                    "stamp",
+                                    [
+                                      "last",
+                                      "n"
+                                    ],
+                                    "request"
+                                  ],
+                                  "outputs": [],
+                                  "prior": "publish"
+                                }
+                              }
+                            },
+                            "no": null,
+                            "prior": "edge"
+                          },
+                          "result": {
+                            "observe": [
+                              "held",
+                              "n"
+                            ],
+                            "prior": "refresh"
+                          }
+                        }
+                      },
+                      "terminal": {
+                        "root": "result",
+                        "nodes": {
+                          "locate": {
+                            "value": [
+                              "present",
+                              [
+                                "access",
+                                "self",
+                                [
+                                  "pair",
+                                  "parent",
+                                  "token"
+                                ],
+                                "request"
+                              ]
+                            ],
+                            "outputs": [
+                              "node"
+                            ],
+                            "prior": null
+                          },
+                          "require": {
+                            "value": [
+                              "available",
+                              [
+                                "view",
+                                [
+                                  "output",
+                                  "node"
+                                ]
+                              ]
+                            ],
+                            "outputs": [
+                              "input"
+                            ],
+                            "prior": "locate"
+                          },
+                          "result": {
+                            "observe": [
+                              "confirmed",
+                              [
+                                "outcome",
+                                [
+                                  "id",
+                                  "node"
+                                ],
+                                "input"
+                              ]
+                            ],
+                            "prior": "require"
+                          }
+                        }
+                      },
+                      "resolve": {
+                        "root": "result",
+                        "nodes": {
+                          "start": {
+                            "value": [
+                              "cursor",
+                              [
+                                "zero"
+                              ],
+                              [
+                                "root"
+                              ],
+                              [
+                                "root"
+                              ],
+                              [
+                                "absent"
+                              ]
+                            ],
+                            "outputs": [
+                              "r"
+                            ],
+                            "prior": null
+                          },
+                          "split": {
+                            "project": [
+                              "split",
+                              "ids"
+                            ],
+                            "bind": [
+                              "last",
+                              "prefix"
+                            ],
+                            "missing": {
+                              "root": "result",
+                              "nodes": {
+                                "result": {
+                                  "observe": "r",
+                                  "prior": null
+                                }
+                              }
+                            },
+                            "prior": "start"
+                          },
+                          "walk": {
+                            "each": "prefix",
+                            "bind": [
+                              "token"
+                            ],
+                            "body": {
+                              "root": "live",
+                              "nodes": {
+                                "seek": {
+                                  "project": [
+                                    "access",
+                                    "self",
+                                    [
+                                      "pair",
+                                      [
+                                        "tip",
+                                        "r"
+                                      ],
+                                      "token"
+                                    ],
+                                    "request"
+                                  ],
+                                  "bind": "n",
+                                  "missing": {
+                                    "root": "result",
+                                    "nodes": {
+                                      "result": {
+                                        "observe": "r",
+                                        "prior": null
+                                      }
+                                    }
+                                  },
+                                  "prior": null
+                                },
+                                "advance": {
+                                  "value": [
+                                    "moveTip",
+                                    [
+                                      "tip",
+                                      "r"
+                                    ],
+                                    [
+                                      "id",
+                                      "n"
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": "seek"
+                                },
+                                "count": {
+                                  "value": [
+                                    "increment",
+                                    [
+                                      "matched",
+                                      "r"
+                                    ],
+                                    [
+                                      "one"
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": "advance"
+                                },
+                                "live": {
+                                  "select": [
+                                    "equal",
+                                    [
+                                      "matched",
+                                      "r"
+                                    ],
+                                    "live_len"
+                                  ],
+                                  "yes": {
+                                    "root": "anchor",
+                                    "nodes": {
+                                      "anchor": {
+                                        "value": [
+                                          "moveTip",
+                                          [
+                                            "live",
+                                            "r"
+                                          ],
+                                          [
+                                            "tip",
+                                            "r"
+                                          ]
+                                        ],
+                                        "outputs": [],
+                                        "prior": null
+                                      }
+                                    }
+                                  },
+                                  "no": null,
+                                  "prior": "count"
+                                }
+                              }
+                            },
+                            "prior": "split"
+                          },
+                          "observe": {
+                            "presence": [
+                              "terminal",
+                              "self",
+                              [
+                                "tip",
+                                "r"
+                              ],
+                              "last",
+                              "request"
+                            ],
+                            "bind": [
+                              "id",
+                              "readout"
+                            ],
+                            "branch": {
+                              "root": "retain",
+                              "nodes": {
+                                "advance": {
+                                  "value": [
+                                    "moveTip",
+                                    [
+                                      "tip",
+                                      "r"
+                                    ],
+                                    "id"
+                                  ],
+                                  "outputs": [],
+                                  "prior": null
+                                },
+                                "count": {
+                                  "value": [
+                                    "increment",
+                                    [
+                                      "matched",
+                                      "r"
+                                    ],
+                                    [
+                                      "one"
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": "advance"
+                                },
+                                "live": {
+                                  "select": [
+                                    "equal",
+                                    [
+                                      "matched",
+                                      "r"
+                                    ],
+                                    "live_len"
+                                  ],
+                                  "yes": {
+                                    "root": "anchor",
+                                    "nodes": {
+                                      "anchor": {
+                                        "value": [
+                                          "moveTip",
+                                          [
+                                            "live",
+                                            "r"
+                                          ],
+                                          "id"
+                                        ],
+                                        "outputs": [],
+                                        "prior": null
+                                      }
+                                    }
+                                  },
+                                  "no": null,
+                                  "prior": "count"
+                                },
+                                "retain": {
+                                  "value": [
+                                    "remember",
+                                    [
+                                      "selected",
+                                      "r"
+                                    ],
+                                    [
+                                      "found",
+                                      "readout"
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": "live"
+                                }
+                              }
+                            },
+                            "prior": "walk"
+                          },
+                          "result": {
+                            "observe": "r",
+                            "prior": "observe"
+                          }
+                        }
+                      },
+                      "publish": {
+                        "root": "result",
+                        "nodes": {
+                          "existing": {
+                            "presence": [
+                              "access",
+                              "self",
+                              [
+                                "pair",
+                                "parent",
+                                "token"
+                              ],
+                              "request"
+                            ],
+                            "bind": "node",
+                            "branch": {
+                              "root": "returning",
+                              "nodes": {
+                                "update": {
+                                  "presence": "readout",
+                                  "bind": "new",
+                                  "branch": {
+                                    "root": "preserve",
+                                    "nodes": {
+                                      "preserve": {
+                                        "presence": [
+                                          "borrow",
+                                          [
+                                            "output",
+                                            "node"
+                                          ]
+                                        ],
+                                        "bind": "old",
+                                        "branch": {
+                                          "root": "agree",
+                                          "nodes": {
+                                            "agree": {
+                                              "value": [
+                                                "require",
+                                                [
+                                                  "sameWords",
+                                                  [
+                                                    "words",
+                                                    [
+                                                      "scalars",
+                                                      "old"
+                                                    ],
+                                                    [
+                                                      "projection",
+                                                      [
+                                                        "v"
+                                                      ],
+                                                      [
+                                                        "bits",
+                                                        "v"
+                                                      ]
+                                                    ]
+                                                  ],
+                                                  [
+                                                    "words",
+                                                    [
+                                                      "scalars",
+                                                      [
+                                                        "shared",
+                                                        "new"
+                                                      ]
+                                                    ],
+                                                    [
+                                                      "projection",
+                                                      [
+                                                        "v"
+                                                      ],
+                                                      [
+                                                        "bits",
+                                                        "v"
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ],
+                                              "outputs": [],
+                                              "prior": null
+                                            }
+                                          }
+                                        },
+                                        "absent": {
+                                          "root": "enrich",
+                                          "nodes": {
+                                            "enrich": {
+                                              "value": [
+                                                "attach",
+                                                [
+                                                  "output",
+                                                  "node"
+                                                ],
+                                                [
+                                                  "owned",
+                                                  "new"
+                                                ]
+                                              ],
+                                              "outputs": [],
+                                              "prior": null
+                                            }
+                                          }
+                                        },
+                                        "prior": null
+                                      }
+                                    }
+                                  },
+                                  "prior": null
+                                },
+                                "returning": {
+                                  "observe": [
+                                    "id",
+                                    "node"
+                                  ],
+                                  "prior": "update"
+                                }
+                              }
+                            },
+                            "prior": null
+                          },
+                          "advance": {
+                            "value": [
+                              "issue",
+                              [
+                                "next",
+                                "self"
+                              ],
+                              [
+                                "add",
+                                [
+                                  "next",
+                                  "self"
+                                ],
+                                [
+                                  "one"
+                                ]
+                              ]
+                            ],
+                            "outputs": [],
+                            "prior": "existing"
+                          },
+                          "identity": {
+                            "value": [
+                              "identity",
+                              [
+                                "next",
+                                "self"
+                              ]
+                            ],
+                            "outputs": [
+                              "id"
+                            ],
+                            "prior": "advance"
+                          },
+                          "claim": {
+                            "value": [
+                              "account",
+                              [
+                                "bytes",
+                                "self"
+                              ],
+                              [
+                                "add",
+                                [
+                                  "bytes",
+                                  "self"
+                                ],
+                                "charge"
+                              ]
+                            ],
+                            "outputs": [],
+                            "prior": "identity"
+                          },
+                          "index": {
+                            "value": [
+                              "placeRank",
+                              [
+                                "insert",
+                                [
+                                  "order",
+                                  "self"
+                                ],
+                                [
+                                  "rank",
+                                  "request",
+                                  [
+                                    "descending",
+                                    "id"
+                                  ],
+                                  [
+                                    "pair",
+                                    "parent",
+                                    "token"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "outputs": [],
+                            "prior": "claim"
+                          },
+                          "expose": {
+                            "value": [
+                              "publish",
+                              [
+                                "edges",
+                                "self"
+                              ],
+                              [
+                                "pair",
+                                "parent",
+                                "token"
+                              ],
+                              [
+                                "node",
+                                "id",
+                                "state",
+                                "readout",
+                                "request",
+                                "charge"
+                              ]
+                            ],
+                            "outputs": [],
+                            "prior": "index"
+                          },
+                          "result": {
+                            "observe": "id",
+                            "prior": "expose"
+                          }
+                        }
+                      },
+                      "trim": {
+                        "root": "result",
+                        "nodes": {
+                          "settle": {
+                            "value": [
+                              "settle",
+                              "self",
+                              "budget",
+                              [
+                                "unrestricted"
+                              ]
+                            ],
+                            "outputs": [],
+                            "prior": null
+                          },
+                          "result": {
+                            "finish": true,
+                            "prior": "settle"
+                          }
+                        }
+                      },
+                      "prune": {
+                        "root": "result",
+                        "nodes": {
+                          "release": {
+                            "withdraw": [
+                              "order",
+                              "self"
+                            ],
+                            "while": [
+                              "exceeds",
+                              [
+                                "bytes",
+                                "self"
+                              ],
+                              "budget"
+                            ],
+                            "bind": [
+                              "last",
+                              null,
+                              "edge"
+                            ],
+                            "until": [
+                              "pinned",
+                              [
+                                "guard",
+                                "last"
+                              ],
+                              "protected"
+                            ],
+                            "body": {
+                              "root": "debit",
+                              "nodes": {
+                                "debit": {
+                                  "value": [
+                                    "debit",
+                                    [
+                                      "bytes",
+                                      "self"
+                                    ],
+                                    [
+                                      "charge",
+                                      [
+                                        "remove",
+                                        [
+                                          "edges",
+                                          "self"
+                                        ],
+                                        [
+                                          "key",
+                                          "edge"
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  "outputs": [],
+                                  "prior": null
+                                }
+                              }
+                            },
+                            "prior": null
+                          },
+                          "result": {
+                            "finish": true,
+                            "prior": "release"
+                          }
+                        }
+                      }
+                    },
+                    "authority": {
+                      "touch": {
+                        "removeRank": [
+                          "held",
+                          "displaced"
+                        ],
+                        "placeRank": [
+                          "displaced",
+                          "relinked"
+                        ],
+                        "stamp": [
+                          "relinked",
+                          "held"
+                        ]
+                      },
+                      "publish": {
+                        "attach": [
+                          "held",
+                          "held"
+                        ],
+                        "issue": [
+                          "held",
+                          "issued"
+                        ],
+                        "account": [
+                          "issued",
+                          "charged"
+                        ],
+                        "placeRank": [
+                          "charged",
+                          "indexed"
+                        ],
+                        "publish": [
+                          "indexed",
+                          "held"
+                        ]
+                      },
+                      "prune": {
+                        "remove": [
+                          "held",
+                          "held"
+                        ],
+                        "debit": [
+                          "held",
+                          "held"
+                        ]
+                      }
+                    }
+                  },
+                  "resolution": "blake3:36309b4d1a9fef7328cfefa46c62cd81c64f79367dd92e6c85bb8be558f48f08"
                 }
               }
             }
@@ -10800,7 +11652,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9"
+      "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -10809,9 +11661,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:6f217da4c0e5c7b0105e5070cd46433c2ff50f03ca2df8c10803034181db96e2",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjIyNTk4NzMyYWVkYTEyYjQwYTgyMWVlM2U4ZTZlMjM0NDhhYzg3MzRiYTZmNGM4N2E2NGVjYmQyNTFlMzEzZDkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjIyNTk4NzMyYWVkYTEyYjQwYTgyMWVlM2U4ZTZlMjM0NDhhYzg3MzRiYTZmNGM4N2E2NGVjYmQyNTFlMzEzZDkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:f59806edadf067d4f3ab09f614f6be858709661d36d7a537fc3602d4f4554baa",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmI1MjliYzVjOWUwODY5MDY0ZmJkODFiZGJmODI4MjkzYTk2NjZiNWM5MjQ1NmJiY2IzMWEzNGMyNzdmNzEzZTAAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmI1MjliYzVjOWUwODY5MDY0ZmJkODFiZGJmODI4MjkzYTk2NjZiNWM5MjQ1NmJiY2IzMWEzNGMyNzdmNzEzZTAAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -10824,17 +11676,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
-      "outputBlake3": "blake3:6f217da4c0e5c7b0105e5070cd46433c2ff50f03ca2df8c10803034181db96e2",
+      "sourceModelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
+      "outputBlake3": "blake3:f59806edadf067d4f3ab09f614f6be858709661d36d7a537fc3602d4f4554baa",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "e3bc15d32bda45d8b77f09f2474c0833543fc8fab5d395662814b84772076a7f"
+      "emissionTagSha256": "76a3d6d82edc0dbed30520ecb0277e1ffa3cc8dbaba5b16f826480f58dbf0933"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:22598732aeda12b40a821ee3e8e6e23448ac8734ba6f4c87a64ecbd251e313d9",
+    "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

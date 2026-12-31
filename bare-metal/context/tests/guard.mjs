@@ -7,6 +7,10 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {compiler,runtimeCompiler} from '../system/contract.mjs';
+import {createHash} from 'node:crypto';
+import {compilePartition,quotient} from './partition-machine.mjs';
+import {challenge} from './partition-proof.mjs';
+import {validateLanguage} from './language.mjs';
 import {codec} from '../system/continuity.mjs';
 import {representations} from '../system/fields.mjs';
 import {equivalence,closure,lift} from '../system/equivalence.mjs';
@@ -27,7 +31,43 @@ const receipt=read(join(folder,'continuation.json'));
 const {witness,artifacts,modelKappa:model,root:weights}=receipt;
 const state={authority,model,weights,artifacts,program};
 const contract=admit(read('system/console.json'));
-const linked=linkDecoder(contract,linkArithmetic(contract,read('system/arithmetic.json')),graph);
+assert.equal(model,contract.modelKappa,'different activation model');
+const arithmetic=linkArithmetic(contract,read('system/arithmetic.json'));
+const linked=linkDecoder(contract,arithmetic,graph);
+// Regenerate every mathematical projection without loading the staged
+// sources. An internally consistent continuation is insufficient evidence
+// of which implementation the current model actually projects.
+const pins=read('checks/generated.json');
+const provider=join(harness,'prism/products/provider.rs');
+const lifecycle=readFileSync('../inputs/products/lifecycle.rs');
+for(const [name,data] of [['provider.rs',readFileSync(provider)],['lifecycle.rs',lifecycle]])
+  assert.equal(createHash('sha256').update(data).digest('hex'),pins['products/'+name]);
+const full=process.argv.includes('--linked');
+const vocabulary=read(join(folder,'vocabulary.json'));
+const raw=compilePartition(program.runtime.lexical,linked.language.contractions,
+  read(join(harness,'decoder/prism/byte-domain.json')));
+const proofOfPartition=quotient(raw);
+const refused=challenge(raw,proofOfPartition);
+const {identity}=await import(pathToFileURL(join(harness,'src/prism/intent.mjs')));
+assert.equal(identity(proofOfPartition.machine),vocabulary.machine);
+assert.ok(Number.isSafeInteger(vocabulary.segments)&&vocabulary.segments>0&&vocabulary.segments<=vocabulary.bytes);
+console.log('Verified streaming projection and refused',refused,'changed decisions');
+const facts=['reference','binding','pieces','corpus','expected','count','inputs','words','bytes'];
+const {machine:machineId,segments,...referenceFacts}=vocabulary;
+assert.deepEqual(referenceFacts,Object.fromEntries(facts.map(key=>[key,linked.language.lex[key]])),
+  'lexical reference does not match admitted evidence');
+const language=validateLanguage(folder,linked,artifacts['.local/system/language.rs'],kappa,
+  {full,record:process.argv.includes('--record-language')});
+const emitted={...linked.files,language,
+  arithmetic:arithmetic.source,lifecycle,
+  provider:execFileSync('patch',['--batch','--forward','--fuzz=0','-s','-o','-',
+    '-i','system/numerical-host.patch',provider])};
+const projected=Object.fromEntries(Object.entries(emitted).map(([name,body])=>
+  ['.local/system/'+name+'.rs',kappa(Buffer.from(body))]));
+const observed=Object.fromEntries(Object.entries(artifacts).filter(([path])=>path.startsWith('.local/system/')));
+assert.deepEqual(observed,projected,'different generated module inventory or realization');
+console.log('Reconciled',Object.keys(projected).length,'continuation inputs with admitted projections and SDK');
+assert.equal(artifacts.dispatch,kappa(Buffer.from(contract.dispatch)));
 const sources={plans:linked.plans,body:linked.files.machine,producer:readFileSync('src/decode.rs','utf8')};
 const proof=x=>closure(x,units,kappa,canonicalJson,workloads,sources);
 const {guard,witness:computed}=proof(state);
@@ -53,13 +93,49 @@ if(process.argv.includes('--linked')){
   }
   assert.equal(kappa(Buffer.from(target)),witness.platform.linked);
   const activation=readFileSync('.local/system/activation.rs','utf8');
-  assert.ok(activation.endsWith(guard));
-  const [,bytes]=activation.match(/^const CONTINUATION_ID: .*?=\[([0-9,]+)\];$/m);
-  assert.equal('blake3:'+Buffer.from(bytes.split(',').map(Number)).toString('hex'),witness.normal);
+  const dispatch=readFileSync('.local/system/dispatch.rs','utf8');
+  // Verify the complete dispatch body and the two typed release bindings.
+  assert.ok(dispatch.startsWith(contract.dispatch));
+  const bindings=dispatch.slice(contract.dispatch.length).trimEnd().split('\n').map(row=>{
+    const [,name,value]=row.match(/^pub const (\w+):&str="(blake3:[a-f0-9]+)";$/);
+    return [name,value];
+  });
+  assert.deepEqual(bindings,[['DECODER',linked.id],['ARITHMETIC',arithmetic.id]]);
+  // The SDK wire appends LE u32 (available,workers) to the three identities.
+  // SERIAL_ID is specifically the identity at unit width.
+  const lane=Buffer.alloc(Uint32Array.BYTES_PER_ELEMENT);
+  lane.writeUInt32LE(1);
+  const identities=[model,weights,receipt.surfaceId].map(value=>Buffer.from(value.split(':')[1],'hex'));
+  const serial=kappa(Buffer.concat([...identities,lane,lane]));
+  function verifyActivation(text){
+    assert.ok(text.endsWith(guard));
+    const fields=text.slice(0,-guard.length).trimEnd().split('\n').map(row=>{
+      const [,name,width,list]=row.match(/^const (\w+): \[u8;(\d+)\]=\[([0-9,]+)\];$/);
+      const bytes=Buffer.from(list.split(',').map(Number));
+      assert.equal(bytes.length,Number(width));
+      assert.equal([...bytes].join(','),list);
+      return [name,'blake3:'+bytes.toString('hex')];
+    });
+    assert.deepEqual(fields,[['MODEL_ID',model],['WEIGHT_ID',weights],['SURFACE_ID',receipt.surfaceId],
+      ['SERIAL_ID',serial],['CONTINUATION_ID',witness.normal]]);
+  }
+  verifyActivation(activation);
+  for(const row of activation.split('\n')){
+    if(row.startsWith('const '))assert.throws(()=>verifyActivation(activation.replace(row,'')));
+  }
+  assert.throws(()=>verifyActivation('fn foreign(){}\n'+activation));
 }
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.ancestry,
+  b=>b.program.equivalence.substitutions.ancestry.evidence=altered,
+  b=>b.program.equivalence.substitutions.ancestry.resolution=altered,
+  b=>delete b.program.equivalence.substitutions.ancestry.domain.graphs.terminal,
+  b=>b.program.equivalence.substitutions.ancestry.domain.graphs.prune.nodes.release.until=['yes'],
+  b=>b.program.equivalence.substitutions.ancestry.domain.graphs.resolve.nodes.split.bind.reverse(),
+  b=>b.artifacts['.local/system/ancestry.rs']=altered,
+  b=>b.artifacts['src/paths.rs']=altered,
   b=>delete b.program.equivalence.substitutions.residency,
   b=>b.program.equivalence.substitutions.residency.evidence=altered,
   b=>b.program.equivalence.substitutions.residency.resolution=altered,

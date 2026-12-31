@@ -1,3 +1,4 @@
+import {ancestryFlow} from './ancestry-flow.mjs';
 import {storeFlow} from './residency-flow.mjs';
 import {productFlow} from './resolution-flow.mjs';
 import {frontierFlow} from './frontier-flow.mjs';
@@ -26,7 +27,7 @@ const {admit,kappa}=await runtimeCompiler(harness);
 const hash=x=>kappa(Buffer.from(canonicalJson(x)));
 const read=name=>JSON.parse(readFileSync(name));
 const [directory,mode]=process.argv.slice(2);
-assert.ok(directory&&[undefined,'--issue','--verify','--input'].includes(mode));
+assert.ok(directory&&[undefined,'--issue','--verify','--input','--audit'].includes(mode));
 const platformRecord=read(mode==='--input'?0:'system/board.json');
 const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
@@ -427,6 +428,10 @@ if(decoder.execution.equivalence?.substitutions.products){
   services.push(productFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json'))));
 }
+if(decoder.execution.equivalence?.substitutions.ancestry){
+  services.push(ancestryFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
+    read(join(directory,'continuation.json'))));
+}
 if(decoder.execution.equivalence?.substitutions.residency){
   services.push(storeFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json'))));
@@ -461,11 +466,33 @@ if(acquisition){
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan=Object.freeze({action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps:Object.freeze(steps)});
+// Inspect the entire public request before any transport. Local bindings
+// can contain programs and measurements. Only their addresses, operation
+// names and predecessor names are part of the Console dependency plan.
+const priorIds=new Set();
+let edges=0;
+for(const step of plan.steps){
+  assert.deepEqual(Object.keys(step).sort(),['id','payloadKappa','requires']);
+  assert.equal(typeof step.id,'string');
+  assert.match(step.id,/^[A-Za-z0-9_.-]+$/);
+  assert.equal(typeof step.payloadKappa,'string');
+  assert.match(step.payloadKappa,/^blake3:[0-9a-f]{64}$/);
+  assert.ok(step.requires.every(id=>priorIds.has(id)));
+  edges+=step.requires.length;
+  priorIds.add(step.id);
+}
+if(mode==='--audit'){
+  console.log(JSON.stringify({operations:plan.steps.length,edges,outputs:services.length,
+    bytes:Buffer.byteLength(JSON.stringify(plan)),address:hash(plan)}));
+  process.exit(0);
+}
 const path=join(directory,'physical-flow.json');
 if(mode==='--issue') {
   const record=await issue(plan);
   writeFileSync(path,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
 }
+assert.ok(existsSync(path),'Missing Console physical workflow receipt at '+path+
+  '. Inspect the local plan with --audit. Release verification requires the issuer receipt.');
 const record=read(path);
 const seal=check(plan,record);
 if(mode==='--verify')for(const {checkpoint} of [...(record.prior??[]),record]){

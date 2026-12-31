@@ -75,6 +75,8 @@ def prefix_authority():
 def record(path):
     source = pinned()
     firmware = (base/'image/kernel.elf').read_bytes()
+    from processor import frame, placement
+    frame(firmware, placement(firmware))
     source['firmware'] = firmware
     source['firmware.sha256'] = sha256(firmware).hexdigest().encode()
     source['prefix'] = (base/'.local/prefix.bin').read_bytes()

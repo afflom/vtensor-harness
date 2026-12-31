@@ -16,6 +16,10 @@ bash tests/cut.sh
 echo 'Current settlement'
 rustc --edition=2021 -O -Coverflow-checks=yes tests/settlement.rs -o "$tmp/settlement"
 "$tmp/settlement"
+export TIMELINE="$tmp/timeline.rs"
+node tests/ancestry.mjs "$TIMELINE"
+rustc --edition=2021 -O --test -Coverflow-checks=yes tests/causal.rs -o "$tmp/causal"
+"$tmp/causal"
 node tests/backing.mjs "$tmp/events.rs"
 EVENT_LEDGER="$tmp/events.rs" rustc --edition=2021 -Coverflow-checks=yes tests/history_events.rs -o "$tmp/events"
 "$tmp/events"

@@ -112,6 +112,15 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     }
     dependencies.push(bind('continuity.frontier',witness.frontier,[before]));
   }
+  if(equivalence.substitutions.ancestry){
+    const {ancestry}=witness;
+    assert.equal(data['src/paths.rs'],ancestry.adapter);
+    assert.equal(data['.local/system/ancestry.rs'],ancestry.unit);
+    assert.equal(equivalence.substitutions.ancestry.resolution,ancestry.resolution);
+    data['src/paths.rs']=ancestry.prior;
+    delete data['.local/system/ancestry.rs'];
+    dependencies.push(bind('continuity.ancestry',ancestry,['continuity.frontier']));
+  }
   if(equivalence.substitutions.residency){
     const {residency}=witness;
     assert.equal(data['src/reuse.rs'],residency.adapter);

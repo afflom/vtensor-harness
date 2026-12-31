@@ -84,13 +84,14 @@ def audit(work, inventory, linked):
     execution=json.loads((root/'system/decoder.json').read_bytes())['admission']['prismModel']['facets']['desiredState']['execution']
     rules=execution['equivalence']['substitutions']
     units={'.local/system/'+name+'.rs':rules[rule]['domain']['graphs']
-           for name,rule in [('frontier','frontier'),('machine','walk'),('resolution','products'),('residency','residency')]}
+           for name,rule in [('frontier','frontier'),('machine','walk'),('resolution','products'),('residency','residency'),('ancestry','ancestry')]}
     units['.local/system/winner.rs']={'winner':rules['frontier']['domain']['readout']['rank']}
     # Inspect every Rust unit available to the current build. Plan and
     # byte verification are independent gates in the comparison suite.
     # Source-only qualification has no vocabulary or block image.
-    directory=root/'.local/system'
-    generated={str(p.relative_to(root)) for p in directory.glob('*.rs')}
+    from compiler_inputs import staged
+    from series import current
+    generated=staged(current(),linked)
     if not set(units)<=generated:
         raise ValueError(('unstaged demand projections',set(units)-generated))
     for unit in generated:

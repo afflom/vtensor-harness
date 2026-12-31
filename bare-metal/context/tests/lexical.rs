@@ -1,25 +1,8 @@
 // Use the same generated scanner and physical lookup tables as the guest.
 #![allow(dead_code)]
 extern crate alloc;
-mod table { include!("../.local/system/values.rs"); }
 use std::io::Read;
-#[derive(Clone, Copy)]
-struct Weight {
-    disk: usize,
-    off: usize,
-    len: usize,
-    fmt: u32,
-    n: usize,
-    rows: usize,
-    count: usize,
-    pitch: usize,
-    stride: usize,
-    program: Option<Program>,
-    scalar: Option<table::Table>,
-}
-include!("../.local/system/catalog.rs");
-#[path = "../src/lex.rs"]
-mod lex;
+include!("lexical_image.rs");
 fn size(input: &mut impl Read) -> usize {
     let mut b = [0; size_of::<u64>()];
     input.read_exact(&mut b).unwrap();

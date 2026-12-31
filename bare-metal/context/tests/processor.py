@@ -15,6 +15,7 @@ sys.path.insert(0,str(base/'system'))
 from board import PROFILE,placement
 from entry import symbols,verify,OBSERVATIONS
 from instructions import decode
+from control import audit as check_control, encode, evidence
 
 
 def inventory(elf,text,begin):
@@ -50,17 +51,14 @@ def frame(data,layout):
     # admitted under a different signal line and scratch register grant.
     checked=verify(data,PROFILE,layout)
     origin,funcs,text,_=symbols(data)
+    check_control(data,text,funcs,checked,PROFILE)
     end=max(sum(funcs[name]) for name in checked['functions'])
     begin=text[4]+((end+7)&~7)-origin+checked['literalBytes']
     return dict(functions={k:v['sha256'] for k,v in checked['functions'].items()},
                 outside=inventory(data,text,begin))
 
 
-def audit(path):
-    data=bytearray(path.read_bytes())
-    layout=placement(data)
-    if symbol(path)!=layout:
-        raise ValueError('independent bank/stack mismatch')
+def inspect(data,layout):
     result=verify(data,PROFILE,layout)
     origin,funcs,text,_=symbols(data)
     addresses=[]
@@ -80,6 +78,18 @@ def audit(path):
     pool=(max(addresses)+8)&~7
     addresses.extend(range(pool,pool+result['literalBytes']))
     outside=inventory(data,text,addresses[-1]+1)
+    return result,origin,funcs,text,outside,addresses,governed
+
+
+def audit(path, *, control=False):
+    data=bytearray(path.read_bytes())
+    layout=placement(data)
+    if symbol(path)!=layout:
+        raise ValueError('independent bank/stack mismatch')
+    result,origin,funcs,text,outside,addresses,governed=inspect(data,layout)
+    if control:
+        return evidence(data,text,funcs,result,PROFILE)
+    check_control(data,text,funcs,result,PROFILE)
     # A valid entry cannot authorize additional hypercalls or a later
     # overwrite of the CPU access register elsewhere in executable text.
     offset=addresses[-1]+1
@@ -146,7 +156,11 @@ def validate(record,firmware,observations=True):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image',type=Path,default=base/'image/kernel.elf')
+    parser.add_argument('--control',action='store_true',help='Report linked transfer closure')
     args=parser.parse_args()
+    if args.control:
+        print(encode(audit(args.image, control=True)))
+        sys.exit(0)
     record=audit(args.image)
     validate(record,sha256(args.image.read_bytes()).hexdigest())
     print(json.dumps(record,indent=2))

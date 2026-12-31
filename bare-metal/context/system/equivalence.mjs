@@ -9,6 +9,7 @@ import {resolveEffects,effectIdentity} from './successors.mjs';
 import {writers,inlineWriters} from './records.mjs';
 import {verifyExtraction,projectFrontier,caller,unit,selector,choiceUnit,verifyChoice} from './frontier.mjs';
 import * as demandProgram from './resolution.mjs';
+import * as ancestryProgram from './ancestry.mjs';
 import * as residencyProgram from './residency.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
@@ -302,8 +303,9 @@ function extract(program,rule,kappa,target,relation){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
   const products=extract(program,demand,kappa,demandProgram,'ordered demand');
+  const ancestry=extract(program,index,kappa,ancestryProgram,'interned ancestry');
   const residency=extract(program,rent,kappa,residencyProgram,'shared backing');
   assert.equal(process.relation,'causal region');
   assert.equal(record.relation,'causal product');
@@ -331,7 +333,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -339,7 +341,7 @@ export function equivalence(program,units,kappa,models){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry}=equivalence(program,units,kappa,models);
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
   const {proof:frontier}=frontierBinding(program,kappa,sources);
@@ -352,7 +354,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   assert.equal(artifacts[selector],frontier.choice.adapter,'unbound rank adapter');
   logical[selector]=frontier.choice.prior;
   delete logical[choiceUnit];
-  for(const [{adapter,unit},{witness}] of [[demandProgram,products],[residencyProgram,residency]]){
+  for(const [{adapter,unit},{witness}] of [[demandProgram,products],[residencyProgram,residency],[ancestryProgram,ancestry]]){
     assert.equal(artifacts[unit],witness.unit,'unbound projection '+unit);
     assert.equal(artifacts[adapter],witness.adapter,'unbound adapter '+adapter);
     logical[adapter]=witness.prior;
@@ -408,7 +410,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

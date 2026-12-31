@@ -142,7 +142,7 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use fresh candidate and evidence directories. Build the control at `017744f`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
+Use fresh candidate and evidence directories. Build the control at `7f7e5a7`, the compatible writer at `5f92fee` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
@@ -152,6 +152,7 @@ node tests/processor.mjs "$evidence/scratch.json"
 node tests/issue.mjs --verify system/board.json "$evidence/scratch.json" system/decoder.json > "$evidence/console-replay.log"
 bash tests/compare.sh "$previous" "$candidate" "$writer" "$foreign" "$evidence"
 python3 -B tests/ledger.py "$evidence"
+node tests/observations.mjs "$evidence" --audit
 node tests/observations.mjs "$evidence" --issue
 node tests/observations.mjs "$evidence" --verify
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
@@ -164,7 +165,7 @@ python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 
 The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It captures the row differential in `rows.log` and replays both the stream and phase checks before returning success. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
 
-The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/cutset/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/cutset/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The issue and online replay steps use the public Console. For offline qualification, omit the online replay command. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/ancestry/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/ancestry/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -2132,7 +2133,7 @@ The [restoration trial](../checks/ratio/transfer.json) received 67,343,872 bytes
 
 ## Sufficient withdrawal prefix comparison
 
-The [candidate](../system/decoder.json) changes the demand for sorted coordinates. The [control](../checks/ratio/decoder.json) at `017744f` sorts the whole relation under the same exact comparator. Use the [full guest comparison](#full-guest-comparison) with that control, compatible writer `5f92fee` and incompatible control `eb36e18`.
+The [candidate](../checks/cutset/decoder.json) changes the demand for sorted coordinates. The [control](../checks/ratio/decoder.json) at `017744f` sorts the whole relation under the same exact comparator. Use the [full guest comparison](#full-guest-comparison) with that control, compatible writer `5f92fee` and incompatible control `eb36e18`.
 
 The [planning receipt](../checks/cutset/planning.json) reports 387.98 ms across six preparation and compiler phases, 5,387 bytes of generated store source and 37 unchanged projections. All eight [continuation contracts](../checks/cutset/continuation.json) remain identical.
 
@@ -2179,3 +2180,115 @@ The [transfer trial](../checks/cutset/transfer.json) restored 67,343,872 bytes. 
 The separate [Linux grant diagnostic](grants.sh) produced the same bytes and prediction records as the captured Linux stream. It observed eight settlements, all within capacity. The maximum charge was 62,486,944 bytes against a minimum capacity of 622,441,920 bytes. No partial retirement was needed. The timing comparison above excludes the diagnostic build.
 
 Across four paired [startup measurements](preparation.py), candidate preparation averaged 1.501 seconds, boot 0.077 and first prediction 8.971. The sum averaged 10.549 seconds versus 11.384 for the control. The [pressure trials](../checks/cutset/lease) matched fresh, repeated and divergent results under 423 MiB of private guest RAM, with an additional immutable mapping and external checkpoint. Run `python3 tests/ledger.py checks/cutset` to replay 32 request ledgers, including seven reused observations and 2,447,441,920 skipped logical matrix bytes. These bytes measure avoided logical demand across independent trials.
+
+## Interned ancestry comparison
+
+Use the [full guest comparison](#full-guest-comparison) with [control](../checks/cutset/decoder.json) at `7f7e5a7`, compatible writer `5f92fee` and negative control `eb36e18`. The [candidate](../system/decoder.json) defines nine path methods through 46 causal nodes. [Preparation and compilation](../checks/ancestry/planning.json) took 415.56 ms across six phases. The new projection has 2,951 source bytes. All 38 other projections and all eight [continuation contracts](../checks/ancestry/continuation.json) were unchanged.
+
+Run `bash ../check.sh --laws` from the context directory. The [independent reader](ancestry-flow.mjs) recovers all 857 prior lexical tokens after removing comments, layout and trailing separators. The tests delete each causal node and independently introduce a dependency cycle at that node. They reject twelve other malformed graphs, nine type-correct variants with recomputed addresses and 83 edits to individual lines of the emitted program. The [Lean replay](Ancestry.lean) covers publication, traversal, single and repeated withdrawals, and protection of active paths.
+
+Two independent [integer checks](causal.rs) exercise the same region machinery outside numerical prediction. The first compares the actual generated branch store with a flat mapping from full event sequences to account histories. It checks 961 ordered pairs of histories, including empty histories, and every budget from zero through one unit above each pair's combined charge. The second compiles a separate [meter graph](ancestry.mjs) with a queue of corrections. It compares 153 ordered pairs of horizons against sums over the complete original event list, checking both the observation and the untouched future queue.
+
+Each [fresh stream](../checks/ancestry/result.json) started with two new positions and no retained prefix. All eight predictions matched across both targets and launch orders, covering 1,986,560 ordered scores per stream. Times are seconds.
+
+| Provider and launch order | Control first text | Candidate first text | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| [QEMU, control first](../checks/ancestry/stream/candidate.log) | 10.15 | 10.74 | 46.18 | 39.22 |
+| [QEMU, candidate first](../checks/ancestry/stream-reverse/candidate.log) | 10.09 | 7.58 | 47.54 | 40.40 |
+| [Linux, candidate first](../checks/ancestry/host.log) | 3.66 | 3.70 | 14.51 | 14.51 |
+| [Linux, control first](../checks/ancestry/cpu-reverse/host.log) | 3.63 | 3.61 | 14.63 | 14.62 |
+
+QEMU averaged 39.81 seconds against 46.86 for the control. Subsequent predictions per second were 0.246 and 0.213 against 0.194 and 0.187. The first-text results changed direction with launch order. Linux totals were within 0.01 seconds in each pair. All streams evaluated 222,972,263 blocks, prepared 203,118,912 and avoided 19,853,351 repeated preparations. Each guest stream read 1,646,198,784 bytes in 1,349 reads. The candidate spent 0.269 and 0.294 seconds in I/O and 4.977 and 4.823 seconds in verification.
+
+The guest streams had identical peak live bytes (156,163,315) and peak occupied bytes (156,321,696). Both programs recorded nine path entries charged at 16,152,480 bytes. The [linked inventory](../checks/ancestry/methods.json) matched eight standalone AArch64 bodies across 40 recorded methods. The nine path methods have no independently matched bodies in this comparison. The observations do not isolate a speed advantage from changing the derivation.
+
+Prism Console verified all eight checkpoints in the [physical workflow](../checks/ancestry/physical-flow.json) without contradictions. Independent composition recovered 926 relationships and 31 outputs at `blake3:eac8b509f61a270e5cb0701aa6ac26405f643fb0cfd2a2da2eb054606dc9aad5`. Local tests rejected 2,358 workflow substitutions and dependency omissions.
+
+Run `node tests/observations.mjs checks/ancestry --audit` to inspect the public dependency plan locally. It reports the count and address of the plan without sending a request. The admission submits operation identifiers, predecessor identifiers and content addresses. Each verification returns a flow receipt to its issuer. Conversation checkpoints and model data stay local.
+
+In the [handoff](../checks/ancestry/transfer.json), the original and replacement providers each received 67,343,872 bytes, reused 53 positions, advanced 14 and returned token 9764 with the same score digest. First text took 50.03 seconds on the original provider and 53.78 on its replacement. Both evaluated 310,590,243 products. The incompatible provider refused the state before reaching readiness and left the checkpoint unchanged.
+
+The [startup comparison](../checks/ancestry/affinity.json) covered the same 27,858 pages under three CPU grants. In increasing grant order, one, six and twelve CPUs took 3.727, 0.701 and 0.684 seconds. In reverse order, twelve, six and one took 0.677, 0.692 and 3.603 seconds. These timings cover the measured activation operation on this host.
+
+Across four [paired startup trials](preparation.py), mean candidate preparation, boot and first prediction took 1.533, 0.079 and 9.413 seconds. Their sum averaged 11.025 seconds against 11.710 for the control. The [pressure trials](../checks/ancestry/lease) matched fresh, repeated and divergent predictions at 423 MiB private RAM plus a separate immutable mapping and external checkpoint. Run `python3 tests/ledger.py checks/ancestry` to reconcile 32 request ledgers. Seven observations avoided 2,447,441,920 logical matrix bytes in total. The ledger checks that retained matches fit the reused input, detached observations have a complete predecessor and reconstructed positions fit the confirmed boundary. Entry charges are reconciled separately within each trace. Logical bytes avoided are distinct from device reads.
+
+### Linked transfer verification
+
+The [transfer inventory](../checks/ancestry/control.json) covers 384 function bodies and 122,663 instruction words. It reconciles 11,992 direct transfers within their owner and 4,864 between owners. All 251 final calls have a callee with no finite return derivation under the [graph assumptions](../../RUNTIME.md#linked-control-transfers). The inventory distinguishes 164 register calls, ten register branches and 392 returns. Their actual target values remain outside static verification.
+
+The [tests](test_control.py) check the least return set against the intersection of every closed interpretation for 256 two-site systems, both limits of each immediate format, altered archives and eight invalid edits to the decoder's linked relations. Run from `bare-metal/context` after building the admitted firmware.
+
+```bash
+set -o pipefail
+python3 tests/test_control.py
+python3 tests/test_control.py --linked
+python3 tests/processor.py --control | cmp - checks/ancestry/control.json
+python3 tests/programs.py
+python3 tests/registers.py checks/ancestry --rebuild
+```
+
+The check runs during qualification. These verification costs are outside guest execution measurements.
+
+### Observed transfers and compilation inputs
+
+The [two instrumented runs](../checks/ancestry/indirect.json) used the same linked decoder and standalone matrix image as the uninstrumented comparisons. The pressure run preserved three complete score digests at 423 MiB private RAM. The diskless run preserved the matrix output `[-45]`. All totals below refer to the recorded runs. Worker interleaving can change the counts.
+
+| Observation | Pressure decoder | Standalone matrix |
+| --- | ---: | ---: |
+| Active CPUs | 6 | 2 |
+| Indirect call sites reached / linked | 32 / 164 | 7 / 33 |
+| Indirect calls executed | 114,648 | 82 |
+| Register jump sites reached / linked | 3 / 10 | 3 / 7 |
+| Register jumps executed | 544 | 31 |
+| Returns checked | 5,190,843 | 862 |
+| Open calls at guest termination | 8 | 4 |
+
+The [test observer](observer.rs) uses the [QEMU plugin ABI](https://github.com/qemu/qemu/blob/v8.2.2/include/qemu/qemu-plugin.h) on a 64-bit Linux host. It checks nesting during execution. The [archive verifier](indirect.py) replays aggregate edges, outstanding continuations and observed output. It rejects boot reentry, transfers into unowned words, external jumps into a function interior, changed direct destinations and per-CPU balance discrepancies. It cannot independently reconstruct event order from totals. The evidence covers only executed paths. Instrumented timing is excluded from performance comparisons.
+
+In a linked build, the [continuation check](guard.mjs) regenerates 42 module identities using the admitted decoder, language and arithmetic projections, the pinned SDK, its lifecycle program and the numerical host patch. It rejects missing, additional or substituted modules. A source-only replay derives 41 modules and reconstructs the remaining grammar constants against a [38-entry byte witness](../checks/ancestry/language.json) and their committed digest. It requires no checkpoint tables. The linked check separately decodes the activation constants, reconstructs the SDK serial identity and requires the complete guard and dispatcher.
+
+The [compiler receipt](../checks/ancestry/compiler-inputs.json) records the actual project dependencies Cargo reported for the guest and native release binaries. Of 110 distinct inputs, 95 appeared in both builds. The [input verifier](compiler_inputs.py) separates sources classified by the runtime boundary, pinned SDK inputs, continuation artifacts and linker products. It checks both consumer lists during qualification. A clean firmware rebuild checks the guest list alone. Library, compiler and linker internals remain trusted.
+
+Replay from `bare-metal/context` with the pinned Rust and LLVM tools installed. The compiler input comparison requires both release builds. Only the final comparison requires the linked binaries.
+
+```bash
+python3 tests/test_indirect.py
+python3 tests/test_compiler_inputs.py
+python3 tests/indirect.py checks/ancestry
+(
+    set -eu
+    d=$(mktemp -d)
+    trap 'rm -rf -- "$d"' EXIT
+    rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/observer.rs -o "$d/check"
+    "$d/check"
+)
+python3 tests/compiler_inputs.py checks/ancestry
+```
+
+The extended comparison runs `python3 tests/indirect.py "$records" --record "$candidate"` once the two baseline images, transfer graph and pressure comparison exist. It requires QEMU system emulation with plugin support. The separate guest runs use temporary observation files. An absent or incomplete trace fails qualification.
+
+### Incremental grammar qualification
+
+The [reference observation](../checks/ancestry/vocabulary.json) binds the [independent tokenizer receipt](../../../decoder/prism/lexicon.json) and the streaming machine derived from the admitted productions. The [original reference driver](../../../decoder/tools/lexicon-reference.cpp) used the checkpoint vocabulary and tokenizer. This qualification reuses its recorded BLAKE3 commitments. It does not run a new external model process.
+
+The [linked observer](vocabulary.rs) emits every vocabulary entry as its byte length, terminal flag and raw bytes. This includes empty control entries and pieces that cannot independently decode as UTF-8. The original [corpus generator](../../../decoder/tools/lexical-cases.mjs) consumes those observations. The [stream test](partition-stream.mjs) passes every byte to a fresh scanner for its message, including cuts inside Unicode scalars. The observer compares the actual Rust token IDs of the whole input with those obtained by appending each settled segment and checks that the emitted pieces reconstruct the original bytes. The external corpus and output commitments must both match.
+
+| Observation | Result |
+| --- | ---: |
+| Vocabulary entries | 248,320 |
+| UTF-8 inputs | 494,224 |
+| Bytes in those inputs | 13,406,153 |
+| Settled segments | 3,820,802 |
+| Token IDs | 7,296,617 |
+| Decisions in the initial table | 240 |
+| Decisions after quotienting | 132 |
+
+The [independent simulation check](partition-proof.mjs) rejected 277 changed commitments, continuations, interval assignments or terminal decisions. The [split tests](test-partition.mjs) checked 11,410 deliveries against the published whole-text partition and a separate signed sample grammar. These are execution and structure checks. They do not measure a change in decoder throughput. The firmware continues to accept complete messages.
+
+From `bare-metal/context`, run the split tests directly. The vocabulary comparison also requires linked lexical tables and the generated Rust modules. It retains only the digest and count receipt. Intermediate vocabulary bytes and the observation executable are temporary.
+
+```bash
+set -o pipefail
+node tests/test-partition.mjs
+node tests/vocabulary.mjs | cmp - checks/ancestry/vocabulary.json
+```

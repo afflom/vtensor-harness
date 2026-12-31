@@ -164,6 +164,12 @@ export function inspectRegions(domain,source,bind,root,language){
       }
       trace.push([op,result]);
     }
+    function pattern(value,bindings){
+      const op=Array.isArray(value)?value[0]:value;
+      const names=(Array.isArray(bindings)?bindings:[bindings]).map((name,i)=>
+        (references[op]===i?'&':'')+(name??'_'));
+      return names.length===1?names[0]:'('+names.join(',')+')';
+    }
     function readBlock(block,path,first){
       const pending=new Set(Object.keys(block.nodes));
       let last=null,link=first,closed=false;
@@ -208,13 +214,7 @@ export function inspectRegions(domain,source,bind,root,language){
             closed=yes.closed&&no.closed;
           }
         }else if('each' in node){
-          match('for(');
-          for(const [index,symbol] of node.bind.entries()){
-            if(index)match(',');
-            if(references[node.each[0]]===index)match('&');
-            match(symbol??'_');
-          }
-          match(')in');term(node.each);match('{');
+          match('for'+pattern(node.each,node.bind)+'in');term(node.each);match('{');
           assert.equal(child(node.body,'each').closed,false);
           match('}');
         }else if('partition' in node){
@@ -231,6 +231,17 @@ export function inspectRegions(domain,source,bind,root,language){
           }
           assert.equal(tags.size,0);
           match('};');
+        }else if('withdraw' in node){
+          match('while');term(node.while);
+          match('{let &'+pattern(node.withdraw,node.bind)+'=');
+          const start=cursor;
+          term(node.withdraw);
+          const receiver=text.slice(start,cursor);
+          match('.first().unwrap();if');
+          term(node.until);
+          match('{break;}'+receiver+'.pop_first();');
+          assert.ok(!child(node.body,'consume').closed);
+          match('}');
         }else if('drain' in node){
           match('while');term(node.while);
           const names=node.bind.map(x=>x??'_');
@@ -245,9 +256,21 @@ export function inspectRegions(domain,source,bind,root,language){
           assert.equal(state,exit);
           closed=true;
         }else if('presence' in node){
-          match('if let Some('+node.bind+')=');term(node.presence);match('{');
-          child(node.branch,'present');
+          match('if let Some('+pattern(node.presence,node.bind)+')=');term(node.presence);match('{');
+          const present=child(node.branch,'present');
           match('}');
+          if(node.absent){
+            match('else{');
+            const absent=child(node.absent,'absent');
+            closed=present.closed&&absent.closed;
+            match('}');
+          }
+        }else if('project' in node){
+          match('let Some('+pattern(node.project,node.bind)+')=');
+          term(node.project);
+          match('else{');
+          assert.ok(child(node.missing,'missing').closed);
+          match('};');
         }else if('cases' in node){
           match('match');term(node.cases);match('{');
           const tags=new Set(Object.keys(variants));

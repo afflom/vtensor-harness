@@ -45,7 +45,9 @@ python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/continuation.json "$records/"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
-node tests/guard.mjs "$records" --linked
+node tests/vocabulary.mjs > "$records/vocabulary.json"
+node tests/guard.mjs "$records" --linked --record-language
+python3 tests/compiler_inputs.py "$records" --record
 python3 tests/methods.py "$records" "$control" "$candidate" > "$records/methods.json"
 cp .local/system/mixture.rs "$records/fold.rs"
 cp .local/system/{regions.json,workloads.rs} "$records/"
@@ -53,6 +55,8 @@ python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \
     "$candidate/prism-board-chat.pyz" "$foreign/prism-board-chat.pyz" "$work/session"
 python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
 python3 tests/pressure_pair.py "$records" "$control" "$candidate"
+# Separate instrumented replays leave the measured guest runs untouched.
+python3 tests/indirect.py "$records" --record "$candidate"
 python3 tests/preparation.py "$records"
 python3 tests/placement.py "$records" --linked
 node tests/bindings.mjs "$records" --linked
