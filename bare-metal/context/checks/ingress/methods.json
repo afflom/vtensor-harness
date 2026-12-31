@@ -1,0 +1,256 @@
+{
+  "candidateOnly": [
+    "<prism_image::decode::Sequence>::complete::<<prism_image::App as prism_image::Model>::execute::{closure#0}>",
+    "<prism_image::decode::Sequence>::generate::<<prism_image::App as prism_image::Model>::execute::{closure#0}>",
+    "<prism_image::decode::Sequence>::predict::<&mut <prism_image::App as prism_image::Model>::execute::{closure#0}>"
+  ],
+  "compared": {
+    "<prism_image::Frontier>::contract": {
+      "candidate": "9697593b1eda7bc8aa98e8a33eccb1ac480bba58103a419d2ad2256fa79aa8af",
+      "changed": [
+        [
+          "add",
+          "add",
+          5
+        ],
+        [
+          "adr",
+          "adr",
+          12
+        ],
+        [
+          "adrp",
+          "adrp",
+          5
+        ],
+        [
+          "b",
+          "b",
+          1
+        ],
+        [
+          "bl",
+          "bl",
+          40
+        ]
+      ],
+      "instructions": [
+        949,
+        949
+      ],
+      "method": "Frontier::contract",
+      "previous": "13735d4efb01060534d0d9c808b2750d76b4c18c29138259bff633a92a47e067",
+      "unpaired": 0
+    },
+    "<prism_image::Frontier>::evaluate": {
+      "candidate": "511a0c4872631f38f75f05c5a36cb3e5281b581ddfcc636479f6320d481297c9",
+      "changed": [
+        [
+          "add",
+          "add",
+          10
+        ],
+        [
+          "adrp",
+          "adrp",
+          10
+        ],
+        [
+          "bl",
+          "bl",
+          41
+        ]
+      ],
+      "instructions": [
+        501,
+        501
+      ],
+      "method": "Frontier::evaluate",
+      "previous": "2bf31e642af93ed44b655d203f5943768e50df726685f24e88b926dd3bfefb53",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Layer>::advance_state": {
+      "candidate": "bbb70e95fcf26707799f5ab6233d8362e07431b4f0d68bce1dbc7b97eaca9f92",
+      "changed": [
+        [
+          "add",
+          "add",
+          41
+        ],
+        [
+          "adr",
+          "adr",
+          13
+        ],
+        [
+          "adrp",
+          "adrp",
+          47
+        ],
+        [
+          "bl",
+          "bl",
+          87
+        ],
+        [
+          "ldr",
+          "b",
+          1
+        ],
+        [
+          "ldr",
+          "ldr",
+          5
+        ]
+      ],
+      "instructions": [
+        1585,
+        1585
+      ],
+      "method": "Layer::advance_state",
+      "previous": "6b783547e138d4ce19e00b3ab48bdb0f07bc5409ed32ce0c066b942086b53e6c",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Layer>::prepare_attention": {
+      "candidate": "d0b278358f5f9c21aaec3f4976c5e552ceb12ce5fa61dc4d40cc3cb6ced54162",
+      "changed": [
+        [
+          "add",
+          "add",
+          23
+        ],
+        [
+          "adr",
+          "adr",
+          1
+        ],
+        [
+          "adrp",
+          "adrp",
+          25
+        ],
+        [
+          "b",
+          "b",
+          1
+        ],
+        [
+          "bl",
+          "bl",
+          48
+        ],
+        [
+          "ldr",
+          "ldr",
+          2
+        ]
+      ],
+      "instructions": [
+        1235,
+        1235
+      ],
+      "method": "Layer::prepare_attention",
+      "previous": "297cf06026d2f5860ee31a9403ff72e3c0bfea7d78dc3e88345a5395ff1c07cc",
+      "unpaired": 0
+    },
+    "<prism_image::reuse::Products>::compare": {
+      "candidate": "497aabb89eed6ee4eda0e2e41fd276764288beb266c4972ea467eb10f53e2c79",
+      "changed": [],
+      "instructions": [
+        183,
+        183
+      ],
+      "method": "Products::compare",
+      "previous": "497aabb89eed6ee4eda0e2e41fd276764288beb266c4972ea467eb10f53e2c79",
+      "unpaired": 0
+    }
+  },
+  "images": {
+    "candidate": "5b933168540682229c5764853fae563c16224cb24f51f14bcc94cf4f762e86ea",
+    "previous": "41ef794ee30fa9df9d142d86b5c954026df43ee81c2ac2a990de918aad9ac803"
+  },
+  "previousOnly": [
+    "<prism_image::decode::Sequence>::complete::<<prism_image::App as prism_image::Model>::execute::{closure#1}>",
+    "<prism_image::decode::Sequence>::generate::<<prism_image::App as prism_image::Model>::execute::{closure#1}>",
+    "<prism_image::decode::Sequence>::predict::<&mut <prism_image::App as prism_image::Model>::execute::{closure#1}>"
+  ],
+  "units": {
+    "Frontier::checked": ".local/system/resolution.rs",
+    "Frontier::contract": ".local/system/resolution.rs",
+    "Frontier::drop": ".local/system/resolution.rs",
+    "Frontier::evaluate": ".local/system/resolution.rs",
+    "Frontier::product_budget": ".local/system/resolution.rs",
+    "Frontier::projection": ".local/system/resolution.rs",
+    "Frontier::resolve": ".local/system/resolution.rs",
+    "Layer::advance_state": ".local/system/machine.rs",
+    "Layer::prepare_attention": ".local/system/machine.rs",
+    "Paths::default": ".local/system/ancestry.rs",
+    "Paths::get": ".local/system/ancestry.rs",
+    "Paths::len": ".local/system/ancestry.rs",
+    "Paths::prune": ".local/system/ancestry.rs",
+    "Paths::publish": ".local/system/ancestry.rs",
+    "Paths::resolve": ".local/system/ancestry.rs",
+    "Paths::terminal": ".local/system/ancestry.rs",
+    "Paths::touch": ".local/system/ancestry.rs",
+    "Paths::trim": ".local/system/ancestry.rs",
+    "Products::compare": ".local/system/residency.rs",
+    "Products::contains": ".local/system/residency.rs",
+    "Products::get": ".local/system/residency.rs",
+    "Products::input_charge": ".local/system/residency.rs",
+    "Products::inventory": ".local/system/residency.rs",
+    "Products::ready": ".local/system/residency.rs",
+    "Products::result_charge": ".local/system/residency.rs",
+    "Products::retain": ".local/system/residency.rs",
+    "Products::settle": ".local/system/residency.rs",
+    "Sequence::advance": ".local/system/frontier.rs",
+    "Sequence::complete": ".local/system/frontier.rs",
+    "Sequence::generate": ".local/system/frontier.rs",
+    "Sequence::infer": ".local/system/frontier.rs",
+    "Sequence::new": ".local/system/frontier.rs",
+    "Sequence::predict": ".local/system/frontier.rs",
+    "Sequence::restore_path": ".local/system/machine.rs",
+    "Sequence::traverse": ".local/system/machine.rs",
+    "Step::apply": ".local/system/machine.rs",
+    "Step::check": ".local/system/machine.rs",
+    "Step::record_attention": ".local/system/machine.rs",
+    "Step::record_condition": ".local/system/machine.rs",
+    "Step::record_delta": ".local/system/machine.rs"
+  },
+  "withoutMatchedBody": [
+    "Frontier::checked",
+    "Frontier::drop",
+    "Frontier::product_budget",
+    "Frontier::projection",
+    "Frontier::resolve",
+    "Paths::default",
+    "Paths::get",
+    "Paths::len",
+    "Paths::prune",
+    "Paths::publish",
+    "Paths::resolve",
+    "Paths::terminal",
+    "Paths::touch",
+    "Paths::trim",
+    "Products::contains",
+    "Products::get",
+    "Products::input_charge",
+    "Products::inventory",
+    "Products::ready",
+    "Products::result_charge",
+    "Products::retain",
+    "Products::settle",
+    "Sequence::advance",
+    "Sequence::complete",
+    "Sequence::generate",
+    "Sequence::infer",
+    "Sequence::new",
+    "Sequence::predict",
+    "Sequence::restore_path",
+    "Sequence::traverse",
+    "Step::apply",
+    "Step::check",
+    "Step::record_attention",
+    "Step::record_condition",
+    "Step::record_delta"
+  ]
+}

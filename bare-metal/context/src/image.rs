@@ -132,8 +132,7 @@ impl Model for App {
             report!("RESET");
             return Ok(());
         }
-        let prompt = frame.collect_bytes()?;
-        let text = core::str::from_utf8(&prompt).map_err(|_| "utf8")?;
+        let ids = self.session.prepare(self.raw, frame.bytes())?;
         let tokens = frame.tag;
         let begin = ticks();
         db.request += 1;
@@ -141,20 +140,19 @@ impl Model for App {
         db.receipt = Default::default();
         let emit = |bytes: &[u8]| report!("TEXT {:?}", bytes);
         let result = if self.raw {
-            let ids = lex::encode(text);
             self.session
                 .sequence
                 .complete(db, &ids, (tokens != 0).then_some(tokens), life, emit)
         } else {
             self.session
-                .ask(db, life, text, (tokens != 0).then_some(tokens), emit)
+                .ask(db, life, &ids, (tokens != 0).then_some(tokens), emit)
         };
         self.dirty |= result.is_ok();
         match result {
             Err(_) => (),
             Ok((_, _, stop)) => report!("END {}", if stop { "stop" } else { "length" }),
         }
-        drop(prompt);
+        drop(ids);
         release_workspace(db);
         let r = &db.receipt;
         report!("CONTRACTIONS demands {} distinct {} streams {} unshared_bytes {} streamed_bytes {} fills {} distinct_pages {}",r.demands,r.consumers,r.projections,r.required_bytes,r.streamed_bytes,r.fills,r.distinct);

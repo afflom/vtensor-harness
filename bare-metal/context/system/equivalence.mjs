@@ -156,7 +156,7 @@ function platformBinding(rule,identity,kappa){
   assert.equal(identity,current.modelKappa);
   const linked=address(kappa,platformProgram({modelKappa:identity,execution}));
   const predecessors=[];
-  let expected;
+  let expected,certified;
   for(const item of evidence){
     const path=precedent(item,kappa);
     const old=read(path.replace(/continuation[.]json$/,'board.json')).admission.prismModel;
@@ -176,10 +176,15 @@ function platformBinding(rule,identity,kappa){
     for(const file of files){
       const current=kappa(readFileSync(file));
       assert.equal(bindings[file][1],current);
-      assert.equal(artifacts[file],bindings[file][Number(view)],'unverified physical reader');
+      const prior=certified?certified[predecessors.length-1].readers[file]:bindings[file][0];
+      assert.equal(artifacts[file],prior,'unverified physical reader');
       readers[file]=artifacts[file];
     }
     assert.ok(identity!==old.modelKappa&&!predecessors.some(p=>p.stamp===stamp));
+    if(!predecessors.length){
+      certified=witness.platform.predecessors;
+      assert.equal(certified.length+1,evidence.length,'incomplete boot lineage');
+    }else assert.deepEqual(certified[predecessors.length-1],{identity:old.modelKappa,stamp,readers});
     predecessors.push({identity:old.modelKappa,stamp,readers});
     expected=witness.platform?.predecessors
       ?witness.platform.predecessors[0].stamp:witness.platform?.prior;
@@ -224,7 +229,7 @@ function foldBinding(program,rule,kappa){
 function scopeBinding(program,rule,kappa,models){
   const {domain,evidence,resolution,...relation}=rule;
   assert.deepEqual(relation,{relation:'result demand'});
-  assert.equal(evidence,program.equivalence.substitutions.platform.evidence[0],
+  assert.ok(program.equivalence.substitutions.platform.evidence.includes(evidence),
     'detached interface evidence');
   const proof=JSON.parse(readFileSync(precedent(evidence,kappa)));
   assert.equal(proof.modelKappa,program.provider,'changed workload provider');
@@ -378,22 +383,44 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   assert.equal(artifacts[field('workloads')],digest(scope.source),'unbound scope projection');
   for(const [file,[,current]] of Object.entries(platform.bindings))
     assert.equal(artifacts[file],current,'unbound physical reader');
+  const {delivery,...lexical}=base.runtime.lexical;
+  const archive=precedent(rule.substitutions.platform.evidence[0],kappa);
+  const old=JSON.parse(readFileSync(archive));
+  const published=JSON.parse(readFileSync(archive.replace(/continuation[.]json$/,'decoder.json'))).admission.prismModel;
+  const original=published.facets.desiredState.execution;
+  assert.equal(original.runtime.platform,platform.predecessors[0].identity);
+  assert.deepEqual(original.runtime.lexical,lexical,'incompatible lexical contract');
+  assert.deepEqual(original.relations.lexical,base.relations.lexical,'different vocabulary');
+  const {domain,quotient,bindings}=delivery;
+  const ingress={quotient,domain:digest(canonicalJson(domain)),bindings};
+  const replaced={};
+  const adapters=['src/chat.rs','src/lex.rs','src/direct.rs','src/image.rs',field('partition')];
+  assert.deepEqual(Object.keys(bindings).sort(),adapters.sort());
+  for(const file of adapters){
+    const [prior,current]=bindings[file];
+    assert.equal(prior,old.artifacts[file],'wrong predecessor input');
+    assert.equal(current,artifacts[file],'wrong ingress projection');
+    if(file.startsWith('src/'))assert.equal(current,kappa(readFileSync(file)));
+    replaced[file]=prior;
+  }
   const readers=new Map(platform.predecessors.map(p=>[p.stamp,p.readers]));
   readers.set(platform.linked,{});
   function instantiate(law,source,product,prior,stamp,captured=false){
     const {selection,...storage}=base.runtime.storage;
-    const runtime=prior?{...base.runtime,storage}:base.runtime;
+    const current=stamp===platform.linked;
+    const runtime={...base.runtime,lexical:current?base.runtime.lexical:lexical,
+      storage:prior?storage:base.runtime.storage};
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...logical,...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...logical,...(current?{}:replaced),...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp,captured};
   }
   // Invert placement, dictionary packing and ordered coordinates successively.
   const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked,true);
-  const previous=instantiate(base.residues,active.source,integer.source,false,platform.linked);
+  const previous=instantiate(base.residues,active.source,integer.source,false,platform.predecessors[0].stamp,true);
   const lineage=platform.predecessors.map(({stamp})=>
     instantiate(base.residues,active.source,integer.source,false,stamp));
   const first=lineage.at(-1).platform;
@@ -410,7 +437,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

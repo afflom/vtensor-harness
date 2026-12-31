@@ -139,6 +139,13 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     delete data['.local/system/resolution.rs'];
     dependencies.push(bind('continuity.products',products,['continuity.frontier']));
   }
+  const delivery=original.lexical.delivery;
+  if(delivery){
+    const {domain,quotient,bindings}=delivery;
+    assert.deepEqual(witness.ingress,{domain:hash(domain),quotient,bindings});
+    assert.equal(bindings['.local/system/partition.rs'][1],plan.artifacts.partition.address);
+    dependencies.push(bind('continuity.ingress',witness.ingress,[representation,'continuity.platform.identity']));
+  }
   for(const {contract,projection:source,dictionary,prior,platform:stamp,captured} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);
@@ -185,7 +192,9 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
             // own artifact map. Earlier receipts had one predecessor ABI.
             if(equivalence.substitutions.scope){
               const value=predecessors[index].readers[file];
-              assert.ok(value===previous||value===active,'unverified platform reader');
+              // The archived reader at each historical index is checked
+              // against its own full continuation receipt by scopeFlow.
+              if(!delivery||index===0)assert.ok(value===previous||value===active,'unverified platform reader');
               operands[file]=value;
             }else operands[file]=previous;
           }
@@ -193,12 +202,20 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
         operands['.local/system/platform.rs']=stamp;
       }
     }
+    if(delivery&&stamp!==witness.platform.linked){
+      delete relations.lexical.delivery;
+      for(const [path,[old,live]] of Object.entries(delivery.bindings)){
+        assert.equal(operands[path],live);
+        operands[path]=old;
+      }
+    }
     if(recording){
       assert.equal(typeof captured,'boolean');
-      if(captured)assert.equal(key,'current');
+      const predecessor=delivery?witness.platform.predecessors[0].stamp:'current';
+      if(captured)assert.ok(key==='current'||key===predecessor);
       else{
         Object.assign(operands,witness.recording.before);
-        if(key==='current')key='previous';
+        if(key===predecessor)key='previous';
       }
     }
     assert.ok(!members.has(key));

@@ -44,7 +44,10 @@ python3 tests/targets.py "$records" --replay "$records/cpu-reverse"
 python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/continuation.json "$records/"
+cp .local/system/partition.rs "$records/partition.rs"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
+rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs -o "$work/ingress"
+"$work/ingress" --nocapture
 node tests/vocabulary.mjs > "$records/vocabulary.json"
 node tests/guard.mjs "$records" --linked --record-language
 python3 tests/compiler_inputs.py "$records" --record
@@ -57,6 +60,7 @@ python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
 python3 tests/pressure_pair.py "$records" "$control" "$candidate"
 # Separate instrumented replays leave the measured guest runs untouched.
 python3 tests/indirect.py "$records" --record "$candidate"
+python3 tests/delivery.py "$records" "$candidate/prism-board-chat.pyz"
 python3 tests/preparation.py "$records"
 python3 tests/placement.py "$records" --linked
 node tests/bindings.mjs "$records" --linked

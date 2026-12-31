@@ -67,13 +67,12 @@ impl Frame {
     }
 
     #[allow(dead_code)]
-    fn collect_bytes(&mut self) -> Result<alloc::vec::Vec<u8>, &'static str> {
-        let mut data = alloc::vec::Vec::new();
-        data.try_reserve_exact(self.remaining)
-            .map_err(|_| "capacity")?;
-        data.resize_with(self.remaining, receive);
-        self.remaining = 0;
-        Ok(data)
+    fn bytes(&mut self) -> impl Iterator<Item = u8> + '_ {
+        (0..self.remaining).map(|_| {
+            let byte = receive();
+            self.remaining -= 1;
+            byte
+        })
     }
     #[allow(dead_code)]
     fn read(&mut self, dst: &mut [u8]) -> Result<(), &'static str> {

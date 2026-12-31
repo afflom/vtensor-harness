@@ -1,0 +1,51 @@
+{
+  "firmware": "5b933168540682229c5764853fae563c16224cb24f51f14bcc94cf4f762e86ea",
+  "decoder": "blake3:8b1299a136f888dda41f229149220edddc24c90b37c0bdd9cabd3a8c51c4db6e",
+  "tables": [
+    {
+      "name": "MAGNITUDES",
+      "bytes": 4,
+      "count": 768,
+      "alignment": 4,
+      "address": 1092008544,
+      "offset": 17807968,
+      "sha256": "e7f46e53a6eab65341297a5bbf4ab8f7ac703a3642e71aafff2ebac4ff0afe97"
+    },
+    {
+      "name": "NEGATE",
+      "bytes": 8,
+      "count": 256,
+      "alignment": 8,
+      "address": 1092011616,
+      "offset": 17811040,
+      "sha256": "ca3f006a6da5eddaaef94041cf71b0e382a92b6e07fb87d1ea2638230312018e"
+    },
+    {
+      "name": "PARITY",
+      "bytes": 8,
+      "count": 128,
+      "alignment": 8,
+      "address": 1092013664,
+      "offset": 17813088,
+      "sha256": "6ca8598509cc63406eaece40cff6b60198f6fa1e0dff261de7bd8d73bfed770c"
+    }
+  ],
+  "workers": [
+    {
+      "reduction": "blake3:0e36e7276168f9cea3c0f9a13055b03ee25c1023f4b97657d3d0c4d4b1c1b1b5",
+      "instructions": 734,
+      "signedDots": 22,
+      "stackReferences": 157,
+      "byteLoads": 36,
+      "bitwiseMerges": 12
+    },
+    {
+      "reduction": "blake3:d93ab2fd921e02e152a594a65e05e7dde1bc0c753bf3d0d56d96902a4235f5a4",
+      "instructions": 806,
+      "signedDots": 22,
+      "stackReferences": 172,
+      "byteLoads": 36,
+      "bitwiseMerges": 0
+    }
+  ]
+}

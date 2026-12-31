@@ -53,9 +53,10 @@ def parse(trace, origin):
 
 
 def reconcile(graph, lanes, cpus, active):
-    spans, ops, launches, _ = graph
+    spans, ops, launches, summary = graph
     starts = [lo for lo, _ in spans]
     protected = set(launches) | set(launches.values())
+    protected.update(row[0] for row in summary.get("outlined", []))
     origin = starts[0]
 
     def owner(pc):

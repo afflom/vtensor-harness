@@ -95,6 +95,9 @@ export function terms(abi,used,trace){
     const [a,b]=xs.map(text),rest=args(xs.slice(1));
     const call='('+args(xs)+')';
     switch(form){
+      case 'reverseRange':return done(output,'(1..'+a+').rev()');
+      case 'indices':return done(output,'0..'+a+'.len()');
+      case 'checkedResult':return done(output,a+'?');
       case 'propagate':return done(output,a+'?');
       case 'view':return done(output,a);
       case 'slice':return done(output,'&'+a+'['+b+'..'+xs[2].text+']');

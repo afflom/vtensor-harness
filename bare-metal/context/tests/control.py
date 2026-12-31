@@ -5,11 +5,12 @@ return. Compute that property from the linked graph, without assuming a
 particular runtime's panic symbol names. Dynamic targets are explicitly
 outside this proof and are conservatively treated as possibly returning.
 """
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 import struct
+import re
 
 from instructions import decode
 
@@ -21,7 +22,7 @@ def require(ok, reason):
         raise ValueError('A64 control: '+reason)
 
 
-def intervals(elf, text, functions, literal_bytes):
+def intervals(elf, text, functions, literal_bytes, islands=None):
     """AAELF64 function symbols and mapping symbols are separate witnesses."""
     sh, = struct.unpack_from('<Q', elf, 40)
     width, count = struct.unpack_from('<HH', elf, 58)
@@ -46,6 +47,15 @@ def intervals(elf, text, functions, literal_bytes):
         if info & 15 == 2:  # STT_FUNC (aliases may share an entire span)
             require(size and size % WORD == address % WORD == 0, 'function alignment')
             bodies.add((address, address+size))
+            name = strings[at:strings.index(0, at)]
+            # LLD's Patch843419Section names the replaced instruction.
+            # Match the producer and then verify the entire control pair.
+            match = re.fullmatch(rb'__CortexA53843419_([0-9A-Fa-f]+)', name)
+            if match and islands is not None:
+                require(info == 2 and size == 2*WORD and text[3] <= address < text[3]+text[5],
+                        'invalid erratum section')
+                word, = struct.unpack_from('<I', elf, text[4]+address-text[3])
+                islands.append([address, int(match[1], 16), word])
         if info == 0:  # local STT_NOTYPE
             name = strings[at:strings.index(0, at)].split(b'.')[0]
             if name in (b'$x', b'$d'):
@@ -71,6 +81,10 @@ def intervals(elf, text, functions, literal_bytes):
         require(a == cursor and (b <= end or resume <= a < b <= stop), 'unowned instruction')
         cursor = b
     require(cursor == stop, 'unowned suffix')
+    if islands:
+        require(all(entry >= resume and site >= resume for entry,site,_ in islands),
+                'erratum section in boot')
+        islands.sort()
     return spans
 
 
@@ -165,9 +179,48 @@ def verify_closure(rules, facts, ranks):
     require(justified == ranks.keys(), 'unfounded return path')
 
 
-def settle(spans, transfers, launches):
+def outlined(spans, transfers, launches, islands):
+    """An outlined single memory effect has a unique, local continuation.
+
+    LLD AArch64ErrataFix.cpp replaces the load/store at P by B T and
+    emits the displaced instruction at T, then B (P + sizeof(instruction)).
+    Neither a symbol alone nor a cross-function B is a delegation.
+    """
+    if not islands:
+        return {}
+    starts = [a for a,_ in spans]
+    ends = dict(spans)
+    protected = set(launches) | set(launches.values())
+    entries = {item[0] for item in islands}
+    require(len(entries) == len(islands) and not entries & protected, 'aliased island')
+    returns = {}
+    with decode() as disassemble:
+        for entry,site,word in islands:
+            require(all(type(n) is int and n >= 0 for n in (entry,site,word))
+                    and word.bit_length() <= WORD*8, 'invalid island coordinate')
+            require(ends.get(entry) == entry+2*WORD and entry not in transfers,
+                    'unowned island effect')
+            index = bisect_right(starts,site)-1
+            require(index >= 0 and starts[index] not in entries | protected and
+                    site+WORD < ends[starts[index]], 'unowned island continuation')
+            require(transfers.get(site) == ('b',entry) and
+                    transfers.get(entry+WORD) == ('b',site+WORD), 'broken island pair')
+            # The displaced instruction must be a non-PC-relative memory
+            # operation. Never authorize a system instruction or literal load.
+            op, = disassemble(struct.pack('<I',word), entry)
+            require(op.split()[0] in {'ldr','ldrb','ldrh','ldrsb','ldrsh','ldrsw','str','strb','strh'}
+                    and re.search(r'\[(?:x[0-9]+|sp)[,\]]',op) is not None,
+                    'unverified displaced instruction')
+            returns[entry+WORD] = site+WORD
+    incoming = {(pc,dest) for pc,(_,dest) in transfers.items() if dest in entries}
+    require(incoming == {(site,entry) for entry,site,_ in islands}, 'foreign island entrance')
+    return returns
+
+
+def settle(spans, transfers, launches, islands=()):
     """Solve direct target ownership and fall-through closure jointly."""
     starts = {a for a, _ in spans}
+    outlined_returns = outlined(spans, transfers, launches, islands)
     ordered = sorted(transfers)
     entries = set(launches)
     delegates = set(launches.values())
@@ -186,7 +239,8 @@ def settle(spans, transfers, launches):
                 require(target % WORD == 0, 'target alignment')
                 local = start <= target < stop
                 if not local or op == 'bl':
-                    require(target in starts, 'target outside function entries')
+                    require(target in starts or outlined_returns.get(pc) == target,
+                            'target outside function entries')
                 require(target not in entries, 'reentry into boot')
                 if target in delegates:
                     require(op == 'b' and launches.get(start) == target, 'bypassed boot')
@@ -218,18 +272,22 @@ def settle(spans, transfers, launches):
     verify_closure(rules, facts, returns)
     for pc, target in terminal_calls.items():
         require(target not in returns, 'return beyond caller at '+hex(pc))
-    return dict(functions=len(spans), words=sum((b-a)//WORD for a,b in spans),
+    report = dict(functions=len(spans), words=sum((b-a)//WORD for a,b in spans),
                 direct=dict(sorted(edges.items())), sites=dict(sorted(sites.items())),
                 terminalCalls=len(terminal_calls),
                 possibleReturns=sum(ordered[bisect_left(ordered,a)] in returns for a,_ in spans))
+    if islands:
+        report['outlined'] = islands
+    return report
 
 
 def graph(elf, text, functions, checked, profile):
-    spans = intervals(elf, text, checked['functions'], checked['literalBytes'])
+    islands = []
+    spans = intervals(elf, text, checked['functions'], checked['literalBytes'], islands)
     transfers = instruction_graph(elf, text, spans)
     launches = {functions[v['symbol']][0]:functions[v['target']][0]
                 for v in profile['processor']['entries'].values()}
-    return spans, transfers, settle(spans, transfers, launches)
+    return spans, transfers, settle(spans, transfers, launches, islands)
 
 
 def audit(elf, text, functions, checked, profile):
@@ -303,7 +361,10 @@ def recover(record, processor, profile):
                 launches[pc] = transfers[site][1]
             pc += length*WORD
     require(pc == stop and set(launches) == entries, 'incomplete text coverage')
-    measured = settle(spans, transfers, launches)
+    islands = record['summary'].get('outlined', [])
+    require(all(entry >= resume and site >= resume for entry,site,_ in islands),
+            'island outside program')
+    measured = settle(spans, transfers, launches, islands)
     require(measured == record['summary'], 'changed control summary')
     return spans, transfers, launches, measured
 

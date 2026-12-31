@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import {verifyWords} from './alphabet.mjs';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {readdirSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {compiler,runtimeCompiler} from '../system/contract.mjs';
 import {createHash} from 'node:crypto';
 import {compilePartition,quotient} from './partition-machine.mjs';
+import {recover,positive,dependencies} from './ingress-flow.mjs';
 import {challenge} from './partition-proof.mjs';
 import {validateLanguage} from './language.mjs';
 import {codec} from '../system/continuity.mjs';
@@ -52,6 +53,46 @@ const {identity}=await import(pathToFileURL(join(harness,'src/prism/intent.mjs')
 assert.equal(identity(proofOfPartition.machine),vocabulary.machine);
 assert.ok(Number.isSafeInteger(vocabulary.segments)&&vocabulary.segments>0&&vocabulary.segments<=vocabulary.bytes);
 console.log('Verified streaming projection and refused',refused,'changed decisions');
+{
+const source=String(linked.files.partition);
+const {domain}=program.runtime.lexical.delivery;
+function verifyDelivery(text,law){
+  const machine=recover(text);
+  assert.deepEqual(machine,proofOfPartition.machine);
+  positive(machine);
+  const seen=new Set(['domain']);
+  dependencies(law,text,(id,_,requires)=>{
+    assert(!seen.has(id)&&requires.every(parent=>seen.has(parent)));
+    seen.add(id);
+    return id;
+  },'domain');
+}
+verifyDelivery(source,domain);
+const changes=[
+  text=>text.replace(/(&\[\(\d+,\d+\),)/,'&['),
+  text=>text.replace(/Some\(\d+\)/,'None'),
+  text=>text.replace('(false,true,','(true,false,'),
+  text=>text.replace('scalar(input)?','other(input)?'),
+  text=>text.replace('stage(&mut workspace','reduce(&mut workspace')
+];
+for(const change of changes){
+  const altered=change(source);
+  assert(altered!==source);
+  assert.throws(()=>verifyDelivery(altered,domain));
+}
+const revisions=[
+  d=>delete d.consume.nodes.demand.recurrence.nodes.resolve,
+  d=>d.reduce.nodes.emit.body.nodes.next.prior='advance',
+  d=>d.scalar.nodes.decode.body.nodes.accept.prior=null,
+  d=>d.stage.nodes.resolved.observe[0]='stage'
+];
+for(const edit of revisions){
+  const altered=structuredClone(domain);
+  edit(altered);
+  assert.throws(()=>verifyDelivery(source,altered));
+}
+console.log('Refused',changes.length+revisions.length,'damaged delivery projections and nested dependencies');
+}
 const facts=['reference','binding','pieces','corpus','expected','count','inputs','words','bytes'];
 const {machine:machineId,segments,...referenceFacts}=vocabulary;
 assert.deepEqual(referenceFacts,Object.fromEntries(facts.map(key=>[key,linked.language.lex[key]])),
@@ -86,7 +127,11 @@ if(process.argv.includes('--linked')){
   const fields=processor.split(label(program.runtime.platform));
   assert.equal(fields.length,2);
   for(const {identity,stamp,readers} of witness.platform.predecessors){
-    const sealed=Object.entries(readers).every(([file,digest])=>digest===artifacts[file]);
+    const predecessor=program.equivalence.substitutions.platform.evidence[witness.platform.predecessors.findIndex(p=>p.identity===identity)];
+    const folder=readdirSync('checks').find(name=>existsSync('checks/'+name+'/continuation.json')&&kappa(readFileSync('checks/'+name+'/continuation.json'))===predecessor);
+    const parent=read('checks/'+folder+'/board.json').admission.prismModel;
+    assert.equal(parent.modelKappa,identity);
+    const sealed=Object.hasOwn(parent.facets.desiredState.execution,'bankProjection');
     const old=fields.join(label(identity))+(sealed?'pub struct Bank {'+bank:'');
     assert.equal(kappa(Buffer.from(old)),stamp);
     assert.notEqual(kappa(Buffer.from(old+' ')),stamp);

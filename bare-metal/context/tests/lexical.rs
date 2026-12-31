@@ -20,7 +20,8 @@ fn main() {
         let mut bytes = vec![0; n - 1];
         input.read_exact(&mut bytes).unwrap();
         let text = std::str::from_utf8(&bytes).unwrap();
-        let ids = lex::encode(text);
+        let mut ids = Vec::new();
+        assert_eq!(lex::consume(&mut text.bytes(), &mut ids).unwrap(), text.trim().is_empty());
         let count = size(&mut input);
         assert_eq!(ids.len(), count, "case {cases}");
         for (i, id) in ids.into_iter().enumerate() {

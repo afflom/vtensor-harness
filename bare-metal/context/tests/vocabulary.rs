@@ -35,7 +35,8 @@ fn main() {
                 text.resize(u32::from_le_bytes(n).try_into().unwrap(), 0);
                 input.read_exact(&mut text).unwrap();
                 ids.clear();
-                lex::extend(std::str::from_utf8(&text).unwrap(), &mut ids);
+                let blank = lex::consume(&mut text.iter().copied(), &mut ids).unwrap();
+                assert_eq!(blank, std::str::from_utf8(&text).unwrap().trim().is_empty());
                 input.read_exact(&mut n).unwrap();
                 let mut suffix = std::str::from_utf8(&text).unwrap();
                 incremental.clear();
@@ -44,7 +45,7 @@ fn main() {
                     let len = usize::try_from(u32::from_le_bytes(n)).unwrap();
                     assert!(len > 0);
                     let (segment, next) = suffix.split_at(len);
-                    lex::extend(segment, &mut incremental);
+                    lex::consume(&mut segment.bytes(), &mut incremental).unwrap();
                     suffix = next;
                 }
                 assert!(suffix.is_empty());

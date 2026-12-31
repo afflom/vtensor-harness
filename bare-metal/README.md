@@ -1,5 +1,7 @@
 # Prism on AArch64 bare metal
 
+The [execution contract](DERIVATION.md) separates model semantics, provider admission and physical verification. The [input compiler](RUNTIME.md#incremental-input-and-settlement) now governs byte delivery and ordered lexical reductions in the guest. See the [paired measurements](context/tests/qualification.md#continuous-input-comparison) for verification coverage and limits.
+
 The [runtime contract](RUNTIME.md) supports linked models with their own configuration, input formats and computation. The [frame compiler](RUNTIME.md#frame-ownership-and-demand) links diskless workloads from admitted observations and input relationships. The [memory-pressure comparison](context/tests/qualification.md#diskless-frame-comparison) executes a matrix larger than guest RAM and tests recovery after a rejected frame.
 
 This is the source for the QEMU `virt` board experiment. The Rust guest runs the Qwen4-35B-A3B model from the [pinned checkpoint](context/checkpoint.json). It verifies weight pages, computes dense and routed projections on independent rows, and owns the conversation state. Linux runs QEMU and supplies the block devices and serial connection. The [firmware notes](context/README.md) describe the numerical checks, timing variation and current limits.

@@ -1,5 +1,7 @@
 # Prism bare-metal runtime and Qwen reference workload
 
+The [execution contract](../DERIVATION.md) separates model semantics, provider admission and physical verification. The [input compiler](../RUNTIME.md#incremental-input-and-settlement) now governs byte delivery and ordered lexical reductions in the guest. See the [paired measurements](tests/qualification.md#continuous-input-comparison) for verification coverage and limits.
+
 See the [model contract and diskless example](../RUNTIME.md#model-driven-execution) for workload admission, dependency compilation, provider capabilities and reproduction commands.
 
 The [dictionary comparison](tests/qualification.md#aligned-dictionary-comparison) checks the linked AArch64 and Linux coefficient tables against the pinned SDK. The compiler resolves entry alignment at build time. Existing continuation state requires a verified inverse between representations.

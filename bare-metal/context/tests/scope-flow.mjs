@@ -164,7 +164,7 @@ export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions)
   const address=kappa(Buffer.from(source));
   assert.equal(address,plan.artifacts.workloads.address);
   assert.equal(address,receipt.artifacts['.local/system/workloads.rs']);
-  assert.equal(evidence,platform.evidence[0]);
+  assert.ok(platform.evidence.includes(evidence));
   const lineage=receipt.witness.platform.predecessors;
   assert.equal(lineage.length,platform.evidence.length);
   const archives=new Map();
@@ -185,6 +185,16 @@ export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions)
     for(const [name,reader] of Object.entries(readers))assert.equal(prior.artifacts[name],reader);
     assert.ok(prior.witness.members.every(old=>receipt.witness.members.some(m=>m.contract===old.contract)));
     assert.match(identity,/^blake3:[a-f0-9]{64}$/);
+  }
+  const delivery=x.runtime.lexical.delivery;
+  if(delivery){
+    const parent=archives.get(platform.evidence[0]);
+    assert.deepEqual(lineage.slice(1),parent.witness.platform.predecessors);
+    for(const [name,[prior,current]] of Object.entries(delivery.bindings)){
+      assert.equal(prior,parent.artifacts[name]);
+      assert.equal(current,receipt.artifacts[name]);
+    }
+    assert.deepEqual(receipt.witness.members.slice(1),parent.witness.members);
   }
   const previous=archives.get(evidence);
   assert.equal(address,previous.artifacts['.local/system/workloads.rs']);

@@ -33,6 +33,8 @@ const read=p=>JSON.parse(readFileSync(p));
 const board=admit(read('system/console.json'));
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const files=process.argv.slice(2);
+const advance=files[0]==='--advance';
+if(advance)files.shift();
 const output=files[0]==='--record' ? files.splice(0,2)[1] : null;
 if(output!==null)assert.ok(output&&files.length===1,'one detached admission required');
 const verify=files[0]==='--verify';
@@ -44,6 +46,14 @@ for(const file of files) {
   // never rewrite a receipt during an independent Console replay.
   const sealed=verify?admit(document):null;
   const {modelKappa:old,...model}=structuredClone(document.admission?.prismModel??document);
+  if(advance){
+    assert(!verify&&document.admission,'advance requires a previously admitted model');
+    admit(document);
+    const parts=model.version.split('.').map(Number);
+    assert.equal(parts.length,3);
+    assert(parts.every(Number.isSafeInteger));
+    model.facets.desiredState.version=model.version=[parts[0],parts[1]+1,0].join('.');
+  }
   const x=model.facets.desiredState.execution;
   const name=model.facets.desiredState.identity.name;
   const decoder=x.capability==='decoder';

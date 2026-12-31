@@ -94,11 +94,24 @@ def linked():
     data = (base/'image/kernel.elf').read_bytes()
     checked = verify(data, PROFILE, placement(data))
     _, funcs, text, _ = symbols(data)
-    spans = intervals(data, text, checked['functions'], checked['literalBytes'])
+    islands = []
+    spans = intervals(data, text, checked['functions'], checked['literalBytes'], islands)
     ops = instruction_graph(data, text, spans)
     launches = {funcs[row['symbol']][0]:funcs[row['target']][0]
                 for row in PROFILE['processor']['entries'].values()}
-    report = settle(spans, ops, launches)
+    report = settle(spans, ops, launches, islands)
+    refused = 0
+    for entry,site,word in islands:
+        for pc,target in ((site,entry+WORD),(entry+WORD,site+2*WORD)):
+            with unittest.TestCase().assertRaisesRegex(ValueError, 'island'):
+                settle(spans,{**ops,pc:('b',target)},launches,islands)
+        with unittest.TestCase().assertRaisesRegex(ValueError, 'foreign island'):
+            settle(spans,{**ops,site-WORD:('b',entry)},launches,islands)
+        with unittest.TestCase().assertRaisesRegex(ValueError, 'displaced'):
+            settle(spans,ops,launches,[[a,b,0xd65f03c0 if a==entry else w] for a,b,w in islands])
+        with unittest.TestCase().assertRaisesRegex(ValueError, 'target outside'):
+            settle(spans,ops,launches,[item for item in islands if item[0]!=entry])
+        refused += 5
     pool = next(b for (_, b), (a, _) in zip(spans, spans[1:]) if a != b)
     user = next(a for a, _ in spans if a > pool)
     site = next(pc for pc in sorted(ops) if pc > user and ops[pc][0] == 'bl')
@@ -118,8 +131,8 @@ def linked():
     ]
     for pc, replacement, reason in edits:
         with unittest.TestCase().assertRaisesRegex(ValueError, reason):
-            settle(spans, {**ops, pc:replacement}, launches)
-    print('Verified', report['words'], 'linked words and rejected', len(edits),
+            settle(spans, {**ops, pc:replacement}, launches, islands)
+    print('Verified', report['words'], 'linked words and rejected', len(edits)+refused,
           'invalid control relations')
 
 

@@ -77,4 +77,78 @@ theorem arbitraryDelivery (h : Simulation m n q alphabet) (s : Q)
 #print axioms equivalent
 #print axioms arbitraryDelivery
 
+/- The validation barrier is a separate observation. Neither a finalization
+   failure nor a transport boundary is a publication of the provisional list. -/
+variable {S : Type}
+
+def commit (admitted : F → Bool) (publish : S → List E → S) (old : S)
+    (result : List E × F) : S :=
+  if admitted result.2 then publish old result.1 else old
+
+theorem privateFailure (admitted : F → Bool) (publish : S → List E → S)
+    (old : S) (events : List E) (status : F) (h : admitted status = false) :
+    commit admitted publish old (events, status) = old := by
+  simp [commit, h]
+
+theorem sameCommit (h : Simulation m n q alphabet) (s : Q)
+    (parts : List (List A)) (admitted : F → Bool)
+    (publish : S → List E → S) (old : S) :
+    commit admitted publish old
+      (let (events, last) := chunks n (q s) (parts.map (List.map alphabet))
+       (events, n.finish last)) =
+    commit admitted publish old (observe m s parts.flatten) := by
+  exact congrArg (commit admitted publish old) (arbitraryDelivery h s parts)
+
+/- A cached subtree can be retained when its leaf dependencies
+   have not changed, or another equality proof is available. No balancing,
+   shape or commutativity hypothesis is required. -/
+inductive Tree (I : Type) where
+  | leaf : I → Tree I
+  | fork : Tree I → Tree I → Tree I
+
+variable {I V : Type}
+
+def fold (join : V → V → V) (values : I → V) : Tree I → V
+  | .leaf i => values i
+  | .fork l r => join (fold join values l) (fold join values r)
+
+def affected (changed : I → Bool) : Tree I → Bool
+  | .leaf i => changed i
+  | .fork l r => affected changed l || affected changed r
+
+variable (join : V → V → V) (old next : I → V) (changed : I → Bool)
+
+theorem unchanged (same : ∀ i, changed i = false → old i = next i)
+    (t : Tree I) (clean : affected changed t = false) :
+    fold join old t = fold join next t := by
+  induction t with
+  | leaf i => exact same i clean
+  | fork l r il ir =>
+    simp [affected] at clean
+    simp [fold, il clean.1, ir clean.2]
+
+def repair (cached : Tree I → V) : Tree I → V
+  | .leaf i => next i
+  | .fork l r =>
+    if affected changed (.fork l r) then
+      join (repair cached l) (repair cached r)
+    else cached (.fork l r)
+
+theorem repairExact (same : ∀ i, changed i = false → old i = next i)
+    (cached : Tree I → V) (valid : ∀ t, cached t = fold join old t)
+    (t : Tree I) : repair join next changed cached t = fold join next t := by
+  induction t with
+  | leaf _ => rfl
+  | fork l r il ir =>
+    cases h : affected changed (.fork l r) with
+    | false =>
+      rw [repair, if_neg (by simp [h]), valid]
+      exact unchanged join old next changed same _ h
+    | true => simp [repair, h, il, ir, fold]
+
+#print axioms privateFailure
+#print axioms sameCommit
+#print axioms unchanged
+#print axioms repairExact
+
 end Partition

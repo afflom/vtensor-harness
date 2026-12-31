@@ -24,20 +24,34 @@ impl Chat {
             pending: start(),
         }
     }
+    pub fn prepare(
+        &self,
+        raw: bool,
+        mut source: impl Iterator<Item = u8>,
+    ) -> Result<Vec<usize>, &'static str> {
+        let mut ids = Vec::new();
+        if !raw {
+            ids.try_reserve(self.pending.len()).map_err(|_| "capacity")?;
+            ids.extend_from_slice(&self.pending);
+        }
+        let blank = lex::consume(&mut source, &mut ids)?;
+        if !raw {
+            if blank {
+                return Err("empty message");
+            }
+            ids.try_reserve(language::REPLY.len()).map_err(|_| "capacity")?;
+            ids.extend_from_slice(language::REPLY);
+        }
+        Ok(ids)
+    }
     pub fn ask(
         &mut self,
         db: &mut Store,
         life: &mut lifecycle::State,
-        text: &str,
+        ids: &[usize],
         limit: Option<usize>,
         emit: impl FnMut(&[u8]),
     ) -> Result<(usize, usize, bool), &'static str> {
-        if text.trim().is_empty() {
-            return Err("empty message");
-        }
-        let mut ids = self.pending.clone();
-        lex::extend(text, &mut ids);
-        ids.extend_from_slice(language::REPLY);
         let prior = self.sequence.history.len();
         let left = CONTEXT
             .checked_sub(prior + ids.len())
@@ -48,7 +62,7 @@ impl Chat {
             return Err("generation request outside model context");
         }
         report!("TURN reused {} added {} budget {}", prior, ids.len(), count);
-        let pending = self.sequence.infer(db, &ids, count, life, emit);
+        let pending = self.sequence.infer(db, ids, count, life, emit);
         self.pending.clear();
         self.pending.extend(pending);
         self.pending.extend_from_slice(language::NEXT);

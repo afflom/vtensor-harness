@@ -613,6 +613,9 @@ def verify(linked):
                 from indirect import replay as replay_indirect
                 replay_indirect(directory,json.loads((directory/'indirect.json').read_bytes()),
                                 execution,live=live)
+            if model['facets']['desiredState']['execution'].get('runtime',{}).get('lexical',{}).get('delivery'):
+                from delivery import challenge as challenge_delivery
+                challenge_delivery(directory)
             if observations:
                 physical(directory,processor)
                 subprocess.run(['node',base/'tests/observations.mjs',directory,'--input'],

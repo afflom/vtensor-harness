@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
+    "modelKappa": "blake3:8b1299a136f888dda41f229149220edddc24c90b37c0bdd9cabd3a8c51c4db6e",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.45.0",
+      "version": "1.46.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.45.0",
+          "version": "1.46.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1301,9 +1301,1649 @@
                   "edge": "pairs",
                   "priority": "rank",
                   "joined": "output"
+                },
+                "delivery": {
+                  "domain": {
+                    "scalar": {
+                      "root": "overflow",
+                      "nodes": {
+                        "storage": {
+                          "prior": null,
+                          "value": [
+                            "physical"
+                          ],
+                          "outputs": [
+                            "carry"
+                          ]
+                        },
+                        "decode": {
+                          "prior": "storage",
+                          "each": [
+                            "slots",
+                            "carry"
+                          ],
+                          "bind": [
+                            "index"
+                          ],
+                          "body": {
+                            "root": "invalid",
+                            "nodes": {
+                              "availability": {
+                                "prior": null,
+                                "project": [
+                                  "octet",
+                                  "input"
+                                ],
+                                "bind": "byte",
+                                "missing": {
+                                  "root": "truncated",
+                                  "nodes": {
+                                    "exhausted": {
+                                      "prior": null,
+                                      "select": [
+                                        "equal",
+                                        "index",
+                                        [
+                                          "zero"
+                                        ]
+                                      ],
+                                      "yes": {
+                                        "root": "end",
+                                        "nodes": {
+                                          "end": {
+                                            "prior": null,
+                                            "observe": [
+                                              "scalarResult",
+                                              [
+                                                "empty"
+                                              ]
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "truncated": {
+                                      "prior": "exhausted",
+                                      "observe": [
+                                        "reject",
+                                        [
+                                          "malformed"
+                                        ]
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "accept": {
+                                "prior": "availability",
+                                "value": [
+                                  "store",
+                                  [
+                                    "cell",
+                                    "carry",
+                                    "index"
+                                  ],
+                                  "byte"
+                                ],
+                                "outputs": []
+                              },
+                              "prefix": {
+                                "prior": "accept",
+                                "value": [
+                                  "utf8",
+                                  [
+                                    "bytes",
+                                    "carry",
+                                    [
+                                      "increment",
+                                      "index",
+                                      [
+                                        "unit"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                "outputs": [
+                                  "checked"
+                                ]
+                              },
+                              "valid": {
+                                "prior": "prefix",
+                                "presence": [
+                                  "valid",
+                                  "checked"
+                                ],
+                                "bind": "text",
+                                "branch": {
+                                  "root": "done",
+                                  "nodes": {
+                                    "done": {
+                                      "prior": null,
+                                      "observe": [
+                                        "scalarResult",
+                                        [
+                                          "scalarValue",
+                                          [
+                                            "firstScalar",
+                                            [
+                                              "characters",
+                                              "text"
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "invalid": {
+                                "prior": "valid",
+                                "presence": [
+                                  "invalid",
+                                  "checked"
+                                ],
+                                "bind": "error",
+                                "branch": {
+                                  "root": "definite",
+                                  "nodes": {
+                                    "definite": {
+                                      "prior": null,
+                                      "select": [
+                                        "certain",
+                                        [
+                                          "broken",
+                                          "error"
+                                        ]
+                                      ],
+                                      "yes": {
+                                        "root": "stop",
+                                        "nodes": {
+                                          "stop": {
+                                            "prior": null,
+                                            "observe": [
+                                              "reject",
+                                              [
+                                                "malformed"
+                                              ]
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "overflow": {
+                          "prior": "decode",
+                          "observe": [
+                            "reject",
+                            [
+                              "malformed"
+                            ]
+                          ]
+                        }
+                      }
+                    },
+                    "consume": {
+                      "root": "demand",
+                      "nodes": {
+                        "retained": {
+                          "prior": null,
+                          "value": [
+                            "buffer"
+                          ],
+                          "outputs": [
+                            "window"
+                          ]
+                        },
+                        "pending": {
+                          "prior": "retained",
+                          "value": [
+                            "work"
+                          ],
+                          "outputs": [
+                            "workspace"
+                          ]
+                        },
+                        "initial": {
+                          "prior": "pending",
+                          "value": [
+                            "first"
+                          ],
+                          "outputs": [
+                            "state"
+                          ]
+                        },
+                        "position": {
+                          "prior": "initial",
+                          "value": [
+                            "zero"
+                          ],
+                          "outputs": [
+                            "cursor"
+                          ]
+                        },
+                        "boundary": {
+                          "prior": "position",
+                          "value": [
+                            "zero"
+                          ],
+                          "outputs": [
+                            "mark"
+                          ]
+                        },
+                        "whitespace": {
+                          "prior": "boundary",
+                          "value": [
+                            "blank"
+                          ],
+                          "outputs": [
+                            "empty"
+                          ]
+                        },
+                        "demand": {
+                          "prior": "whitespace",
+                          "recurrence": {
+                            "root": "repeat",
+                            "nodes": {
+                              "advance": {
+                                "prior": null,
+                                "select": [
+                                  "before",
+                                  "cursor",
+                                  [
+                                    "size",
+                                    "window"
+                                  ]
+                                ],
+                                "yes": {
+                                  "root": "extend",
+                                  "nodes": {
+                                    "observe": {
+                                      "prior": null,
+                                      "value": [
+                                        "firstScalar",
+                                        [
+                                          "characters",
+                                          [
+                                            "group",
+                                            [
+                                              "suffix",
+                                              "window",
+                                              "cursor"
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "value"
+                                      ]
+                                    },
+                                    "lookup": {
+                                      "prior": "observe",
+                                      "value": [
+                                        "upper",
+                                        [
+                                          "alphabet"
+                                        ],
+                                        [
+                                          "contains",
+                                          [
+                                            "interval"
+                                          ],
+                                          [
+                                            "covers",
+                                            [
+                                              "entry",
+                                              "interval"
+                                            ],
+                                            [
+                                              "point",
+                                              "value"
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "upper"
+                                      ]
+                                    },
+                                    "coordinate": {
+                                      "prior": "lookup",
+                                      "value": [
+                                        "symbol",
+                                        [
+                                          "column",
+                                          [
+                                            "alphabet"
+                                          ],
+                                          [
+                                            "subtract",
+                                            "upper",
+                                            [
+                                              "unit"
+                                            ]
+                                          ]
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "symbol"
+                                      ]
+                                    },
+                                    "transition": {
+                                      "prior": "coordinate",
+                                      "value": [
+                                        "action",
+                                        [
+                                          "row",
+                                          [
+                                            "steps"
+                                          ],
+                                          "state"
+                                        ],
+                                        "symbol"
+                                      ],
+                                      "outputs": [
+                                        "prior",
+                                        "end",
+                                        "successor"
+                                      ]
+                                    },
+                                    "before": {
+                                      "prior": "transition",
+                                      "select": "prior",
+                                      "yes": {
+                                        "root": "save",
+                                        "nodes": {
+                                          "save": {
+                                            "prior": null,
+                                            "update": "mark",
+                                            "successor": "cursor"
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "advance": {
+                                      "prior": "before",
+                                      "update": "cursor",
+                                      "successor": [
+                                        "increment",
+                                        "cursor",
+                                        [
+                                          "width",
+                                          "value"
+                                        ]
+                                      ]
+                                    },
+                                    "after": {
+                                      "prior": "advance",
+                                      "select": "end",
+                                      "yes": {
+                                        "root": "save",
+                                        "nodes": {
+                                          "save": {
+                                            "prior": null,
+                                            "update": "mark",
+                                            "successor": "cursor"
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "extend": {
+                                      "prior": "after",
+                                      "presence": "successor",
+                                      "bind": "next",
+                                      "branch": {
+                                        "root": "repeat",
+                                        "nodes": {
+                                          "enter": {
+                                            "prior": null,
+                                            "update": "state",
+                                            "successor": "next"
+                                          },
+                                          "repeat": {
+                                            "prior": "enter",
+                                            "again": "direct"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "no": {
+                                  "root": "exhaustion",
+                                  "nodes": {
+                                    "input": {
+                                      "prior": null,
+                                      "presence": [
+                                        "decoded",
+                                        [
+                                          "source",
+                                          "input"
+                                        ]
+                                      ],
+                                      "bind": "value",
+                                      "branch": {
+                                        "root": "repeat",
+                                        "nodes": {
+                                          "reserve": {
+                                            "prior": null,
+                                            "value": [
+                                              "require",
+                                              [
+                                                "reserved",
+                                                [
+                                                  "fits",
+                                                  "window",
+                                                  [
+                                                    "width",
+                                                    "value"
+                                                  ]
+                                                ]
+                                              ],
+                                              [
+                                                "capacity"
+                                              ]
+                                            ],
+                                            "outputs": []
+                                          },
+                                          "retain": {
+                                            "prior": "reserve",
+                                            "value": [
+                                              "append",
+                                              "window",
+                                              "value"
+                                            ],
+                                            "outputs": []
+                                          },
+                                          "predicate": {
+                                            "prior": "retain",
+                                            "update": "empty",
+                                            "successor": [
+                                              "both",
+                                              "empty",
+                                              [
+                                                "space",
+                                                "value"
+                                              ]
+                                            ]
+                                          },
+                                          "repeat": {
+                                            "prior": "predicate",
+                                            "again": "direct"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "settled": {
+                                      "prior": "input",
+                                      "select": [
+                                        "equal",
+                                        "cursor",
+                                        [
+                                          "zero"
+                                        ]
+                                      ],
+                                      "yes": {
+                                        "root": "complete",
+                                        "nodes": {
+                                          "complete": {
+                                            "prior": null,
+                                            "observe": [
+                                              "result",
+                                              "empty"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "exhaustion": {
+                                      "prior": "settled",
+                                      "select": [
+                                        "finalize",
+                                        [
+                                          "exhausted"
+                                        ],
+                                        "state"
+                                      ],
+                                      "yes": {
+                                        "root": "save",
+                                        "nodes": {
+                                          "save": {
+                                            "prior": null,
+                                            "update": "mark",
+                                            "successor": "cursor"
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    }
+                                  }
+                                }
+                              },
+                              "resolve": {
+                                "prior": "advance",
+                                "value": [
+                                  "checked",
+                                  [
+                                    "stage",
+                                    [
+                                      "lease",
+                                      "workspace"
+                                    ],
+                                    [
+                                      "prefix",
+                                      "window",
+                                      "mark"
+                                    ],
+                                    "ids"
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "release": {
+                                "prior": "resolve",
+                                "value": [
+                                  "discard",
+                                  [
+                                    "release",
+                                    "window",
+                                    [
+                                      "consumed",
+                                      "mark"
+                                    ]
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "rewind": {
+                                "prior": "release",
+                                "update": "cursor",
+                                "successor": [
+                                  "zero"
+                                ]
+                              },
+                              "forget": {
+                                "prior": "rewind",
+                                "update": "mark",
+                                "successor": [
+                                  "zero"
+                                ]
+                              },
+                              "restart": {
+                                "prior": "forget",
+                                "update": "state",
+                                "successor": [
+                                  "first"
+                                ]
+                              },
+                              "repeat": {
+                                "prior": "restart",
+                                "again": "join"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "quote": {
+                      "root": "last",
+                      "nodes": {
+                        "neighbour": {
+                          "prior": null,
+                          "value": [
+                            "right",
+                            [
+                              "slot",
+                              "cells",
+                              "i"
+                            ]
+                          ],
+                          "outputs": [
+                            "j"
+                          ]
+                        },
+                        "live": {
+                          "prior": "neighbour",
+                          "select": [
+                            "before",
+                            "j",
+                            [
+                              "length",
+                              "cells"
+                            ]
+                          ],
+                          "yes": {
+                            "root": "edge",
+                            "nodes": {
+                              "edge": {
+                                "prior": null,
+                                "observe": [
+                                  "locate",
+                                  [
+                                    "token",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      "i"
+                                    ]
+                                  ],
+                                  [
+                                    "token",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      "j"
+                                    ]
+                                  ]
+                                ]
+                              }
+                            }
+                          },
+                          "no": null
+                        },
+                        "last": {
+                          "prior": "live",
+                          "observe": [
+                            "none"
+                          ]
+                        }
+                      }
+                    },
+                    "index": {
+                      "root": "result",
+                      "nodes": {
+                        "domain": {
+                          "prior": null,
+                          "value": [
+                            "length",
+                            "cells"
+                          ],
+                          "outputs": [
+                            "n"
+                          ]
+                        },
+                        "result": {
+                          "prior": "domain",
+                          "observe": [
+                            "select",
+                            [
+                              "before",
+                              "k",
+                              "n"
+                            ],
+                            [
+                              "winner",
+                              [
+                                "slot",
+                                "cells",
+                                "k"
+                              ]
+                            ],
+                            [
+                              "subtract",
+                              "k",
+                              "n"
+                            ]
+                          ]
+                        }
+                      }
+                    },
+                    "key": {
+                      "root": "missing",
+                      "nodes": {
+                        "active": {
+                          "prior": null,
+                          "presence": [
+                            "offer",
+                            [
+                              "slot",
+                              "cells",
+                              "i"
+                            ]
+                          ],
+                          "bind": "e",
+                          "branch": {
+                            "root": "found",
+                            "nodes": {
+                              "found": {
+                                "prior": null,
+                                "observe": [
+                                  "ordered",
+                                  [
+                                    "reverse",
+                                    [
+                                      "pair",
+                                      [
+                                        "price",
+                                        "e"
+                                      ],
+                                      "i"
+                                    ]
+                                  ]
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "missing": {
+                          "prior": "active",
+                          "observe": [
+                            "unranked"
+                          ]
+                        }
+                      }
+                    },
+                    "choose": {
+                      "root": "minimum",
+                      "nodes": {
+                        "child": {
+                          "prior": null,
+                          "value": [
+                            "double",
+                            "node",
+                            [
+                              "two"
+                            ]
+                          ],
+                          "outputs": [
+                            "k"
+                          ]
+                        },
+                        "left": {
+                          "prior": "child",
+                          "value": [
+                            "index",
+                            "cells",
+                            "k"
+                          ],
+                          "outputs": [
+                            "a"
+                          ]
+                        },
+                        "right": {
+                          "prior": "left",
+                          "value": [
+                            "index",
+                            "cells",
+                            [
+                              "increment",
+                              "k",
+                              [
+                                "unit"
+                              ]
+                            ]
+                          ],
+                          "outputs": [
+                            "b"
+                          ]
+                        },
+                        "minimum": {
+                          "prior": "right",
+                          "observe": [
+                            "select",
+                            [
+                              "dominates",
+                              [
+                                "key",
+                                "cells",
+                                "a"
+                              ],
+                              [
+                                "key",
+                                "cells",
+                                "b"
+                              ]
+                            ],
+                            "a",
+                            "b"
+                          ]
+                        }
+                      }
+                    },
+                    "repair": {
+                      "root": "done",
+                      "nodes": {
+                        "leaf": {
+                          "prior": null,
+                          "value": [
+                            "increment",
+                            [
+                              "length",
+                              "cells"
+                            ],
+                            "i"
+                          ],
+                          "outputs": [
+                            "base"
+                          ]
+                        },
+                        "first": {
+                          "prior": "leaf",
+                          "value": [
+                            "positive",
+                            [
+                              "condition",
+                              [
+                                "before",
+                                [
+                                  "zero"
+                                ],
+                                [
+                                  "half",
+                                  "base",
+                                  [
+                                    "two"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "half",
+                              "base",
+                              [
+                                "two"
+                              ]
+                            ]
+                          ],
+                          "outputs": [
+                            "path"
+                          ]
+                        },
+                        "reduce": {
+                          "prior": "first",
+                          "iterate": "path",
+                          "bind": [
+                            "node"
+                          ],
+                          "body": {
+                            "root": "next",
+                            "nodes": {
+                              "winner": {
+                                "prior": null,
+                                "value": [
+                                  "setwinner",
+                                  [
+                                    "winner",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      "node"
+                                    ]
+                                  ],
+                                  [
+                                    "choose",
+                                    "cells",
+                                    "node"
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "next": {
+                                "prior": "winner",
+                                "update": "path",
+                                "successor": [
+                                  "positive",
+                                  [
+                                    "condition",
+                                    [
+                                      "before",
+                                      [
+                                        "zero"
+                                      ],
+                                      [
+                                        "half",
+                                        "node",
+                                        [
+                                          "two"
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "half",
+                                    "node",
+                                    [
+                                      "two"
+                                    ]
+                                  ]
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "done": {
+                          "prior": "reduce",
+                          "finish": true
+                        }
+                      }
+                    },
+                    "stage": {
+                      "root": "resolved",
+                      "nodes": {
+                        "view": {
+                          "prior": null,
+                          "value": [
+                            "encoded",
+                            "segment"
+                          ],
+                          "outputs": [
+                            "bytes"
+                          ]
+                        },
+                        "exact": {
+                          "prior": "view",
+                          "presence": [
+                            "exact",
+                            "bytes"
+                          ],
+                          "bind": "id",
+                          "branch": {
+                            "root": "done",
+                            "nodes": {
+                              "capacity": {
+                                "prior": null,
+                                "value": [
+                                  "require",
+                                  [
+                                    "reserved",
+                                    [
+                                      "more",
+                                      "ids",
+                                      [
+                                        "unit"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "capacity"
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "append": {
+                                "prior": "capacity",
+                                "value": [
+                                  "publish",
+                                  "ids",
+                                  "id"
+                                ],
+                                "outputs": []
+                              },
+                              "done": {
+                                "prior": "append",
+                                "observe": [
+                                  "success"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "requested": {
+                          "prior": "exact",
+                          "value": [
+                            "units",
+                            [
+                              "eachByte",
+                              "bytes"
+                            ],
+                            [
+                              "unitOf",
+                              [
+                                "byte"
+                              ],
+                              [
+                                "unitId",
+                                "byte"
+                              ]
+                            ]
+                          ],
+                          "outputs": [
+                            "source"
+                          ]
+                        },
+                        "resolved": {
+                          "prior": "requested",
+                          "observe": [
+                            "reduce",
+                            "cells",
+                            "source",
+                            "ids"
+                          ]
+                        }
+                      }
+                    },
+                    "reduce": {
+                      "root": "done",
+                      "nodes": {
+                        "extent": {
+                          "prior": null,
+                          "value": [
+                            "count",
+                            "source"
+                          ],
+                          "outputs": [
+                            "n"
+                          ]
+                        },
+                        "nonempty": {
+                          "prior": "extent",
+                          "value": [
+                            "requirePositive",
+                            [
+                              "before",
+                              [
+                                "zero"
+                              ],
+                              "n"
+                            ]
+                          ],
+                          "outputs": []
+                        },
+                        "reset": {
+                          "prior": "nonempty",
+                          "value": [
+                            "clear",
+                            "cells"
+                          ],
+                          "outputs": []
+                        },
+                        "acquire": {
+                          "prior": "reset",
+                          "value": [
+                            "require",
+                            [
+                              "reserved",
+                              [
+                                "reserveCells",
+                                "cells",
+                                "n"
+                              ]
+                            ],
+                            [
+                              "capacity"
+                            ]
+                          ],
+                          "outputs": []
+                        },
+                        "coordinates": {
+                          "prior": "acquire",
+                          "each": [
+                            "enumerate",
+                            "source"
+                          ],
+                          "bind": [
+                            "p",
+                            "value"
+                          ],
+                          "body": {
+                            "root": "node",
+                            "nodes": {
+                              "node": {
+                                "prior": null,
+                                "value": [
+                                  "add",
+                                  "cells",
+                                  [
+                                    "cellRecord",
+                                    "value",
+                                    [
+                                      "previous",
+                                      "p",
+                                      [
+                                        "unit"
+                                      ]
+                                    ],
+                                    [
+                                      "increment",
+                                      "p",
+                                      [
+                                        "unit"
+                                      ]
+                                    ],
+                                    [
+                                      "none"
+                                    ],
+                                    "p"
+                                  ]
+                                ],
+                                "outputs": []
+                              }
+                            }
+                          }
+                        },
+                        "proposals": {
+                          "prior": "coordinates",
+                          "each": [
+                            "slotsIn",
+                            "cells"
+                          ],
+                          "bind": [
+                            "p"
+                          ],
+                          "body": {
+                            "root": "set",
+                            "nodes": {
+                              "set": {
+                                "prior": null,
+                                "value": [
+                                  "setoffer",
+                                  [
+                                    "offer",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      "p"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "cells",
+                                    "p"
+                                  ]
+                                ],
+                                "outputs": []
+                              }
+                            }
+                          }
+                        },
+                        "branching": {
+                          "prior": "proposals",
+                          "select": [
+                            "before",
+                            [
+                              "unit"
+                            ],
+                            "n"
+                          ],
+                          "yes": {
+                            "root": "reduce",
+                            "nodes": {
+                              "levels": {
+                                "prior": null,
+                                "each": [
+                                  "descending",
+                                  "n"
+                                ],
+                                "bind": [
+                                  "p"
+                                ],
+                                "body": {
+                                  "root": "result",
+                                  "nodes": {
+                                    "result": {
+                                      "prior": null,
+                                      "value": [
+                                        "setwinner",
+                                        [
+                                          "winner",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "p"
+                                          ]
+                                        ],
+                                        [
+                                          "choose",
+                                          "cells",
+                                          "p"
+                                        ]
+                                      ],
+                                      "outputs": []
+                                    }
+                                  }
+                                }
+                              },
+                              "first": {
+                                "prior": "levels",
+                                "value": [
+                                  "positive",
+                                  [
+                                    "present",
+                                    [
+                                      "offer",
+                                      [
+                                        "slot",
+                                        "cells",
+                                        [
+                                          "winner",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            [
+                                              "unit"
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "winner",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      [
+                                        "unit"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                "outputs": [
+                                  "selection"
+                                ]
+                              },
+                              "reduce": {
+                                "prior": "first",
+                                "iterate": "selection",
+                                "bind": [
+                                  "i"
+                                ],
+                                "body": {
+                                  "root": "selection",
+                                  "nodes": {
+                                    "evidence": {
+                                      "prior": null,
+                                      "value": [
+                                        "selected",
+                                        [
+                                          "offer",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "i"
+                                          ]
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "edge"
+                                      ]
+                                    },
+                                    "neighbour": {
+                                      "prior": "evidence",
+                                      "value": [
+                                        "right",
+                                        [
+                                          "slot",
+                                          "cells",
+                                          "i"
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "j"
+                                      ]
+                                    },
+                                    "successor": {
+                                      "prior": "neighbour",
+                                      "value": [
+                                        "right",
+                                        [
+                                          "slot",
+                                          "cells",
+                                          "j"
+                                        ]
+                                      ],
+                                      "outputs": [
+                                        "after"
+                                      ]
+                                    },
+                                    "replacement": {
+                                      "prior": "successor",
+                                      "value": [
+                                        "settoken",
+                                        [
+                                          "token",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "i"
+                                          ]
+                                        ],
+                                        [
+                                          "replacement",
+                                          "edge"
+                                        ]
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "join": {
+                                      "prior": "replacement",
+                                      "value": [
+                                        "setright",
+                                        [
+                                          "right",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "i"
+                                          ]
+                                        ],
+                                        "after"
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "backlink": {
+                                      "prior": "join",
+                                      "select": [
+                                        "before",
+                                        "after",
+                                        "n"
+                                      ],
+                                      "yes": {
+                                        "root": "repair",
+                                        "nodes": {
+                                          "repair": {
+                                            "prior": null,
+                                            "value": [
+                                              "setleft",
+                                              [
+                                                "left",
+                                                [
+                                                  "slot",
+                                                  "cells",
+                                                  "after"
+                                                ]
+                                              ],
+                                              "i"
+                                            ],
+                                            "outputs": []
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "remove": {
+                                      "prior": "backlink",
+                                      "value": [
+                                        "setoffer",
+                                        [
+                                          "offer",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "j"
+                                          ]
+                                        ],
+                                        [
+                                          "none"
+                                        ]
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "successor_offer": {
+                                      "prior": "remove",
+                                      "value": [
+                                        "setoffer",
+                                        [
+                                          "offer",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            "i"
+                                          ]
+                                        ],
+                                        [
+                                          "quote",
+                                          "cells",
+                                          "i"
+                                        ]
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "retire": {
+                                      "prior": "successor_offer",
+                                      "value": [
+                                        "repair",
+                                        "cells",
+                                        "j"
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "assign": {
+                                      "prior": "retire",
+                                      "value": [
+                                        "repair",
+                                        "cells",
+                                        "i"
+                                      ],
+                                      "outputs": []
+                                    },
+                                    "prior": {
+                                      "prior": "assign",
+                                      "select": [
+                                        "before",
+                                        [
+                                          "zero"
+                                        ],
+                                        "i"
+                                      ],
+                                      "yes": {
+                                        "root": "assign",
+                                        "nodes": {
+                                          "neighbour": {
+                                            "prior": null,
+                                            "value": [
+                                              "left",
+                                              [
+                                                "slot",
+                                                "cells",
+                                                "i"
+                                              ]
+                                            ],
+                                            "outputs": [
+                                              "left"
+                                            ]
+                                          },
+                                          "update": {
+                                            "prior": "neighbour",
+                                            "value": [
+                                              "setoffer",
+                                              [
+                                                "offer",
+                                                [
+                                                  "slot",
+                                                  "cells",
+                                                  "left"
+                                                ]
+                                              ],
+                                              [
+                                                "quote",
+                                                "cells",
+                                                "left"
+                                              ]
+                                            ],
+                                            "outputs": []
+                                          },
+                                          "assign": {
+                                            "prior": "update",
+                                            "value": [
+                                              "repair",
+                                              "cells",
+                                              "left"
+                                            ],
+                                            "outputs": []
+                                          }
+                                        }
+                                      },
+                                      "no": null
+                                    },
+                                    "selection": {
+                                      "prior": "prior",
+                                      "update": "selection",
+                                      "successor": [
+                                        "positive",
+                                        [
+                                          "present",
+                                          [
+                                            "offer",
+                                            [
+                                              "slot",
+                                              "cells",
+                                              [
+                                                "winner",
+                                                [
+                                                  "slot",
+                                                  "cells",
+                                                  [
+                                                    "unit"
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "winner",
+                                          [
+                                            "slot",
+                                            "cells",
+                                            [
+                                              "unit"
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "no": null
+                        },
+                        "start": {
+                          "prior": "branching",
+                          "value": [
+                            "initialPosition",
+                            [
+                              "zero"
+                            ]
+                          ],
+                          "outputs": [
+                            "position"
+                          ]
+                        },
+                        "emit": {
+                          "prior": "start",
+                          "iterate": "position",
+                          "bind": [
+                            "p"
+                          ],
+                          "body": {
+                            "root": "advance",
+                            "nodes": {
+                              "capacity": {
+                                "prior": null,
+                                "value": [
+                                  "require",
+                                  [
+                                    "reserved",
+                                    [
+                                      "more",
+                                      "ids",
+                                      [
+                                        "unit"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "capacity"
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "append": {
+                                "prior": "capacity",
+                                "value": [
+                                  "publish",
+                                  "ids",
+                                  [
+                                    "token",
+                                    [
+                                      "slot",
+                                      "cells",
+                                      "p"
+                                    ]
+                                  ]
+                                ],
+                                "outputs": []
+                              },
+                              "next": {
+                                "prior": "append",
+                                "value": [
+                                  "right",
+                                  [
+                                    "slot",
+                                    "cells",
+                                    "p"
+                                  ]
+                                ],
+                                "outputs": [
+                                  "q"
+                                ]
+                              },
+                              "advance": {
+                                "prior": "next",
+                                "update": "position",
+                                "successor": [
+                                  "positive",
+                                  [
+                                    "condition",
+                                    [
+                                      "before",
+                                      "q",
+                                      "n"
+                                    ]
+                                  ],
+                                  "q"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "done": {
+                          "prior": "emit",
+                          "observe": [
+                            "success"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "quotient": "blake3:deca95090cd7aa368b5ad780447615dfe4ad9a605782c747a421bdcc3d8e335b",
+                  "bindings": {
+                    "src/chat.rs": [
+                      "blake3:6139efd9425b692dc36b5f8c403aea8833023d02f74be31f79f8c15ec81733ad",
+                      "blake3:f6ebda4c729553f2ad94b0142035e621f95a6376ef51eca94f9e00d7e9e33e47"
+                    ],
+                    "src/direct.rs": [
+                      "blake3:5ac0076e8c80f281dbda83ca82565a7d1c93fad702bd0dafd4888c9b8448a34b",
+                      "blake3:1ce99a6745371749e2836a2fc86b4c2f6e17a77badef6ed6dd0df75352716584"
+                    ],
+                    "src/image.rs": [
+                      "blake3:b81d7b60976dfba607c2038b45837698587cbb91f20279bd05422bfaf9e44abb",
+                      "blake3:bb24d8016fb4acc4209216cae331f0e1db13f6f9b238da85a97b0d4b0fbbb777"
+                    ],
+                    "src/lex.rs": [
+                      "blake3:e7778a8fca42703de2193520de1325f232d330e9df1c9c9c27451948c2cf7ee0",
+                      "blake3:175da0f38b55f4de0af2f44cc3f61f7255ee6ce2b8744e1c78e8c8a7a23b84f1"
+                    ],
+                    ".local/system/partition.rs": [
+                      "blake3:723c7ecae5b4ac6a2739351ed3883cbbcd4e41ff827117232ba16c273ecfd107",
+                      "blake3:c0387f7ab7d3c39fd1f37f9e48e00eedfb0c219b52c45ed1a907bd4314e64f4a"
+                    ]
+                  }
                 }
               },
-              "platform": "blake3:a151f4ba275bd50b6e0a0c5c1db2f417d83360cdbb675dd54d6899996f86caba",
+              "platform": "blake3:3f0ae2d9c7fd9368956d85c3f07a864e1bfab4a8f108f06cdcb0f178a8b0a6dc",
               "successors": {
                 "condition": {
                   "tokenHistory": [],
@@ -1387,7 +3027,7 @@
                 }
               }
             },
-            "implementation": "blake3:dc568be0e5a93fe7ec2bc8cd9a2401afaddd38c49e46afc04eb086abb7b7a514",
+            "implementation": "blake3:1089a56fe8b11caca71061d96c5f885a3ee741db7fe5580afc4dac3d94ce831c",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -4379,17 +6019,18 @@
                 "platform": {
                   "relation": "sealed boot view",
                   "evidence": [
+                    "blake3:133a3599a507e86e0ceca9a99f8284c93f4c8313cbe32976da27a4d5aeb7f4d9",
                     "blake3:18340c5fd9862d04aaf7feea93c6799801baab509afdce5fd9738a61898bc94c",
                     "blake3:fbd8666499413cd7fbad6e4d31488199579105feb899e94eef51d56d91605686",
                     "blake3:db3213e2fca62469714c051c6498637a502982c440282dd07648743d4485cd72"
                   ],
                   "bindings": {
                     "src/runtime.rs": [
-                      "blake3:82a2b9fc1456fbc60eb3389761c5d187a71c09b6e0792acae5fb1d2b28c22411",
-                      "blake3:5289f898fd9df131a8f0633330b70e4c6025e1c430f31ab733d88ceec235c362"
+                      "blake3:5289f898fd9df131a8f0633330b70e4c6025e1c430f31ab733d88ceec235c362",
+                      "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829"
                     ],
                     "src/team.rs": [
-                      "blake3:ae089616c200d099aa9ec5b5b4fd8ce3c2a31c99de7f2279f82e4b3ddb6d0f3e",
+                      "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc",
                       "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
                     ]
                   },
@@ -11652,7 +13293,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0"
+      "modelKappa": "blake3:8b1299a136f888dda41f229149220edddc24c90b37c0bdd9cabd3a8c51c4db6e"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -11661,9 +13302,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:f59806edadf067d4f3ab09f614f6be858709661d36d7a537fc3602d4f4554baa",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmI1MjliYzVjOWUwODY5MDY0ZmJkODFiZGJmODI4MjkzYTk2NjZiNWM5MjQ1NmJiY2IzMWEzNGMyNzdmNzEzZTAAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmI1MjliYzVjOWUwODY5MDY0ZmJkODFiZGJmODI4MjkzYTk2NjZiNWM5MjQ1NmJiY2IzMWEzNGMyNzdmNzEzZTAAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:1ec355594219d8e8014f4253ecc80eea89d62326971301ec610d4304424619fc",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjhiMTI5OWExMzZmODg4ZGRhNDFmMjI5MTQ5MjIwZWRkZGMyNGM5MGIzN2MwYmRkOWNhYmQzYThjNTFjNGRiNmUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjhiMTI5OWExMzZmODg4ZGRhNDFmMjI5MTQ5MjIwZWRkZGMyNGM5MGIzN2MwYmRkOWNhYmQzYThjNTFjNGRiNmUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -11676,17 +13317,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
-      "outputBlake3": "blake3:f59806edadf067d4f3ab09f614f6be858709661d36d7a537fc3602d4f4554baa",
+      "sourceModelKappa": "blake3:8b1299a136f888dda41f229149220edddc24c90b37c0bdd9cabd3a8c51c4db6e",
+      "outputBlake3": "blake3:1ec355594219d8e8014f4253ecc80eea89d62326971301ec610d4304424619fc",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "76a3d6d82edc0dbed30520ecb0277e1ffa3cc8dbaba5b16f826480f58dbf0933"
+      "emissionTagSha256": "253d4b089cdca20eee43d2d071aa53096816c6e5c8ee7d94417d41523086ab23"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:b529bc5c9e0869064fbd81bdbf828293a9666b5c92456bbcb31a34c277f713e0",
+    "modelKappa": "blake3:8b1299a136f888dda41f229149220edddc24c90b37c0bdd9cabd3a8c51c4db6e",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

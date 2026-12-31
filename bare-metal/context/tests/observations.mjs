@@ -1,3 +1,4 @@
+import {ingressFlow} from './ingress-flow.mjs';
 import {ancestryFlow} from './ancestry-flow.mjs';
 import {storeFlow} from './residency-flow.mjs';
 import {productFlow} from './resolution-flow.mjs';
@@ -404,6 +405,13 @@ if(decoder.execution.equivalence){
     read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
     read(join(directory,'planning.json')),read(join(directory,'residues.json')),
     read(join(directory,'continuation.json')),alphabet));
+}
+if(decoder.execution.runtime?.lexical?.delivery){
+  const {language}=await resolveProjection(harness);
+  services.push(ingressFlow(bind,hash,kappa,decoder,language,
+    readFileSync(join(directory,'partition.rs'),'utf8'),
+    read(join(directory,'continuation.json')),read(join(directory,'vocabulary.json')),
+    readFileSync(join(directory,'delivery.log'))));
 }
 if(decoder.execution.equivalence?.substitutions.successors){
   const {plans}=await resolveProjection(harness);

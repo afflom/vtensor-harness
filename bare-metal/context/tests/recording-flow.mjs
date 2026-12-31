@@ -113,17 +113,32 @@ export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
   const digest=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,kappa(Buffer.from(v))]));
   const before=digest(old),after=digest({[body]:source[body],[caller]:source[caller]});
   assert.deepEqual(receipt.witness.recording,{before,after,resolution:rule.resolution});
-  const earlier=readdirSync('checks').map(d=>'checks/'+d+'/continuation.json')
-    .filter(file=>existsSync(file)&&kappa(readFileSync(file))===rule.evidence);
-  assert.equal(earlier.length,1);
-  const origin=JSON.parse(read(earlier[0]));
+  const files=readdirSync('checks').map(d=>'checks/'+d+'/continuation.json').filter(file=>existsSync(file));
+  const byDigest=new Map(files.map(file=>[kappa(readFileSync(file)),file]));
+  assert.equal(byDigest.size,files.length,'ambiguous continuation evidence');
+  function evidence(address){
+    assert(byDigest.has(address),'missing continuation evidence');
+    return JSON.parse(read(byDigest.get(address)));
+  }
+  const origin=evidence(rule.evidence);
   for(const path of [body,caller]){
     assert.equal(before[path],origin.artifacts[path]);
     assert.equal(after[path],receipt.artifacts[path]);
   }
   assert.deepEqual(receipt.witness.members.filter(v=>!v.captured).map(v=>v.contract),
     origin.witness.members.map(v=>v.contract));
-  assert.deepEqual(receipt.witness.members.filter(v=>v.captured).map(v=>v.contract),[receipt.continuation]);
+  // A platform substitution need not replace an independent state writer.
+  // Recover the exact captured class from the authenticated reader lineage.
+  const expected=[receipt.continuation];
+  for(const address of equivalence.substitutions.platform?.evidence??[]){
+    const prior=evidence(address);
+    if(!prior.witness.recording)continue;
+    assert.deepEqual(prior.witness.recording,receipt.witness.recording);
+    for(const path of [body,caller])assert.equal(prior.artifacts[path],after[path]);
+    assert(!expected.includes(prior.continuation),'repeated captured predecessor');
+    expected.push(prior.continuation);
+  }
+  assert.deepEqual(receipt.witness.members.filter(v=>v.captured).map(v=>v.contract),expected);
   const seed=bind('record.model',{authority:decoder.modelKappa,rule},['continuity.recording']);
   const trace=[],addresses=new Map(),operations=new Map();
   const ids=Object.keys(plans).filter(k=>plans[k].successors.length).sort();

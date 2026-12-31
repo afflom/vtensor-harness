@@ -2283,12 +2283,38 @@ The [linked observer](vocabulary.rs) emits every vocabulary entry as its byte le
 | Decisions in the initial table | 240 |
 | Decisions after quotienting | 132 |
 
-The [independent simulation check](partition-proof.mjs) rejected 277 changed commitments, continuations, interval assignments or terminal decisions. The [split tests](test-partition.mjs) checked 11,410 deliveries against the published whole-text partition and a separate signed sample grammar. These are execution and structure checks. They do not measure a change in decoder throughput. The firmware continues to accept complete messages.
+The [independent simulation check](partition-proof.mjs) rejected 277 changed commitments, continuations, interval assignments or terminal decisions. The [split tests](test-partition.mjs) checked 11,410 deliveries against the published whole-text partition and a separate signed sample grammar. These are execution and structure checks. They do not measure a change in decoder throughput. That qualification preceded activation of the generated scanner in the guest.
 
 From `bare-metal/context`, run the split tests directly. The vocabulary comparison also requires linked lexical tables and the generated Rust modules. It retains only the digest and count receipt. Intermediate vocabulary bytes and the observation executable are temporary.
 
 ```bash
 set -o pipefail
 node tests/test-partition.mjs
-node tests/vocabulary.mjs | cmp - checks/ancestry/vocabulary.json
+node tests/vocabulary.mjs | cmp - checks/ingress/vocabulary.json
 ```
+
+### Continuous input comparison
+
+The [paired VM records](../checks/ingress/result.json) compare the published 92f561b control with the new frame consumer. Both binaries used the same sealed model volume. Each run evaluated the same two-position input and eight successive readouts. Each readout committed all 248,320 scores. All four guest runs and both native orders agreed on score digests and emitted bytes.
+
+| Guest order | Implementation | Prepare s | Boot s | First s | Following positions/s | Completion s | I/O s | Verify s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control first | previous | 4.507 | 0.155 | 17.553 | 0.131 | 70.843 | 6.442 | 7.791 |
+| Control first | candidate | 2.862 | 0.099 | 11.835 | 0.175 | 51.866 | 2.894 | 6.070 |
+| Candidate first | previous | 2.987 | 0.090 | 9.352 | 0.150 | 55.948 | 4.097 | 5.786 |
+| Candidate first | candidate | 1.582 | 0.074 | 9.695 | 0.165 | 52.196 | 2.731 | 6.168 |
+
+Preparation and boot precede the measured request. The I/O and verification columns are inclusive guest intervals that can overlap other work. The candidate completed earlier in these two VM trials. First output reversed direction with order. The control also varied substantially. The measured numerical and transport demands were unchanged at 222,972,263 streamed blocks, 203,118,912 prepared blocks, 19,853,351 avoided preparations and 1,646,198,784 bytes read in each VM trial. Peak live guest heap was three bytes lower for this three-byte input. It cannot establish a general memory or latency improvement.
+
+| Native order | Implementation | First text s | Completion s |
+| --- | --- | ---: | ---: |
+| Candidate first | [control](../checks/ingress/control.log) | 3.93 | 16.09 |
+| Candidate first | [candidate](../checks/ingress/host.log) | 4.24 | 16.72 |
+| Control first | [control](../checks/ingress/cpu-reverse/control.log) | 4.13 | 15.21 |
+| Control first | [candidate](../checks/ingress/cpu-reverse/host.log) | 3.80 | 15.83 |
+
+Native completion was 3.9% and 4.1% slower, respectively. The candidate assembled 7,819,768 bytes across disjoint spans in the first order and 16,123,708 in the other. The equivalent control figures were 7,824,788 and 6,782,892 bytes. These counters vary despite equal numerical work. This comparison does not establish the cause. Neon High identified order sensitivity and the difference between matched scores and proof over an entire numerical domain. The [review workflow](../../../.agents/skills/prism-bare-metal/SKILL.md) now checks executable identities and brings both orders and individual position intervals into measured review automatically.
+
+The [Console flow](../checks/ingress/physical-flow.json) verifies 1,084 operations and 1,646 edges across nine checkpoints. Independent recovery rejected 2,730 changes. The [admitted projection](../checks/ingress/partition.rs) matches the [vocabulary receipt](../checks/ingress/vocabulary.json). A flat reduction oracle checked 694,930 inputs including rank inversions and tied neighbors. The [guest trace](../checks/ingress/delivery.log) includes late malformed input, a truncated scalar and invalid bytes followed by a shutdown-shaped tail. Each frame settled without a worker batch. The same valid input then reused both positions, emitted identical bytes and ran no new projection blocks. The [reader transfer](../checks/ingress/transfer.json) exercises independent executable contracts.
+
+The [isolated build](rebuild.sh) repeats the reduction differential and checks the original word for each linker displacement. The [proofs](Partition.lean) require a valid simulation, a correct change set and valid prior results. They do not establish memory safety of the full executable. Frame validation still precedes numerical evaluation. Memory demand includes the undecided span, the reduction tree and staged token IDs. The physical provider still needs a proof of admission for the zero-feasible-position case and rollback across partially completed evaluations.

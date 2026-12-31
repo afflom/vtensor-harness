@@ -83,7 +83,8 @@ async function released(harness) {
     assert.equal(partition,lex.partition,'wrong token partition');
     relations.lexical={partition,binding:lex.binding,lexicon:identity(lex),
       executable:identity(readFileSync(join(decoder,'src/prism/lexicon.mjs'),'utf8'))};
-    const language={lex,executable,contractions:[...contractions]};
+    const language={lex,executable,identity,contractions:[...contractions],
+      domain:read(join(decoder,'prism/byte-domain.json'))};
     const roots=plans.condition.plan.map(p=>JSON.parse(p.meaning))
       .filter(m=>m.primitive==='signedRootGate');
     assert.equal(roots.length,1,'ambiguous conditioning law');

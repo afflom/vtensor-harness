@@ -1,0 +1,48 @@
+# From admitted demand to physical settlement
+
+This is the acceptance contract for the general runtime. The [current implementation boundary](RUNTIME.md) and [measured qualifications](context/tests/qualification.md) describe what has actually been established. The control is [92f561b](https://github.com/afflom/vtensor-harness/commit/92f561b). Console admission, compiler output, linked code and observations are separate kinds of evidence.
+
+## Observation and execution
+
+A demand names its ordered observations, including success, failure, cancellation and externally visible effects. A node depends on the numerical law, operand versions and coordinates, causal roots and required capabilities. A physical lease has its own owner, representation, integrity evidence, extent, access mode, release edge and charge. An issuer authorizes a use and can revoke it. The same dependency key on two providers does not grant access.
+
+Resolve only predecessors needed by a demanded observation. Collapse two states only if every admissible continuation induces the same ordered observations and compatible effects. A proof of that relation for a family of terms can discharge all its instances within the proof domain. Compare integer bounds, rounding points, exceptional values, ordering and mutations on every exit. An activation change can preserve the coefficient view while invalidating its product. An equal prediction can leave distinct recurrent or attention state. Sharing a read requires an overlapping lifetime, common verified backing and a lease for every consumer. Cancellation removes one consumer and releases the physical extent when the last dependency settles.
+
+## Physical admission
+
+Derive each alternative's live cuts from producer, last consumer, release, synchronization and failure edges. Charge the union of occupied physical intervals, including alignment, allocator metadata, payload, concurrent workers, transfers, verification, checkpoints, pending input and the resources needed to reject or restore. Prove placement, including fragmentation, before granting an effect. Distinguish the state-only frontier from the terminal observation. If no positive extent fits, a zero-length iteration cannot discharge a nonempty demand. Admit a smaller equivalent decomposition only with evidence for its ordering, precision and new lifetime costs. Otherwise settle the unsatisfied request before changing committed state.
+
+Compare measured schedules by completion of the demanded observation. Readiness joins predecessor and actual resource availability. Track physical bytes, arithmetic, synchronization and occupancy separately. Include preparation, planning, verification, retention, eviction and restoration. A nested timer cannot be added again to elapsed time. The control's two guest orders each report 25,119 fills, 25,119 distinct requested pages and 1,646,198,784 bytes. Those totals alone cannot identify repeated transfers. Resolve each read by source range, authority, provenance and live lease before crediting avoided traffic.
+
+## Ingress to settlement
+
+The frame length owns an exact byte extent. Reset and shutdown use the existing control protocol. A transport cut has no lexical meaning. Decode Unicode through the platform's checked UTF-8 implementation. Carry only incomplete scalar bytes and unresolved lexical evidence. Derive the scalar quotient from the admitted productions and the published Unicode domain. Commit only proven boundaries and replay the unresolved suffix after a mark. Exhaustion is a separate observation. An exact span takes priority over ordered adjacent rewrites. On a merge invalidate edges whose endpoint identity or adjacency changed. Equal rank selects the leftmost live edge.
+
+The released vocabulary gives `ab` one identity, 365. Two separately closed pieces give 64 and 65. A capacity-dependent split can therefore change the causal successor. A production with an unbounded run rules out a general constant bound on undecided text without another equivalence proof. Release committed bytes and account for actual live demand.
+
+Keep unresolved input separate from committed state. Before validation, only a private, fully reversible branch can advance. Reject invalid UTF-8 even after valid lexical spans. Drain the rejected frame without consuming the next one. Model and context admission, terminal readout, ordered output and settlement have separate effects. A raw final position still needs its terminal observation. A failed or cancelled branch cannot alter the committed head or publish unconfirmed output. Preserve each live checkpoint tail through nonterminal persistence. The control's current persistence call consumes the owner at shutdown, which does not establish the nonterminal law.
+
+## Required independent gates
+
+| Boundary | Evidence required to close it |
+| --- | --- |
+| Admission | Current Console standards and all facets, typed dependency closure, issued workflow checkpoints and independent reconstruction of every join and rejection |
+| Numerical | Independent ordered oracle, domain bounds and precision, full score vectors, malformed inputs and counterexamples for each claimed equivalence |
+| Ingress | Actual production consumer fed raw partitions, incomplete and malformed scalars, split exact matches, every vocabulary entry, generated cases, cancellation and recovery, proofs of partition and terminal laws |
+| Capacity | Physical placement at and below every reachable minimum, simultaneous consumers, failed reservation without state mutation, measured high-water marks and release on all exits |
+| Continuity | Live and restored branches, repeated and divergent histories, revocation, incompatible contracts, partial tails and independent consumers |
+| Physical execution | Recovered linked intervals and transfer targets, numerical and memory effects, authority and lifetime evidence, observed execution and rejection of unexplained effects |
+| Artifact | Regeneration from pinned inputs, independent clean rebuild, reproducible AArch64 boots and distinct admitted workloads through the same compiler and provider |
+| Comparison | Fresh and retained trials in both orders, independent clocks and transport records, first output, sustained work, correctness and peer challenge of results |
+
+The inventory must join every reachable operation to its admitted origin and observation, identity and validity, dependencies, effects, precision, physical realization, ownership, charge, lifetime, failure and settlement edges, and independent evidence. A file digest supplies provenance only. Missing witnesses keep the corresponding gate open. Trusted compiler, SDK, emulation and hardware assumptions must remain visible.
+
+## Independent challenges in the input integration
+
+Neon High challenged the use of a fixed undecided window and early publication of raw prefixes. The vocabulary counterexample above and the terminal readout requirement rule them out. The admitted decoder retains the undecided span and private IDs. It leaves publication until validation. A malformed-frame trial includes a shutdown-shaped tail followed by the original valid request. The new reader must recover exactly the original scores and bytes without any new evaluation, scheduling or projection work.
+
+A separate challenge identified a gap in proving that a valid control transfer carries the correct memory operation. The independent rebuild replays the linker from recorded compiler inputs in a temporary directory. A comparison link exposes the original memory instruction, and a changed displacement must fail verification. The linker and object producer remain trusted.
+
+The [paired runs](context/tests/qualification.md#continuous-input-comparison) establish unchanged numerical demand. The two native totals increased, and the order of VM trials affected first output. No throughput gain is inferred. The physical workflow adds 158 logical operations to the prior 926. Eight more records connect its nine issuer checkpoints. They are verification edges, separate from inference work.
+
+The remaining admission obligation concerns the generated frontier. An empty grant cannot be coerced to one position, and an empty prefix cannot be treated as an observation of pending input. A shortage for the terminal observation alone cannot exclude a smaller nonterminal advance. Derive admission over the live interval complement including active pins, ownership transition space, capacity for final observation, and the ability to cancel before any irreversible change. Exercise the case where an earlier turn is already dirty and a later request fails after partial progress. Check that a saved continuation cannot publish the failed branch.

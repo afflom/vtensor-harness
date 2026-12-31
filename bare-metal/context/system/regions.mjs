@@ -90,6 +90,10 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
         if(abi[action]?.[2]==='propagate'){
           assert.ok(result.startsWith('optional:')&&live===settlement,'unsettled absence');
         }
+        if(abi[action]?.[2]==='checkedResult'){
+          assert.equal(live,authority,'unsettled fallible call');
+          assert.equal(result,'result:failure','unhandled error domain');
+        }
         if(abi[action]?.[2]==='attempt'){
           assert.equal(live,authority,'unsettled fallible expression');
           assert.equal(result,'result:'+abi[action][0].split(' ')[1],'unhandled error domain');

@@ -18,7 +18,10 @@ cp .local/system/image.pages "$tmp/context/.local/system/"
     python3 system/prepare.py
     python3 inputs.py
     node tests/contract.mjs --stage
-    bash system/build.sh
+    LLD_REPRODUCE="$tmp/objects.tar" bash system/build.sh
+    python3 tests/relink.py "$tmp/objects.tar"
+    rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs -o "$tmp/ingress"
+    "$tmp/ingress" --nocapture
     python3 tests/test_control.py --linked
     python3 tests/origins.py --linked
     python3 tests/assignments.py

@@ -123,14 +123,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .and_then(|_| out.flush())
                 .expect("chat output");
         };
-        let result = if raw {
-            let ids = lex::encode(&line);
+        let result = session.prepare(raw, line.bytes()).and_then(|ids| if raw {
             session
                 .sequence
                 .complete(&mut db, &ids, tokens, &mut life, emit)
         } else {
-            session.ask(&mut db, &mut life, &line, tokens, emit)
-        };
+            session.ask(&mut db, &mut life, &ids, tokens, emit)
+        });
         life.settle(result.is_ok());
         out.write_all(b"\n")?;
         out.flush()?;
