@@ -35,6 +35,8 @@ def decoder():
     model=json.loads(data)['admission']['prismModel']
     if model['modelKappa']!=pins['decoder']:
         raise ValueError('unbound decoder identity')
+    from cover import lower
+    lower(model['facets']['desiredState']['acquisition'])
     return model['facets']['desiredState']['execution']['relations']
 
 def schedule(p, link):

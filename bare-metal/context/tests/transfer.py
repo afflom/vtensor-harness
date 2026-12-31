@@ -81,7 +81,7 @@ def verify(root, record):
 def evidence(root, work):
     # Publish only the controlled fixture events used by offline replay.
     # In particular no launcher metadata, session paths or private files.
-    events = {'firmware','image','TEAM','READY','FAIL','DECODER','SURFACE','CONTRACT','PREDECESSOR','PRODUCER','RESUMED',
+    events = {'firmware','SEALED','ACQUISITION','image','TEAM','READY','FAIL','DECODER','SURFACE','CONTRACT','PREDECESSOR','PRODUCER','RESUMED',
               'TURN','frontier','first_seconds','prediction','TIME','TRANSPORT','SOURCE',
               'TABLE','CONTRACTIONS','DELTA','STREAM','SHARING','INTEGRITY','EXTENTS',
               'HISTORY','PHYSICAL','ATTACH','BOOT','PARTITION','OWNERSHIP','RESIDENCY',

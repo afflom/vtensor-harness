@@ -12,6 +12,12 @@ scope=p.add_mutually_exclusive_group()
 scope.add_argument('--session',type=Path,help='Open or create a private Prism context file. Commit on clean exit.')
 scope.add_argument('--raw',action='store_true',help='Each line is an independent unformatted completion.')
 v=p.parse_args()
+if v.trace:
+    import logging
+    events=logging.getLogger('prism.projections')
+    events.setLevel(logging.INFO)
+    events.propagate=False
+    events.addHandler(logging.StreamHandler(sys.stderr))
 if v.tokens is not None and v.tokens<1:p.error('positive token count required')
 def interactive():
     while True:

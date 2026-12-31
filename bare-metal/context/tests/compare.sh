@@ -1,0 +1,53 @@
+#!/bin/bash
+# Continue a qualified short pair into independent guest, lifecycle, host,
+# and cross-contract observations. Leave only public receipts in records.
+(
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1 HARNESS="$(realpath ../..)"
+control=$(realpath "${1:?control build directory}")
+candidate=$(realpath "${2:?candidate build directory}")
+writer=$(realpath "${3:?compatible independent writer directory}")
+foreign=$(realpath "${4:?negative control directory}")
+records=$(realpath "${5:?fresh short qualification directory}")
+test "$#" -eq 5
+for dir in "$candidate" "$control" "$writer" "$foreign"; do
+    test -f "$dir/prism-board-chat.pyz"
+    test -f "$dir/prism.img"
+done
+test -f "$records/scratch.json"
+test -f "$records/result.json"
+test -f "$control/prism-linear.elf"
+test -x "$control/prism-chat"
+test -x target/release/prism-chat
+test ! -e "$records/boots.log"
+test ! -e "$records/transfer.json"
+test ! -e "$records/stream"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+# Reboot the same package. Keep session data and launcher diagnostics
+# outside the public evidence. The test binds both deliveries to the pair.
+python3 tests/launcher.py "$records"
+bash tests/context.sh "$work"
+cp "$work/context.log" "$records/observed.log"
+python3 tests/lifetimes.py "$candidate"
+sed '/^qemu-system-/d' "$candidate/boots.log" >"$records/boots.log"
+python3 tests/lifetimes.py "$records" --check-only
+python3 tests/extend.py "$control/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$records"
+python3 tests/targets.py "$records" --run "$candidate/prism.img" "$work/host"
+python3 tests/targets.py "$records" --control "$control/prism-chat" "$candidate/prism.img" "$work/host"
+cp "$work/host"/{host,control}.{out,log} "$records/"
+python3 tests/targets.py "$records" --replay "$records"
+python3 tests/targets.py "$records" --reverse "$control/prism-chat" "$candidate/prism.img" "$records/cpu-reverse"
+python3 tests/targets.py "$records" --replay "$records/cpu-reverse"
+python3 tests/ordered.py "$records"
+python3 tests/integer.py "$records" system/decoder.json
+cp .local/system/continuation.json "$records/"
+node tests/guard.mjs "$records" --linked
+python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \
+    "$candidate/prism-board-chat.pyz" "$foreign/prism-board-chat.pyz" "$work/session"
+python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
+python3 tests/preparation.py "$records"
+python3 tests/placement.py "$records" --linked
+node tests/bindings.mjs "$records" --linked
+)

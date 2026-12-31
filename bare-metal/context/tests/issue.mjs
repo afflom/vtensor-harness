@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process';
 import {equivalence} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
@@ -46,6 +47,8 @@ for(const file of files) {
   const decoder=x.capability==='decoder';
   const platform=x.capability==='platform';
   if(decoder) {
+    execFileSync('python3',['-B','-c','import sys,json;sys.path.insert(0,"system");from cover import lower;lower(json.load(sys.stdin))'],
+      {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
     equivalence(x,representations(x.representations,board.execution.projection).units,kappa);

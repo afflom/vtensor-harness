@@ -142,15 +142,14 @@ The generated program table contains 635 contraction bindings across eight encod
 
 ## Full guest comparison
 
-Use a fresh candidate and evidence directory as described above. After building the current image, the following commands reproduce the guest trials and the full continuation comparison.
+Use fresh candidate and evidence directories. Build the previous release at `41a898b`, the compatible independent writer at `4875d96` and the negative control at `eb36e18`. Set `previous`, `candidate`, `writer` and `foreign` to the corresponding directories. Each needs the packaged launcher and matching `prism.img`. The control also supplies the diskless ELF and the Linux binary. Use a Linux host with `taskset` and QEMU, the linked guest and the release Linux target in this checkout. Run the following from `bare-metal/context`.
 
 ```bash
 bash tests/qualify.sh "$previous/prism-board-chat.pyz" "$candidate" "$evidence"
 node tests/processor.mjs --derive > "$candidate/scratch-input.json"
 node tests/issue.mjs --record "$evidence/scratch.json" "$candidate/scratch-input.json"
 node tests/processor.mjs "$evidence/scratch.json"
-python3 -B tests/extend.py "$previous/prism-board-chat.pyz" "$candidate/prism-board-chat.pyz" "$evidence"
-cp .local/system/continuation.json "$evidence/"
+bash tests/compare.sh "$previous" "$candidate" "$writer" "$foreign" "$evidence"
 node tests/observations.mjs "$evidence" --issue
 python3 -B tests/qualification.py "$evidence" | cmp - "$evidence/result.json"
 python3 -B tests/readiness.py --records "$evidence" --linked | cmp - "$evidence/readiness.json"
@@ -160,7 +159,9 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/fiber/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/fiber/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+The [short run](qualify.sh) checks the packaged members against pinned inputs before boot. The [extended run](compare.sh) starts with its fresh receipts. It includes two guest lifetimes in one launcher, both long comparison orders, Linux execution, checkpoint transfer and real CPU grants. Temporary session files are private to the transfer trial and removed on exit.
+
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/accord/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/accord/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. For the [cross-contract trial](#verified-continuation-comparison), retain the original writer and an independent negative control. Keep older firmware for any sessions outside the admitted class.
 
@@ -1487,7 +1488,7 @@ The guest and Linux processes agreed on every prediction, emitted byte and score
 
 ### Reproducing the verified continuation comparison
 
-Build the control at `c0729c9`, the writer at `4875d96` and the negative control at `eb36e18` with identical admitted operands. Set `previous`, `writer`, `foreign` and `candidate` to their respective build directories. Follow [the guest steps](#full-guest-comparison) with a new evidence directory and run [the Linux comparison](#reproducing-the-scalar-and-scan-comparison) in both orders. Preserve the prefix beside each launcher. The following live trial runs from `bare-metal/context` with QEMU available. The final path must be new. It holds local checkpoint files for inspection.
+For this historical measurement use the scripts from `41a898b`. Build the control at `c0729c9`, the writer at `4875d96` and the negative control at `eb36e18` with identical admitted operands. Set `previous`, `writer`, `foreign` and `candidate` to their respective build directories. Follow [the guest steps](#full-guest-comparison) with a new evidence directory and run [the Linux comparison](#reproducing-the-scalar-and-scan-comparison) in both orders. Preserve the prefix beside each launcher. The following live trial runs from `bare-metal/context` with QEMU available. The final path must be new. It holds local checkpoint files for inspection.
 
 ```bash
 work=$(mktemp -d)
@@ -1498,9 +1499,94 @@ node tests/guard.mjs "$evidence" --linked
 python3 -B tests/transfer.py "$evidence"
 ```
 
-Remove the temporary session directory after inspection. The [trial verifier](transfer.py) publishes only controlled fixture events and digests. To replay the archived measurements and proofs without weights, run `bash ../check.sh --laws`. To compare a complete build against the linked evidence, run `bash tests/rebuild.sh`. The online checks for these receipts are as follows.
+Remove the temporary session directory after inspection. The [trial verifier](transfer.py) publishes only controlled fixture events and digests. To replay the archived measurements and proofs without weights, run `bash ../check.sh --laws`. To compare a complete build against the linked evidence, run `bash tests/rebuild.sh`. At `41a898b`, the online checks for these receipts are as follows.
 
 ```bash
 node tests/observations.mjs checks/fiber --verify
 node tests/issue.mjs --verify system/board.json checks/fiber/scratch.json system/decoder.json
+```
+
+## Immutable acquisition comparison
+
+The [control](../checks/fiber/decoder.json) at `41a898b` verified the packed pages in sequence. The [candidate](../system/decoder.json) admits a bounded parallel map over the same sealed bytes. Each trial starts a new launcher. The [guest receipts](../checks/accord/result.json) use the same public input, empty conversation, 2,349 MiB of private RAM, six emulated CPUs and 1,825,767,424 bytes of read-only mapping. Preparation includes opening the volume, matching the replacement ELF, resolving the page cover, staging the bytes and checking the frozen image. Boot ends at guest readiness. First prediction starts at submission.
+
+| Mean of four paired launches | Control | Candidate |
+|---|---:|---:|
+| Preparation | 4.752 s | 1.566 s |
+| Boot to readiness | 0.084 s | 0.085 s |
+| Submission to first prediction | 11.721 s | 10.574 s |
+| Sum of these timed phases | 16.557 s | 12.224 s |
+
+Preparation dropped 67.05% in the paired sample. The sum excludes interpreter startup, archive extraction before measurement and gaps between the timed intervals. In the candidate the cover took 1.77 ms on average, acquisition and sealing took 0.548 seconds and parallel observation through the join took 0.769 seconds. The observation loops used 8.233 aggregate thread CPU-seconds per launch. This measurement overlaps elapsed time. The previous release did not measure this CPU quantity. Lower elapsed time alone cannot establish lower total work.
+
+The [independent reconstruction](preparation.py) resolves the source runs from the admitted graph. All 27,858 pages were checked in each new process. On the full grant, 12 logical assignments intersected the runs in 61 intervals with no more than 2,322 pages in any assignment. The [two-boot trial](../checks/accord/boots.log) verified one sealed image, attached twice, performed independent fresh predictions and matched the same full score digest. The projection set contained 27,827 pages. Whole-parameter consumers account for the extra pages in the union.
+
+### Paired guest execution
+
+Seconds are elapsed times. Rate counts predictions per second after the first prediction. The residue interval is included in projection time. I/O and verification are guest request costs, separate from activation. Other time includes synchronization and remaining computation.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.53 | 0.078 | 12.37 | 0.155 | 18.81 | 5.93 | 12.27 | 0.14 | 3.04 | 3.37 |
+| Control first | Candidate | 1.71 | 0.085 | 11.99 | 0.182 | 17.49 | 5.17 | 11.08 | 0.13 | 3.05 | 3.24 |
+| Candidate first | Candidate | 1.54 | 0.079 | 9.69 | 0.177 | 15.35 | 4.70 | 9.74 | 0.12 | 2.50 | 2.99 |
+| Candidate first | Control | 4.93 | 0.078 | 11.94 | 0.152 | 18.52 | 5.80 | 12.01 | 0.13 | 2.96 | 3.42 |
+
+The longer trials each covered eight predictions. All 1,986,560 scores matched by full-vector digest. Each trial required 15,765,340,160 logical residue products. The following rate spans the seven intervals after first text.
+
+| Order | Decoder | Prepare | Boot | First text | Rate | Response | Residue | Projections | I/O | Verify | Other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.86 | 0.083 | 10.75 | 0.158 | 54.99 | 17.16 | 36.48 | 2.38 | 5.66 | 10.47 |
+| Control first | Candidate | 1.53 | 0.098 | 10.35 | 0.161 | 53.70 | 16.70 | 36.25 | 1.71 | 5.51 | 10.23 |
+| Candidate first | Candidate | 1.49 | 0.079 | 10.27 | 0.153 | 55.88 | 18.09 | 38.18 | 1.58 | 5.66 | 10.46 |
+| Candidate first | Control | 4.68 | 0.098 | 11.82 | 0.161 | 55.33 | 17.83 | 37.73 | 1.39 | 5.94 | 10.28 |
+
+The two longer responses averaged 55.16 seconds for the control and 54.79 seconds for the candidate. After first text the corresponding mean rates were 0.160 and 0.157 predictions per second. The new code changes startup. The guest still evaluated 222,972,263 block products and filled 1,646,198,784 bytes on each of the four long runs. Its mean projection interval was 37.21 seconds. The paired results do not establish higher sustained throughput.
+
+### Linux reference
+
+The single-worker Linux reference matched the full guest predictions, emitted bytes and score digests. It uses its own file-backed activation path. The table derives activation from binding and operand durations, then reports the same eight predictions in both launch orders. Fill bytes measure reader traffic.
+
+| Launch order | Decoder | Activation | First text | Following per second | Response | Recurrent | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 6.47 s | 3.73 s | 0.610 | 15.21 s | 1.015 s | 2,311,847,936 | 5,453 |
+| Candidate first | Control | 6.54 s | 3.59 s | 0.640 | 14.52 s | 0.991 s | 2,311,847,936 | 5,377 |
+| Control first | Control | 6.50 s | 3.74 s | 0.640 | 14.67 s | 0.994 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 6.07 s | 3.54 s | 0.650 | 14.31 s | 0.976 s | 2,310,209,536 | 26,005 |
+
+The two Linux pairs favored different builds. This experiment does not measure the browser, installed API or physical AArch64 hardware.
+
+### Verification boundaries
+
+The [Console workflow](../checks/accord/physical-flow.json) binds 419 steps to 20 outputs, including the acquisition authority, extent geometry, observation, reduction and publication edges. Local replay refused 591 payload changes and omitted dependencies. The [package verifier](launcher.py) reconstructs the importable Python module set and checks code objects against the source inputs. The [record](../checks/accord/launcher.json) covers the uncompressed members. ZIP timestamps and compressed bytes are outside that identity. Replaying the record offline requires the trusted repository. Live qualification additionally checks the actual ZIP, its firmware, the selected volume and the prefix against the Rust compiler's BLAKE3 result.
+
+The [cover tests](covers.py) enumerate 9,162 placement problems, 37 malformed contracts and 192 sealed joins. The latter vary participant capacity and every corruption subset on a fragmented fixture. The first failing source coordinate is observable regardless of thread completion order. A failed launch of an observation worker also prevents publication. The [proof](Cover.lean) and [recorded axioms](../checks/cover-axioms.log) concern the mathematical partition and join. They do not establish an optimal elapsed time under contention.
+
+### CPU grants and measured costs
+
+The [affinity trial](affinity.py) restricted the launcher process and its descendants using Linux CPU affinity. It derived the three distinct grants from one available CPU, one representative of every visible physical core and all available siblings. The [six real boots](../checks/accord/affinity.json) used these grants in ascending and descending order. Each guest stopped at readiness with no user input. The mapping and continuation identities stayed fixed.
+
+| Logical CPUs granted | Largest assignment in pages | Mean parallel observation | Mean loop CPU time | Mean preparation |
+|---:|---:|---:|---:|---:|
+| 1 | 27,858 | 4.184 s | 4.178 s | 5.062 s |
+| 6 | 4,643 | 1.013 s | 5.005 s | 1.836 s |
+| 12 | 2,322 | 0.863 s | 8.051 s | 1.692 s |
+
+Using all siblings produced the shortest mean observation time here. Compared with one thread per physical core it saved 0.150 seconds while consuming 3.046 more aggregate CPU-seconds. These two trials per grant describe this host. The equal-unit objective does not optimize the opportunity cost of that extra CPU time under competing demand.
+
+### Conversation handoff
+
+The [restart](../checks/accord/transfer.json) preserved all 53 saved positions and processed 14 new positions. Both providers matched the digest over 248,320 scores, token 9764, the retained history bytes and the normalized successor. The [original](../checks/accord/transfer/control.log) took 57.59 seconds to its first prediction. The [candidate](../checks/accord/transfer/restored.log) took 53.98 seconds. Both evaluated 310,590,243 products and verified 1,791,295,488 bytes of additional fills. The measured turn begins after readiness. The acquisition change cannot explain that single timing difference.
+
+The [negative trial](../checks/accord/transfer/denied.log) refused the unrelated contract before readiness. The [footprint](../checks/accord/footprint.json) still includes 1,825,701,888 distinct invariant bytes before the separate mapping header. Parallel verification reduces elapsed time without making this a self-contained diskless decoder.
+
+### Reproduction
+
+Follow the [full comparison](#full-guest-comparison). The [readiness record](../checks/accord/readiness.json) separates acquisition from request execution. Replay the checked-in evidence with `bash ../check.sh --laws` and verify the active build with `bash tests/rebuild.sh`. To repeat the public verification from `bare-metal/context`, run
+
+```bash
+node tests/observations.mjs checks/accord --verify
+node tests/issue.mjs --verify system/board.json checks/accord/scratch.json system/decoder.json
+python3 -B tests/preparation.py checks/accord
+python3 -B tests/affinity.py checks/accord
 ```

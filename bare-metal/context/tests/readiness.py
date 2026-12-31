@@ -111,6 +111,40 @@ def verify(trace, pins, graph, runs, bill):
     return root, seal
 
 
+def acquisition(trace, law, runs, bill):
+    """Replay the placement optimum from the published measurements.
+
+    The union of all boundaries, not a sum of span counts, gives the exact
+    number of pieces. The issuer authenticates the law separately.
+    """
+    match, = re.findall(r'^ACQUISITION (\w+) capacity (\d+) participants (\d+) pages (\d+) '
+                        r'peak (\d+) spans (\d+) plan_ns (\d+) stage_ns (\d+) join_ns (\d+) cpu_ns (\d+)$',
+                        trace, re.M)
+    address = sha256(json.dumps(law,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    require(match[0]==address and trace.count('\nACQUISITION ')==1 and
+            trace.index('\nACQUISITION ')<trace.index('\nSEALED ')<trace.index('\nATTACH '),
+            'unbound acquisition or publication out of order')
+    cap,count,n,peak,spans,plan,stage,join,cpu = map(int,match[1:])
+    require(n==bill['pageCount'] and 0<count<=cap and count<=n,'observation grant')
+    require((peak-1)*cap<n<=peak*cap and (count-1)*peak<n<=count*peak,
+            'nonminimal observations or grants')
+    offsets = {0}
+    total = 0
+    for begin,end in runs:
+        total += end-begin
+        offsets.add(total)
+    require(total==n,'incomplete source')
+    offsets.update(k*n//count for k in range(count))
+    require(len(offsets)-1==spans,'lost intersection')
+    seconds, = re.findall(r'^SEALED .* prepare_seconds ([0-9.]+)$',trace,re.M)
+    # The launcher rounds seconds to six fractional digits. CPU includes
+    # concurrent threads, so only nonoverlapping elapsed spans compose.
+    require(min(plan,stage,join,cpu)>0 and
+            plan+stage+join<=round(float(seconds)*10**9)+500,'inconsistent preparation clock')
+    return dict(capacity=cap,participants=count,peakPages=peak,intersections=spans,
+                planNs=plan,stageNs=stage,observationNs=join,workerCpuNs=cpu)
+
+
 def resolutions(trace, bill):
     """Separate logical operand consumption from actual provider transfers."""
     def rows(pattern):
@@ -168,6 +202,10 @@ if __name__ == '__main__':
     traces = {name: (records/(name+'.log')).read_text()
               for name in ('board','pressure','resume','candidate','reverse/candidate','stream/candidate')}
     (root, seal), = {verify(trace, pins, graph, runs, bill) for trace in traces.values()}
+    desired = model['facets']['desiredState']
+    if 'acquisition' in desired:
+        bill['acquisition'] = {name: acquisition(trace,desired['acquisition'],runs,bill)
+                               for name,trace in traces.items()}
     bill['execution'] = {name: resolutions(trace, bill) for name, trace in traces.items()}
     if args.linked:
         require(read(plan/'shared.json') == runs and (plan/'root').read_text() == root,

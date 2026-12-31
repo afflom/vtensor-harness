@@ -16,6 +16,8 @@ cp -R checks system tests examples src Cargo.toml Cargo.lock lean-toolchain inde
 cd "$tmp/context"
 python3 tests/boundary.py
 python3 tests/leases.py
+python3 tests/covers.py
+python3 tests/seals.py
 python3 system/prepare.py
 python3 tests/series.py
 python3 tests/test_readiness.py
@@ -70,6 +72,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Claims
     lean -DwarningAsError=true -R tests -o target/proof/Queue.olean tests/Queue.lean | cmp - checks/queue-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Queue
+    lean -DwarningAsError=true -R tests -o target/proof/Cover.olean tests/Cover.lean | cmp - checks/cover-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Cover
     lean -DwarningAsError=true -R tests -o target/proof/Intervals.olean tests/Intervals.lean | cmp - checks/interval-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Intervals
     rustc --edition 2021 --test tests/interrupts.rs -o target/test-interrupts

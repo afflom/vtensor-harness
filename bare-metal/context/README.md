@@ -22,9 +22,11 @@ The linker merges the page ranges of the decoder’s unconditional projections a
 
 The trusted launcher, kernel and hypervisor enforce this boundary. Use Linux with memfd sealing, /proc/self/fd, and a QEMU virt machine supporting memory-backend-file with readonly, rom and share enabled. The private RAM requested by --ram ends at the ROM base. The ROM adds its own address range and retains its existing host allocation. For this volume, 2,349 MiB of private RAM plus 1,741.1875 MiB of ROM occupy 4,090.1875 MiB of guest address space. The ROM is shared across VM boots within the launcher and released when its final descriptor closes. An independent launcher must verify a fresh image. Invalid geometry or a verification failure stops admission.
 
+ACQUISITION reports the available processors, logical participants, covered pages, largest assignment and intersections between assignments and source ranges. The latter stay in their original physical order. The three wall intervals cover planning, staging and sealing, then observation through worker completion. The separate CPU counter sums per-participant thread time inside the observation loop. It overlaps the wall interval. See the [schedule](../RUNTIME.md#activation-of-an-immutable-page-domain) and [measurements](tests/qualification.md#immutable-acquisition-comparison).
+
 SEALED reports preparation time. PHYSICAL reports private and mapped byte counts and the ROM base. SOURCE splits logical bytes between ROM and the raw weight address space, which includes resident hits. INTEGRITY counts unique mapped pages touched in the request and pages checked after transfer. EXTENTS verified covers raw fills only. A weight may touch several intervals. Each mapped slice ends at its interval boundary and each pending raw read stops at the next ROM interval, including coalesced reads.
 
-Run `python3 tests/seals.py` to exercise immutable storage and `python3 tests/lifetimes.py OUTPUT_DIRECTORY` to test two boots using the packaged launcher and matching volume.
+Run `python3 tests/covers.py` to exercise scheduling and failure ordering, `python3 tests/seals.py` to exercise immutable storage and `python3 tests/lifetimes.py OUTPUT_DIRECTORY` to test two boots using the packaged launcher and matching volume.
 
 ## Parallel execution
 

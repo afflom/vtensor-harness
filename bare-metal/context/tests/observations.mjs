@@ -311,6 +311,30 @@ if(decoder.execution.equivalence){
     read(join(directory,'planning.json')),read(join(directory,'residues.json')),
     read(join(directory,'continuation.json'))));
 }
+const decoderModel=decoderRecord.admission.prismModel;
+const acquisition=decoderModel.facets.desiredState.acquisition;
+if(acquisition){
+  const {domain,coordinates,observation,reduction,placement,validity,effects}=acquisition;
+  const basis=bind('cover.scope',{domain,coordinates,model:decoder.modelKappa,
+    implementation:decoder.execution.implementation},[admitted]);
+  const schedule=bind('cover.partition',placement,[basis]);
+  const leaf=bind('cover.leaf',observation,[basis]);
+  const failure=bind('cover.reduction',reduction,[leaf]);
+  let state=basis;
+  const deps=new Map([['acquire',[schedule]],['freeze',[]],['observe',[leaf,schedule]],
+    ['join',[failure]],['publish',[]]]);
+  let port='authenticated directory';
+  for(const [effect,input,output] of effects){
+    assert.equal(input,port);
+    assert.ok(deps.has(effect));
+    state=bind('cover.'+effect,{effect,input,output},[state,...deps.get(effect)]);
+    deps.delete(effect);
+    port=output;
+  }
+  assert.equal(port,'verified projection');
+  assert.equal(deps.size,0);
+  services.push(bind('cover.grant',{validity,firmware:code.firmware},[state,basis]));
+}
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
 const path=join(directory,'physical-flow.json');
@@ -334,7 +358,7 @@ assert.throws(()=>check(altered,record));
 if(execution.frameUnit){
   let count=0;
   for(const [i,step] of steps.entries()){
-    if(!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
+    if(!step.id.startsWith('cover.')&&!step.id.startsWith('unit.')&&!step.id.startsWith('scalar.')&&!step.id.startsWith('stream.')&&!step.id.startsWith('evolve.')&&!step.id.startsWith('continuity.')&&!step.id.startsWith('residue.'))continue;
     const replacement=structuredClone(plan);
     replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
     assert.throws(()=>check(replacement,record));

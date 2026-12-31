@@ -91,6 +91,26 @@ class Readiness(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, message):
                 validate(changed)
 
+    def test_sealed_acquisition(self):
+        from readiness import acquisition
+        model = read('system/decoder.json')['admission']['prismModel']['facets']['desiredState']
+        graph = read('.local/system/graph.json')
+        runs,bill = classify(graph,read('.local/system/stages.json'),read('.local/operands.json')['parameters'],
+                             model['execution']['relations'])
+        trace = (current()/'board.log').read_text()
+        check = lambda text: acquisition(text,model['acquisition'],runs,bill)
+        check(trace)
+        evidence, = re.findall('^ACQUISITION .+$',trace,re.M)
+        for field in ['capacity','participants','pages','peak','spans','stage_ns','join_ns','plan_ns','cpu_ns']:
+            bad = re.sub(' '+field+r' \d+', ' '+field+' 0', evidence)
+            self.assertNotEqual(evidence,bad)
+            with self.assertRaises(ValueError):
+                check(trace.replace(evidence,bad))
+        for text in (trace.replace(evidence,''), trace+evidence+'\n',
+                     trace.replace(evidence,'')+evidence+'\n', trace.replace('prepare_seconds ', 'prepare_seconds 0\n')):
+            with self.assertRaises(ValueError):
+                check(text)
+
     def test_unbound_mapping(self):
         trace = (current()/'board.log').read_text()
         with self.assertRaisesRegex(ValueError, 'unbound physical mapping'):

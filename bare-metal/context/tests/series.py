@@ -92,6 +92,7 @@ def physical(directory,record):
 
 def verify(linked):
     head = current()
+    subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head],cwd=base,check=True)
     binding = ["node", base/"tests/bindings.mjs", head]
     subprocess.run(binding + (["--linked"] if linked else []), cwd=base, check=True)
     subprocess.run([sys.executable, '-B', base/'tests/placement.py', head] +
@@ -106,6 +107,10 @@ def verify(linked):
     if linked:
         from transfer import check as verify_transfer, provenance
         verify_transfer(head)
+        from preparation import reconcile
+        reconcile(head)
+        subprocess.run([sys.executable,'-B',base/'tests/affinity.py',head],cwd=base,check=True)
+        subprocess.run([sys.executable,'-B',base/'tests/lifetimes.py',head,'--check-only'],cwd=base,check=True)
         by_firmware = {json.loads(file.read_bytes())['candidate']['firmware']:file.parent
                        for file in checks.glob('*/result.json')}
         provenance(head,by_firmware)
@@ -140,6 +145,11 @@ def verify(linked):
             accounted += len(request_costs(directory)['requests'])
         model_dir = base/'system' if live else directory
         model = json.loads((model_dir/'decoder.json').read_bytes())['admission']['prismModel']
+        if 'acquisition' in model['facets']['desiredState']:
+            from preparation import reconcile
+            reconcile(directory)
+            subprocess.run([sys.executable,'-B',base/'tests/affinity.py',directory],cwd=base,check=True)
+            subprocess.run([sys.executable,'-B',base/'tests/lifetimes.py',directory,'--check-only'],cwd=base,check=True)
         if 'equivalence' in model['facets']['desiredState']['execution']:
             from transfer import check as verify_transfer
             verify_transfer(directory)

@@ -21,6 +21,7 @@ if [[ -e "$session" || -L "$session" || -e "$d/reverse" || -L "$d/reverse" ]]; t
     echo "Existing checkpoint" >&2
     exit 1
 fi
+python3 tests/launcher.py "$out" --admit "$candidate"
 for name in save resume; do
     args=()
     if [[ $name == save ]]; then args=(/new); fi
@@ -37,3 +38,4 @@ python3 tests/continuation.py "$previous" "$candidate" "$d" "$(cat checks/shared
 python3 tests/continuation.py "$previous" "$candidate" "$d/reverse" "$(cat checks/shared/raw.txt)" --reverse
 python3 tests/receipts.py "$d" "$out"
 python3 tests/qualification.py "$out" >"$out/result.json"
+python3 tests/launcher.py "$out"

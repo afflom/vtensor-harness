@@ -46,7 +46,7 @@
   },
   "placement": {
     "relationship": "Allocate, borrow and retire aligned physical views",
-    "effects": "Heap, page leases, DMA and device completion",
+    "effects": "Heap, page leases, sealed projection acquisition, worker completion, DMA and device completion",
     "precision": "Checked extents, sector and page geometry",
     "depends": "Physical ownership and I/O capabilities",
     "evidence": [
@@ -65,6 +65,12 @@
       "tests/bindings.mjs",
       "tests/preinput.py",
       "tests/footprint.py",
+      "tests/Cover.lean",
+      "tests/covers.py",
+      "tests/affinity.py",
+      "tests/preparation.py",
+      "tests/launcher.py",
+      "tests/seals.py",
       "tests/pressure.py"
     ],
     "sources": [
@@ -75,6 +81,7 @@
       "src/resident.rs",
       "src/virt.rs",
       "system/immutable.py",
+      "system/cover.py",
       "system/transport.mjs",
       "system/transactions.mjs"
     ]
