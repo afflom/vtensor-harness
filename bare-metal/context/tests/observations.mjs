@@ -374,8 +374,12 @@ const decoderRecord=read(supplied&&existsSync(archive)?archive:'system/decoder.j
 const decoder=admit(decoderRecord);
 import {reconcile,certify} from './observation-flow.mjs';
 const captured=name=>read(join(directory,name+'.json'));
+import {project,attest} from './publication-flow.mjs';
+const projection=decoder.execution.equivalence?.substitutions.persistence
+  ?project(kappa,decoder,captured('recording'),captured('continuation'),captured('planning')):null;
+const preceding=name=>projection?structuredClone(projection[name]):captured(name);
 const reduction=decoder.execution.equivalence?.substitutions.observation
-  ?reconcile(kappa,decoder,captured('recording'),captured('continuation'),captured('planning')):null;
+  ?reconcile(kappa,decoder,preceding('recording'),preceding('continuation'),preceding('planning')):null;
 function physical(name){
   if(!reduction)return captured(name);
   return structuredClone(name==='recording'?reduction.programs:reduction.receipt);
@@ -416,7 +420,7 @@ if(decoder.execution.equivalence){
   }
   services.push(transferFlow(bind,hash,platformRecord.admission.prismModel,
     read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
-    read(join(directory,'planning.json')),read(join(directory,'residues.json')),
+    preceding('planning'),read(join(directory,'residues.json')),
     physical('continuation'),alphabet));
 }
 if(decoder.execution.runtime?.lexical?.delivery){
@@ -461,7 +465,9 @@ if(decoder.execution.equivalence?.substitutions.grants){
   const {readout,publication}=reduction
     ?certify(bind,decoder,reduction.delivery,captured('observation'),rows,proof,execution.extents,kappa)
     :{readout:rows*Float32Array.BYTES_PER_ELEMENT,publication:proof};
-  const quotient=bind('grant.quotient',{machine,peaks},[publication]);
+  const root=projection?attest(bind,publication,projection,captured('publication'),captured('device'),
+    readFileSync(join(directory,'save.log'),'utf8'),kappa):publication;
+  const quotient=bind('grant.quotient',{machine,peaks},[root]);
   const witnessed=[];
   for(const name of traces.sort()){
     const text=readFileSync(join(directory,name+'.log'),'utf8');
@@ -529,6 +535,20 @@ if(acquisition){
   assert.equal(port,'verified projection');
   assert.equal(deps.size,0);
   services.push(bind('cover.grant',{validity,firmware:code.firmware},[state,basis]));
+}
+if(projection){
+  const inventory=captured('completion');
+  assert.equal(inventory.programs.provider.image,code.firmware);
+  const scope=bind('completeness.scope',inventory.summary,[admitted]);
+  const images=Object.entries(inventory.programs).sort(([a],[b])=>a.localeCompare(b));
+  const witnesses=images.map(([program,owner],i)=>bind('completeness.image.'+i,{program,owner},[scope]));
+  const checker=bind('completeness.rules',Object.fromEntries([
+    'tests/Families.lean','checks/families-axioms.log','tests/families.py',
+    'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py'
+  ].map(path=>[path,kappa(readFileSync(path))])),[scope]);
+  const rules=Object.entries(inventory.summary.schemas).sort(([a],[b])=>a.localeCompare(b))
+    .map(([judgment,uses],i)=>bind('completeness.family.'+i,{judgment,uses},[checker,...witnesses]));
+  services.push(bind('completeness.difference',inventory.summary.missing,[checker,...witnesses,...rules]));
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan=Object.freeze({action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps:Object.freeze(steps)});

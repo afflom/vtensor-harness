@@ -1,0 +1,78 @@
+# Whole-runtime verification
+
+**Open** for scope `blake3:6c424f43a8816f0a8c30df24ec2182c71b24b8343a717f6834c29d0e62775566`.
+
+The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 words across 7 linked images. Counts overlap. A controller transition, a physical effect and an ownership proof answer different questions.
+
+| Obligation | Required | Established | Open |
+|---|---:|---:|---:|
+| absolute contribution bound | 3 | 0 | 3 |
+| compiler origin | 207 | 207 | 0 |
+| control and exception sites | 967 | 287 | 680 |
+| exception or system effect | 2,844 | 2,531 | 313 |
+| facet realization | 96 | 0 | 96 |
+| indirect targets | 416 | 0 | 416 |
+| instruction refinement | 967 | 0 | 967 |
+| launcher effects | 64 | 0 | 64 |
+| lifecycle | 440 | 440 | 0 |
+| literal exclusion | 7 | 0 | 7 |
+| mapped realization | 28 | 0 | 28 |
+| memory authority | 858 | 0 | 858 |
+| packaged operand | 15 | 0 | 15 |
+| physical ownership | 967 | 126 | 841 |
+| physical transition | 440 | 0 | 440 |
+| resource and settlement | 967 | 0 | 967 |
+| return target | 805 | 0 | 805 |
+| semantic refinement | 88 | 0 | 88 |
+| signed prefix safety | 3 | 0 | 3 |
+| source derivation | 240 | 0 | 240 |
+
+## Applied rules
+
+| Judgment | Distinct inputs | Uses | Discharged |
+|---|---:|---:|---:|
+| control and exception sites | 7 | 967 | 287 |
+| exception or system effect | 21 | 2,844 | 2,531 |
+| lifecycle | 1 | 440 | 440 |
+| signed prefix safety | 2 | 3 | 0 |
+
+“Control and exception sites” is a static instruction-site judgment. It checks the direct-transfer span and the local register transfers and explicit exception or system encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, memory authority, exclusion of literal pools, callee behavior and transitive control flow. Those properties require separate evidence.
+
+The no-op rule proves only ordinary A64 fallthrough. Clock cost, instruction fetch and enclosing control remain separate. The integer rule bounds signed sums for all admitted prefixes. It does not certify rounding or identify an executing instruction.
+
+The memory authority families cover 48,222 load/store group sites. Each member records its word index and encoding. Effective addresses, aliasing and device authority remain open.
+
+## Linked inventory
+
+| Workload and observation | Functions | Words | Indirect calls and jumps | Returns |
+|---|---:|---:|---:|---:|
+| Full provider | 400 | 127,657 | 208 | 419 |
+| history / output (bcaf2138c926) | 107 | 6,732 | 40 | 76 |
+| history / output (ce08cff37923) | 89 | 5,428 | 32 | 59 |
+| matrix / output (4d930ef0fd45) | 104 | 6,462 | 40 | 74 |
+| moments / energy (71779b108495) | 89 | 5,394 | 32 | 59 |
+| moments / sum (71779b108495) | 89 | 5,393 | 32 | 59 |
+| moments / variation (71779b108495) | 89 | 5,456 | 32 | 59 |
+
+These images contain 967 function intervals with 737 distinct byte sequences. Equal bytes can depend on different addresses and callers. A proof of their common transfer law must still bind each use to its actual environment.
+
+### Exception and system sites
+
+| LLVM operation | Occurrences |
+|---|---:|
+| `nop` | 2,531 |
+| `clrex` | 62 |
+| `isb` | 60 |
+| `msr` | 56 |
+| `mrs` | 42 |
+| `dsb` | 42 |
+| `hvc` | 21 |
+| `wfi` | 14 |
+| `brk` | 9 |
+| `dmb` | 7 |
+
+## Inspect the difference
+
+From `bare-metal/context` use `python3 -B tests/completion.py --missing /tmp/open.json --agenda /tmp/agenda.json`. Image coordinates in that output use the program key and virtual address in [completion.json](completion.json). The [strict gate](../../../DERIVATION.md#whole-runtime-completion) requires fresh linked evidence and no open claims.
+
+The [timing comparison](admission.md) is independent of coverage.

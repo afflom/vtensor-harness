@@ -1,0 +1,145 @@
+// Independent inverse. Only the emitter's output and archived evidence are
+// inputs here. Never let a changed publisher stand in for an old reader.
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
+const journal='.local/system/checkpoint.rs',session='src/session.rs';
+const changed=['src/context.rs','src/image.rs',session];
+const digest=(kappa,source)=>kappa(Buffer.from(source));
+const pin=(kappa,source)=>({address:digest(kappa,source),bytes:Buffer.byteLength(source)});
+function after(body,marker){
+  const parts=body.split(marker);
+  assert.equal(parts.length,2,marker);
+  return parts[1];
+}
+function order(text,parts){
+  for(const part of parts){
+    const i=text.indexOf(part);
+    assert(i>=0,part);
+    text=text.slice(i+part.length);
+  }
+}
+export function project(kappa,decoder,files,receipt,planning){
+  const {persistence,successors}=decoder.execution.equivalence.substitutions;
+  const {domain,evidence,bindings,relation,...extra}=persistence;
+  assert.equal(relation,'borrowed ordered product');
+  assert.deepEqual(extra,{});
+  const paths=readdirSync('checks').map(x=>'checks/'+x+'/').filter(p=>
+    existsSync(p+'continuation.json')&&kappa(readFileSync(p+'continuation.json'))===evidence);
+  assert.equal(paths.length,1);
+  const read=path=>readFileSync(paths[0]+path,'utf8');
+  const old=JSON.parse(read('continuation.json'));
+  const prior=JSON.parse(read('recording.json'));
+  const source=read('checkpoint.rs'),writer=read('session.rs');
+  const {artifacts,witness}=structuredClone(receipt);
+  const {publication,...inherited}=witness;
+  assert.deepEqual(publication,{domain,evidence,bindings,prior:digest(kappa,source),current:digest(kappa,files[journal])});
+  assert.equal(publication.prior,old.artifacts[journal]);
+  assert.equal(publication.current,artifacts[journal]);
+  assert.equal(digest(kappa,writer),old.artifacts[session]);
+  assert.deepEqual(Object.keys(bindings).sort(),changed);
+  for(const path of changed){
+    assert.deepEqual(bindings[path],[old.artifacts[path],artifacts[path]]);
+    assert.equal(digest(kappa,files[path]),artifacts[path]);
+    if(path!==session)assert.equal(digest(kappa,prior[path]),old.artifacts[path]);
+    artifacts[path]=old.artifacts[path];
+  }
+  const {[session]:body,[journal]:code,...rest}=files;
+  assert.deepEqual({...rest,'src/image.rs':prior['src/image.rs'],'src/context.rs':prior['src/context.rs']},prior);
+  assert.equal(after(body,'pub fn restart('),after(writer,'pub fn restart('));
+  const product=after(code,"impl Record<'_> {").split('\nfn layer_extent(')[0];
+  assert.equal(product.trim(),after(source,'impl Record {').trim());
+  const effects=Object.values(successors.domain.effects);
+  const targets=Object.fromEntries(effects.map(({operation,state,realization:{target,kind}})=>[target,{operation,state,kind}]));
+  assert.equal(effects.length,Object.keys(targets).length);
+  assert.deepEqual(domain.targets,targets);
+  assert.equal(domain.domain,decoder.execution.continuation.domain);
+  assert.deepEqual([domain.charge,domain.visibility,domain.ownership,domain.order],
+    ['sum of aligned extents','after root','borrow',['index','kv','state','checkpoint']]);
+  for(const [name,region] of [['layer','state'],['root','checkpoint']]){
+    const [sizes]=after(code,'fn '+name+'_extent(').split('\n');
+    const [send]=after(code,'fn '+name+'_payload(').split('\n}\n');
+    const records=domain.regions[region].map(x=>x.record);
+    assert.deepEqual(Array.from(sizes.matchAll(/Extent::(\w+)\(/g),m=>m[1]),records);
+    assert.deepEqual(Array.from(send.matchAll(/out\.(\w+)\(/g),m=>m[1]),records);
+    for(const {record,fields} of domain.regions[region]){
+      if(fields)assert.deepEqual(fields.map(pair=>pair[1]),decoder.execution.continuation.records[record].map(pair=>pair[1]));
+    }
+  }
+  assert(!body.includes('mem::take'));
+  order(body,['fn admit(chat: &chat::Chat','roots','try_reserve_exact','directory(s, group)?',
+    'layer_extent(s, full, tail.len())?','root_extent(chat)?','missing.try_reserve_exact','db.reserve(&demand)?',
+    'fn issue(&mut self, chat: &chat::Chat','"index"','"kv"','"state"','layer_payload(',
+    'assert!(sealed.0.next().is_none())','"checkpoint"','root_payload(','out.0.finish()',
+    'fn attach(&self, chat: &mut chat::Chat)','pub fn checkpoint(','Publication::admit(chat, db)?',
+    'plan.issue(chat, db)','plan.attach(chat)','Ok((root, plan.head))']);
+  order(files['src/image.rs'],['match decode::checkpoint(','Ok((addr, len))','"CHECKPOINT ','Err(reason) => report!("REJECT ']);
+  order(files['src/context.rs'],['self.hash.update(&self.buffer[..self.used])','self.buffer[self.used..width].fill(0)',
+    '.write(self.db.cursor','self.db.cursor += width','assert_eq!(self.left, 0)','self.hash.finalize()',
+    '.checked_add(demand.bytes)','end > self.device.capacity()','buffer.try_reserve_exact','boundary.max(address.offset)']);
+  artifacts[journal]=publication.prior;
+  const previous={...receipt,artifacts,witness:inherited};
+  assert.deepEqual({...previous,surfaceId:old.surfaceId,witness:{...inherited,rule:old.witness.rule}},old);
+  const plan=structuredClone(planning);
+  assert.deepEqual(plan.artifacts.checkpoint,pin(kappa,code));
+  plan.artifacts.checkpoint=pin(kappa,source);
+  return {recording:prior,continuation:previous,planning:plan,publication};
+}
+
+// Invert substitutions in reverse dependency order for independent readers.
+import {reconcile} from './observation-flow.mjs';
+export function reviewObservation(kappa,model,files,receipt,planning){
+  const prior=project(kappa,model,files,receipt,planning);
+  return reconcile(kappa,model,prior.recording,prior.continuation,prior.planning);
+}
+
+export function attest(bind,prior,projected,trial,device,trace,kappa){
+  assert.match(trial.digest,/^[a-f0-9]{64}$/);
+  const [sector,page]=trial.widths;
+  assert(Number.isSafeInteger(sector)&&sector>0&&page%sector===0&&page>=sector);
+  assert(trial.bytes>page&&trial.bytes%sector===0&&trial.resumed>0);
+  const one=re=>{
+    const matches=Array.from(trace.matchAll(re));
+    assert.equal(matches.length,1);
+    return matches[0].slice(1).map(Number);
+  };
+  const [root,padded,transfer,descriptors,resolved]=one(/^PUBLICATION root (\d+) padded (\d+) transfer (\d+) descriptors (\d+) resolved (\d+)$/gm);
+  const [offset,length]=one(/^CHECKPOINT (\d+) (\d+) [a-f0-9]{64}$/gm);
+  const [writes,sent,end]=one(/^HISTORY reads 0 writes (\d+) received 0 sent (\d+) end (\d+)$/gm);
+  assert.equal(root,length);
+  assert.equal(offset+Math.ceil(length/sector)*sector,padded);
+  assert.equal(padded,sent);
+  assert.equal(end,sent);
+  assert(transfer>0&&transfer<=page&&transfer%sector===0);
+  const word=BigUint64Array.BYTES_PER_ELEMENT;
+  const address=word+trial.digest.length/2;
+  const states=writes-resolved-1;
+  assert(states>0);
+  assert.equal(descriptors,states*(word+address)+resolved*address);
+  const inputs=Object.fromEntries(['Publication.lean','publication.rs','publication.sh','context.rs','checkpoint.py','publication_device.py']
+    .map(p=>[p,kappa(readFileSync('tests/'+p))]));
+  const law=bind('publication.product',projected.publication,[prior]);
+  const grant=bind('publication.reserve',{padded,transfer,descriptors,resolved},[law]);
+  const issue=bind('publication.issue',{writes,offset,length,states,trace:digest(kappa,trace)},[grant]);
+  assert.equal(device.sector,sector);
+  assert.deepEqual(device.interruption,{backend:device.volume,root:device.volume});
+  assert.equal(device.volume,device.recovery);
+  assert.equal(device.extents.length,writes);
+  assert.deepEqual(device.extents.at(-1),[offset,length]);
+  assert.equal(trace.match(/^firmware (\w+)$/m)[1],device.firmware);
+  let cursor=0,issued=0;
+  for(const [start,logical] of device.extents){
+    assert.equal(start,cursor);
+    assert(Number.isSafeInteger(logical)&&logical>0);
+    let remaining=Math.ceil(logical/sector)*sector;
+    while(remaining){
+      const width=Math.min(remaining,transfer);
+      assert.deepEqual(device.requests[issued++],[cursor,width]);
+      cursor+=width;
+      remaining-=width;
+    }
+  }
+  assert.deepEqual([cursor,issued],[padded,device.requests.length]);
+  const transport=bind('publication.device',device,[issue]);
+  const independent=bind('publication.inverse',{inputs,trial},[law]);
+  return bind('publication.attach',projected.continuation.continuation,[transport,independent]);
+}

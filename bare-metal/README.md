@@ -1,5 +1,7 @@
 # Prism on AArch64 bare metal
 
+**Runtime completion is open.** The [proof dependencies](context/checks/publication/antecedents.md) identify which claims can be settled together. The [machine inventory](context/checks/publication/obligations.md) records both discharged and outstanding obligations across admitted models, the packaged launcher, the decoder and every independent observation image. [Inspect the difference](DERIVATION.md#whole-runtime-completion) or run `bash bare-metal/check.sh --complete` on a prepared build. A candidate can pass its regression suite while this stronger gate rejects a completion claim.
+
 The [execution contract](DERIVATION.md) separates model semantics, provider admission and physical verification. The [input compiler](RUNTIME.md#incremental-input-and-settlement) now governs byte delivery and ordered lexical reductions in the guest. See the [paired measurements](context/tests/qualification.md#continuous-input-comparison) for verification coverage and limits.
 
 The [runtime contract](RUNTIME.md) supports linked models with their own configuration, input formats and computation. The [frame compiler](RUNTIME.md#frame-ownership-and-demand) links diskless workloads from admitted observations and input relationships. The [memory-pressure comparison](context/tests/qualification.md#diskless-frame-comparison) executes a matrix larger than guest RAM and tests recovery after a rejected frame.

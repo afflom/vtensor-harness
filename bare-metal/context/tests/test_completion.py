@@ -1,0 +1,98 @@
+"""Counterexamples to completion by counting, hashing or ownership alone."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+from completion import account, difference, insert, load, requirements, require, digest
+from families import Families, OPEN, system_family, bounds_family, lifecycle_family, check_encoding
+
+
+def challenge(folder):
+    from obligation_report import render
+    proof = load(folder/'completion.json')
+    require(render(folder)==(folder/'obligations.md').read_text(),'stale obligation report')
+    forms, required = requirements()
+    images = proof['programs']
+    agenda={}
+    summary, missing = account(folder,images,forms,required,agenda)
+    require(digest(sorted(((kind,key),value) for kind,rows in agenda.items()
+                          for key,value in rows)) == summary['missing'], 'lossy rule agenda')
+    for kind, rows in summary['schemas'].items():
+        counts=summary['counts'][kind]
+        require(sum(r[1] for r in rows)==counts['required'] and
+                sum(r[2] for r in rows)==counts['established'],'partial family accounting')
+    require(summary == proof['summary'], 'wrong obligation inventory')
+    require(summary['complete'] == (not missing), 'vacuous closure')
+    for kind, row in summary['counts'].items():
+        require(row['required'] == row['established'] + row['open']
+                and row['open']==len(missing.get(kind,[])), 'unexplained obligation')
+
+    def rejects(call):
+        try:
+            call()
+        except ValueError:
+            return
+        raise ValueError('unwitnessed change passed')
+
+    # Same dependencies and same arity, different position of the alias.
+    offers = {('consumer',0): ['a','a','b']}
+    rejects(lambda:difference(offers,{('consumer',0):['a','b','a']}))
+    rejects(lambda:difference(offers,{('consumer',0):['a','b']}))
+    rejects(lambda:difference(offers,{**offers,('consumer',1):['a']}))
+    rejects(lambda:insert(dict(offers),('consumer',0),offers['consumer',0]))
+    require(difference(offers,{})==offers and not difference(offers,offers),'missing or invented evidence')
+
+    # One rule, two consumers, distinct context. Proving one use may not
+    # authorize a sibling or discharge a different judgment at the same PC.
+    needed, proved = {}, {}
+    laws=Families(lambda k,c,v:insert(needed,(k,c),v),lambda k,c,v:insert(proved,(k,c),v))
+    for pc in [0,4]:
+        laws.instance('local',pc,None,'refusal',pc)
+        laws.instance('owner',pc,None,'refusal',pc)
+    laws.resolve({'local':lambda _:lambda env:None if env==0 else OPEN,
+                  'owner':lambda _:lambda env:OPEN},needed,proved)
+    rejects(lambda:check_encoding(0,'udf #0'))
+    require(set(difference(needed,proved))=={('local',4),('owner',0),('owner',4)},'evidence escaped')
+    def chain(edges):
+        needed, proved = {}, {}
+        group=Families(lambda k,c,v:insert(needed,(k,c),v),lambda k,c,v:insert(proved,(k,c),v))
+        for key,uses in enumerate(edges):
+            group.instance('law',key,key,'same',key,[('law',i) for i in uses])
+        group.resolve({'law':lambda _:lambda key:key},needed,proved)
+        return set(k for _,k in proved)
+    require(chain([[1,1],[2],[],[4],[3]])=={0,1,2},'failed ordered join or cyclic proof')
+    rejects(lambda:chain([[1]]))
+    rejects(lambda:lifecycle_family([['x','y',None],['x','y','x']]))
+    rejects(lambda:bounds_family(dict(graph=dict(shape=[None,1],maximum='128'),result='i8')))
+    nop=0xd503201f
+    barrier=0xd5033fdf
+    law=system_family(nop)
+    rejects(lambda:law((0,4,4,nop,'nop')))
+    rejects(lambda:law((0,4,0,barrier,'nop')))
+    require(system_family(barrier)((0,4,0,barrier,'isb')) is OPEN,'barrier erased')
+
+    def test(mutate):
+        altered=deepcopy(images)
+        mutate(altered)
+        rejects(lambda:account(folder,altered,forms,required))
+
+    test(lambda table:table.pop('provider'))
+    test(lambda table:table['provider']['regions'].pop())
+    test(lambda table:table['provider']['regions'].reverse())
+    test(lambda table:table['provider']['regions'][0].update(words=0))
+    test(lambda table:table['provider']['regions'][0].update(entry=None))
+    test(lambda table:next(r for r in table['provider']['regions'] if r['registerTransfers'])
+         ['registerTransfers'].pop())
+    test(lambda table:table['provider'].update(control=''))
+    auxiliary=next(name for name in images if name!='provider')
+    test(lambda table:table[auxiliary]['regions'][1].update(start=table[auxiliary]['regions'][1]['start']+4))
+    test(lambda table:table[auxiliary]['launches'].pop())
+    test(lambda table:next(r for r in table[auxiliary]['regions'] if r['accesses'])
+         ['accesses'][0].__setitem__(1,nop))
+    test(lambda table:next(r for r in table[auxiliary]['regions'] if r['system'])
+         ['system'][0].__setitem__(2,'nop'))
+    print('Refused missing and invented coverage, duplicate ownership, alias permutation and changed text')
+
+
+if __name__=='__main__':
+    from series import current
+    challenge(Path(sys.argv[1]) if sys.argv[1:] else current())

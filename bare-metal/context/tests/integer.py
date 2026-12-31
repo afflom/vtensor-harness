@@ -121,7 +121,8 @@ def precision(decoder, receipt):
             except ValueError:
                 continue
             raise AssertionError('accepted changed '+field)
-    print('Reconstructed', len(expected), 'signed arithmetic domains and join bounds')
+    print('Reconstructed', len(expected), 'signed arithmetic domains and join bounds', file=sys.stderr)
+    return expected
 
 
 def observed(pattern, trace):

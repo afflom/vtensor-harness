@@ -228,13 +228,15 @@ impl Model for App {
             ..
         } = self;
         if persistent && dirty {
-            let (addr, len) = decode::checkpoint(&mut session, &mut db.archive);
-            report!(
-                "CHECKPOINT {} {} {}",
-                addr.offset,
-                len,
-                blake3::Hash::from_bytes(addr.digest).to_hex()
-            );
+            match decode::checkpoint(&mut session, &mut db.archive) {
+                Ok((addr, len)) => report!(
+                    "CHECKPOINT {} {} {}",
+                    addr.offset,
+                    len,
+                    blake3::Hash::from_bytes(addr.digest).to_hex()
+                ),
+                Err(reason) => report!("REJECT {}", reason),
+            }
         }
         let stats = &db.archive.stats;
         report!(

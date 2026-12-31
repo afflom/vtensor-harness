@@ -37,9 +37,11 @@ python3 tests/pressure.py "$d"
 python3 tests/continuation.py "$previous" "$candidate" "$d" "$(cat checks/shared/raw.txt)"
 python3 tests/continuation.py "$previous" "$candidate" "$d/reverse" "$(cat checks/shared/raw.txt)" --reverse
 python3 tests/receipts.py "$d" "$out"
+python3 tests/publication_device.py "$out" "$candidate"
 python3 tests/qualification.py "$out" >"$out/result.json"
 python3 tests/launcher.py "$out" --linked
 cp .local/system/{profiles,continuation}.json "$out/"
 bash tests/observation.sh > "$out/observation.json"
+bash tests/publication.sh > "$out/publication.json"
 # The smallest expressible private grant covering observed startup use.
 python3 -B tests/grant_receipt.py "$out" "$candidate"

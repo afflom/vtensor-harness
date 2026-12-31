@@ -11,6 +11,7 @@ const ports={
   count:{value:'word'},
   lane:{value:'half'}
 };
+export const roles=method=>Object.keys(ports[method]);
 const names=object=>Object.keys(object).sort();
 
 function layout(type) {
@@ -20,6 +21,9 @@ function layout(type) {
     assert.equal(kind,'sequence','unknown collection type');
     const inner=layout(element);
     return {type:'Vec<'+inner.type+'>',min:'size_of::<usize>()',
+      extent:v=>inner.extent
+        ? '('+v+').iter().try_fold(size_of::<usize>(),|n,item|n.checked_add('+inner.extent('item')+'))?'
+        : 'size_of::<usize>().checked_add(('+v+').len().checked_mul('+inner.min+')?)?',
       encode:v=>'self.0.extend(('+v+').len().to_le_bytes());for item in '+v+' {'+inner.encode('item')+'}',
       decode:'{let n=usize::from_le_bytes(self.take(size_of::<usize>()).try_into().unwrap());'+
         'assert!(n<=self.0.len()/('+inner.min+'));'+(element==='token'?'assert!(n<=CONTEXT);':'')+
@@ -44,7 +48,7 @@ function layout(type) {
 
 // The SDK requires typed slots. Their order on the wire is declared separately
 // so a permutation changes both directions and the checkpoint identity.
-export function codec(contract,observation) {
+export function codec(contract,observation,stream) {
   if(observation!==undefined)assert.deepEqual(observation,['authority','contract']);
   assert.deepEqual(names(contract),['domain','endian','records','types','wordBits']);
   assert.match(contract.domain,/^uor:\/\/.+/);
@@ -56,7 +60,7 @@ export function codec(contract,observation) {
     word:'word',address:'coordinate',half:'binary16'};
   expected.rows=['sequence',expected.vector];
   assert.deepEqual(types,expected,'incompatible state representation');
-  const write=[],read=[];
+  const write=[],read=[],sizes=[];
   for(const [method,abi] of Object.entries(ports)) {
     const fields=records[method];
     assert.ok(Array.isArray(fields),'expected ordered record');
@@ -72,6 +76,15 @@ export function codec(contract,observation) {
     const args=slots.map(({type},i)=>'a'+i+':&'+type);
     write.push('fn '+method+'(&mut self,'+args.join(',')+'){',
       ...order.map(i=>slots[i].encode('a'+i)),'}');
+    // The same field permutation determines the encoded length and its
+    // bytes. Fixed-size lists need only their cardinality. Ragged shapes
+    // visit the component lengths, never the scalar contents.
+    if(stream){
+      const dynamic=slots.some(slot=>slot.extent);
+      const terms=order.map(i=>slots[i].extent?.('a'+i)??slots[i].min);
+      const result=terms.reduce((sum,v)=>sum+'.checked_add('+v+')?','0usize');
+      sizes.push('fn '+method+'('+(dynamic?args.join(','):'')+')->Option<usize>{Some('+result+')}');
+    }
     const output=roles.map((role,i)=>{
       const value='a'+i;
       return method===observation?.[0]&&role===observation[1]?'resident::resolve_contract('+value+')':value;
@@ -81,7 +94,8 @@ export function codec(contract,observation) {
       '('+output.join(',')+',)}');
   }
   return ['const _:()=assert!(usize::BITS=='+contract.wordBits+');',
-    'impl Record {',...write,'}',"impl Scan<'_> {",...read,'}',''].join('\n');
+    ...(stream?['struct Extent;','impl Extent {',...sizes,'}']:[]),
+    stream?"impl Record<'_> {":'impl Record {',...write,'}',"impl Scan<'_> {",...read,'}',''].join('\n');
 }
 
 // The installation identity includes host tooling and release provenance.

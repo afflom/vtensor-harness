@@ -32,6 +32,120 @@ pub struct Archive {
     pub stats: Stats,
     workspace_pages: usize,
 }
+// One exclusive issuer borrows the transport buffer until the device has
+// completed each write. The logical digest excludes transport padding.
+#[derive(Default)]
+pub struct Demand {
+    pub bytes: usize,
+    pub largest: usize,
+}
+impl Demand {
+    pub fn add(&mut self, count: usize, length: usize) -> Option<()> {
+        if count != 0 {
+            let stride = length.checked_next_multiple_of(SECTOR)?;
+            self.largest = self.largest.max(stride);
+            self.bytes = self.bytes.checked_add(stride.checked_mul(count)?)?;
+        }
+        Some(())
+    }
+}
+
+pub struct Outbound<'a> {
+    db: &'a mut Archive,
+    buffer: &'a mut [u8],
+    hash: blake3::Hasher,
+    start: usize,
+    used: usize,
+    left: usize,
+}
+impl Outbound<'_> {
+    #[inline]
+    pub fn extend<const N: usize>(&mut self, bytes: [u8; N]) {
+        self.extend_from_slice(&bytes);
+    }
+    #[inline]
+    pub fn extend_from_slice(&mut self, mut data: &[u8]) {
+        self.left = self.left.checked_sub(data.len()).expect("extent exceeded");
+        while !data.is_empty() {
+            let n = (self.buffer.len() - self.used).min(data.len());
+            self.buffer[self.used..self.used + n].copy_from_slice(&data[..n]);
+            self.used += n;
+            data = &data[n..];
+            if self.used == self.buffer.len() {
+                self.submit();
+            }
+        }
+    }
+    fn submit(&mut self) {
+        self.hash.update(&self.buffer[..self.used]);
+        let width = self.used.next_multiple_of(SECTOR);
+        self.buffer[self.used..width].fill(0);
+        self.db
+            .device
+            .write(self.db.cursor, &mut self.buffer[..width]);
+        self.db.cursor += width;
+        self.db.stats.sent += width;
+        self.used = 0;
+    }
+    pub fn finish(mut self) -> Address {
+        assert_eq!(self.left, 0);
+        if self.used != 0 {
+            self.submit();
+        }
+        self.db.stats.writes += 1;
+        Address {
+            offset: self.start,
+            digest: *self.hash.finalize().as_bytes(),
+        }
+    }
+}
+
+impl Archive {
+    pub fn reserve(&self, demand: &Demand) -> Result<Vec<u8>, &'static str> {
+        if self
+            .cursor
+            .checked_add(demand.bytes)
+            .is_none_or(|end| end > self.device.capacity())
+        {
+            return Err("context volume full");
+        }
+        let limit = PAGE.min(self.device.max_read()).min(demand.largest);
+        #[cfg(target_os = "none")]
+        let limit = limit.min(virt::page_capacity(1));
+        let n = limit / SECTOR * SECTOR;
+        if n == 0 {
+            return Err("capacity");
+        }
+        let mut buffer = Vec::new();
+        buffer.try_reserve_exact(n).map_err(|_| "capacity")?;
+        buffer.resize(n, 0);
+        Ok(buffer)
+    }
+    pub fn begin<'a>(
+        &'a mut self,
+        buffer: &'a mut [u8],
+        kind: &str,
+        layer: usize,
+        id: usize,
+        length: usize,
+    ) -> Outbound<'a> {
+        assert!(!buffer.is_empty() && buffer.len() % SECTOR == 0);
+        assert!(self
+            .cursor
+            .checked_add(length.next_multiple_of(SECTOR))
+            .is_some_and(|n| n <= self.device.capacity()));
+        let hash = Self::prefix(kind, layer, id, length);
+        Outbound {
+            start: self.cursor,
+            db: self,
+            buffer,
+            hash,
+            left: length,
+            used: 0,
+        }
+    }
+}
+
 impl Archive {
     pub fn new() -> Self {
         Self {
@@ -41,34 +155,47 @@ impl Archive {
             workspace_pages: position_workspace().div_ceil(PAGE),
         }
     }
-    fn key(kind: &str, layer: usize, ordinal: usize, data: &[u8]) -> [u8; 32] {
+    fn prefix(kind: &str, layer: usize, ordinal: usize, length: usize) -> blake3::Hasher {
         let mut h = blake3::Hasher::new();
         h.update(PLAN.as_bytes());
         h.update(kind.as_bytes());
-        for x in [layer, ordinal, data.len()] {
+        for x in [layer, ordinal, length] {
             h.update(&x.to_le_bytes());
         }
+        h
+    }
+    fn key(kind: &str, layer: usize, ordinal: usize, data: &[u8]) -> [u8; 32] {
+        let mut h = Self::prefix(kind, layer, ordinal, data.len());
         h.update(data);
         *h.finalize().as_bytes()
     }
-    pub fn put(&mut self, kind: &str, layer: usize, id: usize, mut bytes: Vec<u8>) -> Address {
-        let address = Address {
-            offset: self.cursor,
-            digest: Self::key(kind, layer, id, &bytes),
-        };
-        bytes.resize(bytes.len().next_multiple_of(SECTOR), 0);
-        let end = self
-            .cursor
-            .checked_add(bytes.len())
-            .expect("context device overflow");
-        assert!(end <= self.device.capacity(), "context volume full");
-        for block in bytes.chunks_mut(PAGE) {
-            self.device.write(self.cursor, block);
-            self.cursor += block.len();
+    fn store<const N: usize>(
+        &mut self,
+        kind: &str,
+        layer: usize,
+        id: usize,
+        words: impl ExactSizeIterator<Item = [u8; N]>,
+    ) -> Address {
+        let length = words.len().checked_mul(N).unwrap();
+        let mut demand = Demand::default();
+        demand.add(1, length).expect("extent overflow");
+        let mut buffer = self.reserve(&demand).expect("active archive grant");
+        self.write(&mut buffer, kind, layer, id, words)
+    }
+    pub fn write<const N: usize>(
+        &mut self,
+        buffer: &mut [u8],
+        kind: &str,
+        layer: usize,
+        id: usize,
+        words: impl ExactSizeIterator<Item = [u8; N]>,
+    ) -> Address {
+        let length = words.len().checked_mul(N).unwrap();
+        let mut out = self.begin(buffer, kind, layer, id, length);
+        for word in words {
+            out.extend(word);
         }
-        self.stats.writes += 1;
-        self.stats.sent += bytes.len();
-        address
+        out.finish()
     }
     pub fn get(
         &mut self,
@@ -99,13 +226,16 @@ impl Archive {
         data
     }
     pub fn open_head(&mut self, address: Address, length: usize) -> Vec<u8> {
+        let boundary = self.cursor;
         self.cursor = address
             .offset
             .checked_add(length.next_multiple_of(SECTOR))
             .unwrap();
         assert!(self.cursor <= self.device.capacity());
         let bytes = self.get("checkpoint", 0, 0, address, length);
-        self.cursor = address.offset;
+        // On initial mount the private copy relinquishes its terminal
+        // footer. An interior restore must never revoke newer extents.
+        self.cursor = boundary.max(address.offset);
         bytes
     }
 }
@@ -173,8 +303,7 @@ impl History {
     ) {
         assert_eq!(rows.len(), group * ROW);
         if self.stored[id].is_none() {
-            let bytes = rows.iter().flat_map(|x| x.to_le_bytes()).collect();
-            self.stored[id] = Some(db.put("kv", layer, id, bytes));
+            self.stored[id] = Some(db.store("kv", layer, id, rows.iter().map(|x| x.to_le_bytes())));
         }
     }
     fn fetch(&self, db: &mut Archive, layer: usize, id: usize, group: usize) -> Vec<f16> {
@@ -254,8 +383,8 @@ impl History {
 // exact typed representation across scans. A persisted tile owns its
 // archive address even when a verified resident copy is available.
 pub struct Tile {
-    rows: V,
-    address: Option<Address>,
+    pub(crate) rows: V,
+    pub(crate) address: Option<Address>,
 }
 impl Tile {
     pub fn archived(a: Address) -> Self {
@@ -267,8 +396,7 @@ impl Tile {
     pub fn persist(&mut self, db: &mut Archive, layer: usize, id: usize) -> Address {
         *self.address.get_or_insert_with(|| {
             assert_eq!(self.rows.len(), TILE * ATTENTION_IDX);
-            let data = self.rows.iter().flat_map(|x| x.to_le_bytes()).collect();
-            db.put("index", layer, id, data)
+            db.store("index", layer, id, self.rows.iter().map(|x| x.to_le_bytes()))
         })
     }
 }

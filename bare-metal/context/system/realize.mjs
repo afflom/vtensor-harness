@@ -6,7 +6,7 @@ import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
 import {activationPrograms} from './packets.mjs';
 import {representations} from './fields.mjs';
-import {codec} from './continuity.mjs';
+import {lower as publish} from './journal.mjs';
 import {machine} from './machine.mjs';
 // A graph address identifies the required computation. A provider address
 // identifies the exact executable sources admitted to realize that graph.
@@ -43,7 +43,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const files={
     rows,kinds,joins,fields,table,values,integer:integer.source,residues:active.source,
     ...activationPrograms(x.activations,projection,layouts,kappa),
-    checkpoint:codec(x.continuation,observation),
+    checkpoint:publish(x),
     indexed:folds(x.indexed,kappa),
     ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),

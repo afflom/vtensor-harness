@@ -2,8 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/context"
 export PYTHONDONTWRITEBYTECODE=1
+if [[ $# == 1 && $1 == --complete ]]; then
+    # This gate cannot attest a release from archived metadata alone.
+    export HARNESS="$(realpath ../..)"
+    bash ../check.sh --laws
+    bash tests/rebuild.sh
+    exec python3 -B tests/completion.py --image image/kernel.elf --complete
+fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then
-    echo 'usage: bash bare-metal/check.sh [--laws]' >&2
+    echo 'usage: bash bare-metal/check.sh [--laws|--complete]' >&2
     exit 2
 fi
 # Keep generated inputs, compiled proofs and logs out of an active build.
@@ -91,6 +98,19 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Custody
     lean -DwarningAsError=true -R tests -o target/proof/Summary.olean tests/Summary.lean | cmp - checks/summary-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Summary
+    lean -DwarningAsError=true -R tests -o target/proof/Publication.olean tests/Publication.lean | cmp - checks/publication-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Publication
+    lean -DwarningAsError=true -R tests -o target/proof/Families.olean tests/Families.lean | cmp - checks/families-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Families
+    python3 -B tests/families.py >target/proof/Instances.lean
+    LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Instances.olean target/proof/Instances.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Instances
+    LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Magnitude.olean tests/Magnitude.lean | cmp - checks/magnitude-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Magnitude
+    current=$(PYTHONPATH=tests python3 -c 'from series import current;print(current())')
+    node tests/magnitude.mjs "$current" >target/proof/Exact.lean
+    LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Exact.olean target/proof/Exact.lean
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Exact
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log

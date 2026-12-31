@@ -20,7 +20,7 @@ const producer=readFileSync(caller,'utf8');
 const files=Object.fromEntries([caller,unit,choiceUnit,selector].map(path=>[path,readFileSync(path,'utf8')]));
 assert.equal(winner,files[choiceUnit]);
 const physical=projectFrontier(x,plans,kappa,x.equivalence.substitutions.grants.domain).code;
-import {reconcile} from './observation-flow.mjs';
+import {reviewObservation as reconcile} from './publication-flow.mjs';
 import {sources} from './recording-flow.mjs';
 import {erase,lift} from './grant-flow.mjs';
 assert.equal(erase(physical),code);

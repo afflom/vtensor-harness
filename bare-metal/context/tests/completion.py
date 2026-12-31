@@ -1,0 +1,436 @@
+"""Whole-runtime obligation difference. An incomplete inventory is never a certificate."""
+import argparse
+import ast
+import os
+from contextlib import nullcontext
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+
+from control import WORD, evidence, intervals, recover, transfer
+from instructions import decode, output
+from placement import symbol
+from processor import PROFILE, inspect
+from families import Families, audit_control, control_family, system_family, bounds_family, lifecycle_family, check_encoding
+from integer import precision
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+def require(predicate, reason):
+    if not predicate:
+        raise ValueError(reason)
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def digest(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def difference(required, witnessed):
+    """Linear obligations. Equal values at different ports remain separate."""
+    missing = {}
+    for occurrence, contract in required.items():
+        if occurrence not in witnessed:
+            missing[occurrence] = contract
+        else:
+            require(contract == witnessed[occurrence], ('incompatible witness', occurrence))
+    extra = set(witnessed)-set(required)
+    require(not extra, ('unrequested effects', sorted(extra)))
+    return missing
+
+
+def insert(table, key, value):
+    require(key not in table, ('ambiguous ownership',key))
+    table[key] = value
+
+
+def requirements():
+    source = json.loads(subprocess.check_output(['node','tests/obligations.mjs'],cwd=BASE))
+    forms = source['terms']
+    models = source['documents']
+    visited = set()
+
+    def expand(key):
+        kind, fields = forms[key]
+        visited.add(key)
+        if kind == 'literal':
+            return fields
+        if kind == 'sequence':
+            return [expand(child) for child in fields]
+        require(kind == 'record','unsupported term')
+        result = {}
+        for key, child in fields:
+            insert(result, key, expand(child))
+        return result
+
+    required = {}
+    for name, model in models.items():
+        raw = load(BASE/name)['admission']['prismModel']
+        facets = expand(model['facets'])
+        require(facets == raw['facets'],('lost operand or coordinate',name))
+        fields = facets['desiredState']['execution']
+        require(set(fields)==set(model['families']),('incomplete execution domain',name))
+        for port, identity in model['families'].items():
+            require(expand(identity)==fields[port], ('wrong family',name,port))
+            insert(required, name+'/'+port, identity)
+    require(visited==set(forms),'unreachable definition')
+    return source, required
+
+
+def functions(image, spans):
+    # Independently compare all function symbols with the ELF reader. Aliases
+    # are one interval, never additional capacity or duplicate operations.
+    aliases = defaultdict(set)
+    for line in output('nm','--defined-only','-SC',image).splitlines():
+        row = line.split(maxsplit=3)
+        if len(row)==4 and row[2] in ('t','T','w','W'):
+            start, length = (int(x,16) for x in row[:2])
+            if length:
+                aliases[start,start+length].add(row[3])
+    require(set(aliases)==set(spans),'unowned function')
+    return aliases
+
+
+def executable(image, text, data):
+    # Never silently exclude an extra executable mapping, executable BSS,
+    # writable executable pages, or an executable segment outside .text.
+    loads = [s.split() for s in output('readelf','-lW',image).splitlines()
+             if s.lstrip().startswith('LOAD ')]
+    segments = [(int(r[1],16),int(r[2],16),int(r[4],16),int(r[5],16),''.join(r[6:-1]))
+                for r in loads if 'E' in ''.join(r[6:-1])]
+    require(segments == [(text[4],text[3],text[5],text[5],'RE')],'executable mapping mismatch')
+    mappings=[]
+    end=0
+    for row in loads:
+        offset,va,pa,size,extent=(int(x,16) for x in row[1:6])
+        flags=''.join(row[6:-1])
+        require(va==pa and end<=va and size<=extent and offset+size<=len(data),
+                'overlapping or unbacked physical mapping')
+        end=va+extent
+        mappings.append([va,extent,flags,size,sha256(data[offset:offset+size]).hexdigest()])
+    return mappings
+
+
+def linked(image, listing=None, *, auxiliary=False):
+    data = image.read_bytes()
+    checked, origin, funcs, text, outside, _, _ = inspect(data,symbol(image))
+    mappings=executable(image,text,data)
+    graph = evidence(data,text,funcs,checked,PROFILE)
+    processor = dict(firmware=sha256(data).hexdigest(),processor=checked,origin=origin,outside=outside)
+    spans, transfers, launches, report = recover(graph,processor,PROFILE)
+    require(intervals(data,text,checked['functions'],checked['literalBytes']) == spans,'span disagreement')
+    aliases = functions(image,spans)
+    entry = {v['address']:k for k,v in checked['functions'].items()}
+    regions = []
+    with decode() as disassemble:
+        for start,stop in spans:
+            offset = text[4]+start-text[3]
+            code = data[offset:offset+stop-start]
+            ops = Counter()
+            dynamic,returns,system,accesses = [],[],[],[]
+            for i, ((word,), operation) in enumerate(zip(struct.iter_unpack('<I',code),
+                                                        disassemble(code,start),strict=True)):
+                pc = start+i*WORD
+                check_encoding(word,operation)
+                actual = transfer(pc,word,operation)
+                require(actual == transfers.get(pc),('unexplained transfer',pc))
+                if actual and actual[0] in ('br','blr'):
+                    dynamic.append(i)
+                if actual and actual[0]=='ret':
+                    returns.append([i,operation])
+                # Same exception and system classes as processor.inventory.
+                # Keep the complete operand encoding even for ordinary hints.
+                if word >> 24 in (0xd4,0xd5):
+                    system.append([i,word,operation])
+                # A64 top-level Load/Store encoding group x1x0 at bits
+                # 28:25 includes pairs, literals, exclusives and SIMD. A
+                # prefetch also requires justification. Never infer a safe
+                # address or a lawful device access from the mnemonic.
+                if word & 0x0a000000 == 0x08000000:
+                    accesses.append([i,word])
+                ops[operation.split()[0]] += 1
+                if listing:
+                    print(json.dumps([processor['firmware'],pc,word,operation,actual,start]),file=listing)
+            require(sum(ops.values())*WORD==stop-start,'unexplained instruction')
+            if start in entry:
+                require(checked['functions'][entry[start]]['sha256']==sha256(code).hexdigest(),
+                        'different entry code')
+            regions.append(dict(start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
+                                code=sha256(code).hexdigest(),entry=entry.get(start),
+                                registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
+    require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
+    return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
+                image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
+                regions=regions)
+
+def host(directory):
+    """Every packed launcher block, including nested cleanup and error paths."""
+    from launcher import modules
+    packaged = load(directory/'launcher.json')['members']
+    required = {k:v['sha256'] for k,v in packaged.items() if k.endswith('.py')}
+    actual = modules()
+    require(not difference(required, {k:sha256(v).hexdigest() for k,v in actual.items()}),
+            'incomplete host package')
+    result = {}
+    for name, data in actual.items():
+        tree = ast.parse(data)
+        blocks = {}
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Lambda)):
+                key = f'{node.lineno}.{node.col_offset}.{getattr(node,"name","lambda")}'
+                insert(blocks,key,node.end_lineno)
+        result[name] = dict(code=required[name], definitions=blocks,
+                            module=tree.body[-1].end_lineno if tree.body else 0)
+    return result
+
+
+def images(directory, image, listing):
+    from programs import build
+    by_program = {'provider':linked(image,listing)}
+
+    def visit(key,path):
+        binary = linked(path,listing,auxiliary=True)
+        insert(by_program,key,binary)
+
+    require(build(directory,visit=visit)==load(directory/'program-images.json'),
+            'unreproduced observation image')
+    return by_program
+
+
+def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
+    """A certificate discharges exactly the relation its verifier establishes.
+    Neither source ownership nor a byte digest proves a numerical law."""
+    by_program = load(directory/'program-images.json')
+    target = load(directory/'result.json')
+    models = forms['documents']
+    programs = load(directory/'programs.json')
+    require(target['decoder']==models['system/decoder.json']['modelKappa'] and
+            target['platform']==programs['platform']==models['system/board.json']['modelKappa'],
+            'physical run outside enrolled models')
+    expected = {'provider':target['candidate']['firmware']}
+    for p in programs['results']:
+        require(any(p['model']==v['modelKappa'] for v in models.values()),'unadmitted program')
+        insert(expected,p['program'],by_program[p['program']]['sha256'])
+    require(not difference(expected,{k:v['image'] for k,v in binaries.items()}),'missing image')
+    control = load(directory/'control.json')
+    proc = load(directory/'processor.json')
+    # A relation is a linear occurrence, never just membership of a set.
+    required = {}
+    verified = {}
+
+    def need(kind,key,claim):
+        insert(required,(kind,key),claim)
+
+    def prove(kind,key,claim):
+        insert(verified,(kind,key),claim)
+
+    laws = Families(need,prove)
+    controls = {}
+    arithmetic = load(BASE/'system/decoder.json')['admission']['prismModel']['facets']['desiredState']['execution']
+    carriers = load(directory/'carriers.json')
+    reconstructed = precision(arithmetic,carriers)
+    for tag, carrier in carriers.items():
+        plan=carrier['plan']
+        need('absolute contribution bound',tag,plan['graph'])
+        laws.instance('signed prefix safety',tag,plan,reconstructed[tag],plan,
+                      [('absolute contribution bound',tag)])
+
+    # Facet subtrees share identity, while occurrences keep ordered ports.
+    # Data definitions are origin obligations, not extra runtime operations.
+    for name,doc in models.items():
+        for facet,term in forms['terms'][doc['facets']][1]:
+            need('facet realization',(name,facet),term)
+    for name,term in fields.items():
+        need('semantic refinement',name,term)
+    for name,doc in models.items():
+        uml=load(BASE/name)['admission']['prismModel']['facets']['uml']
+        declared={}
+        for edge in uml['transitions']:
+            require(set(edge)=={'from','event','to'},'unmodeled lifecycle clause')
+            insert(declared,(edge['from'],edge['event']),edge['to'])
+        events=list(dict.fromkeys(edge['event'] for edge in uml['transitions']))
+        domain=[(s,e) for s in uml['states'] for e in events]
+        require(domain == [(s,e) for s,e,_ in doc['steps']], 'incomplete or reordered surface')
+        for state,event in domain:
+            result=declared.get((state,event))
+            laws.instance('lifecycle',(name,state,event),result,doc['steps'],[state,event])
+            need('physical transition',(name,state,event),result)
+    for name,member in load(directory/'launcher.json')['members'].items():
+        need('packaged operand',name,member)
+    for name,member in host(directory).items():
+        for key,line in dict(module=member['module'],**member['definitions']).items():
+            need('launcher effects',name+'/'+key,[member['code'],line])
+    from compiler_inputs import inventory,check
+    declared,generated,sdk=inventory(directory)
+    inputs=load(directory/'compiler-inputs.json')
+    check(directory,inputs,())
+    for target,paths in inputs['inputs'].items():
+        for path in paths:
+            need('compiler origin',(target,path),path)
+            if path in declared | generated | sdk.keys():
+                prove('compiler origin',(target,path),path)
+    for owner,obligation in load(BASE/'checks/boundary.json').items():
+        for path in obligation['sources']:
+            need('source derivation',path,owner)
+    for path in generated | sdk.keys() | {'Cargo.toml','Cargo.lock'}:
+        need('source derivation',path,'projected' if path in generated else 'external')
+    for program,binary in sorted(binaries.items()):
+        if program=='provider':
+            graph, receipt = control, proc
+        else:
+            graph, receipt = binary['evidence']
+            captured = by_program[program]['processor']
+            require(receipt['outside']==captured['outside'] and
+                    {name:r['sha256'] for name,r in receipt['processor']['functions'].items()}
+                    ==captured['functions'],'auxiliary processor mismatch')
+        frame=audit_control(binary,graph,receipt)
+        require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
+        entries=receipt['processor']['functions']
+        end_entry=max(r['address']+r['instructions']*WORD for r in entries.values())
+        pool=(end_entry+7)&~7
+        if pool!=end_entry:
+            need('executable padding',(program,end_entry),pool)
+        need('literal exclusion',(program,pool),[receipt['processor']['literalBytes'],
+                                                receipt['processor']['literalSha256']])
+        end=0
+        for va,extent,flags,size,content in binary['mappings']:
+            require(end<=va and extent>=size and not ('W' in flags and 'E' in flags),
+                    'overlapping or writable executable segment')
+            need('mapped realization',(program,va),[extent,flags,size,content])
+            end=va+extent
+        prior = 0
+        by_entry = {}
+        for r in binary['regions']:
+            start = r['start']
+            key = (program,start)
+            require(start>=prior and start%WORD==0 and r['words']>0 and r['names'],'ambiguous text')
+            require(sum(r['operations'].values())==r['words'],'incomplete instruction inventory')
+            prior = start+r['words']*WORD
+            require(not r['operations'].get('udf'),'undefined operation in linked inventory')
+            premises = [('return target',(program,start+i*WORD)) for i,_ in r['returns']]
+            premises += [('indirect targets',(program,start+i*WORD)) for i in r['registerTransfers']]
+            premises += [('exception or system effect',(program,start+i*WORD)) for i,_,_ in r['system']]
+            laws.instance('control and exception sites',key,prior,binary['control'],
+                          [start,binary['image']],premises)
+            need('physical ownership',key,[prior,r['code']])
+            need('instruction refinement',key,r['code'])
+            prior_access=-1
+            for i,word in r['accesses']:
+                require(prior_access < i < r['words'] and type(word) is int
+                        and 0 <= word < 1 << (8*WORD) and word & 0x0a000000 == 0x08000000,
+                        'invalid access interval or encoding')
+                prior_access=i
+            if r['accesses']:
+                need('memory authority',key,[r['code'],r['accesses']])
+            if r['entry'] is not None:
+                insert(by_entry,r['entry'],r['code'])
+            for index,operation in r['returns']:
+                require(0<=index<r['words'],'return outside owner')
+                need('return target',(program,start+index*WORD),operation)
+            for index,word,operation in r['system']:
+                require(0<=index<r['words'],'system effect outside owner')
+                pc=start+index*WORD
+                laws.instance('exception or system effect',(program,pc),[word,operation],
+                              word,[start,prior,pc,word,operation])
+            require(r['operations'].get('ret',0)==len(r['returns']) and
+                    sum(r['operations'].get(op,0) for op in ('br','blr'))==len(r['registerTransfers']),
+                    'unreported register transfer')
+            for index in r['registerTransfers']:
+                require(0<=index<r['words'],'transfer outside owner')
+                need('indirect targets',(program,start+index*WORD),r['code'])
+        ((first,length),) = [(a,n) for a,n,f,*_ in binary['mappings'] if 'E' in f]
+        require(binary['regions'][0]['start']==first and prior==first+length,'executable endpoints')
+        entries={k:r['sha256'] for k,r in receipt['processor']['functions'].items()}
+        require(not difference(entries,by_entry),'missing entry realization')
+        # Exact independently recovered entry words have an origin. Their
+        # callers still owe lifetime, memory and ordering proofs.
+        for r in binary['regions']:
+            key=(program,r['start'])
+            if r['entry'] is not None:
+                prove('physical ownership',key,[r['start']+r['words']*WORD,entries[r['entry']]])
+            need('resource and settlement',key,r['code'])
+    schemas,joins=laws.resolve({
+        'control and exception sites':lambda identity:control_family(controls[identity]),
+        'exception or system effect':system_family,
+        'signed prefix safety':bounds_family,
+        'lifecycle':lifecycle_family,
+    },required,verified)
+    gaps=difference(required,verified)
+    totals=Counter(k for k,_ in required)
+    open_counts=Counter(k for k,_ in gaps)
+    counts={kind:dict(required=n,established=n-open_counts[kind],open=open_counts[kind])
+            for kind,n in sorted(totals.items())}
+    missing=defaultdict(list)
+    for (kind,key),claim in gaps.items():
+        missing[kind].append(key)
+        if agenda is not None:
+            agenda.setdefault(kind,[]).append([key,claim])
+    if dependencies is not None:
+        dependencies.extend([target,[p for p in premises if p in gaps]]
+                            for target,premises in joins.items() if target in gaps and premises)
+    # Commit all obligation identities, including their values, so the
+    # same totals cannot conceal a change of membership, order or law.
+    def seal(relation):
+        return digest(sorted(relation.items()))
+    return dict(scope=forms['scope'],required=seal(required),verified=seal(verified),missing=seal(gaps),
+                terms=len(forms['terms']),models=len(models),
+                lifecycle=sum(m['lifecycle'] for m in models.values()),
+                images=len(binaries),words=sum(r['words'] for b in binaries.values() for r in b['regions']),
+                counts=counts,schemas=schemas,complete=not gaps),dict(missing)
+
+
+def main():
+    os.chdir(BASE)
+    from series import current
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory',type=Path,nargs='?')
+    parser.add_argument('--image',type=Path,help='rebuild every auxiliary image and check this linked provider')
+    parser.add_argument('--capture',action='store_true')
+    parser.add_argument('--words',type=Path,help='write every decoded PC, word, instruction and control target')
+    parser.add_argument('--missing',type=Path,help='expand every outstanding relation with its coordinate')
+    parser.add_argument('--agenda',type=Path,help='group residual environments and conclusions by required law')
+    parser.add_argument('--complete',action='store_true',help='require an empty executable difference')
+    args=parser.parse_args()
+    directory=args.directory or current()
+    dest=directory/'completion.json'
+    require(not (args.words or args.capture) or args.image,'linked executable required')
+    inventory,fields=requirements()
+    if args.image:
+        with args.words.open('x') if args.words else nullcontext() as listing:
+            programs=images(directory,args.image,listing)
+    else:
+        programs=load(dest)['programs']
+    agenda,dependencies={},[]
+    summary,missing=account(directory,programs,inventory,fields,agenda,dependencies)
+    record=dict(summary=summary,programs=programs)
+    if args.capture:
+        with dest.open('x') as f:
+            json.dump(record,f,separators=(',',':'),sort_keys=True)
+            f.write('\n')
+    else:
+        require(record==load(dest),'changed completion inventory')
+    if args.missing:
+        with args.missing.open('x') as f:
+            json.dump(missing,f,sort_keys=True)
+            f.write('\n')
+    if args.agenda:
+        with args.agenda.open('x') as f:
+            json.dump(dict(scope=summary['scope'],missing=summary['missing'],laws=agenda,blocked=dependencies),f,sort_keys=True)
+            f.write('\n')
+    print(json.dumps({k:v for k,v in summary.items() if k!='schemas'},indent=2))
+    if args.complete:
+        require(args.image,'a completion claim requires independent linked replay')
+        if missing:
+            parser.exit(1, 'Incomplete runtime. Use --missing FILE to inspect the difference.\n')
+
+
+if __name__=='__main__':
+    main()

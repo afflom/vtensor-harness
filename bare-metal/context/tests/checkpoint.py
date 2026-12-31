@@ -28,7 +28,7 @@ class Reader:
         return packed(n)+self.take(n*unit)
     def end(self):need(not self.b)
 
-def check(path,trace=None):
+def check(path,trace=None,extents=None):
     disk=path.read_bytes()
     tag,off,n,_=FOOTER.unpack(disk[-FOOTER.size:])
     need(tag==MAGIC)
@@ -63,6 +63,7 @@ def check(path,trace=None):
         data=bytearray()
         for _ in range(count//group):
             start=s.addr()
+            if extents is not None:extents.append((start,2*width*group))
             groups.append(start)
             data.extend(disk[start:start+2*width*group])
         data.extend(s.take(count%group*2*width))
@@ -73,7 +74,9 @@ def check(path,trace=None):
                 a=(2*pos+i)*width
                 out.extend(data[a:a+width])
         s.end()
+        if extents is not None:extents.append((addr,length))
     head.end()
+    if extents is not None:extents.append((off,n))
     need(out==(root/'.local/prefix.bin').read_bytes())
     if trace:
         need(re.findall(r'^HISTORY reads (\d+) writes 0 received (\d+) sent 0 ', trace.read_text(), re.M)

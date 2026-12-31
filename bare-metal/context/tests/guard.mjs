@@ -172,6 +172,12 @@ if(process.argv.includes('--linked')){
 }
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
+  b=>b.artifacts['src/session.rs']=altered,
+  b=>b.program.equivalence.substitutions.persistence.domain.order.reverse(),
+  b=>b.program.equivalence.substitutions.persistence.domain.regions.state.pop(),
+  b=>b.program.equivalence.substitutions.persistence.domain.ownership='move',
+  b=>b.program.equivalence.substitutions.persistence.evidence=altered,
+  b=>b.program.equivalence.substitutions.persistence.bindings['src/session.rs'].reverse(),
   b=>delete b.program.equivalence,
   b=>delete b.program.equivalence.substitutions.ancestry,
   b=>b.program.equivalence.substitutions.ancestry.evidence=altered,
@@ -331,7 +337,6 @@ const invalidate=[
   b=>b.authority.grants.push('unapproved'),b=>b.authority.platform.grants.pop(),
   b=>b.program.evolution.rounding='towardZero',
   b=>b.program.grammar={},
-  b=>b.artifacts['src/session.rs']=altered,
   b=>b.artifacts['.local/system/rows.rs']=altered,
   b=>b.artifacts.catalog=altered
 ];
@@ -371,7 +376,8 @@ try{
   const input=join(work,'test.rs'),output=join(work,'test');
   const checkpoint=join(work,'checkpoint.rs');
   const code=codec(program.continuation,program.equivalence.observation);
-  assert.equal(kappa(Buffer.from(code)),artifacts['.local/system/checkpoint.rs']);
+  assert.equal(kappa(Buffer.from(code)),witness.publication.prior);
+  assert.equal(kappa(Buffer.from(linked.files.checkpoint)),artifacts['.local/system/checkpoint.rs']);
   writeFileSync(checkpoint,code);
   writeFileSync(input,[
     'type Kappa=[u8;32];macro_rules! report{($($t:tt)*)=>{()}}',

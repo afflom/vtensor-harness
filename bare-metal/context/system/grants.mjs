@@ -97,7 +97,9 @@ export function compile(program,kappa){
   assert.match(evidence,/^blake3:[0-9a-f]{64}$/);
   assert.deepEqual(Object.keys(bindings).sort(),adapters);
   const replaced=program.equivalence.substitutions.observation.bindings;
-  for(const path of adapters)assert.equal(bindings[path][1],replaced[path]?.[0]??kappa(readFileSync(path)),path);
+  const storage=program.equivalence.substitutions.persistence.bindings;
+  for(const path of adapters)assert.equal(bindings[path][1],
+    replaced[path]?.[0]??storage[path]?.[0]??kappa(readFileSync(path)),path);
   const {cuts,repeat,last}=domain;
   const abi={transport:'transport',scores:'scores'};
   for(const mode in program.runtime.sequence.terminal)abi[mode]=mode.toUpperCase()+'_WORKSPACE';

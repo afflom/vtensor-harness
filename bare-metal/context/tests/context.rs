@@ -33,20 +33,30 @@ mod packed;
 mod selection;
 mod virt {
     pub struct Drive(Vec<u8>);
+    thread_local! {
+        pub static LIMIT: std::cell::Cell<usize> = const {std::cell::Cell::new(usize::MAX)};
+        pub static WIDTH: std::cell::Cell<usize> = const {std::cell::Cell::new(super::PAGE)};
+        pub static SENT: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};
+    }
     thread_local! { pub static FREE: std::cell::Cell<usize> = const {std::cell::Cell::new(0)}; }
     pub fn page_capacity(_: usize) -> usize {
         FREE.get()
     }
     impl Drive {
+        pub fn bytes(&self) -> &[u8] { &self.0 }
         pub fn new(n: usize) -> Self {
             assert_eq!(n, 1);
             Self(Vec::new())
         }
+        pub fn max_read(&self) -> usize { WIDTH.get() }
         pub fn capacity(&self) -> usize {
-            usize::MAX
+            LIMIT.get()
         }
         pub fn write(&mut self, o: usize, b: &mut [u8]) {
             assert_eq!(self.0.len(), o);
+            assert!(b.len() <= WIDTH.get() && b.len() % super::context::SECTOR == 0);
+            assert!(o+b.len() <= self.capacity());
+            SENT.set(SENT.get()+b.len());
             self.0.extend_from_slice(b)
         }
         pub fn read(&mut self, o: usize, b: &mut [u8]) {

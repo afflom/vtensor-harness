@@ -1,5 +1,6 @@
 """Verify the complete comparison chain from firmware receipts and current admission."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from hashlib import sha256
 import argparse
 import json
@@ -467,6 +468,14 @@ def physical(directory,record):
 
 def verify(linked):
     head = current()
+    inventory=[sys.executable,'-B',base/'tests/completion.py',head]
+    with TemporaryDirectory() as scratch:
+        agenda=Path(scratch)/'agenda.json'
+        subprocess.run(inventory+['--agenda',agenda]+(['--image',base/'image/kernel.elf'] if linked else []),
+                       cwd=base,check=True)
+        compare('antecedents.py',[agenda,head/'completion.json'],head/'antecedents.md')
+    subprocess.run([sys.executable,'-B',base/'tests/test_antecedents.py'],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/test_completion.py',head],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head] +
                    (['--linked'] if linked else []),cwd=base,check=True)
     binding = ["node", base/"tests/bindings.mjs", head]
@@ -627,6 +636,18 @@ def verify(linked):
                         repeated = json.loads(subprocess.check_output(['bash','tests/observation.sh'],cwd=base))
                         if repeated != trial:
                             raise ValueError('different observation differential')
+                if 'persistence' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
+                    from publication_device import verify as verify_device
+                    report = json.loads((directory/'device.json').read_bytes())
+                    trial = json.loads((directory/'publication.json').read_bytes())
+                    if report['sector'] != trial['widths'][0]:
+                        raise ValueError('publication service and device disagree on granularity')
+                    print('Verified checkpoint write sequence',
+                          verify_device(report,(directory/'save.log').read_text()))
+                    if live and linked:
+                        repeated = json.loads(subprocess.check_output(['bash','tests/publication.sh'],cwd=base))
+                        if repeated != trial:
+                            raise ValueError('different publication differential')
                 from grant_receipt import verify as verify_refusal, report as admission_report
                 if (directory/'admission.md').read_bytes() != admission_report(directory, recorded=True).encode():
                     raise ValueError('admission measurements differ from physical traces')

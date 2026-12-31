@@ -105,7 +105,7 @@ def identify(image):
                 processor=frame(data,(bank,stack)),ownership=ownership)
 
 
-def build(directory,*,root=None):
+def build(directory,*,root=None,visit=None):
     programs = json.loads((directory/'programs.json').read_bytes())
     bindings = {p.read_text().strip():p.with_suffix('.json') for p in (base/'examples').glob('*.kappa')}
     observed = {}
@@ -137,6 +137,8 @@ def build(directory,*,root=None):
                     pass
                 else:
                     raise ValueError('missing release accepted')
+            if visit is not None:
+                visit(entry['program'], image)
             observed[entry['program']] = receipt
     return observed
 

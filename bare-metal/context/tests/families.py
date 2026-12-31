@@ -1,0 +1,193 @@
+"""Proof schemas over indexed relations. Never transfer evidence between judgments."""
+from collections import Counter, defaultdict, deque
+from hashlib import sha256
+import json
+import struct
+
+from control import WORD, recover, transfer
+from instructions import decode
+from processor import PROFILE
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def address(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+OPEN = object()
+
+
+class Families:
+    """Partition by law and shared parameters. Retain the occurrence environment.
+
+    A rule returns its own conclusion, never a verdict about all members of
+    a bucket. Lifting one lemma requires discharging every local premise.
+    """
+    def __init__(self, need, prove):
+        self.need, self.prove = need, prove
+        self.groups = defaultdict(list)
+
+    def instance(self, judgment, coordinate, claim, basis, environment, premises=()):
+        self.need(judgment, coordinate, claim)
+        self.groups[judgment, address(basis)].append((coordinate, basis, environment, tuple(premises)))
+
+    def resolve(self, rules, required, verified):
+        # Least fixed point. A cycle cannot bootstrap its own evidence.
+        result = defaultdict(list)
+        users = defaultdict(list)
+        pending = {}
+        joins = {}
+        ready = deque()
+        for (kind, identity), uses in self.groups.items():
+            basis = uses[0][1]
+            instantiate = rules[kind](basis)
+            for key, value, env, premises in uses:
+                target = (kind,key)
+                require(value == basis, 'aliased law parameters')
+                require(all(p in required for p in premises), 'undeclared rule premise')
+                witness = instantiate(env)
+                if witness is OPEN:
+                    continue
+                require(address(witness) == address(required[target]), 'wrong conditional conclusion')
+                waiting = {p for p in premises if p not in verified}
+                joins[target] = premises
+                pending[target] = (waiting,witness)
+                for p in waiting:
+                    users[p].append(target)
+                if not waiting:
+                    ready.append(target)
+        while ready:
+            target = ready.popleft()
+            _, witness = pending.pop(target)
+            self.prove(*target,witness)
+            for use in users[target]:
+                waiting,_ = pending[use]
+                waiting.remove(target)
+                if not waiting:
+                    ready.append(use)
+        for (kind, identity), uses in self.groups.items():
+            resolved = [key for key,_,_,_ in uses if (kind,key) in verified]
+            result[kind].append([identity, len(uses), len(resolved),
+                                 address([(k,e,p) for k,_,e,p in uses]), address(resolved)])
+        return {kind:sorted(rows) for kind, rows in result.items()}, joins
+
+
+def check_encoding(word,op):
+    # UDF is permanently undefined, outside the usual exception class.
+    require(word >> 16 != 0 and op.split()[0]!='udf','unadmitted undefined instruction')
+
+
+def control_family(frame):
+    # Recover the literal cut, function intervals, direct targets and
+    # possible returns without reading the compiler's region table.
+    image, ends = frame
+
+    def apply(env):
+        start, actual = env
+        require(actual == image and start in ends, 'foreign control owner')
+        return ends[start]
+    return apply
+
+
+def system_family(encoded):
+    # Arm A64 NOP (HINT #0), not the HINT class. Under ordinary retirement
+    # its only architectural action is fallthrough. Neither elapsed time,
+    # instruction fetch nor the enclosing function is discharged here.
+    require(type(encoded) is int and 0 <= encoded < 1 << (8*WORD)
+            and encoded >> 24 in (0xd4, 0xd5), 'not a system/exception word')
+    with decode() as disassemble:
+        operation, = disassemble(struct.pack('<I', encoded), 0)
+    require((encoded == 0xd503201f) == (operation == 'nop'), 'ambiguous A64 hint')
+
+    def apply(env):
+        start, stop, pc, actual, text = env
+        require(start <= pc < stop and pc % WORD == 0 and pc+WORD <= stop
+                and actual == encoded and text == operation, 'invalid system occurrence')
+        transfer(pc, encoded, text)
+        if operation == 'nop':
+            return [encoded, operation]
+        return OPEN
+    return apply
+
+
+def lifecycle_family(steps):
+    # Refusal (None) is an actual outcome, distinct from no evidence.
+    table = {(state,event):result for state,event,result in steps}
+    require(len(table) == len(steps), 'ambiguous transition')
+    def apply(env):
+        require(tuple(env) in table, 'unobserved transition')
+        return table[tuple(env)]
+    return apply
+
+
+def bounds_family(plan):
+    # The independent reader reconstructs the plan and join cut from the
+    # admitted domains. Check the mathematical bound, never infer machine
+    # instruction equivalence or float rounding from representability.
+    shape = plan['graph']['shape']
+    maximum = int(plan['graph']['maximum'])
+    bits = int(plan['result'].removeprefix('i'))
+    require(plan['result'] == 'i'+str(bits) and bits > 0 and
+            0 <= maximum < 1 << (bits-1), 'insufficient signed result')
+    require(shape[0] is None and all(type(n) is int and n > 0 for n in shape[1:]),
+            'empty arithmetic domain')
+
+    def apply(env):
+        require(plan == env, 'unrelated arithmetic plan')
+        return plan
+    return apply
+
+
+def audit_control(binary, graph, receipt):
+    spans, transfers, launches, summary = recover(graph, receipt, PROFILE)
+    require(graph['image'] == binary['image'] and address(graph) == binary['control'],
+            'wrong control relation')
+    regions = binary['regions']
+    actual = [(r['start'],r['start']+r['words']*WORD) for r in regions]
+    require(actual == spans and sum(r['words'] for r in regions) == summary['words'],
+            'unowned words or changed literal boundary')
+    require(binary['launches'] == [list(pair) for pair in sorted(launches.items())],
+            'changed launch target')
+    require([r['start']+i*WORD for r in regions for i in r['registerTransfers']] ==
+            [pc for pc,(op,_) in transfers.items() if op in ('br','blr')], 'changed indirect sites')
+    require([r['start']+i*WORD for r in regions for i,_ in r['returns']] ==
+            [pc for pc,(op,_) in transfers.items() if op == 'ret'], 'changed return sites')
+    entries = receipt['processor']['functions']
+    outside = Counter()
+    for region in regions:
+        name = region['entry']
+        if name is None:
+            outside.update(' '.join(op.split()) for _,_,op in region['system'])
+        else:
+            entry = entries.get(name)
+            require(entry and entry['address'] == region['start']
+                    and entry['instructions'] == region['words']
+                    and Counter(entry['operations']) == region['operations'], 'changed processor entry')
+    require(outside == receipt['outside']['systemSites'], 'changed outside effects')
+
+    return binary['image'], dict(spans)
+
+
+def instances(directory):
+    from integer import precision, model, root
+    carrier = json.loads((directory/'carriers.json').read_bytes())
+    plans = precision(model(root/'system/decoder.json'),carrier)
+    unique = {address(plan):plan for plan in plans.values()}
+    require(unique, 'no arithmetic plans')
+    print('import Families')
+    for key, plan in sorted(unique.items()):
+        budget = int(plan['graph']['maximum'])
+        bits = int(plan['result'][1:])
+        print(f'theorem prefix_{key} (xs ys : List Int)')
+        print(f'    (bound : ((xs ++ ys).map Int.natAbs).sum ≤ {budget}) :')
+        print(f'    xs.sum.natAbs < 2 ^ ({bits} - 1) :=')
+        print(f'  Families.signedPrefix {budget} {bits} (by decide) xs ys bound')
+
+
+if __name__ == '__main__':
+    from series import current
+    instances(current())

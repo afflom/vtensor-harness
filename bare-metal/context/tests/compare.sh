@@ -53,6 +53,9 @@ rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs
 node tests/vocabulary.mjs > "$records/vocabulary.json"
 node tests/guard.mjs "$records" --linked --record-language
 python3 tests/compiler_inputs.py "$records" --record
+python3 -B tests/completion.py "$records" --image image/kernel.elf --capture --agenda "$work/agenda.json"
+python3 -B tests/antecedents.py "$work/agenda.json" "$records/completion.json" > "$records/antecedents.md"
+python3 -B tests/obligation_report.py "$records" > "$records/obligations.md"
 python3 tests/methods.py "$records" "$control" "$candidate" > "$records/methods.json"
 cp .local/system/mixture.rs "$records/fold.rs"
 cp .local/system/{regions.json,workloads.rs} "$records/"

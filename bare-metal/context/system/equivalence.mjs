@@ -312,9 +312,11 @@ function extract(program,rule,kappa,target,relation){
 }
 
 import * as grants from './grants.mjs';
+import * as journal from './journal.mjs';
 import * as result from './observation.mjs';
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const publication=journal.check(program,precedent(store.evidence,kappa),kappa);
   const summary=result.check(program,precedent(terminal.evidence,kappa),kappa);
   const grant=grants.compile(program,kappa);
   const parent=JSON.parse(readFileSync(precedent(cover.evidence,kappa)));
@@ -350,7 +352,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -359,7 +361,13 @@ export function equivalence(program,units,kappa,models){
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program}=state;
   const artifacts={...state.artifacts};
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
+  assert.equal(artifacts[journal.unit],publication.current);
+  artifacts[journal.unit]=publication.prior;
+  for(const [file,[prior,current]] of Object.entries(publication.bindings)){
+    assert.equal(artifacts[file],current,'unbound publication');
+    artifacts[file]=prior;
+  }
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
   const {proof:frontier,code}=frontierBinding(program,kappa,sources);
@@ -427,7 +435,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     const [prior,current]=bindings[file];
     assert.equal(prior,old.artifacts[file],'wrong predecessor input');
     assert.equal(current,logical[file],'wrong ingress projection');
-    if(file.startsWith('src/'))assert.equal(artifacts[file],kappa(readFileSync(file)));
+    if(file.startsWith('src/'))assert.equal(state.artifacts[file],kappa(readFileSync(file)));
     replaced[file]=prior;
   }
   const readers=new Map(platform.predecessors.map(p=>[p.stamp,p.readers]));
@@ -464,7 +472,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

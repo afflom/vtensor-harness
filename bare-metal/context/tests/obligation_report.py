@@ -1,0 +1,68 @@
+"""Project the obligation difference without allocating one row per parameter."""
+from collections import Counter
+from pathlib import Path
+import json
+import sys
+
+
+def render(directory):
+    report=json.loads((directory/'completion.json').read_bytes())
+    s=report['summary']
+    names={entry['program']:entry['workload']+' / '+entry['observation']+' ('+entry['model'].split(':')[-1][:12]+')'
+           for entry in json.loads((directory/'programs.json').read_bytes())['results']}
+    names['provider']='Full provider'
+    lines=['# Whole-runtime verification','',
+           '**'+('Closed' if s['complete'] else 'Open')+'** for scope `'+s['scope']+'`.',
+           '',f"The compiler inspected {s['models']} admissions, {s['terms']:,} distinct facet terms and "
+           f"{s['words']:,} A64 words across {s['images']} linked images. "
+           'Counts overlap. A controller transition, a physical effect and an ownership proof answer different questions.',
+           '', '| Obligation | Required | Established | Open |','|---|---:|---:|---:|']
+    for key,c in s['counts'].items():
+        lines.append(f"| {key} | {c['required']:,} | {c['established']:,} | {c['open']:,} |")
+    lines+=['','## Applied rules','',
+            '| Judgment | Distinct inputs | Uses | Discharged |',
+            '|---|---:|---:|---:|']
+    for kind,rows in sorted(s['schemas'].items()):
+        lines.append(f"| {kind} | {len(rows):,} | {sum(r[1] for r in rows):,} | {sum(r[2] for r in rows):,} |")
+    accesses=sum(len(r['accesses']) for b in report['programs'].values() for r in b['regions'])
+    lines+=['', '“Control and exception sites” is a static instruction-site judgment. It checks the '
+            'direct-transfer span and the local register transfers and explicit exception or system '
+            'encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, '
+            'memory authority, exclusion of literal pools, callee behavior and transitive control flow. '
+            'Those properties require separate evidence.',
+            '', 'The no-op rule proves only ordinary A64 fallthrough. Clock cost, instruction fetch and '
+            'enclosing control remain separate. The integer rule bounds signed sums for all admitted '
+            'prefixes. It does not certify rounding or identify an executing instruction.',
+            '',f'The memory authority families cover {accesses:,} load/store group sites. Each member records '
+            'its word index and encoding. Effective addresses, aliasing and device authority remain open.',
+            '','## Linked inventory','',
+            '| Workload and observation | Functions | Words | Indirect calls and jumps | Returns |',
+            '|---|---:|---:|---:|---:|']
+    effects=Counter()
+    bodies=Counter()
+    for address,program in sorted(report['programs'].items(),key=lambda p:names[p[0]]):
+        regions=program['regions']
+        words=sum(r['words'] for r in regions)
+        branches=sum(len(r['registerTransfers']) for r in regions)
+        returns=sum(len(r['returns']) for r in regions)
+        lines.append(f'| {names[address]} | {len(regions):,} | {words:,} | {branches:,} | {returns:,} |')
+        effects.update(op.split()[0] for r in regions for _,_,op in r['system'])
+        bodies.update(r['code'] for r in regions)
+    lines+=['',f"These images contain {sum(bodies.values()):,} function intervals with {len(bodies):,} "
+            'distinct byte sequences. Equal bytes can depend on different addresses and callers. '
+            'A proof of their common transfer law must still bind each use to its actual environment.',
+            '', '### Exception and system sites','',
+            '| LLVM operation | Occurrences |','|---|---:|']
+    for key,n in effects.most_common():
+        lines.append(f'| `{key}` | {n:,} |')
+    lines+=['','## Inspect the difference','',
+            'From `bare-metal/context` use `python3 -B tests/completion.py --missing /tmp/open.json --agenda /tmp/agenda.json`. '
+            'Image coordinates in that output use the program key and virtual address in '
+            '[completion.json](completion.json). The [strict gate](../../../DERIVATION.md#whole-runtime-completion) '
+            'requires fresh linked evidence and no open claims.',
+            '', 'The [timing comparison](admission.md) is independent of coverage.']
+    return '\n'.join(lines)+'\n'
+
+
+if __name__=='__main__':
+    sys.stdout.write(render(Path(sys.argv[1])))

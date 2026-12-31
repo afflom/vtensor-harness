@@ -17,7 +17,7 @@ const {domain,resolution}=equivalence.substitutions.successors;
 const {plans}=await resolveProjection(harness);
 const graph=resolveEffects(runtime,plans,domain);
 assert.equal(effectIdentity(graph,kappa),resolution);
-import {reconcile} from './observation-flow.mjs';
+import {reviewObservation as reconcile} from './publication-flow.mjs';
 const body='.local/system/machine.rs',caller='src/decode.rs';
 // Offline proofs start from a clean source tree and the released receipt.
 // The linked check separately requires exact agreement with the build.
