@@ -9,6 +9,7 @@ const body='.local/system/machine.rs',caller='src/decode.rs';
 export function sources(){
   const projection='.local/system/frontier.rs';
   return {[body]:read(body),[caller]:read(caller),[projection]:read(projection),
+    'src/reuse.rs':read('src/reuse.rs'),'.local/system/residency.rs':read('.local/system/residency.rs'),
     'src/products.rs':read('src/products.rs'),'.local/system/resolution.rs':read('.local/system/resolution.rs'),
     'src/selection.rs':read('src/selection.rs'),'.local/system/winner.rs':read('.local/system/winner.rs')};
 }

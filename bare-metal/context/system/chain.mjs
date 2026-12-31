@@ -73,7 +73,7 @@ export function terms(abi,used,trace){
     if(form==='lambda'){
       assert.equal(inputs.length,2);
       const [names,body]=inputs;
-      const params=signature.split(' '),local=new Map(env),slots=[];
+      const params=signature?signature.split(' '):[],local=new Map(env),slots=[];
       assert.ok(Array.isArray(names)&&names.length===params.length);
       const bindings=names.map((n,i)=>{
         if(n===null)return '_';
@@ -95,6 +95,7 @@ export function terms(abi,used,trace){
     const [a,b]=xs.map(text),rest=args(xs.slice(1));
     const call='('+args(xs)+')';
     switch(form){
+      case 'propagate':return done(output,a+'?');
       case 'view':return done(output,a);
       case 'slice':return done(output,'&'+a+'['+b+'..'+xs[2].text+']');
       case 'not':return done(output,'!'+a);

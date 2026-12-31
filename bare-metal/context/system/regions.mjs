@@ -71,6 +71,9 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
       const start=trace.length;
       const v=term(node,scope,indent,want);
       for(const [action] of trace.slice(start)){
+        if(abi[action]?.[2]==='propagate'){
+          assert.ok(result.startsWith('optional:')&&live===settlement,'unsettled absence');
+        }
         if(abi[action]?.[2]==='attempt'){
           assert.equal(live,authority,'unsettled fallible expression');
           assert.equal(result,'result:'+abi[action][0].split(' ')[1],'unhandled error domain');
@@ -191,6 +194,71 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
         const body=child(node.body,inner,'each');
         assert.ok(!body.closed&&body.live===live,'iteration does not restore authority');
         put('}');
+      }else if(owns(node,'partition')){
+        // Exhaustive value elimination. Payload binders live only inside
+        // their own arm and no arm may return a different capability.
+        exact('partition variants bind type');
+        const value=evaluate(node.partition);
+        assert.equal(from,live);
+        const type=trace.length>at?trace.at(-1)[1]:scope.get(node.partition).type;
+        const [input,out,form,tags]=get(abi,type);
+        assert.deepEqual([input,out,form],['',type,'sum']);
+        const remaining=new Set(Object.keys(tags));
+        put('let '+identifier(node.bind)+'=match '+value+'{');
+        for(const arm of node.variants){
+          check(arm,'tag bind body');
+          assert.ok(remaining.delete(arm.tag),'undeclared or repeated variant');
+          const [tag,payload]=tags[arm.tag];
+          assert.ok(Array.isArray(tags[arm.tag])&&payload);
+          const inner=new Map(scope);
+          if(arm.bind!==null)bind(inner,arm.bind,payload);
+          const label=tab+tag+'('+(arm.bind??'_')+')=>';
+          const branch=emit(arm.body,inner,live,indent+tab+tab,{yield:node.type,mode:live},path.concat(arm.tag));
+          assert.ok(branch.yielded,'missing branch value');
+          if(branch.lines.length===1)put(label+branch.lines[0].trim()+',');
+          else{
+            put(label+'{');
+            lines.push(...branch.lines);
+            put(tab+'},');
+          }
+        }
+        assert.equal(remaining.size,0,'missing variant');
+        put('};');
+        bind(scope,node.bind,node.type);
+      }else if(owns(node,'drain')){
+        // The target removes one element before entering the body.
+        // The remainder is inaccessible to that body, preventing refill.
+        exact('drain while bind body');
+        const guard=evaluate(node.while,'flag');
+        assert.equal(live,from);
+        const source=get(abi,scope.get(identifier(node.drain))?.type);
+        const [sig,out,form,wrapper,types]=source;
+        assert.equal(form,'queue');
+        assert.ok(!sig&&Array.isArray(types)&&Array.isArray(node.bind));
+        assert.equal(node.bind.length,types.length);
+        const heap=evaluate(node.drain,out);
+        writable(node.drain);
+        const inner=new Map(scope);
+        inner.delete(node.drain);
+        const names=node.bind.map((sym,i)=>{
+          if(sym===null)return '_';
+          bind(inner,sym,types[i]);
+          return sym;
+        });
+        const pattern=names.length===1?names[0]:'('+names.join(',')+')';
+        put('while '+guard+'{');
+        put(tab+'let '+(wrapper?wrapper+'('+pattern+')':pattern)+'='+heap+'.pop().unwrap();');
+        const body=child(node.body,inner,'consume');
+        assert.ok(!body.closed&&body.live===live,'unsettled withdrawal');
+        put('}');
+      }else if(owns(node,'finish')){
+        exact('finish');
+        assert.equal(result,'effect');
+        assert.equal(node.finish,true);
+        assert.ok(!defer,'early settlement');
+        if(unit.length!==1)put('return;');
+        observations++;
+        exit(settlement);
       }else if(owns(node,'cases')){
         exact('cases variants');
         const value=evaluate(node.cases);

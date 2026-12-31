@@ -420,3 +420,6 @@ fn distinct_operations_and_order() {
     assert_eq!(f.db.products.inventory().0, 1);
     assert_eq!((f.db.receipt.reused, f.db.receipt.mixtures), (1, 1));
 }
+
+#[path = "backing_ledger.rs"]
+mod backing_ledger;

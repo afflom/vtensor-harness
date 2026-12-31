@@ -6,7 +6,7 @@ import {readFileSync,existsSync,readdirSync} from 'node:fs';
 const adapter='src/products.rs',module='.local/system/resolution.rs';
 const read=file=>readFileSync(file,'utf8');
 const methods=['drop','product_budget','contract','resolve','projection','evaluate','checked'];
-const parts=source=>source.match(/^\s{4}fn [a-z_]+[<(][^]*?^    }$/gm);
+const parts=source=>source.match(/^\s{4}(?:pub )?fn [a-z_]+[<(][^]*?^    }$/gm);
 function lex(body){
   const tokens=body.replace(/\/\/[^\n]*/g,'').match(/'_|[a-zA-Z_]\w*|[0-9]+|::|->|=>|&&|==|\+=|\.\.|\S/g);
   return tokens.filter((x,i)=>!(x===','&&[')', '}'].includes(tokens[i+1])));
@@ -86,6 +86,15 @@ const compact=s=>s.replace(/\s/g,'');
 const variants={matrix:'Operator::Matrix(_)',observation:'Operator::Observation(_)',mixture:'Operator::Mixture(_)'};
 
 export function inspectProducts(domain,source,bind,root){
+  const calls={available:'product_budget',evaluate:'evaluate',acquire:'projection',resolve:'resolve',checked:'checked'};
+  return inspectRegions(domain,source,bind,root,{methods,calls,functions,grammar,prefix:'product',variants,
+    references:{enumerate:1,pair:0}});
+}
+
+// A second reader reconstructs the lexical execution trace. Its grammar
+// is supplied by the audited interface, never by the runtime compiler.
+export function inspectRegions(domain,source,bind,root,language){
+  const {methods,calls,functions,grammar,prefix,variants,references,preamble={}}=language;
   const {graphs,authority}=domain;
   assert.deepEqual(Object.keys(graphs).sort(),methods.toSorted());
   const bodies=parts(source);
@@ -93,11 +102,10 @@ export function inspectProducts(domain,source,bind,root){
   const names=new Map(),ends=[],proof=[];
   // Bind the signatures before resolving references between method bodies.
   for(const [i,body] of bodies.entries()){
-    const [,name]=body.match(/^    fn (\w+)[<(]/);
+    const [,name]=body.match(/^    (?:pub )?fn (\w+)[<(]/);
     assert.equal(name,methods[i]);
-    names.set(name,bind('product.signature.'+name,body.slice(0,body.indexOf('{')),[root]));
+    names.set(name,bind(prefix+'.signature.'+name,body.slice(0,body.indexOf('{')),[root]));
   }
-  const calls={available:'product_budget',evaluate:'evaluate',acquire:'projection',resolve:'resolve',checked:'checked'};
   for(const [i,body] of bodies.entries()){
     const name=methods[i];
     const trace=[],events=[];
@@ -108,6 +116,7 @@ export function inspectProducts(domain,source,bind,root){
       assert.ok(text.startsWith(chunk,cursor),'unmatched '+name+' fragment '+chunk+' at '+cursor);
       cursor+=chunk.length;
     };
+    if(Object.hasOwn(preamble,name))match(preamble[name]);
     const contract=authority[name];
     const entry=contract?.entry??'bound',exit=contract?.exit??'bound';
     let state=entry;
@@ -200,12 +209,37 @@ export function inspectProducts(domain,source,bind,root){
           match('for(');
           for(const [index,symbol] of node.bind.entries()){
             if(index)match(',');
-            if((node.each[0]==='enumerate'&&index===1)||(node.each[0]==='pair'&&index===0))match('&');
+            if(references[node.each[0]]===index)match('&');
             match(symbol??'_');
           }
           match(')in');term(node.each);match('{');
           assert.equal(child(node.body,'each').closed,false);
           match('}');
+        }else if('partition' in node){
+          match('let '+node.bind+'=match');term(node.partition);match('{');
+          const tags=new Set(Object.keys(variants));
+          for(const arm of node.variants){
+            assert.ok(tags.delete(arm.tag),'invalid variant');
+            match(variants[arm.tag]+'('+(arm.bind??'_')+')=>');
+            const grouped=text[cursor]==='{';
+            if(grouped)match('{');
+            assert.ok(child(arm.body,arm.tag).closed);
+            if(grouped)match('}');
+            match(',');
+          }
+          assert.equal(tags.size,0);
+          match('};');
+        }else if('drain' in node){
+          match('while');term(node.while);
+          const names=node.bind.map(x=>x??'_');
+          match('{let Reverse(('+names.join(',')+'))='+node.drain+'.pop().unwrap();');
+          assert.ok(!child(node.body,'consume').closed);
+          match('}');
+        }else if('finish' in node){
+          assert.equal(node.finish,true);
+          if(path)match('return;');
+          assert.equal(state,exit);
+          closed=true;
         }else if('presence' in node){
           match('if let Some('+node.bind+')=');term(node.presence);match('{');
           child(node.branch,'present');
@@ -244,7 +278,7 @@ export function inspectProducts(domain,source,bind,root){
         events.push(event);
         const terms=trace.slice(mark);
         for(const [op] of terms)if(Object.hasOwn(calls,op))needs.add(names.get(calls[op]));
-        link=bind('product.'+name+'.'+id,{event,node,terms},[...needs]);
+        link=bind(prefix+'.'+name+'.'+id,{event,node,terms},[...needs]);
         pending.delete(k);
         last=k;
       }

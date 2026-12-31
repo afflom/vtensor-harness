@@ -1,3 +1,4 @@
+import {storeFlow} from './residency-flow.mjs';
 import {productFlow} from './resolution-flow.mjs';
 import {frontierFlow} from './frontier-flow.mjs';
 import {walkFlow} from './walk-flow.mjs';
@@ -32,10 +33,11 @@ const {modelKappa:platform,execution}=board;
 const {observations:{facts,demands},irq}=execution;
 const code=read(join(directory,'processor.json'));
 const {functions}=code.processor;
-const steps=[];
+const steps=[],identities=new Set();
 function bind(id,value,requires) {
-  assert.ok(!steps.some(s=>s.id===id));
-  steps.push({id,requires,payloadKappa:hash({platform,value})});
+  assert.ok(!identities.has(id));
+  identities.add(id);
+  steps.push(Object.freeze({id,requires:Object.freeze([...requires]),payloadKappa:hash({platform,value})}));
   return id;
 }
 // One board admission authorizes every dependent observation. Only after
@@ -425,6 +427,10 @@ if(decoder.execution.equivalence?.substitutions.products){
   services.push(productFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
     read(join(directory,'continuation.json'))));
 }
+if(decoder.execution.equivalence?.substitutions.residency){
+  services.push(storeFlow(bind,kappa,decoder,read(join(directory,'recording.json')),
+    read(join(directory,'continuation.json'))));
+}
 if(decoder.execution.equivalence?.substitutions.fold){
   services.push(foldFlow(bind,kappa,decoder,read(join(directory,'planning.json')),
     read(join(directory,'continuation.json')),readFileSync(join(directory,'fold.rs'),'utf8')));
@@ -454,7 +460,7 @@ if(acquisition){
   services.push(bind('cover.grant',{validity,firmware:code.firmware},[state,basis]));
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
-const plan={action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps};
+const plan=Object.freeze({action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps:Object.freeze(steps)});
 const path=join(directory,'physical-flow.json');
 if(mode==='--issue') {
   const record=await issue(plan);
@@ -467,28 +473,23 @@ if(mode==='--verify')for(const {checkpoint} of [...(record.prior??[]),record]){
   assert.equal(result.verified,true);
   assert.deepEqual(result.contradictions,[]);
 }
-const changed=structuredClone(plan);
-changed.steps.at(-1).requires.pop();
-assert.throws(()=>check(changed,record));
-const altered=structuredClone(plan);
-altered.steps.at(-1).payloadKappa=hash({platform});
-assert.throws(()=>check(altered,record));
-if(execution.frameUnit){
-  let count=0;
-  for(const [i,step] of steps.entries()){
-    // Coverage follows the disclosed graph. New domains must not require
-    // a hand-maintained list of name prefixes to receive mutation tests.
-    const replacement=structuredClone(plan);
-    replacement.steps[i].payloadKappa=hash({platform,unbound:step.id});
-    assert.throws(()=>check(replacement,record));
-    count++;
-    for(const k of step.requires.keys()){
-      const omission=structuredClone(plan);
-      omission.steps[i].requires.splice(k,1);
-      assert.throws(()=>check(omission,record));
-      count++;
-    }
-  }
-  console.log('Refused',count,'workflow substitutions and dependency omissions');
+// Each edit owns exactly one changed binding. Keep all other vertices
+// and arcs immutable, and send the full resulting graph through check.
+function refuse(i,change){
+  const candidate={...steps.at(i),...change};
+  const edited={...plan,steps:steps.with(i,candidate)};
+  assert.throws(()=>check(edited,record),{code:'ERR_ASSERTION'});
 }
+refuse(-1,{requires:steps.at(-1).requires.slice(0,-1)});
+refuse(-1,{payloadKappa:hash({platform})});
+let count=0;
+for(const [i,step] of steps.entries()){
+  refuse(i,{payloadKappa:hash({platform,unbound:step.id})});
+  count++;
+  for(const k of step.requires.keys()){
+    refuse(i,{requires:step.requires.toSpliced(k,1)});
+    count++;
+  }
+}
+console.log('Refused',count,'workflow substitutions and dependency omissions');
 console.log('Verified',steps.length,'physical relationships and',services.length,'outputs at',seal);

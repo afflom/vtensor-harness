@@ -54,38 +54,58 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
-def verify_product_transition(directory, previous):
-    """Only the extracted demand resolver may change on first projection."""
+def verify_extraction(directory, previous):
+    """Verify an isolated projection independently of compiler and model names."""
     def read(d, name):
         return json.loads((d/(name+'.json')).read_bytes())
     if not all((d/'continuation.json').exists() for d in (directory,previous)):
         return
     old,new=(read(d,'continuation') for d in (previous,directory))
-    if 'products' not in new.get('witness',{}) or 'products' in old.get('witness',{}):
+    # Discover extracted modules by their proof shape. The old source,
+    # residual adapter and emitted unit are selected by their addresses.
+    def projections(record):
+        return {k for k,v in record.get('witness',{}).items()
+                if isinstance(v,dict) and {'unit','adapter','prior'} <= v.keys()}
+    earlier,later=map(projections,(old,new))
+    if earlier-later:
+        raise ValueError('lost extraction evidence')
+    added=later-earlier
+    if not added:
         return
     def rule(d):
-        path=d if (d/'decoder.json').exists() else base/'system'
+        path=base/'system' if d==current() else d
         return read(path,'decoder')['admission']['prismModel']['facets']['desiredState']['execution']
+    def unique(entries,digest):
+        names=[k for k,value in entries.items() if value==digest]
+        if len(names)!=1:
+            raise ValueError(('missing or ambiguous projection address',digest))
+        return names[0]
     before,after=rule(previous),rule(directory)
-    changed=after['equivalence']['substitutions'].pop('products')
+    plan=read(directory,'planning')['artifacts']
+    recording=read(directory,'recording')
+    for relation in sorted(added):
+        changed=after['equivalence']['substitutions'].pop(relation)
+        evidence=new['witness'].pop(relation)
+        if evidence['resolution']!=changed['resolution']:
+            raise ValueError('unbound demand definition')
+        adapter=unique(old['artifacts'],evidence['prior'])
+        if adapter!=unique(new['artifacts'],evidence['adapter']):
+            raise ValueError('wrong adapter for demand extraction')
+        unit=unique(new['artifacts'],evidence['unit'])
+        if unit in old['artifacts'] or unit==adapter:
+            raise ValueError('aliased demand projection')
+        old['artifacts'].pop(adapter)
+        new['artifacts'].pop(adapter)
+        new['artifacts'].pop(unit)
+        body=recording.pop(unit)
+        recording.pop(adapter)
+        target=unique({k:v['address'] for k,v in plan.items()},evidence['unit'])
+        if unit!='.local/system/'+target+'.rs' or plan.pop(target)!=dict(bytes=len(body.encode()),address=evidence['unit']):
+            raise ValueError('different projected body')
     if before.pop('implementation')==after.pop('implementation') or before!=after:
         raise ValueError('undeclared change during demand extraction')
-    evidence=new['witness'].pop('products')
-    if evidence['resolution']!=changed['resolution']:
-        raise ValueError('unbound demand definition')
-    adapter,unit='src/products.rs','.local/system/resolution.rs'
-    if old['artifacts'].pop(adapter)!=evidence['prior']:
-        raise ValueError('unbound predecessor for demand extraction')
-    if new['artifacts'].pop(adapter)!=evidence['adapter'] or new['artifacts'].pop(unit)!=evidence['unit']:
-        raise ValueError('unbound demand projection')
-    recording=read(directory,'recording')
-    body=recording.pop(unit)
-    recording.pop(adapter)
     if recording!=read(previous,'recording'):
         raise ValueError('other projection changed during demand extraction')
-    plan=read(directory,'planning')['artifacts']
-    if plan.pop('resolution')!=dict(bytes=len(body.encode()),address=evidence['unit']):
-        raise ValueError('different product resolution')
     if plan!=read(previous,'planning')['artifacts']:
         raise ValueError('unrelated executable changed during demand extraction')
     for a,b,key in [(old,new,'surfaceId'),(old['witness'],new['witness'],'rule')]:
@@ -93,7 +113,7 @@ def verify_product_transition(directory, previous):
             raise ValueError(('unchanged physical identity',key))
     if old!=new:
         raise ValueError('changed logical identity during demand extraction')
-    print('Bound product resolution to',len(plan),'unchanged projections and',
+    print('Bound',sorted(added),'to',len(plan),'unchanged projections and',
           len(new['witness']['members']),'unchanged state contracts')
 
 
@@ -437,7 +457,11 @@ def verify(linked):
         if 'equivalence' in model['facets']['desiredState']['execution']:
             from transfer import check as verify_transfer
             verify_transfer(directory)
-            if 'products' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
+            substitutions = model['facets']['desiredState']['execution']['equivalence']['substitutions']
+            if 'residency' in substitutions:
+                from ledger import check as check_ledger
+                check_ledger(directory)
+            if 'products' in substitutions:
                 from methods import check as verify_methods
                 verify_methods(directory)
             if 'alphabet' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
@@ -527,7 +551,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
-            verify_product_transition(folders[visited[-1]], folders[entry])
+            verify_extraction(folders[visited[-1]], folders[entry])
             verify_branch_transition(folders[visited[-1]], folders[entry])
             verify_frontier_transition(folders[visited[-1]], folders[entry])
             verify_domain_transition(folders[visited[-1]], folders[entry])

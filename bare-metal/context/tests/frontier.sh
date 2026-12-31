@@ -5,6 +5,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 node tests/frontier.mjs "$tmp/sample.rs"
 node tests/resolution.mjs "$tmp/integral.rs"
+node tests/backing.mjs "$tmp/events.rs"
+EVENT_LEDGER="$tmp/events.rs" rustc --edition=2021 -Coverflow-checks=yes tests/history_events.rs -o "$tmp/events"
+"$tmp/events"
 rustc --edition=2021 -Coverflow-checks=yes "$tmp/integral.rs" -o "$tmp/integral"
 "$tmp/integral"
 rustc --edition=2021 -Coverflow-checks=yes "$tmp/sample.rs" -o "$tmp/sample"

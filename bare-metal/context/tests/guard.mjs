@@ -60,6 +60,14 @@ if(process.argv.includes('--linked')){
 const altered=kappa(Buffer.from('substitution'));
 const refusal=[
   b=>delete b.program.equivalence,
+  b=>delete b.program.equivalence.substitutions.residency,
+  b=>b.program.equivalence.substitutions.residency.evidence=altered,
+  b=>b.program.equivalence.substitutions.residency.resolution=altered,
+  b=>b.program.equivalence.substitutions.residency.domain.graphs.retain.nodes.marginal.variants.pop(),
+  b=>b.program.equivalence.substitutions.residency.domain.graphs.settle.nodes.repay.bind.reverse(),
+  b=>b.program.equivalence.substitutions.residency.domain.graphs.get.nodes.observe.value.pop(),
+  b=>b.artifacts['.local/system/residency.rs']=altered,
+  b=>b.artifacts['src/reuse.rs']=altered,
   b=>delete b.program.equivalence.substitutions.products,
   b=>b.program.equivalence.substitutions.products.evidence=altered,
   b=>b.program.equivalence.substitutions.products.resolution=altered,

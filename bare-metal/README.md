@@ -22,6 +22,8 @@ The [request graph](RUNTIME.md#request-resolution-and-path-ownership) derives ho
 
 The [ordered product resolver](RUNTIME.md#ordered-product-resolution) derives which inputs still need evaluation, how to gather those inputs, and how to restore each result to its consumer. The [comparison](context/tests/qualification.md#ordered-product-comparison) covers retention at the exact capacity boundary, partial reuse and cross-version restoration.
 
+The [shared backing graph](RUNTIME.md#shared-backing-and-result-lifetime) determines how live results share physical inputs, when a marginal charge is admissible and which charges to return under pressure. The [comparison](context/tests/qualification.md#shared-backing-comparison) covers exact retention, release and reuse across both targets.
+
 The [conditional demand contract](RUNTIME.md#conditional-demand-and-evidence) derives which work runs when an observation is missing, the evidence a hit must supply and the point at which delivery is permitted. The [comparison](context/tests/qualification.md#conditional-observation-comparison) covers both CPU targets, an independent integer operation and a finite numerical differential.
 
 The [causal region compiler](RUNTIME.md#sequence-construction-and-generation) derives state construction, input advancement and generation from a typed graph. The [target comparison](context/tests/qualification.md#causal-region-comparison) checks the production methods alongside a separate integer recurrence compiled with the same control language.
