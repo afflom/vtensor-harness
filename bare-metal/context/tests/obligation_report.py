@@ -25,13 +25,19 @@ def render(directory):
     for kind,rows in sorted(s['schemas'].items()):
         lines.append(f"| {kind} | {len(rows):,} | {sum(r[1] for r in rows):,} | {sum(r[2] for r in rows):,} |")
     accesses=sum(len(r['accesses']) for b in report['programs'].values() for r in b['regions'])
-    lines+=['', '“Control and exception sites” is a static instruction-site judgment. It checks the '
+    lines+=['', 'Control and exception sites, exception or system effect, external frame effect and relative '
+            'return are implications under the owning program’s entry and exception authority. A proof '
+            'of an implication gives no execution grant. An application outside that context also requires '
+            'the original authority. The corresponding roots remain open above.',
+            '', '“Control and exception sites” is a static instruction-site judgment. It checks the '
             'direct-transfer span and the local register transfers and explicit exception or system '
             'encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, '
             'memory authority, exclusion of literal pools, callee behavior and transitive control flow. '
             'Those properties require separate evidence.',
-            '', 'The no-op rule proves only ordinary A64 fallthrough. Clock cost, instruction fetch and '
-            'enclosing control remain separate. The integer rule bounds signed sums for all admitted '
+            '', 'The [Sail projection](../../../DERIVATION.md#projecting-ordinary-retirement) proves local '
+            'fallthrough after post-decode checks. Ordered events and monitor writes remain in settlement. '
+            'The enclosing provider owes entry, exception and inter-core visibility evidence. '
+            'The integer rule bounds signed sums for all admitted '
             'prefixes. It does not certify rounding or identify an executing instruction.',
             '',f'The memory authority families cover {accesses:,} load/store group sites. Each member records '
             'its word index and encoding. Effective addresses, aliasing and device authority remain open.',

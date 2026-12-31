@@ -20,6 +20,7 @@ from integer import precision
 from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
 from authority import callee_family
+from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
 
 BASE = Path(__file__).resolve().parents[1]
@@ -193,7 +194,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
                         'different entry code')
             execution.begin()
             continuity=machine.solve(code,start,transfers,operands,sinks,execution.observe)
-            regions.append(dict(effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
+            regions.append(dict(retirements=project(system,continuity),effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
                                 code=sha256(code).hexdigest(),entry=entry.get(start),
                                 registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
     require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
@@ -224,6 +225,8 @@ def host(directory):
 
 
 def images(directory, image, listing, effects):
+    from import_sail import verify
+    verify()
     from tempfile import TemporaryDirectory
     from programs import build
     with TemporaryDirectory() as tmp:
@@ -330,6 +333,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         frame,transfers,sinks=audit_control(binary,graph,receipt)
         shape=proc if program=='provider' else by_program[program]
         binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
+        ordinary=(('entry and exception authority',program),)
         protections[program]=dict(relationships(program,binary,transfers,sinks,laws,need,binding))
         require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
         entries=receipt['processor']['functions']
@@ -352,10 +356,10 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             premises += [('indirect targets',(program,start+i*WORD)) for i in r['registerTransfers']]
             premises += [('exception or system effect',(program,start+i*WORD)) for i,_,_ in r['system']]
             laws.instance('control and exception sites',key,prior,binary['control'],
-                          [start,binary['image']],premises)
+                          [start,binary['image']],premises,under=ordinary)
             effect=[binding,r['code'],r['effects'],address(r['continuity'])]
             need('instruction refinement',key,effect)
-            need('resource and settlement',key,effect)
+            need('resource and settlement',key,[effect,r['retirements']])
             prior_access=-1
             for i,word in r['accesses']:
                 require(prior_access < i < r['words'] and type(word) is int
@@ -371,8 +375,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             for index,word,operation in r['system']:
                 require(0<=index<r['words'],'system effect outside owner')
                 pc=start+index*WORD
-                laws.instance('exception or system effect',(program,pc),[word,operation],
-                              word,[start,prior,pc,word,operation])
+                laws.instance('exception or system effect',(program,pc),[word,operation,WORDS.get(word)],
+                              word,[start,prior,pc,word,operation],under=ordinary)
             require(r['operations'].get('ret',0)==len(r['returns']) and
                     sum(r['operations'].get(op,0) for op in ('br','blr'))==len(r['registerTransfers']),
                     'unreported register transfer')
@@ -388,6 +392,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'mapped realization':mapped_family,
         'control and exception sites':lambda identity:control_family(controls[identity]),
         'exception or system effect':system_family,
+        'external frame effect':external_family,
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
         'call continuation':calls_family,
@@ -402,6 +407,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
     dependencies_by_kind={kind:set() for kind in schemas}
     for (kind,_),premises in joins.items():
         dependencies_by_kind[kind].update(parent for parent,_ in premises)
+    for (kind,_),guards in laws.assumptions.items():
+        dependencies_by_kind[kind].update(parent for parent,_ in guards)
     incidence={kind:sorted(inputs) for kind,inputs in dependencies_by_kind.items()}
     gaps=difference(required,verified)
     totals=Counter(k for k,_ in required)

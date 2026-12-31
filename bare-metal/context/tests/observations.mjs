@@ -550,6 +550,7 @@ if(projection){
   });
   const checker=bind('completeness.rules',Object.fromEntries([
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
+    'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
     'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
     'system/build.sh','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py',
     'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',

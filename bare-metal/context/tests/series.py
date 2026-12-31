@@ -470,6 +470,7 @@ def verify(linked):
     head = current()
     if linked:
         subprocess.run([sys.executable,'-B',base/'tests/test_transfer_law.py'],cwd=base,check=True)
+        subprocess.run([sys.executable,'-B',base/'tests/translation.py',head],cwd=base,check=True)
     inventory=[sys.executable,'-B',base/'tests/completion.py',head]
     with TemporaryDirectory() as scratch:
         agenda=Path(scratch)/'agenda.json'
@@ -484,6 +485,7 @@ def verify(linked):
         subprocess.run(['node',base/'tests/test_physical_frame.mjs',head/'completion.json'],cwd=base,check=True)
         compare('antecedents.py',[agenda,head/'completion.json'],head/'antecedents.md')
     subprocess.run([sys.executable,'-B',base/'tests/test_antecedents.py'],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/test_contexts.py'],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/test_completion.py',head],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/launcher.py',head] +
                    (['--linked'] if linked else []),cwd=base,check=True)

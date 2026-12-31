@@ -92,7 +92,11 @@ for await(const [image,type,item] of records()){
   if(current===null){
     assert(images.has(image));
     current=image;
-    assert.deepEqual(read(join(scratch,image+'.frames')),images.get(image).regions.map(r=>r.continuity));
+    const emitted=read(join(scratch,image+'.frames'));
+    const regions=images.get(image).regions;
+    assert.equal(emitted.length,regions.length);
+    for(const [i,{continuity,system,retirements}] of regions.entries())
+      assert.deepEqual(emitted[i],[continuity,system,retirements]);
     words=readFileSync(join(scratch,image+'.words'));
     offset=0;
     index=0;

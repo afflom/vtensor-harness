@@ -1,0 +1,542 @@
+{
+  "postDecode": {
+    "definition": "c1cd144115af8428ef05d2c11a0055bfe4bd795a8407432bc1b35c48a1cf1b0a",
+    "predicate": "HaveBTIExt() & ~(UsingAArch32())",
+    "requires": "BranchTargetCheck"
+  },
+  "revision": "329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8",
+  "sources": {
+    "aarch64.sail": "9cdcf786f76223fb4bb0ca1fc52dbef3b62d7b2f3a4e22ab118935e03d4dd6bc",
+    "aarch_decode.sail": "61a57876f4ac9b10849bf90bcd9bb74f6336737015cb3a5b1e1ebd85f11e6ae7"
+  },
+  "words": {
+    "3573751839": {
+      "clause": 1106,
+      "event": [],
+      "instruction": "nop",
+      "ports": [],
+      "writes": []
+    },
+    "3573755999": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#0",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573756255": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#1",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573756319": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dsb\toshld",
+      "ports": [
+        0,
+        1
+      ],
+      "writes": []
+    },
+    "3573756351": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dmb\toshld",
+      "ports": [
+        0,
+        1
+      ],
+      "writes": []
+    },
+    "3573756511": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#2",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573756575": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dsb\toshst",
+      "ports": [
+        0,
+        2
+      ],
+      "writes": []
+    },
+    "3573756607": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dmb\toshst",
+      "ports": [
+        0,
+        2
+      ],
+      "writes": []
+    },
+    "3573756767": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#3",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573756831": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dsb\tosh",
+      "ports": [
+        0,
+        3
+      ],
+      "writes": []
+    },
+    "3573756863": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_OuterShareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dmb\tosh",
+      "ports": [
+        0,
+        3
+      ],
+      "writes": []
+    },
+    "3573757023": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#4",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573757279": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#5",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573757343": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dsb\tnshld",
+      "ports": [
+        1,
+        1
+      ],
+      "writes": []
+    },
+    "3573757375": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dmb\tnshld",
+      "ports": [
+        1,
+        1
+      ],
+      "writes": []
+    },
+    "3573757535": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#6",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573757599": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dsb\tnshst",
+      "ports": [
+        1,
+        2
+      ],
+      "writes": []
+    },
+    "3573757631": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dmb\tnshst",
+      "ports": [
+        1,
+        2
+      ],
+      "writes": []
+    },
+    "3573757791": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#7",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573757855": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dsb\tnsh",
+      "ports": [
+        1,
+        3
+      ],
+      "writes": []
+    },
+    "3573757887": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_Nonshareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dmb\tnsh",
+      "ports": [
+        1,
+        3
+      ],
+      "writes": []
+    },
+    "3573758047": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#8",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573758303": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#9",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573758367": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dsb\tishld",
+      "ports": [
+        2,
+        1
+      ],
+      "writes": []
+    },
+    "3573758399": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dmb\tishld",
+      "ports": [
+        2,
+        1
+      ],
+      "writes": []
+    },
+    "3573758559": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#10",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573758623": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dsb\tishst",
+      "ports": [
+        2,
+        2
+      ],
+      "writes": []
+    },
+    "3573758655": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dmb\tishst",
+      "ports": [
+        2,
+        2
+      ],
+      "writes": []
+    },
+    "3573758815": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#11",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573758879": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dsb\tish",
+      "ports": [
+        2,
+        3
+      ],
+      "writes": []
+    },
+    "3573758911": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_InnerShareable",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dmb\tish",
+      "ports": [
+        2,
+        3
+      ],
+      "writes": []
+    },
+    "3573759071": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#12",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573759327": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#13",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573759391": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dsb\tld",
+      "ports": [
+        3,
+        1
+      ],
+      "writes": []
+    },
+    "3573759423": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_Reads"
+      ],
+      "instruction": "dmb\tld",
+      "ports": [
+        3,
+        1
+      ],
+      "writes": []
+    },
+    "3573759583": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex\t#14",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573759647": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dsb\tst",
+      "ports": [
+        3,
+        2
+      ],
+      "writes": []
+    },
+    "3573759679": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_Writes"
+      ],
+      "instruction": "dmb\tst",
+      "ports": [
+        3,
+        2
+      ],
+      "writes": []
+    },
+    "3573759839": {
+      "clause": 1126,
+      "event": [
+        "ClearExclusiveLocal"
+      ],
+      "instruction": "clrex",
+      "ports": [],
+      "writes": [
+        "__exclusive_block_address"
+      ]
+    },
+    "3573759903": {
+      "clause": 1268,
+      "event": [
+        "DataSynchronizationBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dsb\tsy",
+      "ports": [
+        3,
+        3
+      ],
+      "writes": []
+    },
+    "3573759935": {
+      "clause": 1142,
+      "event": [
+        "DataMemoryBarrier",
+        "MBReqDomain_FullSystem",
+        "MBReqTypes_All"
+      ],
+      "instruction": "dmb\tsy",
+      "ports": [
+        3,
+        3
+      ],
+      "writes": []
+    },
+    "3573759967": {
+      "clause": 1046,
+      "event": [
+        "InstructionSynchronizationBarrier"
+      ],
+      "instruction": "isb",
+      "ports": [],
+      "writes": []
+    }
+  }
+}

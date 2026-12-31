@@ -12,6 +12,7 @@ from control import WORD, require, transfer, closed_calls
 from coordinates import Coordinates
 from effects import factor
 from transfer_law import Machine
+from retirement import project
 from objects import Elf, effects, reference_library
 from processor import PROFILE
 from instructions import decode
@@ -82,8 +83,10 @@ def verify(machine,code,spans,bindings,definitions,instructions):
     controls={}
     indirect={}
     barriers=set()
+    sites={}
     with decode() as disassemble:
         for _,start,count in spans:
+            sites[start]=[]
             segment=code[offset:offset+count*WORD]
             offset+=len(segment)
             for i,((word,),op) in enumerate(zip(struct.iter_unpack('<I',segment),
@@ -92,6 +95,7 @@ def verify(machine,code,spans,bindings,definitions,instructions):
                 require(op==instructions[offset//WORD-count+i],'placed operation differs')
                 if word >> 24 in (0xd4,0xd5):
                     barriers.add(pc)
+                    sites[start].append([i,word,op])
                 edge=transfer(pc,word,op)
                 if edge:
                     controls[pc]=edge
@@ -103,7 +107,8 @@ def verify(machine,code,spans,bindings,definitions,instructions):
     frames=[]
     for _,start,count in spans:
         begin=position*WORD
-        frames.append(machine.solve(code[begin:begin+count*WORD],start,controls,indirect,sinks,observe))
+        continuity=machine.solve(code[begin:begin+count*WORD],start,controls,indirect,sinks,observe)
+        frames.append([continuity,sites[start],project(sites[start],continuity)])
     require(position==len(bindings) and offset==len(code),'incomplete lift')
     return frames
 
@@ -167,6 +172,8 @@ def emit(layout, bindings, forms, laws, output, image,machine):
 
 
 def lower(stream,output):
+    from import_sail import verify as check_specification
+    check_specification()
     machine=Machine()
     state='layout'
     for line in stream:

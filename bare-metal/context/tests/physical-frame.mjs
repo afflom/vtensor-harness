@@ -52,7 +52,7 @@ export function physicalFrame({programs,summary},platform) {
       const {footprint,...continuation}=continuity;
       const accesses=derive('address',[start,n],[expression,operand(footprint)]);
       checks.push(derive('verify',[start,n],[placed,grants[mapping],accesses,operand(effects),
-        operand(continuation),operand([region.registerTransfers,region.returns,region.system,region.accesses])]));
+        operand(continuation),operand(region.retirements),operand([region.registerTransfers,region.returns,region.system,region.accesses])]));
     }
     const image=derive('compose',p.image,[...regions,operand([r.linker,r.data,r.extents])]);
     const proof=derive('reconcile',workload,[image,...grants,...checks,operand([p.control,p.launches,

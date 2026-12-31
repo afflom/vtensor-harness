@@ -48,6 +48,13 @@ CASES = {
     'spilled':['str x0,[sp,#-16]!','ldr x1,[sp],#16','strb w2,[x1]','ret'],
     'two_paths':['cbz x0,1f','add x1,sp,#8','b 2f','1: add x1,sp,#16','2: str x0,[x1]','ret'],
     'cache':['dc zva,x0','ret'],
+    'ordered_slot':[SAVE,'dmb sy','clrex','dsb ishst','isb','bl .',RESTORE,'ret'],
+    'opaque_slot':[SAVE,'dc zva,x0','bl .',RESTORE,'ret'],
+    'ordered_reload':[SAVE,'mov x1,sp','stur x1,[sp,#-16]','ldur x1,[sp,#-16]',
+                      'mov sp,x1','dmb sy','bl .',RESTORE,'ret'],
+    'events':['dmb sy','dsb ishst','isb','clrex','dmb sy','ret'],
+    'guarded':['dc zva,x0','msr SPSel,#0','msr FPCR,x0','msr DAIFClr,#2','wfi','hvc #0',
+               'isb #1','ssbb','pssbb','ret x1'],
     'atomic_unknown':[SAVE,'add x1,sp,x0','stxr w0,x2,[x1]',RESTORE,'ret'],
     'escape':[SAVE,'add x0,sp,#8','blr x1',RESTORE,'ret'],
 }
@@ -130,9 +137,9 @@ class Continuations(unittest.TestCase):
         site,=[pc for pc,(op,_) in transfers.items() if op=='br']
         calls={}
         class Recorder:
-            def instance(self,kind,coord,claim,basis,env,premises=()):
+            def instance(self,kind,coord,claim,basis,env,premises=(),*,under=()):
                 calls[kind]=premises
-        region=dict(start=start,words=len(body)//WORD,continuity=self.cases['dynamic'],
+        region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=self.cases['dynamic'],
                     returns=[[i,operands[start+i*WORD]] for i,*_ in self.cases['dynamic']['returns']],
                     accesses=[],system=[],code='test',effects={'uses':{}})
         image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
@@ -189,10 +196,10 @@ class Continuations(unittest.TestCase):
             proof=self.cases[key]
             joined={}
             class Recorder:
-                def instance(self,kind,coord,claim,basis,env,premises=()):
+                def instance(self,kind,coord,claim,basis,env,premises=(),*,under=()):
                     joined[kind]=premises
             system=[[0,None,'hvc']] if key=='external' else []
-            region=dict(start=start,words=len(body)//WORD,continuity=proof,
+            region=dict(retirements=[],start=start,words=len(body)//WORD,continuity=proof,
                         returns=[[i,operands[start+i*WORD]] for i,*_ in proof['returns']],
                         accesses=[[i,None] for i,op in enumerate(CASES[key]) if op in (SAVE,RESTORE)],system=system,code='test',
                         effects={'uses':{'external':1} if system else {'STORE':2,'STORE bytes':16,'LOAD':2,'LOAD bytes':16}})
@@ -216,7 +223,7 @@ class Continuations(unittest.TestCase):
                     counts[name]+=1
                     counts[name+' bytes']+=n
             counts['external']=sum(row[2]=='CALLOTHER' for row in proof['footprint'])
-            regions.append(dict(start=address,words=len(body)//WORD,code=key,
+            regions.append(dict(retirements=[],start=address,words=len(body)//WORD,code=key,
                 continuity=proof,effects=dict(uses=counts),accesses=[],system=[]))
         return Frames('guest',regions,edges,self.machine.width),regions
 
@@ -244,6 +251,98 @@ class Continuations(unittest.TestCase):
                 frames.resolve(('guest',start),['binding',name,[use]],Probe(),[])
             self.assertEqual(results,[OPEN]*len(uses))
             self.assertFalse(frames.guards)
+
+    def test_import_guards(self):
+        from import_sail import MODEL,source,function,selected_path
+        text=source(MODEL,'aarch64.sail')
+        root='system_barriers'
+        body=function(text,root+'_decode')
+        with self.assertRaises(ValueError):
+            selected_path(text,root,body.replace('__PostDecode();','CheckFeature();\n    __PostDecode();'))
+        with self.assertRaises(ValueError):
+            selected_path(text,root,body.replace('domain, op, types','types, op, domain'))
+        with self.assertRaises(ValueError):
+            selected_path(text,root,body.replace('__PostDecode();',''))
+        with self.assertRaises(ValueError):
+            selected_path(text.replace('function system_barriers (domain, op, types) = {',
+                                       'function system_barriers (domain, op, types) = {\n    Trap();'),root,body)
+
+    def test_effect_local_placement(self):
+        for key in ('ordered_slot','opaque_slot','ordered_reload'):
+            proof=self.cases[key]
+            call,=[r for r in proof['footprint'] if r[2]=='CALL']
+            if key=='ordered_slot':
+                self.assertEqual(call[-1],str(-2*self.machine.width))
+                # Observation locality does not discard an ordered effect.
+                observed=[i for i,_,op,*_ in proof['footprint'] if op=='CALLOTHER']
+                self.assertEqual(sorted(i for i,op,*_ in proof['conditions'] if op=='external'),observed)
+            else:
+                self.assertIsNone(call[-1])
+
+    def test_retirement_alphabet(self):
+        from retirement import WORDS,validate_row,project,entry_guards
+        from import_sail import verify
+        from families import OPEN,system_family
+        verify()
+        for word,law in WORDS.items():
+            with self.subTest(op=law['instruction']):
+                rows,_=self.machine.lift(struct.pack('<I',word),0,{},{})
+                witness=system_family(word)((0,WORD,0,word,law['instruction']))
+                self.assertIsNot(witness,OPEN)
+                self.assertEqual(witness[-1],law)
+                with self.assertRaises(ValueError):
+                    validate_row(word,[*rows[0],('COPY',self.machine.sp,(self.machine.link,))])
+                if law['event']:
+                    with self.assertRaises(ValueError):
+                        validate_row(word,[])
+                if law['ports']:
+                    ops=rows[0].copy()
+                    k,out,(name,first,*rest)=ops[-1]
+                    ops[-1]=k,out,(name,('const',first[1]^1,first[2]),*rest)
+                    with self.assertRaises(ValueError):
+                        validate_row(word,ops)
+        body,_,_,_=self.inputs['guarded']
+        with decode() as disassemble:
+            for (word,),text in zip(struct.iter_unpack('<I',body),disassemble(body,0),strict=True):
+                self.assertNotIn(word,WORDS,text)
+                if word >> 24 in (0xd4,0xd5):
+                    self.assertIs(system_family(word)((0,WORD,0,word,text)),OPEN)
+        body,start,_,_=self.inputs['events']
+        with decode() as disassemble:
+            sites=[[i,w,text] for i,((w,),text) in enumerate(zip(struct.iter_unpack('<I',body),
+                   disassemble(body,start),strict=True)) if w in WORDS]
+        proof=self.cases['events']
+        with self.assertRaises(ValueError):
+            project(sites[1:],proof)
+        events=project(sites,proof)
+        self.assertEqual([row[4][0] for row in events],
+            ['DataMemoryBarrier','DataSynchronizationBarrier','InstructionSynchronizationBarrier',
+             'ClearExclusiveLocal','DataMemoryBarrier'])
+        self.assertNotEqual(events[0][4],events[1][4])
+        self.assertEqual(events[0][4],events[-1][4])
+        self.assertTrue(events[-2][-1])
+        gate,uses=entry_guards([dict(start=start,system=sites)])
+        self.assertEqual(gate['requires'],'BranchTargetCheck')
+        self.assertEqual(len(uses),len(sites))
+        with self.assertRaises(ValueError):
+            project(sites[::-1],proof)
+
+    def test_frame_does_not_erase_events(self):
+        from retirement import WORDS,frame_basis,external_family
+        from families import OPEN,Conditional
+        member=next(w for w,r in WORDS.items() if r['instruction']=='isb')
+        law=WORDS[member]
+        region=dict(start=WORD,retirements=[[0,1,member,law['clause'],law['event'],[]]])
+        demands=[[WORD,'external',law['event'][0]]]
+        key=frame_basis(region,demands)
+        claim=['binding','body',demands]
+        self.assertEqual(external_family(key)(['guest',claim]),
+            Conditional(claim,(('exception or system effect',('guest',WORD)),)))
+        opaque=[*demands,[2*WORD,'external','WaitForInterrupt']]
+        self.assertIs(external_family(frame_basis(region,opaque))(
+            ['guest',['binding','body',opaque]]),OPEN)
+        with self.assertRaises(ValueError):
+            frame_basis(region,[[WORD,'external','WaitForInterrupt']])
 
     def test_nested_protection(self):
         from authority import callee_family
@@ -277,7 +376,7 @@ class Continuations(unittest.TestCase):
         from copy import deepcopy
         body,start,branches,_=self.inputs['spilled']
         proof=self.cases['spilled']
-        target=dict(start=start,words=len(body)//WORD,code='spill',continuity=proof,
+        target=dict(retirements=[],start=start,words=len(body)//WORD,code='spill',continuity=proof,
                     effects={'uses':{'LOAD':1,'LOAD bytes':8,'STORE':2,'STORE bytes':9}},
                     accesses=[],system=[])
         # A known destination register does not grant authority over the

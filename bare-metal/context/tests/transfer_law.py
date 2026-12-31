@@ -10,6 +10,7 @@ from pathlib import Path
 import struct
 
 from control import WORD, DIRECT_NAMES
+from retirement import WORDS,validate_row,project,frame_basis,entry_guards
 from families import OPEN, Conditional, require
 
 LANGUAGE = 'AARCH64:LE:64:v8A'
@@ -124,8 +125,10 @@ class Machine:
         for i,row in enumerate(rows):
             pc=start+i*WORD
             kind,target=transfers.get(pc,(None,None))
+            word,=struct.unpack_from('<I',body,i*WORD)
+            validate_row(word,row)
             if observe is not None:
-                observe(pc,struct.unpack_from('<I',body,i*WORD)[0],row,kind)
+                observe(pc,word,row,kind)
             control=[]
             for j,(name,_,args) in enumerate(row):
                 if name in ('BRANCH','CBRANCH','BRANCHIND','CALL','CALLIND','RETURN'):
@@ -156,7 +159,7 @@ class Machine:
                 calls.append(i)
         return rows,calls
 
-    def step(self, before, row, dependency, project=None):
+    def step(self, before, row, dependency, project=None, *, retirement=None):
         state=before.copy()
         target=None
         sign=self.modulus//2
@@ -168,7 +171,13 @@ class Machine:
             if name=='CALLOTHER':
                 if project is not None:
                     project(micro,name,None,None)
-                    state.clear()
+                    # A validated local monitor or ordering action has no
+                    # explicit register/RAM write. The program still owes
+                    # the system-site and entry conditions at this PC.
+                    if retirement is None:
+                        state.clear()
+                    else:
+                        require(retirement['event'][0]==args[0],'wrong retirement at placement')
                 else:
                     annotate(state,dependency(('external',args[0])))
             if name=='RETURN':
@@ -265,20 +274,28 @@ class Machine:
             queue=deque(points)
             while queue:
                 pc=queue.popleft()
-                after,_=self.step(points[pc],rows[(pc-start)//WORD],lambda _:0,project)
+                index=(pc-start)//WORD
+                after,_=self.step(points[pc],rows[index],lambda _:0,project,
+                                  retirement=placements.get(index))
                 for dst in edges[pc]:
                     prior=points.get(dst)
                     common=after if prior is None else meet(prior,after)
                     if prior!=common:
                         points[dst]=common
                         queue.append(dst)
+        # lift has reconciled the actual effect and operands. Use that
+        # fact only in the address projection. The continuation slice
+        # must continue to demand each external frame witness.
+        admitted=[[i,word] for i,(word,) in enumerate(struct.iter_unpack('<I',body))
+                  if word in WORDS]
+        placements={i:WORDS[word] for i,word in admitted if WORDS[word]['event']}
         reach(entry,lambda *_:None)
         footprint=[]
         for i,row in enumerate(rows):
             point=entry.get(start+i*WORD)
             def include(step,op,size,offset):
                 footprint.append([i,step,op,size,str(offset) if point is not None and offset is not None else None])
-            self.step(point or {},row,lambda _:0,include)
+            self.step(point or {},row,lambda _:0,include,retirement=placements.get(i))
         del entry
         reach(states,None)
         # Recheck every edge against the fixed point. Missing results and
@@ -337,7 +354,7 @@ class Machine:
                     conditions.append(list(key))
             exits.append([i,lr,balanced,sorted(indices[k] for k in effects)])
         excluded=[i for i in calls if start+i*WORD in sinks]
-        return dict(calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states),footprint=footprint)
+        return dict(admitted=admitted,calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states),footprint=footprint)
 
 
 def separated_family(width):
@@ -403,14 +420,19 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
     # cannot be treated as ordinary calls by stipulation.
     entrances=[[pc,op] for pc,(op,_) in sorted(transfers.items()) if op in ('br','blr','ret')]
     need('entry and exception authority',program,
-         [binding,binary['control'],binary['launches'],binary['mappings'],ports,entrances])
+         [binding,binary['control'],binary['launches'],binary['mappings'],ports,entrances,
+          entry_guards(binary['regions'])])
     from authority import Frames
+    ordinary=(('entry and exception authority',program),)
+    for region in binary['regions']:
+        require(region['retirements']==project(region['system'],region['continuity']),
+                'changed retirement projection')
     frames=Frames(program,binary['regions'],transfers,ports[0][2])
     for r in binary['regions']:
         start=r['start']
         owner=(program,start)
         report=r['continuity']
-        require(set(report)=={'calls','excluded','returns','conditions','visited','footprint'} and
+        require(set(report)=={'admitted','calls','excluded','returns','conditions','visited','footprint'} and
                 0<report['visited']<=r['words'],'invalid transfer image')
         ops={i:transfers[start+i*WORD] for i in range(r['words']) if start+i*WORD in transfers}
         calls=[i for i,(kind,_) in ops.items() if kind in ('bl','blr')]
@@ -460,8 +482,9 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
             if label=='callee frame':
                 frames.resolve(owner,claim,laws,frontier)
                 continue
-            if label!='stack separation':
-                need(label,owner,claim)
+            if label=='external frame effect':
+                laws.instance(label,owner,claim,frame_basis(r,instances),[program,claim],
+                              [*frontier,('physical ownership',owner)],under=ordinary)
                 continue
             premises=frontier+[('memory authority',owner),('physical ownership',owner),
                                 ('entry and exception authority',program)]
@@ -484,7 +507,7 @@ def relationships(program,binary,transfers,sinks,laws,need,binding):
                 premises.append(('call continuation',owner))
             if ('stack separation',owner) in premises:
                 premises.append(('memory authority',owner))
-            laws.instance('relative return',coordinate,ports,ports,[lr,sp],premises)
+            laws.instance('relative return',coordinate,ports,ports,[lr,sp],premises,under=ordinary)
             laws.instance('return target',coordinate,op,ports,[op,ports],
                           [('relative return',coordinate),('entry and exception authority',program)])
         require(seen==set(labels),'unused frame premise')

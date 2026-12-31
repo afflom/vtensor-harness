@@ -33,13 +33,32 @@ class Families:
     def __init__(self, need, prove):
         self.need, self.prove = need, prove
         self.groups = defaultdict(list)
+        self.assumptions = {}
 
-    def instance(self, judgment, coordinate, claim, basis, environment, premises=()):
-        self.need(judgment, coordinate, claim)
+    def qualify(self,target,claim):
+        context=self.assumptions.get(target)
+        return dict(assuming=context,consequence=claim) if context else claim
+
+    def application(self,target,premises):
+        # Deduction under the same hypotheses is local. At any change of
+        # context, the consumer must establish each missing hypothesis.
+        context=self.assumptions.get(target,())
+        return tuple(dict.fromkeys((*premises,*(h for p in premises
+            for h in self.assumptions.get(p,()) if h not in context))))
+
+    def instance(self, judgment, coordinate, claim, basis, environment, premises=(), *, under=()):
+        target=judgment,coordinate
+        if under:
+            require(target not in under and len(set(under))==len(under),'invalid proof context')
+            self.assumptions[target]=tuple(under)
+        self.need(judgment,coordinate,self.qualify(target,claim))
         self.groups[judgment, address(basis)].append((coordinate, basis, environment, tuple(premises)))
 
     def resolve(self, rules, required, verified):
         # Least fixed point. A cycle cannot bootstrap its own evidence.
+        for context in self.assumptions.values():
+            require(all(h in required and h not in self.assumptions for h in context),
+                    'undeclared or hypothetical authority')
         result = defaultdict(list)
         users = defaultdict(list)
         pending = {}
@@ -60,6 +79,8 @@ class Families:
                     witness=witness.conclusion
                 if witness is OPEN:
                     continue
+                premises=self.application(target,premises)
+                witness=self.qualify(target,witness)
                 require(address(witness) == address(required[target]), 'wrong conditional conclusion')
                 waiting = {p for p in premises if p not in verified}
                 joins[target] = premises
@@ -80,7 +101,8 @@ class Families:
         for (kind, identity), uses in self.groups.items():
             resolved = [key for key,_,_,_ in uses if (kind,key) in verified]
             result[kind].append([identity, len(uses), len(resolved),
-                                 address([(k,e,joins.get((kind,k),p)) for k,_,e,p in uses]), address(resolved)])
+                                 address([(k,e,self.assumptions.get((kind,k),()),joins.get((kind,k),p))
+                                          for k,_,e,p in uses]), address(resolved)])
         return {kind:sorted(rows) for kind, rows in result.items()}, joins
 
 
@@ -102,23 +124,22 @@ def control_family(frame):
 
 
 def system_family(encoded):
-    # Arm A64 NOP (HINT #0), not the HINT class. Under ordinary retirement
-    # its only architectural action is fallthrough. Neither elapsed time,
-    # instruction fetch nor the enclosing function is discharged here.
+    # Project the imported effect onto ordinary post-decode control.
+    # Settlement must still account for the original, ordered event.
+    from retirement import WORDS
     require(type(encoded) is int and 0 <= encoded < 1 << (8*WORD)
             and encoded >> 24 in (0xd4, 0xd5), 'not a system/exception word')
     with decode() as disassemble:
         operation, = disassemble(struct.pack('<I', encoded), 0)
-    require((encoded == 0xd503201f) == (operation == 'nop'), 'ambiguous A64 hint')
+    law=WORDS.get(encoded)
+    require(law is None or operation==law['instruction'],'decoder disagreement')
 
     def apply(env):
         start, stop, pc, actual, text = env
         require(start <= pc < stop and pc % WORD == 0 and pc+WORD <= stop
                 and actual == encoded and text == operation, 'invalid system occurrence')
         transfer(pc, encoded, text)
-        if operation == 'nop':
-            return [encoded, operation]
-        return OPEN
+        return [encoded,operation,law] if law is not None else OPEN
     return apply
 
 

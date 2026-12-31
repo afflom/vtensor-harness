@@ -131,7 +131,10 @@ class Frames:
             end=transfers.get(stop-WORD)
             if not end or end[0] not in ('ret','b'):
                 continue
-            if escapes or r['effects']['uses'].get('external') or not rows['returns']:
+            # Every admitted external leaf also needs its precise system
+            # premise below. One opaque site excludes the entire summary.
+            opaque=r['effects']['uses'].get('external',0)!=len(r['retirements'])
+            if escapes or opaque or not rows['returns']:
                 continue
             for i,_,_ in r['system']:
                 obligations.add(('exception or system effect',(program,start+WORD*i)))

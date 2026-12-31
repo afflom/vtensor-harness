@@ -12,6 +12,17 @@ for(const [i,link] of other.artifacts.entries()) {
   assert.equal(link.realization,base.artifacts[i].realization);
   assert.notEqual(link.evidence,base.artifacts[i].evidence);
 }
+const ordered=structuredClone(source);
+const region=ordered.programs.provider.regions.find(r=>r.retirements.length);
+region.retirements[0][4]=[];
+const withoutEvent=physicalFrame(ordered,platform);
+assert.notEqual(withoutEvent.boundary,base.boundary);
+assert.equal(changes(withoutEvent,base,'verify'),1);
+assert.equal(changes(withoutEvent,base,'transfer'),0);
+for(const [i,a] of withoutEvent.artifacts.entries()) {
+  assert.equal(a.realization,base.artifacts[i].realization);
+  assert.equal(a.evidence===base.artifacts[i].evidence,a.workload!=='provider');
+}
 const update=structuredClone(source);
 const owner=update.programs.provider;
 owner.regions[0].continuity.conditions.push(['counterexample']);

@@ -12,8 +12,8 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | compiler origin | 207 | 207 | 0 |
 | control and exception sites | 967 | 287 | 680 |
 | entry and exception authority | 7 | 0 | 7 |
-| exception or system effect | 2,844 | 2,531 | 313 |
-| external frame effect | 90 | 0 | 90 |
+| exception or system effect | 2,844 | 2,702 | 142 |
+| external frame effect | 90 | 22 | 68 |
 | facet realization | 96 | 0 | 96 |
 | indirect targets | 416 | 0 | 416 |
 | instruction refinement | 967 | 0 | 967 |
@@ -26,7 +26,7 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | packaged operand | 15 | 0 | 15 |
 | physical ownership | 967 | 967 | 0 |
 | physical transition | 440 | 0 | 440 |
-| relative return | 805 | 107 | 698 |
+| relative return | 805 | 128 | 677 |
 | resource and settlement | 967 | 0 | 967 |
 | return target | 805 | 0 | 805 |
 | semantic refinement | 88 | 0 | 88 |
@@ -41,18 +41,21 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | call continuation | 1 | 661 | 661 |
 | callee frame | 1 | 408 | 0 |
 | control and exception sites | 7 | 967 | 287 |
-| exception or system effect | 21 | 2,844 | 2,531 |
+| exception or system effect | 21 | 2,844 | 2,702 |
+| external frame effect | 18 | 90 | 22 |
 | lifecycle | 1 | 440 | 440 |
 | mapped realization | 1 | 28 | 28 |
 | physical ownership | 1 | 967 | 967 |
-| relative return | 1 | 805 | 107 |
+| relative return | 1 | 805 | 128 |
 | return target | 1 | 805 | 0 |
 | signed prefix safety | 2 | 3 | 0 |
 | stack separation | 1 | 444 | 0 |
 
+Control and exception sites, exception or system effect, external frame effect and relative return are implications under the owning program’s entry and exception authority. A proof of an implication gives no execution grant. An application outside that context also requires the original authority. The corresponding roots remain open above.
+
 “Control and exception sites” is a static instruction-site judgment. It checks the direct-transfer span and the local register transfers and explicit exception or system encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, memory authority, exclusion of literal pools, callee behavior and transitive control flow. Those properties require separate evidence.
 
-The no-op rule proves only ordinary A64 fallthrough. Clock cost, instruction fetch and enclosing control remain separate. The integer rule bounds signed sums for all admitted prefixes. It does not certify rounding or identify an executing instruction.
+The [Sail projection](../../../DERIVATION.md#projecting-ordinary-retirement) proves local fallthrough after post-decode checks. Ordered events and monitor writes remain in settlement. The enclosing provider owes entry, exception and inter-core visibility evidence. The integer rule bounds signed sums for all admitted prefixes. It does not certify rounding or identify an executing instruction.
 
 The memory authority families cover 48,222 load/store group sites. Each member records its word index and encoding. Effective addresses, aliasing and device authority remain open.
 
@@ -111,7 +114,7 @@ The linked region binds the initialized extent, contributing object section, rel
 | moments / sum (71779b108495) | 197 | 0 | 59 | 57 |
 | moments / variation (71779b108495) | 197 | 0 | 59 | 57 |
 
-The call rule covers 6,628 instructions in 661 regions. Of 805 returns, 107 satisfy the local rule, 665 require additional premises and 33 lack at least one required identity. A local identity applies only to normal paths from the region entry. Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.
+The call rule covers 6,628 instructions in 661 regions. Of 805 returns, 128 satisfy the local rule, 644 require additional premises and 33 lack at least one required identity. A local identity applies only to normal paths from the region entry. Admissible entrants, exception behavior, memory authority and arithmetic are separate judgments.
 
 ## Physical effect coordinates
 
@@ -119,7 +122,7 @@ Each explicit memory access belongs to one instruction and one ordered transfer.
 
 | Workload | Relative reads | Other reads | Relative writes | Other writes | Live slots at calls |
 |---|---:|---:|---:|---:|---:|
-| Full provider | 8,551 | 20,436 | 9,655 | 9,302 | 3,173 |
+| Full provider | 8,566 | 20,421 | 9,669 | 9,288 | 3,173 |
 | history / output (bcaf2138c926) | 330 | 831 | 435 | 427 | 87 |
 | history / output (ce08cff37923) | 258 | 684 | 374 | 331 | 58 |
 | matrix / output (4d930ef0fd45) | 315 | 812 | 418 | 412 | 85 |
@@ -130,10 +133,10 @@ Each explicit memory access belongs to one instruction and one ordered transfer.
 | Effect on the demanded caller span | Occurrences |
 |---|---:|
 | disjoint writes | 49 |
-| no writes | 129 |
+| no writes | 147 |
 | requires exclusion | 659 |
 | unresolved placement | 26 |
-| unresolved target or effects | 2,714 |
+| unresolved target or effects | 2,696 |
 
 These are static comparisons of explicit stores. Disjoint writes and empty write sets still require the corresponding return and authority premises. Live write exclusion covers the exact unknown store or nested call while the protected bytes remain live. A recursive, indirect or otherwise unresolved effect cannot discharge a preservation claim.
 

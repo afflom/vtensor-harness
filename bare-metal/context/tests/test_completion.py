@@ -62,6 +62,27 @@ def challenge(folder):
     require(chain([[1,1],[2],[],[4],[3]])=={0,1,2},'failed ordered join or cyclic proof')
     rejects(lambda:chain([[1]]))
     from families import Conditional
+    def implication(authority):
+        needs,closed={},{}
+        group=Families(lambda k,c,v:insert(needs,(k,c),v),lambda k,c,v:insert(closed,(k,c),v))
+        guard=('entry','a')
+        other=('entry','b')
+        if authority is not None:
+            needs[guard]=True
+        needs[other]=True
+        if authority:
+            closed[guard]=True
+        group.instance('step',0,True,None,True,under=(guard,))
+        for key,context in enumerate(((guard,),(),(other,)),start=1):
+            group.instance('step',key,True,None,True,[('step',0)],under=context)
+        _,joins=group.resolve({'step':lambda _:lambda x:x},needs,closed)
+        require(closed['step',0]==closed['step',1]==dict(assuming=(guard,),consequence=True),
+                'erased local premise')
+        require(all(guard in joins['step',i] for i in (2,3)),'escaped premise')
+        return [('step',i) in closed for i in (2,3)]
+    rejects(lambda:implication(None))
+    require(implication(False)==[False,False] and implication(True)==[True,True],
+            'hypothetical proof used outside authority')
     def conditional(supplied):
         needed,proved={},{}
         group=Families(lambda k,c,v:insert(needed,(k,c),v),lambda k,c,v:insert(proved,(k,c),v))
@@ -81,7 +102,11 @@ def challenge(folder):
     law=system_family(nop)
     rejects(lambda:law((0,4,4,nop,'nop')))
     rejects(lambda:law((0,4,0,barrier,'nop')))
-    require(system_family(barrier)((0,4,0,barrier,'isb')) is OPEN,'barrier erased')
+    retirement=system_family(barrier)((0,4,0,barrier,'isb'))
+    require(retirement is not OPEN and retirement[2]['event']==['InstructionSynchronizationBarrier'],
+            'barrier erased')
+    trap=0xd503207f
+    require(system_family(trap)((0,4,0,trap,'wfi')) is OPEN,'trap or suspension erased')
 
     def test(mutate):
         altered=deepcopy(images)
@@ -106,6 +131,13 @@ def challenge(folder):
     misplaced(lambda evidence:evidence['data'][0].__setitem__(0,shape['limit']))
     misplaced(lambda evidence:evidence['segments'][0].__setitem__(2,'RWE'))
     misplaced(lambda evidence:evidence.update(stack=0))
+    def frames(table):
+        return (r['continuity'] for r in table['provider']['regions'])
+    test(lambda table:next(c['admitted'] for c in frames(table) if c['admitted']).pop())
+    test(lambda table:next(r['retirements'] for r in table['provider']['regions']
+                           if r['retirements']).pop())
+    test(lambda table:next(row for r in table['provider']['regions']
+                           for row in r['retirements'])[4].clear())
     test(lambda table:table.pop('provider'))
     test(lambda table:table['provider']['regions'].pop())
     test(lambda table:table['provider']['regions'].reverse())
@@ -115,8 +147,6 @@ def challenge(folder):
          ['registerTransfers'].pop())
     test(lambda table:table['provider'].update(control=''))
     test(lambda table:table['provider']['machine']['reference'].clear())
-    def frames(table):
-        return (r['continuity'] for r in table['provider']['regions'])
     test(lambda table:next(c for c in frames(table) if c['calls'])['calls'].pop())
     def access(table):
         return next(row for c in frames(table) for row in c['footprint'] if row[2]=='STORE')

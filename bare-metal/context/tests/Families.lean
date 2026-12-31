@@ -39,6 +39,40 @@ theorem signedPrefix (budget bits : Nat) (fits : budget < 2 ^ (bits - 1))
   exact Nat.lt_of_le_of_lt (Nat.le_trans (triangle xs)
     (Nat.le_trans (Nat.le_add_right _ _) bound)) fits
 
+-- Project an ordered machine trace onto an observation. A disjoint write
+-- may disappear from that observation while its action remains in the trace.
+theorem observations {Site Value Event : Type} (write : Event → Site → Prop)
+    (step : (Site → Value) → Event → (Site → Value))
+    (locality : ∀ s e i, ¬ write e i → step s e i = s i)
+    (watch : Site → Prop) (events : List Event)
+    (apart : ∀ e ∈ events, ∀ i, watch i → ¬ write e i)
+    (initial : Site → Value) (prior : List Event) :
+    let result := events.foldl (fun p e => (step p.1 e, p.2 ++ [e])) (initial, prior)
+    result.2 = prior ++ events ∧ ∀ i, watch i → result.1 i = initial i := by
+  induction events generalizing initial prior with
+  | nil => simp
+  | cons e es ih =>
+    have tail := ih (fun x h => apart x (List.mem_cons_of_mem _ h))
+      (step initial e) (prior ++ [e])
+    simp only [List.foldl_cons]
+    refine ⟨?_, ?_⟩
+    · simpa only [List.append_assoc, List.singleton_append] using tail.1
+    · exact fun i hi => (tail.2 i hi).trans (locality initial e i (apart e (by simp) i hi))
+
+-- A protected observation can cross a proof context only after all
+-- source assumptions missing in the destination have been established.
+theorem discharge {A : Type} (valid : A → Prop) (source target : A → Prop) [DecidablePred target]
+    (result : Prop) (localProof : (∀ a, source a → valid a) → result)
+    (supply : ∀ a, source a → ¬ target a → valid a)
+    (context : ∀ a, target a → valid a) : result := by
+  apply localProof
+  intro a h
+  by_cases t : target a
+  · exact context a t
+  · exact supply a h t
+
+#print axioms discharge
+#print axioms observations
 #print axioms simulate
 #print axioms stutter
 #print axioms signedPrefix
