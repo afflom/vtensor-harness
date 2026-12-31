@@ -28,8 +28,15 @@ def identify(image):
     bank,stack = symbol(image)
     data = image.read_bytes()
     from processor import frame
+    from partition import audit
+    # Audit the actual image. Common source does not establish that the
+    # linker preserved the authority barrier or recursive frames.
+    linked=audit(image)
+    proof=json.dumps(linked,sort_keys=True,separators=(',',':')).encode()
+    ownership=dict(firmware=linked['firmware'],proof=sha256(proof).hexdigest(),
+                   stack=linked['stack'])
     return dict(sha256=sha256(data).hexdigest(),bytes=len(data),bank=bank,stack=stack,
-                processor=frame(data,(bank,stack)))
+                processor=frame(data,(bank,stack)),ownership=ownership)
 
 
 def build(directory):

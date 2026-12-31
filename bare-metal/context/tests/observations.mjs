@@ -181,7 +181,18 @@ if(Object.hasOwn(execution,'extents')){
   const alignment=bind('space.alignment',x.alignment,[representation]);
   const start=bind('space.start',x.acquire.start,[alignment]);
   const fit=bind('space.fits',x.acquire.fits,[start,width]);
-  const witness=bind('space.witness',x.acquire.witness,[fit]);
+  const resolution=[fit];
+  if(x.index){
+    const {keys,children,height,largest,rankStorage,shape,balance,erase,prune,order}=x.index;
+    const fields=bind('space.coordinates',{keys,children},[representation]);
+    const rank=bind('space.height',height,[fields]);
+    const maximum=bind('space.maximum',largest,[width,fields]);
+    const packing=bind('space.residues',rankStorage,[rank,maximum]);
+    const rotation=bind('space.rotate',{shape,balance},[packing]);
+    const splice=bind('space.erase',erase,[rotation]);
+    resolution.push(bind('space.search',{prune,order},[splice,maximum,fit]));
+  }
+  const witness=bind('space.witness',x.acquire.witness,resolution);
   const grant=bind('space.difference',x.acquire.result,[witness]);
   const retire=bind('space.union',x.retire,[grant]);
   const boundary=bind('space.charged',x.reserve.charge,[grant,retire]);
@@ -190,16 +201,42 @@ if(Object.hasOwn(execution,'extents')){
   const release=bind('space.revoked',x.reserve.evidence,[borrow,retire]);
   const visible=bind('space.visible',x.reserve.release,[release]);
   const evidence=[];
-  for(const [op,region] of Object.entries(linked.regions).sort()){
+  const functionsByAddress=new Map();
+  if(x.index)assert.deepEqual(Object.keys(linked.helpers).sort(),['first','join','patch']);
+  const entries=Object.entries({...linked.regions,...(x.index?linked.helpers:{})}).sort();
+  for(const [op,region] of entries){
+    const helper=!Object.hasOwn(linked.regions,op);
     assert.match(region.digest,/^[0-9a-f]{64}$/);
     const {address,bytes}=region;
     assert.ok([address,bytes].every(v=>Number.isSafeInteger(v)&&v>0&&v%4===0));
-    for(const sites of [region.guards,region.stores]){
-      assert.ok(sites.length>0);
+    assert.ok(!functionsByAddress.has(address));
+    functionsByAddress.set(address,op);
+    assert.equal(region.guards.length===0,helper);
+    assert.ok(region.stores.length>0);
+    const sitesByKind=[region.guards,region.stores];
+    if(x.index)sitesByKind.push(region.calls.map(([from])=>from));
+    for(const sites of sitesByKind){
       assert.deepEqual(sites,[...new Set(sites)].sort((a,b)=>a-b));
       for(const pc of sites)assert.ok(Number.isSafeInteger(pc)&&pc%4===0&&pc>=address&&pc<address+bytes);
     }
-    evidence.push(bind('space.'+op,region,[root,op==='alloc'?grant:retire]));
+    evidence.push(bind('space.'+op,region,[root,helper?resolution.at(-1):op==='alloc'?grant:retire]));
+  }
+  if(x.index){
+    const reached=new Set(Object.keys(linked.regions).sort());
+    const regions=Object.fromEntries(entries);
+    const edges=[];
+    for(const op of reached)for(const [pc,target] of regions[op].calls){
+      const callee=functionsByAddress.get(target);
+      assert.ok(Object.hasOwn(linked.helpers,callee));
+      reached.add(callee);
+      edges.push({op,pc,callee});
+    }
+    assert.equal(reached.size,entries.length);
+    const calls=bind('space.calls',edges,[...evidence]);
+    assert.equal(linked.stack.capacity,code.stack);
+    assert.ok(Number.isSafeInteger(linked.stack.allocatorBytes)&&linked.stack.allocatorBytes>0&&
+      linked.stack.allocatorBytes<=code.stack);
+    evidence.push(bind('space.stack',linked.stack,[calls]));
   }
   services.push(bind('space.linked',{observations:x.observations,source:artifacts.platform},
     [visible,...evidence]));

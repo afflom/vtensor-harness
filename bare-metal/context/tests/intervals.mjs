@@ -43,10 +43,11 @@ assert.notEqual(program,alternate);
 console.log('Rejected',rejected,'invalid extent relationships at link and reservation');
 const dir=mkdtempSync(join(tmpdir(),'partition-'));
 try {
-  for(const body of [program,alternate]) {
+  for(const [layout,body] of [[board,program],[twin,alternate]]) {
+    const order=['end','left','right','largest'].map(name=>layout.extents.record.indexOf(name));
     const exe=join(dir,'oracle');
     const source=join(dir,'trial.rs');
-    writeFileSync(source,'#[allow(dead_code)] mod physical {\n'+body+'\n}\n'+read('tests/intervals.rs'));
+    writeFileSync(source,'#[allow(dead_code)] mod physical {\n'+body+'\n}\n'+('const ORDER:[usize;4]='+JSON.stringify(order)+';\n')+read('tests/intervals.rs'));
     execFileSync('rustc',['--edition=2021','--test','-O','-Coverflow-checks=yes',source,'-o',exe],{stdio:'inherit'});
     execFileSync(exe,['--nocapture'],{stdio:'inherit'});
   }

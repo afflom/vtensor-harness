@@ -6,7 +6,7 @@ This is the source for the QEMU `virt` board experiment. The Rust guest runs the
 
 This target is separate from the browser and Linux API releases. It has been tested in emulation. A conversation saved by the current firmware can resume at a different CPU width under the same numerical contract. Live resizing and distributed placement remain open.
 
-The [extent model](RUNTIME.md#physical-extent-ownership) derives allocation, reclamation and scoped page loans from live demand. The [physical interval comparison](context/tests/qualification.md#physical-interval-comparison) measures memory recovered and the cost of resolving those ranges.
+The [extent model](RUNTIME.md#physical-extent-ownership) derives allocation, reclamation and scoped page loans from live demand. The [indexed interval comparison](context/tests/qualification.md#indexed-physical-interval-comparison) measures memory and search work against the linear implementation.
 
 The [transport contract](RUNTIME.md#transport-ownership) governs how the board grants a queue, settles outstanding transfers and releases storage. The [firmware comparison](context/tests/qualification.md#transport-ownership-comparison) reports first text, sustained throughput and the limits of the linked checks.
 

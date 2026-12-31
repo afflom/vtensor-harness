@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/span/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/span/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/tree/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/tree/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -815,7 +815,7 @@ node tests/issue.mjs --verify system/board.json checks/transport/scratch.json sy
 
 ## Physical interval comparison
 
-The control is `ec5078b`. The [board model](../system/board.json) specifies the complement of live allocations and active loans. The same record width governs the linked reservation and the guest allocator. The [194-step workflow](../checks/span/physical-flow.json) binds these relationships to the projected platform and the firmware. The [linked owner check](../checks/span/partition.json) covers the allocation and release symbols. It checks the affinity barrier, foreign refusal and confinement of observed non-stack writes to the primary path. It assumes the panic ABI and stack and does not prove the contents of individual writes.
+The control is `ec5078b`. The [linear board model](../checks/span/board.json) specifies the complement of live allocations and active loans. The same record width governs the linked reservation and the guest allocator. The [194-step workflow](../checks/span/physical-flow.json) binds these relationships to the projected platform and the firmware. The [linked owner check](../checks/span/partition.json) covers the allocation and release symbols. It checks the affinity barrier, foreign refusal and confinement of observed non-stack writes to the primary path. It assumes the panic ABI and stack and does not prove the contents of individual writes.
 
 The [Lean laws](Intervals.lean) cover interval difference, conservation, union, least aligned placement, fragment capacity, recovered pages and descending leases. The [independent oracle](intervals.rs) matched 594,432 placement queries per layout across two field orders, with every occupancy mask in the eight-cell test domain. The link and reservation checks rejected 196 invalid definitions. The occupancy verifier also checks byte and page conservation in the recorded guest traces.
 
@@ -868,7 +868,7 @@ The [Linux reference](../checks/span/host.log) and [reverse comparison](../check
 | Control first | Control | 6.64 s | 3.75 s | 15.17 s | 26,005 |
 | Control first | Candidate | 6.35 s | 3.68 s | 15.14 s | 26,005 |
 
-Use the [full guest comparison](#full-guest-comparison) with `ec5078b` as control and run both host orders. The following checks operate from `bare-metal/context` with a staged image. The last two contact the public Console.
+At `61ee80c`, use the [full guest comparison](#full-guest-comparison) with `ec5078b` as control and run both host orders. The following checks operate from `bare-metal/context` with a staged image. The last two contact the public Console.
 
 ```bash
 bash ../check.sh --laws
@@ -878,4 +878,81 @@ python3 -B tests/partition.py | cmp - checks/span/partition.json
 python3 -B tests/series.py --linked
 node tests/observations.mjs checks/span --verify
 node tests/issue.mjs --verify system/board.json checks/span/scratch.json system/decoder.json
+```
+
+## Indexed physical interval comparison
+
+This comparison uses `61ee80c` as the linear control. Both builds use the least aligned free address, merge adjacent returns and delay publication of weight capacity until revocation. The [indexed board](../system/board.json) adds a subtree maximum and a height bound. The four-word representation charges 32-byte quanta on this target. The linear control charged 16-byte quanta. Inserting or removing a gap can change several records. A visit counts an inspection of a nonempty record, including maintenance during release. Per-visit instruction cost differs across implementations.
+
+### Physical verification
+
+The [206-step workflow](../checks/tree/physical-flow.json) binds the search and update laws, executable sources, direct-call closure and stack evidence. The [independent audit](../checks/tree/partition.json) checks the linked guard and refusal paths, 13 direct call and tail sites, and 89 non-stack store sites. It rejects mutations of the five guard sites, the direct edges and the initial stack reservations. The linked allocator and its helpers require at most 12,416 stack bytes under the subtree descent and ABI assumptions. This local bound excludes other callers, interrupts and non-returning panic code.
+
+The [Lean proofs](Intervals.lean) establish that pruning preserves first eligible placement even with position-dependent alignment. They also cover rotation order, maximum width, local balance, height bounds and the packed height representation. These results assume well-formed input trees and the stated splice preconditions. The [byte oracle](intervals.rs) checked 1,315,840 aligned queries in each of two record layouts and reconstructed all maximal gaps after interleaved splits, grants and returns. The compiler refused 288 malformed extent contracts. The [recorded evidence](../checks/tree/board.log) includes 11 settlements. Seven further settlements across the other cases bring the total to 18.
+
+### Memory and search work
+
+| Measure | Linear | Indexed |
+|---|---:|---:|
+| Linked end offset in bytes | 18,557,568 | 18,561,616 |
+| Workspace debit per input position in bytes | 839,888 | 840,096 |
+| Pressure trial private RAM | 423 MiB | 423 MiB |
+| Visits over 133,057 grants in 11 requests | 48,345,265 | 16,543,228 |
+| Visits over 105,813 grants in eight predictions | 74,616,163 | 13,591,920 |
+| Eight predictions, peak payload bytes | 156,163,355 | 156,163,355 |
+| Peak rounded bytes | 156,212,608 | 156,321,760 |
+| Maximum span in bytes | 156,623,648 | 156,673,984 |
+| Available weight pages after two predictions | 35,754 | 35,754 |
+| Available weight pages after eight predictions | 34,921 | 34,920 |
+
+The [long guest control](../checks/tree/stream/previous.log) and [candidate](../checks/tree/stream/candidate.log) used identical private memory, immutable mappings, input positions and numerical demand. Record visits decreased by 81.8%. The increase in peak rounded bytes was 109,152. One fewer 65,536-byte weight slot remained after settlement. The grant in the [pressure case](../checks/tree/pressure.log) follows from observed page demand and does not establish the minimum possible RAM.
+
+### Guest timing
+
+The [paired trials](../checks/tree/result.json) ran under QEMU TCG with six AArch64 CPUs, 2,349 MiB of private RAM and a 1,825,767,424-byte immutable mapping. Each measured generation began with an empty prefix and two input positions. The separate [restore trial](../checks/tree/coexist.json) resumed 45 positions under the candidate's own continuation contract.
+
+| Order and output count | Linear first text | Indexed first text | Linear total | Indexed total |
+|---|---:|---:|---:|---:|
+| Linear first, two predictions | 15.63 s | 16.29 s | 24.57 s | 24.73 s |
+| Indexed first, two predictions | 15.59 s | 17.04 s | 25.36 s | 26.32 s |
+| Linear first, eight predictions | 18.11 s | 14.63 s | 82.30 s | 65.66 s |
+
+The long run completed 20.2% sooner. The seven following predictions averaged 0.109/s and 0.137/s. Both short comparisons took longer with the index. The long comparison has a single launch order and host load can vary. These measurements do not establish a general latency improvement. Emitted bytes and all 248,320 scores per prediction matched by digest.
+
+| Eight-prediction demand | Linear | Indexed |
+|---|---:|---:|
+| Launcher preparation | 5.94 s | 5.17 s |
+| Boot | 88 ms | 100 ms |
+| Coefficient streams | 45.97 s | 45.47 s |
+| I/O | 3.99 s | 1.40 s |
+| Verification | 7.34 s | 6.98 s |
+| Remaining guest interval | 25.04 s | 11.82 s |
+| Reader bytes | 1,646,133,248 | 1,646,133,248 |
+| Mapped view bytes | 14,526,449,408 | 14,526,449,408 |
+
+The remainder includes allocation, synchronization and other computation. The [measured compiler phases](../checks/tree/planning.json) totaled 395.22 ms. They exclude process startup, Console access, Rust compilation and linking.
+
+### Linux comparison and diskless builds
+
+The [Linux traces](../checks/tree/host.log) and [second launch order](../checks/tree/cpu-reverse/host.log) matched every score and emitted byte on the eight-prediction path. Linux uses its host allocator. This comparison measures the complete linked build with the revised workspace debit. It does not exercise the AArch64 free index.
+
+| Order | Build | Preparation | First text | Eight predictions | Reader calls |
+|---|---|---:|---:|---:|---:|
+| Indexed first | Indexed | 7.51 s | 4.42 s | 18.07 s | 26,005 |
+| Indexed first | Linear | 7.98 s | 4.83 s | 17.36 s | 26,005 |
+| Linear first | Linear | 7.67 s | 3.91 s | 16.26 s | 11,495 |
+| Linear first | Indexed | 7.18 s | 4.25 s | 17.35 s | 26,005 |
+
+Each of the [six linked observations](../checks/tree/program-images.json) and its [detached processor build](../checks/tree/registers.json) carries a digest of the independent heap audit. When the compiler inlines the global allocator, the audit requires a single-entry guarded path to each direct partition call. It assumes ELF function boundaries and no indirect entry into those blocks. The [diskless trial](../checks/tree/diskless.json) booted with 1 MiB and no block or operand mapping. The full decoder still requires external operands.
+
+Use the [full guest comparison](#full-guest-comparison) with `61ee80c` as control and run both host orders. This revision's reproducible frame builds use a temporary directory outside the checkout. Building directly under the checkout can include a temporary path in Rust diagnostic metadata. Run the following from `bare-metal/context` with a staged image. The final two commands contact the public Console.
+
+```bash
+bash ../check.sh --laws
+bash tests/rebuild.sh
+node tests/intervals.mjs
+python3 -B tests/partition.py | cmp - checks/tree/partition.json
+python3 -B tests/series.py --linked
+node tests/observations.mjs checks/tree --verify
+node tests/issue.mjs --verify system/board.json checks/tree/scratch.json system/decoder.json
 ```

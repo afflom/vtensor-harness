@@ -15,12 +15,18 @@ export function checkGeometry(desired,platform) {
   const shape={hidden:3,streams:2,selected:3,stages:[small,small,large]};
   let calls=0;
   const prices=profiles((...args)=>{calls++;return quote(...args)},programs,path,shape);
-  assert.deepEqual(prices,{peaks:{advance:256,observe:448},distinctLayouts:3,stages:3});
+  const unit=platform.extents.record.length*desired.execution.continuation.wordBits/8;
+  const bytes=x=>{let size=unit;while(size<Float32Array.BYTES_PER_ELEMENT*x)size+=unit;return size};
+  const cost=([a,b])=>bytes(a)+bytes(b);
+  const single=bytes(shape.hidden*shape.streams)+cost(small.a);
+  const stage=({a,b})=>bytes(shape.hidden*shape.streams)+cost(a)+shape.selected*cost(b);
+  const prior=stage(small);
+  assert.deepEqual(prices,{peaks:{advance:Math.max(prior,bytes(shape.hidden*shape.streams)+cost(large.a)),
+    observe:Math.max(prior,stage(large))},distinctLayouts:3,stages:3});
   assert.equal(calls,prices.distinctLayouts);
   const dense={...shape,stages:[{a:small.a}]};
-  assert.deepEqual(profiles(quote,programs,path,dense).peaks,{advance:64,observe:64});
+  assert.deepEqual(profiles(quote,programs,path,dense).peaks,{advance:single,observe:single});
   for(const n of [1,2,3,7,8,9,255,256,257]) {
-    const bytes=x=>{let size=16;while(size<4*x)size+=16;return size};
     assert.equal(quote([{operands:[{input:n,output:n+1,copies:n}]}],n,2),
       bytes(n*2)+n*(bytes(n)+bytes(n+1)));
   }

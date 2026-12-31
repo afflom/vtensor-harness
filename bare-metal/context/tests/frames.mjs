@@ -83,10 +83,15 @@ for(const file of readdirSync('examples').filter(f=>f.endsWith('.json')).sort())
     try {
       const file=resolve(dir,'input.json');
       writeFileSync(file,JSON.stringify(input));
+      const output=resolve(dir,'projection.rs');
       const fd=openSync(file,'r');
       try {
-        linked=execFileSync(process.execPath,['system/link.mjs',root,x.capability,workload,key],
-          {stdio:[fd,'pipe','pipe'],encoding:'utf8'});
+        const sink=openSync(output,'wx');
+        try {
+          execFileSync(process.execPath,['system/link.mjs',root,x.capability,workload,key],
+            {stdio:[fd,sink,'inherit']});
+        } finally { closeSync(sink); }
+        linked=read(output);
       } finally { closeSync(fd); }
     } finally { rmSync(dir,{recursive:true}); }
     const program=compiler.kappa(Buffer.from(JSON.stringify([
