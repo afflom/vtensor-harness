@@ -316,3 +316,47 @@ def verify_finite(local,edges,bounds):
                 found.add(node)
                 queue.append(node)
         require(found==finite,'unwitnessed placement extremum')
+
+
+def placement_dependencies(programs,gaps):
+    """Join after proof resolution. A known address is not a proven return.
+
+    Restrict the projection to open (program, PC) coordinates in linked
+    text. Preserve the original keys in the agenda. Store the distance to
+    the nearest occurrence per kind, never a transitive copy of every site.
+    """
+    from bisect import bisect_right
+    starts={p:[r['start'] for r in image['regions']] for p,image in programs.items()}
+    parents=defaultdict(set)
+    rows={}
+    for p,image in programs.items():
+        require(starts[p]==sorted(set(starts[p])),'ambiguous placement ownership')
+        for r in image['regions']:
+            owner=p,r['start']
+            rows[owner]={}
+            for _,_,target,_ in r['continuity']['outgoing']:
+                parents[p,target].add(owner)
+    queue=deque()
+    for kind,key in gaps:
+        if not (isinstance(key,tuple) and len(key)==2 and key[0] in programs and type(key[1]) is int):
+            continue
+        p,pc=key
+        index=bisect_right(starts[p],pc)-1
+        if index<0:
+            continue
+        r=programs[p]['regions'][index]
+        delta=pc-r['start']
+        if delta>=WORD*r['words']:
+            continue
+        require(delta%WORD==0,'misaligned proof coordinate')
+        owner=p,r['start']
+        if kind not in rows[owner]:
+            rows[owner][kind]=0
+            queue.append((owner,kind))
+    while queue:
+        owner,kind=queue.popleft()
+        for caller in parents[owner]:
+            if kind not in rows[caller]:
+                rows[caller][kind]=rows[owner][kind]+1
+                queue.append((caller,kind))
+    return [[list(owner),row] for owner,row in sorted(rows.items())]

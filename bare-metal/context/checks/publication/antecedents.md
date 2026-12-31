@@ -112,6 +112,26 @@ These figures count dependent conclusions only. The intersection identifies rela
 | memory authority | 2,525 | 0 | entry and exception authority |
 | relative return | 99 | 0 | entry and exception authority |
 
+## Placement after proof resolution
+
+Each row counts linked regions that contain an open proof coordinate of this kind or reach one through disclosed invocation edges. Each region counts once per kind. The last column is the subset with no unresolved affine placement flag. A balanced return can still require evidence about its saved link or a callee. The agenda retains shortest edge distances and the original proof coordinates. Image-wide authority, other non-text obligations and undisclosed edges remain separate.
+
+| Open proof in linked text | Local | Inherited only | Of both, clear affine flag |
+|---|---:|---:|---:|
+| access demand | 680 | 287 | 36 |
+| callee frame | 408 | 373 | 1 |
+| control and exception sites | 680 | 287 | 36 |
+| exception or system effect | 93 | 514 | 0 |
+| external frame effect | 68 | 517 | 0 |
+| indirect targets | 110 | 670 | 0 |
+| instruction refinement | 967 | 0 | 36 |
+| live write exclusion | 338 | 375 | 0 |
+| memory authority | 879 | 53 | 15 |
+| relative return | 541 | 304 | 1 |
+| resource and settlement | 967 | 0 | 36 |
+| return target | 635 | 291 | 36 |
+| stack separation | 444 | 338 | 1 |
+
 ## No further derivation recorded
 
 | Required proof | Claims |

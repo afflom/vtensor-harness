@@ -20,7 +20,7 @@ from integer import precision
 from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
 from authority import callee_family
-from demand import project as byte_demand, cover_family, constraints
+from demand import project as byte_demand, cover_family, constraints, placement_dependencies
 from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
 
@@ -487,7 +487,9 @@ def main():
             f.write('\n')
     if args.agenda:
         with args.agenda.open('x') as f:
-            json.dump(dict(scope=summary['scope'],missing=summary['missing'],laws=agenda,blocked=dependencies),f,sort_keys=True)
+            json.dump(dict(scope=summary['scope'],missing=summary['missing'],laws=agenda,blocked=dependencies,
+                           placements=placement_dependencies(programs,((k,c) for k,keys in missing.items() for c in keys))),
+                      f,sort_keys=True)
             f.write('\n')
     print(json.dumps({k:v for k,v in summary.items() if k!='schemas'},indent=2))
     if args.complete:
