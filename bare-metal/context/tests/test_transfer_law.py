@@ -102,9 +102,9 @@ class Continuations(unittest.TestCase):
         self.assertFalse(facts)
 
     def test_dependencies(self):
-        for name,expected in [('nested',{'callee','reload'}),('variable',{'alias','reload'}),
-                              ('external',{'external'}),('escape',{'callee','reload'}),
-                              ('nonaffine',{'alias','reload'})]:
+        for name,expected in [('nested',{'callee','save','reload'}),('variable',{'alias','save','reload'}),
+                              ('external',{'external'}),('escape',{'callee','save','reload'}),
+                              ('nonaffine',{'alias','save','reload'})]:
             row=self.cases[name]
             _,lr,sp,premises=row['returns'][0]
             self.assertTrue(lr and sp)
@@ -123,9 +123,47 @@ class Continuations(unittest.TestCase):
                     returns=[[i,operands[start+i*WORD]] for i,*_ in self.cases['dynamic']['returns']],
                     accesses=[],system=[],code='test')
         image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
-        relationships('test',image,transfers,set(),Recorder(),lambda *args:None)
+        relationships('test',image,transfers,set(),Recorder(),lambda *args:None,'test')
         self.assertIn(('indirect targets',('test',site)),calls['relative return'])
         self.assertIn(('entry and exception authority','test'),calls['return target'])
+
+    def test_separation(self):
+        from transfer_law import separated_family, OPEN
+        apply=separated_family(self.machine.width)
+        def uses(key):
+            return [item for item in self.cases[key]['conditions'] if item[1] in ('save','reload','alias')]
+        direct=['owner','code',uses('nested')]
+        self.assertEqual(apply(direct),direct)
+        self.assertIs(apply(['owner','code',uses('variable')]),OPEN)
+        invalid=uses('nested')
+        with self.assertRaises(ValueError):
+            apply(['owner','code',[row for row in invalid if row[1]!='save']])
+        with self.assertRaises(ValueError):
+            apply(['owner','code',[row if row[1]!='save' else
+                 [*row[:2],row[2]+1,*row[3:]] for row in invalid]])
+
+    def test_ports(self):
+        from effects import factor,expand
+        lifted=[]
+        self.machine.lift(*self.inputs['nested'],
+                          lambda pc,word,row,op:lifted.append((row.copy(),op)))
+        for row,kind in lifted:
+            shape,values=factor(row,kind,{})
+            self.assertEqual(expand(shape,values),row)
+        stores=lifted[0][0]
+        self.assertEqual(sum(op=='STORE' for op,_,_ in stores),2)
+        self.assertEqual(sum(op=='LOAD' for op,_,_ in lifted[2][0]),2)
+        self.assertNotEqual(factor(stores,None,{}),factor(stores[::-1],None,{}))
+        # Renaming disjoint registers changes the binding alone. A write
+        # overlapping a source slice changes the transformation itself.
+        def copy(n):
+            return factor([('COPY',('register',n,4),(('register',0,8),))],None,{})
+        self.assertEqual(copy(8)[0],copy(16)[0])
+        self.assertNotEqual(copy(8)[1],copy(16)[1])
+        self.assertNotEqual(copy(4)[0],copy(8)[0])
+        def external(n):
+            return factor([('CALLOTHER',None,('opaque',('register',n,8)))],None,{})
+        self.assertNotEqual(external(0),external(8))
 
     def test_barriers_at_join(self):
         # No dependency on the result of the system instruction is
@@ -142,7 +180,7 @@ class Continuations(unittest.TestCase):
                         returns=[[i,operands[start+i*WORD]] for i,*_ in proof['returns']],
                         accesses=[[i,None] for i,op in enumerate(CASES[key]) if op in (SAVE,RESTORE)],system=system,code='test')
             image=dict(machine=self.machine.profile,regions=[region],control='test',launches=[],mappings=[])
-            relationships('test',image,transfers,set(),Recorder(),lambda *args:None)
+            relationships('test',image,transfers,set(),Recorder(),lambda *args:None,'test')
             target=('exception or system effect',('test',start)) if system else ('indirect targets',('test',next(pc for pc,(op,_) in transfers.items() if op=='blr')))
             self.assertIn(target,joined['relative return'])
 

@@ -84,7 +84,7 @@ The [ordered fold compiler](RUNTIME.md#ordered-release-of-routed-contributions) 
 
 ## Check the recorded runs without weights
 
-From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. For fresh linked verification and the strict completion gate, install `python3 -m pip install pypcode==4.1.0` in the active Python environment. Archived replay does not import the translator.
+From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. For fresh linked verification and the strict completion gate, install `python3 -m pip install pypcode==4.1.0` in the active Python environment. Archived replay does not import the translator. Linked verification uses GNU binutils and the Rust toolchain’s LLD to reconstruct the [physical execution relation](DERIVATION.md#one-execution-relation-per-linked-image) from the compiler inputs.
 
 ```bash
 bash bare-metal/check.sh

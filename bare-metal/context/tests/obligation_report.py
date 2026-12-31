@@ -55,6 +55,21 @@ def render(directory):
             '| LLVM operation | Occurrences |','|---|---:|']
     for key,n in effects.most_common():
         lines.append(f'| `{key}` | {n:,} |')
+    lines+=['','## Physical execution','',
+            'The linked region binds the initialized extent, contributing object section, '
+            'relocations, ordered operations and operand substitutions. Counts are static. '
+            'A pair transfer can generate multiple accesses. An external operation can '
+            'require authority beyond the explicit reads and writes shown here.','',
+            '| Workload and observation | Shapes | Micro-ops | Loads | Stores | External ops | Code relocations | Data relocations |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|']
+    for key,program in sorted(report['programs'].items(),key=lambda p:names[p[0]]):
+        ops=Counter()
+        for reg in program['regions']:
+            ops.update(reg['effects']['uses'])
+        proof=program['realization']
+        fixups=sum(row[4] for row in proof['sections'])
+        lines.append(f"| {names[key]} | {program['transformations']['terms']:,} | {ops['steps']:,} | "
+                     f"{ops['LOAD']:,} | {ops['STORE']:,} | {ops['external']:,} | {fixups:,} | {len(proof['data']):,} |")
     lines+=['', '## Normal-entry continuation evidence','',
             '| Workload and observation | Calls | No normal resumption | Returns | Link and stack identities, subject to premises |',
             '|---|---:|---:|---:|---:|']

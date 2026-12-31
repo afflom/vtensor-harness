@@ -75,6 +75,24 @@ def challenge(folder):
         mutate(altered)
         rejects(lambda:account(folder,altered,forms,required))
 
+    from effects import substrate
+    from processor import PROFILE
+    class Record:
+        def instance(self,*args):
+            pass
+    sample=images['provider']
+    shape=sample['realization']
+    def misplaced(change):
+        altered=deepcopy(sample)
+        change(altered['realization'])
+        rejects(lambda:substrate('provider',altered,PROFILE,(shape['limit'],shape['stack']),Record()))
+    misplaced(lambda evidence:evidence['regions'][0].__setitem__(1,0))
+    misplaced(lambda evidence:evidence['regions'][0].__setitem__(2,'different'))
+    misplaced(lambda evidence:evidence['sections'].pop())
+    misplaced(lambda evidence:evidence['sections'].insert(0,evidence['sections'][0]))
+    misplaced(lambda evidence:evidence['data'][0].__setitem__(0,shape['limit']))
+    misplaced(lambda evidence:evidence['segments'][0].__setitem__(2,'RWE'))
+    misplaced(lambda evidence:evidence.update(stack=0))
     test(lambda table:table.pop('provider'))
     test(lambda table:table['provider']['regions'].pop())
     test(lambda table:table['provider']['regions'].reverse())

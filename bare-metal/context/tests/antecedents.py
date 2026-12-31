@@ -65,6 +65,17 @@ def render(agenda, summary):
              '| Conditional conclusion | Required together | Claims |','|---|---|---:|']
     for (kind,terms),n in sorted(counts.items(),key=lambda pair:(-pair[1],pair[0])):
         lines.append(f"| {kind} | {' + '.join(terms)} | {n:,} |")
+    lines += ['','## Shared prerequisites','',
+              'These figures count dependent conclusions only. The intersection identifies '
+              'relationships that must be resolved together in this graph. It grants no proof credit.','',
+              '| Prerequisite | Dependent claims | Requiring this alone | Always required alongside |',
+              '|---|---:|---:|---|']
+    for term in sorted({x for _,terms in counts for x in terms}):
+        groups=[(set(terms),n) for (_,terms),n in counts.items() if term in terms]
+        overlap=set.intersection(*(g for g,_ in groups))-{term}
+        total=sum(n for _,n in groups)
+        exclusive=sum(n for g,n in groups if len(g)==1)
+        lines.append(f"| {term} | {total:,} | {exclusive:,} | {' + '.join(sorted(overlap)) or '—'} |")
     lines += ['','## No further derivation recorded','',
               '| Required proof | Claims |','|---|---:|']
     for kind,n in sorted(roots.items(),key=lambda pair:(-pair[1],pair[0])):

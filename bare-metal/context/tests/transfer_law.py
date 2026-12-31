@@ -97,7 +97,7 @@ class Machine:
         self.profile=dict(language=LANGUAGE,reference=REFERENCE,version=pypcode.__version__,
                           ports=[list(r) for r in (self.sp,self.link,self.pc)])
 
-    def lift(self, body, start, transfers, operands):
+    def lift(self, body, start, transfers, operands, observe=None):
         rows=[]
         for op in self.decoder.translate(body,start).ops:
             name=op.opcode.name
@@ -111,7 +111,7 @@ class Machine:
             require(not out or out[0] in ('register','unique'), 'implicit physical definition')
             inputs=tuple(map(location,args))
             if name=='CALLOTHER':
-                inputs=(args[0].getUserDefinedOpName(),)
+                inputs=(args[0].getUserDefinedOpName(),*inputs[1:])
             if name in ('LOAD','STORE'):
                 require(args[0].getSpaceFromConst().name=='ram','unknown address space')
                 inputs=inputs[1:]
@@ -124,6 +124,8 @@ class Machine:
         for i,row in enumerate(rows):
             pc=start+i*WORD
             kind,target=transfers.get(pc,(None,None))
+            if observe is not None:
+                observe(pc,struct.unpack_from('<I',body,i*WORD)[0],row,kind)
             control=[]
             for j,(name,_,args) in enumerate(row):
                 if name in ('BRANCH','CBRANCH','BRANCHIND','CALL','CALLIND','RETURN'):
@@ -157,9 +159,12 @@ class Machine:
     def step(self, before, row, dependency):
         state=before.copy()
         target=None
+        sign=self.modulus//2
+        def signed(offset):
+            return (offset^sign)-sign
         # No unconditional value from a conditionally executed micro-op.
         local=any(name=='SKIP' or (name in ('BRANCH','CBRANCH') and args[0][0]=='const') for name,_,args in row)
-        for name,dst,args in row:
+        for micro,(name,dst,args) in enumerate(row):
             if name=='CALLOTHER':
                 annotate(state,dependency(('external',args[0])))
             if name=='RETURN':
@@ -168,30 +173,39 @@ class Machine:
                 # Conditional only on a settled call restoring SP and
                 # preserving live slots. No other register is presumed saved.
                 state={k:v for k,v in state.items() if k==self.sp or k[0]=='slot'}
-                annotate(state,dependency(('callee',)))
+                sp=state.get(self.sp)
+                frame=signed(sp[1]) if sp and sp[0]=='stack' else None
+                for key in state:
+                    slot=(signed(key[1]),key[2]) if key[0]=='slot' else ()
+                    state[key]=depend(state[key],dependency(('callee',frame,*slot)))
             value=None
             if name in ('STORE','LOAD'):
                 base=get(state,args[0])
                 if base is not None and base[0]=='stack':
                     size=dst[2] if dst else args[1][2]
                     slot=('slot',base[1],size)
+                    offset=signed(base[1])
                     if name=='STORE':
-                        put(state,slot,None if local else get(state,args[1]),self.modulus)
+                        stored=None if local else get(state,args[1])
+                        if stored is not None:
+                            stored=depend(stored,dependency(('save',offset,size,micro)))
+                        put(state,slot,stored,self.modulus)
                         # Preserving a disjoint slot also depends on the address.
                         annotate(state,base[2],'slot')
                     else:
                         value=depend(state.get(slot),base[2])
                         if value is not None:
-                            sign=self.modulus//2
-                            offset=(base[1]^sign)-sign
-                            value=depend(value,dependency(('reload',offset,size)))
+                            value=depend(value,dependency(('reload',offset,size,micro)))
                 elif name=='STORE' and any(k[0]=='slot' for k in state):
                     if local:
                         # A skipped or path-defined address may hide a direct
                         # overlap. No slot identity survives this uncertainty.
                         state={k:v for k,v in state.items() if k[0]!='slot'}
                     else:
-                        annotate(state,dependency(('alias',)),'slot')
+                        for key in state:
+                            if key[0]=='slot':
+                                state[key]=depend(state[key],dependency(
+                                    ('alias',signed(key[1]),key[2],micro,args[1][2])))
             if dst:
                 if name=='COPY' and dst[2]==args[0][2]:
                     value=get(state,args[0])
@@ -209,8 +223,8 @@ class Machine:
         # SLEIGH temporaries are instruction-local, regardless of offset.
         return {k:v for k,v in state.items() if k[0]!='unique'},target
 
-    def solve(self, body, start, transfers, operands, sinks):
-        rows,calls=self.lift(body,start,transfers,operands)
+    def solve(self, body, start, transfers, operands, sinks, observe=None):
+        rows,calls=self.lift(body,start,transfers,operands,observe)
         stop=start+len(body)
         edges={}
         for i in range(len(rows)):
@@ -301,6 +315,32 @@ class Machine:
         return dict(calls=calls,excluded=excluded,returns=exits,conditions=conditions,visited=len(states))
 
 
+def separated_family(width):
+    """Projection of the exact backwards slice, conditional on its environment.
+
+    A slot at the same offset in another frame is not a shared value.
+    The linked fixed point supplies reaching definitions on every path,
+    including loop backedges. Membership alone cannot establish dominance.
+    """
+    def apply(env):
+        binding,code,uses=env
+        saved=set()
+        loaded=set()
+        unresolved=False
+        for pc,kind,*args in uses:
+            if kind=='alias':
+                unresolved=True
+                continue
+            offset,size,micro=args
+            require(kind in ('save','reload') and size==width and micro>=0,'invalid slot use')
+            (saved if kind=='save' else loaded).add((offset,size))
+        require(saved and saved==loaded,'unmatched slot definition and consumer')
+        if unresolved:
+            return OPEN
+        return [binding,code,uses]
+    return apply
+
+
 def relative_family(ports):
     """Normal-entry identity only. Never infer a caller from an equal link."""
     def apply(env):
@@ -324,7 +364,7 @@ def calls_family(width):
     return apply
 
 
-def relationships(program,binary,transfers,sinks,laws,need):
+def relationships(program,binary,transfers,sinks,laws,need,binding):
     profile=binary['machine']
     require(profile['language']==LANGUAGE and profile['reference']==REFERENCE
             and profile['version']=='4.1.0','unadmitted physical semantics')
@@ -335,8 +375,9 @@ def relationships(program,binary,transfers,sinks,laws,need):
     # No BL or return instruction proves who may enter the site. In
     # particular boot, core launches, interrupts and foreign branch targets
     # cannot be treated as ordinary calls by stipulation.
+    entrances=[[pc,op] for pc,(op,_) in sorted(transfers.items()) if op in ('br','blr','ret')]
     need('entry and exception authority',program,
-         [binary['control'],binary['launches'],binary['mappings'],ports])
+         [binding,binary['control'],binary['launches'],binary['mappings'],ports,entrances])
     for r in binary['regions']:
         start=r['start']
         owner=(program,start)
@@ -362,15 +403,20 @@ def relationships(program,binary,transfers,sinks,laws,need):
             require(type(i) is int and 0<=i<r['words'],'misplaced frame premise')
             site=(program,start+i*WORD)
             if kind=='callee':
-                require(not args and i in calls,'unbound call premise')
+                require(i in calls and len(args) in (1,3) and
+                        (args[0] is None or type(args[0]) is int) and
+                        (len(args)==1 or (type(args[1]) is int and args[2]==ports[0][2])),
+                        'unbound call premise')
                 label='callee frame'
             elif kind=='external':
                 require(len(args)==1 and type(args[0]) is str and args[0],'unbound user op')
                 label='external frame effect'
-            elif kind in ('alias','reload'):
-                require(i in accesses and ((kind=='alias' and not args) or
-                    (kind=='reload' and len(args)==2 and type(args[0]) is int
-                     and args[1]==ports[0][2])),'unbound memory premise')
+            elif kind in ('alias','save','reload'):
+                require(i in accesses and ((kind=='alias' and len(args)==4 and
+                    all(type(a) is int for a in args) and args[1]==ports[0][2] and
+                    args[2]>=0 and args[3]>0) or
+                    (kind in ('save','reload') and len(args)==3 and type(args[0]) is int
+                     and args[1]==ports[0][2] and type(args[2]) is int and args[2]>=0)),'unbound memory premise')
                 label='stack separation'
             else:
                 raise ValueError('unknown frame premise')
@@ -378,8 +424,18 @@ def relationships(program,binary,transfers,sinks,laws,need):
             ports_by_effect.setdefault(label,[]).append([site[1],kind,*args])
         # These are universally quantified contracts over the recorded
         # sites in one owner. Coordinates and operand order stay visible.
+        frontier=[('indirect targets',(program,start+j*WORD))
+                  for j,(kind,_) in ops.items() if kind in ('br','blr')]
+        frontier.extend(('exception or system effect',(program,start+j*WORD)) for j,_,_ in r['system'])
         for label,instances in ports_by_effect.items():
-            need(label,owner,[r['code'],instances])
+            claim=[binding,r['code'],instances]
+            if label!='stack separation':
+                need(label,owner,claim)
+                continue
+            premises=frontier+[('memory authority',owner),('physical ownership',owner),
+                                ('entry and exception authority',program)]
+            premises.extend((other,owner) for other in ports_by_effect if other!=label)
+            laws.instance(label,owner,claim,ports[0][2],claim,premises)
         seen=set()
         for (index,op),(i,lr,sp,dependencies) in zip(r['returns'],report['returns'],strict=True):
             coordinate=(program,start+index*WORD)
@@ -391,12 +447,7 @@ def relationships(program,binary,transfers,sinks,laws,need):
             premises=list(dict.fromkeys(labels[j] for j in dependencies))
             # A dynamic branch can enter an epilogue with a state absent
             # from the direct graph, including after a clobber of the link.
-            premises.extend(('indirect targets',(program,start+j*WORD))
-                            for j,(kind,_) in ops.items() if kind in ('br','blr'))
-            # Even an empty SLEIGH translation of a system hint may have
-            # platform-specific effects. Require a separate site witness.
-            premises.extend(('exception or system effect',(program,start+j*WORD))
-                            for j,_,_ in r['system'])
+            premises.extend(frontier)
             if ('callee frame',owner) in premises:
                 premises.append(('call continuation',owner))
             if ('stack separation',owner) in premises:

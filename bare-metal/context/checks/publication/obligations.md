@@ -20,10 +20,10 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | launcher effects | 64 | 0 | 64 |
 | lifecycle | 440 | 440 | 0 |
 | literal exclusion | 7 | 0 | 7 |
-| mapped realization | 28 | 0 | 28 |
+| mapped realization | 28 | 28 | 0 |
 | memory authority | 858 | 0 | 858 |
 | packaged operand | 15 | 0 | 15 |
-| physical ownership | 967 | 126 | 841 |
+| physical ownership | 967 | 967 | 0 |
 | physical transition | 440 | 0 | 440 |
 | relative return | 805 | 107 | 698 |
 | resource and settlement | 967 | 0 | 967 |
@@ -41,9 +41,12 @@ The compiler inspected 8 admissions, 5,623 distinct facet terms and 162,522 A64 
 | control and exception sites | 7 | 967 | 287 |
 | exception or system effect | 21 | 2,844 | 2,531 |
 | lifecycle | 1 | 440 | 440 |
+| mapped realization | 1 | 28 | 28 |
+| physical ownership | 1 | 967 | 967 |
 | relative return | 1 | 805 | 107 |
 | return target | 1 | 805 | 0 |
 | signed prefix safety | 2 | 3 | 0 |
+| stack separation | 1 | 444 | 0 |
 
 “Control and exception sites” is a static instruction-site judgment. It checks the direct-transfer span and the local register transfers and explicit exception or system encodings (A64 groups `0xd4` and `0xd5`). It excludes instruction-fetch and data faults, memory authority, exclusion of literal pools, callee behavior and transitive control flow. Those properties require separate evidence.
 
@@ -79,6 +82,20 @@ These images contain 967 function intervals with 737 distinct byte sequences. Eq
 | `wfi` | 14 |
 | `brk` | 9 |
 | `dmb` | 7 |
+
+## Physical execution
+
+The linked region binds the initialized extent, contributing object section, relocations, ordered operations and operand substitutions. Counts are static. A pair transfer can generate multiple accesses. An external operation can require authority beyond the explicit reads and writes shown here.
+
+| Workload and observation | Shapes | Micro-ops | Loads | Stores | External ops | Code relocations | Data relocations |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Full provider | 1,023 | 491,395 | 28,987 | 18,957 | 680 | 12,338 | 802 |
+| history / output (bcaf2138c926) | 358 | 24,347 | 1,161 | 862 | 64 | 912 | 109 |
+| history / output (ce08cff37923) | 346 | 20,163 | 942 | 705 | 52 | 666 | 90 |
+| matrix / output (4d930ef0fd45) | 337 | 23,166 | 1,127 | 830 | 64 | 908 | 103 |
+| moments / energy (71779b108495) | 341 | 19,972 | 943 | 706 | 52 | 664 | 90 |
+| moments / sum (71779b108495) | 339 | 19,966 | 943 | 706 | 52 | 664 | 90 |
+| moments / variation (71779b108495) | 350 | 20,286 | 942 | 703 | 52 | 666 | 90 |
 
 ## Normal-entry continuation evidence
 

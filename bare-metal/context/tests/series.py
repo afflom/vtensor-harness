@@ -473,8 +473,12 @@ def verify(linked):
     inventory=[sys.executable,'-B',base/'tests/completion.py',head]
     with TemporaryDirectory() as scratch:
         agenda=Path(scratch)/'agenda.json'
-        subprocess.run(inventory+['--agenda',agenda]+(['--image',base/'image/kernel.elf'] if linked else []),
-                       cwd=base,check=True)
+        stream=Path(scratch)/'effects.ndjson'
+        source=['--image',base/'image/kernel.elf','--effects',stream] if linked else []
+        subprocess.run(inventory+['--agenda',agenda]+source,cwd=base,check=True)
+        if linked:
+            subprocess.run(['node',base/'tests/replay-effects.mjs',head/'completion.json',stream],
+                           cwd=base,check=True)
         compare('antecedents.py',[agenda,head/'completion.json'],head/'antecedents.md')
     subprocess.run([sys.executable,'-B',base/'tests/test_antecedents.py'],cwd=base,check=True)
     subprocess.run([sys.executable,'-B',base/'tests/test_completion.py',head],cwd=base,check=True)

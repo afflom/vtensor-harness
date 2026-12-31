@@ -1,5 +1,7 @@
 """Regenerate every admitted diskless observation from a clean build root."""
 import argparse
+import os
+from contextlib import contextmanager, nullcontext
 from hashlib import sha256
 import json
 import subprocess
@@ -105,6 +107,19 @@ def identify(image):
                 processor=frame(data,(bank,stack)),ownership=ownership)
 
 
+@contextmanager
+def capture(output):
+    previous=os.environ.get('LLD_REPRODUCE')
+    try:
+        os.environ['LLD_REPRODUCE']=str(output)
+        yield
+    finally:
+        if previous is None:
+            del os.environ['LLD_REPRODUCE']
+        else:
+            os.environ['LLD_REPRODUCE']=previous
+
+
 def build(directory,*,root=None,visit=None):
     programs = json.loads((directory/'programs.json').read_bytes())
     bindings = {p.read_text().strip():p.with_suffix('.json') for p in (base/'examples').glob('*.kappa')}
@@ -116,7 +131,9 @@ def build(directory,*,root=None,visit=None):
         key = execution['capability'],entry['workload'],entry['observation']
         with TemporaryDirectory(dir=root) as temp:
             image = Path(temp)/'observation.elf'
-            model.build(image,observation=key,model=(path,address))
+            archive=Path(temp).resolve()/'objects.tar'
+            with capture(archive) if visit else nullcontext():
+                model.build(image,observation=key,model=(path,address))
             data = image.read_bytes()
             if programs['platform'].encode() not in data or entry['program'].encode() not in data:
                 raise ValueError(('omitted executable address',key))
@@ -138,7 +155,7 @@ def build(directory,*,root=None,visit=None):
                 else:
                     raise ValueError('missing release accepted')
             if visit is not None:
-                visit(entry['program'], image)
+                visit(entry['program'], image, archive)
             observed[entry['program']] = receipt
     return observed
 

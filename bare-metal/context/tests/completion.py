@@ -15,9 +15,11 @@ from control import WORD, evidence, intervals, recover, transfer
 from instructions import decode, output
 from placement import symbol
 from processor import PROFILE, inspect
-from families import Families, audit_control, control_family, system_family, bounds_family, lifecycle_family, check_encoding
+from families import Families, address, audit_control, control_family, system_family, bounds_family, lifecycle_family, check_encoding
 from integer import precision
-from transfer_law import Machine, relationships, relative_family, destination_family, calls_family
+from effects import Effects, substrate, mapped_family, ownership_family
+from objects import realize
+from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -120,7 +122,7 @@ def executable(image, text, data):
     return mappings
 
 
-def linked(image, listing=None, *, auxiliary=False):
+def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     data = image.read_bytes()
     checked, origin, funcs, text, outside, _, _ = inspect(data,symbol(image))
     mappings=executable(image,text,data)
@@ -140,6 +142,8 @@ def linked(image, listing=None, *, auxiliary=False):
     entry = {v['address']:k for k,v in checked['functions'].items()}
     regions = []
     machine=Machine()
+    execution=Effects(machine.profile,processor['firmware'],effects)
+    origin_record=realize(archive,data,mappings,PROFILE,auxiliary)
     with decode() as disassemble:
         for start,stop in spans:
             offset = text[4]+start-text[3]
@@ -176,12 +180,14 @@ def linked(image, listing=None, *, auxiliary=False):
             if start in entry:
                 require(checked['functions'][entry[start]]['sha256']==sha256(code).hexdigest(),
                         'different entry code')
-            continuity=machine.solve(code,start,transfers,operands,sinks)
-            regions.append(dict(continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
+            execution.begin()
+            continuity=machine.solve(code,start,transfers,operands,sinks,execution.observe)
+            regions.append(dict(effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
                                 code=sha256(code).hexdigest(),entry=entry.get(start),
                                 registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
     require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
     return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
+                realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
                 regions=regions)
 
@@ -206,12 +212,16 @@ def host(directory):
     return result
 
 
-def images(directory, image, listing):
+def images(directory, image, listing, effects):
+    from tempfile import TemporaryDirectory
     from programs import build
-    by_program = {'provider':linked(image,listing)}
+    with TemporaryDirectory() as tmp:
+        archive=Path(tmp)/'objects.tar'
+        subprocess.run(['bash','tests/rebuild.sh','--link',archive],check=True,stdout=sys.stderr)
+        by_program={'provider':linked(image,archive,listing,effects=effects)}
 
-    def visit(key,path):
-        binary = linked(path,listing,auxiliary=True)
+    def visit(key,path,archive):
+        binary = linked(path,archive,listing,auxiliary=True,effects=effects)
         insert(by_program,key,binary)
 
     require(build(directory,visit=visit)==load(directory/'program-images.json'),
@@ -306,7 +316,9 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                     {name:r['sha256'] for name,r in receipt['processor']['functions'].items()}
                     ==captured['functions'],'auxiliary processor mismatch')
         frame,transfers,sinks=audit_control(binary,graph,receipt)
-        relationships(program,binary,transfers,sinks,laws,need)
+        shape=proc if program=='provider' else by_program[program]
+        binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
+        relationships(program,binary,transfers,sinks,laws,need,binding)
         require(controls.setdefault(binary['control'],frame)==frame,'inconsistent control context')
         entries=receipt['processor']['functions']
         end_entry=max(r['address']+r['instructions']*WORD for r in entries.values())
@@ -315,12 +327,6 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             need('executable padding',(program,end_entry),pool)
         need('literal exclusion',(program,pool),[receipt['processor']['literalBytes'],
                                                 receipt['processor']['literalSha256']])
-        end=0
-        for va,extent,flags,size,content in binary['mappings']:
-            require(end<=va and extent>=size and not ('W' in flags and 'E' in flags),
-                    'overlapping or writable executable segment')
-            need('mapped realization',(program,va),[extent,flags,size,content])
-            end=va+extent
         prior = 0
         by_entry = {}
         for r in binary['regions']:
@@ -335,16 +341,17 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             premises += [('exception or system effect',(program,start+i*WORD)) for i,_,_ in r['system']]
             laws.instance('control and exception sites',key,prior,binary['control'],
                           [start,binary['image']],premises)
-            need('physical ownership',key,[prior,r['code']])
-            need('instruction refinement',key,r['code'])
+            effect=[binding,r['code'],r['effects'],address(r['continuity'])]
+            need('instruction refinement',key,effect)
+            need('resource and settlement',key,effect)
             prior_access=-1
             for i,word in r['accesses']:
                 require(prior_access < i < r['words'] and type(word) is int
                         and 0 <= word < 1 << (8*WORD) and word & 0x0a000000 == 0x08000000,
                         'invalid access interval or encoding')
                 prior_access=i
-            if r['accesses']:
-                need('memory authority',key,[r['code'],r['accesses']])
+            if r['accesses'] or {'LOAD','STORE'} & r['effects']['uses'].keys():
+                need('memory authority',key,[effect,r['accesses']])
             if r['entry'] is not None:
                 insert(by_entry,r['entry'],r['code'])
             for index,operation in r['returns']:
@@ -364,20 +371,16 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         require(binary['regions'][0]['start']==first and prior==first+length,'executable endpoints')
         entries={k:r['sha256'] for k,r in receipt['processor']['functions'].items()}
         require(not difference(entries,by_entry),'missing entry realization')
-        # Exact independently recovered entry words have an origin. Their
-        # callers still owe lifetime, memory and ordering proofs.
-        for r in binary['regions']:
-            key=(program,r['start'])
-            if r['entry'] is not None:
-                prove('physical ownership',key,[r['start']+r['words']*WORD,entries[r['entry']]])
-            need('resource and settlement',key,r['code'])
     schemas,joins=laws.resolve({
+        'physical ownership':ownership_family,
+        'mapped realization':mapped_family,
         'control and exception sites':lambda identity:control_family(controls[identity]),
         'exception or system effect':system_family,
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
         'call continuation':calls_family,
         'relative return':relative_family,
+        'stack separation':separated_family,
         'return target':destination_family,
     },required,verified)
     # Keep occurrence-level joins in the receipt. Lift only their incidence
@@ -393,7 +396,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
     counts={kind:dict(required=n,established=n-open_counts[kind],open=open_counts[kind])
             for kind,n in sorted(totals.items())}
     missing=defaultdict(list)
-    for (kind,key),claim in gaps.items():
+    for (kind,key),claim in sorted(gaps.items()):
         missing[kind].append(key)
         if agenda is not None:
             agenda.setdefault(kind,[]).append([key,claim])
@@ -419,17 +422,19 @@ def main():
     parser.add_argument('--image',type=Path,help='rebuild every auxiliary image and check this linked provider')
     parser.add_argument('--capture',action='store_true')
     parser.add_argument('--words',type=Path,help='write every decoded PC, word, instruction and control target')
+    parser.add_argument('--effects',type=Path,help='export every typed transformation and ordered operand binding')
     parser.add_argument('--missing',type=Path,help='expand every outstanding relation with its coordinate')
     parser.add_argument('--agenda',type=Path,help='group residual environments and conclusions by required law')
     parser.add_argument('--complete',action='store_true',help='require an empty executable difference')
     args=parser.parse_args()
     directory=args.directory or current()
     dest=directory/'completion.json'
-    require(not (args.words or args.capture) or args.image,'linked executable required')
+    require(not (args.words or args.effects or args.capture) or args.image,'linked executable required')
     inventory,fields=requirements()
     if args.image:
         with args.words.open('x') if args.words else nullcontext() as listing:
-            programs=images(directory,args.image,listing)
+            with args.effects.open('x') if args.effects else nullcontext() as stream:
+                programs=images(directory,args.image,listing,stream)
     else:
         programs=load(dest)['programs']
     agenda,dependencies={},[]
