@@ -1,0 +1,288 @@
+{
+  "decoder": "blake3:f394eb218551a69a7500acd2c5a588e357b5d1bc7488a4f97ece2fbf39d666d3",
+  "program": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+  "wires": {
+    "12": {
+      "id": "blake3:383e9a5312f2c21d0a04ed27452da04ae346e90e346e3faec6f9b4746fcbb8e6",
+      "plan": {
+        "graph": {
+          "incidence": {
+            "weight": [
+              2,
+              3,
+              4,
+              1
+            ],
+            "activation": [
+              0,
+              2,
+              3,
+              4,
+              1
+            ],
+            "gain": [
+              2,
+              3
+            ]
+          },
+          "shape": [
+            null,
+            8,
+            8,
+            1,
+            4
+          ],
+          "maximum": "3870720"
+        },
+        "groups": 8,
+        "segments": 1,
+        "lanes": 8,
+        "taps": 4,
+        "vectors": 2,
+        "span": 2,
+        "paired": 2,
+        "views": [
+          {
+            "group": 0,
+            "activation": 0,
+            "gain": 0
+          },
+          {
+            "group": 1,
+            "activation": 32,
+            "gain": 1
+          },
+          {
+            "group": 2,
+            "activation": 64,
+            "gain": 2
+          },
+          {
+            "group": 3,
+            "activation": 96,
+            "gain": 3
+          },
+          {
+            "group": 4,
+            "activation": 128,
+            "gain": 4
+          },
+          {
+            "group": 5,
+            "activation": 160,
+            "gain": 5
+          },
+          {
+            "group": 6,
+            "activation": 192,
+            "gain": 6
+          },
+          {
+            "group": 7,
+            "activation": 224,
+            "gain": 7
+          }
+        ],
+        "subtotal": "7680",
+        "carrier": {
+          "operand": "i8",
+          "subtotal": "i16",
+          "gain": "i16",
+          "result": "i32",
+          "join": "latest exact",
+          "rounding": "consumer",
+          "reuse": "immutable group",
+          "coordinates": "specialize immutable axes"
+        }
+      }
+    },
+    "13": {
+      "id": "blake3:383e9a5312f2c21d0a04ed27452da04ae346e90e346e3faec6f9b4746fcbb8e6",
+      "plan": {
+        "graph": {
+          "incidence": {
+            "weight": [
+              2,
+              3,
+              4,
+              1
+            ],
+            "activation": [
+              0,
+              2,
+              3,
+              4,
+              1
+            ],
+            "gain": [
+              2,
+              3
+            ]
+          },
+          "shape": [
+            null,
+            8,
+            8,
+            1,
+            4
+          ],
+          "maximum": "7999488"
+        },
+        "groups": 8,
+        "segments": 1,
+        "lanes": 8,
+        "taps": 4,
+        "vectors": 2,
+        "span": 2,
+        "paired": 2,
+        "views": [
+          {
+            "group": 0,
+            "activation": 0,
+            "gain": 0
+          },
+          {
+            "group": 1,
+            "activation": 32,
+            "gain": 1
+          },
+          {
+            "group": 2,
+            "activation": 64,
+            "gain": 2
+          },
+          {
+            "group": 3,
+            "activation": 96,
+            "gain": 3
+          },
+          {
+            "group": 4,
+            "activation": 128,
+            "gain": 4
+          },
+          {
+            "group": 5,
+            "activation": 160,
+            "gain": 5
+          },
+          {
+            "group": 6,
+            "activation": 192,
+            "gain": 6
+          },
+          {
+            "group": 7,
+            "activation": 224,
+            "gain": 7
+          }
+        ],
+        "subtotal": "15872",
+        "carrier": {
+          "operand": "i8",
+          "subtotal": "i16",
+          "gain": "i16",
+          "result": "i32",
+          "join": "latest exact",
+          "rounding": "consumer",
+          "reuse": "immutable group",
+          "coordinates": "specialize immutable axes"
+        }
+      }
+    },
+    "14": {
+      "id": "blake3:1eabec734993f357c76326f046c11d8b101b27c67f7b60d18fc1d12229b02dd0",
+      "plan": {
+        "graph": {
+          "incidence": {
+            "weight": [
+              2,
+              3,
+              4,
+              1
+            ],
+            "activation": [
+              0,
+              2,
+              3,
+              4,
+              1
+            ],
+            "gain": [
+              2,
+              3
+            ]
+          },
+          "shape": [
+            null,
+            8,
+            8,
+            2,
+            2
+          ],
+          "maximum": "16777216"
+        },
+        "groups": 8,
+        "segments": 2,
+        "lanes": 8,
+        "taps": 2,
+        "vectors": 1,
+        "span": 1,
+        "paired": 2,
+        "views": [
+          {
+            "group": 0,
+            "activation": 0,
+            "gain": 0
+          },
+          {
+            "group": 1,
+            "activation": 32,
+            "gain": 2
+          },
+          {
+            "group": 2,
+            "activation": 64,
+            "gain": 4
+          },
+          {
+            "group": 3,
+            "activation": 96,
+            "gain": 6
+          },
+          {
+            "group": 4,
+            "activation": 128,
+            "gain": 8
+          },
+          {
+            "group": 5,
+            "activation": 160,
+            "gain": 10
+          },
+          {
+            "group": 6,
+            "activation": 192,
+            "gain": 12
+          },
+          {
+            "group": 7,
+            "activation": 224,
+            "gain": 14
+          }
+        ],
+        "subtotal": "8192",
+        "carrier": {
+          "operand": "i8",
+          "subtotal": "i16",
+          "gain": "i16",
+          "result": "i32",
+          "join": "latest exact",
+          "rounding": "consumer",
+          "reuse": "immutable group",
+          "coordinates": "specialize immutable axes"
+        }
+      }
+    }
+  }
+}

@@ -46,6 +46,7 @@ python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/continuation.json "$records/"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
 node tests/guard.mjs "$records" --linked
+python3 tests/methods.py "$records" "$control" "$candidate" > "$records/methods.json"
 cp .local/system/mixture.rs "$records/fold.rs"
 cp .local/system/{regions.json,workloads.rs} "$records/"
 python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \

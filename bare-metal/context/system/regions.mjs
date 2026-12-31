@@ -140,6 +140,11 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
           scope.set(slot,{type:'demand:'+port,text:'|'+inputs.join(',')+'|{\n'+
             nested.source.split('\n').map(line=>indent+tab+line.trimStart()).join('\n')+'\n'+indent+'}'});
           trace.push([port,type,nested.trace,nested.events]);
+        }else if(owns(node,'rebind')){
+          exact('value outputs rebind');
+          assert.equal(node.rebind,true);
+          assert.equal(node.outputs.length,1);
+          assert.ok(scope.has(node.outputs[0]),'unbound replacement');
         }else exact('value outputs');
         assert.ok(Array.isArray(node.outputs));
         const expression=evaluate(node.value);
@@ -152,6 +157,7 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
           const names=node.outputs,types=type.split(' ');
           assert.equal(types.length,names.length);
           assert.ok(!types.includes('effect')&&names.some(Boolean));
+          if(node.rebind)scope.delete(names[0]);
           const slots=names.map((name,i)=>name===null?null:bind(scope,name,types[i]));
           const pattern=Array.isArray(node.value)&&abi[node.value[0]]?.[6];
           put(()=>{
@@ -166,6 +172,62 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
             return 'let '+(bindings.length===1?bindings[0]:'('+bindings.join(',')+')')+'='+expression+';';
           });
         }
+      }else if(owns(node,'each')){
+        exact('each bind body');
+        const domain=evaluate(node.each);
+        assert.equal(live,from,'effectful iterator');
+        const type=trace.length>at?trace.at(-1)[1]:scope.get(node.each).type;
+        assert.ok(type.startsWith('each:'),'unbounded iteration');
+        const types=type.slice(5).split(',');
+        const inner=new Map(scope);
+        assert.ok(Array.isArray(node.bind)&&types.length===node.bind.length);
+        const names=node.bind.map((sym,i)=>{
+          if(sym===null)return '_';
+          const ref=types[i].startsWith('&');
+          bind(inner,sym,ref?types[i].slice(1):types[i]);
+          return (ref?'&':'')+sym;
+        });
+        put('for '+(names.length===1?names[0]:'('+names.join(',')+')')+' in '+domain+'{');
+        const body=child(node.body,inner,'each');
+        assert.ok(!body.closed&&body.live===live,'iteration does not restore authority');
+        put('}');
+      }else if(owns(node,'cases')){
+        exact('cases variants');
+        const value=evaluate(node.cases);
+        const type=trace.length>at?trace.at(-1)[1]:scope.get(node.cases).type;
+        const [input,out,form,tags]=get(abi,type);
+        assert.deepEqual([input,out,form],['',type,'sum']);
+        const remaining=new Set(Object.keys(tags));
+        put('match '+value+'{');
+        for(const arm of node.variants){
+          check(arm,'tags effect');
+          assert.ok(Array.isArray(arm.tags)&&arm.tags.length);
+          const patterns=arm.tags.map(tag=>{
+            assert.ok(remaining.delete(tag),'undeclared or repeated variant');
+            return tags[tag]+'(_)';
+          });
+          put(tab+patterns.join('|')+'=>'+evaluate(arm.effect,'effect')+',');
+          assert.equal(live,from,'variant changes authority');
+        }
+        assert.equal(remaining.size,0,'missing variant');
+        put('}');
+      }else if(owns(node,'join')){
+        exact('join bind type yes no');
+        const guard=evaluate(node.join,'flag');
+        assert.equal(from,live);
+        const result={yield:node.type,mode:live};
+        put('let '+identifier(node.bind)+'=if '+guard+'{');
+        const yes=child(node.yes,scope,'yes',result);
+        put('}else{');
+        const no=child(node.no,scope,'no',result);
+        assert.ok(yes.yielded&&no.yielded,'missing branch value');
+        put('};');
+        bind(scope,node.bind,node.type);
+      }else if(owns(node,'yield')){
+        exact('yield');
+        assert.ok(defer?.yield&&key===region.root,'unbound branch value');
+        put(evaluate(node.yield,defer.yield));
+        exit(defer.mode);
       }else if(owns(node,'wire')){
         exact('wire input bind consume output');
         // One immutable, initialized contiguous vector. Its byte extent
@@ -306,7 +368,7 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
         exact('observe');
         const observation=evaluate(node.observe,result);
         observations++;
-        put(unit.length===1?observation:'return '+observation+';');
+        put(unit.length===1?observation+(result==='effect'?';':''):'return '+observation+';');
         exit(settlement);
       }
       path.pop();
@@ -315,7 +377,7 @@ export function regions(graph,parameters,result,abi,transitions,authority,settle
       assert.ok(!units.has(id),'ambiguous region identity');
       units.add(id);
     }
-    return {live,closed,lines};
+    return {live,closed,lines,yielded:owns(region.nodes[region.root],'yield')};
   }
   const block=emit(graph,env,authority,tab+tab,null,[]);
   assert.ok(block.closed,'missing observation');

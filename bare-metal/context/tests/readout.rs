@@ -70,10 +70,47 @@ impl Weight {
         self
     }
     fn class(self) {}
+    // The sole numerical primitive here is the identity transformation.
+    fn execute(self, projection: projection::Projection<'_>, keys: &[&Key]) -> Vec<V> {
+        assert_eq!(projection.weight, self);
+        assert_eq!(projection.through, self.off + self.len);
+        assert_eq!(projection.consumers, keys.len());
+        projection.db.receipt.stream += keys.len() as u64;
+        keys.iter()
+            .map(|key| match key {
+                Key::Dense(v) => v.as_ref().clone(),
+                _ => unreachable!(),
+            })
+            .collect()
+    }
+}
+struct Operand {
+    weight: Weight,
+    through: usize,
+}
+impl From<Weight> for Operand {
+    fn from(weight: Weight) -> Self {
+        Self {
+            weight,
+            through: weight.off + weight.len,
+        }
+    }
+}
+mod projection {
+    use super::*;
+    pub struct Projection<'a> {
+        pub db: &'a mut Store,
+        pub weight: Weight,
+        pub through: usize,
+        pub consumers: usize,
+    }
 }
 #[derive(Default)]
-struct Arena(usize);
+struct Arena(usize, usize);
 impl Arena {
+    fn settle(&mut self) {
+        self.1 += 1;
+    }
     fn discretionary(&self) -> usize {
         self.0
     }
@@ -87,6 +124,8 @@ impl Price {
 }
 #[derive(Default)]
 struct Receipt {
+    projections: usize,
+    streamed_bytes: usize,
     stream: u64,
     reused: usize,
     mixtures: usize,
@@ -109,6 +148,7 @@ struct Frontier<'a> {
     db: &'a mut Store,
     reserve: usize,
     history_charge: usize,
+    composing: bool,
 }
 impl Frontier<'_> {
     fn new(db: &mut Store) -> Frontier<'_> {
@@ -116,6 +156,7 @@ impl Frontier<'_> {
             db,
             reserve: 0,
             history_charge: 0,
+            composing: false,
         }
     }
     fn plan(
@@ -123,23 +164,13 @@ impl Frontier<'_> {
         w: [Weight; 1],
         mode: demand::Selection,
         inputs: [Option<&[&Packet]>; 1],
-    ) -> [Weight; 1] {
+    ) -> [Operand; 1] {
         assert_eq!(mode.extent(w[0].off, w[0].len, 1, 0), (w[0].off, w[0].len));
         assert_eq!(inputs[0].unwrap().len(), 1);
-        w
-    }
-    fn evaluate(&mut self, w: Weight, keys: &[&Key]) -> Vec<V> {
-        assert_eq!(w, binding(PREDICT, None, INPUT_VOCABULARY));
-        self.db.receipt.stream += keys.len() as u64;
-        keys.iter()
-            .map(|k| match k {
-                Key::Dense(x) => x.as_ref().clone(),
-                _ => unreachable!(),
-            })
-            .collect()
+        w.map(Operand::from)
     }
 }
-include!(env!("RESOLVE_METHOD"));
+include!("../.local/system/resolution.rs");
 fn ticks() -> u64 {
     0
 }
@@ -156,7 +187,7 @@ fn begin() -> lifecycle::State {
 #[test]
 fn reuse_exact_evidence_and_delivery() {
     let mut store = Store {
-        arena: Arena(usize::MAX),
+        arena: Arena(usize::MAX, 0),
         ..Store::default()
     };
     let mut requests = 0;
@@ -223,7 +254,7 @@ fn refuse_invalid_before_delivery() {
         vec![1., f32::INFINITY, 2., 0.],
     ] {
         let mut store = Store {
-            arena: Arena(usize::MAX),
+            arena: Arena(usize::MAX, 0),
             ..Store::default()
         };
         let mut life = begin();
@@ -267,7 +298,7 @@ fn partition_and_restore_in_order() {
     let keys: Vec<_> = packets.iter().map(|p| &p.0).collect();
     for mask in 0usize..1 << keys.len() {
         let mut db = Store {
-            arena: Arena(usize::MAX),
+            arena: Arena(usize::MAX, 0),
             ..Store::default()
         };
         let mut f = Frontier::new(&mut db);
@@ -278,12 +309,12 @@ fn partition_and_restore_in_order() {
             .partition(|(i, _)| mask & (1 << i) != 0);
         if !known.is_empty() {
             let seed: Vec<_> = known.iter().map(|(_, p)| *p).collect();
-            f.resolve(op, &seed, w.rows, w.len, |f, x| f.evaluate(w, x));
+            f.resolve(op, &seed, w.rows, w.len, |f, x| f.evaluate(w.into(), x));
         }
         let output = f.resolve(op, &keys, w.rows, w.len, |f, x| {
             assert!(!missing.is_empty());
             assert!(x.iter().copied().eq(missing.iter().map(|(_, p)| *p)));
-            f.evaluate(w, x)
+            f.evaluate(w.into(), x)
         });
         assert_eq!(output, values);
         assert_eq!(f.db.receipt.stream, keys.len() as u64);
@@ -292,10 +323,100 @@ fn partition_and_restore_in_order() {
         assert_eq!(f.db.products.charged, 0);
         f.reserve = f.db.arena.discretionary();
         assert_eq!(
-            f.resolve(op, &keys, w.rows, w.len, |f, x| f.evaluate(w, x)),
+            f.resolve(op, &keys, w.rows, w.len, |f, x| f.evaluate(w.into(), x)),
             values
         );
         assert_eq!(f.db.products.charged, 0);
         assert_eq!(f.db.receipt.stream, 2 * keys.len() as u64);
     }
+}
+
+#[test]
+fn contraction_and_reservations() {
+    let w = binding(PREDICT, None, INPUT_VOCABULARY);
+    let value = vec![1.; w.rows];
+    let packet = Packet::new(&value);
+    // Derive the required marginal budget from the actual physical
+    // product. Admit exactly that amount, then retire it under pressure.
+    let key = &packet.0;
+    let mut probe = reuse::Products::default();
+    assert!(probe.retain(
+        Operator::Matrix(w.off),
+        key,
+        &value,
+        1,
+        usize::MAX,
+        |_, _| true
+    ));
+    let charge = probe.charged;
+    let reserve = w.len;
+    let history = size_of_val(value.as_slice());
+    for room in [0, charge - 1, charge, charge + 1] {
+        let mut store = Store {
+            arena: Arena(reserve + history + room, 0),
+            ..Store::default()
+        };
+        {
+            let mut f = Frontier::new(&mut store);
+            f.reserve = reserve;
+            f.history_charge = history;
+            assert_eq!(f.product_budget(), room);
+            let keep = usize::from(room >= charge);
+            for _ in 0..2 {
+                assert_eq!(f.contract(w.into(), &[key], 2), [value.clone()]);
+            }
+            assert_eq!(f.db.products.charged, charge * keep);
+            assert_eq!(f.db.receipt.reused, keep);
+            assert_eq!(f.db.receipt.retained, keep);
+            assert_eq!(f.db.receipt.skipped_bytes, keep * w.len);
+            // A composing consumer already owns the enclosing operation.
+            // It still owes the numerical product and all delivery charges.
+            f.composing = true;
+            assert_eq!(f.contract(w.into(), &[key], 2), [value.clone()]);
+            let r = &f.db.receipt;
+            assert_eq!(
+                (r.demands, r.consumers, r.required_bytes),
+                (6, 3, 6 * w.len)
+            );
+            assert_eq!(
+                (r.projections, r.streamed_bytes),
+                (3 - keep, (3 - keep) * w.len)
+            );
+            assert_eq!(r.stream, (3 - keep) as u64);
+            assert_eq!(f.db.arena.1, 0);
+            f.history_charge = f.db.arena.discretionary();
+            assert_eq!(f.product_budget(), 0);
+        }
+        assert_eq!(store.products.charged, 0);
+        assert_eq!(store.arena.1, 1);
+    }
+}
+
+#[test]
+fn distinct_operations_and_order() {
+    let w = binding(PREDICT, None, INPUT_VOCABULARY);
+    let mut db = Store {
+        arena: Arena(usize::MAX, 0),
+        ..Store::default()
+    };
+    let mut f = Frontier::new(&mut db);
+    let value = vec![0.; w.rows];
+    let p = Packet::new(&value);
+    let keys = [&p.0];
+    let matrix = f.contract(w.into(), &keys, 1);
+    let op = Operator::Mixture(w.off);
+    let changed = vec![vec![1.; w.rows]];
+    let actual = f.resolve(op, &keys, w.rows, 0, |f, x| {
+        assert_eq!(x.len(), 1);
+        f.db.receipt.stream += 1;
+        changed.clone()
+    });
+    assert_ne!(matrix, actual);
+    let again: Vec<V> = f.resolve(op, &keys, w.rows, 0, |_, _| {
+        panic!("mixture was already established")
+    });
+    assert_eq!(again, changed);
+    assert_eq!(matrix, f.contract(w.into(), &keys, 1));
+    assert_eq!(f.db.products.inventory().0, 1);
+    assert_eq!((f.db.receipt.reused, f.db.receipt.mixtures), (1, 1));
 }

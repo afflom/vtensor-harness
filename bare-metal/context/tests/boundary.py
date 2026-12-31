@@ -65,6 +65,12 @@ if consumer.count('include!("../.local/system/frontier.rs");')!=1:
     raise ValueError('missing sequence projection')
 if (root/'src/selection.rs').read_text().count('include!("../.local/system/winner.rs");')!=1:
     raise ValueError('missing ordered observation')
+adapter=(root/'src/products.rs').read_text()
+if adapter.count('include!("../.local/system/resolution.rs");')!=1:
+    raise ValueError('missing demand resolution')
+for token in ('.products.get::<', '.products.retain(', '.products.settle(', 'missing.extend_from_slice('):
+    if token in adapter:
+        raise ValueError(('independent product resolution',token))
 # tests/origins.py checks method ownership across all parsed receiver types.
 # These additional checks exclude lowered operations from the adapter.
 for token in ('paths.resolve(', 'paths.terminal(', 'self.restore_path(', 'self.generate(', 'context::batch(',

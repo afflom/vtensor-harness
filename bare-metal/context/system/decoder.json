@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
+    "modelKappa": "blake3:f394eb218551a69a7500acd2c5a588e357b5d1bc7488a4f97ece2fbf39d666d3",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.40.0",
+      "version": "1.41.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.40.0",
+          "version": "1.41.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1387,7 +1387,7 @@
                 }
               }
             },
-            "implementation": "blake3:99af374433eeb04da4cfa6c33ccd1c38c43a863ccbf1de651ff99d0bea1d3d27",
+            "implementation": "blake3:4358026cb63765ff945b13bbbed884c59e096daacdbf96ca62ab2c1c63c9f7c5",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -7781,6 +7781,1121 @@
                   },
                   "evidence": "blake3:f970f268a907e684eda398226dc7736bb3ef9dc5b6690e911a2572118cd546ad",
                   "resolution": "blake3:5dbbeb86cfaa3c231029f1a7ef5b258baa392a83513d2b4880104a119a9a1a5d"
+                },
+                "products": {
+                  "relation": "ordered demand",
+                  "evidence": "blake3:a20098690998ec65bad799bf5aecfdda621643b5249ae1e15b3bf6ad707f6ac7",
+                  "domain": {
+                    "graphs": {
+                      "drop": {
+                        "root": "finish",
+                        "nodes": {
+                          "headroom": {
+                            "prior": null,
+                            "outputs": [
+                              "available"
+                            ],
+                            "value": [
+                              "available",
+                              "self"
+                            ]
+                          },
+                          "release": {
+                            "prior": "headroom",
+                            "outputs": [],
+                            "value": [
+                              "settle",
+                              [
+                                "pool",
+                                [
+                                  "store",
+                                  "self"
+                                ]
+                              ],
+                              "available"
+                            ]
+                          },
+                          "finish": {
+                            "prior": "release",
+                            "observe": [
+                              "release",
+                              [
+                                "space",
+                                [
+                                  "store",
+                                  "self"
+                                ]
+                              ]
+                            ]
+                          }
+                        }
+                      },
+                      "product_budget": {
+                        "root": "room",
+                        "nodes": {
+                          "room": {
+                            "prior": null,
+                            "observe": [
+                              "debit",
+                              [
+                                "debit",
+                                [
+                                  "discretionary",
+                                  [
+                                    "space",
+                                    [
+                                      "store",
+                                      "self"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "reserve",
+                                  "self"
+                                ]
+                              ],
+                              [
+                                "history",
+                                "self"
+                              ]
+                            ]
+                          }
+                        }
+                      },
+                      "contract": {
+                        "root": "output",
+                        "nodes": {
+                          "coefficient": {
+                            "prior": null,
+                            "outputs": [
+                              "w"
+                            ],
+                            "value": [
+                              "parameter",
+                              "op"
+                            ]
+                          },
+                          "extent": {
+                            "prior": "coefficient",
+                            "outputs": [
+                              "bytes"
+                            ],
+                            "value": [
+                              "size",
+                              "w"
+                            ]
+                          },
+                          "account": {
+                            "prior": "extent",
+                            "outputs": [
+                              "r"
+                            ],
+                            "value": [
+                              "charge",
+                              [
+                                "counters",
+                                [
+                                  "store",
+                                  "self"
+                                ]
+                              ]
+                            ]
+                          },
+                          "requested": {
+                            "prior": "account",
+                            "outputs": [],
+                            "value": [
+                              "increase",
+                              [
+                                "requests",
+                                "r"
+                              ],
+                              "uses"
+                            ]
+                          },
+                          "consumers": {
+                            "prior": "requested",
+                            "outputs": [],
+                            "value": [
+                              "increase",
+                              [
+                                "consumers",
+                                "r"
+                              ],
+                              [
+                                "count",
+                                "src"
+                              ]
+                            ]
+                          },
+                          "volume": {
+                            "prior": "consumers",
+                            "outputs": [],
+                            "value": [
+                              "accumulate",
+                              [
+                                "required",
+                                "r"
+                              ],
+                              [
+                                "issue",
+                                "bytes",
+                                "uses"
+                              ]
+                            ]
+                          },
+                          "shared": {
+                            "prior": "volume",
+                            "select": [
+                              "composing",
+                              "self"
+                            ],
+                            "yes": {
+                              "root": "edge_0",
+                              "nodes": {
+                                "edge_0": {
+                                  "prior": null,
+                                  "observe": [
+                                    "evaluate",
+                                    "self",
+                                    "op",
+                                    "src"
+                                  ]
+                                }
+                              }
+                            },
+                            "no": null
+                          },
+                          "output": {
+                            "prior": "shared",
+                            "observe": [
+                              "resolve",
+                              "self",
+                              [
+                                "matrix",
+                                [
+                                  "offset",
+                                  "w"
+                                ]
+                              ],
+                              "src",
+                              [
+                                "rows",
+                                "w"
+                              ],
+                              "bytes",
+                              [
+                                "derive",
+                                [
+                                  "f",
+                                  "p"
+                                ],
+                                [
+                                  "evaluate",
+                                  "f",
+                                  "op",
+                                  "p"
+                                ]
+                              ]
+                            ]
+                          }
+                        }
+                      },
+                      "resolve": {
+                        "root": "result",
+                        "nodes": {
+                          "provider": {
+                            "prior": null,
+                            "outputs": [
+                              "db"
+                            ],
+                            "value": [
+                              "lease",
+                              [
+                                "store",
+                                "self"
+                              ]
+                            ]
+                          },
+                          "established": {
+                            "prior": "provider",
+                            "outputs": [
+                              "hits"
+                            ],
+                            "value": [
+                              "empty"
+                            ]
+                          },
+                          "probe": {
+                            "prior": "established",
+                            "select": [
+                              "contains",
+                              [
+                                "pool",
+                                "db"
+                              ],
+                              "base"
+                            ],
+                            "yes": {
+                              "root": "full",
+                              "nodes": {
+                                "found": {
+                                  "prior": null,
+                                  "each": [
+                                    "enumerate",
+                                    [
+                                      "keys",
+                                      "src"
+                                    ]
+                                  ],
+                                  "bind": [
+                                    "index",
+                                    "p"
+                                  ],
+                                  "body": {
+                                    "root": "value",
+                                    "nodes": {
+                                      "value": {
+                                        "prior": null,
+                                        "presence": [
+                                          "lookup",
+                                          [
+                                            "pool",
+                                            "db"
+                                          ],
+                                          "base",
+                                          "p"
+                                        ],
+                                        "bind": "value",
+                                        "branch": {
+                                          "root": "save",
+                                          "nodes": {
+                                            "save": {
+                                              "prior": null,
+                                              "outputs": [],
+                                              "value": [
+                                                "append",
+                                                "hits",
+                                                [
+                                                  "entry",
+                                                  "index",
+                                                  "value"
+                                                ]
+                                              ]
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "accounting": {
+                                  "prior": "found",
+                                  "cases": "base",
+                                  "variants": [
+                                    {
+                                      "tags": [
+                                        "matrix",
+                                        "observation"
+                                      ],
+                                      "effect": [
+                                        "increase",
+                                        [
+                                          "reused",
+                                          [
+                                            "counters",
+                                            "db"
+                                          ]
+                                        ],
+                                        [
+                                          "known",
+                                          "hits"
+                                        ]
+                                      ]
+                                    },
+                                    {
+                                      "tags": [
+                                        "mixture"
+                                      ],
+                                      "effect": [
+                                        "increase",
+                                        [
+                                          "mixtures",
+                                          [
+                                            "counters",
+                                            "db"
+                                          ]
+                                        ],
+                                        [
+                                          "known",
+                                          "hits"
+                                        ]
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "full": {
+                                  "prior": "accounting",
+                                  "select": [
+                                    "equal",
+                                    [
+                                      "known",
+                                      "hits"
+                                    ],
+                                    [
+                                      "count",
+                                      "src"
+                                    ]
+                                  ],
+                                  "yes": {
+                                    "root": "output",
+                                    "nodes": {
+                                      "skipped": {
+                                        "prior": null,
+                                        "outputs": [],
+                                        "value": [
+                                          "accumulate",
+                                          [
+                                            "skipped",
+                                            [
+                                              "counters",
+                                              "db"
+                                            ]
+                                          ],
+                                          "bytes"
+                                        ]
+                                      },
+                                      "output": {
+                                        "prior": "skipped",
+                                        "observe": [
+                                          "collect",
+                                          [
+                                            "project",
+                                            [
+                                              "consume",
+                                              "hits"
+                                            ],
+                                            [
+                                              "discardIndex",
+                                              [
+                                                null,
+                                                "v"
+                                              ],
+                                              "v"
+                                            ]
+                                          ]
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "no": null
+                                }
+                              }
+                            },
+                            "no": null
+                          },
+                          "requested": {
+                            "prior": "probe",
+                            "outputs": [
+                              "missing"
+                            ],
+                            "value": [
+                              "storage",
+                              [
+                                "select",
+                                [
+                                  "none",
+                                  "hits"
+                                ],
+                                [
+                                  "zero"
+                                ],
+                                [
+                                  "minus",
+                                  [
+                                    "count",
+                                    "src"
+                                  ],
+                                  [
+                                    "known",
+                                    "hits"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "difference": {
+                            "prior": "requested",
+                            "join": [
+                              "none",
+                              "hits"
+                            ],
+                            "bind": "inputs",
+                            "type": "keys",
+                            "yes": {
+                              "root": "edge_0",
+                              "nodes": {
+                                "edge_0": {
+                                  "prior": null,
+                                  "yield": "src"
+                                }
+                              }
+                            },
+                            "no": {
+                              "root": "gathered",
+                              "nodes": {
+                                "first": {
+                                  "prior": null,
+                                  "outputs": [
+                                    "first"
+                                  ],
+                                  "value": [
+                                    "zero"
+                                  ]
+                                },
+                                "prior": {
+                                  "prior": "first",
+                                  "each": [
+                                    "entries",
+                                    "hits"
+                                  ],
+                                  "bind": [
+                                    "i",
+                                    null
+                                  ],
+                                  "body": {
+                                    "root": "end",
+                                    "nodes": {
+                                      "gap": {
+                                        "prior": null,
+                                        "outputs": [],
+                                        "value": [
+                                          "extend",
+                                          "missing",
+                                          [
+                                            "interval",
+                                            "src",
+                                            "first",
+                                            [
+                                              "deref",
+                                              "i"
+                                            ]
+                                          ]
+                                        ]
+                                      },
+                                      "end": {
+                                        "prior": "gap",
+                                        "update": "first",
+                                        "successor": [
+                                          "next",
+                                          [
+                                            "deref",
+                                            "i"
+                                          ],
+                                          [
+                                            "unit"
+                                          ]
+                                        ]
+                                      }
+                                    }
+                                  }
+                                },
+                                "tail": {
+                                  "prior": "prior",
+                                  "outputs": [],
+                                  "value": [
+                                    "extend",
+                                    "missing",
+                                    [
+                                      "suffix",
+                                      "src",
+                                      "first"
+                                    ]
+                                  ]
+                                },
+                                "gathered": {
+                                  "prior": "tail",
+                                  "yield": [
+                                    "view",
+                                    "missing"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "initial": {
+                            "prior": "difference",
+                            "outputs": [
+                              "start"
+                            ],
+                            "value": [
+                              "stream",
+                              [
+                                "counters",
+                                "db"
+                              ]
+                            ]
+                          },
+                          "demanded": {
+                            "prior": "initial",
+                            "outputs": [
+                              "out"
+                            ],
+                            "value": [
+                              "execute",
+                              "compute",
+                              "self",
+                              "inputs"
+                            ]
+                          },
+                          "cardinality": {
+                            "prior": "demanded",
+                            "outputs": [],
+                            "value": [
+                              "requireExtent",
+                              [
+                                "length",
+                                "out"
+                              ],
+                              [
+                                "count",
+                                "inputs"
+                              ]
+                            ]
+                          },
+                          "resume": {
+                            "prior": "cardinality",
+                            "outputs": [
+                              "db"
+                            ],
+                            "value": [
+                              "lease",
+                              [
+                                "store",
+                                "self"
+                              ]
+                            ],
+                            "rebind": true
+                          },
+                          "measured": {
+                            "prior": "resume",
+                            "outputs": [
+                              "cost"
+                            ],
+                            "value": [
+                              "amortize",
+                              [
+                                "group",
+                                [
+                                  "elapsed",
+                                  [
+                                    "stream",
+                                    [
+                                      "counters",
+                                      "db"
+                                    ]
+                                  ],
+                                  "start"
+                                ]
+                              ],
+                              [
+                                "cardinality",
+                                [
+                                  "count",
+                                  "inputs"
+                                ]
+                              ]
+                            ]
+                          },
+                          "placement": {
+                            "prior": "measured",
+                            "each": [
+                              "pair",
+                              [
+                                "keys",
+                                "inputs"
+                              ],
+                              [
+                                "read",
+                                "out"
+                              ]
+                            ],
+                            "bind": [
+                              "p",
+                              "y"
+                            ],
+                            "body": {
+                              "root": "retained",
+                              "nodes": {
+                                "height": {
+                                  "prior": null,
+                                  "outputs": [],
+                                  "value": [
+                                    "checkRows",
+                                    [
+                                      "height",
+                                      "y"
+                                    ],
+                                    "rows"
+                                  ]
+                                },
+                                "remaining": {
+                                  "prior": "height",
+                                  "outputs": [
+                                    "budget"
+                                  ],
+                                  "value": [
+                                    "debit",
+                                    [
+                                      "debit",
+                                      [
+                                        "discretionary",
+                                        [
+                                          "space",
+                                          "db"
+                                        ]
+                                      ],
+                                      [
+                                        "reserve",
+                                        "self"
+                                      ]
+                                    ],
+                                    [
+                                      "history",
+                                      "self"
+                                    ]
+                                  ]
+                                },
+                                "retained": {
+                                  "prior": "remaining",
+                                  "select": [
+                                    "retain",
+                                    [
+                                      "pool",
+                                      "db"
+                                    ],
+                                    "base",
+                                    "p",
+                                    "y",
+                                    "cost",
+                                    "budget",
+                                    [
+                                      "quote",
+                                      [
+                                        "size",
+                                        "ticks"
+                                      ],
+                                      [
+                                        "worth",
+                                        [
+                                          "provider",
+                                          "db"
+                                        ],
+                                        "size",
+                                        "ticks"
+                                      ]
+                                    ]
+                                  ],
+                                  "yes": {
+                                    "root": "edge_0",
+                                    "nodes": {
+                                      "edge_0": {
+                                        "prior": null,
+                                        "outputs": [],
+                                        "value": [
+                                          "increase",
+                                          [
+                                            "retained",
+                                            [
+                                              "counters",
+                                              "db"
+                                            ]
+                                          ],
+                                          [
+                                            "unit"
+                                          ]
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "no": null
+                                }
+                              }
+                            }
+                          },
+                          "complete": {
+                            "prior": "placement",
+                            "select": [
+                              "none",
+                              "hits"
+                            ],
+                            "yes": {
+                              "root": "edge_0",
+                              "nodes": {
+                                "edge_0": {
+                                  "prior": null,
+                                  "observe": "out"
+                                }
+                              }
+                            },
+                            "no": null
+                          },
+                          "known": {
+                            "prior": "complete",
+                            "outputs": [
+                              "hits"
+                            ],
+                            "value": [
+                              "cursor",
+                              [
+                                "consume",
+                                "hits"
+                              ]
+                            ],
+                            "rebind": true
+                          },
+                          "unresolved": {
+                            "prior": "known",
+                            "outputs": [
+                              "computed"
+                            ],
+                            "value": [
+                              "iterator",
+                              "out"
+                            ]
+                          },
+                          "join": {
+                            "prior": "unresolved",
+                            "outputs": [
+                              "restored"
+                            ],
+                            "value": [
+                              "collect",
+                              [
+                                "reorder",
+                                [
+                                  "range",
+                                  [
+                                    "positions",
+                                    [
+                                      "zero"
+                                    ],
+                                    [
+                                      "count",
+                                      "src"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "restore",
+                                  [
+                                    "i"
+                                  ],
+                                  [
+                                    "select",
+                                    [
+                                      "at",
+                                      [
+                                        "peek",
+                                        "hits"
+                                      ],
+                                      [
+                                        "indexed",
+                                        [
+                                          "index",
+                                          null
+                                        ],
+                                        [
+                                          "equal",
+                                          [
+                                            "deref",
+                                            "index"
+                                          ],
+                                          "i"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "result",
+                                      [
+                                        "entryValue",
+                                        [
+                                          "advance",
+                                          "hits"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "item",
+                                      [
+                                        "pull",
+                                        "computed"
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "exhaust": {
+                            "prior": "join",
+                            "outputs": [],
+                            "value": [
+                              "require",
+                              [
+                                "both",
+                                [
+                                  "ended",
+                                  [
+                                    "advance",
+                                    "hits"
+                                  ]
+                                ],
+                                [
+                                  "finished",
+                                  [
+                                    "pull",
+                                    "computed"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "result": {
+                            "prior": "exhaust",
+                            "observe": "restored"
+                          }
+                        }
+                      },
+                      "projection": {
+                        "root": "value",
+                        "nodes": {
+                          "parts": {
+                            "prior": null,
+                            "outputs": [
+                              "w",
+                              "through"
+                            ],
+                            "value": [
+                              "unpack",
+                              "op"
+                            ]
+                          },
+                          "account": {
+                            "prior": "parts",
+                            "outputs": [
+                              "r"
+                            ],
+                            "value": [
+                              "charge",
+                              [
+                                "counters",
+                                "db"
+                              ]
+                            ]
+                          },
+                          "operation": {
+                            "prior": "account",
+                            "outputs": [],
+                            "value": [
+                              "increase",
+                              [
+                                "projections",
+                                "r"
+                              ],
+                              [
+                                "unit"
+                              ]
+                            ]
+                          },
+                          "traffic": {
+                            "prior": "operation",
+                            "outputs": [],
+                            "value": [
+                              "accumulate",
+                              [
+                                "transported",
+                                "r"
+                              ],
+                              [
+                                "size",
+                                "w"
+                              ]
+                            ]
+                          },
+                          "value": {
+                            "prior": "traffic",
+                            "observe": [
+                              "connection",
+                              "db",
+                              "w",
+                              "through",
+                              "consumers"
+                            ]
+                          }
+                        }
+                      },
+                      "evaluate": {
+                        "root": "validate",
+                        "nodes": {
+                          "coefficient": {
+                            "prior": null,
+                            "outputs": [
+                              "w"
+                            ],
+                            "value": [
+                              "parameter",
+                              "op"
+                            ]
+                          },
+                          "projection": {
+                            "prior": "coefficient",
+                            "outputs": [
+                              "projection"
+                            ],
+                            "value": [
+                              "acquire",
+                              [
+                                "store",
+                                "self"
+                              ],
+                              "op",
+                              [
+                                "count",
+                                "src"
+                              ]
+                            ]
+                          },
+                          "product": {
+                            "prior": "projection",
+                            "outputs": [
+                              "out"
+                            ],
+                            "value": [
+                              "apply",
+                              [
+                                "kernel",
+                                "w"
+                              ],
+                              "projection",
+                              "src"
+                            ]
+                          },
+                          "validate": {
+                            "prior": "product",
+                            "observe": [
+                              "checked",
+                              "w",
+                              "out"
+                            ]
+                          }
+                        }
+                      },
+                      "checked": {
+                        "root": "value",
+                        "nodes": {
+                          "shape": {
+                            "prior": null,
+                            "outputs": [],
+                            "value": [
+                              "require",
+                              [
+                                "all",
+                                [
+                                  "vectors",
+                                  "out"
+                                ],
+                                [
+                                  "inspect",
+                                  [
+                                    "v"
+                                  ],
+                                  [
+                                    "both",
+                                    [
+                                      "equal",
+                                      [
+                                        "vectorLength",
+                                        "v"
+                                      ],
+                                      [
+                                        "rows",
+                                        "w"
+                                      ]
+                                    ],
+                                    [
+                                      "every",
+                                      [
+                                        "floats",
+                                        "v"
+                                      ],
+                                      [
+                                        "verify",
+                                        [
+                                          "f"
+                                        ],
+                                        [
+                                          "finite",
+                                          "f"
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          },
+                          "value": {
+                            "prior": "shape",
+                            "observe": "out"
+                          }
+                        }
+                      }
+                    },
+                    "authority": {
+                      "drop": {
+                        "entry": "held",
+                        "exit": "released",
+                        "steps": {
+                          "settle": [
+                            "held",
+                            "settled"
+                          ],
+                          "release": [
+                            "settled",
+                            "released"
+                          ]
+                        }
+                      },
+                      "resolve": {
+                        "entry": "demand",
+                        "exit": "demand",
+                        "steps": {
+                          "lookup": [
+                            "demand",
+                            "demand"
+                          ],
+                          "execute": [
+                            "demand",
+                            "computed"
+                          ],
+                          "requireExtent": [
+                            "computed",
+                            "demand"
+                          ],
+                          "checkRows": [
+                            "demand",
+                            "demand"
+                          ],
+                          "retain": [
+                            "demand",
+                            "demand"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "resolution": "blake3:67e442b541e78918d2ac9c7e23ce58f1905ce59065fdd6b328cd169c84e11f7a"
                 }
               }
             }
@@ -8031,7 +9146,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef"
+      "modelKappa": "blake3:f394eb218551a69a7500acd2c5a588e357b5d1bc7488a4f97ece2fbf39d666d3"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -8040,9 +9155,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:54b009abf69f21ab37098c25a714a541e8c0841c2614876e479f0bf9cda98324",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZlNTE3YzUzMTdmY2JlY2NjYmNmNTNmMzFhZjVkZDkxNTU0YWUxMTcwNTAxNDA2MjRmNDkwMzkyZWM3MWY3ZWYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZlNTE3YzUzMTdmY2JlY2NjYmNmNTNmMzFhZjVkZDkxNTU0YWUxMTcwNTAxNDA2MjRmNDkwMzkyZWM3MWY3ZWYAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:d142cd44994fae207a09b0382aeabf169245237e987c16f85623fbf0235ee712",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmYzOTRlYjIxODU1MWE2OWE3NTAwYWNkMmM1YTU4OGUzNTdiNWQxYmM3NDg4YTRmOTdlY2UyZmJmMzlkNjY2ZDMAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmYzOTRlYjIxODU1MWE2OWE3NTAwYWNkMmM1YTU4OGUzNTdiNWQxYmM3NDg4YTRmOTdlY2UyZmJmMzlkNjY2ZDMAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -8055,17 +9170,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
-      "outputBlake3": "blake3:54b009abf69f21ab37098c25a714a541e8c0841c2614876e479f0bf9cda98324",
+      "sourceModelKappa": "blake3:f394eb218551a69a7500acd2c5a588e357b5d1bc7488a4f97ece2fbf39d666d3",
+      "outputBlake3": "blake3:d142cd44994fae207a09b0382aeabf169245237e987c16f85623fbf0235ee712",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "a1425a3dfac89b8620c6d550ed336295c7b0e12ab55b390fcfb8561f5dc6f506"
+      "emissionTagSha256": "0b41b5f30706e05cb2cbdf4007c30724892b820dc4b576bc881f40327d120169"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:6e517c5317fcbecccbcf53f31af5dd91554ae117050140624f490392ec71f7ef",
+    "modelKappa": "blake3:f394eb218551a69a7500acd2c5a588e357b5d1bc7488a4f97ece2fbf39d666d3",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

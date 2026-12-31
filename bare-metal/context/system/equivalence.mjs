@@ -8,6 +8,7 @@ import {scheduleFold} from './fold.mjs';
 import {resolveEffects,effectIdentity} from './successors.mjs';
 import {writers,inlineWriters} from './records.mjs';
 import {verifyExtraction,projectFrontier,caller,unit,selector,choiceUnit,verifyChoice} from './frontier.mjs';
+import {compile as resolveProducts,reconcile,unit as results,adapter} from './resolution.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
 import {alphabet} from './alphabet.mjs';
@@ -281,8 +282,26 @@ export function recordBinding(program,kappa,{plans,body,producer}){
   return {before,after:{[consumer]:address(kappa,producer),[machine]:address(kappa,body)},resolution};
 }
 
+function productBinding(program,rule,kappa){
+  const {domain,resolution,evidence,...law}=rule;
+  assert.deepEqual(law,{relation:'ordered demand'});
+  const path=precedent(evidence,kappa);
+  const record=JSON.parse(readFileSync(path));
+  assert.equal(record.modelKappa,program.provider,'foreign product authority');
+  const old=readFileSync(path.replace(/continuation\.json$/,'products.rs'),'utf8');
+  const prior=address(kappa,old);
+  assert.equal(prior,record.artifacts[adapter],'unverified product predecessor');
+  const current=readFileSync(adapter,'utf8');
+  const compiled=resolveProducts(domain,kappa);
+  assert.equal(compiled.resolution,resolution,'unverified product derivation');
+  const count=reconcile(old,current,compiled.source);
+  const witness={resolution,prior,adapter:address(kappa,current),unit:address(kappa,compiled.source),count};
+  return {source:compiled.source,witness};
+}
+
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const products=productBinding(program,demand,kappa);
   assert.equal(process.relation,'causal region');
   assert.equal(record.relation,'causal product');
   const scope=scopeBinding(program,access,kappa,models);
@@ -309,7 +328,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -317,7 +336,7 @@ export function equivalence(program,units,kappa,models){
 // No recorded digest, version, sample output or external caller grants access.
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program,artifacts}=state;
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products}=equivalence(program,units,kappa,models);
   assert.ok(sources.body.startsWith(traversal.source+'\n'),'unbound traversal projection');
   const recording=recordBinding(program,kappa,sources);
   const {proof:frontier}=frontierBinding(program,kappa,sources);
@@ -330,6 +349,10 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   assert.equal(artifacts[selector],frontier.choice.adapter,'unbound rank adapter');
   logical[selector]=frontier.choice.prior;
   delete logical[choiceUnit];
+  assert.equal(artifacts[results],products.witness.unit,'unbound product resolution');
+  assert.equal(artifacts[adapter],products.witness.adapter,'unbound product adapter');
+  logical[adapter]=products.witness.prior;
+  delete logical[results];
   for(const [path,id] of Object.entries(recording.after))
     assert.equal(artifacts[path],id,'unbound physical writer');
   const digest=value=>address(kappa,value);
@@ -380,7 +403,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

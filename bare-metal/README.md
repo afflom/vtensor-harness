@@ -20,6 +20,8 @@ The [residue compiler](RUNTIME.md#ordered-integer-residues) binds the coefficien
 
 The [request graph](RUNTIME.md#request-resolution-and-path-ownership) derives how a request resolves its predecessor, follows retained observations, restores missing state and returns the shared path store. The [comparison](context/tests/qualification.md#request-branch-comparison) includes an independent state calculation for divergent histories. The [source inventory](RUNTIME.md#identifying-remaining-rust-definitions) separates the remaining Rust definitions from the generated sequence and traversal methods.
 
+The [ordered product resolver](RUNTIME.md#ordered-product-resolution) derives which inputs still need evaluation, how to gather those inputs, and how to restore each result to its consumer. The [comparison](context/tests/qualification.md#ordered-product-comparison) covers retention at the exact capacity boundary, partial reuse and cross-version restoration.
+
 The [conditional demand contract](RUNTIME.md#conditional-demand-and-evidence) derives which work runs when an observation is missing, the evidence a hit must supply and the point at which delivery is permitted. The [comparison](context/tests/qualification.md#conditional-observation-comparison) covers both CPU targets, an independent integer operation and a finite numerical differential.
 
 The [causal region compiler](RUNTIME.md#sequence-construction-and-generation) derives state construction, input advancement and generation from a typed graph. The [target comparison](context/tests/qualification.md#causal-region-comparison) checks the production methods alongside a separate integer recurrence compiled with the same control language.

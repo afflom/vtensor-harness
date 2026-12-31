@@ -39,6 +39,23 @@ impl Definitions {
     }
 }
 impl<'a> Visit<'a> for Definitions {
+    fn visit_item_mod(&mut self, node: &'a syn::ItemMod) {
+        for attr in &node.attrs {
+            if attr.path().is_ident("path") {
+                let syn::Meta::NameValue(meta) = &attr.meta else {
+                    panic!("expected module path")
+                };
+                let syn::Expr::Lit(lit) = &meta.value else {
+                    panic!("nonliteral module path")
+                };
+                let syn::Lit::Str(value) = &lit.lit else {
+                    panic!("invalid module path")
+                };
+                self.record("module", &value.value(), attr);
+            }
+        }
+        visit::visit_item_mod(self, node);
+    }
     fn visit_item_impl(&mut self, node: &'a syn::ItemImpl) {
         let previous = std::mem::replace(&mut self.owner, receiver(&node.self_ty));
         visit::visit_item_impl(self, node);

@@ -54,6 +54,49 @@ def compare_control(run, earlier):
                 raise ValueError(('comparison baseline changed', field))
 
 
+def verify_product_transition(directory, previous):
+    """Only the extracted demand resolver may change on first projection."""
+    def read(d, name):
+        return json.loads((d/(name+'.json')).read_bytes())
+    if not all((d/'continuation.json').exists() for d in (directory,previous)):
+        return
+    old,new=(read(d,'continuation') for d in (previous,directory))
+    if 'products' not in new.get('witness',{}) or 'products' in old.get('witness',{}):
+        return
+    def rule(d):
+        path=d if (d/'decoder.json').exists() else base/'system'
+        return read(path,'decoder')['admission']['prismModel']['facets']['desiredState']['execution']
+    before,after=rule(previous),rule(directory)
+    changed=after['equivalence']['substitutions'].pop('products')
+    if before.pop('implementation')==after.pop('implementation') or before!=after:
+        raise ValueError('undeclared change during demand extraction')
+    evidence=new['witness'].pop('products')
+    if evidence['resolution']!=changed['resolution']:
+        raise ValueError('unbound demand definition')
+    adapter,unit='src/products.rs','.local/system/resolution.rs'
+    if old['artifacts'].pop(adapter)!=evidence['prior']:
+        raise ValueError('unbound predecessor for demand extraction')
+    if new['artifacts'].pop(adapter)!=evidence['adapter'] or new['artifacts'].pop(unit)!=evidence['unit']:
+        raise ValueError('unbound demand projection')
+    recording=read(directory,'recording')
+    body=recording.pop(unit)
+    recording.pop(adapter)
+    if recording!=read(previous,'recording'):
+        raise ValueError('other projection changed during demand extraction')
+    plan=read(directory,'planning')['artifacts']
+    if plan.pop('resolution')!=dict(bytes=len(body.encode()),address=evidence['unit']):
+        raise ValueError('different product resolution')
+    if plan!=read(previous,'planning')['artifacts']:
+        raise ValueError('unrelated executable changed during demand extraction')
+    for a,b,key in [(old,new,'surfaceId'),(old['witness'],new['witness'],'rule')]:
+        if a.pop(key)==b.pop(key):
+            raise ValueError(('unchanged physical identity',key))
+    if old!=new:
+        raise ValueError('changed logical identity during demand extraction')
+    print('Bound product resolution to',len(plan),'unchanged projections and',
+          len(new['witness']['members']),'unchanged state contracts')
+
+
 def verify_branch_transition(directory, previous):
     """Check the expansion of the sequence graph independently of its compiler."""
     def read(root, name):
@@ -343,6 +386,8 @@ def verify(linked):
     if linked:
         from transfer import check as verify_transfer, provenance
         verify_transfer(head)
+        from methods import check as verify_methods
+        verify_methods(head,base/'image/kernel.elf')
         from preparation import reconcile
         reconcile(head)
         subprocess.run([sys.executable,'-B',base/'tests/affinity.py',head],cwd=base,check=True)
@@ -392,6 +437,9 @@ def verify(linked):
         if 'equivalence' in model['facets']['desiredState']['execution']:
             from transfer import check as verify_transfer
             verify_transfer(directory)
+            if 'products' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
+                from methods import check as verify_methods
+                verify_methods(directory)
             if 'alphabet' in model['facets']['desiredState']['execution']['equivalence']['substitutions']:
                 from alphabet import verify as verify_alphabet
                 verify_alphabet(directory,model)
@@ -479,6 +527,7 @@ def verify(linked):
             compare_control(run, by_image[entry])
             compare_instructions(folders[visited[-1]], folders[entry])
             verify_recording_transition(folders[visited[-1]], folders[entry])
+            verify_product_transition(folders[visited[-1]], folders[entry])
             verify_branch_transition(folders[visited[-1]], folders[entry])
             verify_frontier_transition(folders[visited[-1]], folders[entry])
             verify_domain_transition(folders[visited[-1]], folders[entry])

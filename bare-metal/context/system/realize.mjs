@@ -35,7 +35,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {relations,rank}=projection;
   assert.deepEqual(x.relations,relations,'changed decoder relations');
   const {fields,table,values,units}=representations(x.representations,board.execution.projection);
-  const {active,observation,integer,scope,traversal}=equivalence(x,units,kappa,board.execution.workloads);
+  const {active,observation,integer,scope,traversal,products}=equivalence(x,units,kappa,board.execution.workloads);
   const {programs,domain}=scope;
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
@@ -53,7 +53,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     // The released rank module is already embedded in a no_std crate.
     rank:rank.rust.replace(/^#!\[no_std\]\n/m,''),
     ...ordered(x.ordered,x.maps,arithmetic.execution),score:sparse(x.score),routes:routing(x.routing),
-    workloads:scope.source
+    resolution:products.source,workloads:scope.source
   };
   const sources={plans:projection.plans,body:files.machine,producer:readFileSync('src/decode.rs','utf8')};
   linkEvents(graph,x.equivalence.substitutions.frontier.domain.lifecycle);

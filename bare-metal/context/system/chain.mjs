@@ -68,12 +68,35 @@ export function terms(abi,used,trace){
     }
     assert.ok(Object.hasOwn(abi,op),'unresolved primitive '+op);
     const [signature,output,form,name,fields]=abi[op];
+    // A function value has one typed body. Its formal product can
+    // destructure a single value or introduce independent arguments.
+    if(form==='lambda'){
+      assert.equal(inputs.length,2);
+      const [names,body]=inputs;
+      const params=signature.split(' '),local=new Map(env),slots=[];
+      assert.ok(Array.isArray(names)&&names.length===params.length);
+      const bindings=names.map((n,i)=>{
+        if(n===null)return '_';
+        identifier(n);
+        assert.ok(!local.has(n),'aliased closure input');
+        const binding=Symbol(n);
+        slots.push(binding);
+        local.set(n,{type:params[i],text:n,binding});
+        return n;
+      }).join(',');
+      const expr=term(body,local,space+tab,name);
+      for(const slot of slots)assert.ok(used.has(slot),'unused formal');
+      const pattern=fields.tuple?'('+bindings+')':bindings;
+      return done(output,'|'+pattern+'|'+(fields.block?'{'+expr.text+'}':expr.text));
+    }
     const types=signature?signature.split(' '):[];
     assert.equal(inputs.length,types.length,'arity '+op);
     const xs=types.map((type,i)=>get(i,type));
     const [a,b]=xs.map(text),rest=args(xs.slice(1));
     const call='('+args(xs)+')';
     switch(form){
+      case 'view':return done(output,a);
+      case 'slice':return done(output,'&'+a+'['+b+'..'+xs[2].text+']');
       case 'not':return done(output,'!'+a);
       case 'someIf':return done(output,a+'.then(||'+b+')');
       case 'collect':return done(output,'('+a+').map(|_|'+b+').collect()');

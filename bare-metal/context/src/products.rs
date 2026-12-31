@@ -54,23 +54,8 @@ struct Frontier<'a> {
     composing: bool,
     capture: Vec<decode::Step>,
 }
-impl Drop for Frontier<'_> {
-    fn drop(&mut self) {
-        let available = self.product_budget();
-        self.db.products.settle(available);
-        self.db.arena.settle();
-    }
-}
+include!("../.local/system/resolution.rs");
 impl<'a> Frontier<'a> {
-    // All optional consumers draw on one provider budget. A reserved
-    // transition becomes a history charge on confirmation, never both.
-    fn product_budget(&self) -> usize {
-        self.db
-            .arena
-            .discretionary()
-            .saturating_sub(self.reserve)
-            .saturating_sub(self.history_charge)
-    }
     fn new(db: &'a mut Store) -> Self {
         Self {
             db,
@@ -252,122 +237,6 @@ impl<'a> Frontier<'a> {
             });
             part.expand(self.contract(op, src, inputs.len()))
         })
-    }
-    fn contract(&mut self, op: Operand, src: &[&Key], uses: usize) -> Vec<V> {
-        let w = op.weight;
-        let bytes = w.len;
-        let r = &mut self.db.receipt;
-        r.demands += uses;
-        r.consumers += src.len();
-        r.required_bytes += bytes * uses;
-        if self.composing {
-            return self.evaluate(op, src);
-        }
-        self.resolve(Operator::Matrix(w.off), src, w.rows, bytes, |f, p| {
-            f.evaluate(op, p)
-        })
-    }
-    fn resolve<T: reuse::Value>(
-        &mut self,
-        base: Operator,
-        src: &[&Key],
-        rows: usize,
-        bytes: usize,
-        compute: impl FnOnce(&mut Self, &[&Key]) -> Vec<T>,
-    ) -> Vec<T> {
-        let db = &mut *self.db;
-        // Collect only actual hits. In particular an all-miss batch uses
-        // the original consumer slice, without allocating a second one.
-        let mut hits = Vec::new();
-        if db.products.contains(base) {
-            for (index, &p) in src.iter().enumerate() {
-                if let Some(value) = db.products.get::<T>(base, p) {
-                    hits.push((index, value));
-                }
-            }
-            match base {
-                Operator::Matrix(_) | Operator::Observation(_) => db.receipt.reused += hits.len(),
-                Operator::Mixture(_) => db.receipt.mixtures += hits.len(),
-            }
-            if hits.len() == src.len() {
-                db.receipt.skipped_bytes += bytes;
-                return hits.into_iter().map(|(_, v)| v).collect();
-            }
-        }
-        let mut missing = Vec::with_capacity(if hits.is_empty() {
-            0
-        } else {
-            src.len() - hits.len()
-        });
-        let inputs = if hits.is_empty() {
-            src
-        } else {
-            let mut first = 0;
-            for (i, _) in &hits {
-                missing.extend_from_slice(&src[first..*i]);
-                first = *i + 1;
-            }
-            missing.extend_from_slice(&src[first..]);
-            &missing
-        };
-        let start = db.receipt.stream;
-        let out = compute(self, inputs);
-        assert_eq!(out.len(), inputs.len());
-        let db = &mut *self.db;
-        let cost = (db.receipt.stream - start) / inputs.len() as u64;
-        for (&p, y) in inputs.iter().zip(&out) {
-            assert_eq!(y.rows(), rows);
-            let budget = db
-                .arena
-                .discretionary()
-                .saturating_sub(self.reserve)
-                .saturating_sub(self.history_charge);
-            if db.products.retain(base, p, y, cost, budget, |size, ticks| {
-                db.price.worth(size, ticks)
-            }) {
-                db.receipt.retained += 1;
-            }
-        }
-        if hits.is_empty() {
-            return out;
-        }
-        let mut hits = hits.into_iter().peekable();
-        let mut computed = out.into_iter();
-        let restored = (0..src.len())
-            .map(|i| {
-                if hits.peek().is_some_and(|(index, _)| *index == i) {
-                    hits.next().unwrap().1
-                } else {
-                    computed.next().unwrap()
-                }
-            })
-            .collect();
-        assert!(hits.next().is_none() && computed.next().is_none());
-        restored
-    }
-    fn projection(db: &mut Store, op: Operand, consumers: usize) -> projection::Projection<'_> {
-        let Operand { weight: w, through } = op;
-        let r = &mut db.receipt;
-        r.projections += 1;
-        r.streamed_bytes += w.len;
-        projection::Projection {
-            db,
-            weight: w,
-            through,
-            consumers,
-        }
-    }
-    fn evaluate(&mut self, op: Operand, src: &[&Key]) -> Vec<V> {
-        let w = op.weight;
-        let projection = Self::projection(self.db, op, src.len());
-        let out = w.kernel().execute(projection, src);
-        Self::checked(w, out)
-    }
-    fn checked(w: Weight, out: Vec<V>) -> Vec<V> {
-        assert!(out
-            .iter()
-            .all(|v| v.len() == w.rows && v.iter().all(|f| f.is_finite())));
-        out
     }
 }
 

@@ -4,6 +4,9 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 node tests/frontier.mjs "$tmp/sample.rs"
+node tests/resolution.mjs "$tmp/integral.rs"
+rustc --edition=2021 -Coverflow-checks=yes "$tmp/integral.rs" -o "$tmp/integral"
+"$tmp/integral"
 rustc --edition=2021 -Coverflow-checks=yes "$tmp/sample.rs" -o "$tmp/sample"
 "$tmp/sample"
 # Isolate the original observation loop for its independent primitive sinks.
@@ -27,15 +30,8 @@ sed -n '/^struct Recording/,$p' src/transition.rs > "$RECORD_METHODS"
 rustc --edition=2021 --test -Coverflow-checks=yes tests/branches.rs -o "$tmp/branches"
 "$tmp/branches"
 
-# Run the actual reduction, lifecycle and digest implementation against an
-# identity matrix using the production resolver. Extract the linked method
-# without pulling the unrelated physical IO implementation into the fixture.
-export RESOLVE_METHOD="$tmp/resolve.rs"
-{
-    echo "impl Frontier<'_> {"
-    sed -n '/^    fn resolve<T: /,/^    }$/p' src/products.rs
-    echo '}'
-} > "$RESOLVE_METHOD"
+# Exercise the complete product resolution module and generated
+# observation with identity coefficients and the production store.
 export OBSERVE_METHOD="$tmp/predict.rs"
 {
     echo 'impl Sequence {'

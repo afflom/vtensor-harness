@@ -112,6 +112,15 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     }
     dependencies.push(bind('continuity.frontier',witness.frontier,[before]));
   }
+  if(equivalence.substitutions.products){
+    const {products}=witness;
+    assert.equal(data['src/products.rs'],products.adapter);
+    assert.equal(data['.local/system/resolution.rs'],products.unit);
+    assert.equal(equivalence.substitutions.products.resolution,products.resolution);
+    data['src/products.rs']=products.prior;
+    delete data['.local/system/resolution.rs'];
+    dependencies.push(bind('continuity.products',products,['continuity.frontier']));
+  }
   for(const {contract,projection:source,dictionary,prior,platform:stamp,captured} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);

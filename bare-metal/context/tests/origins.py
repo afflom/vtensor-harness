@@ -58,7 +58,7 @@ def verify(rows,modules):
             owners['selection',row['name']].append(origin)
         if row['kind']=='method':
             owners[row['receiver'],row['name']].append(origin)
-        if row['kind']=='include':
+        if row['kind'] in ('include','module'):
             target = (root/origin).parent/row['name']
             includes[target.resolve()].append(origin)
     protected = {}
@@ -73,7 +73,7 @@ def verify(rows,modules):
     return protected
 
 
-def audit(work, inventory):
+def audit(work, inventory, linked):
     reader = compile_reader(work)
     groups = json.loads((root/'checks/boundary.json').read_bytes())
     sources = {}
@@ -84,12 +84,41 @@ def audit(work, inventory):
     execution=json.loads((root/'system/decoder.json').read_bytes())['admission']['prismModel']['facets']['desiredState']['execution']
     rules=execution['equivalence']['substitutions']
     units={'.local/system/'+name+'.rs':rules[rule]['domain']['graphs']
-           for name,rule in [('frontier','frontier'),('machine','walk')]}
+           for name,rule in [('frontier','frontier'),('machine','walk'),('resolution','products')]}
     units['.local/system/winner.rs']={'winner':rules['frontier']['domain']['readout']['rank']}
-    for unit in units:
+    # Inspect every Rust unit available to the current build. Plan and\n    # byte verification are independent gates in the comparison suite.
+    # Source-only qualification has no vocabulary or block image.
+    directory=root/'.local/system'
+    generated={str(p.relative_to(root)) for p in directory.glob('*.rs')}
+    if not set(units)<=generated:
+        raise ValueError(('unstaged demand projections',set(units)-generated))
+    for unit in generated:
         sources[unit]='generated'
     rows=parse(reader,sources)
+    if linked:
+        known={(root/k).resolve() for k in sources}
+        for row in rows:
+            if row['kind'] in ('include','module'):
+                location=((root/row['file']).parent/row['name']).resolve()
+                if location not in known:
+                    raise ValueError(('unclassified linked Rust input',row))
     protected=verify(rows,units)
+    # An explicit module path can introduce a second instance without a
+    # second include! or a second definition in the original file.
+    alias=work/'alias.rs'
+    alias.write_text('\n'.join('#[path = '+json.dumps(str(root/unit))+'] mod copy_'+str(i)+';'
+                               for i,unit in enumerate(units)))
+    duplicated=parse(reader,[str(alias)])
+    if len(duplicated)!=len(units):
+        raise ValueError('unexamined module alias')
+    for copy in duplicated:
+        try:
+            verify([*rows,copy],units)
+        except ValueError as failure:
+            if failure.args[0][0]!='missing or duplicate projection inclusion':
+                raise
+        else:
+            raise ValueError(('unrejected duplicate module',copy))
     extra=dict(file='src/selection.rs',kind='function',name='winner')
     try:
         verify([*rows,extra],units)
@@ -124,11 +153,13 @@ def audit(work, inventory):
         counts=Counter(r['kind'] for r in rows if r['boundary'] not in ('generated','sdk'))
         pinned=Counter(r['kind'] for r in rows if r['boundary']=='sdk')
         print('Verified',len(protected),'exclusive graph methods and',len(changes),'syntax substitutions')
-        print('Rust inventory across',len(sources)-len(units),'source inputs',dict(counts),'pinned SDK',dict(pinned))
+        print('Rust inventory across',len(sources)-len(generated),'source inputs and',len(generated),'staged modules',dict(counts),'pinned SDK',dict(pinned))
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--inventory',action='store_true')
+    parser.add_argument('--linked',action='store_true',help='require complete include and explicit module paths')
+    args=parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        audit(Path(folder),parser.parse_args().inventory)
+        audit(Path(folder),args.inventory,args.linked)
