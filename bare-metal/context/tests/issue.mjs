@@ -1,3 +1,4 @@
+import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
 import {checkScalars} from './scalars.mjs';
@@ -46,6 +47,8 @@ for(const file of files) {
   if(decoder) {
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
+    evolution(x.evolution,kappa);
+    heads(x.evolution,admit(read('system/arithmetic.json')).execution);
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);
     checkScalars(x.scalars,admit(read('system/arithmetic.json')).execution,kappa);
   }

@@ -3,8 +3,6 @@
 #[path = "../.local/products/rows.rs"]
 mod rows;
 pub use rows::*;
-#[path = "../src/correction.rs"]
-mod correction;
 #[path = "../.local/system/ops.rs"]
 mod ops;
 #[path = "../.local/system/provider.rs"]

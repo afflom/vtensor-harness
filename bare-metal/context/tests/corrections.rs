@@ -1,8 +1,6 @@
 // Compare the linked recording operation and its restoration against the
 // pinned, unmodified SDK. Compare bits even for subnormals and signed zero.
 #![allow(dead_code)]
-#[path = "../src/correction.rs"]
-mod correction;
 #[path = "../.local/system/ops.rs"]
 mod ops;
 #[path = "../.local/products/ops.rs"]
@@ -71,7 +69,7 @@ fn exercise(width: usize, gates: usize) {
         .unwrap();
         same(&ref_y, &y);
         same(&expected, &live);
-        correction::apply(&mut recovered, &key, &decay, &residual).unwrap();
+        ops::apply(&mut recovered, &key, &decay, &residual).unwrap();
         same(&expected, &recovered);
     }
 }
@@ -97,17 +95,17 @@ fn separate_rounding() {
     let a = 1.0f32 + f32::EPSILON;
     let b = 1.0f32 - f32::EPSILON;
     let mut row = [-1.0f32];
-    correction::apply(&mut row, &[a], &[1.0], &[b]).unwrap();
+    ops::apply(&mut row, &[a], &[1.0], &[b]).unwrap();
     same(&row, &[0.0]);
     assert_ne!(a.mul_add(b, -1.0), row[0]);
     let mut zero = [-0.0];
-    correction::apply(&mut zero, &[-0.0], &[0.0], &[1.]).unwrap();
+    ops::apply(&mut zero, &[-0.0], &[0.0], &[1.]).unwrap();
     same(&zero, &[-0.0]);
 }
 
 #[test]
 fn reject_invalid_records() {
-    use correction::apply;
+    use ops::apply;
     let mut row = [1.];
     assert_eq!(apply(&mut row, &[], &[1.], &[]), None);
     assert_eq!(apply(&mut row, &[1.], &[1.], &[]), None);
@@ -185,7 +183,7 @@ fn identity_matches_unmodified_transition_and_recording() {
                         same(&factors, &decay);
                         if record {
                             let mut replayed = vec![0.; width * width];
-                            correction::apply(&mut replayed, &key, &decay, &corrections).unwrap();
+                            ops::apply(&mut replayed, &key, &decay, &corrections).unwrap();
                             same(&expected, &replayed);
                         }
                     }
@@ -282,4 +280,36 @@ fn indexed_geometry_refuses_before_writing() {
     assert_eq!(ops::gated(&[1., 2., 3.], &[1.; 3], 1., &mut row), None);
     assert_eq!(ops::inject(&mut row, &[1.; 3], &[1.]), None);
     same(&row, &[2., 3.]);
+}
+
+#[test]
+fn retained_cut_after_large_cancellation() {
+    // The two outer products overflow binary32 individually. Exact
+    // contraction keeps the intervening unit and yields a zero residual.
+    let key = [2., 1., -2.];
+    let prior = [f32::MAX, 1., f32::MAX].repeat(key.len());
+    let mut live = prior.clone();
+    let mut restored = prior.clone();
+    let mut residual = [f32::NAN; 3];
+    let mut decay = [f32::NAN];
+    let mut output = [f32::NAN; 3];
+    ops::capture_delta(
+        ops::Delta {
+            key: &key,
+            value: &[1.; 3],
+            log_decay: &[0.],
+            gain: 1.,
+        },
+        &mut live,
+        &mut decay,
+        Some((&key, &mut output)),
+        Some(&mut residual),
+    )
+    .unwrap();
+    same(&residual, &[0.; 3]);
+    same(&decay, &[1.]);
+    same(&live, &prior);
+    same(&output, &[1. / 3f32.sqrt(); 3]);
+    ops::apply(&mut restored, &key, &decay, &residual).unwrap();
+    same(&live, &restored);
 }

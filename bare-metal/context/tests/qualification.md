@@ -159,7 +159,7 @@ python3 -B tests/dma.py | cmp - "$evidence/dma.json"
 python3 -B tests/partition.py | cmp - "$evidence/partition.json"
 ```
 
-Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/fold/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/fold/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
+Both issue steps use the public Console. The physical workflow binds the linked firmware and its independently checked processor functions. To verify an existing physical receipt offline, copy `checks/evolve/physical-flow.json` into the evidence directory and omit `--issue` in the observations command. This requires an exact artifact match. For an offline replay of the same board, replace the derivation and issue commands with `cp checks/evolve/scratch.json "$evidence/"`. The local processor check still derives the expected grant and checks the complete candidate against the receipt.
 
 The continuation comparison derives the measurement length and RAM from the previous firmware's recorded trajectory. Offline replay locates the current qualification by the decoder identity and follows the firmware chain through archived comparisons. A new numerical implementation changes this release's continuation identity. Keep the previous firmware with sessions saved under its contract.
 
@@ -1168,4 +1168,73 @@ python3 -B tests/series.py --linked
 bash tests/rebuild.sh
 ```
 
-The context script also runs an intentional rejection test and writes diagnostic logs. Only the six selected scan receipts and their fixture summary in `observed.log` are needed for this comparison. Replay the committed records with `bash ../check.sh --laws`. Online verification of the current public artifacts uses `node tests/observations.mjs checks/fold --verify` and `node tests/issue.mjs --verify system/board.json checks/fold/scratch.json system/decoder.json`.
+The context script also runs an intentional rejection test and writes diagnostic logs. Only the six selected scan receipts and their fixture summary in `observed.log` are needed for this comparison. Replay the committed records with `bash ../check.sh --laws`. To verify this historical comparison online, check out `9e8c5f0` and run `node tests/observations.mjs checks/fold --verify` and `node tests/issue.mjs --verify system/board.json checks/fold/scratch.json system/decoder.json`.
+
+## Recurrent state comparison
+
+The control is `9e8c5f0`. The candidate derives initial state, live transition, optional readout and restoration from [one admitted equation](../system/decoder.json). The [physical workflow](../checks/evolve/physical-flow.json) binds the generated artifacts, their dependencies and the linked firmware. The Console verified three checkpoints. Independent composition verified 376 relationships and 17 outputs. Removing dependencies or changing the bound content failed in 481 mutation tests. [Source attribution](../checks/boundary.json) separates this evidence from the trusted implementation.
+
+### Work established before and after input
+
+The [startup calculation](../checks/evolve/readiness.json) places 730 invariant operands before input. In the [extended guest](../checks/evolve/stream/candidate.log), 27,827 required pages were already addressable at operand activation. The guest issued no additional reads for this phase. The launcher prepared a separate 1,825,767,424-byte mapping. The [footprint audit](../checks/evolve/footprint.json) counted 27,858 distinct pages in that mapping, plus its directory. Those pages alone exceed 1 GiB using this encoding. This measures the present layout. It cannot bound the size of every equivalent representation.
+
+The [independent replay](evolution.py) derives 270 frames, 8,640 head updates and 1,105,920 captured rows from the nine positions in each extended run. The zero predecessor eliminates 122,880 reductions. The remaining key and query contractions account for 267,386,880 scalar product terms. Each of these trials requested all recurrent readouts. The state-only path receives separate coverage in [differential tests](corrections.rs).
+
+A recorded frame now takes ownership of the normalized key vector. This removes a logical copy of 2,211,840 bytes across the extended run. Keys and queries now have separate allocations. Logical payload, allocation count, peak live bytes and physical traffic are distinct measurements. The [branch trace](../checks/evolve/board.log) reconstructed 491,520 rows in total. Exact repeats consumed no recurrent frames. The [checkpoint test](../checks/evolve/resume.log) recovered a 45-position prefix across 40 layers, and [deferred corruption](../checks/evolve/deferred.log) prevented publication. The [pressure trial](../checks/evolve/pressure.log) used 423 MiB private RAM in addition to the mapping.
+
+The separate [diskless image](../checks/evolve/diskless.json) reproduced 1,000,416 bytes in two builds and returned `[-45]` with 1 MiB guest RAM. The [streamed matrix](../checks/evolve/streaming.json) processed 1,049,600 logical bytes with 6,144 live input bytes. The full decoder continues to use the sealed mapping and block devices.
+
+### Short guest trials
+
+The four [fresh trials](../checks/evolve/result.json) used six virtual CPUs and 2,349 MiB of private memory. Each produced two predictions, mapped 3,631,578,880 logical bytes and received 841,154,560 verified fill bytes during the request.
+
+| Launch order | Decoder | Prepare | Boot | First text | Next text interval | Total response |
+|---|---|---:|---:|---:|---:|---:|
+| Control first | Control | 4.43 s | 0.073 s | 9.72 s | 4.67 s | 14.39 s |
+| Control first | Candidate | 4.51 s | 0.075 s | 9.66 s | 4.67 s | 14.33 s |
+| Candidate first | Candidate | 4.48 s | 0.072 s | 10.11 s | 5.73 s | 15.84 s |
+| Candidate first | Control | 4.53 s | 0.078 s | 9.48 s | 5.00 s | 14.48 s |
+
+### Extended guest trials
+
+Each fresh run covered eight predictions and 1,986,560 ordered scores. The rate covers the seven intervals after first text. Preparation and boot are outside the response interval. The final three columns are components of guest request time.
+
+| Launch order | Decoder | Prepare | Boot | First text | Following per second | Total response | Projections | I/O | Verify |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Control first | Control | 4.46 s | 0.074 s | 10.51 s | 0.194 | 46.68 s | 29.30 s | 2.37 s | 4.59 s |
+| Control first | Candidate | 4.40 s | 0.072 s | 10.18 s | 0.193 | 46.44 s | 30.84 s | 1.55 s | 5.09 s |
+| Candidate first | Candidate | 4.14 s | 0.083 s | 8.82 s | 0.164 | 51.58 s | 35.05 s | 1.73 s | 5.23 s |
+| Candidate first | Control | 4.47 s | 0.074 s | 9.69 s | 0.184 | 47.72 s | 30.60 s | 1.67 s | 4.93 s |
+
+All four trials received 1,646,198,784 bytes of verified fills for the request and accessed 14,526,449,408 bytes of mapped views. They reported 222,972,263 projection units. All ten [worker inventories](../checks/evolve/instructions.json) matched the [control](../checks/evolve/control-instructions.json) on the recorded instruction metrics. The remaining guest interval, including synchronization and other computation, ranged from 8.96 to 10.53 seconds. The [compiler phases](../checks/evolve/planning.json) totaled 336.21 ms excluding process startup, Console calls, Rust compilation and linking.
+
+Recurrent frame intervals fell from 3.672 to 2.406 seconds with the control first and from 3.787 to 2.745 seconds in the reverse order. These intervals include dispatch and settlement. They are part of the remaining guest interval above. The mean fell by 30.9%. Projection time rose in both comparisons and accounted for 66–68% of candidate request time. First text arrived earlier in both long candidate trials. Mean response time rose from 47.20 to 49.01 seconds. The short trials also changed direction with order. There is no demonstrated end-to-end speedup.
+
+All four extended trials reported 104,751 heap grants, 156,163,355 peak live bytes and 156,321,760 peak occupied bytes. Maximum extent decreased from 156,684,736 to 156,615,232 bytes. Heap index visits increased from 13,781,676 to 13,922,585. The avoided key copy did not reduce peak live storage on this fixture.
+
+### Linux comparison
+
+The [first pair](../checks/evolve/host.log) and [reverse pair](../checks/evolve/cpu-reverse/host.log) use the same firmware inputs and score trajectory. Activation adds the operand and parameter binding intervals before the first request. Following rate is estimated from the seven intervals between the rounded first and last times. The recurrent column is included in response time. Verified fills sum direct and transient payloads.
+
+| Launch order | Decoder | Activation | First text | Following per second | Response | Recurrent | Fill bytes | Reader calls |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Candidate first | Candidate | 5.93 s | 3.40 s | 0.682 | 13.67 s | 0.955 s | 2,310,209,536 | 26,005 |
+| Candidate first | Control | 5.95 s | 3.54 s | 0.639 | 14.50 s | 1.002 s | 2,310,471,680 | 6,585 |
+| Control first | Control | 6.15 s | 3.42 s | 0.697 | 13.47 s | 0.937 s | 2,310,209,536 | 26,005 |
+| Control first | Candidate | 6.16 s | 3.45 s | 0.647 | 14.27 s | 0.992 s | 2,310,209,536 | 26,005 |
+
+The Linux binary used one worker. The two candidate responses averaged 13.97 seconds against 13.99 seconds for the control. First text, total time and recurrent time all changed direction with order. Neither target establishes a general speedup. These comparisons cover QEMU and a standalone Linux binary. Physical board performance, browser deployments and the local OpenCode service were outside this trial.
+
+### Reproduction
+
+Use the [full guest comparison](#full-guest-comparison) and [Linux steps](#reproducing-the-scalar-and-scan-comparison) with the control launcher, diskless image and Linux binary from `9e8c5f0`. Each build requires a continuation under its own numerical contract. Run these checks from `bare-metal/context` after recording both orders.
+
+```bash
+bash tests/context.sh "$evidence" > "$evidence/observed.log"
+python3 -B tests/evolution.py "$evidence" system/decoder.json
+python3 -B tests/series.py --linked
+bash tests/rebuild.sh
+bash ../check.sh --laws
+```
+
+The last command also works offline on the committed records. To check the public Console receipts online run `node tests/observations.mjs checks/evolve --verify` and `node tests/issue.mjs --verify system/board.json checks/evolve/scratch.json system/decoder.json`.

@@ -56,3 +56,14 @@ for path, extension in [('decode', 'stream'), ('context', 'pull'), ('selection',
                    'ATTENTION_TOP /', 'fn query_start('):
         if bypass in source:
             raise ValueError(('bypassed stream lowering', path, bypass))
+
+if (root/'src/decode.rs').read_text().count('include!("../.local/system/heads.rs");') != 1:
+    raise ValueError('missing head relation')
+for path in ('system/capture.patch', 'src/correction.rs'):
+    if (root/path).exists():
+        raise ValueError(('duplicate recurrence definition', path))
+for path in (root/'src').glob('*.rs'):
+    source = path.read_text()
+    for bypass in ('law::decay(', 'h % GROUPS', 'log_decay: &logs', 'd.key', 'evolve::<', 'capture_delta('):
+        if bypass in source:
+            raise ValueError(('bypassed evolution lowering', path, bypass))

@@ -15,14 +15,14 @@ def link_adapters():
     import subprocess
     # Split the pinned provider into its numerical contract and optional block API.
     # Preserve the SDK's implementation of activation, compute and settlement.
-    for filename, adapter in [('provider.rs','numerical-host.patch'), ('ops.rs','capture.patch')]:
-        vendor = out/'products'/filename
-        with (base/'system'/adapter).open('rb') as changes:
-            linked = subprocess.run(['patch','-s','--batch','--forward','--fuzz=0','-o','-',vendor],
-                stdin=changes, stdout=subprocess.PIPE, check=True)
-        target = plan/filename
-        if not target.exists() or target.read_bytes() != linked.stdout:
-            target.write_bytes(linked.stdout)
+    filename, adapter = 'provider.rs','numerical-host.patch'
+    vendor = out/'products'/filename
+    with (base/'system'/adapter).open('rb') as changes:
+        linked = subprocess.run(['patch','-s','--batch','--forward','--fuzz=0','-o','-',vendor],
+            stdin=changes, stdout=subprocess.PIPE, check=True)
+    target = plan/filename
+    if not target.exists() or target.read_bytes() != linked.stdout:
+        target.write_bytes(linked.stdout)
 
 
 def decoder():

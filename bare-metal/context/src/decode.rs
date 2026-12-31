@@ -20,7 +20,7 @@ include!("../.local/system/mixture.rs");
 include!("../.local/system/maps.rs");
 include!("../.local/system/stream.rs");
 use crate::vtensor_vector_swiglu;
-use law::gain as sig;
+include!("../.local/system/heads.rs");
 use prism_products::dispatch::reduce;
 #[derive(Debug)]
 enum BackendError {
@@ -264,13 +264,21 @@ impl Layer<'_, '_> {
         let mut results = Vec::with_capacity(xs.len() - skip);
         for (i, (mut raw, gates)) in raw.into_iter().zip(gates).enumerate() {
             let band = GROUPS * D;
-            let z = raw.split_off(band * 2 + INNER);
+            let stop = band * 2 + INNER;
+            let z = if i >= skip {
+                raw.split_off(stop)
+            } else {
+                raw.truncate(stop);
+                Vec::new()
+            };
 
             let bias = self.param(INPUT_BIAS);
             let a = self.param(INPUT_DECAY);
             let snapshot = self.0.capture.get(i).map(|_| raw.clone());
             let c = conv(&mut s.history, raw, &self.param(INPUT_RECURRENCE_KERNEL), 1);
-            let qk = norm(&c[..band * 2], D, &[], true, self.0.db);
+            let (queries, keys) = bands(&c[..band * 2], band);
+            let q = (i >= skip).then(|| norm(queries, D, &[], true, self.0.db));
+            let k = norm(keys, D, &[], true, self.0.db);
             let v = &c[band * 2..];
             // Empty memory is the decoder's proof of the additive identity.
             // A live or restored predecessor always takes the full update.
@@ -281,8 +289,7 @@ impl Layer<'_, '_> {
                 .as_ref()
                 .map(|_| (vec![0.; HEADS], vec![0.; INNER]));
             let mut scratch = [0.; HEADS];
-            let logs: [f32; HEADS] =
-                core::array::from_fn(|h| law::decay(gates[HEADS + h], bias[h], a[h]));
+            let controls = control::<HEADS>(&gates, &bias, &a);
             let mut memory = s.memory.chunks_exact_mut(D * D);
             let mut outputs = out.as_mut().map(|y| y.chunks_exact_mut(D));
             let (decay, mut corrections) = match &mut recorded {
@@ -291,18 +298,17 @@ impl Layer<'_, '_> {
             };
             let mut decay = decay.chunks_exact_mut(1);
             let heads: [Operation<'_>; HEADS] = core::array::from_fn(|h| {
-                let start = (h % GROUPS) * D;
                 let step = ops::Delta {
-                    key: &qk[band + start..][..D],
+                    key: grouped(&k, h, GROUPS, D),
                     value: &v[h * D..][..D],
-                    log_decay: &logs[h..=h],
-                    gain: sig(gates[h]),
+                    log_decay: core::slice::from_ref(&controls[h].0),
+                    gain: controls[h].1,
                 };
                 let state = memory.next().unwrap();
                 let decay = decay.next().unwrap();
                 let projection = outputs
                     .as_mut()
-                    .map(|rows| (&qk[start..][..D], rows.next().unwrap()));
+                    .map(|rows| (grouped(q.as_ref().unwrap(), h, GROUPS, D), rows.next().unwrap()));
                 let correction = corrections.as_mut().map(|rows| rows.next().unwrap());
                 if initial {
                     Operation::InitialDelta {
@@ -338,7 +344,7 @@ impl Layer<'_, '_> {
                 self.0.db.receipt.captured_rows += corrections.len();
                 self.0.capture[i].stages.push(Change::Delta {
                     raw,
-                    keys: qk[band..].to_vec(),
+                    keys: k,
                     corrections,
                     decays,
                 });

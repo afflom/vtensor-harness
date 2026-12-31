@@ -56,6 +56,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Scalars
     lean -DwarningAsError=true -R tests -o target/proof/Streams.olean tests/Streams.lean | cmp - checks/stream-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Streams
+    lean -DwarningAsError=true -R tests -o target/proof/Evolution.olean tests/Evolution.lean | cmp - checks/evolution-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Evolution
     lean -DwarningAsError=true -R tests -o target/proof/Frames.olean tests/Frames.lean | cmp - checks/frames-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Frames
     lean -DwarningAsError=true -R tests -o target/proof/Processor.olean tests/Processor.lean | cmp - checks/processor-axioms.log

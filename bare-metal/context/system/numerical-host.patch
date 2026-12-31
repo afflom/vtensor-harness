@@ -95,7 +95,7 @@
 -            }
 +            }
 +            Self::ApplyDelta { state, key, decay, corrections } =>
-+                crate::correction::apply(state, key, decay, corrections),
++                ops::apply(state, key, decay, corrections),
 +            Self::InitialDelta { step, state, decay, projection, corrections } =>
 +                ops::initial_delta(step, state, decay, projection, corrections),
 +            Self::RecordDelta { step, state, decay, projection, corrections } =>

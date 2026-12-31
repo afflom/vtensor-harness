@@ -32,7 +32,6 @@ mod rows {
         pub const GRID_BYTES:usize=SIGNS;
     }
 }
-mod correction;
 #[path="../.local/system/ops.rs"] pub mod ops;
 #[path="../.local/system/provider.rs"] pub mod provider;
 pub use rows::*;

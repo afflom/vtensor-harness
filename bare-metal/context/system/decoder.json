@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:a513bfe9b0ae129a50b7f3a9e02933ce4bd50d8ead3515ce84ae76b8b2e29ef9",
+    "modelKappa": "blake3:c94c34efdb9efbd60cacecf63dc0488847f054e4b449741967d03c4876716c3c",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.24.0",
+      "version": "1.25.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.24.0",
+          "version": "1.25.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -1295,7 +1295,7 @@
                 }
               }
             },
-            "implementation": "blake3:12c8423206e50796f32e74716f4770ff8441ca8d0e4e16fc0c61ea8af3e36309",
+            "implementation": "blake3:06d1be217366e1030e500e0659e692a185295f5937ee1f06764254a271603205",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -1639,156 +1639,6 @@
                       ]
                     ],
                     "y"
-                  ]
-                ],
-                "nonempty": [
-                  "h",
-                  "i"
-                ]
-              },
-              "broadcast": {
-                "ports": [
-                  [
-                    "x",
-                    "f32",
-                    "update",
-                    [
-                      "h",
-                      "i"
-                    ]
-                  ],
-                  [
-                    "k",
-                    "f32",
-                    "read",
-                    [
-                      "i"
-                    ]
-                  ],
-                  [
-                    "d",
-                    "f32",
-                    "value",
-                    []
-                  ],
-                  [
-                    "c",
-                    "f32",
-                    "read",
-                    [
-                      "h"
-                    ]
-                  ]
-                ],
-                "axes": [
-                  [
-                    "h",
-                    [
-                      "c"
-                    ]
-                  ],
-                  [
-                    "i",
-                    [
-                      "k"
-                    ]
-                  ]
-                ],
-                "outer": [
-                  "h"
-                ],
-                "reduce": [],
-                "write": [
-                  "i"
-                ],
-                "state": [],
-                "result": [
-                  "add",
-                  [
-                    "mul",
-                    "x",
-                    "d"
-                  ],
-                  [
-                    "mul",
-                    "k",
-                    "c"
-                  ]
-                ],
-                "nonempty": [
-                  "h",
-                  "i"
-                ]
-              },
-              "diagonal": {
-                "ports": [
-                  [
-                    "x",
-                    "f32",
-                    "update",
-                    [
-                      "h",
-                      "i"
-                    ]
-                  ],
-                  [
-                    "k",
-                    "f32",
-                    "read",
-                    [
-                      "i"
-                    ]
-                  ],
-                  [
-                    "d",
-                    "f32",
-                    "read",
-                    [
-                      "i"
-                    ]
-                  ],
-                  [
-                    "c",
-                    "f32",
-                    "read",
-                    [
-                      "h"
-                    ]
-                  ]
-                ],
-                "axes": [
-                  [
-                    "h",
-                    [
-                      "c"
-                    ]
-                  ],
-                  [
-                    "i",
-                    [
-                      "k"
-                    ]
-                  ]
-                ],
-                "outer": [
-                  "h"
-                ],
-                "reduce": [],
-                "write": [
-                  "i"
-                ],
-                "state": [],
-                "result": [
-                  "add",
-                  [
-                    "mul",
-                    "x",
-                    "d"
-                  ],
-                  [
-                    "mul",
-                    "k",
-                    "c"
                   ]
                 ],
                 "nonempty": [
@@ -4164,6 +4014,141 @@
                   "gate"
                 ]
               }
+            },
+            "evolution": {
+              "scalar": "binary32",
+              "rounding": "nearestEven",
+              "ownership": "exclusiveRows",
+              "initial": "positiveZero",
+              "settle": "allRows",
+              "head": {
+                "index": [
+                  "remainder",
+                  "ordinal",
+                  "groups"
+                ],
+                "controls": [
+                  "beta",
+                  "alpha"
+                ],
+                "decay": [
+                  "decay",
+                  "alpha",
+                  "bias",
+                  "scale"
+                ],
+                "gain": [
+                  "gain",
+                  "beta"
+                ],
+                "views": [
+                  "query",
+                  "key"
+                ]
+              },
+              "ports": [
+                [
+                  "prior",
+                  "matrix"
+                ],
+                [
+                  "key",
+                  "column"
+                ],
+                [
+                  "value",
+                  "row"
+                ],
+                [
+                  "log",
+                  "gate"
+                ],
+                [
+                  "gain",
+                  "scalar"
+                ],
+                [
+                  "query",
+                  "column"
+                ],
+                [
+                  "width",
+                  "dimension"
+                ]
+              ],
+              "nodes": [
+                [
+                  "decay",
+                  "exponential",
+                  "log"
+                ],
+                [
+                  "faded",
+                  "mul",
+                  "prior",
+                  "decay"
+                ],
+                [
+                  "response",
+                  "exact",
+                  "faded",
+                  "key"
+                ],
+                [
+                  "difference",
+                  "sub",
+                  "value",
+                  "response"
+                ],
+                [
+                  "residual",
+                  "mul",
+                  "difference",
+                  "gain"
+                ],
+                [
+                  "change",
+                  "mul",
+                  "key",
+                  "residual"
+                ],
+                [
+                  "after",
+                  "add",
+                  "faded",
+                  "change"
+                ],
+                [
+                  "sum",
+                  "exact",
+                  "after",
+                  "query"
+                ],
+                [
+                  "scale",
+                  "inverseRoot",
+                  "width"
+                ],
+                [
+                  "answer",
+                  "mul",
+                  "sum",
+                  "scale"
+                ]
+              ],
+              "successor": "after",
+              "observe": "answer",
+              "retain": {
+                "key": "key",
+                "gate": "decay",
+                "row": "residual"
+              },
+              "basis": {
+                "contract": "exactBinaryProductSum",
+                "exponential": "verdant",
+                "root": "roundedRootReciprocal",
+                "sdk": "f49bb9da5fd96e5d7519ffc901e98e1f7c404bea38a988e52541282f91874944"
+              }
             }
           },
           "kappaProgram": {
@@ -4349,7 +4334,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:a513bfe9b0ae129a50b7f3a9e02933ce4bd50d8ead3515ce84ae76b8b2e29ef9"
+      "modelKappa": "blake3:c94c34efdb9efbd60cacecf63dc0488847f054e4b449741967d03c4876716c3c"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -4358,9 +4343,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:12a34c93aa9a62ae50842c1cec66dde7475667770749c8a742f2c034a4c20d16",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmE1MTNiZmU5YjBhZTEyOWE1MGI3ZjNhOWUwMjkzM2NlNGJkNTBkOGVhZDM1MTVjZTg0YWU3NmI4YjJlMjllZjkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmE1MTNiZmU5YjBhZTEyOWE1MGI3ZjNhOWUwMjkzM2NlNGJkNTBkOGVhZDM1MTVjZTg0YWU3NmI4YjJlMjllZjkAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:c36f426aa92e71149f8dfffebc329f2f0f759e72902c66cff34f0ca9fbc63a7c",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmM5NGMzNGVmZGI5ZWZiZDYwY2FjZWNmNjNkYzA0ODg4NDdmMDU0ZTRiNDQ5NzQxOTY3ZDAzYzQ4NzY3MTZjM2MAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmM5NGMzNGVmZGI5ZWZiZDYwY2FjZWNmNjNkYzA0ODg4NDdmMDU0ZTRiNDQ5NzQxOTY3ZDAzYzQ4NzY3MTZjM2MAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -4373,17 +4358,17 @@
       "specVersion": "1.60.2",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:a513bfe9b0ae129a50b7f3a9e02933ce4bd50d8ead3515ce84ae76b8b2e29ef9",
-      "outputBlake3": "blake3:12a34c93aa9a62ae50842c1cec66dde7475667770749c8a742f2c034a4c20d16",
+      "sourceModelKappa": "blake3:c94c34efdb9efbd60cacecf63dc0488847f054e4b449741967d03c4876716c3c",
+      "outputBlake3": "blake3:c36f426aa92e71149f8dfffebc329f2f0f759e72902c66cff34f0ca9fbc63a7c",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "762876e24dc69c16de66086b4f82e575099c1f974c020904122060cd0fa80f9b"
+      "emissionTagSha256": "1efe7d025c5209550361b537c24fe312cfc7dad488a688575468a8bf57307aca"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:a513bfe9b0ae129a50b7f3a9e02933ce4bd50d8ead3515ce84ae76b8b2e29ef9",
+    "modelKappa": "blake3:c94c34efdb9efbd60cacecf63dc0488847f054e4b449741967d03c4876716c3c",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

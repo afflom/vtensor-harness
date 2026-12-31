@@ -189,11 +189,9 @@
     ],
     "sources": [
       "src/common.rs",
-      "src/correction.rs",
       "src/decode.rs",
       "src/host.rs",
       "src/sdk.rs",
-      "system/capture.patch",
       "system/machine.mjs",
       "system/numerical-host.patch",
       "system/numerics.mjs",
@@ -385,6 +383,24 @@
     ],
     "sources": [
       "system/streams.mjs"
+    ]
+  },
+  "evolution": {
+    "relationship": "Typed predecessor, successor and observation equations with a retained cut for restoration",
+    "effects": "Overwrite disjoint head rows, emit optional readout and publish recorded factors and residuals",
+    "precision": "Ordered rounded binary32 with exact finite dot reduction, shared exponential and inverse root primitives",
+    "depends": "Linked operand roles and dimensions, grouped input coordinates, primitive SDK, causal frame validity",
+    "evidence": [
+      "tests/Evolution.lean",
+      "tests/evolution.mjs",
+      "tests/relation-change.rs",
+      "tests/corrections.rs",
+      "tests/evolution-flow.mjs",
+      "tests/evolution.py",
+      "tests/frames.rs"
+    ],
+    "sources": [
+      "system/evolution.mjs"
     ]
   }
 }

@@ -1,3 +1,4 @@
+import {evolution,heads} from './evolution.mjs';
 import {streams} from './streams.mjs';
 import {scalars} from './scalars.mjs';
 import {integers} from "./integer.mjs";
@@ -43,6 +44,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:codec(x.continuation),
     indexed:folds(x.indexed,kappa),
+    ops:evolution(x.evolution,kappa),heads:heads(x.evolution,arithmetic.execution),
     ...streams(x,arithmetic.execution,kappa),
     scalars:scalars(x.scalars,arithmetic.execution,kappa),
     ...machine(x.runtime,relations,programs,projection,platform),
@@ -66,7 +68,7 @@ import {indexed} from './indexed.mjs';
 // Export the numerical ABI. The signatures carry no operation bodies.
 // Rust independently type-checks the calls at the SDK boundary.
 export function folds(forms,kappa) {
-  const entries=['normalize','gated','shared','inject','broadcast','diagonal'];
+  const entries=['normalize','gated','shared','inject'];
   assert.deepEqual(Object.keys(forms).sort(),entries.toSorted(),'incomplete indexed ABI');
   const definitions=new Map(), bindings=[];
   for(const name of entries) {

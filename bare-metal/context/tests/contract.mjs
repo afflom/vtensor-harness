@@ -269,6 +269,8 @@ import {checkScalars} from './scalars.mjs';
 checkScalars(definition.execution.scalars,linked.execution,kappa);
 import {checkStreams} from './streams.mjs';
 checkStreams(definition.execution,linked.execution,kappa,compiled.files);
+import {checkEvolution} from './evolution.mjs';
+checkEvolution(definition.execution,linked.execution,kappa,compiled.files);
 const policy=definition.execution.runtime;
 const generate=(runtime,hardware=physical)=>machine(runtime,relations,compiled.programs,domain,hardware);
 assert.equal(compiled.files.platform,boardFiles(physical).platform);

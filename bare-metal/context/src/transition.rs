@@ -26,10 +26,9 @@ fn restore_delta(
     s.memory.resize(INNER * D, 0.);
     let mut memory = s.memory.chunks_exact_mut(D * D);
     let heads = core::array::from_fn(|h| {
-        let start = (h % GROUPS) * D;
         Operation::ApplyDelta {
             state: memory.next().unwrap(),
-            key: &keys[start..][..D],
+            key: grouped(keys, h, GROUPS, D),
             decay: &decays[h..=h],
             corrections: &corrections[h * D..][..D],
         }
