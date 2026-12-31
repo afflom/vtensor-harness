@@ -2,15 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/context"
 export PYTHONDONTWRITEBYTECODE=1
-if [[ $# == 1 && $1 == --complete ]]; then
+if [[ $# == 2 && $1 == --complete ]]; then
     # This gate cannot attest a release from archived metadata alone.
     export HARNESS="$(realpath ../..)"
     bash ../check.sh --laws
     bash tests/rebuild.sh
-    exec python3 -B tests/completion.py --image image/kernel.elf --complete
+    exec python3 -B tests/completion.py --image image/kernel.elf --launcher "$2" --complete
 fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then
-    echo 'usage: bash bare-metal/check.sh [--laws|--complete]' >&2
+    echo 'usage: bash bare-metal/check.sh [--laws|--complete /absolute/path/to/prism-board-chat.pyz]' >&2
     exit 2
 fi
 # Keep generated inputs, compiled proofs and logs out of an active build.
@@ -22,6 +22,8 @@ cp -R ../inputs ../src "$tmp/"
 cp -R checks system tests examples src Cargo.toml Cargo.lock lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
 python3 tests/boundary.py
+rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/mapping.rs -o "$tmp/test-mapping"
+"$tmp/test-mapping"
 python3 tests/test_control.py
 python3 tests/test_indirect.py
 python3 tests/test_custody.py

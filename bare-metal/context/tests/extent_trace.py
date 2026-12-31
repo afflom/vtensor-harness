@@ -52,6 +52,10 @@ def linked(path):
     space, extent = span.pop('space')
     search, body = span.pop('search')
     require(set(span)=={'alloc','dealloc','admit','observe'}, 'unknown effect')
+    from directory import linked as recover
+    directory = recover(path)
+    sources = {pc+WORD:word & 31 for pc,word in directory['references']}
+    loads = []
     sites = {}
     with decode() as llvm:
         # GlobalAlloc's entry is insufficient. LLVM also embeds acquisitions
@@ -66,6 +70,11 @@ def linked(path):
             chunk = elf[at:at+stop-first]
             for i,op in enumerate(llvm(chunk, first)):
                 pc = first+i*WORD
+                if pc in sources:
+                    require(re.fullmatch(r'ldr(?:b|h)?\s+[xw]\d+, \[x'+str(sources[pc])+
+                                         r', [xw]\d+(?:, [^\]]+)?\]',op),
+                            'unresolved directory consumer')
+                    loads.append(pc)
                 if op.startswith('bl\t'):
                     encoding, = struct.unpack_from('<I',chunk,i*WORD)
                     if transfer(pc,encoding,op)==('bl',search):
@@ -82,7 +91,9 @@ def linked(path):
                 if line.split()[0]=='ret':
                     sites[pc+4*i] = '/'+name
             require('/'+name in sites.values(),'missing return')
+    require(loads and sorted(loads)==sorted(sources),'unlinked lookup')
     return dict(elf=sha256(elf).hexdigest(),space=space,size=extent,sites=sites,
+                directory=directory,loads=sorted(loads),
                 fields=fields,record=free,origin=PROFILE['memory']['ram'],word=word)
 
 
@@ -97,9 +108,17 @@ def compile_probe(directory, contract):
     constants = dict(WORD=struct.calcsize('<Q'),ORIGIN=PROFILE['memory']['ram'],SPACE=contract['space'],
                      **{k.upper():fields.index(k) for k in ['base','head','frontier']},
                      **{k.upper():free.index(k) for k in ['end','left','right']})
+    grant=contract['directory']
+    constants.update(START=grant['address'],LENGTH=grant['bytes'],WIDTH=grant['width'])
     plan = '\n'.join(f'const {k}:usize={n};' for k,n in constants.items())
     plan += f'\ntype Inventory=[usize;{len(fields)}];\ntype Free=[usize;{len(free)}];\n'
     plan += f'const SITES:[(usize,bool);{len(sites)}]=' + str(sites).replace('True','true').replace('False','false')+';\n'
+    stores = sorted(pc for pc,kind in contract['sites'].items() if kind=='lease')
+    require(stores and all(contract['sites'][pc+WORD]=='/lease' for pc in stores),'missing store boundary')
+    plan += f"const STORES:&[usize]=&{stores};\n"
+    plan += f"const AFTER:&[usize]=&{[pc+WORD for pc in stores]};\n"
+    plan += f"const BOUND:usize=SPACE+{fields.index('end')}*WORD;\n"
+    plan += f"const LOADS:&[usize]=&{contract['loads']};\n"
     rs = directory/'probe.rs'
     rs.write_text('#![allow(dead_code,unused_imports)]\n'+abi+plan+(here/'extent_probe.rs').read_text())
     plugin = directory/'probe.so'
@@ -117,7 +136,7 @@ def boot(directory, launcher, ram):
     require(qemu,'QEMU missing')
     (directory/name).symlink_to(here/'trace_work.py')
     env = dict(os.environ, PATH=str(directory)+os.pathsep+os.environ['PATH'], PRISM_QEMU=qemu,
-               PRISM_PROBE=str(probe),PRISM_EVENTS=str(directory/'events'))
+               PRISM_PROBE=str(probe),PRISM_LOOKUPS=str(directory/'reads'),PRISM_EVENTS=str(directory/'events'))
     prompt = (base/'checks/shared/raw.txt').read_text().strip()
     with (directory/'run.log').open('x') as log:
         return subprocess.run([sys.executable,launcher,'--trace','--ram',str(ram),'--raw',
@@ -135,6 +154,8 @@ def save(root, trials):
         trace = (directory/'run.log').read_text().split('qemu-system-')[0]
         data = (directory/'events').read_bytes()
         record[case] = assess(root,contract,case,trace,data)
+        rows=[list(map(int,line.split())) for line in (directory/'reads').read_text().splitlines()]
+        record.setdefault('lookups',{})[case]=rows
         with (root/('custody-'+case+'.log')).open('x') as f:
             f.write(trace)
         with lzma.open(root/('custody-'+case+'.xz'),'xb') as f:

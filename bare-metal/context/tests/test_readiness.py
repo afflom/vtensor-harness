@@ -58,6 +58,70 @@ class Readiness(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'duplicate receipt key'):
             json.loads('{"firmware":{"bytes":0,"bytes":1}}',object_pairs_hook=unique)
 
+    def test_single_owner_uses_address_domain(self):
+        from directory import verify, differential
+        from hashlib import sha256
+        from struct import calcsize
+        payload = bytes([0])
+        stride = verify([3], 1, payload)
+        self.assertEqual(stride, 1 << (8*calcsize('<Q')-1))
+        differential(dict(width=1, page=1, runs=[[1,3]], stride=stride,
+                          sha256=sha256(payload).hexdigest()))
+
+    def test_extent_quotient(self):
+        from directory import reconcile
+        from copy import deepcopy
+        folder=current()
+        control=read(folder/'directory.json')
+        readiness=read(folder/'readiness.json')
+        footprint=read(folder/'footprint.json')
+        reconcile(control,readiness,footprint)
+        for field in ('stride','width','bytes','page','limit'):
+            altered=deepcopy(control)
+            altered[field]*=2
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                reconcile(altered,readiness,footprint)
+        changed=deepcopy(control)
+        changed['runs'][0][0]+=1
+        with self.assertRaises(ValueError):
+            reconcile(changed,readiness,footprint)
+
+    def test_package_projection(self):
+        from launcher import replay
+        from copy import deepcopy
+        folder=current()
+        control=read(folder/'launcher.json')
+        for change in (lambda p:p['order'].reverse(),lambda p:p['layout'][0].pop(),
+                       lambda p:p['uses'][p['root']].pop(),lambda p:p.pop('key')):
+            altered=deepcopy(control)
+            change(altered)
+            with self.assertRaises(ValueError):
+                replay(altered,folder)
+
+    def test_physical_archive_counterexamples(self):
+        import tempfile
+        from zipfile import ZipFile, ZipInfo, BadZipFile
+        from pathlib import Path
+        from launcher import physical_ranges, verify_wire, identity
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'sample.pyz'
+            values={'left':b'a','right':b'b'}
+            with ZipFile(path,'x') as package:
+                for name,payload in values.items():
+                    package.writestr(ZipInfo(name),payload)
+            layout=physical_ranges(list(values),{name:identity(x) for name,x in values.items()})
+            def challenge():
+                with ZipFile(path) as package:
+                    verify_wire(path,package,layout)
+            challenge()
+            original=path.read_bytes()
+            for raw in (b'x'+original,original+b'x',
+                        original.replace(b'left',b'evil',1),
+                        original[::-1].replace(b'tfel',b'live',1)[::-1]):
+                path.write_bytes(raw)
+                with self.assertRaises((ValueError,BadZipFile)):
+                    challenge()
+
     def test_malformed_boot_extents(self):
         from placement import check
         trace = (current()/'save.log').read_text()

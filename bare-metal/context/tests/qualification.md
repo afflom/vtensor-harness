@@ -2422,3 +2422,68 @@ The [coverage check](../../DERIVATION.md#whole-runtime-completion) reports the o
 The [candidate-first](../checks/publication/replication/candidate-first/) native repetition took 32.86 seconds for the candidate and 25.59 for the control. In [control-first order](../checks/publication/replication/control-first/) the control took 22.95 seconds and the candidate 21.98. These runs shared a host with other workloads and memory pressure. Both orders matched the reference score digests. Neither these results nor the proof work establish a performance improvement.
 
 The guest's restored cursor points to the previous root start. The launcher stages writes privately. The interruption tests establish preservation of the published file in the observed cases only. They do not establish full-device durability, validation of an untrusted root by the host before replacement, or correct recovery at every possible interruption. The independent extent walk checks geometry. Integrity, live partial groups and the exact reference bytes have separate checks. Keep these requirements distinct when interpreting the [whole-runtime report](../checks/publication/obligations.md).
+
+## Compiled ownership directory
+
+Use the [full guest comparison](#full-guest-comparison) with control `bb2cf1c`, compatible writer `5f92fee` and incompatible writer `eb36e18`. The control's bare-metal tree matches `18148aa`. Its firmware starts with SHA-256 `ca84394c`. The [new guest](../checks/directory/directory.json) starts with `65156a17`. The sealed model and checkpoint contract remain unchanged. The launcher now consumes the ordered Prism package graph, which is a separate host change.
+
+The full provider's `.text` changed from 510,692 to 510,680 bytes. The new executable section has SHA-256 `02b13422c870d35860bb48b8e0637f507aa9eaf696746dc579969f69add59a16`. Read-only data grew by 1,104 bytes. Both sealed firmware files occupy 18,219,008 bytes after alignment.
+
+The independent linear workload does not consume this ROM. Its [standalone ELF](../checks/directory/diskless.json) stayed byte-identical. The original local control bundle's matrix file did not match the archived qualification. The comparison used the exact archived bytes recovered by SHA-256 `4b49a98b92075fd0e27170d488ead523a12497248bf6725f4d21a4f17ad2b4d5`. The extended comparison now checks that binding before it starts the long trajectory.
+
+The firmware links 1,076 one-byte ranks for 51 immutable extents. Its 16 MiB lookup stride follows from the actual exclusive stops. The rank lookup leaves the extent membership test, ordered byte range, and exclusive read-ahead limit intact. The new package uses stored ZIP members. This increases archive size and removes their decompression work. Both changes participate in the full comparison.
+
+The [short comparison](../checks/directory/result.json) used two predictions per trial. All 248,320 scores per readout and emitted bytes matched in both orders. Times are seconds under QEMU on a shared machine.
+
+| Launch order | Firmware | First output | Next output |
+|---|---|---:|---:|
+| Control first | Control | 49.18 | 23.59 |
+| Control first | Candidate | 48.15 | 29.79 |
+| Candidate first | Candidate | 47.46 | 27.54 |
+| Candidate first | Control | 54.01 | 24.93 |
+
+Time to first output fell in both short trials. Time to the next output rose in both. The trials do not isolate lookup cost. The [publication differential](../checks/directory/publication.json) reconciled 11,239,424 bytes, and the [device comparison](../checks/directory/device.json) covered interrupted publication and recovery.
+
+Both [extended orders](../checks/directory/result.json) matched 1,986,560 scores per trajectory and all delivered bytes.
+
+| Launch order | Firmware | First output (s) | Subsequent outputs/s | Total (s) |
+|---|---|---:|---:|---:|
+| Control first | Control | 78.21 | 0.03895 | 257.95 |
+| Control first | Candidate | 42.62 | 0.03789 | 227.35 |
+| Candidate first | Candidate | 35.81 | 0.05253 | 169.06 |
+| Candidate first | Control | 38.93 | 0.05015 | 178.51 |
+
+Each run processed 222,972,263 blocks, consumed 14,526,449,408 mapped operand bytes and read 1,646,198,784 bytes from the checkpoint. The candidate finished sooner in both orders. Sustained throughput changed direction. Other host work, including regression tests during the first control, competed for resources. No isolated lookup speedup follows from these timings.
+
+To repeat the independent directory checks on a prepared build, run these commands from `bare-metal/context`.
+
+```sh
+python3 -B tests/directory.py image/kernel.elf | cmp - checks/directory/directory.json
+python3 -B tests/directory.py --challenge checks/directory/directory.json
+python3 -B tests/launcher.py checks/directory --linked
+```
+
+The Linux host comparisons also matched all ordered score digests. The [candidate-first run](../checks/directory/host.log) took 54.27 s against [47.73 s](../checks/directory/control.log). In [reverse order](../checks/directory/cpu-reverse/host.log) it took 31.87 s against [30.81 s](../checks/directory/cpu-reverse/control.log). All four prepared 203,118,912 blocks and avoided 19,853,351 preparations. These host runs measure a different address path. They provide no evidence of a Linux acceleration.
+
+The independent emitter reconstructed 162,519 instruction words from 1,039 transfer shapes and 1,219 physical forms across seven images. The projection `blake3:29f98349f10e67263027a62b9283b8359d4885fcc822a88b062722ee2bf33161` has 4,890 distinct dependencies. Exchanging or removing required bindings, inserting hidden operands or changing transfer semantics failed verification. The [remaining obligations](../checks/directory/obligations.md) include independent semantic and live execution authority for those images.
+
+The [continuation comparison](../checks/directory/transfer.json) used a separate compatible writer. Both paths reused 53 positions, added 14, evaluated 310,590,243 products, verified 1,791,295,488 bytes and produced token 9764 with the same digest across 248,320 scores. The restored process assigned 3,877,119,488 bytes versus 3,877,054,560 for the writer. The recipient refused a checkpoint from an incompatible contract before producing a turn.
+
+### Observed address use
+
+Separate QEMU instrumentation checked the effective address, load direction and access width at the [linked directory sites](../checks/directory/directory.json). The observer retained only counts per instruction and slot. The [allocator replay](../checks/directory/custody.json) ties these observations to the exact image, placement and ownership transitions.
+
+| Trial | Directory reads | Distinct sites | Distinct slots | Pinned bytes at settlement |
+|---|---:|---:|---:|---:|
+| Refused | 225 | 2 | 101 | 0 |
+| Split execution | 7,836 | 12 | 535 | 0 |
+
+The split execution reconciled 20,734 acquisitions, 20,731 retirements and 4,529 leases. Three owners remained live in both final states. A load reference in the ELF alone gives no count of dynamic uses. Two linked sites were outside the split trace. A store offset alone also proved ambiguous because a different base register could supply an unrelated destination. Lease observation now pairs the pre-store state with a confirmed write to the linked partition boundary and records the effective address and width for independent replay. Changing either coordinate failed the replay.
+
+### Capacity tradeoff and peer challenge
+
+Neon High challenged the inference that unchanged ELF file length implies unchanged private capacity. The [previous trace](../checks/publication/custody.json) and [current trace](../checks/directory/custody.json) show the same 68,474,252 live payload bytes, 2,356 rounding bytes, 34,304 hole bytes and 209 owners at the tightest observed point. The free span there fell from 2,496 to 1,408 bytes. The 1,088-byte loss is a physical regression even though these two demands had the same admission outcome. Neither trial proves equivalent admission for every possible capacity.
+
+All four pressure runs at 422 MiB private RAM plus shared ROM agreed on fresh, repeated and divergent scores. Exact repeats performed zero checkpoint reads. Divergence used 248 reads in both candidate runs versus 309 in both control runs. The crossed timing results and the difference between quoted and observed free storage preclude a claim of minimum cost or universal admission safety.
+
+Neon also identified an order effect in the host transport counters. Direct replay of the four Linux logs gives exactly 18,009,661,440 combined borrowed and stitched bytes per trial. In both orders the first process stitched 16,123,708 bytes. The second stitched 6,782,892 bytes for the control or 7,823,784 bytes for the candidate. This changes physical work while preserving score digests and total byte demand. Two orders cannot distinguish causal effects of launch order, host pressure and storage residency.

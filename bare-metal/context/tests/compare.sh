@@ -55,7 +55,7 @@ node tests/guard.mjs "$records" --linked --record-language
 python3 tests/compiler_inputs.py "$records" --record
 # A new comparison must reconstruct the placed image and every frame
 # before its physical claims can enter the qualification record.
-python3 -B tests/completion.py "$records" --image image/kernel.elf --capture \
+python3 -B tests/completion.py "$records" --image image/kernel.elf --launcher "$candidate/prism-board-chat.pyz" --capture \
     --agenda "$work/agenda.json" --effects "$work/effects.ndjson"
 node tests/replay-effects.mjs "$records/completion.json" "$work/effects.ndjson"
 node tests/test_physical_frame.mjs "$records/completion.json"

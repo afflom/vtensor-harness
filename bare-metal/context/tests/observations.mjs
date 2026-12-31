@@ -540,6 +540,10 @@ if(acquisition){
 if(projection){
   const inventory=captured('completion');
   assert.equal(inventory.programs.provider.image,code.firmware);
+  if(decoder.execution.equivalence.substitutions.ownership){
+    assert.deepEqual(inventory.summary.package,captured('launcher'));
+    assert.deepEqual(inventory.summary.directory,captured('directory'));
+  }
   const {boundary,artifacts}=physicalFrame(inventory,platform);
   const scope=bind('completeness.scope',{boundary,summary:inventory.summary},[admitted]);
   const images=Object.entries(inventory.programs).sort(([a],[b])=>a.localeCompare(b));
@@ -548,7 +552,11 @@ if(projection){
     assert.equal(projection.image,owner.image);
     return bind('completeness.image.'+i,{program,owner,projection},[scope]);
   });
-  const checker=bind('completeness.rules',Object.fromEntries([
+  const archived=supplied&&existsSync(archive);
+  const manifest=archived?captured('checker'):Object.fromEntries([
+    'tests/extent_probe.rs','tests/extent_trace.py','tests/extent_replay.py','tests/custody.mjs',
+    'tests/rank-oracle.rs','tests/mapping.rs','tests/test_readiness.py',
+    'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
     'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
@@ -556,7 +564,10 @@ if(projection){
     'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/demand.py','tests/test_demand.py','tests/obligation_report.py','tests/compare.sh',
     'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
-  ].map(path=>[path,kappa(readFileSync(path))])),[scope]);
+  ].map(path=>[path,kappa(readFileSync(path))]));
+  if(mode==='--issue')writeRecord(join(directory,'checker.json'),manifest);
+  if(!archived&&existsSync(join(directory,'checker.json')))assert.deepEqual(captured('checker'),manifest);
+  const checker=bind('completeness.rules',manifest,[scope]);
   const {counts,schemas,incidence}=inventory.summary;
   assert.deepEqual(Object.keys(schemas).sort(),Object.keys(incidence).sort());
   // A requirement can itself be conditional. Separate the required facts
@@ -594,7 +605,11 @@ for(const step of plan.steps){
   edges+=step.requires.length;
   priorIds.add(step.id);
 }
-if(mode==='--plan'){console.log(JSON.stringify(plan));process.exit(0);}
+if(mode==='--plan'){
+  // A parent process can consume a plan larger than the pipe buffer.
+  await new Promise((done,fail)=>process.stdout.write(JSON.stringify(plan)+'\n',err=>err?fail(err):done()));
+  process.exit(0);
+}
 if(mode==='--audit'){
   console.log(JSON.stringify({operations:plan.steps.length,edges,outputs:services.length,
     bytes:Buffer.byteLength(JSON.stringify(plan)),address:hash(plan)}));

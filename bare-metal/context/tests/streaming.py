@@ -34,10 +34,16 @@ def demands(ram):
     return width,rows,[large,small]
 
 
+def authenticated(image, record):
+    data=image.read_bytes()
+    if sha256(data).hexdigest()!=record['sha256']:
+        raise ValueError('unbound diskless image '+str(image)+' expected '+record['sha256'])
+    return data
+
+
 def run(image, record, requests, *, kernel='prism-linear.elf'):
-    digest = sha256(image.read_bytes()).hexdigest()
-    if digest != record['sha256']:
-        raise ValueError('unbound diskless image')
+    data=authenticated(image, record)
+    digest=record['sha256']
     with TemporaryDirectory() as folder:
         root = Path(folder)
         if Path(kernel).name != kernel:
@@ -45,7 +51,7 @@ def run(image, record, requests, *, kernel='prism-linear.elf'):
         elf = root/kernel
         # The process receives a kernel only. Arguments are rebuilt below
         # from trusted board construction and checked against both receipts.
-        elf.write_bytes(image.read_bytes())
+        elf.write_bytes(data)
         ram,cpus = geometry(record)
         with TemporaryDirectory() as planning:
             cmd,_ = machine(['qemu-system-aarch64'],os.environ.copy(),planning,ram>>20)

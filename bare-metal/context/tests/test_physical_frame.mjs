@@ -4,6 +4,17 @@ import {physicalFrame} from './physical-frame.mjs';
 const source=JSON.parse(readFileSync(process.argv[2]));
 const {platform}=JSON.parse(readFileSync('checks/provider.json'));
 const base=physicalFrame(source,platform);
+for(const mutate of [
+  s=>s.package.order.reverse(),
+  s=>s.package.layout[0][2]++,
+  s=>s.package.members.firmware.sha256=s.package.members.identity.sha256,
+  s=>s.directory.address=0,
+  s=>s.package.uses[s.package.root].pop()
+]){
+  const trial=structuredClone(source);
+  mutate(trial.summary);
+  assert.throws(()=>physicalFrame(trial,platform));
+}
 const changes=(a,b,op)=>a.graph.steps.filter(step=>step.operation===op&&
   !b.graph.steps.some(next=>next.key===step.key)).length;
 const other=physicalFrame(source,{revoked:platform});

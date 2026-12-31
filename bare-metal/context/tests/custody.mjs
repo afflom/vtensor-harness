@@ -2,7 +2,7 @@
 // The observation program reconstructs that parent before invoking this step.
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 
 export async function custody({directory,mode,seal,firmware,platform,kappa,hash,issue,prepareCheck,consoleCall}){
   const bytes=name=>readFileSync(join(directory,name));
@@ -17,10 +17,32 @@ export async function custody({directory,mode,seal,firmware,platform,kappa,hash,
   }
   const origin=bind('physical',seal);
   const sites=bind('allocator.sites',contract,origin);
+  const issued=existsSync(join(directory,'directory.json'));
+  assert.equal(issued,Object.hasOwn(contract,'directory'));
+  if(issued){
+    assert.deepEqual(contract.directory,JSON.parse(bytes('directory.json')));
+    assert.deepEqual(contract.loads,contract.directory.references.map(([pc])=>pc+Uint32Array.BYTES_PER_ELEMENT));
+    assert.deepEqual(Object.keys(record.lookups).sort(),['declined','split']);
+    assert(record.lookups.split.length);
+  }
   const partition=bind('allocator.parity',kappa(readFileSync('tests/Custody.lean')),sites);
   const branches=['declined','split'].map(name=>{
     const trial=record[name];
-    const capture=bind(name+'.capture',{events:kappa(bytes('custody-'+name+'.xz')),
+    const dynamic={};
+    if(issued){
+      dynamic.lookups=record.lookups[name];
+      let prior;
+      for(const row of dynamic.lookups){
+        const [pc,bucket,count]=row;
+        assert.equal(row.length,3);
+        assert(row.every(Number.isSafeInteger));
+        assert(contract.loads.includes(pc)&&bucket>=0&&count>0);
+        assert(bucket<contract.directory.bytes/contract.directory.width);
+        assert(!prior||prior[0]<pc||(prior[0]===pc&&prior[1]<bucket));
+        prior=row;
+      }
+    }
+    const capture=bind(name+'.capture',{...dynamic,events:kappa(bytes('custody-'+name+'.xz')),
       console:kappa(bytes('custody-'+name+'.log'))},sites);
     const owners=bind(name+'.owners',{requests:trial.requests,inline:trial.inline,
       retirements:trial.retirements,acquired:trial.acquired},capture,partition);

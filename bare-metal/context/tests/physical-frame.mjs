@@ -1,4 +1,5 @@
 // Projection of the linked evidence, never a replacement for live device grants.
+import {packagePlan} from '../system/package.mjs';
 import assert from 'node:assert/strict';
 import {join,resolve} from 'node:path';
 const harness=resolve(process.env.HARNESS||'../..');
@@ -18,6 +19,7 @@ export function physicalFrame({programs,summary},platform) {
     return id;
   }
   const board=operand(platform);
+  const materializations=new Map();
   let words=0;
   for(const [workload,p] of Object.entries(programs).sort(([a],[b])=>a<b?-1:a>b?1:0)) {
     const r=p.realization;
@@ -49,6 +51,17 @@ export function physicalFrame({programs,summary},platform) {
       const expression=derive('transfer',[start,n],[machine,operand(code),operand(effects.definitions)]);
       const placed=derive('link',[start,n],[expression,operand(section)]);
       regions.push(placed);
+      if(workload==='provider'&&summary.directory){
+        for(const [pc,word] of summary.directory.references){
+          if(pc<start||pc>=start+n)continue;
+          assert.equal((pc-start)%Uint32Array.BYTES_PER_ELEMENT,0);
+          assert.equal((word&0x9f000000)>>>0,0x10000000);
+          const delta=(((word>>>5)&0x7ffff)<<13>>11)+((word>>>29)&3);
+          assert.equal(pc+delta,summary.directory.address);
+          assert(!materializations.has(pc));
+          materializations.set(pc,derive('address',[pc,word],[placed]));
+        }
+      }
       const {footprint,addresses,...continuation}=continuity;
       const demand=derive('demand',p.machine.ports,[operand(region.demand)]);
       const accesses=derive('address',[start,n],[expression,operand(footprint),operand(addresses),demand]);
@@ -70,6 +83,33 @@ export function physicalFrame({programs,summary},platform) {
     return n+row.open;
   },0);
   assert.equal(summary.complete,unresolved===0);
+  if(summary.package||summary.directory){
+    const {directory:d,package:pack}=summary;
+    assert.equal(d.image,programs.provider.image);
+    assert.equal(pack.members.firmware.sha256,d.image);
+    assert.equal(programs.provider.mappings.filter(([base,size,flags])=>
+      base<=d.address && d.address+d.bytes<=base+size && flags==='R').length,1);
+    const {order,graph:plan}=packagePlan(pack);
+    assert.deepEqual(order,pack.order);
+    assert.equal(pack.key,plan.key);
+    const provider=owners.findIndex(([name])=>name==='provider');
+    assert.equal(materializations.size,d.references.length);
+    const table=derive('placement',d,[outputs[provider*2],outputs[provider*2+1],board,...materializations.values()]);
+    const extents=[];
+    let cursor=0;
+    assert.equal(pack.layout.length,order.length);
+    for(const [i,name] of order.entries()){
+      const [role,offset,first,end]=pack.layout[i];
+      assert.equal(role,name);
+      assert.equal(offset,cursor);
+      assert(Number.isSafeInteger(first)&&first>offset);
+      assert.equal(end,first+pack.members[name].bytes);
+      cursor=end;
+      const content=operand(pack.members[name]);
+      extents.push(derive('placement',pack.layout[i],name==='firmware'?[content,table]:[content]));
+    }
+    outputs.push(derive('compose',plan.key,extents));
+  }
   const graph=compileIntent({nodes,outputs},bindings,prior);
   const artifacts=owners.map(([workload,image],i)=>({
     workload,image,realization:graph.results[i*2],evidence:graph.results[i*2+1]

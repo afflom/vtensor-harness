@@ -215,6 +215,8 @@ const refusal=[
   b=>delete b.program.equivalence.substitutions.observation,
   b=>b.program.equivalence.substitutions.observation.domain.sites.pop(),
   b=>b.program.equivalence.substitutions.observation.ports.reverse(),
+  b=>b.artifacts['src/mapping.rs']=witness.directory.prior,
+  b=>b.program.equivalence.substitutions.ownership.current=witness.directory.prior,
   b=>b.program.equivalence.substitutions.observation.domain.publication.pop(),
   b=>b.program.equivalence.substitutions.observation.evidence=altered,
   b=>b.program.equivalence.substitutions.observation.bindings['src/projection.rs'].reverse(),

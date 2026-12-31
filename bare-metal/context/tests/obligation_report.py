@@ -21,7 +21,15 @@ def render(directory):
            '', '| Obligation | Required | Established | Open |','|---|---:|---:|---:|']
     for key,c in s['counts'].items():
         lines.append(f"| {key} | {c['required']:,} | {c['established']:,} | {c['open']:,} |")
-    lines+=['','## Applied rules','',
+    package=s['package']
+    directory=s['directory']
+    lines+=['','## Linked representations','',
+            f"The launcher resolves {len(package['members'])} physical operands under `{package['key']}`. "
+            'The importer, dependencies, byte extents and pinned contents are checked separately from Python effects.',
+            '',f"The {directory['bytes']:,}-byte read-only directory projects {len(directory['runs'])} sealed extents. "
+            f"The linked text contains {len(directory['references'])} direct references. "
+            'The rank proof covers each possible byte address. It does not by itself authorize a dynamic DMA transfer.',
+            '','## Applied rules','',
             '| Judgment | Distinct inputs | Uses | Discharged |',
             '|---|---:|---:|---:|']
     for kind,rows in sorted(s['schemas'].items()):

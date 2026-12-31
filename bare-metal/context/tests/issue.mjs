@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {linkEvents} from '../system/frontier.mjs';
 import {machine} from '../system/machine.mjs';
-import {equivalence,recordBinding} from '../system/equivalence.mjs';
+import {equivalence,ownership,recordBinding} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -12,7 +12,7 @@ import {integers} from "../system/integer.mjs";
 import {activationPrograms} from '../system/packets.mjs';
 // Run from bare-metal/context. Only publishes the public model definition
 // and its address to Console. Independently replay both receipts before use.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {canonicalJson} from '../../../node_modules/prism-code/src/archive.mjs';
@@ -75,6 +75,12 @@ for(const file of files) {
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
+    if(advance&&!x.equivalence.substitutions.ownership){
+      const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
+        .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
+      assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
+      x.equivalence.substitutions.ownership=ownership(kappa,kappa(readFileSync(previous[0]+'continuation.json')));
+    }
     const {scope}=equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
     const projection=await resolveProjection(resolve('../..'));
     const rules=x.equivalence.substitutions;

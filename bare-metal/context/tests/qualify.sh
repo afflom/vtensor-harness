@@ -21,6 +21,7 @@ if [[ -e "$session" || -L "$session" || -e "$d/reverse" || -L "$d/reverse" ]]; t
     echo "Existing checkpoint" >&2
     exit 1
 fi
+python3 tests/directory.py image/kernel.elf >"$out/directory.json"
 python3 tests/launcher.py "$out" --admit "$candidate"
 for name in save resume; do
     args=()

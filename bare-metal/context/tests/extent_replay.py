@@ -5,6 +5,7 @@ import json
 import lzma
 from pathlib import Path
 import re
+import struct
 import sys
 
 from grant_receipt import one, quote, split, refusal, thresholds, occupied, MIB
@@ -49,6 +50,13 @@ def stream(contract, data):
             last = end
         i += 1
         check(root and bool(free)==bool(state.head),'unbound complement')
+        if action=='lease' and 'directory' in contract:
+            address,width=values[i:i+2]
+            i+=2
+            check(address==contract['space']+fields._fields.index('end')*word and width==word,
+                  'wrong lease destination')
+            check(values[i]==pc+struct.calcsize('<I') and sites[values[i]]=='/lease',
+                  'missing completed store')
         free.add(state.frontier)
         yield action,state,free
     raise ValueError('missing completion')
@@ -244,6 +252,21 @@ def assess(folder, contract, case, trace, data):
 def evidence(folder, linked=False):
     record = json.loads((folder/'custody.json').read_text())
     contract = record['contract']
+    if (folder/'directory.json').exists():
+        directory=json.loads((folder/'directory.json').read_bytes())
+        check(contract['directory']==directory,'unsealed directory profile')
+        from control import WORD
+        check(contract['loads']==[pc+WORD for pc,_ in directory['references']],'wrong consuming sites')
+        check(set(record['lookups'])=={'declined','split'},'incomplete directory traces')
+        for case, rows in record['lookups'].items():
+            previous=None
+            for pc,slot,count in rows:
+                check(all(type(v) is int for v in (pc,slot,count)) and pc in contract['loads']
+                      and 0<=slot<directory['bytes']//directory['width'] and count>0,
+                      'unbound lookup')
+                check(previous is None or (pc,slot)>previous,'duplicated lookup')
+                previous=(pc,slot)
+        check(record['lookups']['split'],'directory never consumed')
     if linked:
         from extent_trace import linked as extract, base
         check(contract==json.loads(json.dumps(extract(base/'image/kernel.elf'))),'changed sites')

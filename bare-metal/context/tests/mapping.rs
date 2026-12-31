@@ -3,6 +3,8 @@ mod mapping;
 use mapping::{Mapping, Span};
 
 const ROM: &[u8] = b"sealabcdefghmnop";
+type RomRank = u8;
+use RANGES as ROM_INTERVALS;
 const RANGES: &[(usize, usize, usize)] = &[(4, 12, 0), (16, 20, 8)];
 
 #[test]
@@ -72,4 +74,12 @@ fn immutable_native_views_preserve_bits_and_cannot_cross_the_grant() {
     for (off, len) in [(4, 12), (5, 4), (4, 3), (12, 4), (16, 8), (usize::MAX, 1)] {
         assert!(std::panic::catch_unwind(|| map.floats(off, len)).is_err());
     }
+}
+
+#[test]
+fn rejects_well_formed_but_different_placement() {
+    // Same physical byte count and aligned, ordered runs. Only the
+    // compiled assignment of capabilities distinguishes these layouts.
+    let moved = &[(0, 8, 0), (12, 16, 8)];
+    assert!(std::panic::catch_unwind(|| Mapping::bind(ROM, b"seal", 4, moved, 24)).is_err());
 }

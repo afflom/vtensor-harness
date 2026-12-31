@@ -1,0 +1,83 @@
+{
+  "launch": [
+    "qemu-system-aarch64",
+    "-accel",
+    "tcg,thread=multi",
+    "-cpu",
+    "max",
+    "-smp",
+    "6",
+    "-m",
+    "1024M",
+    "-nodefaults",
+    "-no-reboot",
+    "-display",
+    "none",
+    "-monitor",
+    "none",
+    "-nic",
+    "none",
+    "-M",
+    "virt,gic-version=3",
+    "-chardev",
+    "stdio,id=board,signal=off",
+    "-serial",
+    "chardev:board",
+    "-kernel",
+    "prism-moments.elf"
+  ],
+  "program": "d365730997e6d0a9d391bcd540041d9cf4b92b264ad0d2e2750a55ecac2e99ed",
+  "domain": {
+    "samples": 46342,
+    "pairs": 1073767311,
+    "payloads": [
+      "3a944c5c8e838be9a9c9c93661e91fa683a7f80b5ae4e82f51eabeb4b2d2f6b0",
+      "3a944c5c8e838be9a9c9c93661e91fa683a7f80b5ae4e82f51eabeb4b2d2f6b0",
+      "17a4ba2e3a0742e63ebe2379d890a893d68fba9b0cd69d6fee00397ab6ce6349",
+      "69488ce52e7f075258e69082b8d4e216959f825c16589b3f8102acaee842ec41",
+      "3a944c5c8e838be9a9c9c93661e91fa683a7f80b5ae4e82f51eabeb4b2d2f6b0"
+    ]
+  },
+  "bootReserved": 945328,
+  "trial": {
+    "sha256": "0ca94d7f7f8e26e455d1b516173ac84671befe9859de57fe5fc3bc050eb1eeeb",
+    "events": [
+      "BOOT bank 1074358592 input_end 1074359472 secondary 1074359472 heap 1074687152 limit 2147483648",
+      "TEAM cpus 6 stack_bytes 65536",
+      "PLATFORM blake3:3f0ae2d9c7fd9368956d85c3f07a864e1bfab4a8f108f06cdcb0f178a8b0a6dc",
+      "PROGRAM blake3:70542144964ef49325390a0bc7ebe3acfcedf769176e72486191d6a11a38d9f3",
+      "OWNERSHIP lines 288 ports 32 bitmap 0",
+      "READY Ready",
+      "VALUE 11726961341289",
+      "TEAM joined 1 worker_batches 0 available 6",
+      "SETTLED 1 Ready",
+      "READY Ready",
+      "VALUE 11726961341289",
+      "TEAM joined 1 worker_batches 0 available 6",
+      "SETTLED 2 Ready",
+      "READY Ready",
+      "VALUE 11727655347305",
+      "TEAM joined 1 worker_batches 0 available 6",
+      "SETTLED 3 Ready",
+      "READY Ready",
+      "TEAM joined 1 worker_batches 0 available 6",
+      "REFUSAL CancelActive",
+      "REJECT sample count",
+      "SETTLED 4 Ready",
+      "READY Ready",
+      "VALUE 11726961341289",
+      "TEAM joined 1 worker_batches 0 available 6",
+      "SETTLED 5 Ready",
+      "READY Ready",
+      "TEAM offline 0",
+      "DONE requests 5 state Cold"
+    ],
+    "requestNs": [
+      2121906109,
+      1208952869,
+      1693864916,
+      1950886688,
+      2122363477
+    ]
+  }
+}

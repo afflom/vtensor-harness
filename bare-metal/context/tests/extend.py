@@ -27,8 +27,12 @@ matches = []
 for record in (base/'checks').glob('*/result.json'):
     trial = json.loads(record.read_bytes())
     if trial['candidate']['firmware']==pair['previous']['firmware']:
-        matches.append(trial)
-previous, = matches
+        matches.append((trial,record.parent))
+(previous,prior), = matches
+# Reject a mixed control bundle before spending a full trajectory on it.
+from streaming import authenticated
+control = args.previous.resolve().with_name('prism-linear.elf')
+authenticated(control,json.loads((prior/'diskless.json').read_bytes()))
 baseline = previous['stream']['candidate']
 if baseline['privateBytes'] % (1 << 20):
     raise ValueError('inexpressible RAM size')
@@ -93,7 +97,6 @@ with tempfile.TemporaryDirectory() as tmp:
     if outputs(observations[0]) != outputs(observations[1]):
         raise ValueError('standalone observations changed')
     (records/'diskless.json').write_bytes(runs[0])
-    control = args.previous.resolve().with_name('prism-linear.elf')
     sys.stdout.buffer.write(run('programs.py','--record',records,control,paths[0]))
     sys.stdout.buffer.write(run('registers.py',records,'--run'))
     with args.candidate.resolve().with_name('prism-linear.elf').open('xb') as artifact:

@@ -63,6 +63,11 @@ def pinned():
     for name in ('decoder.json','board.json'):
         source[name] = (base/'system'/name).read_bytes()
     source['provider.json'] = (base/'checks/provider.json').read_bytes()
+    pins=json.loads(source['provider.json'])
+    for name,role in [('decoder.json','decoder'),('board.json','platform')]:
+        require(sha256(source[name]).hexdigest()==pins[role+'Record'] and
+                json.loads(source[name])['admission']['modelKappa']==pins[role],
+                'foreign provider record')
     return source
 
 
@@ -70,6 +75,104 @@ def prefix_authority():
     size,digest = re.fullmatch(r'pub const SIZE:usize=(\d+);\npub const DIGEST:\[u8;32\]=(\[.*\]);\n',
                                (base/'src/origin.rs').read_text()).groups()
     return int(size),'blake3:'+bytes(json.loads(digest)).hex()
+
+
+
+def references(sources):
+    """Replay import instructions and literal archive reads from Python code.
+
+    These are static operand occurrences. Import execution and reachability
+    are distinct obligations. The single-volume launch excludes the split
+    source linker and image export functions, as in modules().
+    """
+    import dis
+    from types import CodeType
+
+    def instructions(code):
+        yield code
+        for obj in code.co_consts:
+            if isinstance(obj, CodeType):
+                yield from instructions(obj)
+
+    result={}
+    for name,source in sources.items():
+        if not name.endswith('.py'):
+            continue
+        occurrences=[]
+        for block in instructions(compile(source,name,'exec',dont_inherit=True)):
+            if name=='media.py' and block.co_name in ('seal','sources'):
+                continue
+            operations=list(dis.get_instructions(block))
+            for i,item in enumerate(operations):
+                if item.opname=='IMPORT_NAME':
+                    child=item.argval+'.py'
+                    if child not in sources:
+                        require(item.argval.partition('.')[0] in sys.stdlib_module_names,
+                                'undeclared import '+item.argval)
+                        continue
+                elif item.opname in ('LOAD_METHOD','LOAD_ATTR') and (
+                        item.argval=='get_data' or (name=='__main__.py' and item.argval=='read')):
+                    key=operations[i+1]
+                    require(key.opname=='LOAD_CONST' and type(key.argval) is str,'nonliteral resource')
+                    child=key.argval
+                    require(child in sources,'unbound archive coordinate')
+                else:
+                    continue
+                occurrences.append((item.positions.lineno,item.positions.col_offset,child))
+        occurrences.sort(key=lambda x:x[:2])
+        result[name]=[child for _,_,child in occurrences]
+    return result
+
+
+
+def physical_ranges(order,members):
+    """Compute local extents without consulting ZIP offsets or data."""
+    import zipfile
+    offset=0
+    layout=[]
+    for name in order:
+        size=members[name]['bytes']
+        info=zipfile.ZipInfo(name)
+        info.file_size=info.compress_size=size
+        info.CRC=0  # CRC does not change header extent
+        begin=offset+len(info.FileHeader())
+        layout.append([name,offset,begin,begin+size])
+        offset=begin+size
+    return layout
+
+
+def verify_wire(path,archive,layout):
+    """Require one coordinate space for local records, central index and importer."""
+    import struct
+    import zipfile as z
+    require(archive.namelist()==[row[0] for row in layout],'unissued physical package order')
+    require(archive.start_dir==layout[-1][-1],'unaccounted archive extent')
+    with path.open('rb') as raw:
+        cursor=archive.start_dir
+        for item,(name,offset,first,end) in zip(archive.infolist(),layout,strict=True):
+            require(item.header_offset==offset and item.filename==item.orig_filename==name
+                    and item.compress_type==z.ZIP_STORED and item.file_size==item.compress_size==end-first
+                    and not (item.extra or item.comment or item.flag_bits),'indirect or ambiguous member')
+            raw.seek(offset)
+            require(raw.read(first-offset)==item.FileHeader(),'local and central header disagree')
+            raw.seek(cursor)
+            row=struct.unpack(z.structCentralDir,raw.read(z.sizeCentralDir))
+            require(row[z._CD_SIGNATURE]==z.stringCentralDir
+                    and row[z._CD_LOCAL_HEADER_OFFSET]==offset
+                    and not row[z._CD_DISK_NUMBER_START] and not row[z._CD_EXTRA_FIELD_LENGTH]
+                    and not row[z._CD_COMMENT_LENGTH]
+                    and raw.read(row[z._CD_FILENAME_LENGTH])==name.encode('ascii'),'foreign directory coordinate')
+            cursor=raw.tell()
+        require(raw.read()==struct.pack(z.structEndArchive,z.stringEndArchive,0,0,
+                    len(layout),len(layout),cursor-archive.start_dir,archive.start_dir,0),
+                'unaccounted archive directory or trailer')
+
+
+def projection(source,members):
+    request=dict(root='__main__.py',uses=references(source),members=members)
+    actual=json.loads(subprocess.check_output(['node',base/'system/package.mjs'],
+                                              input=json.dumps(request).encode()))
+    return dict(**request,**actual,layout=physical_ranges(actual['order'],members))
 
 
 def record(path):
@@ -83,7 +186,9 @@ def record(path):
     # The volume may have an older boot prefix. It has its own attestation.
     sys.path.insert(0,str(base/'system'))
     from media import admitted
+    from media import replacement
     with admitted(path.with_name('prism.img')) as volume:
+        replacement(volume,firmware,source['firmware.sha256'].decode())
         source['identity'] = volume.stamp.encode()
     loader = zipimporter(str(path.resolve()))
     with ZipFile(path) as archive:
@@ -103,7 +208,10 @@ def record(path):
     require((len(source['prefix']),digest)==prefix_authority(),'foreign prefix')
     members = {name:identity(source[name]) for name in sorted(source)}
     members['prefix'] = dict(bytes=len(source['prefix']),kappa=digest)
-    return dict(members=members)
+    result=projection(source,members)
+    with ZipFile(path) as archive:
+        verify_wire(path,archive,result['layout'])
+    return result
 
 
 def unique(pairs):
@@ -133,7 +241,7 @@ def replay(receipt, directory, linked=False):
     require(stamp in (firmware,(base/'checks/volume.sha256').read_text().strip()),'unbound volume')
     source['identity'] = stamp.encode()
     source['firmware.sha256'] = firmware.encode()
-    require(set(receipt)=={'members'},'unknown launcher claim')
+    require(set(receipt)=={'members','uses','order','root','key','layout'},'unknown launcher claim')
     members = receipt['members']
     require(all(type(entry.get('bytes')) is int for entry in members.values()),'noninteger extent')
     check_names(members,[*source,'prefix','firmware'])
@@ -149,7 +257,13 @@ def replay(receipt, directory, linked=False):
         except ValueError:
             continue
         raise ValueError('accepted incomplete or ambiguous launcher')
-    print('Verified',len(members),'launcher inputs against the candidate and the source inventory')
+    independent={name:identity(raw) for name,raw in source.items()}
+    independent['firmware']=firmware_identity(directory,linked)
+    independent['prefix']=dict(bytes=size,kappa=digest)
+    observed=projection({**source,'firmware':None,'prefix':None},independent)
+    require(json.dumps(observed,sort_keys=True)==json.dumps(receipt,sort_keys=True),
+            'changed package dependency, order or address')
+    return observed
 
 
 if __name__=='__main__':
@@ -169,4 +283,5 @@ if __name__=='__main__':
             json.dump(result,file,indent=2)
             file.write('\n')
     else:
-        replay(json.loads(destination.read_bytes(),object_pairs_hook=unique),args.records,args.linked)
+        result=replay(json.loads(destination.read_bytes(),object_pairs_hook=unique),args.records,args.linked)
+        print('Verified',len(result['members']),'launcher operands at',result['key'])

@@ -306,8 +306,20 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             result=declared.get((state,event))
             laws.instance('lifecycle',(name,state,event),result,doc['steps'],[state,event])
             need('physical transition',(name,state,event),result)
-    for name,member in load(directory/'launcher.json')['members'].items():
-        need('packaged operand',name,member)
+    from launcher import unique,replay
+    from directory import reconcile as check_directory
+    issued=json.loads((directory/'launcher.json').read_bytes(),object_pairs_hook=unique)
+    package=replay(issued,directory)
+    quotient=load(directory/'directory.json')
+    require(quotient['image']==package['members']['firmware']['sha256']==binaries['provider']['image'],
+            'different execution authorities')
+    check_directory(quotient,load(directory/'readiness.json'),load(directory/'footprint.json'))
+    def operand_family(key):
+        require(key==package['key'],'different package authority')
+        return package['members'].__getitem__
+
+    for name,member in issued['members'].items():
+        laws.instance('packaged operand',name,member,package['key'],name)
     for name,member in host(directory).items():
         for key,line in dict(module=member['module'],**member['definitions']).items():
             need('launcher effects',name+'/'+key,[member['code'],line])
@@ -402,6 +414,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         entries={k:r['sha256'] for k,r in receipt['processor']['functions'].items()}
         require(not difference(entries,by_entry),'missing entry realization')
     schemas,joins=laws.resolve({
+        'packaged operand':operand_family,
         'physical ownership':ownership_family,
         'mapped realization':mapped_family,
         'control and exception sites':lambda identity:control_family(controls[identity]),
@@ -442,7 +455,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
     # same totals cannot conceal a change of membership, order or law.
     def seal(relation):
         return digest(sorted(relation.items()))
-    return dict(scope=forms['scope'],required=seal(required),verified=seal(verified),missing=seal(gaps),
+    return dict(scope=forms['scope'],package=package,directory=quotient,required=seal(required),verified=seal(verified),missing=seal(gaps),
                 terms=len(forms['terms']),models=len(models),
                 lifecycle=sum(m['lifecycle'] for m in models.values()),
                 images=len(binaries),words=sum(r['words'] for b in binaries.values() for r in b['regions']),
@@ -455,6 +468,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path,nargs='?')
     parser.add_argument('--image',type=Path,help='rebuild every auxiliary image and check this linked provider')
+    parser.add_argument('--launcher',type=Path,help='reopen this exact released executable and volume')
     parser.add_argument('--capture',action='store_true')
     parser.add_argument('--words',type=Path,help='write every decoded PC, word, instruction and control target')
     parser.add_argument('--effects',type=Path,help='export every typed transformation and ordered operand binding')
@@ -465,6 +479,14 @@ def main():
     directory=args.directory or current()
     dest=directory/'completion.json'
     require(not (args.words or args.effects or args.capture) or args.image,'linked executable required')
+    if args.capture or args.complete:
+        require(args.launcher and args.image,'physical launcher and image required')
+    if args.launcher:
+        from launcher import record
+        require(record(args.launcher)==load(directory/'launcher.json'),'different physical launcher')
+    if args.image:
+        from directory import linked
+        require(linked(args.image)==load(directory/'directory.json'),'different linked directory')
     inventory,fields=requirements()
     if args.image:
         with args.words.open('x') if args.words else nullcontext() as listing:
@@ -491,7 +513,7 @@ def main():
                            placements=placement_dependencies(programs,((k,c) for k,keys in missing.items() for c in keys))),
                       f,sort_keys=True)
             f.write('\n')
-    print(json.dumps({k:v for k,v in summary.items() if k!='schemas'},indent=2))
+    print(json.dumps({k:v for k,v in summary.items() if k not in ('schemas','package','directory')},indent=2))
     if args.complete:
         require(args.image,'a completion claim requires independent linked replay')
         if missing:

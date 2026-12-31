@@ -35,6 +35,24 @@ class Custody(TestCase):
                 with self.assertRaises(ValueError):
                     check(re.sub(field+r' (\d+)',lambda m:field+' '+str(int(m[1])+1 if field != 'transient_bytes' else 0),trace))
 
+    def test_effective_lease_destination(self):
+        folder = current()
+        contract = json.loads((folder/'custody.json').read_text())['contract']
+        data = lzma.decompress((folder/'custody-split.xz').read_bytes())
+        word = contract['word']
+        address = contract['space'] + word*contract['fields'].index('end')
+        pc = next(pc for pc,kind in contract['sites'].items()
+                  if kind=='/lease' and int(pc).to_bytes(word,'little') in data)
+        def witness(dest, width):
+            return b''.join(n.to_bytes(word,'little') for n in (dest,width,int(pc)))
+        original = witness(address, word)
+        self.assertIn(original, data)
+        # An unrelated page can contain the exact same displacement.
+        for replacement in (witness(address+contract['directory']['page'],word),
+                            witness(address,word//2)):
+            with self.assertRaisesRegex(ValueError,'wrong lease destination'):
+                list(stream(contract, data.replace(original,replacement,1)))
+
     def test_mutations(self):
         folder = current()
         contract = json.loads((folder/'custody.json').read_text())['contract']

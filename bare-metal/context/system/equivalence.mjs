@@ -314,8 +314,31 @@ function extract(program,rule,kappa,target,relation){
 import * as grants from './grants.mjs';
 import * as journal from './journal.mjs';
 import * as result from './observation.mjs';
+// A physical directory replaces only the upper-bound operation. Validate
+// the complete surrounding reader against its admitted predecessor. Rust
+// const evaluation proves the directory's rank bounds for the linked runs.
+const mapping='src/mapping.rs';
+export function ownership(kappa,evidence){
+  const path=precedent(evidence,kappa);
+  const receipt=JSON.parse(readFileSync(path));
+  const before=readFileSync(path.replace(/continuation\.json$/,'mapping.rs'),'utf8');
+  const after=readFileSync(mapping,'utf8');
+  const marker='// Compile the admitted extent order';
+  const [adapter,body,...extra]=after.split(marker);
+  assert.ok(body&&!extra.length);
+  assert.equal(receipt.artifacts[mapping],address(kappa,before),'different extent reader');
+  const expected=before.replace('        Self { payload, intervals }',
+    '        assert_eq!(intervals, crate::ROM_INTERVALS);\n        Self { payload, intervals }')
+    .replace('self.intervals.partition_point(|&(_, end, _)| end <= at)','ordinal(at)');
+  assert.equal(adapter,expected,'changed physical span or authority');
+  return {relation:'ordered exclusive extent stops',evidence,reader:mapping,
+    prior:receipt.artifacts[mapping],current:address(kappa,after),
+    lowering:address(kappa,marker+body)};
+}
+
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.deepEqual(directory,ownership(kappa,directory.evidence));
   const publication=journal.check(program,precedent(store.evidence,kappa),kappa);
   const summary=result.check(program,precedent(terminal.evidence,kappa),kappa);
   const grant=grants.compile(program,kappa);
@@ -362,6 +385,9 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program}=state;
   const artifacts={...state.artifacts};
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
+  const directory=program.equivalence.substitutions.ownership;
+  assert.equal(artifacts[mapping],directory.current,'unbound extent projection');
+  artifacts[mapping]=directory.prior;
   assert.equal(artifacts[journal.unit],publication.current);
   artifacts[journal.unit]=publication.prior;
   for(const [file,[prior,current]] of Object.entries(publication.bindings)){
@@ -472,7 +498,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

@@ -27,12 +27,13 @@ impl Mapping {
             previous = Some(end);
         }
         assert_eq!(cursor, payload.len());
+        assert_eq!(intervals, crate::ROM_INTERVALS);
         Self { payload, intervals }
     }
     #[inline]
     pub fn resolve(&self, at: usize, through: usize) -> Span {
         assert!(at < through);
-        let i = self.intervals.partition_point(|&(_, end, _)| end <= at);
+        let i = ordinal(at);
         match self.intervals.get(i) {
             Some(&(first, end, offset)) if first <= at => {
                 let start = offset + (at - first);
@@ -58,4 +59,70 @@ impl Mapping {
         assert!(left.is_empty() && right.is_empty(), "misaligned immutable view");
         values
     }
+}
+// Compile the admitted extent order into a directory. A single comparison
+// resolves a bucket exactly iff it contains at most one interior stop.
+// Stops at the bucket origin already belong to its successor.
+type Extent = (usize, usize, usize);
+
+const fn shift_for(runs: &[Extent]) -> u32 {
+    let mut shift = usize::BITS - 1;
+    loop {
+        let mut i = 1;
+        while i < runs.len() {
+            let left = runs[i - 1].1;
+            let right = runs[i].1;
+            assert!(left < right);
+            if left >> shift == right >> shift && left != (left >> shift) << shift {
+                break;
+            }
+            i += 1;
+        }
+        if i >= runs.len() {
+            return shift;
+        }
+        shift -= 1;
+    }
+}
+
+const fn slots(runs: &[Extent], shift: u32) -> usize {
+    if runs.is_empty() {
+        0
+    } else {
+        ((runs[runs.len() - 1].1 - 1) >> shift) + 1
+    }
+}
+
+const fn lower<const N: usize>(runs: &[Extent], shift: u32) -> [crate::RomRank; N] {
+    assert!(N == slots(runs, shift));
+    let mut directory = [0; N];
+    let mut i = 0;
+    let mut slot = 0;
+    while slot < N {
+        let origin = slot << shift;
+        while runs[i].1 <= origin {
+            i += 1;
+        }
+        // Prove rank at the origin and exclude a second interior stop.
+        assert!(i == 0 || runs[i - 1].1 <= origin);
+        assert!(origin < runs[i].1);
+        assert!(i + 1 == runs.len() || runs[i + 1].1 >> shift > slot);
+        directory[slot] = i as crate::RomRank;
+        assert!(directory[slot] as usize == i);
+        slot += 1;
+    }
+    directory
+}
+
+const SHIFT: u32 = shift_for(crate::ROM_INTERVALS);
+static DIRECTORY: [crate::RomRank; slots(crate::ROM_INTERVALS, SHIFT)] =
+    lower(crate::ROM_INTERVALS, SHIFT);
+
+#[inline]
+fn ordinal(at: usize) -> usize {
+    let Some(&index) = DIRECTORY.get(at >> SHIFT) else {
+        return crate::ROM_INTERVALS.len();
+    };
+    let i = index as usize;
+    i + usize::from(crate::ROM_INTERVALS[i].1 <= at)
 }

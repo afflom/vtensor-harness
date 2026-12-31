@@ -471,6 +471,8 @@ def verify(linked):
     if linked:
         subprocess.run([sys.executable,'-B',base/'tests/test_transfer_law.py'],cwd=base,check=True)
         subprocess.run([sys.executable,'-B',base/'tests/translation.py',head],cwd=base,check=True)
+    subprocess.run([sys.executable,'-B',base/'tests/directory.py','--challenge',head/'directory.json'],
+                   cwd=base,check=True)
     inventory=[sys.executable,'-B',base/'tests/completion.py',head]
     with TemporaryDirectory() as scratch:
         agenda=Path(scratch)/'agenda.json'

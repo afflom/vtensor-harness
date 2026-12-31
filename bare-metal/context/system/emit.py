@@ -79,6 +79,11 @@ packed=0
 for first,end in runs:
     mapping.append((first*PAGE,end*PAGE,packed))
     packed+=(end-first)*PAGE
+# The final ordinal is an implicit raw suffix. Only actual extent indices
+# occupy the guest's read-only directory.
+rank_bits=max(0,len(mapping)-1).bit_length()
+rank=next(bits for bits in (8,16,32,64) if bits>=rank_bits)
+text.append(f'#[cfg(target_os="none")] type RomRank=u{rank};')
 text.append('#[cfg(target_os="none")] static ROM_INTERVALS:&[(usize,usize,usize)]=&'+str(mapping)+';')
 
 
