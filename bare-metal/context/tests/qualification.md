@@ -3195,3 +3195,71 @@ relies on provider ownership and stable worker and clock grants within a
 request. These premises still need linked authority evidence. The model
 also does not independently prove that a worker grant predicts the
 concurrency achieved by every run.
+
+## Replaying proof families on the settlement image
+
+This verification checkpoint keeps the firmware, workload and timing
+records from `9057ed6`. Its [physical workflow](../checks/settlement/physical-flow.json)
+binds 1,341 steps and 37 outputs, including an application of the numerical
+certificate and one linked projection for each of seven executable images.
+The [custody workflow](../checks/settlement/custody-flow.json) binds 18 more
+steps. The local replay rejected 3,811 substitutions or dependency
+omissions and 1,130 adjacent transpositions.
+
+The [arithmetic receipt](../checks/settlement/arithmetic.json) distinguishes
+theorems about admitted lists from their application to actual reads.
+Three carrier plans share two reduction terms. The generator instantiates
+four theorems per term. The independent reader reconstructs the index
+incidence, limits and term from the admitted model and checks the theorem
+types for absolute contributions and ordered prefixes in Lean. Each plan
+gets its own application of each of these two results. The physical
+binding must still establish the operands, subtotal widths, actual order
+and machine effects. The signed integer theorem does not cover floating
+point rounding.
+
+The original [difference](../checks/settlement/antecedents.md) still
+contains 8,777 open claims. The six admitted mathematical results do not
+discharge any of those machine applications. Adding three machine operand
+requirements gives 8,780 open claims. The arithmetic receipt binds the
+base difference, the newly established and introduced coordinates, the
+remaining dependency edges of the affected family and the extended
+difference digest.
+
+The [linked replay](linked_proofs.py) re-decodes the final words with
+LLVM, checks the ordered instruction intervals against the region digests
+and reconstructs the direct transfers. The [receipt](../checks/settlement/linked-proofs.json)
+identifies the primary and secondary launches in each image. It records
+82 direct calls to the finite relation. Under ordinary execution from the
+reported local block boundary, the event is constant at all 82 sites.
+The incoming state is constant at 19 sites and unresolved at 63. A null
+input denotes unknown. For every possible numerical reply the checker
+evaluates the instructions from the normal return through the first
+conditional branch. All valid replies take one edge and the refusal
+sentinel takes the other. The two edges can subsequently join. This
+establishes neither a correct successor write nor a side-effect-free
+refusal. The 440 physical transitions still require dynamic caller,
+authority and commitment evidence.
+
+For the 159 vector sites covered by the imported selector relation, the
+checker joins LLVM operands, ACLE ordered roles and SLEIGH physical
+register locations. It separates roles before testing all 35 alias
+partitions. The resulting input views include 442 reads. In particular,
+52 destructive calls require 832 bytes of prior destination values that
+the raw lift omitted. The raw deficits are preserved in the construction
+record. The dependency projection does not change p-code or prove the
+intrinsic's numerical result, upper-register effects or legality at
+execution. Instructions outside the selected domain remain subject to
+their existing obligations.
+
+Run `bash bare-metal/check.sh --laws` from the repository root for the
+offline checks. The strict command also needs the local launcher and
+the linked toolchain. From the root use
+`bash bare-metal/check.sh --complete /absolute/path/to/prism-board-chat.pyz`.
+A nonempty difference still gives a failing exit status. The linked
+phase retains compressed diagnostics under
+`bare-metal/context/.local/qualification/`. Repeated identical files
+share storage. During candidate comparison the observer preserves
+the original site maps, profiles and failure traceback there on error.
+A failure test injected an unsettled lane and checked that unrelated
+session data and symlinks were excluded. Both newly instrumented guest
+runs replayed successfully. The earlier unsettled lane remains unexplained.

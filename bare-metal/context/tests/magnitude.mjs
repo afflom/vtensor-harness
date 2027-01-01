@@ -58,7 +58,7 @@ function lower(form,graph,bounds){
     const n=graph.shape[axes.get(a)];
     assert(Number.isSafeInteger(n)&&n>0);
     axes.delete(a);
-    return ['(.reduce '+n+' '+sub+')',BigInt(n)*bound];
+    return ['(.reduce '+n+' '+sub+')',BigInt(n)*bound,{count:String(n),operand:sub}];
   }
   const result=walk(form.value);
   assert.equal(used.size,graph.shape.length);
@@ -68,24 +68,26 @@ function lower(form,graph,bounds){
   return result;
 }
 
-const programs=new Map(),covered=new Set();
+const template=readFileSync(new URL('./reduction.lean.in',import.meta.url),'utf8').trimEnd();
+const programs=new Map(),covered=new Set(),uses=[];
 for(const [tag,unit] of units){
   if(!unit.integer)continue;
   const {plan}=records[tag];
   const form=equations[bindings[unit.basis]];
   const bounds=new Map([['weight',magnitude],['activation',magnitude]]);
   if(unit.integer.gain!==undefined)bounds.set('gain',BigInt(unit.integer.gain));
-  const [term,maximum]=lower(form,plan.graph,bounds);
+  const [term,maximum,reduction]=lower(form,plan.graph,bounds);
   const width=bits(plan.result);
   const id=kappa(Buffer.from(JSON.stringify([term,String(width)]))).split(':').at(-1);
   assert.match(id,/^[a-f0-9]+$/);
-  const code=[
-    'def term_'+id+' : Expr := '+term,
-    'theorem bound_'+id+' : capacity term_'+id+' = '+maximum+' := by decide',
-    'theorem exact_'+id+' (x : Int) (h : admits term_'+id+' x) :',
-    '    x.natAbs < 2 ^ ('+width+' - 1) :=',
-    '  Nat.lt_of_le_of_lt (sound _ _ h) (by decide)'
-  ].join('\n');
+  assert(reduction,'absolute contributions require a reduction');
+  const {count,operand}=reduction;
+  uses.push({tag:String(tag),id,maximum:String(maximum),width:String(width),count});
+  const values={id,term,maximum,count,operand,width};
+  const code=template.replace(/@(\w+)@/g,(_,key)=>{
+    assert(Object.hasOwn(values,key));
+    return String(values[key]);
+  });
   if(programs.has(id))assert.equal(programs.get(id),code);
   programs.set(id,code);
   covered.add(String(tag));
@@ -101,4 +103,5 @@ for(const [tag,unit] of units){
 }
 assert(programs.size);
 assert.deepEqual(covered,new Set(Object.keys(records)));
-console.log('import Magnitude\nopen Magnitude\n'+[...programs.values()].join('\n\n'));
+if(process.argv.includes('--certificate'))console.log(JSON.stringify({uses,body:[...programs.values()].join('\n\n')}));
+else console.log('import Magnitude\nopen Magnitude\n'+[...programs.values()].join('\n\n'));

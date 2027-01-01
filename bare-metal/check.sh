@@ -8,7 +8,7 @@ if [[ $# == 2 && $1 == --complete ]]; then
     bash ../check.sh --laws
     bash tests/rebuild.sh
     python3 -B tests/test_linked_function.py
-    exec python3 -B tests/completion.py --image image/kernel.elf --launcher "$2" --complete
+    exec bash tests/strict.sh "$2"
 fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then
     echo 'usage: bash bare-metal/check.sh [--laws|--complete /absolute/path/to/prism-board-chat.pyz]' >&2
@@ -143,6 +143,8 @@ if (( $# )); then
     node tests/magnitude.mjs "$current" >target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Exact.olean target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Exact
+    python3 -B tests/arithmetic_proof.py "$current" | cmp - "$current/arithmetic.json"
+    python3 -B tests/test_proof_families.py
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log

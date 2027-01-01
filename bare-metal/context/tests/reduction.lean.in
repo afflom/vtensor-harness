@@ -1,0 +1,14 @@
+def term_@id@ : Expr := @term@
+theorem bound_@id@ : capacity term_@id@ = @maximum@ := by decide
+theorem exact_@id@ (x : Int) (h : admits term_@id@ x) :
+    x.natAbs < 2 ^ (@width@ - 1) :=
+  Nat.lt_of_le_of_lt (sound _ _ h) (by decide)
+theorem contributions_@id@ (xs : List Int) (len : xs.length ≤ @count@)
+    (ok : ∀ x ∈ xs, admits @operand@ x) :
+    (xs.map Int.natAbs).sum ≤ @maximum@ :=
+  Nat.le_trans (sumBound xs (capacity @operand@) (fun x hx => sound _ _ (ok x hx)))
+    (Nat.mul_le_mul_right _ len)
+theorem prefix_@id@ (xs ys : List Int) (len : (xs ++ ys).length ≤ @count@)
+    (ok : ∀ x ∈ xs ++ ys, admits @operand@ x) :
+    xs.sum.natAbs < 2 ^ (@width@ - 1) :=
+  Families.signedPrefix @maximum@ @width@ (by decide) xs ys (contributions_@id@ _ len ok)

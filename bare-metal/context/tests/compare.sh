@@ -62,12 +62,15 @@ python3 tests/compiler_inputs.py "$records" --record
 # A new comparison must reconstruct the placed image and every frame
 # before its physical claims can enter the qualification record.
 python3 -B tests/completion.py "$records" --image image/kernel.elf --launcher "$candidate/prism-board-chat.pyz" --capture \
-    --agenda "$work/agenda.json" --effects "$work/effects.ndjson"
+    --agenda "$work/agenda.json" --effects "$work/effects.ndjson" --words "$work/words"
 node tests/replay-effects.mjs "$records/completion.json" "$work/effects.ndjson" --capture
 node tests/test_physical_frame.mjs "$records/completion.json"
 python3 -B tests/test_emission.py "$records/completion.json" "$work/effects.ndjson"
 rm "$work/effects.ndjson"
 python3 -B tests/antecedents.py "$work/agenda.json" "$records/completion.json" > "$records/antecedents.md"
+python3 -B tests/arithmetic_proof.py "$records" > "$work/arithmetic.json"
+python3 -B tests/linked_proofs.py "$records" "$work/words" "$work/agenda.json" > "$work/linked-proofs.json"
+mv "$work/arithmetic.json" "$work/linked-proofs.json" "$records/"
 python3 -B tests/obligation_report.py "$records" > "$records/obligations.md"
 python3 tests/methods.py "$records" "$control" "$candidate" > "$records/methods.json"
 cp .local/system/mixture.rs "$records/fold.rs"
@@ -77,7 +80,7 @@ python3 tests/transfer.py "$records" "$writer/prism-board-chat.pyz" \
 python3 tests/affinity.py "$records" --run "$candidate/prism-board-chat.pyz"
 python3 tests/pressure_pair.py "$records" "$control" "$candidate"
 # Separate instrumented replays leave the measured guest runs untouched.
-python3 tests/indirect.py "$records" --record "$candidate"
+python3 -B tests/record_observer.py "$records" "$candidate"
 python3 tests/extent_trace.py "$records" "$candidate/prism-board-chat.pyz"
 python3 tests/extent_replay.py "$records" --linked
 python3 -B tests/grant_receipt.py "$records" --report >"$records/admission.md"

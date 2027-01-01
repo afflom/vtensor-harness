@@ -1,0 +1,292 @@
+{
+  "baseline": "9e1f04e7ff8180be2caa6f4c1a0fe1ec0d461358f16c337e567eff80a44868d4",
+  "blocked": [
+    [
+      [
+        "absolute contribution bound",
+        "18"
+      ],
+      [
+        [
+          "machine operand admission",
+          "18"
+        ]
+      ]
+    ],
+    [
+      [
+        "absolute contribution bound",
+        "21"
+      ],
+      [
+        [
+          "machine operand admission",
+          "21"
+        ]
+      ]
+    ],
+    [
+      [
+        "absolute contribution bound",
+        "8"
+      ],
+      [
+        [
+          "machine operand admission",
+          "8"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "18"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "18"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "21"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "21"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "8"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "8"
+        ]
+      ]
+    ]
+  ],
+  "certificate": {
+    "kernel": "leanprover/lean4:v4.32.1",
+    "source": "bd71a4b21ca2b30e08a46b7eee3be82f8af5577a140aa9961160bd8b6ef2b20b",
+    "terms": [
+      "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7"
+    ],
+    "theorems": [
+      "Families.discharge",
+      "Families.observations",
+      "Families.simulate",
+      "Families.stutter",
+      "Families.signedPrefix",
+      "Magnitude.sound",
+      "Magnitude.orderedPrefix",
+      "bound_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "exact_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "contributions_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "prefix_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "bound_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "exact_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "contributions_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "prefix_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7"
+    ],
+    "uses": {
+      "18": {
+        "count": "8",
+        "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+        "maximum": "130023424",
+        "tag": "18",
+        "width": "32"
+      },
+      "21": {
+        "count": "8",
+        "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+        "maximum": "130023424",
+        "tag": "21",
+        "width": "32"
+      },
+      "8": {
+        "count": "32",
+        "id": "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+        "maximum": "524288",
+        "tag": "8",
+        "width": "32"
+      }
+    }
+  },
+  "difference": "30e97c80bf072210ec7cbd04b6f81d7a3eae1e9ab3b6cdc8fa0f89a5179cc839",
+  "established": [
+    [
+      "admitted contribution bound",
+      "18"
+    ],
+    [
+      "admitted contribution bound",
+      "21"
+    ],
+    [
+      "admitted contribution bound",
+      "8"
+    ],
+    [
+      "admitted prefix safety",
+      "18"
+    ],
+    [
+      "admitted prefix safety",
+      "21"
+    ],
+    [
+      "admitted prefix safety",
+      "8"
+    ]
+  ],
+  "introduced": [
+    [
+      [
+        "machine operand admission",
+        "18"
+      ],
+      [
+        {
+          "count": "8",
+          "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+          "maximum": "130023424",
+          "tag": "18",
+          "width": "32"
+        },
+        {
+          "folds": [
+            1
+          ],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1,
+                2
+              ],
+              "gain": [
+                1
+              ],
+              "weight": [
+                1,
+                2
+              ]
+            },
+            "maximum": "130023424",
+            "shape": [
+              null,
+              8,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 256,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ],
+    [
+      [
+        "machine operand admission",
+        "21"
+      ],
+      [
+        {
+          "count": "8",
+          "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+          "maximum": "130023424",
+          "tag": "21",
+          "width": "32"
+        },
+        {
+          "folds": [
+            1
+          ],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1,
+                2
+              ],
+              "gain": [
+                1
+              ],
+              "weight": [
+                1,
+                2
+              ]
+            },
+            "maximum": "130023424",
+            "shape": [
+              null,
+              8,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 256,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ],
+    [
+      [
+        "machine operand admission",
+        "8"
+      ],
+      [
+        {
+          "count": "32",
+          "id": "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+          "maximum": "524288",
+          "tag": "8",
+          "width": "32"
+        },
+        {
+          "folds": [],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1
+              ],
+              "weight": [
+                1
+              ]
+            },
+            "maximum": "524288",
+            "shape": [
+              null,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 32,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ]
+  ],
+  "outstanding": 8780,
+  "scope": "blake3:d1cd30caf86687703583746dd1793138b3e421f70da6e3e1450fbaa59a18e467"
+}

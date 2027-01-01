@@ -699,7 +699,7 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
-    'tests/indirect.py','tests/observer.rs','tests/test_indirect.py','tests/joined.py','tests/partition.py',
+    'tests/indirect.py','tests/record_observer.py','tests/observer.rs','tests/test_indirect.py','tests/joined.py','tests/partition.py',
     'system/dispatch.mjs','tests/joined.mjs','tests/joined-flow.mjs','tests/Joined.lean','checks/joined-axioms.log',
     'system/workloads.mjs','system/scope.mjs','system/walk.mjs','system/equivalence.mjs',
     'tests/equivalence-flow.mjs','tests/scope-flow.mjs','tests/producer-closure.mjs','tests/observations.mjs','tests/scope.mjs',
@@ -719,6 +719,8 @@ if(projection){
     'tests/rank-oracle.rs','tests/mapping.rs','tests/test_readiness.py',
     'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
+    'tests/arithmetic_proof.py','tests/proof_kernel.py','tests/reduction.lean.in','tests/Magnitude.lean',
+    'tests/magnitude.mjs','tests/linked_proofs.py','tests/strict.sh','tests/test_proof_families.py','lean-toolchain',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
     'system/protocol.mjs','tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/test_linked_function.py','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
     'system/build.sh','system/construct.py','system/closure.py','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py','tests/test_incidence.py',
@@ -758,8 +760,27 @@ if(projection){
     return bind('completeness.family.'+i,{judgment,inputs,uses:schemas[judgment]},
       [checker,...witnesses,...requires]);
   });
-  services.push(bind('completeness.difference',inventory.summary.missing,
-    [checker,...witnesses,...domains.values(),...rules]));
+  const difference=bind('completeness.difference',inventory.summary.missing,
+    [checker,...witnesses,...domains.values(),...rules]);
+  services.push(difference);
+  if(Object.hasOwn(manifest,'tests/linked_proofs.py')){
+    const arithmetic=captured('arithmetic'),linked=captured('linked-proofs');
+    for(const proof of [arithmetic,linked]){
+      assert.equal(proof.scope,inventory.summary.scope);
+      assert.equal(proof.baseline,inventory.summary.missing);
+    }
+    assert.deepEqual(Object.keys(linked.images).sort(),images.map(([name])=>name).sort());
+    const sites=images.map(([name,image],i)=>{
+      const facts=linked.images[name];
+      assert.equal(facts.image,image.image);
+      assert.equal(facts.entry,image.finite.entry);
+      return bind('completeness.linked.'+i,{name,facts},[checker,witnesses[i],difference]);
+    });
+    const math=bind('completeness.admitted',arithmetic.certificate,[checker,difference]);
+    const counts=Object.values(inventory.summary.counts);
+    assert.equal(arithmetic.outstanding,counts.reduce((n,k)=>n+k.open,0)+arithmetic.introduced.length);
+    services.push(bind('completeness.applications',{arithmetic,partitions:linked.partitions},[math,...sites]));
+  }
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
 const plan=Object.freeze({action:'create',initialCredits:steps.filter(s=>!s.requires.length).length,steps:Object.freeze(steps)});
