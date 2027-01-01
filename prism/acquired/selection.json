@@ -1,0 +1,535 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "b09854144bd1cb6867bd44d857f7c25a7e2d066b42aca56a06442ab699e48ca8",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 16799.54124996066,
+      "candidate": 15758.165000021458
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 26657.1144925,
+      "candidate": 25858.02320325
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 25910.903750002384,
+      "candidate": 26384.421250015497
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 35889.17648799999,
+      "candidate": 36470.145444999995
+    }
+  ],
+  "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "costs": {
+    "generation": {
+      "control": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 64755712,
+        "otherBytes": 7802118,
+        "readerBytes": 1531659526,
+        "residentBytes": 1735116800,
+        "runtimePeakBytes": 2921497572,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      },
+      "candidate": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 30709760,
+        "otherBytes": 7802118,
+        "readerBytes": 1497613574,
+        "residentBytes": 1769162752,
+        "runtimePeakBytes": 2921500944,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      }
+    },
+    "prefill": {
+      "control": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921600424,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      },
+      "candidate": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921645272,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      }
+    }
+  },
+  "history": {
+    "cold": {
+      "cumulative": {
+        "tiles": 65280,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 72,
+        "publishes": 9,
+        "admissionMicros": 14210,
+        "pending": 773,
+        "direct": 12853,
+        "lookup": 0,
+        "compact": 51645,
+        "directStarts": 30,
+        "lookupStarts": 0,
+        "compactStarts": 64,
+        "directAdmissionUs": 1215,
+        "lookupAdmissionUs": 10430,
+        "compactAdmissionUs": 510
+      }
+    },
+    "repeat": {
+      "cumulative": {
+        "tiles": 65280,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 0,
+        "lookup": 0,
+        "compact": 0,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "resample": {
+      "cumulative": {
+        "tiles": 65280,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 0,
+        "lookup": 0,
+        "compact": 0,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "narrow": {
+      "cumulative": {
+        "tiles": 65280,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 0,
+        "lookup": 0,
+        "compact": 0,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "extend": {
+      "cumulative": {
+        "tiles": 112128,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 6720,
+        "lookup": 0,
+        "compact": 40128,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "extendedRepeat": {
+      "cumulative": {
+        "tiles": 112128,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 0,
+        "lookup": 0,
+        "compact": 0,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "reference": {
+      "cumulative": {
+        "tiles": 200640,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 12000,
+        "lookup": 0,
+        "compact": 76512,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "trial": {
+      "cumulative": {
+        "tiles": 445056,
+        "previousExtras": 504,
+        "observedExtras": 36,
+        "starts": 94,
+        "timedUs": 12155,
+        "untriedPairs": 122
+      },
+      "difference": {
+        "bindings": 0,
+        "publishes": 0,
+        "admissionMicros": 0,
+        "pending": 0,
+        "direct": 36745,
+        "lookup": 0,
+        "compact": 207671,
+        "directStarts": 0,
+        "lookupStarts": 0,
+        "compactStarts": 0,
+        "directAdmissionUs": 0,
+        "lookupAdmissionUs": 0,
+        "compactAdmissionUs": 0
+      }
+    },
+    "prefill": {
+      "cumulative": {
+        "tiles": 1146716,
+        "previousExtras": 6720,
+        "observedExtras": 448,
+        "starts": 1317,
+        "timedUs": 708980,
+        "untriedPairs": 1563
+      },
+      "difference": {
+        "bindings": 888,
+        "publishes": 103,
+        "admissionMicros": 710430,
+        "pending": 3318,
+        "direct": 108328,
+        "lookup": 0,
+        "compact": 589911,
+        "directStarts": 346,
+        "lookupStarts": 0,
+        "compactStarts": 877,
+        "directAdmissionUs": 8070,
+        "lookupAdmissionUs": 684190,
+        "compactAdmissionUs": 4565
+      }
+    }
+  },
+  "sensitivity": {
+    "generation": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": -2928.069067999997,
+            "inferenceMs": -2474.4999998807907,
+            "outsideMs": -453.56906811920635,
+            "hashMicros": -206545,
+            "transportWaitMicros": -340205
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 1537.4552369999801,
+            "inferenceMs": 1493.1499999761581,
+            "outsideMs": 44.305237023821974,
+            "hashMicros": 50405,
+            "transportWaitMicros": 44310
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -5897.628563999999,
+            "inferenceMs": -5464.97000002861,
+            "outsideMs": -432.6585639713885,
+            "hashMicros": -518455,
+            "transportWaitMicros": -1122780
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 4091.8772380000155,
+            "inferenceMs": 2280.8150001764297,
+            "outsideMs": 1811.0622378235857,
+            "hashMicros": 146650,
+            "transportWaitMicros": 290380
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          -89.4320296666677,
+          -1577.9401313333267,
+          900.4211356666661,
+          -2429.414131666672
+        ],
+        "inferenceMs": [
+          -563.6683332920074,
+          -1886.2183332443237,
+          433.15500009059906,
+          -2148.773333311081
+        ],
+        "outsideMs": [
+          474.23630362533976,
+          308.278201910997,
+          467.26613557606714,
+          -280.64079835559096
+        ],
+        "hashMicros": [
+          -107133.33333333333,
+          -192783.33333333334,
+          -3163.3333333333335,
+          -224865
+        ],
+        "transportWaitMicros": [
+          -262696.6666666667,
+          -390868.3333333333,
+          -1838.3333333333333,
+          -472891.6666666667
+        ]
+      }
+    },
+    "prefill": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 2233.278372000008,
+            "inferenceMs": 1954.4399999380112,
+            "outsideMs": 278.8383720619968,
+            "hashMicros": 459510,
+            "transportWaitMicros": 869720
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -5658.696157000013,
+            "inferenceMs": -3639.4950000047684,
+            "outsideMs": -2019.2011569952447,
+            "hashMicros": 3880,
+            "transportWaitMicros": -730340
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 793.7549909999943,
+            "inferenceMs": 823.8850001096725,
+            "outsideMs": -30.130009109678213,
+            "hashMicros": 365380,
+            "transportWaitMicros": 351205
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 4955.538622000022,
+            "inferenceMs": 2755.2400000095367,
+            "outsideMs": 2200.298621990485,
+            "hashMicros": 598860,
+            "transportWaitMicros": 643835
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          30.19915200000105,
+          2660.8573283333412,
+          510.04027900000557,
+          -877.2209313333369
+        ],
+        "inferenceMs": [
+          -20.12333329518636,
+          1844.5216666857402,
+          356.7283333142598,
+          -287.05666665236157
+        ],
+        "outsideMs": [
+          50.32248529518741,
+          816.3356616476012,
+          153.31194568574574,
+          -590.1642646809754
+        ],
+        "hashMicros": [
+          322706.6666666667,
+          474583.3333333333,
+          354083.3333333333,
+          276256.6666666667
+        ],
+        "transportWaitMicros": [
+          88233.33333333333,
+          621586.6666666666,
+          261071.66666666666,
+          163528.33333333334
+        ]
+      }
+    }
+  },
+  "continuity": {
+    "residentDelta": 599908352,
+    "proofDelta": 61434,
+    "otherDelta": -61434,
+    "readerDelta": 599908352,
+    "priorDemand": 990068736,
+    "priorRead": 390160384,
+    "priorVerifiedAgain": 0,
+    "newDemand": 3712573440
+  },
+  "adjacent": [
+    {
+      "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "selected": {
+        "direct": 0,
+        "lookup": 0,
+        "compact": 48
+      },
+      "secondMs": {
+        "direct": 3.4103290000130073,
+        "lookup": 121.58466799999042,
+        "compact": 1.7041779999963182
+      },
+      "repeatedWinners": 48,
+      "firstPassMs": 124.89236299999357,
+      "heldOutMs": 1.7041779999963182,
+      "minimumMs": 1.7041779999963182,
+      "changed": 0,
+      "priceGapMs": 0
+    },
+    {
+      "module": "b09854144bd1cb6867bd44d857f7c25a7e2d066b42aca56a06442ab699e48ca8",
+      "selected": {
+        "direct": 0,
+        "lookup": 0,
+        "compact": 48
+      },
+      "secondMs": {
+        "direct": 3.457935999991605,
+        "lookup": 116.80603799999335,
+        "compact": 1.6810489999988931
+      },
+      "repeatedWinners": 48,
+      "firstPassMs": 127.999574999998,
+      "heldOutMs": 1.6810489999988931,
+      "minimumMs": 1.6810489999988931,
+      "changed": 0,
+      "priceGapMs": 0
+    }
+  ]
+}
