@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Indexed embedding verification](prism/segments/README.md) removes 2.88 GB from mandatory browser startup checks. A fresh 48-position prompt verified 40.67 MB of selected groups. Paired local Chromium runs averaged 47.59 s from launch through one generated token, down from 52.06 s. This excludes model download and discovery.
+
 [Browser activation](prism/boundaries/README.md) now groups complete adjacent tensors using the verified loader request. Both Chromium comparisons saved 189,248,748 source bytes across the same 658 requests. Nine inference cases matched the reference scores. Fresh prompt latency remains substantial.
 
 [Linux v0.7.49 RC 21](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.21) shares [attention inputs](prism/factors/README.md) across heads and visible keys using the same numerical program as the browser. The [packaged index test](prism/scope/README.md) took 44.20 ms versus 53.33 ms for 11,880 keys. Single-key timing regressed. Both upgrade and restart restored all 87 saved positions.

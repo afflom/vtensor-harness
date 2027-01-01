@@ -142,8 +142,8 @@ export async function placementEvidence(read){
 // Full-use intervals do not imply a retention grant. Omit identities,
 // prompts, addresses, checkpoint locations and numerical payloads.
 export async function readinessEvidence(read){
-  const {verify}=await import(pathToFileURL(resolve('tools/boundaries/verify.mjs')));
-  await verify('prism/boundaries');
+  const {verify}=await import(pathToFileURL(resolve('tools/segments/verify.mjs')));
+  await verify('prism/segments');
   const load=path=>{
     const data=read(path);
     assert.deepEqual(data,JSON.parse(readFileSync(path)));
@@ -155,10 +155,12 @@ export async function readinessEvidence(read){
     ({target,elapsedMs,storage,rchar,initialBytes:initial.presentBytes,finalBytes:final.presentBytes}));
   const loader=load('prism/boundaries/observations.json').map(({prior,next,reduced,identifyMicros})=>
     ({frames:next.frames,reduced,priorBytes:prior.sourceBytes,currentBytes:next.sourceBytes,identifyMicros}));
-  const {runs}=load('prism/boundaries/lifecycle.json');
+  const {runs}=load('prism/segments/lifecycle.json');
   const inference=Object.fromEntries(Object.entries(runs).map(([name,{elapsedMs,sourceBytes,usage}])=>
     [name,{elapsedMs,sourceBytes,prefill:usage.prefill,cached:usage.cached,generated:usage.generated}]));
-  return {demand,linux,loader,inference};
+  const segments=load('prism/segments/pairs.json').map(({readyMs,verifyMs,verifiedBytes,loaderBytes,elapsedMs,sourceBytes,rowProofBytes,verificationBytes})=>
+    ({readyMs,verifyMs,verifiedBytes,loaderBytes,elapsedMs,sourceBytes,rowProofBytes,verificationBytes}));
+  return {demand,linux,loader,inference,segments};
 }
 
 export async function review(){

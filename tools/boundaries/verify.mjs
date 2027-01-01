@@ -1,3 +1,4 @@
+import {predecessor} from '../segments/history.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -51,7 +52,7 @@ export async function plan(dir,live=false){
   }else verifyOutcomes(browser);
   const steps=[];
   function add(id,value,paths,...requires){
-    const inputs=paths.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=paths.map(path=>[path,predecessor(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }
