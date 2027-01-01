@@ -1,3 +1,4 @@
+import {historical} from "../factors/history.mjs";
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -28,7 +29,7 @@ export function hostPair(dir,layer,previous,artifact){
   assert.deepEqual({...routed,backend:old.backend},old);
   const browser=read(dir,'browser');
   if(artifact===undefined)verifyOutcomes(browser);
-  else verifyBrowser(browser,artifact);
+  else verifyBrowser(browser,historical(artifact,browser.wasmSha256));
   assert.equal(build.weights,browser.weights);
   assert.deepEqual(shared.equations.contract,browser.equations.contract);
   const {linux,browser:web,checks}=read(dir,'numerical');
