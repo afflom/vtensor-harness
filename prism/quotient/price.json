@@ -1,0 +1,33 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "fafdd9671a3294f199981860a99c39fe81304e6ccacd6046fdd90ce71e9ed189",
+  "prefill": {
+    "promote": false,
+    "regressions": [
+      {
+        "workload": "prefill",
+        "clock": "elapsedMs"
+      },
+      {
+        "workload": "prefill",
+        "clock": "wallMs"
+      }
+    ],
+    "observations": [
+      {
+        "workload": "prefill",
+        "clock": "elapsedMs",
+        "pairs": 2,
+        "control": 37267.64249998331,
+        "candidate": 83437.10750001669
+      },
+      {
+        "workload": "prefill",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 51142.254059000006,
+        "candidate": 97082.1635965
+      }
+    ]
+  }
+}

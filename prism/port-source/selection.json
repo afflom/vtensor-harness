@@ -1,0 +1,788 @@
+{
+  "control": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+  "candidate": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 14321.169999986887,
+      "candidate": 11666.123750001192
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 23317.66080325,
+      "candidate": 20072.18205025
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 23252.271250009537,
+      "candidate": 25923.164999991655
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 31986.90166875,
+      "candidate": 34777.619531000004
+    }
+  ],
+  "selected": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+  "records": {
+    "generation": [
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 3258974208,
+        "reads": 1547935744,
+        "first": 1459101696,
+        "restored": 88834048,
+        "resident": 1711038464,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 460931072,
+        "joined": 460931072,
+        "placed": 1547938048,
+        "pinnedBytes": 3729201428,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497520,
+        "peakTransport": 3604480,
+        "capacity": 1373404240,
+        "requestMs": 19460.566863,
+        "executionMs": 11048.81500005722,
+        "transportWaitUs": 2759060,
+        "placementUs": 373551,
+        "hashUs": 1615640
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 3258974208,
+        "reads": 1510400000,
+        "first": 1459101696,
+        "restored": 51298304,
+        "resident": 1748574208,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 468590592,
+        "joined": 468590592,
+        "placed": 1510402304,
+        "pinnedBytes": 3683316488,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497268,
+        "peakTransport": 3604480,
+        "capacity": 1373404492,
+        "requestMs": 24640.699058000002,
+        "executionMs": 16583.639999985695,
+        "transportWaitUs": 4048280,
+        "placementUs": 527383,
+        "hashUs": 1988165
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 3258974208,
+        "reads": 1549172736,
+        "first": 1459101696,
+        "restored": 90071040,
+        "resident": 1709801472,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 360144896,
+        "joined": 360144896,
+        "placed": 1549175040,
+        "pinnedBytes": 3754122300,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497656,
+        "peakTransport": 3604480,
+        "capacity": 1373404104,
+        "requestMs": 23180.881226999998,
+        "executionMs": 12824.644999980927,
+        "transportWaitUs": 3055765,
+        "placementUs": 455177,
+        "hashUs": 1855930
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 3258974208,
+        "reads": 1572651008,
+        "first": 1459101696,
+        "restored": 113549312,
+        "resident": 1686323200,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 234102784,
+        "joined": 234102784,
+        "placed": 1572653312,
+        "pinnedBytes": 3726350580,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497508,
+        "peakTransport": 3604480,
+        "capacity": 1373404252,
+        "requestMs": 18590.474195000003,
+        "executionMs": 10753.719999909401,
+        "transportWaitUs": 2546090,
+        "placementUs": 411728,
+        "hashUs": 1732355
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 3258974208,
+        "reads": 1553047552,
+        "first": 1459101696,
+        "restored": 93945856,
+        "resident": 1705926656,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 457244672,
+        "joined": 457244672,
+        "placed": 1553049856,
+        "pinnedBytes": 3729643820,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497528,
+        "peakTransport": 3604480,
+        "capacity": 1373404232,
+        "requestMs": 23461.411537,
+        "executionMs": 13687.054999947548,
+        "transportWaitUs": 2954330,
+        "placementUs": 465272,
+        "hashUs": 1923125
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 3258974208,
+        "reads": 1529536512,
+        "first": 1459101696,
+        "restored": 70434816,
+        "resident": 1729437696,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 313802752,
+        "joined": 313802752,
+        "placed": 1529538816,
+        "pinnedBytes": 3694990476,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497212,
+        "peakTransport": 3604480,
+        "capacity": 1373404548,
+        "requestMs": 21829.930576,
+        "executionMs": 12966.740000009537,
+        "transportWaitUs": 2802405,
+        "placementUs": 468334,
+        "hashUs": 1992500
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 3258974208,
+        "reads": 1553129472,
+        "first": 1459101696,
+        "restored": 94027776,
+        "resident": 1705844736,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 360988672,
+        "joined": 360988672,
+        "placed": 1553131776,
+        "pinnedBytes": 3756555384,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497604,
+        "peakTransport": 3604480,
+        "capacity": 1373404156,
+        "requestMs": 20407.756567000004,
+        "executionMs": 11895.22000002861,
+        "transportWaitUs": 2659455,
+        "placementUs": 427944,
+        "hashUs": 1842280
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 3258974208,
+        "reads": 1549737984,
+        "first": 1459101696,
+        "restored": 90636288,
+        "resident": 1709236224,
+        "proof": 7802118,
+        "other": 0,
+        "preissued": 328130560,
+        "joined": 328130560,
+        "placed": 1549740288,
+        "pinnedBytes": 3727358168,
+        "pins": 7808,
+        "shared": 0,
+        "columns": 7680,
+        "products": 7680,
+        "additionalColumns": 0,
+        "columnMacs": 8053063680,
+        "coefficients": 8053063680,
+        "peakRuntime": 2921497432,
+        "peakTransport": 3604480,
+        "capacity": 1373404328,
+        "requestMs": 21987.651390999992,
+        "executionMs": 14189.340000033379,
+        "transportWaitUs": 3334785,
+        "placementUs": 449595,
+        "hashUs": 1860775
+      }
+    ],
+    "prefill": [
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600376,
+        "peakTransport": 3604480,
+        "capacity": 1373301384,
+        "requestMs": 37606.255044,
+        "executionMs": 27998.804999947548,
+        "transportWaitUs": 4486075,
+        "placementUs": 1391941,
+        "hashUs": 6488215
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600296,
+        "peakTransport": 3604480,
+        "capacity": 1373301464,
+        "requestMs": 28036.086151000003,
+        "executionMs": 19958.705000042915,
+        "transportWaitUs": 3489105,
+        "placementUs": 1217403,
+        "hashUs": 6173440
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600288,
+        "peakTransport": 3604480,
+        "capacity": 1373301472,
+        "requestMs": 27255.01176000001,
+        "executionMs": 19683.02999997139,
+        "transportWaitUs": 3337200,
+        "placementUs": 1186041,
+        "hashUs": 6216990
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600264,
+        "peakTransport": 3604480,
+        "capacity": 1373301496,
+        "requestMs": 29058.701157999996,
+        "executionMs": 20913.62000000477,
+        "transportWaitUs": 3611845,
+        "placementUs": 1294781,
+        "hashUs": 6483055
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600288,
+        "peakTransport": 3604480,
+        "capacity": 1373301472,
+        "requestMs": 31161.939813,
+        "executionMs": 22429.03499996662,
+        "transportWaitUs": 3841440,
+        "placementUs": 1352666,
+        "hashUs": 6563095
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600208,
+        "peakTransport": 3604480,
+        "capacity": 1373301552,
+        "requestMs": 35862.615179,
+        "executionMs": 27640.795000076294,
+        "transportWaitUs": 4899180,
+        "placementUs": 1531022,
+        "hashUs": 7433660
+      },
+      {
+        "module": "f1a8b2fd959c0b53f1d8f4aaac03eba33fbd8ca01d5f4b625c48447e0f91ea75",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600280,
+        "peakTransport": 3604480,
+        "capacity": 1373301480,
+        "requestMs": 36582.906743,
+        "executionMs": 27139.43999993801,
+        "transportWaitUs": 4788575,
+        "placementUs": 1526216,
+        "hashUs": 7361690
+      },
+      {
+        "module": "d6d344bd2e5e83c1b46cfd75622bcae0e5d3514cde97fbe41b96883d97911f19",
+        "demand": 4702642176,
+        "reads": 4702642176,
+        "first": 4702642176,
+        "restored": 0,
+        "resident": 0,
+        "proof": 40669308,
+        "other": 0,
+        "preissued": 4295270400,
+        "joined": 4295270400,
+        "placed": 4702654128,
+        "pinnedBytes": 4702654128,
+        "pins": 11731,
+        "shared": 104,
+        "columns": 44952,
+        "products": 11067,
+        "additionalColumns": 33885,
+        "columnMacs": 47135588352,
+        "coefficients": 11604590592,
+        "peakRuntime": 2921600272,
+        "peakTransport": 3604480,
+        "capacity": 1373301488,
+        "requestMs": 41494.568950999994,
+        "executionMs": 30938.31500005722,
+        "transportWaitUs": 5443045,
+        "placementUs": 1733650,
+        "hashUs": 7697490
+      }
+    ]
+  },
+  "sensitivity": {
+    "generation": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": -5180.132195000002,
+            "inferenceMs": -5534.824999928474,
+            "transportWaitUs": -1289220,
+            "hashUs": -372525,
+            "placedBytes": 37535744
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -4590.4070319999955,
+            "inferenceMs": -2070.9250000715256,
+            "transportWaitUs": -509675,
+            "hashUs": -123575,
+            "placedBytes": 23478272
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -1631.4809610000011,
+            "inferenceMs": -720.3149999380112,
+            "transportWaitUs": -151925,
+            "hashUs": 69375,
+            "placedBytes": -23511040
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": -1579.8948239999881,
+            "inferenceMs": -2294.1200000047684,
+            "transportWaitUs": -675330,
+            "hashUs": -18495,
+            "placedBytes": 3391488
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          -2600.5942723333283,
+          -2797.169326666664,
+          -3783.4780169999954,
+          -3800.6733959999997
+        ],
+        "inferenceMs": [
+          -1695.1200000047684,
+          -2849.753333290418,
+          -3299.9566666682563,
+          -2775.354999979337
+        ],
+        "transportWaitUs": [
+          -445643.3333333333,
+          -705491.6666666666,
+          -824741.6666666666,
+          -650273.3333333334
+        ],
+        "hashUs": [
+          -24231.666666666668,
+          -107215,
+          -171531.66666666666,
+          -142241.66666666666
+        ],
+        "placedBytes": [
+          1119573.3333333333,
+          5805397.333333333,
+          21468501.333333332,
+          12500992
+        ]
+      }
+    },
+    "prefill": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 9570.168892999995,
+            "inferenceMs": 8040.099999904633,
+            "transportWaitUs": 996970,
+            "hashUs": 314775,
+            "placedBytes": 0
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 1803.6893979999877,
+            "inferenceMs": 1230.5900000333786,
+            "transportWaitUs": 274645,
+            "hashUs": 266065,
+            "placedBytes": 0
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 4700.6753659999995,
+            "inferenceMs": 5211.760000109673,
+            "transportWaitUs": 1057740,
+            "hashUs": 870565,
+            "placedBytes": 0
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": -4911.662207999994,
+            "inferenceMs": -3798.8750001192093,
+            "transportWaitUs": -654470,
+            "hashUs": -335800,
+            "placedBytes": 0
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          530.9008519999976,
+          3119.727350333333,
+          2154.065360999996,
+          5358.177885666661
+        ],
+        "inferenceMs": [
+          881.1583333412806,
+          3150.994999965032,
+          1823.938333272934,
+          4827.483333349228
+        ],
+        "transportWaitUs": [
+          225971.66666666666,
+          466746.6666666667,
+          205715,
+          776451.6666666666
+        ],
+        "hashUs": [
+          266943.3333333333,
+          283180,
+          81680,
+          483801.6666666667
+        ],
+        "placedBytes": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "handles": {
+    "generation": [
+      {
+        "bound": 2319,
+        "joined": 0,
+        "readBytes": 981835776,
+        "reads": 2319
+      },
+      {
+        "bound": 2268,
+        "joined": 0,
+        "readBytes": 954384384,
+        "reads": 2268
+      },
+      {
+        "bound": 2567,
+        "joined": 0,
+        "readBytes": 1082515456,
+        "reads": 2567
+      },
+      {
+        "bound": 2836,
+        "joined": 0,
+        "readBytes": 1204305920,
+        "reads": 2836
+      },
+      {
+        "bound": 2308,
+        "joined": 0,
+        "readBytes": 978501632,
+        "reads": 2308
+      },
+      {
+        "bound": 2619,
+        "joined": 0,
+        "readBytes": 1112924160,
+        "reads": 2619
+      },
+      {
+        "bound": 2564,
+        "joined": 0,
+        "readBytes": 1083670528,
+        "reads": 2564
+      },
+      {
+        "bound": 2618,
+        "joined": 0,
+        "readBytes": 1109917696,
+        "reads": 2618
+      }
+    ],
+    "prefill": [
+      {
+        "bound": 840,
+        "joined": 8891,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 9731,
+        "joined": 0,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 9731,
+        "joined": 0,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 840,
+        "joined": 8891,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 9731,
+        "joined": 0,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 840,
+        "joined": 8891,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 840,
+        "joined": 8891,
+        "readBytes": 4134707200,
+        "reads": 9731
+      },
+      {
+        "bound": 9731,
+        "joined": 0,
+        "readBytes": 4134707200,
+        "reads": 9731
+      }
+    ]
+  },
+  "exposure": {
+    "generation": {
+      "launches": 4,
+      "exercised": 0,
+      "bound": 10338,
+      "joined": 0,
+      "peerBytes": 4382736384
+    },
+    "prefill": {
+      "launches": 4,
+      "exercised": 4,
+      "bound": 3360,
+      "joined": 35564,
+      "peerBytes": 16538828800
+    }
+  }
+}
