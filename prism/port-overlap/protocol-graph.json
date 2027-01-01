@@ -1,0 +1,25 @@
+{
+  "action": "create",
+  "initialCredits": 4,
+  "steps": [
+    {
+      "id": "original",
+      "requires": [],
+      "payloadKappa": "blake3:f2a20bb35ca09c576e158fdeddaec0f4af6b133b746ed3832a9cd282b3fb634a"
+    },
+    {
+      "id": "reverse",
+      "requires": [
+        "original"
+      ],
+      "payloadKappa": "blake3:c8d0250179002b1a50936800af8b4200efb41a51d1b71ff1517ac04b73cdeae0"
+    },
+    {
+      "id": "confirmation",
+      "requires": [
+        "reverse"
+      ],
+      "payloadKappa": "blake3:52145d23f2213a5fce2e394e6cdcb1e797933d61202250f8104f609328f05fbe"
+    }
+  ]
+}
