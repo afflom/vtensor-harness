@@ -2,6 +2,8 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
+[Sharing a new browser prompt](prism/components/README.md) lets compatible waiting requests reuse their exact prefix after an unrelated request. In both Chromium comparisons the worker evaluated 50 fresh positions instead of 98. All reported probabilities matched.
+
 [Browser continuity after idle](prism/idle/README.md) keeps the last verified row address available after the queue empties. Across two Chromium comparisons the two compatible follow-ups evaluated 2 new positions instead of 51, with matching scores. The initial 48 positions still required evaluation.
 
 [Browser request chains](prism/chain/README.md) let a waiting request supply the intermediate state needed by a longer continuation. In the three-request Chromium comparison, the browser evaluated 50 fresh positions instead of 99. The first input still accounted for 48 of those positions.
