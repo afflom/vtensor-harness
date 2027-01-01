@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {identity} from '../../src/prism/intent.mjs';
+import {issue,check,writeRecord} from '../qualify-flows.mjs';
+import {verify as history} from '../segments/verify.mjs';
+import {current} from '../continuous/check-site.mjs';
+import {publishedWorker} from '../worker-identity.mjs';
+import {deployed} from '../equations/verify.mjs';
+import {lower} from './site.mjs';
+import {fields} from './telemetry.mjs';
+import {program} from './program.mjs';
+import {verifySample,verifyPins} from './sample.mjs';
+import {hash,bundle} from './lower.mjs';
+import parent from '../../prism/segments/lifecycle.json' with {type:'json'};
+import authority from '../../prism/segments/equivalence.json' with {type:'json'};
+
+const read=(dir,key)=>JSON.parse(readFileSync(join(dir,key+'.json')));
+export function validate(pairs,browser){
+  const order=[browser,parent,parent,browser];
+  assert.equal(pairs.length,order.length);
+  for(const [i,p] of pairs.entries()){
+    const source=order[i];
+    assert.deepEqual(p.worker,source.worker);
+    assert.equal(p.binding,identity(source.binding.modules));
+    assert.deepEqual(p.scores,parent.runs.prefill.scores);
+    assert.deepEqual(p.usage,parent.runs.prefill.usage);
+    for(const key of ['workers','loaderBytes','verifiedBytes','transportPeakBytes','rowProofBytes'])
+      assert.equal(p[key],pairs[0][key],key);
+    for(const key of ['readyMs','elapsedMs','verifyMs','wallMs','sourceBytes','leafReads'])
+      assert(Number.isFinite(p[key])&&p[key]>0,key);
+    assert(p.verifyMs<=p.readyMs&&p.readyMs+p.elapsedMs<=p.wallMs);
+    const candidate=source===browser;
+    assert.equal(p.verificationBytes,pairs[1].verificationBytes+(candidate?browser.binding.operand.memory:0));
+    if(!candidate)assert.equal(p.pins,undefined);
+    else{
+      verifyPins(p.pins);
+      for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
+        assert.equal(p.pins[key],browser.runs.prefill.pins[key]);
+    }
+  }
+}
+export async function plan(dir,live=false){
+  const browser=read(dir,'lifecycle'),site=read(dir,'site'),pairs=read(dir,'pairs');
+  const {compiled,...binding}=await lower();
+  for(const [name,text] of Object.entries(compiled))assert.equal(identity(text),binding.modules[name]);
+  assert.deepEqual(browser.binding,binding);
+  verifySample(browser);
+  validate(pairs,browser);
+  const withdrawal=read(dir,'withdraw');
+  assert.deepEqual(withdrawal.worker,browser.worker);
+  assert.equal(withdrawal.aborted,true);
+  assert.equal(withdrawal.survivor.operandPrepares,0);
+  assert.equal(withdrawal.queued,'AbortError');
+  assert.equal(withdrawal.outcome,'cancelled');
+  assert.deepEqual(withdrawal.scores,parent.runs.cold.scores);
+  assert.deepEqual(withdrawal.usage,parent.runs.cold.usage);
+  for(const key of ['withdrawn','survivor']){
+    verifyPins(withdrawal[key]);
+    assert(withdrawal[key].operandPins>0);
+  }
+  if(live){
+    assert.deepEqual(site,current());
+    assert.deepEqual(browser.worker,read('prism','worker'));
+    assert.equal(browser.worker.workerSha256,publishedWorker());
+    assert.equal(browser.wasmSha256,hash(deployed()));
+    const chunks=Object.keys(site).filter(f=>f.endsWith('.js')).map(f=>readFileSync(f,'utf8'));
+    const scripts=chunks.filter(s=>s.includes('Unsettled browser operand lease'));
+    assert.equal(scripts.length,1);
+    const [script]=scripts;
+    for(const term of ['Missing verified row binding','Indexed row identity mismatch',
+      'Invalid browser operand lease',binding.operand.record.key,binding.operand.record.wasm,...Object.keys(fields)])
+      assert(script.includes(term),term);
+    // Recover the exact worker string. Both the new prelude and every
+    // retained byte of the original worker body have independent witnesses.
+    const [match]=script.matchAll(/`(var PrismFrame=(?:[^\\`]|\\[\s\S])*)`/g);
+    const worker=match[1].replace(/\\([\s\S])/g,'$1');
+    assert.equal(hash(worker),browser.worker.workerSha256);
+    const first=(await bundle(program())).length;
+    assert.equal(hash(worker.slice(0,first)),binding.operand.prelude);
+    const control=(await bundle())+worker.slice(first).replace('PrismFrame.receiveFixed(','PrismFrame.receive(');
+    assert.equal(hash(control),parent.worker.workerSha256);
+  }
+  const steps=[];
+  function add(id,value,paths,...requires){
+    const inputs=paths.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    steps.push({id,payloadKappa:identity({value,inputs}),requires});
+    return id;
+  }
+  const prior=add('history',await history('prism/segments'),['tools/pins/history.mjs',
+    'prism/pins/predecessor.json','tools/segments/verify.mjs','tools/equations/browser.mjs']);
+  const guest=add('incidence',binding.operand.record,['prism/obligations/equations.json',
+    'prism/obligations/compile.mjs','prism/obligations/instance.mjs','tools/build-obligations.mjs',
+    'tools/pins/program.mjs'],prior);
+  const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs',
+    'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest);
+  const inference=add('lifecycle',browser,['tools/pins/sample.mjs','tools/pins/suite.mjs'],owner);
+  const release=add('withdrawal',withdrawal,['tools/pins/withdraw.mjs'],owner);
+  const measurements=add('orders',pairs,['tools/pins/trial.mjs'],owner);
+  add('delivery',site,['tools/pins/verify.mjs','tools/pins/seal.mjs','test/pages.test.mjs',
+    'test/delivery.test.mjs','tools/pins/package.mjs','tools/pins/reproduce.sh'],inference,measurements,release);
+  return {action:'create',initialCredits:authority.checkpoint.credits,steps};
+}
+export async function verify(dir,live=false){
+  return check(await plan(dir,live),read(dir,'equivalence'));
+}
+if(import.meta.main){
+  const [dir,action]=process.argv.slice(2);
+  if(action==='issue'){
+    writeRecord(join(dir,'site.json'),current());
+    const graph=await plan(dir,true);
+    writeRecord(join(dir,'equivalence.json'),await issue(graph));
+  }
+  console.log(await verify(dir,true));
+}
