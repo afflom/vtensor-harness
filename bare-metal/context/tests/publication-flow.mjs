@@ -48,15 +48,29 @@ export function project(kappa,decoder,files,receipt,planning){
     for(const [name,value] of Object.entries(claims))assert.deepEqual(value,before.witness[name]);
     assert.deepEqual(Object.keys(receipt.witness).sort(),Object.keys(before.witness).sort());
     const {[controller]:body,...other}=files;
-    assert.deepEqual(other,source);
+    const sameProtocol=Object.hasOwn(source,controller);
+    const team='src/team.rs';
+    const modified=['platform'];
     assert.deepEqual(pin(kappa,body),planning.artifacts.protocol);
-    const prior=readFileSync(paths[0]+'protocol.rs','utf8');
-    assert.deepEqual(pin(kappa,prior),plan.artifacts.protocol);
-    // Compare every caller's exact ordered event path, including errors.
-    const restore=body.slice(body.indexOf('impl State {')).replaceAll('*self=resolve(*self,','self.step(');
-    assert.equal(restore,prior.slice(prior.indexOf('impl State {')));
+    if(sameProtocol){
+      assert.deepEqual(files,source);
+      assert.equal(kappa(readFileSync(paths[0]+'team.rs')),before.artifacts[team]);
+      assert.deepEqual(platform.bindings[team],[before.artifacts[team],receipt.artifacts[team]]);
+      assert.deepEqual(hardware.bindings,platform.bindings);
+      assert.equal(hardware.predecessors[0].readers[team],before.artifacts[team]);
+      assert.notEqual(receipt.artifacts[team],before.artifacts[team]);
+    }else{
+      modified.push('protocol');
+      assert.deepEqual(other,source);
+      const prior=readFileSync(paths[0]+'protocol.rs','utf8');
+      assert.deepEqual(pin(kappa,prior),plan.artifacts.protocol);
+      // Compare every caller's exact ordered event path, including errors.
+      const restore=body.slice(body.indexOf('impl State {')).replaceAll('*self=resolve(*self,','self.step(');
+      assert.equal(restore,prior.slice(prior.indexOf('impl State {')));
+    }
     const artifacts={...receipt.artifacts},inventory={...planning.artifacts};
-    for(const key of ['platform','protocol']){
+    if(sameProtocol)artifacts[team]=before.artifacts[team];
+    for(const key of modified){
       const path='.local/system/'+key+'.rs';
       assert.equal(inventory[key].address,artifacts[path]);
       assert.notEqual(artifacts[path],before.artifacts[path]);
@@ -76,7 +90,8 @@ export function project(kappa,decoder,files,receipt,planning){
     // still belongs to the current decoder and its compilation receipt.
     return {...projected,planning:{...planning,artifacts:projected.planning.artifacts},revision:{current:receipt,
       inventory:{...revision.inventory,platform:planning.artifacts.platform,protocol:planning.artifacts.protocol},
-      history:[epoch,...revision.history].map(row=>({...row,protocol:before.artifacts[controller]})),
+      history:sameProtocol?[{...epoch,protocol:before.artifacts[controller]},...revision.history]:
+        [epoch,...revision.history].map(row=>({...row,protocol:before.artifacts[controller]})),
       steps:(revision.steps??1)+1}};
   }
   const current=receipt;

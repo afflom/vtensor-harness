@@ -15,10 +15,10 @@ from placement import symbol
 
 
 def check_entries(leases, entries):
-    if entries not in (['acquire'],['acquire','retire'],['alloc','dealloc']):
-        raise ValueError('incomplete heap evidence')
-    if leases and entries==['acquire']:
-        raise ValueError('owned output without a retirement entry')
+    for acquire,retire in [('acquire','retire'),('alloc','dealloc')]:
+        if entries == [acquire,retire] or (not leases and entries == [acquire]):
+            return
+    raise ValueError('incomplete heap evidence for the admitted lifetimes')
 
 
 def ownership_demand(term):
@@ -147,9 +147,9 @@ def build(directory,*,root=None,visit=None):
             if obligations!=[lease['owner'] for lease in entry['leases']]:
                 raise ValueError('unbound frame lifetime')
             check_entries(obligations,receipt['ownership']['entries'])
-            if obligations:
+            for acquisition in (['acquire'], ['alloc']) if obligations else ():
                 try:
-                    check_entries(obligations,['acquire'])
+                    check_entries(obligations,acquisition)
                 except ValueError:
                     pass
                 else:

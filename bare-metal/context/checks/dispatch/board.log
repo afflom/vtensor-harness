@@ -1,0 +1,569 @@
+firmware f10f09735c4f1f3ee6be2881fc409be27c742a2d2e77c7b89d90fa448c62aff8
+ACQUISITION e22b0d6168b374f9e7733ade87b86f89ae276641220a0677a81d663df08d6027 capacity 12 participants 12 pages 27858 peak 2322 spans 61 plan_ns 6026312 stage_ns 687280911 join_ns 1414264376 cpu_ns 8678762759
+SEALED 6d163ecadbcaabeec3e7bbe549cabd3880a655e8faf40e0f0ca645a9fa2021f5 pages 27858 bytes 1825767424 prepare_seconds 2.44069
+ATTACH 6d163ecadbcaabeec3e7bbe549cabd3880a655e8faf40e0f0ca645a9fa2021f5 pages 27858
+PHYSICAL ram_bytes 2463105024 rom_bytes 1825767424 rom_base 3536846848
+boot f5ef7515f2d4680e723afd64029a51c7c091f8897da8c510582ca1cb845cba89 18551603200
+BOOT bank 1092392656 input_end 1092393600 secondary 1092393600 heap 1092721280 limit 3536846848
+TEAM cpus 6 stack_bytes 65536
+PLATFORM blake3:77c1fa73a30530f739e8beb76101796d040b8ac1306e680e47ae9734ee4538f6
+Prism blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999 blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c tensors 912 vocab 248320
+image blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf coefficients 18532219392
+SURFACE 88c348d233884182f1273aa52b12c1637dcdeb0129d9e52d4b3aae6c704fd34b workers 6
+DECODER blake3:20f9065bee3e1fda95f0c04019121227d599bd1d2c6ada2d6c71f2ff145a8fd4
+RANK blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7
+ARITHMETIC blake3:a516e746c26f0f4e281b8c73a82f1b218555e9188701b3f1002fdfc569af46cc
+EQUATIONS activation blake3:001b322329d01902b601757213acf35d2fdfd6527802792f2da106f7d5b7fcee reduction blake3:75e3f963d574a6aec56169d0b638109520ebefe4b43982e16dd94b0850d68189
+disk weights sectors 36233600
+LENDING blake3:6254bb7bcc5a906539aaadcd25e56558040e6ea219dd02807e1582bc20d3ca32
+COORDINATES domain 282780 codomain 37293 forward_bytes 565560 inverse_bytes 149172
+COORDINATE_OWNERS forward 1092757088 inverse 1093322656
+disk context sectors 28135056
+OPERANDS required 27827 resident 27827 reads 0 fills 0 io 0 verify 0 ticks 1832
+BINDINGS active 225 guarded 20 source_bytes 6793728 view_bytes 6728192 owned_bytes 131072 fills 0 io 0 verify 0 ticks 212329
+ADMITTED c0a34a7baaa08af451f42c02375457c08c82c869782ff9802cf0337a71ec25a3 ticks_per_second 62500000
+CONTRACT bbeb5f95935b7f65ce29d573cda3c625616a4da23f60babc863d87321bd2c792
+CONTEXT declared 1048576 batch 2902 archive_bytes 14405148672
+PREFIX 0 positions
+Prism board ready. PREFIX 0 positions
+OWNERSHIP lines 288 ports 32 bitmap 8
+READY Ready
+boot_seconds 0.107549
+SUCCESSORS live 2 growth 3104352
+BACKING physical 2439600672 unresolved 62914560
+GRANT suffix 2 available 2373581760 transfer 65536 scores 1024 result Ok(Grant { advance: 2, observe: 2, held: 0 })
+CONTINUATION reused 0 added 2
+frontier 0..2 stages 40 claims 2027 fills 10169
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 14.215154
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 2 bytes 3589440
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [88435916, 88470176, 88553604, 88595904, 88624096, 21500, 2014413, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35942 capacity_after 35942
+CONTRACTIONS demands 2894 distinct 2894 streams 1996 unshared_bytes 4046886912 streamed_bytes 2448678912 fills 10169 distinct_pages 10169
+SHARING evaluated 47146319 prepared 27292968 avoided 19853351 borrowed_bytes 2448676244 stitched_bytes 2668
+WORK rms_hyper_delta [4848, 160, 1920] packets 1352 consumers 2894 blocks 47146319 parameters_reused 368
+BASIS group_blocks 3661 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 1
+TRANSPORT logical 2448681792 fills 10169 same 11188 prior 0 previous 0 capacity 35942
+COVER distinct 10169 parameter_only 0 overflow 0
+FORMAT 0 rows 20303 blocks 20303 ticks 18139549
+FORMAT 8 rows 268668 blocks 27212800 ticks 55678433
+FORMAT 12 rows 737280 blocks 5898240 ticks 123292234
+FORMAT 13 rows 491008 blocks 2957312 ticks 66214920
+FORMAT 14 rows 1425408 blocks 3268608 ticks 89943575
+FORMAT 18 rows 516096 blocks 4128768 ticks 53486099
+FORMAT 21 rows 1425408 blocks 3637248 ticks 59916956
+FORMAT 30 rows 23040 blocks 23040 ticks 17327709
+STREAM blocks 47146319 ticks 483999475
+REDUCTION scores 248320 ticks 1118491
+PRODUCTS reused 0 mixtures 0 retained 682 charge_bytes 13805856 skipped_matrix_bytes 0
+RETAINED inputs 641 input_charge 3273024 result_charge 10532832
+PRICING singles 0 single_ticks 0 runs 42 pages 10169 run_ticks 244324181
+ORDERED terms 632 held 425 carries 79 peak_rows 16 full_rows 16 row_bytes 8192
+PARTIAL built_blocks 488 shared_blocks 0 terms 249856 uses 45711360 bytes 999424 bind_ticks 356263
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 0
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 12 shared 1 direct 196608 ticks 6063861 indexed 5701632 ticks 117228373 bindings 464 ticks 88496 built 464 ticks 258070
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 13 shared 0 direct 8192 ticks 452427 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 13 shared 1 direct 950272 ticks 23261428 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+GRID direct_groups 35586048 shared_groups 13271040
+TABLE source_bytes 2880 borrowed_bytes 2880 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 122880 ticks 41568034
+CORRECTIONS captured_rows 245760 restored_rows 0 replay_ticks 0
+GROUPS projections 1996 partitions 665 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 42 reads 503 pages 10169 submissions 42
+INTEGRITY sealed_pages 27827 checked_pages 10169
+SOURCE mapped_bytes 1815787264 raw_bytes 632894528
+READ_PLAN max_pages 65535 required_reads 503
+DELIVERY extents 503 pipelined 0 worker_pages 0
+EXTENTS reads 503 verified 10169 direct_bytes 666435584 transient_bytes 0 resident_pages 10169
+TIME ticks 889089819 io 64681734 verify 179642447
+TEAM joined 6 worker_batches 15073 available 6
+SETTLED 1 Ready
+READY Ready
+SUCCESSORS live 0 growth 0
+BACKING physical 2355501472 unresolved 0
+GRANT suffix 0 available 2355501472 transfer 65536 scores 1024 result Ok(Grant { advance: 0, observe: 0, held: 0 })
+CONTINUATION reused 2 added 0
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 0.001982
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 2 reconstructed 0 detached false entries 2 bytes 3589440
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [88435596, 88469856, 88553604, 88595904, 88624096, 21508, 2015770, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35942 capacity_after 35942
+CONTRACTIONS demands 1 distinct 1 streams 0 unshared_bytes 349634560 streamed_bytes 0 fills 0 distinct_pages 0
+SHARING evaluated 0 prepared 0 avoided 0 borrowed_bytes 0 stitched_bytes 0
+WORK rms_hyper_delta [0, 0, 0] packets 1 consumers 1 blocks 0 parameters_reused 0
+BASIS group_blocks 8 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 0
+TRANSPORT logical 0 fills 0 same 0 prior 0 previous 0 capacity 35942
+COVER distinct 0 parameter_only 0 overflow 0
+STREAM blocks 0 ticks 0
+REDUCTION scores 0 ticks 0
+PRODUCTS reused 1 mixtures 0 retained 0 charge_bytes 13805856 skipped_matrix_bytes 349634560
+RETAINED inputs 641 input_charge 3273024 result_charge 10532832
+PRICING singles 0 single_ticks 0 runs 42 pages 10169 run_ticks 244324181
+ORDERED terms 0 held 0 carries 0 peak_rows 0 full_rows 0 row_bytes 8192
+PARTIAL built_blocks 0 shared_blocks 0 terms 0 uses 0 bytes 0 bind_ticks 0
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 0
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 5701632 ticks 117228373 bindings 464 ticks 88496 built 464 ticks 258070
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 8192 ticks 452427 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 950272 ticks 23261428 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 0 shared_groups 0
+TABLE source_bytes 0 borrowed_bytes 0 stitched_bytes 0
+DELTA frames 0 heads 32 initial_rows 0 ticks 0
+CORRECTIONS captured_rows 0 restored_rows 0 replay_ticks 0
+GROUPS projections 0 partitions 0 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 0
+INTEGRITY sealed_pages 0 checked_pages 0
+SOURCE mapped_bytes 0 raw_bytes 0
+READ_PLAN max_pages 65535 required_reads 0
+DELIVERY extents 0 pipelined 0 worker_pages 0
+EXTENTS reads 0 verified 0 direct_bytes 0 transient_bytes 0 resident_pages 10169
+TIME ticks 416579 io 0 verify 0
+TEAM joined 1 worker_batches 0 available 6
+SETTLED 2 Ready
+READY Ready
+SUCCESSORS live 1 growth 3104352
+BACKING physical 2355501472 unresolved 0
+GRANT suffix 1 available 2352397120 transfer 65536 scores 1024 result Ok(Grant { advance: 1, observe: 1, held: 0 })
+CONTINUATION reused 1 added 1
+frontier 1..2 stages 40 claims 1479 fills 2217
+prediction 1 token 271 scores 248320 blake3:05f7590ba0777924923082a61044ca80e8d61fa65c6c0b56eb76d3370ee0afb8 bytes [10, 10]
+first_seconds 5.446041
+TEXT [10, 10]
+READOUT resolved 0
+DEPENDENCIES matched 1 reconstructed 1 detached false entries 3 bytes 5384160
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [96940980, 96992096, 97057452, 97114464, 97184736, 31384, 3252138, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35811 capacity_after 35811
+CONTRACTIONS demands 1465 distinct 1465 streams 1465 unshared_bytes 2222997504 streamed_bytes 2222997504 fills 2217 distinct_pages 6522
+SHARING evaluated 25117992 prepared 25117992 avoided 0 borrowed_bytes 2222988716 stitched_bytes 8788
+WORK rms_hyper_delta [2436, 81, 1920] packets 684 consumers 1465 blocks 25117992 parameters_reused 225
+BASIS group_blocks 1848 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 0
+TRANSPORT logical 2222998944 fills 2217 same 2820 prior 0 previous 4305 capacity 35811
+COVER distinct 6522 parameter_only 0 overflow 0
+FORMAT 0 rows 10280 blocks 10280 ticks 5874699
+FORMAT 8 rows 143808 blocks 14098432 ticks 24570862
+FORMAT 12 rows 368640 blocks 2949120 ticks 40972883
+FORMAT 13 rows 371200 blocks 2478080 ticks 41776972
+FORMAT 14 rows 716800 blocks 1638400 ticks 28933313
+FORMAT 18 rows 262144 blocks 2097152 ticks 18731194
+FORMAT 21 rows 720896 blocks 1835008 ticks 25904026
+FORMAT 30 rows 11520 blocks 11520 ticks 8927515
+STREAM blocks 25117992 ticks 195691464
+REDUCTION scores 248320 ticks 966523
+PRODUCTS reused 0 mixtures 0 retained 345 charge_bytes 20785568 skipped_matrix_bytes 0
+RETAINED inputs 965 input_charge 4927520 result_charge 15858048
+PRICING singles 0 single_ticks 0 runs 82 pages 12386 run_ticks 311510915
+ORDERED terms 320 held 213 carries 40 peak_rows 8 full_rows 8 row_bytes 8192
+PARTIAL built_blocks 8 shared_blocks 0 terms 4096 uses 786432 bytes 16384 bind_ticks 3550
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 120
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+PLACEMENT format 12 shared 0 direct 2850816 ticks 38973036 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 5701632 ticks 117228373 bindings 464 ticks 88496 built 464 ticks 258070
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 8192 ticks 452427 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 491520 ticks 8757543 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 950272 ticks 23261428 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 31457280 shared_groups 0
+TABLE source_bytes 1440 borrowed_bytes 1440 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 0 ticks 29229136
+CORRECTIONS captured_rows 122880 restored_rows 122880 replay_ticks 12231665
+GROUPS projections 1465 partitions 0 joined_reads 7 following_pages 90
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 33 reads 117 pages 2079 submissions 40
+INTEGRITY sealed_pages 27827 checked_pages 2217
+SOURCE mapped_bytes 1815824640 raw_bytes 407174304
+READ_PLAN max_pages 65535 required_reads 124
+DELIVERY extents 124 pipelined 0 worker_pages 0
+EXTENTS reads 124 verified 2217 direct_bytes 145293312 transient_bytes 0 resident_pages 12386
+TIME ticks 340735807 io 40134798 verify 27051936
+TEAM joined 6 worker_batches 12540 available 6
+SETTLED 3 Ready
+READY Ready
+SUCCESSORS live 2 growth 3104352
+BACKING physical 2346940832 unresolved 0
+GRANT suffix 2 available 2343836480 transfer 65536 scores 1024 result Ok(Grant { advance: 2, observe: 2, held: 0 })
+CONTINUATION reused 0 added 2
+frontier 0..2 stages 40 claims 1982 fills 1891
+prediction 1 token 585 scores 248320 blake3:e932c45754537ece89a1893a28fd9bdf36d4acb9f5268bed564cf538d827d579 bytes [32, 105]
+first_seconds 7.170794
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 5 bytes 8973600
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [115158244, 115242496, 115284996, 115377120, 115426272, 52848, 6136420, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35533 capacity_after 35533
+CONTRACTIONS demands 2894 distinct 2894 streams 1951 unshared_bytes 4046886912 streamed_bytes 2429386752 fills 1891 distinct_pages 9861
+SHARING evaluated 46969167 prepared 27108648 avoided 19860519 borrowed_bytes 2429374952 stitched_bytes 11800
+WORK rms_hyper_delta [4848, 160, 1920] packets 1352 consumers 2894 blocks 46969167 parameters_reused 368
+BASIS group_blocks 3661 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 1
+TRANSPORT logical 2429389632 fills 1891 same 2815 prior 0 previous 7970 capacity 35533
+COVER distinct 9861 parameter_only 0 overflow 0
+FORMAT 0 rows 20303 blocks 20303 ticks 9038911
+FORMAT 8 rows 268344 blocks 27142144 ticks 29303930
+FORMAT 12 rows 724992 blocks 5799936 ticks 72234941
+FORMAT 13 rows 491008 blocks 2957312 ticks 50240315
+FORMAT 14 rows 1417216 blocks 3260416 ticks 47252978
+FORMAT 18 rows 516096 blocks 4128768 ticks 31099117
+FORMAT 21 rows 1425408 blocks 3637248 ticks 36284379
+FORMAT 30 rows 23040 blocks 23040 ticks 8698311
+STREAM blocks 46969167 ticks 284152882
+REDUCTION scores 248320 ticks 965471
+PRODUCTS reused 4 mixtures 0 retained 678 charge_bytes 34492224 skipped_matrix_bytes 0
+RETAINED inputs 1602 input_charge 8184960 result_charge 26307264
+PRICING singles 1 single_ticks 709215 runs 118 pages 14276 run_ticks 362096309
+ORDERED terms 632 held 428 carries 79 peak_rows 16 full_rows 16 row_bytes 8192
+PARTIAL built_blocks 464 shared_blocks 0 terms 237568 uses 45613056 bytes 950272 bind_ticks 172262
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 150
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 2850816 ticks 38973036 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 98304 ticks 813201 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 5701632 ticks 117228373 bindings 464 ticks 88496 built 464 ticks 258070
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 5701632 ticks 71421740 bindings 464 ticks 44361 built 464 ticks 127901
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 499712 ticks 9209970 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 12288 ticks 182942 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 950272 ticks 23261428 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 958464 ticks 14248512 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 32636928 shared_groups 14745600
+TABLE source_bytes 2880 borrowed_bytes 2880 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 122880 ticks 24420733
+CORRECTIONS captured_rows 245760 restored_rows 0 replay_ticks 0
+GROUPS projections 1951 partitions 695 joined_reads 8 following_pages 103
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 28 reads 115 pages 1727 submissions 37
+INTEGRITY sealed_pages 27827 checked_pages 1891
+SOURCE mapped_bytes 1815787264 raw_bytes 613602368
+READ_PLAN max_pages 65535 required_reads 124
+DELIVERY extents 124 pipelined 0 worker_pages 0
+EXTENTS reads 124 verified 1891 direct_bytes 123928576 transient_bytes 0 resident_pages 14277
+TIME ticks 448541519 io 32271880 verify 19022729
+TEAM joined 6 worker_batches 14964 available 6
+SETTLED 4 Ready
+READY Ready
+SUCCESSORS live 0 growth 0
+BACKING physical 2328699296 unresolved 0
+GRANT suffix 0 available 2328699296 transfer 65536 scores 1024 result Ok(Grant { advance: 0, observe: 0, held: 0 })
+CONTINUATION reused 2 added 0
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 0.000993
+TEXT [32, 105]
+READOUT resolved 1
+DEPENDENCIES matched 2 reconstructed 0 detached true entries 5 bytes 8973600
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [115157924, 115242176, 115284996, 115377120, 115426272, 52856, 6137704, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35533 capacity_after 35533
+CONTRACTIONS demands 1 distinct 1 streams 0 unshared_bytes 349634560 streamed_bytes 0 fills 0 distinct_pages 0
+SHARING evaluated 0 prepared 0 avoided 0 borrowed_bytes 0 stitched_bytes 0
+WORK rms_hyper_delta [0, 0, 0] packets 1 consumers 1 blocks 0 parameters_reused 0
+BASIS group_blocks 8 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 0
+TRANSPORT logical 0 fills 0 same 0 prior 0 previous 0 capacity 35533
+COVER distinct 0 parameter_only 0 overflow 0
+STREAM blocks 0 ticks 0
+REDUCTION scores 0 ticks 0
+PRODUCTS reused 1 mixtures 0 retained 0 charge_bytes 34492224 skipped_matrix_bytes 349634560
+RETAINED inputs 1602 input_charge 8184960 result_charge 26307264
+PRICING singles 1 single_ticks 709215 runs 118 pages 14276 run_ticks 362096309
+ORDERED terms 0 held 0 carries 0 peak_rows 0 full_rows 0 row_bytes 8192
+PARTIAL built_blocks 0 shared_blocks 0 terms 0 uses 0 bytes 0 bind_ticks 0
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 0
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 2949120 ticks 39786237 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 11403264 ticks 188650113 bindings 928 ticks 132857 built 928 ticks 385971
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 512000 ticks 9392912 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 1908736 ticks 37509940 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 0 shared_groups 0
+TABLE source_bytes 0 borrowed_bytes 0 stitched_bytes 0
+DELTA frames 0 heads 32 initial_rows 0 ticks 0
+CORRECTIONS captured_rows 0 restored_rows 0 replay_ticks 0
+GROUPS projections 0 partitions 0 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 0
+INTEGRITY sealed_pages 0 checked_pages 0
+SOURCE mapped_bytes 0 raw_bytes 0
+READ_PLAN max_pages 65535 required_reads 0
+DELIVERY extents 0 pipelined 0 worker_pages 0
+EXTENTS reads 0 verified 0 direct_bytes 0 transient_bytes 0 resident_pages 14277
+TIME ticks 311005 io 0 verify 0
+TEAM joined 1 worker_batches 0 available 6
+SETTLED 5 Ready
+READY Ready
+SUCCESSORS live 1 growth 4612672
+BACKING physical 2328699296 unresolved 0
+GRANT suffix 1 available 2324086624 transfer 65536 scores 1024 result Ok(Grant { advance: 1, observe: 1, held: 0 })
+CONTINUATION reused 2 added 1
+frontier 2..3 stages 40 claims 1479 fills 2158
+prediction 2 token 2688 scores 248320 blake3:154c5070ef1f1e50398a31c29d25bf646340377974b87fe9f70551c7673a1604 bytes [39, 109]
+first_seconds 4.99267
+TEXT [39, 109]
+READOUT resolved 0
+DEPENDENCIES matched 2 reconstructed 2 detached false entries 6 bytes 10768320
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [124677740, 124778848, 124794756, 124901760, 124991456, 62758, 7555207, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35387 capacity_after 35387
+CONTRACTIONS demands 1465 distinct 1465 streams 1465 unshared_bytes 2222997504 streamed_bytes 2222997504 fills 2158 distinct_pages 6542
+SHARING evaluated 25117992 prepared 25117992 avoided 0 borrowed_bytes 2222987148 stitched_bytes 10356
+WORK rms_hyper_delta [2436, 81, 2880] packets 684 consumers 1465 blocks 25117992 parameters_reused 225
+BASIS group_blocks 1848 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 0
+TRANSPORT logical 2222998944 fills 2158 same 2719 prior 0 previous 4384 capacity 35387
+COVER distinct 6542 parameter_only 0 overflow 0
+FORMAT 0 rows 10280 blocks 10280 ticks 5634421
+FORMAT 8 rows 143808 blocks 14098432 ticks 24408108
+FORMAT 12 rows 368640 blocks 2949120 ticks 39496553
+FORMAT 13 rows 371200 blocks 2478080 ticks 36075943
+FORMAT 14 rows 716800 blocks 1638400 ticks 27174193
+FORMAT 18 rows 262144 blocks 2097152 ticks 18618531
+FORMAT 21 rows 720896 blocks 1835008 ticks 23422891
+FORMAT 30 rows 11520 blocks 11520 ticks 6627676
+STREAM blocks 25117992 ticks 181458316
+REDUCTION scores 248320 ticks 950944
+PRODUCTS reused 0 mixtures 0 retained 345 charge_bytes 41471936 skipped_matrix_bytes 0
+RETAINED inputs 1926 input_charge 9839456 result_charge 31632480
+PRICING singles 2 single_ticks 1357135 runs 155 pages 16433 run_ticks 407905336
+ORDERED terms 320 held 214 carries 40 peak_rows 8 full_rows 8 row_bytes 8192
+PARTIAL built_blocks 0 shared_blocks 0 terms 0 uses 0 bytes 0 bind_ticks 0
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 150
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 2949120 ticks 39786237 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 2949120 ticks 39496553 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 11403264 ticks 188650113 bindings 928 ticks 132857 built 928 ticks 385971
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 512000 ticks 9392912 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 491520 ticks 8026367 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 1908736 ticks 37509940 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 31457280 shared_groups 0
+TABLE source_bytes 1440 borrowed_bytes 1440 stitched_bytes 0
+DELTA frames 90 heads 32 initial_rows 0 ticks 36748477
+CORRECTIONS captured_rows 122880 restored_rows 245760 replay_ticks 20547088
+GROUPS projections 1465 partitions 0 joined_reads 12 following_pages 156
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 25 reads 109 pages 1916 submissions 38
+INTEGRITY sealed_pages 27827 checked_pages 2158
+SOURCE mapped_bytes 1815791616 raw_bytes 407207328
+READ_PLAN max_pages 65535 required_reads 122
+DELIVERY extents 122 pipelined 0 worker_pages 0
+EXTENTS reads 122 verified 2158 direct_bytes 141426688 transient_bytes 0 resident_pages 16435
+TIME ticks 312417100 io 23326089 verify 23130858
+TEAM joined 6 worker_batches 12674 available 6
+SETTLED 6 Ready
+READY Ready
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [4556452, 4556736, 124794756, 124901760, 124991456, 62759, 8328887, 0]
+OWNERSHIP heap_pages_returned 187 capacity_before 35387 capacity_after 35574
+RESET
+New conversation.
+TEAM joined 1 worker_batches 0 available 6
+SETTLED 7 Ready
+READY Ready
+SUCCESSORS live 3 growth 4612672
+BACKING physical 2331415680 unresolved 62914560
+GRANT suffix 3 available 2263888448 transfer 65536 scores 1024 result Ok(Grant { advance: 3, observe: 3, held: 0 })
+CONTINUATION reused 0 added 3
+frontier 0..3 stages 40 claims 2413 fills 0
+prediction 2 token 2688 scores 248320 blake3:154c5070ef1f1e50398a31c29d25bf646340377974b87fe9f70551c7673a1604 bytes [39, 109]
+first_seconds 12.444505
+TEXT [39, 109]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 3 bytes 5384160
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [98775460, 98826208, 124794756, 124901760, 124991456, 92726, 11702263, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35574 capacity_after 35574
+CONTRACTIONS demands 4323 distinct 4323 streams 2365 unshared_bytes 5870776320 streamed_bytes 2604613632 fills 0 distinct_pages 12675
+SHARING evaluated 69174646 prepared 28804392 avoided 40370254 borrowed_bytes 2604602492 stitched_bytes 11140
+WORK rms_hyper_delta [7260, 239, 2880] packets 2020 consumers 4323 blocks 69174646 parameters_reused 511
+BASIS group_blocks 5474 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 2
+TRANSPORT logical 2604617952 fills 0 same 1276 prior 0 previous 12675 capacity 35574
+COVER distinct 12675 parameter_only 0 overflow 0
+FORMAT 0 rows 30326 blocks 30326 ticks 51226208
+FORMAT 8 rows 393528 blocks 40327168 ticks 71136461
+FORMAT 12 rows 1105920 blocks 8847360 ticks 139781948
+FORMAT 13 rows 610816 blocks 3436544 ticks 68349914
+FORMAT 14 rows 2134016 blocks 4898816 ticks 83855326
+FORMAT 18 rows 770048 blocks 6160384 ticks 59287442
+FORMAT 21 rows 2129920 blocks 5439488 ticks 64048375
+FORMAT 30 rows 34560 blocks 34560 ticks 62118191
+STREAM blocks 69174646 ticks 599803865
+REDUCTION scores 248320 ticks 965811
+PRODUCTS reused 0 mixtures 0 retained 1019 charge_bytes 20632000 skipped_matrix_bytes 0
+RETAINED inputs 958 input_charge 4891552 result_charge 15740448
+PRICING singles 2 single_ticks 1357135 runs 155 pages 16433 run_ticks 407905336
+ORDERED terms 944 held 634 carries 118 peak_rows 23 full_rows 24 row_bytes 8192
+PARTIAL built_blocks 720 shared_blocks 0 terms 368640 uses 70778880 bytes 1474560 bind_ticks 219395
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 150
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 5898240 ticks 79282790 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 11403264 ticks 188650113 bindings 928 ticks 132857 built 928 ticks 385971
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 8847360 ticks 139781948 bindings 720 ticks 31825 built 720 ticks 187570
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 1003520 ticks 17419279 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 12288 ticks 266704 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 1908736 ticks 37509940 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 1437696 ticks 26787486 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 37453824 shared_groups 23494656
+TABLE source_bytes 4320 borrowed_bytes 4320 stitched_bytes 0
+DELTA frames 90 heads 32 initial_rows 122880 ticks 49214425
+CORRECTIONS captured_rows 368640 restored_rows 0 replay_ticks 0
+GROUPS projections 2365 partitions 873 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 0
+INTEGRITY sealed_pages 27827 checked_pages 0
+SOURCE mapped_bytes 1815833600 raw_bytes 788784352
+READ_PLAN max_pages 65535 required_reads 0
+DELIVERY extents 0 pipelined 0 worker_pages 0
+EXTENTS reads 0 verified 0 direct_bytes 0 transient_bytes 0 resident_pages 16435
+TIME ticks 778193491 io 0 verify 0
+TEAM joined 6 worker_batches 16999 available 6
+SETTLED 8 Ready
+READY Ready
+SUCCESSORS live 1 growth 3104352
+BACKING physical 2331415680 unresolved 0
+GRANT suffix 1 available 2328311328 transfer 65536 scores 1024 result Ok(Grant { advance: 1, observe: 1, held: 0 })
+CONTINUATION reused 1 added 1
+frontier 1..2 stages 40 claims 348 fills 0
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 1.896112
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 1 reconstructed 1 detached false entries 3 bytes 5384160
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [96943156, 96994272, 124794756, 124901760, 124991456, 97177, 12364542, 0]
+OWNERSHIP heap_pages_returned 208 capacity_before 35574 capacity_after 35782
+CONTRACTIONS demands 334 distinct 334 streams 36 unshared_bytes 1659199488 streamed_bytes 399108096 fills 0 distinct_pages 177
+SHARING evaluated 3089665 prepared 3089665 avoided 0 borrowed_bytes 399108096 stitched_bytes 0
+WORK rms_hyper_delta [2436, 81, 1920] packets 294 consumers 334 blocks 3089665 parameters_reused 225
+BASIS group_blocks 834 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 0
+TRANSPORT logical 399109536 fills 0 same 17 prior 0 previous 177 capacity 35782
+COVER distinct 177 parameter_only 0 overflow 0
+FORMAT 0 rows 257 blocks 257 ticks 198915
+FORMAT 8 rows 18948 blocks 984064 ticks 2293745
+FORMAT 13 rows 251392 blocks 1998848 ticks 43962902
+FORMAT 14 rows 8192 blocks 8192 ticks 191135
+FORMAT 18 rows 8192 blocks 65536 ticks 769612
+FORMAT 21 rows 16384 blocks 32768 ticks 538982
+STREAM blocks 3089665 ticks 47955291
+REDUCTION scores 248320 ticks 994810
+PRODUCTS reused 298 mixtures 39 retained 8 charge_bytes 20785568 skipped_matrix_bytes 1260091392
+RETAINED inputs 965 input_charge 4927520 result_charge 15858048
+PRICING singles 2 single_ticks 1357135 runs 155 pages 16433 run_ticks 407905336
+ORDERED terms 8 held 5 carries 1 peak_rows 6 full_rows 8 row_bytes 8192
+PARTIAL built_blocks 0 shared_blocks 0 terms 0 uses 0 bytes 0 bind_ticks 0
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 3
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 5898240 ticks 79282790 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 20250624 ticks 328432061 bindings 1648 ticks 164682 built 1648 ticks 573541
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 1015808 ticks 17685983 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 12288 ticks 269591 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 3346432 ticks 64297426 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 786432 shared_groups 0
+TABLE source_bytes 1440 borrowed_bytes 1440 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 0 ticks 30920820
+CORRECTIONS captured_rows 122880 restored_rows 122880 replay_ticks 11797481
+GROUPS projections 36 partitions 0 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 0
+INTEGRITY sealed_pages 5941 checked_pages 0
+SOURCE mapped_bytes 389081088 raw_bytes 10028448
+READ_PLAN max_pages 65535 required_reads 0
+DELIVERY extents 0 pipelined 0 worker_pages 0
+EXTENTS reads 0 verified 0 direct_bytes 0 transient_bytes 0 resident_pages 16435
+TIME ticks 118834423 io 0 verify 0
+TEAM joined 6 worker_batches 5315 available 6
+SETTLED 9 Ready
+READY Ready
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [4556452, 4556736, 124794756, 124901760, 124991456, 97178, 12719139, 0]
+OWNERSHIP heap_pages_returned 221 capacity_before 35782 capacity_after 36003
+RESET
+New conversation.
+TEAM joined 1 worker_batches 0 available 6
+SETTLED 10 Ready
+READY Ready
+SUCCESSORS live 2 growth 3104352
+BACKING physical 2359532448 unresolved 62914560
+GRANT suffix 2 available 2293513536 transfer 65536 scores 1024 result Ok(Grant { advance: 2, observe: 2, held: 0 })
+CONTINUATION reused 0 added 2
+frontier 0..2 stages 40 claims 2027 fills 0
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 7.58936
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 2 bytes 3589440
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [88435916, 88470176, 124794756, 124901760, 124991456, 118625, 14817320, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 35941 capacity_after 35941
+CONTRACTIONS demands 2894 distinct 2894 streams 1996 unshared_bytes 4046886912 streamed_bytes 2448678912 fills 0 distinct_pages 10169
+SHARING evaluated 47146319 prepared 27292968 avoided 19853351 borrowed_bytes 2448676244 stitched_bytes 2668
+WORK rms_hyper_delta [4848, 160, 1920] packets 1352 consumers 2894 blocks 47146319 parameters_reused 368
+BASIS group_blocks 3661 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 1
+TRANSPORT logical 2448681792 fills 0 same 1019 prior 0 previous 10169 capacity 35941
+COVER distinct 10169 parameter_only 0 overflow 0
+FORMAT 0 rows 20303 blocks 20303 ticks 12013874
+FORMAT 8 rows 268668 blocks 27212800 ticks 37530618
+FORMAT 12 rows 737280 blocks 5898240 ticks 91684337
+FORMAT 13 rows 491008 blocks 2957312 ticks 58741398
+FORMAT 14 rows 1425408 blocks 3268608 ticks 64274524
+FORMAT 18 rows 516096 blocks 4128768 ticks 38190129
+FORMAT 21 rows 1425408 blocks 3637248 ticks 44213187
+FORMAT 30 rows 23040 blocks 23040 ticks 12253571
+STREAM blocks 47146319 ticks 358901638
+REDUCTION scores 248320 ticks 948548
+PRODUCTS reused 0 mixtures 0 retained 682 charge_bytes 13805856 skipped_matrix_bytes 0
+RETAINED inputs 641 input_charge 3273024 result_charge 10532832
+PRICING singles 2 single_ticks 1357135 runs 155 pages 16433 run_ticks 407905336
+ORDERED terms 632 held 425 carries 79 peak_rows 16 full_rows 16 row_bytes 8192
+PARTIAL built_blocks 480 shared_blocks 0 terms 245760 uses 47185920 bytes 983040 bind_ticks 173017
+COST_SCOPE blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344 workers 6 frequency 62500000 direct 4 table 2048 link 16 reused 150
+COST_PRIOR blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df format 12 shared 0 direct 5898240 ticks 79282790 indexed 98304 ticks 1999847 bindings 8 ticks 1266 built 8 ticks 2284
+PLACEMENT format 12 shared 0 direct 0 ticks 0 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d format 12 shared 1 direct 196608 ticks 6063861 indexed 20250624 ticks 328432061 bindings 1648 ticks 164682 built 1648 ticks 573541
+PLACEMENT format 12 shared 1 direct 0 ticks 0 indexed 5898240 ticks 91684337 bindings 480 ticks 42506 built 480 ticks 130511
+COST_PRIOR blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135 format 13 shared 0 direct 1028096 ticks 17955574 indexed 4096 ticks 379337 bindings 8 ticks 1434 built 8 ticks 2412
+PLACEMENT format 13 shared 0 direct 12288 ticks 307825 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+COST_PRIOR blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c format 13 shared 1 direct 3346432 ticks 64297426 indexed 8192 ticks 877250 bindings 16 ticks 1008 built 16 ticks 4843
+PLACEMENT format 13 shared 1 direct 958464 ticks 18024328 indexed 0 ticks 0 bindings 0 ticks 0 built 0 ticks 0
+GRID direct_groups 35586048 shared_groups 13271040
+TABLE source_bytes 2880 borrowed_bytes 2880 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 122880 ticks 29437556
+CORRECTIONS captured_rows 245760 restored_rows 0 replay_ticks 0
+GROUPS projections 1996 partitions 665 joined_reads 0 following_pages 0
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 0
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 0
+INTEGRITY sealed_pages 27827 checked_pages 0
+SOURCE mapped_bytes 1815787264 raw_bytes 632894528
+READ_PLAN max_pages 65535 required_reads 0
+DELIVERY extents 0 pipelined 0 worker_pages 0
+EXTENTS reads 0 verified 0 direct_bytes 0 transient_bytes 0 resident_pages 16435
+TIME ticks 474702036 io 0 verify 0
+TEAM joined 6 worker_batches 14939 available 6
+SETTLED 11 Ready
+READY Ready
+TEAM offline 5
+INDEX resident_scans 0 fetched_tiles 0
+HISTORY reads 0 writes 0 received 0 sent 0 end 0
+DONE requests 11 state Cold

@@ -22,6 +22,7 @@ pub use smp::*;
 #[cfg(target_os = "none")]
 mod smp {
     use super::*;
+    use crate::platform::joined::{Cursor, Grant};
     use alloc::{boxed::Box, vec::Vec};
     use core::{
         hint::spin_loop,
@@ -63,10 +64,8 @@ mod smp {
     static ACTIVE: AtomicBool = AtomicBool::new(false);
     struct Job {
         context: *const (),
-        invoke: unsafe fn(*const (), usize, Range<usize>),
-        next: AtomicUsize,
-        n: usize,
-        width: usize,
+        invoke: unsafe fn(*const (), usize, Grant<'_>),
+        cursor: Cursor,
     }
     // A borrowed job can finish before the owner joins. Only ring the
     // owner's doorbell if it has committed to sleeping on this exact lane.
@@ -74,22 +73,9 @@ mod smp {
     const WAITING: *mut Job = ptr::without_provenance_mut(1);
     impl Job {
         fn drain(&self, lane: usize) {
-            let mut start = self.next.load(Relaxed);
-            while start < self.n {
-                // Guided partitioning adapts to preemption. Only the owner of
-                // a successful claim may write the corresponding output rows.
-                let end = start + (self.n - start).div_ceil(self.width);
-                match self
-                    .next
-                    .compare_exchange_weak(start, end, Relaxed, Relaxed)
-                {
-                    Ok(_) => {
-                        unsafe { (self.invoke)(self.context, lane, start..end) }
-                        start = self.next.load(Relaxed);
-                    }
-                    Err(next) => start = next,
-                }
-            }
+            self.cursor.acquire(|grant| unsafe {
+                (self.invoke)(self.context, lane, grant);
+            });
         }
     }
     fn lanes() -> &'static [Lane] {
@@ -222,7 +208,8 @@ mod smp {
             return;
         }
         assert!(owner() && ACTIVE.load(Acquire));
-        let count = n.min(width());
+        let cursor = Cursor::new(n, width());
+        let count = cursor.participants();
         if count == 1 {
             transfer();
             body(0, 0..n);
@@ -230,15 +217,19 @@ mod smp {
         }
         assert!(!DISPATCH.swap(true, Relaxed), "nested parallel dispatch");
         engage(count);
-        unsafe fn call<F: Fn(usize, Range<usize>)>(p: *const (), i: usize, r: Range<usize>) {
-            (&*p.cast::<F>())(i, r);
+        // SAFETY: the entry and context are paired here, and the owner
+        // joins every accepted offer before either borrowed value expires.
+        unsafe fn call<F: Fn(usize, Range<usize>) + Sync>(
+            p: *const (),
+            i: usize,
+            grant: Grant<'_>,
+        ) {
+            grant.consume(i, &*p.cast::<F>());
         }
         let job = Job {
             context: ptr::from_ref(&body).cast(),
             invoke: call::<F>,
-            next: AtomicUsize::new(0),
-            n,
-            width: count,
+            cursor,
         };
         let p = ptr::from_ref(&job).cast_mut();
         let workers = &lanes()[1..count];

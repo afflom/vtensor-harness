@@ -130,7 +130,21 @@ def observation(graph, lanes, events, expected):
     n, = re.findall(r'^TEAM cpus (\d+) ', '\n'.join(events), re.M)
     workers, = re.findall(r'^TEAM offline (\d+)$', '\n'.join(events), re.M)
     result = reconcile(graph, lanes, int(n), int(workers)+1)
-    return dict(outcome=outputs(events), workers=int(workers), summary=result, lanes=lanes)
+    record = dict(outcome=outputs(events), workers=int(workers), summary=result, lanes=lanes)
+    # Keep the join totals from the instrumented run itself. Assignment
+    # races make counts from a separate run inapplicable to these edges.
+    joins = [line for line in events if line.startswith('TEAM joined ')]
+    if joins:
+        requests, = re.findall(r'^DONE requests (\d+) ', '\n'.join(events), re.M)
+        require(len(joins) == int(requests), 'unaccounted join')
+        for line in joins:
+            entry = re.fullmatch(r'TEAM joined (\d+) worker_batches (\d+) available (\d+)', line)
+            require(entry, 'invalid worker settlement')
+            joined, batches, available = map(int, entry.groups())
+            require(0 < joined <= int(workers)+1 <= available == int(n) and
+                    (not batches or joined > 1), 'invalid worker accounting')
+        record['joins'] = joins
+    return record
 
 
 def physical(standalone, image):
@@ -156,8 +170,11 @@ def replay(folder, record, profile, *, live):
             ('standalone', p, record['control'], disk['events'])):
         run = record[key]
         graph = recover(control, proc, profile)
-        events = run['outcome']+['TEAM offline '+str(run['workers'])]
+        events = run['outcome']+run.get('joins',[])+['TEAM offline '+str(run['workers'])]
         measured = observation(graph, run['lanes'], events, reference)
+        if key == 'decoder' and 'joins' in measured:
+            from joined import separation
+            measured['separation'] = separation(folder)
         require(measured == run, 'changed observation')
         print(key, json.dumps(measured['summary']))
 
@@ -237,6 +254,8 @@ def collect(folder, candidate, tmp):
     lanes = parse((root/'profile').read_text(),proc['origin'])
     report['decoder'] = observation(graph, lanes, (root/'pressure.log').read_text().splitlines(),
                                     (folder/'pressure.log').read_text().splitlines())
+    from joined import separation
+    report['decoder']['separation'] = separation(folder)
     return report
 
 

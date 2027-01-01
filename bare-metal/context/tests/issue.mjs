@@ -19,6 +19,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {canonicalJson} from '../../../node_modules/prism-code/src/archive.mjs';
 import {runtimeCompiler} from '../system/contract.mjs';
+import {dispatch} from '../system/dispatch.mjs';
 import {boardFiles,platformIdentity} from '../system/board.mjs';
 import {reservation} from '../system/geometry.mjs';
 import {contractions,readiness} from '../system/rows.mjs';
@@ -89,7 +90,10 @@ for(const file of files) {
       assert.notEqual(x.runtime.platform,source.runtime.platform);
       assert.equal(source.runtime.platform,read(parent+'board.json').admission.prismModel.modelKappa);
       platform.evidence.unshift(kappa(readFileSync(parent+'continuation.json')));
-      for(const [key,pair] of Object.entries(platform.bindings))pair[0]=receipt.artifacts[key];
+      for(const [key,pair] of Object.entries(platform.bindings)){
+        pair[0]=receipt.artifacts[key];
+        pair[1]=kappa(readFileSync(key));
+      }
       const programs=decoderPrograms(board.execution.workloads,x.relations,scope.domain,x.runtime.sequence);
       const observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
       assert.deepEqual(scope.observations,observations,'unexpected change of observation law');
@@ -113,6 +117,7 @@ for(const file of files) {
     streams(x,admit(read('system/arithmetic.json')).execution,kappa);
     checkScalars(x.scalars,admit(read('system/arithmetic.json')).execution,kappa);
   }
+  if(platform&&advance)x.dispatch=dispatch(x.frames);
   if(platform)x.implementation=platformIdentity(kappa);
   const prismModel={...model,modelKappa:kappa(Buffer.from(canonicalJson(model)))};
   if(verify)assert.equal(prismModel.modelKappa,sealed.modelKappa,'implementation drift');

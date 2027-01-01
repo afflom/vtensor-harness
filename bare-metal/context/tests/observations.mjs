@@ -1,3 +1,4 @@
+import {joinedFlow} from './joined-flow.mjs';
 import {physicalFrame} from './physical-frame.mjs';
 import {reconstruct} from './imports.mjs';
 import {grantFlow,disclosures} from './grant-flow.mjs';
@@ -306,7 +307,7 @@ if(execution.frameUnit){
       assert.ok(Array.isArray(program.leases));
       const abi=image.ownership.entries.join('/');
       assert.ok(['acquire/retire','alloc/dealloc'].includes(abi)||
-        (!program.leases.length&&abi==='acquire'),'unbound allocator lifetime');
+        (!program.leases.length&&['acquire','alloc'].includes(abi)),'unbound allocator lifetime');
     }
     return bind('unit.image.'+key.split(':')[1],{program,image},[exposed]);
   });
@@ -395,6 +396,11 @@ function applyRevision(receipt,plan,revision){
     assert.equal(history.length,current.witness.platform.predecessors.length);
     assert.equal(current.modelKappa,receipt.modelKappa);
     assert.equal(current.root,receipt.root);
+    const team='src/team.rs';
+    if(current.artifacts[team]!==receipt.artifacts[team]){
+      assert.deepEqual(current.witness.platform.bindings[team],[receipt.artifacts[team],current.artifacts[team]]);
+      receipt.artifacts[team]=current.artifacts[team];
+    }
     for(const key of ['platform','workloads',...(revision.steps?['protocol']:[])]){
       const path='.local/system/'+key+'.rs';
       assert.equal(inventory[key].address,current.artifacts[path]);
@@ -658,6 +664,8 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
+    'tests/indirect.py','tests/observer.rs','tests/test_indirect.py','tests/joined.py',
+    'system/dispatch.mjs','tests/joined.mjs','tests/joined-flow.mjs','tests/Joined.lean','checks/joined-axioms.log',
     'system/workloads.mjs','system/scope.mjs','system/walk.mjs','system/equivalence.mjs',
     'tests/equivalence-flow.mjs','tests/scope-flow.mjs','tests/producer-closure.mjs','tests/observations.mjs','tests/scope.mjs',
     'system/execution.mjs','system/traversal.mjs','src/projection.rs','tests/execution-flow.mjs','tests/execution.mjs','tests/test_execution.py','tests/series.py','tests/row-delivery.rs',
@@ -686,6 +694,8 @@ if(projection){
   if(mode==='--issue'||mode==='--stage-plan')writeRecord(join(directory,'checker.json'),manifest);
   if(!archived&&existsSync(join(directory,'checker.json')))assert.deepEqual(captured('checker'),manifest);
   const checker=bind('completeness.rules',manifest,[scope]);
+  if(execution.dispatch)services.push(joinedFlow(bind,execution,inventory,captured('indirect'),
+    captured('continuation'),captured('planning'),[checker,...witnesses]));
   const {counts,schemas,incidence}=inventory.summary;
   assert.deepEqual(Object.keys(schemas).sort(),Object.keys(incidence).sort());
   // A requirement can itself be conditional. Separate the required facts

@@ -56,6 +56,7 @@ if (( $# )); then
     python3 tests/series.py --programs
     node tests/processor.mjs
     node tests/claims.mjs
+    node tests/joined.mjs
     python3 tests/transport.py
     node tests/intervals.mjs
     node tests/selection.mjs
@@ -88,6 +89,8 @@ if (( $# )); then
     node tests/archives.mjs
     lean -DwarningAsError=true -R tests -o target/proof/Indexed.olean tests/Indexed.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Indexed
+    lean -DwarningAsError=true -R tests -o target/proof/Joined.olean tests/Joined.lean | cmp - checks/joined-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Joined
     lean -DwarningAsError=true -R tests -o target/proof/Imports.olean tests/Imports.lean | cmp - checks/import-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Imports
     lean -DwarningAsError=true -R tests -o target/proof/Fields.olean tests/Fields.lean

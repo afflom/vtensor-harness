@@ -219,23 +219,20 @@ def audit(image):
     with decode() as dis:
         pending=[]
         roots={k:v for k,v in helpers.items() if v[-1].split('::')[-1] in ('acquire','retire')}
+        # The linker can expose a partition entry or a GlobalAlloc
+        # boundary. Resolve the same ownership effects for either ABI.
+        external=[r.split() for r in names if '::GlobalAlloc>::' in r]
+        require(bool(roots) != bool(external),'missing or mixed heap ABI')
+        entries=list(roots.values()) if roots else external
+        acquire,retire=('acquire','retire') if roots else ('alloc','dealloc')
+        methods=[v[-1].split('::')[-1] for v in entries]
+        require(sorted(methods) in ([acquire],[acquire,retire]),'ambiguous heap role')
+        if retire not in methods:
+            require(not any(re.search(r'::(retire|dealloc|__rust_dealloc|__rust_realloc)\b',r)
+                            for r in names),'unverified release')
         if roots:
-            # A pure input observer can have only boot-lifetime allocations.
-            # The temporary affinity vector previously forced a retirement
-            # even when no reachable consumer released a grant.
-            methods=[v[-1].split('::')[-1] for v in roots.values()]
-            if methods==['acquire']:
-                require(not any(re.search(r'::(retire|dealloc|__rust_dealloc|__rust_realloc)\b',r)
-                                for r in names),'unverified release')
-            else:
-                require(sorted(methods)==['acquire','retire'],'missing partition entry')
-            require(not any('::GlobalAlloc>::' in r for r in names),'mixed heap ABI')
             result['inline']=inlined_guards(data,text,names,dis,owner,helpers,set(roots))
-            pending=[(row[-1].split('::')[-1],row) for row in roots.values()]
-        else:
-            for op in ('alloc','dealloc'):
-                row,=(r.split() for r in names if r.endswith('::GlobalAlloc>::'+op))
-                pending.append((op,row))
+        pending=list(zip(methods,entries,strict=True))
         while pending:
             op,row=pending.pop()
             start,size=int(row[0],16),int(row[1],16)

@@ -56,6 +56,41 @@ class Transfers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'changed observed result'):
             observation(self.graph,[self.lane],['VALUES [2]'],['VALUES [3]'])
 
+    def test_dispatch_separation(self):
+        from joined import cuts
+        branches = {0:('blr',None), 2*WORD:('cbz',4*WORD), 4*WORD:('b',0)}
+        releases = {WORD,3*WORD}
+        self.assertEqual(cuts(0,5,branches,releases),[WORD])
+        branches[WORD] = ('cbz',0)
+        self.assertEqual(cuts(0,5,branches,{3*WORD}),[])
+        branches[2*WORD] = ('br',None)
+        with self.assertRaises(ValueError):
+            cuts(0,5,branches,releases)
+
+    def test_first_dispatch_bypass(self):
+        from joined import acquisition, cuts
+        # Entry passes acquire. Continuation passes release, then acquire.
+        graph = {2*WORD: ('blr', None), 4*WORD: ('b', WORD)}
+        releases = {WORD, 3*WORD}
+        self.assertEqual(acquisition(0,5,graph,releases),([WORD],[WORD,3*WORD]))
+        graph[0] = ('b',2*WORD)
+        self.assertEqual(cuts(0,5,graph,releases),[WORD,3*WORD])
+        with self.assertRaisesRegex(ValueError,'missing common entry barrier'):
+            acquisition(0,5,graph,releases)
+        del graph[0]
+        with self.assertRaisesRegex(ValueError,'missing separate release barrier'):
+            acquisition(0,5,graph,{WORD})
+
+    def test_same_run_joins(self):
+        events = ['TEAM cpus 1 stack_bytes 65536','DONE requests 1 state Cold','TEAM offline 0']
+        row = 'TEAM joined 1 worker_batches 0 available 1'
+        proof = observation(self.graph,[self.lane],events+[row],events)
+        self.assertEqual(proof['joins'],[row])
+        for rows in [[row,row],[row.replace('batches 0','batches 2')],
+                     [row.replace('available 1','available 2')],['TEAM joined no authority']]:
+            with self.assertRaises(ValueError):
+                observation(self.graph,[self.lane],events+rows,events)
+
     def test_capture(self):
         raw = 'lane 0 1 1 0 0\nopen 8\nedge 4 20 1\ndone\n'
         self.assertEqual(parse(raw,0),[dict(calls=1,peak=1,open=[2],edges=[[1,5,1]])])

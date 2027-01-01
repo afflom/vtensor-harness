@@ -1,3 +1,4 @@
+import {dispatchProgram} from './dispatch.mjs';
 import {frameUnit} from './unit.mjs';
 import {intervalProgram} from './intervals.mjs';
 import {claims} from './claims.mjs';
@@ -40,20 +41,21 @@ export function processorProgram(graph,policy){
 pub const ADDRESS:&str="${graph.modelKappa}";
 ${defs.join('\n')}
 `+intervalProgram(graph.execution);
-  return platform;
+  return (Object.hasOwn(graph.execution,'dispatch')?dispatchProgram(graph.execution):'')+platform;
 }
 
 export function boardFiles(graph,policy){
+  assert.ok(graph.execution.dispatch);
   return {platform:platformProgram(graph,policy),protocol:protocol(graph),...transport(graph.execution.transport)};
 }
 
 export function platformIdentity(kappa){
-  const inputs=['../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/intervals.mjs','system/protocol.mjs',
+  const inputs=['system/dispatch.mjs','../src/boot.rs','src/runtime.rs','src/irq.rs','src/heap.rs','system/intervals.mjs','system/protocol.mjs',
     'src/team.rs','src/virt.rs','system/board.mjs','system/bank.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/transactions.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/unit.mjs','system/topology.py','system/layout.mjs'];
   const physical=inputs.map(path=>[path,kappa(readFileSync(new URL('../'+path,import.meta.url)))]);
-  const shared=['prism/obligations/observation.mjs','src/prism/intent.mjs'].map(path=>
+  const shared=['prism/obligations/demand.mjs','prism/obligations/compile.mjs','prism/obligations/equations.json','prism/obligations/observation.mjs','src/prism/intent.mjs'].map(path=>
     [path,kappa(readFileSync(resolve(process.env.HARNESS||fileURLToPath(new URL('../../../',import.meta.url)),path)))]);
   return kappa(Buffer.from(JSON.stringify([...physical,...shared])));
 }
@@ -61,6 +63,7 @@ export function platformIdentity(kappa){
 export function bindBoard({admit,kappa},board) {
   const pins=JSON.parse(readFileSync(new URL('../checks/provider.json',import.meta.url)));
   const platform=admit(JSON.parse(readFileSync(new URL('board.json',import.meta.url))));
+  assert.ok(platform.execution.dispatch);
   assert.equal(platform.modelKappa,pins.platform,'unreleased platform');
   assert.equal(platform.execution.provider,board.modelKappa);
   assert.equal(platform.execution.implementation,platformIdentity(kappa),'unbound platform implementation');

@@ -1,6 +1,7 @@
 // Audit the actual continuation guard separately from the compiler's
 // source projection. Rebuild the finite decision and exercise it in Rust.
 import assert from 'node:assert/strict';
+import {dispatchProgram} from '../system/dispatch.mjs';
 import {verifyWords} from './alphabet.mjs';
 import {execFileSync} from 'node:child_process';
 import {readdirSync,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
@@ -144,7 +145,11 @@ if(process.argv.includes('--linked')){
   const label=address=>'pub const ADDRESS:&str="'+address+'";';
   const [processor,bank,...extra]=target.split('pub struct Bank {');
   assert.ok(bank&&extra.length===0);
-  const fields=processor.split(label(program.runtime.platform));
+  const platform=read('system/board.json').admission.prismModel;
+  assert.equal(program.runtime.platform,platform.modelKappa);
+  const prefix=dispatchProgram(platform.facets.desiredState.execution);
+  assert.ok(processor.startsWith(prefix));
+  const fields=processor.slice(prefix.length).split(label(program.runtime.platform));
   assert.equal(fields.length,2);
   for(const {identity,stamp,readers} of witness.platform.predecessors){
     const predecessor=program.equivalence.substitutions.platform.evidence[witness.platform.predecessors.findIndex(p=>p.identity===identity)];
@@ -152,7 +157,8 @@ if(process.argv.includes('--linked')){
     const parent=read('checks/'+folder+'/board.json').admission.prismModel;
     assert.equal(parent.modelKappa,identity);
     const sealed=Object.hasOwn(parent.facets.desiredState.execution,'bankProjection');
-    const old=fields.join(label(identity))+(sealed?'pub struct Bank {'+bank:'');
+    const prior=parent.facets.desiredState.execution;
+    const old=(prior.dispatch?dispatchProgram(prior):'')+fields.join(label(identity))+(sealed?'pub struct Bank {'+bank:'');
     assert.equal(kappa(Buffer.from(old)),stamp);
     assert.notEqual(kappa(Buffer.from(old+' ')),stamp);
   }

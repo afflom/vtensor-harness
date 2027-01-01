@@ -942,3 +942,11 @@ packet destruction and possible displacement of other demands. Worker
 scheduling, physical packet ownership, direct SIMD arithmetic, and the
 allocator still require independent verification. The [whole-runtime
 check](DERIVATION.md#whole-runtime-completion) remains authoritative.
+
+## Joined worker demand
+
+The platform [dispatch relation](context/system/dispatch.mjs) separates the immutable operation, borrower coordinate and interval. Prism derives the operation's binding from the first two operands. Only evaluation depends on the interval. Settlement closes the ordered sequence of claims. The compiler checks the result against the indexed demand and residence contracts before producing the platform source. A missing or changed relation fails live board admission.
+
+The generated cursor admits the smaller of the independent extent and physical width. For a live cursor it advances by the ceiling of the remaining extent divided by that grant. A successful atomic advance yields exclusive access to its interval. A failed advance exposes no interval. The first success supplies a non-copyable grant to the typed callback. Later successes by the same borrower stay in that callback. An accepted offer which finds the cursor exhausted does no callback work.
+
+The [host adapter](context/src/team.rs) still implements publication, interrupt delivery, withdrawal, type erasure and join. A worker must use the pointer returned by its successful offer exchange. Reading through a previously observed pointer before the exchange would let a withdrawn offer outlive its stack allocation. The owner joins active borrowers before dropping the operation. A grant's order constrains evaluation on that lane. It does not impose a global completion order on disjoint intervals. Linux's single-participant reference retains its direct evaluation.

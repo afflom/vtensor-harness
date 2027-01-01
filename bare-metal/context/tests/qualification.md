@@ -3024,3 +3024,50 @@ python3 -B tests/support_report.py checks/transition | cmp - checks/transition/s
 python3 -B tests/completion.py checks/transition --image image/kernel.elf \
   --launcher "$packet/prism-board-chat.pyz" --missing "$run/missing.json" --complete
 ```
+
+## Joined worker comparison
+
+The [control](../checks/transition/result.json) used a dynamic call for each successfully claimed range. The [candidate](../checks/dispatch/result.json) passes a worker's first exclusive range through that call. Later ranges remain under the same typed binding. The shared cursor still assigns work dynamically. No worker reserves a fixed quota.
+
+### Provider measurements
+
+The [economy replay](../checks/dispatch/economy.json) checked 723 decisions using prior placement measurements over nine guest requests. The native run made 150 such decisions after a conversation reset. Each opening balance had to equal the preceding settlement at the same format and traversal coordinate under the same provider scope. Both traces start with empty balances. This evidence covers one provider activation per trace.
+
+### Worker resolution
+
+In each [earlier image](../checks/transition/completion.json), a local path connected an indirect continuation in the worker to another indirect call without a required release-exclusive store. In each [new image](../checks/dispatch/completion.json), the [control check](joined.py) identified two individually required store attempts along every such path. One of these is also mandatory before the first call. Neon High proposed an initial-entry bypass which passes the repeat-only condition. The independent entry test rejects it. The linked interrupt claim filters special IDs before returning to Rust. The verifier still requires evidence of correct interrupt ownership and exclusion across callers. See the [assumptions](../../DERIVATION.md#borrower-resolution).
+
+For the separate pressure trials, the [control observer](../checks/transition/indirect.json) counted 144,132 worker-origin indirect transfers to 13 targets. The [candidate observer](../checks/dispatch/indirect.json) counted 27,126 to 13 targets, an 81.2% reduction across the two trials. The candidate accepted 15,961, 0 and 12,459 worker offers across its three requests. The aggregate difference was 1,294 offers. The independent standalone observation recorded one worker transfer and one acceptance. Worker participation varies between runs. The instrumentation measures call traffic and cannot determine individual claim ownership.
+
+### End-to-end result
+
+All eight [readouts](../checks/dispatch/admission.md) in each long trajectory matched the ordered score digests. Each trajectory still streamed 222,972,263 blocks. The guest borrowed 18,009,530,516 bytes and stitched 130,924 bytes in both versions and both launch orders. The native reference used a single participant and stitched 16,123,708 bytes in each candidate trial, up from 7,819,768 in each control trial.
+
+| Eight outputs | Control first, control | Control first, candidate | Candidate first, control | Candidate first, candidate |
+|---|---:|---:|---:|---:|
+| Guest first text (s) | 12.29 | 12.57 | 12.17 | 10.34 |
+| Guest total (s) | 55.63 | 72.08 | 58.68 | 61.54 |
+| Guest following positions/s | 0.162 | 0.118 | 0.150 | 0.137 |
+| Native first text (s) | 4.46 | 5.00 | 5.58 | 4.31 |
+| Native total (s) | 19.73 | 19.74 | 19.01 | 20.28 |
+
+Guest sustained generation was slower in both trials. Fewer indirect resolutions did not reduce the measured logical block count or peak live guest heap payload. The two orders do not isolate the cause of the timing change.
+
+### Replay
+
+The compiler also emitted an allocation-only GlobalAlloc entry for an observer without output leases. The verifier now checks the required allocation and retirement effects under both allocator interfaces. Neither permits a missing retirement entry for an owned output.
+
+Run from a prepared bare-metal context directory.
+
+```sh
+node tests/joined.mjs
+python3 -B tests/test_indirect.py
+python3 -B tests/indirect.py checks/dispatch
+python3 -B tests/economy.py checks/dispatch | cmp - checks/dispatch/economy.json
+node tests/observations.mjs checks/dispatch
+bash ../check.sh --laws
+```
+
+The [strict difference](../checks/dispatch/obligations.md) remains open. The Console workflows verify declared dependencies. They leave unresolved the static target sets, physical authorities and other outstanding semantic obligations.
+
+Neon High's final challenge agreed on the measured dispatch reduction and rejected a completion or speed claim. The [current inventory](../checks/dispatch/obligations.md) has 417 unresolved indirect sites, 89 semantic refinements and 261 source derivations, each one higher than the [control](../checks/transition/obligations.md). An aggregate count can hide a duplicated call compensated by an omission on another job. Successful claims, individual effect ownership and joins still need a correspondence to the linked execution. The current compiler specializes the declared joined region. Publication and the typed adapter remain part of the trusted Rust boundary.

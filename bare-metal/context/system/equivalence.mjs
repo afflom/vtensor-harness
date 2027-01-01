@@ -175,7 +175,10 @@ function platformBinding(rule,identity,kappa){
     const project=view?platformProgram:processorProgram;
     if(view)for(const key of ['bank','bankProjection'])
       assert.deepEqual(old.facets.desiredState.execution[key],execution[key],'changed bank');
-    const stamp=address(kappa,project({modelKappa:old.modelKappa,execution}));
+    const {dispatch,...base}=execution;
+    const joined=Object.hasOwn(old.facets.desiredState.execution,'dispatch');
+    if(joined)assert.deepEqual(old.facets.desiredState.execution.dispatch,dispatch);
+    const stamp=address(kappa,project({modelKappa:old.modelKappa,execution:joined?execution:base}));
     assert.equal(stamp,artifacts['.local/system/platform.rs'],'processor behavior changed');
     if(predecessors.length)assert.equal(stamp,expected,'disconnected boot lineage');
     const readers={};
