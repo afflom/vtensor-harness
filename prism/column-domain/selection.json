@@ -1,0 +1,329 @@
+{
+  "selection": {
+    "commitment": "blake3:db4177e4ca2f4c443841c8e9dade181c391d433b92114fd2b2911917cf4dcb66",
+    "initial": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "4e209ea5da38536caeba39caf17abbdaa718a8ae6678ee17a83e154d878e8eac",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 30600.57499998808,
+          "candidate": 40550.860000014305
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 43291.245203,
+          "candidate": 56657.716459
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 12647.744999945164,
+          "candidate": 13782.762500047684
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 21737.9926115,
+          "candidate": 23538.525851499995
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 86582.490406
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 81101.72000002861
+            },
+            "build": {
+              "count": 2,
+              "ms": 28681.634999990463
+            },
+            "bind": {
+              "count": 2,
+              "ms": 3532.0779179809324
+            }
+          },
+          "less": false
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 43475.985223
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 27565.525000095367
+            },
+            "build": {
+              "count": 2,
+              "ms": 17486.71500003338
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2024.811702871244
+            }
+          },
+          "less": false
+        }
+      }
+    },
+    "independent": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "4e209ea5da38536caeba39caf17abbdaa718a8ae6678ee17a83e154d878e8eac",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 25431.29500001669,
+          "candidate": 29352.455000042915
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 33953.60453299999,
+          "candidate": 38265.06440450001
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 10536.415000021458,
+          "candidate": 9822.887499988079
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 18100.730201,
+          "candidate": 17547.448091
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 67907.20906599998
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 58704.91000008583
+            },
+            "build": {
+              "count": 2,
+              "ms": 15643.699999928474
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2181.5188089857074
+            }
+          },
+          "less": false
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 36201.460402
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 19645.774999976158
+            },
+            "build": {
+              "count": 2,
+              "ms": 13786.549999952316
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1662.5711820715187
+            }
+          },
+          "less": true
+        }
+      }
+    },
+    "combined": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "4e209ea5da38536caeba39caf17abbdaa718a8ae6678ee17a83e154d878e8eac",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 28015.935000002384,
+          "candidate": 34951.65750002861
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 38622.424867999995,
+          "candidate": 47461.390431750006
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 11592.07999998331,
+          "candidate": 11802.825000017881
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 19919.36140625,
+          "candidate": 20542.986971249997
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 154489.69947199998
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 139806.63000011444
+            },
+            "build": {
+              "count": 4,
+              "ms": 44325.33499991894
+            },
+            "bind": {
+              "count": 4,
+              "ms": 5713.59672696664
+            }
+          },
+          "less": false
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 79677.445625
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 47211.300000071526
+            },
+            "build": {
+              "count": 4,
+              "ms": 31273.264999985695
+            },
+            "bind": {
+              "count": 4,
+              "ms": 3687.3828849427628
+            }
+          },
+          "less": false
+        }
+      }
+    },
+    "promote": false,
+    "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0"
+  },
+  "work": {
+    "promised": 11604590592,
+    "physical": 11604590592,
+    "extraCoordinates": 0,
+    "pricedProducts": 421816320,
+    "evaluations": 8,
+    "replayedProducts": 2952714240,
+    "executedProducts": 50088302592
+  }
+}
