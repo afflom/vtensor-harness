@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {publicVerify} from '../tools/proof-grant/verify.mjs';
+import {inspect,witness} from '../tools/proof-grant/observe.mjs';
+import {validate} from '../tools/visit-price/receipt.mjs';
+import {check} from '../tools/qualify-flows.mjs';
+import baseline from '../prism/linear-use/lifecycle.json' with {type:'json'};
+
+test('the sealed compiler reproduces the scheduling witness and rejects a changed service or edge',()=>{
+  const dir='prism/proof-grant';
+  assert(publicVerify(dir));
+  assert(witness().cases);
+  const read=name=>JSON.parse(readFileSync(dir+'/'+name+'.json'));
+  const graph=read('graph');
+  const capacity=graph.steps.find(s=>s.id==='capacity');
+  capacity.payloadKappa=graph.steps.find(s=>s.id==='dispatch').payloadKappa;
+  assert.throws(()=>check(graph,read('equivalence')));
+  capacity.requires=[];
+  assert.throws(()=>validate(graph));
+});
+import {replay} from '../tools/proof-grant/prices.mjs';
+const prices=()=>JSON.parse(readFileSync('prism/proof-grant/prices.json'));
+test('the public clocks reproduce the selected worker with independent and combined withholding',()=>{
+  const result=replay(prices());
+  assert.equal(result.selected,JSON.parse(readFileSync('prism/worker.json')).workerSha256);
+  const repeated=prices();
+  repeated.independent.generation[0]=repeated.initial.generation[0];
+  assert.throws(()=>replay(repeated),/Repeated launch/);
+  const changed=prices();
+  changed.initial.generation[0].operandDrains--;
+  assert.throws(()=>replay(changed));
+  const extra=prices();
+  extra.initial.prefill[0].extra=0;
+  assert.throws(()=>replay(extra));
+});
+test('issued proof volume stays within both ownership and transport receipts',()=>{
+  const r=baseline.runs.prefill;
+  const pins={...r.pins,siblingIssuedBytes:0,siblingProofJobs:0,siblingProofBytes:0,exposedProofJobs:0,exposedProofBytes:0};
+  const run=()=>inspect({...r,pins});
+  const {bytes,views}=run();
+  pins.siblingProofJobs=1;
+  pins.siblingProofBytes=1;
+  assert.throws(run);
+  pins.siblingIssuedBytes=1;
+  pins.exposedProofJobs=1;
+  assert.throws(run);
+  pins.exposedProofBytes=1;
+  assert.deepEqual(run().bytes,bytes);
+  assert.deepEqual(run().views,views);
+  pins.exposedProofBytes++;
+  assert.throws(run);
+});
