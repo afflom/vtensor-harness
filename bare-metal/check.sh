@@ -15,9 +15,11 @@ if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then
 fi
 # Keep generated inputs, compiled proofs and logs out of an active build.
 export HARNESS="$(realpath ../..)"
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-mkdir "$tmp/context"
+root=$(mktemp -d)
+trap 'rm -rf -- "$root"' EXIT
+ln -s "$HARNESS/prism" "$root/prism"
+tmp="$root/bare-metal"
+mkdir -p "$tmp/context"
 cp -R ../inputs ../src "$tmp/"
 cp -R checks system tests examples src Cargo.toml Cargo.lock lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 cd "$tmp/context"
@@ -37,6 +39,9 @@ python3 tests/covers.py
 python3 tests/seals.py
 python3 system/prepare.py
 python3 tests/series.py
+for record in checks/*/support-report.json; do
+    python3 -B tests/support_report.py "$(dirname "$record")" | cmp - "$record"
+done
 python3 tests/test_readiness.py
 python3 tests/verify.py | cmp - checks/verification.json
 python3 tests/exchange.py | cmp - checks/exchange.json
@@ -56,6 +61,10 @@ if (( $# )); then
     node tests/fold.mjs
     node tests/scope.mjs
     node tests/producer-closure.mjs
+    current=$(PYTHONPATH=tests python3 -c 'from series import current;print(current())')
+    node tests/cohort.mjs "$current/continuation.json"
+    rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/cohort.rs -o "$tmp/test-cohort"
+    "$tmp/test-cohort"
     python3 tests/origins.py
     bash tests/frontier.sh
     bash tests/walk.sh
@@ -114,6 +123,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Coordinates
     lean -DwarningAsError=true -R tests -o target/proof/Execution.olean tests/Execution.lean | cmp - checks/execution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Execution
+    lean -DwarningAsError=true -R tests -o target/proof/Support.olean tests/Support.lean | cmp - checks/support-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Support
     lean -DwarningAsError=true -R tests -o target/proof/Holds.olean tests/Holds.lean | cmp - checks/holds-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Holds
     bash tests/holds.sh
@@ -122,7 +133,6 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Instances
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Magnitude.olean tests/Magnitude.lean | cmp - checks/magnitude-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Magnitude
-    current=$(PYTHONPATH=tests python3 -c 'from series import current;print(current())')
     node tests/magnitude.mjs "$current" >target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Exact.olean target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Exact

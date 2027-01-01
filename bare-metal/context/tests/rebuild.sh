@@ -7,8 +7,10 @@ if (( $# )) && [[ $# != 2 || $1 != --link || -e $2 ]]; then
     echo 'expected a fresh --link destination' >&2
     exit 2
 fi
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+root=$(mktemp -d)
+trap 'rm -rf -- "$root"' EXIT
+ln -s "$(realpath "$HARNESS/prism")" "$root/prism"
+tmp="$root/bare-metal"
 mkdir -p "$tmp/context/.local/system" "$tmp/.local"
 cp -R ../inputs ../src "$tmp/"
 cp -R checks system examples tests src Cargo.toml Cargo.lock index.py inputs.py checkpoint.json "$tmp/context/"

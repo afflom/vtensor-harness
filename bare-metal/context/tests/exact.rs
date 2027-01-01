@@ -583,6 +583,7 @@ mod iq3;
 fn check_projection() {
     use dispatch::*;
     use packed::Terms;
+    use core::mem::size_of;
     for fmt in [Q4_K, Q5_K, Q6_K, IQ3_XXS, IQ3_S] {
         assert_eq!(slot(fmt), slot(Q4_K));
         assert_eq!(affine(fmt), matches!(fmt, Q4_K | Q5_K));
@@ -593,19 +594,28 @@ fn check_projection() {
     }
     let n = Terms::COUNT / Terms::PER_ROW;
     let ample = usize::MAX;
-    assert!(!Terms::admit([n + 1].into_iter(), 1, 1, ample));
-    assert!(!Terms::admit([1, n - 1].into_iter(), 1, 1, ample));
-    let demand = [1, n];
-    assert!(Terms::admit(demand.into_iter(), 1, 1, ample));
-    assert!(!Terms::admit([ample, 1].into_iter(), 1, 1, ample));
-    for (blocks, users, space) in [
-        (0, 1, ample),
-        (1, 0, ample),
-        (1, 1, 0),
-        (ample, 1, ample),
-        (1, ample, ample),
+    // Independently enumerate the live allocations. The table belongs
+    // only to a missing owner, links and views to every remaining user.
+    for owners in 1..=4 {
+        for absent in 0..=owners {
+            for blocks in [1, 3] {
+                let charge = |bytes| platform::charge(bytes).unwrap();
+                let peak = charge(blocks*size_of::<Terms>())*absent
+                    + charge(owners*blocks*size_of::<packed::Bound>())
+                    + charge(owners*size_of::<&[packed::Bound]>());
+                for rows in 0..=n+1 {
+                    let less = rows*owners*Terms::PER_ROW > absent*Terms::COUNT;
+                    assert_eq!(Terms::admit(rows,blocks,owners,absent,peak),less);
+                    assert!(!Terms::admit(rows,blocks,owners,absent,peak-1));
+                }
+            }
+        }
+    }
+    for (rows,blocks,owners,absent) in [
+        (n+1,0,1,1),(n+1,1,0,0),(n+1,1,1,2),(ample,1,2,0),
+        (n+1,ample,1,1),(n+1,1,ample,ample),
     ] {
-        assert!(!Terms::admit(demand.into_iter(), blocks, users, space));
+        assert!(!Terms::admit(rows,blocks,owners,absent,ample));
     }
     println!("Verified projection classes, product boundaries, capacity and overflow");
 }

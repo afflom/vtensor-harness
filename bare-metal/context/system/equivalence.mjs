@@ -338,7 +338,8 @@ export function recordBinding(program,kappa,{plans,body,producer}){
   return {before,after:{[consumer]:address(kappa,producer),[machine]:address(kappa,body)},resolution};
 }
 
-function extract(program,rule,kappa,target,relation){
+import {derive as specialize} from './cohort.mjs';
+function extract(program,rule,kappa,target,relation,archive){
   const {domain,resolution,evidence,...law}=rule;
   assert.deepEqual(law,{relation});
   const path=precedent(evidence,kappa);
@@ -348,7 +349,7 @@ function extract(program,rule,kappa,target,relation){
   const old=readFileSync(path.replace(/continuation\.json$/,adapter.split('/').at(-1)),'utf8');
   const prior=address(kappa,old);
   assert.equal(prior,record.artifacts[adapter],'unverified predecessor '+adapter);
-  const current=readFileSync(adapter,'utf8');
+  const current=archive??readFileSync(adapter,'utf8');
   const compiled=target.compile(domain,kappa);
   assert.equal(compiled.resolution,resolution,'unverified derivation '+adapter);
   const count=target.reconcile(old,current,compiled.source,domain,kappa);
@@ -382,7 +383,7 @@ export function ownership(kappa,evidence){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{execution:run,holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{cohort:proof,execution:run,holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
   assert.deepEqual(run,execution(kappa,program,run.evidence),'unverified indexed computation');
   assert.deepEqual(lease,lending(kappa,program.readiness.view.access,lease.evidence),'unverified operand scope');
   assert.deepEqual(columns,incidence(kappa,program.continuation.wordBits,columns.evidence),'unverified finite relation');
@@ -394,7 +395,9 @@ export function equivalence(program,units,kappa,models){
   assert.equal(parent.modelKappa,program.provider);
   for(const [path,[before]] of Object.entries(cover.bindings))
     assert.equal(parent.artifacts[path],before,'foreign admission predecessor');
-  const products=extract(program,demand,kappa,demandProgram,'ordered demand');
+  const cohort=specialize(program,kappa,proof.evidence,precedent(proof.evidence,kappa));
+  assert.deepEqual(proof,cohort.witness,'unbound numerical support');
+  const products=extract(program,demand,kappa,demandProgram,'ordered demand',cohort.before.products);
   const ancestry=extract(program,index,kappa,ancestryProgram,'interned ancestry');
   const residency=extract(program,rent,kappa,residencyProgram,'shared backing');
   assert.equal(process.relation,'causal region');
@@ -423,7 +426,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,cohort,products,residency,ancestry,grant,summary,publication};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -432,9 +435,17 @@ export function equivalence(program,units,kappa,models){
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program}=state;
   const artifacts={...state.artifacts};
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,cohort,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
   const {ownership:directory,coordinates:columns}=program.equivalence.substitutions;
   const {execution:run,holds:lease}=program.equivalence.substitutions;
+  for(const [file,[before,after]] of Object.entries(cohort.witness.bindings)){
+    assert.equal(artifacts[file],after,'unbound support reader');
+    artifacts[file]=before;
+  }
+  for(const [file,key] of Object.entries(cohort.witness.projections)){
+    assert.equal(artifacts[file],key,'unbound support lowering');
+    delete artifacts[file];
+  }
   assert.equal(artifacts[run.adapter],run.current,'foreign execution adapter');
   assert.equal(artifacts[run.unit],run.projection,'foreign execution lowering');
   artifacts[run.adapter]=run.prior;
@@ -584,7 +595,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={execution:run,lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={cohort:cohort.witness,execution:run,lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

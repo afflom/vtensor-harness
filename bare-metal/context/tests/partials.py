@@ -27,6 +27,12 @@ def audit(image,trace):
     stages = json.loads((plan/'stages.json').read_text())
     weights = json.loads((plan/'graph.json').read_text())['bindings']
     leaves = (plan/'image.pages').read_bytes()
+    execution=json.loads((base/'system/decoder.json').read_bytes())['admission']['prismModel']['facets']['desiredState']['execution']
+    advance=execution['runtime']['sequence']['terminal']['advance']
+    source=(plan/'workloads.rs').read_text()
+    body,=re.findall(r'macro_rules! '+re.escape(advance)+r' \{(.*?)\}\}; \}',source,re.S)
+    retained=set(re.findall(r'Port::(\w+)',body))
+    ports=execution['relations']['reads']
     first = trace.split('CONTINUATION reused ')[1]
     reused, added = map(int,re.match(r'(\d+) added (\d+)',first).groups())
     if reused or not added or 'PRODUCTS reused 0 mixtures 0 ' not in first:
@@ -34,7 +40,7 @@ def audit(image,trace):
     omitted = int(re.search(r'omitted_mlp_positions (\d+)',first)[1])
     def selections(w):
         offset,length,fmt,width,rows,count,_ = w
-        assert fmt in (12,13) and count == 1 and width % lanes == 0
+        assert fmt in affine and count == 1 and width % lanes == 0
         blocks = width // lanes
         stride,rem = divmod(length,rows*blocks)
         assert not rem
@@ -54,6 +60,12 @@ def audit(image,trace):
                     m = f[groups//2+j]
                     yield block,j,m & mask
                     yield block,groups//2+j,(f[groups+j] >> nibble) | ((m >> bits) << nibble)
+    # Derive private row visits from the admitted projection relation.
+    # The output observer has its own reduction and never enters apply.
+    projection=json.loads((base/'system/console.json').read_text())['admission']['prismModel']['facets']['desiredState']['execution']['projection']
+    domain=projection['domain']
+    affine={domain['wire'][wire] for wire,method in projection['binding'].items()
+            if domain['consumers'][method]==domain['consumers']['AffineFour']}
     totals = Counter()
     with Image(image,(base/'checks/volume.sha256').read_text().strip()) as volume:
         at=volume.info['leaves']
@@ -61,9 +73,23 @@ def audit(image,trace):
         for stage in stages:
             layer=stage['layer']
             live=added - (omitted if stage == stages[-1] else 0)
+            for port in stage['ports']:
+                w=weights.get(f'blk.{layer}.{port}.weight')
+                if not w or w[2] not in affine or w[5]!=1:
+                    continue
+                # Late feed-forward observations can be suppressed by the
+                # final state-only successor. State production still runs.
+                owners=added if port in retained else live
+                assert w[3]%lanes==0
+                demand=owners*(w[3]//lanes)
+                totals.update(bindings=demand,row_uses=demand*w[4]*groups)
             if not live:
                 continue
-            gate,up = [weights[f'blk.{layer}.ffn_{role}_shexp.weight'] for role in ('gate','up')]
+            def singleton(role):
+                value,=(weights[f'blk.{layer}.{port}.weight'] for port in ports[role]
+                        if port in stage['ports'] and weights[f'blk.{layer}.{port}.weight'][5]==1)
+                return value
+            gate,up = map(singleton, ('gate','up'))
             assert gate[3] == up[3] and gate[0] != up[0]
             entries=set(selections(gate))
             reads=Counter(selections(up))
@@ -74,8 +100,9 @@ def audit(image,trace):
                           reads=live*(gate[4]+up[4])*(gate[3]//lanes)*groups)
     built,shared,terms,uses = map(int,re.search(
         r'PARTIAL built_blocks (\d+) shared_blocks (\d+) terms (\d+) uses (\d+)',first).groups())
-    assert built == shared == totals['blocks'] and terms == built*groups*(mask+1)
-    assert totals['reads'] == uses and 0 < totals['up_reusing_gate'] <= totals['up_reads']
+    assert shared == totals['blocks'] and terms == built*groups*(mask+1)
+    assert built + shared == totals['bindings'] and uses == totals['row_uses']
+    assert 0 < totals['reads'] <= uses and 0 < totals['up_reusing_gate'] <= totals['up_reads']
     return totals
 
 if __name__ == "__main__":

@@ -182,7 +182,12 @@ def validate(trace, *, archive=None):
             # Prove actual reuse from the number of reads and domain size.
             groups, = re.findall(r'^BASIS group_blocks (\d+) ', part, re.M)
             affine = projection_blocks(part, methods, affine_methods)
-            if (reused_blocks < built or built > int(groups) or not ticks
+            # A single projection can have many rows. The older receipt
+            # guaranteed two bindings per construction. For support-based
+            # admission count ordered row uses against the affine domain.
+            cohort = 'equivalence' in execution and 'cohort' in execution['equivalence']['substitutions']
+            if ((not cohort and reused_blocks < built) or built > int(groups) or not ticks
+                    or built + reused_blocks > uses // groups_per_block
                     or not 0 < terms < uses <= affine * groups_per_block
                     or uses % groups_per_block or terms % built or size % terms or not size):
                 raise ValueError(('invalid partial work', i, stats))

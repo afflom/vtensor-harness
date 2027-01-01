@@ -10,38 +10,9 @@ impl Terms {
     pub const COUNT: usize = SUMS * DOMAIN;
     pub const PER_ROW: usize = SUMS;
 
-    // Compare integer products within one block. The board's packed dual
-    // produces two terms per multiplication. Memory has its own admission.
-    pub fn admit(
-        mut rows: impl ExactSizeIterator<Item = usize>,
-        blocks: usize,
-        users: usize,
-        available: usize,
-    ) -> bool {
-        if rows.len() <= 1 || blocks == 0 || users == 0 {
-            return false;
-        }
-        let Some(direct) = rows
-            .try_fold(0usize, usize::checked_add)
-            .and_then(|n| n.checked_mul(super::CORRECTION_PRODUCTS))
-        else {
-            return false;
-        };
-        if direct <= Self::COUNT {
-            return false;
-        }
-        let charge = |n: usize, width: usize| crate::platform::charge(n.checked_mul(width)?);
-        let footprint = || {
-            let terms = charge(blocks, size_of::<Self>())?;
-            let links = charge(blocks, size_of::<Bound>())?;
-            terms
-                .checked_add(links)?
-                .checked_mul(users)?
-                .checked_add(charge(users, size_of::<alloc::vec::Vec<Bound>>())?)?
-                .checked_add(charge(users, size_of::<&[Bound]>())?)
-        };
-        footprint().is_some_and(|bytes| bytes <= available)
-    }
+}
+include!("../.local/system/support.rs");
+impl Terms {
     pub fn new(group: &Group) -> Self {
         let sums = super::unpack(&group.2);
         Self(sums.map(|s| core::array::from_fn(|m| s as i32 * m as i32)))

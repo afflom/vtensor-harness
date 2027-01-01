@@ -847,3 +847,44 @@ would require an equivalence covering the producer's internal arithmetic,
 allocation failures and effects. The graph also leaves the implementation
 of individual methods and inter-request scheduling to their existing
 contracts.
+
+## Demand for executable representations
+
+The [projection compiler](context/system/cohort.mjs) applies the
+[shared observation contract](../prism/obligations/support.mjs) inside
+the admitted product resolver. A private composition evaluates its
+own missing products. A public matrix request first resolves results
+by exact packet and operand identity. In both cases the same generated
+evaluation region receives only the missing keys in first-use order.
+The partition expands the ordered output back to each original demand.
+
+For an integer correction, let U be the number of distinct unresolved
+packets, M the number without a prepared table, B the number of
+blocks per packet and R the disclosed compatible row count. Let D be
+the direct multiplication count per row and block, and C the number
+of integer entries per table. The admission compares C × M with
+D × R × U. Both counts have the same positive multiplier B.
+The ARM packed pair and host scalar implementations supply different D.
+The floating-point scale, reduction order and readout stay unchanged.
+
+Each missing packet needs one rounded allocation for B tables.
+The transient links occupy one allocation for B × U pairs and another
+for U views. The two transient allocations expire together after the
+ordered projection. A prepared table expires with its owner packet.
+A retained result needs neither construction nor links. Capacity and
+work are checked independently, with checked arithmetic. A public
+operation only prices its own unresolved rows. A private composition
+can count guaranteed remaining consumers in the same packet class.
+
+[Lean](context/tests/Support.lean) establishes ordered delivery and
+uniqueness of misses conditional on key equivalence and validity.
+The [finite workload](context/tests/cohort.rs) exercises the generated
+resolver and exact cache with both authorities and interleaved codecs.
+The [checkpoint audit](context/tests/partials.py) independently counts
+direct consumers, shared coefficient accesses and actual group minima.
+
+This rule minimizes neither latency nor all provider allocations. It
+does not price memory traffic against arithmetic, coalesce equivalent
+packets after their original owners expire, or derive every loop in
+the backend from the model. The Rust iteration, cache storage, numerical
+leaves and allocator still require independent verification.

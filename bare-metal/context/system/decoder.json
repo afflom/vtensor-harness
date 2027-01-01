@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:9f123845a9bd67e99b0d4ff4001a123b3987f3b9c2e301fa2af7dca64869eb75",
+    "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.54.0",
+      "version": "1.55.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.54.0",
+          "version": "1.55.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -3027,7 +3027,7 @@
                 }
               }
             },
-            "implementation": "blake3:6a937b6200b45460b73e1703def460078ff1f0c63526c48fb8a7b33c855b3b00",
+            "implementation": "blake3:d40ed24ec69336a5fb6a9c467f8b1f5a5ff980c5f7490e0b32ece26f5bd7fd09",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -14113,6 +14113,455 @@
                   "current": "blake3:224d2d892269284117b5c935e4694aa6a8dfb69b10332aee7a547487bbc734e4",
                   "unit": ".local/system/execution.rs",
                   "projection": "blake3:5da4789c27ae169c378f1d61092a756119099a945e789b3567c938a8c59d49d5"
+                },
+                "cohort": {
+                  "relation": "unresolved support",
+                  "evidence": "blake3:68d4dd9511fd5c435742faed0caf72a5e5beda4b7335299121d71d88dcc8175d",
+                  "bindings": {
+                    "src/products.rs": [
+                      "blake3:3c67d9ab6a4c9d6b8460fe9decc31abe1099288460368ec140c44dcc4947eb8a",
+                      "blake3:3ac3c50a63a15a721c07922beacc1e27bb45816f4205ff580e620cddc5faac57"
+                    ],
+                    "src/partial.rs": [
+                      "blake3:7d071c7ad572a21f4d91061dd699c02f22b02b7f317db4b2965d15cbbd1cdc48",
+                      "blake3:6bb09963e56074fe903d5f724b9418bde43721dd71a635430aa5bd82cc27a365"
+                    ]
+                  },
+                  "projections": {
+                    ".local/system/cohort.rs": "blake3:c891376ec0bc0d93af6d86eae000acb745bec3166e9348770ecf0fbdcec2c8b9",
+                    ".local/system/support.rs": "blake3:42eafcea88769fea80881792c9848f4de434aa3a8e03bc1ad56a78f14854063d"
+                  },
+                  "price": {
+                    "key": "blake3:01ed142b91199cff781543b8f6b3d1511b6efb9641c49aac3ace2cdc538a0147",
+                    "manifest": {
+                      "intent": "blake3:74586ba47446a02cfd5d96aae94a32939f1b2f38491df59c094a6762753bb459",
+                      "steps": [
+                        {
+                          "key": "blake3:d49454873d40dc96766137b0ef9e336bf7fc9c5bae865687e520283efa7503df",
+                          "after": null,
+                          "operation": "work",
+                          "inputs": [
+                            6,
+                            3
+                          ],
+                          "results": [
+                            7
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:71f1b7241e45a14d32c0046291d35ad98e211041d5f48ba890b9e3efa33904e0",
+                          "after": null,
+                          "operation": "product",
+                          "inputs": [
+                            0,
+                            2
+                          ],
+                          "results": [
+                            8
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:7812e9fd349cedc783c2faabf114cd4f8a09a5b333114ada11d86e8c70aa0614",
+                          "after": null,
+                          "operation": "work",
+                          "inputs": [
+                            5,
+                            8
+                          ],
+                          "results": [
+                            9
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:1edda8856bce723fcd00c8a16d0505bd98b37e03311554711df6e508723f8c2b",
+                          "after": null,
+                          "operation": "less",
+                          "inputs": [
+                            7,
+                            9
+                          ],
+                          "results": [
+                            10
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:4ccd5a16bdbc68a68042c8cf874ae69628867d806308566ad443e40ddf7aa8ac",
+                          "after": null,
+                          "operation": "table",
+                          "inputs": [
+                            1
+                          ],
+                          "results": [
+                            11
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:a2f3a27acb68048a2761898546a9503ddebf1fbe3d0428f5e08422e1177e2e4e",
+                          "after": null,
+                          "operation": "storage",
+                          "inputs": [
+                            11,
+                            3
+                          ],
+                          "results": [
+                            12
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:56502110c4bb0666e128a4fd16c21a9a65e34f752dbe8b726aab08efe4f86ce1",
+                          "after": null,
+                          "operation": "product",
+                          "inputs": [
+                            1,
+                            2
+                          ],
+                          "results": [
+                            13
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:0d9307d68d655593328df50480071b1a19dd7a2bf7c9a3e5cdf901d7e18c8595",
+                          "after": null,
+                          "operation": "link",
+                          "inputs": [
+                            13
+                          ],
+                          "results": [
+                            14
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:befca54338371c7dcb9775edd4bdaf56d0c7db7052af62c462631d29846b1e20",
+                          "after": null,
+                          "operation": "view",
+                          "inputs": [
+                            2
+                          ],
+                          "results": [
+                            15
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:297e7a693d061ed5c1506c296a730b0551b8940b2f2119264b2a4c910b4e11e2",
+                          "after": null,
+                          "operation": "add",
+                          "inputs": [
+                            14,
+                            15
+                          ],
+                          "results": [
+                            16
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:def9d2fc6a9cecc851faff02cb4175feb06645edf5aa96bfc9654b0b9cbfc0e4",
+                          "after": null,
+                          "operation": "add",
+                          "inputs": [
+                            12,
+                            16
+                          ],
+                          "results": [
+                            17
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:6bbfaa9cf6859d15696d025f2c92b8199ed0b8a45f296980f15287556e9700de",
+                          "after": null,
+                          "operation": "fits",
+                          "inputs": [
+                            17,
+                            4
+                          ],
+                          "results": [
+                            18
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:9061614bf6cac671428c83f78ff9339cf47c29e56189d7a3a03f22e0ce496b49",
+                          "after": null,
+                          "operation": "both",
+                          "inputs": [
+                            10,
+                            18
+                          ],
+                          "results": [
+                            19
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        }
+                      ],
+                      "outputs": [
+                        19
+                      ],
+                      "lifetimes": [
+                        [
+                          {
+                            "step": 1,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 4,
+                            "index": 0
+                          },
+                          {
+                            "step": 6,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 1,
+                            "index": 1
+                          },
+                          {
+                            "step": 6,
+                            "index": 1
+                          },
+                          {
+                            "step": 8,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 0,
+                            "index": 1
+                          },
+                          {
+                            "step": 5,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 11,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 2,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 0,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 3,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 2,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 3,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 12,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 5,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 10,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 7,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 9,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 9,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 10,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 11,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 12,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 13,
+                            "index": 0
+                          }
+                        ]
+                      ]
+                    },
+                    "types": [
+                      "flag"
+                    ]
+                  },
+                  "resolution": [
+                    [
+                      "parameter",
+                      "weight"
+                    ],
+                    [
+                      "size",
+                      "bytes"
+                    ],
+                    [
+                      "store",
+                      "store"
+                    ],
+                    [
+                      "counters",
+                      "counters"
+                    ],
+                    [
+                      "charge",
+                      "counters"
+                    ],
+                    [
+                      "requests",
+                      "extent"
+                    ],
+                    [
+                      "increase",
+                      "effect"
+                    ],
+                    [
+                      "consumers",
+                      "extent"
+                    ],
+                    [
+                      "count",
+                      "extent"
+                    ],
+                    [
+                      "increase",
+                      "effect"
+                    ],
+                    [
+                      "required",
+                      "bytes"
+                    ],
+                    [
+                      "issue",
+                      "bytes"
+                    ],
+                    [
+                      "accumulate",
+                      "effect"
+                    ],
+                    [
+                      "composing",
+                      "flag"
+                    ],
+                    [
+                      "factor",
+                      "vectors"
+                    ],
+                    [
+                      "offset",
+                      "offset"
+                    ],
+                    [
+                      "matrix",
+                      "operator"
+                    ],
+                    [
+                      "rows",
+                      "extent"
+                    ],
+                    [
+                      "factor",
+                      "vectors"
+                    ],
+                    [
+                      "derive",
+                      "function"
+                    ],
+                    [
+                      "resolve",
+                      "vectors"
+                    ]
+                  ],
+                  "coefficient": "blake3:cde6d128e5554e1c7ecf03eced18ec36d542e38aee5d9010b69d5a6536bde2c0"
                 }
               }
             }
@@ -14363,7 +14812,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:9f123845a9bd67e99b0d4ff4001a123b3987f3b9c2e301fa2af7dca64869eb75"
+      "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -14372,9 +14821,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:baef2a3d315bdc6c5c5b70f9ff823893aa8a58fcfe1451e92731f166c3a92ea1",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjlmMTIzODQ1YTliZDY3ZTk5YjBkNGZmNDAwMWExMjNiMzk4N2YzYjljMmUzMDFmYTJhZjdkY2E2NDg2OWViNzUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjlmMTIzODQ1YTliZDY3ZTk5YjBkNGZmNDAwMWExMjNiMzk4N2YzYjljMmUzMDFmYTJhZjdkY2E2NDg2OWViNzUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:5701d71a087473a98066280dc1008d8279c15854609867aaa5ffeac604dbe115",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZkZmE1OTc1MWUyZmJmZDVjMDMzMGJmYTZkMzVlNWI4YzlkZjMxYzI0YmQwNmYxYjc2Zjc1OTc4ZjI5NWQ4MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZkZmE1OTc1MWUyZmJmZDVjMDMzMGJmYTZkMzVlNWI4YzlkZjMxYzI0YmQwNmYxYjc2Zjc1OTc4ZjI5NWQ4MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -14387,17 +14836,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:9f123845a9bd67e99b0d4ff4001a123b3987f3b9c2e301fa2af7dca64869eb75",
-      "outputBlake3": "blake3:baef2a3d315bdc6c5c5b70f9ff823893aa8a58fcfe1451e92731f166c3a92ea1",
+      "sourceModelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
+      "outputBlake3": "blake3:5701d71a087473a98066280dc1008d8279c15854609867aaa5ffeac604dbe115",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "d8374156ec895abd12db407c735c9e889a10883a414c7179249e2f09868ab708"
+      "emissionTagSha256": "2f46dfdaff1408a1af5768a88654e6cca604b3d0995a575b2903cbb63a44c61f"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:9f123845a9bd67e99b0d4ff4001a123b3987f3b9c2e301fa2af7dca64869eb75",
+    "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

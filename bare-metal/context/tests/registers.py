@@ -85,12 +85,17 @@ def compare(root,alternate):
     print('Verified',len(other['results']),'unchanged computation and transport bodies across two physical admissions')
 
 
+harness=Path(os.environ.get("HARNESS",base.parent.parent)).resolve()
+
 def run(root,*,boot_guest=True):
     # Use only the release sources and a detached receipt. Build in a fresh
     # directory so neither a compiler pin nor a generated input can leak.
     with tempfile.TemporaryDirectory() as tmp:
-        dest=Path(tmp)/'context'
-        dest.mkdir()
+        # Preserve the workspace-relative import boundary. Share only
+        # the compiler sources, never an existing guest build directory.
+        (Path(tmp)/'prism').symlink_to(harness/'prism',target_is_directory=True)
+        dest=Path(tmp)/'bare-metal'/'context'
+        dest.mkdir(parents=True)
         for tree in ('../src','../inputs','system','src','examples','tests'):
             shutil.copytree(base/tree,dest/tree,ignore=shutil.ignore_patterns('__pycache__'))
         (dest/'checks').mkdir()
@@ -104,7 +109,7 @@ def run(root,*,boot_guest=True):
         pins.update(platformRecord=sha256(record).hexdigest(),platform=json.loads(record)['admission']['modelKappa'])
         (dest/'system/board.json').write_bytes(record)
         (dest/'checks/provider.json').write_text(json.dumps(pins))
-        env=dict(os.environ,HARNESS=os.environ.get('HARNESS',str(base.parent.parent)))
+        env=dict(os.environ,HARNESS=str(harness))
         def invoke(*args):
             return subprocess.check_output(args,cwd=dest,env=env)
         def script(name,*args):
@@ -139,7 +144,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     root=args.directory.resolve() if args.directory else current()
     subprocess.run(['node','tests/processor.mjs',root/'scratch.json'],cwd=base,check=True,
-                   env=dict(os.environ,HARNESS=os.environ.get('HARNESS',str(base.parent.parent))))
+                   env=dict(os.environ,HARNESS=str(harness)))
     path=root/'registers.json'
     if args.run:
         record=run(root)

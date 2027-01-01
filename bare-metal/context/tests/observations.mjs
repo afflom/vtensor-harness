@@ -557,6 +557,18 @@ if(decoder.execution.equivalence?.substitutions.grants){
     measured.push(kappa(readFileSync(join(directory,d,image+'.log'))));
   services.push(bind('grant.comparison',{measured,report:kappa(readFileSync(join(directory,'admission.md')))},[recovery]));
 }
+import {verifySupport} from './support-flow.mjs';
+if(decoder.execution.equivalence?.substitutions.cohort){
+  const plan=verifySupport(bind,decoder,captured('continuation'),admitted);
+  const totals=captured('support');
+  const trace=readFileSync(join(directory,'board.log'),'utf8');
+  const [,made,shared,,uses]=/^PARTIAL built_blocks (\d+) shared_blocks (\d+) terms (\d+) uses (\d+) /m.exec(trace);
+  assert.equal(+made + +shared,totals.bindings);
+  assert.equal(+shared,totals.blocks);
+  assert.equal(+uses,totals.row_uses);
+  assert(totals.up_reusing_gate>0&&totals.up_reusing_gate<=totals.up_reads);
+  services.push(bind('support.observed',totals,[plan]));
+}
 if(decoder.execution.equivalence?.substitutions.products){
   services.push(productFlow(bind,kappa,decoder,physical('recording'),
     physical('continuation')));
@@ -621,7 +633,9 @@ if(projection){
     'tests/Execution.lean','checks/execution-axioms.log',
     'system/holds.mjs','src/resident.rs','tests/holds-flow.mjs','tests/holds-wasm.mjs','tests/holds.rs','tests/holds.sh',
     'tests/Holds.lean','checks/holds-axioms.log',
-    'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs',
+    'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs','tests/support-flow.mjs',
+    'system/cohort.mjs','system/resolution.mjs','tests/cohort.mjs','tests/cohort.rs','tests/exact.rs','tests/Support.lean','checks/support-axioms.log',
+    'tests/continuity.py','tests/support_report.py','tests/registers.py','../../prism/obligations/support.mjs',
     'tests/context.sh','tests/extend.py','tests/grant_receipt.py','tests/guard.mjs','tests/issue.mjs',
     'tests/native_libraries.py','tests/run.py','tests/partials.py','tests/signed_overlap.py',
     'checks/boundary.json','tests/boundary.py','tests/origins.py',

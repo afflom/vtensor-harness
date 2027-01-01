@@ -66,7 +66,8 @@ def verify_extraction(directory, previous):
     # residual adapter and emitted unit are selected by their addresses.
     def projections(record):
         return {k for k,v in record.get('witness',{}).items()
-                if isinstance(v,dict) and {'unit','adapter','prior'} <= v.keys()}
+                if isinstance(v,dict) and ({'unit','adapter','prior'} <= v.keys()
+                    or {'bindings','projections','price'} <= v.keys())}
     earlier,later=map(projections,(old,new))
     if earlier-later:
         raise ValueError('lost extraction evidence')
@@ -87,6 +88,22 @@ def verify_extraction(directory, previous):
     for relation in sorted(added):
         evidence=new['witness'].pop(relation)
         rules=after['equivalence']['substitutions']
+        if 'projections' in evidence:
+            rules.pop(unique(rules,evidence))
+            archived=read(previous,'recording')
+            for file,(prior,active) in evidence['bindings'].items():
+                if old['artifacts'][file]!=prior or new['artifacts'][file]!=active or prior==active:
+                    raise ValueError('unverified support reader')
+                new['artifacts'][file]=prior
+                recording.pop(file)
+                if file in archived:
+                    recording[file]=archived[file]
+            for unit,digest in evidence['projections'].items():
+                item=plan.pop(Path(unit).stem)
+                size=len(recording.pop(unit).encode())
+                if new['artifacts'].pop(unit)!=digest or item!=dict(address=digest,bytes=size):
+                    raise ValueError('unbound support body')
+            continue
         adapter=unique(old['artifacts'],evidence['prior'])
         # An addressed physical projection has its own receipt in planning.
         # Find it by the complete relation, independently of the label used

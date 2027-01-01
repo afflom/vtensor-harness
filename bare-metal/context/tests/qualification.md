@@ -2732,3 +2732,115 @@ propagates failure at the first check. A parallel backend would need
 separate proof that its scheduling preserves those failure boundaries.
 The generic emitter also relies on its ABI for the destruction of ignored
 non-passive results and the actual reads behind a partial tuple grant.
+
+## Unresolved support comparison
+
+The [control](../checks/closure/decoder.json) and
+[candidate](../system/decoder.json) use the same addressed model,
+checkpoint and ordered reductions. The physical substitution changes
+the projection adapter and the finite correction admission. It adds
+two generated units. The [independent inverse](support-flow.mjs) checks
+the original adapter bytes, all remaining projection addresses and
+the complete continuation witness before accepting the new units.
+
+The [short guest pair](../checks/cohort/result.json) measured 19.589
+and 15.806 seconds to first output in control-first order. In reverse
+order the control took 22.833 seconds and the candidate took 17.325.
+The next position took 7.715 versus 8.594 seconds and 18.164 versus
+7.755 seconds respectively. Each order is one observation.
+
+The [eight-position control](../checks/cohort/stream/previous.log)
+and [candidate](../checks/cohort/stream/candidate.log) matched all
+1,986,560 scores by ordered digest and emitted the same bytes.
+
+| Measured guest property | Control | Candidate |
+|---|---:|---:|
+| First output, seconds | 19.763 | 18.756 |
+| Seven following positions, seconds | 75.794 | 76.083 |
+| Total generation, seconds | 95.557 | 94.839 |
+| Ordered numerical blocks | 222,972,263 | 222,972,263 |
+| Correction entries built | 1,470,464 | 2,944,000 |
+| Correction lookups | 23,527,424 | 247,627,776 |
+| Cumulative table bytes | 5,881,856 | 11,776,000 |
+| Peak requested live bytes | 153,421,168 | 153,421,168 |
+| Heap grants | 92,503 | 93,098 |
+| Verified pages | 25,119 | 25,119 |
+| Projection ticks | 3,636,074,520 | 3,797,836,681 |
+
+The ARM direct primitive handles two terms per multiply. Subtracting
+the additional construction products from half the additional lookups
+gives 110,576,640 fewer correction multiplications under this law.
+This is an arithmetic count, not a hardware instruction measurement.
+The measured projection ticks increased. There is no established
+sustained speedup, reduction in weight transport or reduction in
+whole-request live memory.
+
+The [coefficient replay](partials.py) walks the actual authenticated
+pages outside the timers. For the first two-position request it recovers
+1,902 table bindings, including 632 second bindings, and 54,951,936
+integer contributions. Of 2,588,672 lookups by the second shared
+projection, 2,568,812 also occur in the first. A table includes the
+entire admissible minimum domain even if only part is used.
+
+The [finite test](cohort.rs) links the generated resolution and support
+units and varies the hit subset, private composition, capacity and
+packet equivalence. It checks the complete ordered vectors against
+independent direct multiplication. The [full row differential](exact.rs)
+also prices the last fitting byte and one byte less for all fixture
+owner and preparation counts. The [proof](Support.lean) leaves validity
+of stored results and numerical equivalence as explicit premises.
+
+In [reverse guest order](../checks/cohort/stream-reverse/candidate.log)
+the candidate took 20.273 seconds to first output and 100.941 seconds
+total. The [control](../checks/cohort/stream-reverse/previous.log)
+took 19.669 and 81.987. The x86-64 reference measured
+[4.58 and 18.44 seconds](../checks/cohort/host.log) versus
+[4.09 and 16.39 seconds](../checks/cohort/control.log).
+Reversing those trials produced [4.07 and 16.01](../checks/cohort/cpu-reverse/host.log)
+versus [4.74 and 18.45](../checks/cohort/cpu-reverse/control.log).
+These native measurements cover the reference command, not a live
+coding client or browser.
+
+Reproduce with the [full guest comparison](#full-guest-comparison)
+using `416b73a` as control. The support proof and numerical fixture
+also run under `bash bare-metal/check.sh --laws`. The strict
+[inventory](../checks/cohort/obligations.md) still rejects completion.
+The largest unresolved families include instruction refinement,
+resource settlement and memory authority.
+
+### Independent review and launch order
+
+Neon High challenged the use of paired elapsed times as the only
+comparison. The guest runs the control first in the ordinary trial,
+while the native harness starts the candidate first. Comparing first
+launches to first launches, then second to second, gives the following
+[reconstructed results](../checks/cohort/support-report.json).
+
+| Target and slot | Control seconds | Candidate seconds | Difference |
+|---|---:|---:|---:|
+| Guest first | 95.557 | 100.941 | +5.63% |
+| Guest second | 81.987 | 94.839 | +15.68% |
+| Native first | 18.45 | 18.44 | −0.05% |
+| Native second | 16.39 | 16.01 | −2.32% |
+
+The two guest comparisons show a regression. Matching launch
+position does not establish cache temperature or isolate the cause.
+The direct numerical law has an advantage in register use. Table
+construction, indirection, retention and allocation are plausible
+costs. Hardware counter attribution and an elapsed-time choice between
+equivalent plans remain open.
+
+The challenge also identified a possible discrepancy in the Console
+counts. The [ten physical receipts](../checks/cohort/physical-flow.json)
+contain 1,263 entries, including nine import edges joining successive
+checkpoints. That leaves 1,254 logical steps. The
+[custody receipt](../checks/cohort/custody-flow.json) adds 18. Both
+provider images have 198 BLR and 10 BR instructions. Equal counts do
+not prove equal targets or equivalent effects.
+
+Recompute the comparison from the linked evidence in this revision.
+
+```sh
+cd bare-metal/context
+python3 -B tests/support_report.py checks/cohort | cmp - checks/cohort/support-report.json
+```

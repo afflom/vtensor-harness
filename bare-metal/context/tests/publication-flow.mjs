@@ -18,8 +18,12 @@ function order(text,parts){
     text=text.slice(i+part.length);
   }
 }
+import {invert as undoSupport} from './support-flow.mjs';
 export function project(kappa,decoder,files,receipt,planning){
   const {persistence,successors,platform,scope}=decoder.execution.equivalence.substitutions;
+  const {cohort}=decoder.execution.equivalence.substitutions;
+  const current=receipt;
+  if(cohort)({files,receipt,planning}=undoSupport(kappa,cohort,files,receipt,planning));
   let revision;
   if(scope.observations){
     // The new authority reissued a platform and result binder. Recover
@@ -43,7 +47,7 @@ export function project(kappa,decoder,files,receipt,planning){
       return {stamp,workload:body.artifacts['.local/system/workloads.rs'],ingress:body.witness.ingress};
     });
     assert.equal(new Set(history.map(row=>row.stamp)).size,history.length);
-    revision={current:receipt,inventory:planning.artifacts,history};
+    revision={current,inventory:planning.artifacts,history};
     const {normal,members,platform:hardware,rule,guard,...rest}=receipt.witness;
     assert.equal(normal,receipt.continuation);
     assert.equal(members[0].contract,normal);

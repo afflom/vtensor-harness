@@ -51,6 +51,10 @@ cp .local/system/partition.rs "$records/partition.rs"
 node tests/recording-flow.mjs --capture >"$records/recording.json"
 rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/ingress.rs -o "$work/ingress"
 "$work/ingress" --nocapture
+rustc --edition=2021 --test -O -Dwarnings -Coverflow-checks=yes tests/cohort.rs -o "$work/cohort"
+"$work/cohort"
+node tests/cohort.mjs "$records/continuation.json"
+python3 -B tests/partials.py "$candidate/prism.img" "$records/board.log" >"$records/support.json"
 node tests/vocabulary.mjs > "$records/vocabulary.json"
 node tests/guard.mjs "$records" --linked --record-language
 python3 tests/compiler_inputs.py "$records" --record

@@ -170,3 +170,22 @@ the implementations of the ABI operations and must establish that their
 declared effects, failure convention and numerical law are accurate.
 Structural keys authorize neither access to live memory nor reuse of a
 numerical value across different source contents or lease generations.
+
+## Computing over unresolved inputs
+
+[Support expressions](support.mjs) use the same producer graph to
+compile typed work and storage equations. The caller supplies finite
+domains, the signatures of available primitives and observation roots.
+Renaming an intermediate leaves its identity unchanged. Only pure,
+copyable results can share a producer. A missing implementation or an
+incompatible input type prevents lowering.
+
+The [guest projection binding](../../bare-metal/context/system/cohort.mjs)
+specializes the resolver's evaluation leaf for finite integer corrections.
+An exact packet quotient supplies the consumers, and the resolver
+removes retained results. The support program prices only the remaining
+table allocations. The compiler preserves the cache's original authority,
+ordered delivery and retention behavior. This binding compares integer
+work under a storage constraint. It does not estimate elapsed time or
+schedule across frontiers. Other providers must supply their own verified
+primitive bindings before using this specialization.

@@ -11,11 +11,20 @@ import {productFlow,inspectProducts,recoverProducts} from './resolution-flow.mjs
 const {admit,kappa}=await runtimeCompiler(process.env.HARNESS);
 const decoder=admit(JSON.parse(readFileSync('system/decoder.json')));
 const rule=decoder.execution.equivalence.substitutions.products;
-const actual=sources();
+import {invert} from './support-flow.mjs';
 const archives=readdirSync('checks').map(n=>'checks/'+n+'/').filter(path=>
   existsSync(path+'result.json')&&JSON.parse(readFileSync(path+'result.json')).decoder===decoder.modelKappa);
 assert.equal(archives.length,1,'missing or ambiguous product evidence');
-const receipt=JSON.parse(readFileSync(archives[0]+'continuation.json'));
+// Reconstruct the resolver's input adapter in substitution order.
+// The support proof authenticates both new units and the complete
+// residual file before the earlier token correspondence can be used.
+const archived=name=>JSON.parse(readFileSync(archives[0]+name+'.json'));
+const proofInput=decoder.execution.equivalence.substitutions.cohort;
+const linked=sources();
+const recover=files=>invert(kappa,proofInput,files,archived('continuation'),archived('planning'));
+const {files:actual,receipt}=recover(linked);
+for(const file of [...Object.keys(proofInput.bindings),...Object.keys(proofInput.projections)])
+  assert.throws(()=>recover({...linked,[file]:linked[file]+'\n'}));
 const old=readFileSync('checks/answer/products.rs','utf8');
 const {source,proof,resolution}=compile(rule.domain,kappa);
 assert.equal(source,actual[unit]);

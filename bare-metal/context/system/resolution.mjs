@@ -191,3 +191,21 @@ export function reconcile(original,residual,generated){
   assert.deepEqual(actual,expected,'changed resolution behavior');
   return actual.length;
 }
+
+// Specialize only the unresolved leaf. The same admission, cache lookup,
+// ordered miss stream, retention and reassembly regions govern every
+// realization, including private composition and mixed hit/miss cohorts.
+export function specialize(domain){
+  const rewrite=v=>{
+    if(Array.isArray(v))return v[0]==='evaluate'
+      ? ['factor',...v.slice(1),'packets','owners','unique','rows'] : v.map(rewrite);
+    if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,rewrite(x)]));
+    return v;
+  };
+  const [args,params,type,rust]=methods.contract;
+  const graph=rewrite(domain.graphs.contract);
+  const {source,trace}=regions(graph,{...params,packets:'packets',owners:'owners',unique:'keys',rows:'extent'},type,
+    {...abi,factor:['frontier operand keys packets owners keys extent','vectors','method','factor']},
+    {},'bound','bound',true);
+  return {trace,source:'fn represented('+args+',packets:&[&Packet],owners:&[usize],unique:&[&Key],rows:usize)->'+rust+'{\n'+source+'\n}'};
+}
