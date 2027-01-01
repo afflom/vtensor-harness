@@ -62,3 +62,7 @@ Check first admission with `node tools/origin/verify.mjs prism/origin`. Compare 
 ## Verify live input dependencies
 
 For a [producer with arriving branches](../../../prism/dependencies/README.md), run `node tools/dependencies/verify.mjs prism/dependencies`. Require proof that the followers arrived before settlement. Compare each branch with its own uncached control and count the producer once. Report fresh positions, parallel teams, first delivery, all delivered and separate readiness time. Early token comparison only governs scheduling. Recheck current physical ownership and the entire claimed prefix before numerical use. Withdraw a producer while its input proof is pending and verify that late resolution publishes nothing.
+
+## Distinguish fixed placement from routed verification
+
+Run `node tools/placement/verify.mjs prism/placement` against the corresponding Pages build. Check the original ordered payloads and views, ownership after detachment and reference scores. Keep activation reads, peak transport buffers and source calls separate from inference. The [verification trial](../../../prism/attest/README.md) tests another worker with both trial orders. Preserve negative comparisons. Overlapping hash work and wall time cannot be added together.
