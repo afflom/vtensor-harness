@@ -1,3 +1,4 @@
+import {predecessor} from '../extent-team/history.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -67,7 +68,7 @@ export async function plan(dir,live=false){
   }
   const steps=[];
   function add(id,value,paths,...requires){
-    const inputs=paths.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=paths.map(path=>[path,predecessor(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }
