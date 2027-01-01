@@ -2,7 +2,9 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Shared attention inputs](prism/factors/README.md) let browser chat reuse each visible key across heads. A Linux provider candidate matched RC 20 score bytes and reduced the 11,880-key fixture from 49.59 to 36.51 ms. Single-key timing regressed and fresh browser prompts showed no consistent speedup. The installed Linux package remains unchanged.
+[Linux v0.7.49 RC 21](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.21) shares [attention inputs](prism/factors/README.md) across heads and visible keys using the same numerical program as the browser. The [packaged index test](prism/scope/README.md) took 44.20 ms versus 53.33 ms for 11,880 keys. Single-key timing regressed. Both upgrade and restart restored all 87 saved positions.
+
+[Activation measurements](prism/residence/README.md) connect the bound model graph to actual Linux and browser reads. The browser loaded the full token embedding table. The Linux verification experiment reduced copied bytes but showed no consistent latency benefit.
 
 [Browser activation](prism/placement/README.md) passes each authorized fixed weight range directly to the model loader. In Chromium the same 658 frames required 744.7 MB fewer checkpoint reads and peak tracked transport buffers fell from 62.39 MB to 33.55 MB. These measurements cover loading. A [parallel verifier](prism/attest/README.md) was slower in both trial orders and remains outside the release.
 
