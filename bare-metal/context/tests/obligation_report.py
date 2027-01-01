@@ -7,6 +7,49 @@ import sys
 from demand import placement
 
 
+def trace_coverage(programs,names):
+    lines=['','## Ordered machine traces','',
+           'Each trace compares successful steps with arbitrary ordered memory replies. '
+           'An interval needs every step. A local frame additionally preserves all '
+           'protected registers and returns without borrowing external resources. '
+           'These counts overlap the register and finite intervals.','',
+           '| Image | Step instances | Outside | Complete intervals | Local frames | Finite calls |',
+           '|---|---:|---:|---:|---:|---:|']
+    origins=Counter()
+    sole=Counter()
+    uses=Counter()
+    schemas=set()
+    for name,b in sorted(programs.items(),key=lambda pair:names[pair[0]]):
+        t=b['trace']
+        schemas.update(k for k,_,_ in t['schemas'])
+        residual=t['residual']
+        frames=sum(frame is not None for *_,frame in t['applications'])
+        lines.append(f"| {names[name]} | {t['instructions']:,} | {residual['words']:,} | "
+                     f"{t['complete']:,} | {frames:,} | {len(t['paths']):,} |")
+        origins.update(source[0] for p in t['paths'] for source in p['sources'])
+        for key,op,n in residual['families']:
+            uses[key,op]+=n
+        for _,terms in residual['regions']:
+            if len(terms)==1:
+                (slot,_),=terms
+                key,op,_=residual['families'][slot]
+                sole[key,op]+=1
+    lines+=['',f"{len(schemas):,} distinct equations. Finite input sources comprise "
+            +', '.join(f'{n:,} {k}' for k,n in sorted(origins.items()))+'. '
+            'The guard distinguishes acceptance and refusal on ordinary return. '
+            'Input authority, persistent backing and the effects on both paths remain separate.',
+            '', '### Missing single-family prerequisites','',
+            f"Of {len(uses):,} unresolved shapes, {len(sole):,} occur as the only remaining "
+            f"shape in {sole.total():,} intervals. Counts rank opportunities to attempt composition. "
+            "Every substitution still requires its own checked operands. All conjunctions are "
+            "retained under each image’s trace in [completion.json](completion.json).",'',
+            '| Shape | Operation | Occurrences | Intervals waiting on this shape alone |',
+            '|---|---|---:|---:|']
+    for key,op in sorted(sole,key=lambda x:(-sole[x],x)):
+        lines.append(f'| `{key}` | {op} | {uses[key,op]:,} | {sole[key,op]:,} |')
+    return lines
+
+
 def changes(before,after):
     """Compare families only. Never carry evidence across admitted scopes."""
     fields=('required','established','open')
@@ -69,10 +112,13 @@ def render(directory):
             f"The linked text contains {len(directory['references'])} direct references. "
             'The rank proof covers each possible byte address. It does not by itself authorize a dynamic DMA transfer.',
             '','## Applied rules','',
-            '| Judgment | Distinct inputs | Uses | Discharged |',
-            '|---|---:|---:|---:|']
+            '| Judgment | Distinct inputs | Uses | Discharged | Without a rule |',
+            '|---|---:|---:|---:|---:|']
     for kind,rows in sorted(s['schemas'].items()):
-        lines.append(f"| {kind} | {len(rows):,} | {sum(r[1] for r in rows):,} | {sum(r[2] for r in rows):,} |")
+        uses=sum(r[1] for r in rows)
+        pending=s['counts'][kind]['required']-uses
+        if not 0<=pending<=s['counts'][kind]['open']:raise ValueError('unaccounted rule uses')
+        lines.append(f"| {kind} | {len(rows):,} | {uses:,} | {sum(r[2] for r in rows):,} | {pending:,} |")
     if 'finite image' in s['schemas']:
         lines+=['','## Finite transformations','',
             'The same transition relation was evaluated on each linked image using the pinned '
@@ -107,6 +153,8 @@ def render(directory):
             starts=set(p['updates'])
             size=sum(r['words'] for r in p['regions'] if r['start'] in starts)
             lines.append(f"| {names[key]} | {len(starts)} | {size} |")
+    if 'trace' in report['programs']['provider']:
+        lines+=trace_coverage(report['programs'],names)
     accesses=sum(len(r['accesses']) for b in report['programs'].values() for r in b['regions'])
     lines+=['', 'Control and exception sites, exception or system effect, external frame effect and relative '
             'return are implications under the owning program’s entry and exception authority. A proof '

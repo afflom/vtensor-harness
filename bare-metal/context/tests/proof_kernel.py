@@ -5,7 +5,7 @@ from families import require
 
 HERE=Path(__file__).resolve().parent
 
-def check_kernel(source,expected):
+def check_kernel(source,expected,*,trace_lemmas=()):
     # Run in an isolated directory. Fail on warnings, unrecognised
     # assumptions, native evaluation axioms, an incomplete proof or a solver
     # admitting a term that the kernel did not check.
@@ -25,5 +25,15 @@ def check_kernel(source,expected):
             cwd=tmp,env=env,capture_output=True,text=True)
         require(result.returncode==0,('Lean rejected the submitted proof',result.stdout,result.stderr))
         output=result.stdout.strip().splitlines()
+        if trace_lemmas:
+            # Only the bit-vector trace constructors use extensionality for
+            # sign extension and quotient soundness for shift operations.
+            expected=list(expected)
+            for name in trace_lemmas:
+                forms=[f"'{name}' does not depend on any axioms",
+                       f"'{name}' depends on axioms: [propext]",
+                       f"'{name}' depends on axioms: [propext, Quot.sound]"]
+                found,=[form for form in forms if form in output]
+                expected.append(found)
         require(result.stdout.split()==' '.join(expected).split(),('unrecognised theorem or assumption',output))
     return toolchain

@@ -19,10 +19,6 @@ def challenge(folder):
     summary, missing = account(folder,images,forms,required,agenda)
     require(digest(sorted(((kind,key),value) for kind,rows in agenda.items()
                           for key,value in rows)) == summary['missing'], 'lossy rule agenda')
-    for kind, rows in summary['schemas'].items():
-        counts=summary['counts'][kind]
-        require(sum(r[1] for r in rows)==counts['required'] and
-                sum(r[2] for r in rows)==counts['established'],'partial family accounting')
     for (program,entry),claim in agenda.get('access demand',[]):
         expected=[('entry and exception authority',program),
                   ('instruction refinement',(program,entry))]
@@ -47,10 +43,31 @@ def challenge(folder):
     proved.difference_update(missing['instruction refinement'])
     finite={(p,image['finite']['entry']) for p,image in images.items()}
     transfers={(p,pc) for p,image in images.items() for pc in image['updates']}
-    require(proved==finite|transfers and finite<=owners and not transfers&owners and
+    composed={(p,pc) for p,b in images.items() for pc,*_ in b['trace']['applications']}
+    closed={(p,pc) for p,b in images.items() for pc,_,_,frame in b['trace']['applications'] if frame}
+    continuity={(p,path['caller']['site']) for p,b in images.items() for path in b['trace']['paths']}
+    require(continuity==set(missing['state continuity']) and
+            finite==set(missing['finite backing lifetime']),'lost physical prerequisite')
+    require(proved==finite|transfers|composed and finite<=owners and not transfers&owners and
             transfers.isdisjoint(finite),'incomplete refinement or unwarranted memory authority')
-    require(transfers<={tuple(k) for k in missing['resource and settlement']},
-            'register computation silently granted settlement')
+    domain={(p,r['start']) for p,b in images.items() for r in b['regions']}
+    # A judgment may have both compiled applications and unproved leaves.
+    # Derive the latter from physical occurrences, never by subtracting
+    # the reported counts. Every such coordinate must still be in the gap.
+    memory={(p,r['start']) for p,b in images.items() for r in b['regions']
+            if r['accesses'] or r['placement']['opaque'] or
+            any(r['effects']['uses'].get(op) for op in ('LOAD','STORE'))}
+    leaves={'memory authority':memory-finite,'resource and settlement':domain-closed}
+    require(leaves.keys()<=summary['schemas'].keys() and owners==memory,
+            'incomplete physical authority domain')
+    for kind, rows in summary['schemas'].items():
+        counts=summary['counts'][kind]
+        direct=leaves.get(kind,set())
+        require(direct<=set(missing.get(kind,())) and
+                sum(r[1] for r in rows)+len(direct)==counts['required'] and
+                sum(r[2] for r in rows)==counts['established'],'partial family accounting')
+    require(domain-closed==set(missing['resource and settlement']) and
+            closed<=proved and not closed&owners,'settlement without a local frame')
     for program,image in images.items():
         for region in image['regions']:
             if region['placement']['opaque']:
@@ -192,6 +209,16 @@ def challenge(folder):
     misplaced(lambda evidence:evidence.update(stack=0))
     def frames(table):
         return (r['continuity'] for r in table['provider']['regions'])
+    def replay(table):
+        return table['provider']['trace']
+    test(lambda t:replay(t)['paths'][0]['sources'].clear())
+    test(lambda t:replay(t)['paths'][0]['caller'].update(success=replay(t)['paths'][0]['caller']['refusal']))
+    test(lambda t:replay(t)['paths'][0].update(guard=''))
+    test(lambda t:replay(t)['reads'][3].__setitem__(2,'RW'))
+    test(lambda t:replay(t)['applications'][0].__setitem__(3,['frame']))
+    test(lambda t:replay(t)['residual']['regions'].pop())
+    test(lambda t:replay(t)['schemas'].pop())
+    test(lambda t:t['provider']['text'].reverse())
     test(lambda table:next(c['admitted'] for c in frames(table) if c['admitted']).pop())
     test(lambda table:next(r['retirements'] for r in table['provider']['regions']
                            if r['retirements']).pop())

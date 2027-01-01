@@ -28,7 +28,7 @@ def inputs():
                 if name in local:
                     dependency,=local[name]
                     pending.append(dependency)
-    return sorted(str(path.relative_to(base)) for path in reached if path.parent.name=='tests')
+    return sorted([str(path.relative_to(base)) for path in reached if path.parent.name=='tests']+['tests/Trace.lean'])
 
 
 if __name__=='__main__':

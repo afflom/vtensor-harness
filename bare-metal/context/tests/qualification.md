@@ -3315,8 +3315,8 @@ evidence for inspection. Qualification never accepts it as authority.
 
 ```sh
 work=$(mktemp -d)
-python3 -B tests/arithmetic_proof.py checks/transfers --export "$work/plan.json" > "$work/receipt.json"
-cmp "$work/receipt.json" checks/transfers/arithmetic.json
+python3 -B tests/arithmetic_proof.py checks/traces --export "$work/plan.json" > "$work/receipt.json"
+cmp "$work/receipt.json" checks/traces/arithmetic.json
 node tests/test-specialization.mjs "$work/plan.json"
 ```
 
@@ -3410,3 +3410,90 @@ branch targets, six invalid return frames, two changed W-register
 immediates and one changed ADRP page. The last case exercises page
 addressing at the linked PC. A failed kernel invocation cannot satisfy a
 negative test unless Lean reports an unsolved goal for the false equation.
+
+## Ordered trace qualification
+
+The [candidate](../checks/traces/obligations.md) shares the Desktop trace
+equations and composition theorem. The constructor and an independent
+uncached instruction replay agreed on 155,731 of 167,820 instructions
+within the supported semantics. The 296 equations cover 551 complete
+intervals, including the 33 covered by earlier rules. The other 444
+intervals retain their exact missing shape sets. The six local settlements
+are all in observation images. The full provider still needs its resource
+proofs. The comparison checks successful-step translations. It does not
+prove the lifter equivalent to a physical processor.
+
+The [linked projection](../checks/traces/linked-proofs.json) follows 82
+ordinary returns. For every accepted reply, 38 sites have a corresponding
+store in the verified prefix. In 31 of these the computed destination and
+width also match the state read. Seven sites pass the result to the next
+finite invocation. Every refusal prefix reached another call without an
+explicit store. These are conditional properties with the initial read-only
+mapping preserved. They do not establish what the next invocation can
+modify or which state a caller owns.
+
+The [exact prerequisite sets](../checks/traces/antecedents.md) separate
+seven entry and exception contracts, seven backing lifetimes and 82 state
+continuity claims. Under those hypothetical premises the original rules
+derive 787 further conclusions, including 440 physical transitions.
+Qualification assigns no proof credit for this calculation. The
+[extended program](../checks/traces/arithmetic.json) has 8,328 open
+claims, including 4,416 unresolved inputs.
+
+The [guest trials](../checks/traces/result.json) matched all eight ordered
+readout digests and the emitted bytes across 1,986,560 scores per run.
+The [native trials](../checks/traces/host.log) and
+[reverse trials](../checks/traces/cpu-reverse/host.log) also agreed.
+Elapsed seconds include the first readout.
+
+| Target and launch order | Control | Candidate |
+|---|---:|---:|
+| QEMU, control first | 87.83 | 80.72 |
+| QEMU, candidate first | 227.16 | 191.08 |
+| Native, candidate first | 16.91 | 17.53 |
+| Native, control first | 19.29 | 26.35 |
+
+The guest timings varied substantially and native execution took longer
+in both orders. These runs establish numerical agreement for the recorded
+workload. They do not establish faster inference.
+
+### Provider authority
+
+The [image owner](provider_authority.py) binds the verified executable,
+processor, mappings, launch coordinates, control graph, stack reserve and
+calling convention. It lends immutable instruction and data views, rejects
+access outside the initialized span and refuses settlement while any view
+is live. Independent readers can share the same bytes. A cancelled reader
+releases its own view. This owner governs the verifier’s actual reads.
+Guest permissions, DMA exclusion and exception behavior remain open.
+
+Across seven images the owner supplied 995 instruction views covering
+671,280 bytes. A separate projection reconstructed the grant counts from
+each linked interval, finite table and caller path. It exposed six
+previously omitted setup reads on the full provider. Sharing the setup
+across the result domain reduced those six reads to one. Total immutable
+data reads on the provider changed from 87 to 82, or 306 to 226 bytes.
+These are verification costs, separate from model transportation.
+
+The [authority projection](provider-authority.mjs) replays the same
+Prism proof program against the settled owners and the exact caller
+coordinates. It independently reconstructs the owner identity and
+read volumes, and checks the consequence set by forward propagation.
+The [receipt](../checks/traces/authority.json) records all outstanding
+application dependencies. Neither an owner digest nor the hypothetical
+consequence set supplies an execution grant.
+
+The [physical workflow](../checks/traces/physical-flow.json) verified
+1,385 relationships and 40 outputs. The [custody workflow](../checks/traces/custody-flow.json)
+verified 18 steps. Local challenges rejected 4,028 substitutions and
+omissions and 1,259 adjacent dependency transpositions.
+
+Review raised two scope questions. A segment's file size cannot establish
+separation of uninitialized storage from the stack. The existing
+[section check](effects.py) reconstructs the complete physical extents.
+Extending the preceding section one byte into the stack was rejected for
+each image. All six settled frames are one-instruction returns. Their
+local effect has no resource demand under the successful-step semantics.
+They grant no return destination or physical right to enter, run through
+an exception or access a device. The equation generator and composition
+adapter remain trusted parts of this check.

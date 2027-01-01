@@ -65,6 +65,14 @@ def challenge(image, directory):
     program=load(directory/'completion.json')['programs'][owner]
     machine=Machine()
     processor=load(directory/'processor.json')
+    from reply_flow import backing
+    backing(image,program).settle()
+    for altered in [dict(program,image=''),dict(program,mappings=program['mappings'][1:])]:
+        try:
+            backing(image,altered)
+        except ValueError:
+            continue
+        raise ValueError('accepted foreign reply backing')
     with TemporaryDirectory() as tmp:
         path=Path(tmp)
         (path/(program['image']+'.elf')).symlink_to(image.resolve(strict=True))

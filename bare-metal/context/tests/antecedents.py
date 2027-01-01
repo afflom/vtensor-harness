@@ -7,7 +7,7 @@ import sys
 from completion import digest, insert, load, require
 
 
-def frontier(keys, blocked):
+def supports(keys, blocked):
     """Conjunction over exact occurrences before grouping by kind.
 
     Propagate only through complete premise sets. A blocked component
@@ -23,7 +23,7 @@ def frontier(keys, blocked):
             uses[key].add(target)
     ready = deque(keys - blocked.keys())
     for key in ready:
-        causes[key].add(key[0])
+        causes[key].add(key)
     while ready:
         key = ready.popleft()
         for target in uses[key]:
@@ -32,7 +32,33 @@ def frontier(keys, blocked):
             if not left[target]:
                 ready.append(target)
     cycles = {k for k,n in left.items() if n}
-    return Counter((k[0],tuple(sorted(causes[k]))) for k in blocked if k not in cycles), cycles
+    return {k:frozenset(causes[k]) for k in blocked if k not in cycles},cycles
+
+
+def frontier(keys,blocked):
+    exact,cycles=supports(keys,blocked)
+    return Counter((k[0],tuple(sorted({p[0] for p in ps}))) for k,ps in exact.items()),cycles
+
+
+def impact(keys,blocked):
+    """Least leaf set per output family under the disclosed conjunctions.
+    Cross-check every consequence by firing the original rules to quiescence.
+    This is a counterfactual analysis, isolated from the proof inventory.
+    """
+    exact,_=supports(keys,blocked)
+    targets=defaultdict(set)
+    for key,ps in exact.items():
+        targets[key[0]].update(ps)
+    for kind,leaves in sorted(targets.items()):
+        require(leaves<=keys-blocked.keys(),'non-leaf input')
+        predicted={k for k,ps in exact.items() if ps<=leaves}
+        live=set(leaves)
+        while True:
+            delta={k for k,ps in blocked.items() if ps<=live}-live
+            if not delta:break
+            live.update(delta)
+        require(live-leaves==predicted,'inexact support projection')
+        yield kind,Counter(k[0] for k in leaves),Counter(k[0] for k in predicted)
 
 
 def audit_placements(programs,residual,index):
@@ -108,6 +134,17 @@ def render(agenda, inventory):
         total=sum(n for _,n in groups)
         exclusive=sum(n for g,n in groups if len(g)==1)
         lines.append(f"| {term} | {total:,} | {exclusive:,} | {' + '.join(sorted(overlap)) or '—'} |")
+    if 'trace' in inventory['programs']['provider']:
+        lines+=['','## Exact prerequisite sets by target','',
+                'For each conditional family, take the union of its reachable leaf coordinates. '
+                'Replay only those hypothetical premises through the whole graph and check the '
+                'result against the compiled supports. Totals include the target, exclude the leaves '
+                'and overlap between rows. No premise is granted.','',
+                '| Target | Distinct leaves | Required together | Target claims | All consequences |',
+                '|---|---:|---|---:|---:|']
+        for kind,leaves,outputs in impact(set(residual),blocked):
+            text=', '.join(f'{n:,} {k}' for k,n in sorted(leaves.items()))
+            lines.append(f'| {kind} | {leaves.total():,} | {text} | {outputs[kind]:,} | {outputs.total():,} |')
     reach=audit_placements(inventory['programs'],residual,agenda['placements'])
     lines += ['','## Placement after proof resolution','',
               'Each row counts linked regions that contain an open proof coordinate of this kind '

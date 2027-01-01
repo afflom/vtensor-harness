@@ -23,6 +23,7 @@ from objects import realize
 from authority import callee_family
 import finite_machine
 import register_laws
+import trace_program
 from demand import project as byte_demand, cover_family, constraints, placement_dependencies
 from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
@@ -150,6 +151,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     entry = {v['address']:k for k,v in checked['functions'].items()}
     regions = []
     registers = []
+    instructions = []
     machine=Machine()
     execution=Effects(machine.profile,processor['firmware'],effects)
     sections={}
@@ -166,6 +168,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
             owner=owners[start]
             recipe=sections[owner][start-owner:stop-owner]
             require(len(recipe)==len(code),'incomplete object contribution')
+            instructions.append(code.hex())
             ops = Counter()
             operands = {}
             dynamic,returns,system,accesses = [],[],[],[]
@@ -214,7 +217,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
                 finite=finite_machine.extract(image,data,machine,'prism_transition',execution.terms),
                 realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
-                regions=regions,registers=registers)
+                regions=regions,registers=registers,text=instructions)
     # Construction and independent replay both require all the selected
     # updates to close. Never replace a failed certificate with OPEN.
     binary['updates']=sorted(register_laws.validate(binary,transfers,sinks))
@@ -228,11 +231,12 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     steps=[(s,e,edges.get((s,e))) for s in uml['states'] for e in events]
     shape,extent,values=finite_machine.domain(dict(steps=steps))
     leaf=binary['finite']
-    finite_machine.projection(binary,transfers,'prism_transition')
+    _,sites=finite_machine.projection(binary,transfers,'prism_transition')
     finite_machine.validate(leaf,machine.profile,shape,extent,values)
     frame,uses=finite_machine.closed_effects(leaf,shape,extent)
     owner,=[r for r in regions if r['start']==leaf['entry']]
     require(frame==owner['continuity'] and uses==owner['effects']['uses'],'unproved linked frame')
+    binary['trace']=trace_program.certify(binary,transfers,shape,extent,sites,reuse=True)
     return binary
 
 def host(directory):
@@ -304,6 +308,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
     laws = Families(need,prove)
     controls = {}
     updates = {}
+    traces = {}
+    settlements = {}
     protections={}
     arithmetic = load(BASE/'system/decoder.json')['admission']['prismModel']['facets']['desiredState']['execution']
     carriers = load(directory/'carriers.json')
@@ -399,8 +405,11 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         laws.instance('finite image',program,basis[2],basis,[record,binary['machine']],
                       [('physical ownership',(program,entry)),
                        *(('mapped realization',(program,base)) for base in segments)])
-        need('transition application',program,[binding,entry,sites,address(record),
-             sorted((name,models[name]['transition']) for name in models if program in owners[name])])
+        report=trace_program.certify(binary,transfers,*basis[:2],sites,reuse=False)
+        require(report==binary['trace'],'different instruction or caller evidence')
+        applications={pc:(law,witness,frame) for pc,law,witness,frame in report['applications']}
+        roles=sorted((name,models[name]['transition']) for name in models if program in owners[name])
+        trace_program.transition(laws,need,program,binary,binding,sites,roles,report)
         ordinary=(('entry and exception authority',program),)
         plans=constraints(binary['regions'],transfers,binary['machine']['ports'])
         for r in binary['regions']:
@@ -441,9 +450,23 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                 insert(updates,key,(address(env),[binding,*witness]))
                 laws.instance('instruction refinement',key,effect,definition,env,
                               [('physical ownership',key)])
+            elif start in applications:
+                law,witness,_=applications[start]
+                env=[key,binding,witness]
+                insert(traces,key,(law,address(env),effect))
+                laws.instance('instruction refinement',key,effect,dict(trace=law),env,
+                              [('physical ownership',key)])
             else:
                 laws.instance('instruction refinement',key,effect,None,None)
-            need('resource and settlement',key,[effect,r['retirements'],r['demand'],r['placement']])
+            settlement=[effect,r['retirements'],r['demand'],r['placement']]
+            if start in applications and trace_program.settle(r,applications[start][2]):
+                law,witness,frame=applications[start]
+                env=[key,binding,witness,frame]
+                insert(settlements,key,(law,address(env),settlement))
+                laws.instance('resource and settlement',key,settlement,dict(trace=law),env,
+                              [('physical ownership',key),('instruction refinement',key)])
+            else:
+                need('resource and settlement',key,settlement)
             prior_access=-1
             for i,word in r['accesses']:
                 require(prior_access < i < r['words'] and type(word) is int
@@ -458,7 +481,11 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             laws.instance('access demand',key,r['demand'],binary['machine']['ports'],r,demand_guards,
                           under=(*ordinary,('instruction refinement',key)))
             if r['accesses'] or {'LOAD','STORE'} & r['effects']['uses'].keys() or r['placement']['opaque']:
-                need('memory authority',key,[effect,r['accesses'],r['demand'],r['placement']])
+                claim=[effect,r['accesses'],r['demand'],r['placement']]
+                if start==entry:
+                    trace_program.stable_read(laws,need,key,claim,report)
+                else:
+                    need('memory authority',key,claim)
             if r['entry'] is not None:
                 insert(by_entry,r['entry'],r['code'])
             for index,operation in r['returns']:
@@ -478,9 +505,16 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         require(binary['regions'][0]['start']==first and prior==first+length,'executable endpoints')
         entries={k:r['sha256'] for k,r in receipt['processor']['functions'].items()}
         require(not difference(entries,by_entry),'missing entry realization')
+    def trace_rule(table,definition):
+        def apply(env):
+            law,origin,witness=table[env[0]]
+            require(definition==dict(trace=law) and origin==address(env),'foreign trace occurrence')
+            return witness
+        return apply
     def refinement(definition):
         if not isinstance(definition,dict):
             return finite_machine.refinement_family(definition)
+        if 'trace' in definition:return trace_rule(traces,definition)
         def apply(env):
             key,_,_,steps=env
             origin,witness=updates[key]
@@ -499,6 +533,9 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'lifecycle':lifecycle_family,
         'finite image':finite_machine.relation_family,
         'instruction refinement':refinement,
+        'resource and settlement':lambda definition:trace_rule(settlements,definition),
+        'memory authority':trace_program.read_family,
+        'transition application':trace_program.application_family,
         'physical transition':lifecycle_family,
         'call continuation':calls_family,
         'callee frame':callee_family,

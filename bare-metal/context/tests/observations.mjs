@@ -722,6 +722,9 @@ if(projection){
     'tests/arithmetic_proof.py','tests/proof_kernel.py','tests/reduction.lean.in','tests/Magnitude.lean',
     'tests/ProofClosure.lean','tests/proof_plan.py','tests/proof-plan.mjs','tests/check-terms.mjs',
     'tests/register_laws.py','tests/test_register_laws.py','tests/test-specialization.mjs',
+    'tests/trace_laws.py','tests/trace_terms.py','tests/Trace.lean','tests/conditions.py','tests/trace_import.py',
+    'tests/transition.py','tests/trace_program.py','tests/test_trace_program.py','tests/reply_flow.py',
+    'tests/provider_authority.py','tests/provider-authority.mjs',
     'tests/test_proof_plan.py','../../prism/obligations/resolution.mjs','../../prism/obligations/observation.mjs',
     'tests/magnitude.mjs','tests/linked_proofs.py','tests/strict.sh','tests/test_proof_families.py','lean-toolchain',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
@@ -789,7 +792,52 @@ if(projection){
       return bind('completeness.updates.'+i,{name,updates},[checker,witnesses[i]]);
     });
     const updates=images.reduce((n,[,b])=>n+b.updates.length,0);
-    assert.equal(counts['instruction refinement'].established,counts['finite image'].established+updates);
+    if(Object.hasOwn(manifest,'tests/trace_program.py')){
+      let refined=0,closed=0,paths=0;
+      const linked=captured('linked-proofs');
+      const authority=captured('authority');
+      assert.equal(authority.open,captured('arithmetic').outstanding);
+      assert.deepEqual(Object.keys(authority.owners).sort(),images.map(([name])=>name).sort());
+      const settled=[];
+      for(const [i,[name,b]] of images.entries()){
+        const t=b.trace;
+        assert.equal(t.image,b.image);
+        const admitted=new Set(t.applications.map(([pc])=>pc));
+        const pending=t.residual.regions.map(([pc])=>pc);
+        assert.equal(admitted.size,t.applications.length);
+        assert.equal(admitted.size,t.complete);
+        assert.deepEqual([...admitted,...pending].sort((x,y)=>x-y),b.regions.map(r=>r.start));
+        assert.deepEqual(t.paths.map(p=>p.caller),linked.images[name].callers);
+        const replies=linked.images[name].replies;
+        assert.deepEqual(replies.map(([pc])=>pc),t.paths.map(p=>p.caller.site));
+        for(const [,yes,no] of replies){
+          assert.equal(no.handoff,false);
+          assert.equal(no.lookups.length,1);
+          assert(no.stores.every(s=>!s[4]));
+          assert(yes.lookups.length>0);
+        }
+        assert.equal(t.instructions+t.residual.words,b.regions.reduce((n,r)=>n+r.words,0));
+        assert.equal(t.instructions,t.schemas.reduce((n,[,,uses])=>n+uses,0));
+        assert.equal(t.residual.words,t.residual.families.reduce((n,[,,uses])=>n+uses,0));
+        refined+=new Set([...admitted,b.finite.entry,...b.updates]).size;
+        closed+=t.applications.filter(([,,,frame])=>frame!==null).length;
+        paths+=t.paths.length;
+        entries.push(bind('completeness.trace.'+i,{name,trace:t},[checker,witnesses[i],entries[i]]));
+        const owner=authority.owners[name],facts=linked.images[name];
+        assert.deepEqual(owner.uses,facts.lifetime.uses);
+        assert.equal(owner.sites,t.paths.length);
+        const active=bind('authority.activation.'+i,[owner.physical,facts.launches,t.reads],
+          [checker,witnesses[i],entries.at(-1)]);
+        const effects=bind('authority.effects.'+i,[owner.dependencies,facts.initial,facts.replies],
+          [active,difference]);
+        settled.push(bind('authority.settlement.'+i,[owner.settlement,facts.lifetime],[effects]));
+      }
+      services.push(bind('authority.provider',authority,[...settled,difference]));
+      assert.equal(counts['instruction refinement'].established,refined);
+      assert.equal(counts['resource and settlement'].established,closed);
+      assert.equal(counts['state continuity'].required,paths);
+      assert.equal(counts['finite backing lifetime'].required,images.length);
+    }else assert.equal(counts['instruction refinement'].established,counts['finite image'].established+updates);
     services.push(bind('completeness.constructor',program,[...entries,difference]));
   }
   if(Object.hasOwn(manifest,'tests/linked_proofs.py')){

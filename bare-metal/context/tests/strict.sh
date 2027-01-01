@@ -38,9 +38,12 @@ python3 -B tests/linked_proofs.py "$current" "$tmp/words" "$tmp/agenda.json" \
     > "$tmp/linked-proofs.json" 2>"$tmp/linked.log" || { cat "$tmp/linked.log" >&2; exit 1; }
 cmp "$tmp/linked-proofs.json" "$current/linked-proofs.json"
 echo "Replayed linked vector dependencies, launches and transition guards"
-python3 -B tests/arithmetic_proof.py "$current" --live "$tmp/agenda.json" \
+python3 -B tests/arithmetic_proof.py "$current" --live "$tmp/agenda.json" --export "$tmp/program.json" \
     > "$tmp/arithmetic.json" 2>"$tmp/program.log" || { cat "$tmp/program.log" >&2; exit 1; }
 cmp "$tmp/arithmetic.json" "$current/arithmetic.json"
+node tests/provider-authority.mjs "$current" "$tmp/program.json" >"$tmp/authority.json"
+cmp "$tmp/authority.json" "$current/authority.json"
+echo "Replayed provider authority and settlement"
 python3 - "$tmp/arithmetic.json" <<'PY'
 import json,sys
 with open(sys.argv[1]) as stream:

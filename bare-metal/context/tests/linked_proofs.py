@@ -1,6 +1,6 @@
 """Independently bind static authority and ordered operand demands to linked ARM64 bytes."""
 from collections import Counter
-from hashlib import sha256
+from provider_authority import decode_region
 from itertools import groupby
 from pathlib import Path
 import json
@@ -12,79 +12,13 @@ from completion import load, require, insert, digest, requirements
 from control import WORD, transfer, recover
 from encoding import incidence, select
 from families import address
-from finite_machine import projection, domain, validate, exact, evaluate, singleton
+from finite_machine import projection, domain, validate
+from transition import caller, separation
+import reply_flow
 from instructions import decode
 from processor import PROFILE
 from test_incidence import partitions
-from retirement import WORDS
-from transfer_law import Machine, location, forget
-
-
-def separation(machine,rows,result,extent):
-    """Which edge follows each possible reply, conditional on ordinary return?"""
-    def run(reply):
-        state={tuple(result):exact(reply)}
-        for pc,word,row in rows:
-            if not row:
-                law=WORDS.get(word)
-                require(law and not law['event'] and not law['writes'],'unverified guard step')
-            state={key:v for key,v in state.items() if key[0]!='unique'}
-            def read(port):
-                if port[0]=='const':
-                    return exact(port[1])
-                require(port in state,'guard depends on unrelated entry state')
-                return state[port]
-            for i,(op,out,args) in enumerate(row):
-                if op=='CBRANCH':
-                    target,condition=args
-                    require(pc==rows[-1][0] and i==len(row)-1 and target[0]=='ram',
-                            'nonterminal transition predicate')
-                    taken=singleton(read(condition))
-                    require(taken in (0,1),'invalid transition predicate')
-                    return target[1] if taken else pc+WORD
-                require(out and out[0] in ('unique','register') and op not in ('LOAD','CALLOTHER'),
-                        'unproved effect before transition predicate')
-                value=evaluate(op,out,args,list(map(read,args)))
-                forget(state,out,machine.modulus)
-                state[out]=value
-        raise ValueError('missing transition predicate')
-    accepted={run(reply) for reply in range(extent)}
-    refused=run(extent)
-    require(len(accepted)==1 and refused not in accepted,'success and refusal not separated')
-    return [accepted.pop(),refused]
-
-
-def caller(machine,words,transfers,starts,owner,site,record,shape,extent):
-    """Resolve arguments only along the local straight-line predecessor."""
-    end=owner+WORD*starts[owner]['words']
-    kind,entry=transfers[site]
-    require(kind=='bl' and entry==record['entry'],'unproved invocation')
-    boundaries={dst for op,dst in transfers.values() if dst is not None}
-    first=site
-    while first>owner and first not in boundaries and first-WORD not in transfers:
-        first-=WORD
-    stop=site+WORD
-    while stop<end and stop not in transfers:
-        stop+=WORD
-    require(stop<end and transfers[stop][0]=='b.','unguarded finite reply')
-    data=b''.join(struct.pack('<I',words[p]) for p in range(first,stop+WORD,WORD))
-    rows,_=machine.lift(data,first,transfers,{})
-    index=(site-first)//WORD
-    state={}
-    for row in rows[:index]:
-        state,_=machine.step(state,row,lambda _:0,project=lambda *_:None)
-    arguments=[]
-    for port,n in zip(record['abi']['inputs'][:len(shape)],shape,strict=True):
-        value=state.get(tuple(port))
-        known=value[1] if value and value[0]=='constant' else None
-        require(known is None or 0<=known<n,'out-of-domain constant invocation')
-        arguments.append(known)
-    guard=[(pc,words[pc],row) for pc,row in
-           zip(range(site+WORD,stop+WORD,WORD),rows[index+1:],strict=True)]
-    exits=separation(machine,guard,record['abi']['result'],extent)
-    require(all(pc in words for pc in exits),'foreign reply edge')
-    return dict(owner=owner,code=starts[owner]['code'],first=first,site=site,
-                inputs=arguments,continuation=site+WORD,branch=stop,success=exits[0],refusal=exits[1])
+from transfer_law import Machine, location
 
 
 def ordered(machine, rule, word, text, row):
@@ -180,11 +114,13 @@ def resolve(directory,listing,agenda):
     domains=[domain(doc) for doc in forms['documents'].values()]
     require(domains and all(law==domains[0] for law in domains),'incompatible finite domains')
     shape,extent,values=domains[0]
+    segments_by_name=reply_flow.images(directory,programs)
     laws,results={},{}
     with decode() as disassemble:
         for image,group in groupby(map(json.loads,listing),lambda row:row[0]):
             name=names[image]
             binary=programs[name]
+            snapshot=segments_by_name[name]
             require(binary['machine']==machine.profile,'different lifted machine')
             graph,receipt=((load(directory/'control.json'),load(directory/'processor.json'))
                            if name=='provider' else binary['evidence'])
@@ -202,9 +138,8 @@ def resolve(directory,listing,agenda):
                     require((owner,pos,base)==(image,pc,start),'missing or reordered instruction')
                     records.append((pc,word,edge))
                     insert(words,pc,word)
-                data=b''.join(struct.pack('<I',word) for _,word,_ in records)
-                require(sha256(data).hexdigest()==region['code'],'substituted linked bytes')
-                for (pc,word,edge),text in zip(records,disassemble(data,start),strict=True):
+                decoded=decode_region(snapshot,start,[r[1] for r in records],region['code'],disassemble)
+                for (pc,word,edge),text in zip(records,decoded,strict=True):
                     actual=transfer(pc,word,text)
                     require(actual==transfers.get(pc) and (list(actual) if actual else None)==edge,
                             'wrong linked control edge')
@@ -238,7 +173,11 @@ def resolve(directory,listing,agenda):
             require(set(launches)=={x[1] for x in roots},'unclaimed launch')
             segments,sites=projection(binary,transfers,'prism_transition')
             validate(binary['finite'],machine.profile,shape,extent,values)
-            entry=binary['finite']['entry']
+            table=binary['finite']
+            raw=bytes.fromhex(table['data'])
+            with snapshot.borrow('R',table['base'],len(raw)) as view:
+                require(view.matches(raw),'changed finite table')
+            entry=table['entry']
             authority=residual['entry and exception authority',name]
             application=residual['transition application',name]
             require(application[:4]==[authority[0],entry,sites,address(binary['finite'])]
@@ -251,9 +190,18 @@ def resolve(directory,listing,agenda):
             for pc in sites:
                 owner,=[lo for lo,hi in spans if lo<=pc<hi]
                 callers.append(caller(machine,words,transfers,starts,owner,pc,binary['finite'],shape,extent))
+            paths=binary['trace']['paths']
+            require([p['caller'] for p in paths]==callers,'changed transition path')
+            for site,path in zip(sites,paths,strict=True):
+                state=residual['state continuity',(name,site)]
+                require(state[:4]==[authority[0],address(binary['finite']),application[4],path],
+                        'unbound state obligation')
+            initial,replies=reply_flow.follow(machine,disassemble,binary,words,transfers,
+                                      snapshot,extent)
+            lifetime=snapshot.settle()
             insert(results,name,dict(image=image,authority=address(authority),launches=roots,
                    application=address(application),entry=entry,segments=segments,callers=callers,
-                   vectorDemand=vectors,counts=dict(counts)))
+                   lifetime=lifetime,initial=initial,replies=replies,vectorDemand=vectors,counts=dict(counts)))
     require(results.keys()==programs.keys(),'omitted image')
     return dict(scope=agenda['scope'],baseline=agenda['missing'],images=results,
                 partitions=sum(x[2] for x in laws.values()))

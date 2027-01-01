@@ -1,6 +1,6 @@
 """Exercise cycles, coincident dependencies and late evidence without an ELF."""
 from itertools import product
-from antecedents import frontier, require
+from antecedents import frontier, impact, supports, require
 from families import Families, OPEN
 
 
@@ -106,6 +106,15 @@ def check():
                 break
             reachable = fresh
         require(cycles==left-reachable, 'cycle mistaken for a usable proof')
+        exact,_=supports(left,blocked)
+        for subset in subsets:
+            live=subset&(left-blocked.keys())
+            observed=set(live)
+            for _ in range(len(blocked)):
+                observed.update(k for k,ps in blocked.items() if ps<=observed)
+            require(observed-live=={k for k,uses in exact.items() if uses<=live},
+                    'inexact conditional consequences')
+        list(impact(left,blocked))
         count += 1
     print('Matched independent fixed point and cycle oracle on',count,'proof graphs')
 
