@@ -1,0 +1,319 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "cf2224b79a985d255a07cffdf2ba456bfb63e3e1307ccf7a626cfc3ef43779e8",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 13374.186249941587,
+      "candidate": 14227.074999988079
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 22117.68504675,
+      "candidate": 23768.968807999994
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 24915.58250001073,
+      "candidate": 50373.588749974966
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 33826.389632750004,
+      "candidate": 69294.70903575
+    }
+  ],
+  "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "costs": {
+    "generation": {
+      "control": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 62177280,
+        "otherBytes": 7802118,
+        "readerBytes": 1529081094,
+        "residentBytes": 1737695232,
+        "runtimePeakBytes": 2921497540,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      },
+      "candidate": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 21542912,
+        "otherBytes": 7802118,
+        "readerBytes": 1488446726,
+        "residentBytes": 1778329600,
+        "runtimePeakBytes": 2921497232,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      }
+    },
+    "prefill": {
+      "control": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921600336,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      },
+      "candidate": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921600352,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      }
+    }
+  },
+  "linked": {
+    "scores": 1622016,
+    "times": [
+      526.4380089999995,
+      498.4776379999912
+    ]
+  },
+  "quotes": [
+    {
+      "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "selected": {
+        "direct": 5,
+        "lookup": 0,
+        "compact": 91
+      },
+      "secondMs": {
+        "direct": 231.73912700004257,
+        "lookup": 16754.905815999984,
+        "compact": 204.43199699998513
+      },
+      "repeatedWinners": 87,
+      "firstPassMs": 17202.738943999964,
+      "heldOutMs": 205.66898700000456,
+      "minimumMs": 203.78135599999223
+    },
+    {
+      "module": "cf2224b79a985d255a07cffdf2ba456bfb63e3e1307ccf7a626cfc3ef43779e8",
+      "selected": {
+        "direct": 1,
+        "lookup": 0,
+        "compact": 95
+      },
+      "secondMs": {
+        "direct": 230.71164899999712,
+        "lookup": 16697.373327000052,
+        "compact": 188.45593899996493
+      },
+      "repeatedWinners": 95,
+      "firstPassMs": 17195.519348999966,
+      "heldOutMs": 188.5790019999713,
+      "minimumMs": 188.45593899996493
+    }
+  ],
+  "sensitivity": {
+    "generation": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 5572.402875,
+            "inferenceMs": 3545.399999976158,
+            "outsideMs": 2027.0028750238416,
+            "hashMicros": -35210,
+            "transportWaitMicros": 141275
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 1250.1799189999947,
+            "inferenceMs": 1059.4100000858307,
+            "outsideMs": 190.769918914164,
+            "hashMicros": 108110,
+            "transportWaitMicros": 386865
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -366.8019579999964,
+            "inferenceMs": -682.2699999809265,
+            "outsideMs": 315.46804198093014,
+            "hashMicros": -2285,
+            "transportWaitMicros": -173400
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 149.3542089999828,
+            "inferenceMs": -510.9849998950958,
+            "outsideMs": 660.3392088950786,
+            "hashMicros": -44790,
+            "transportWaitMicros": -109980
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          344.24405666666036,
+          1784.9850419999955,
+          2323.9790009999924,
+          2151.9269453333327
+        ],
+        "inferenceMs": [
+          -44.61499993006388,
+          784.048333366712,
+          1364.6083333889644,
+          1307.5133333603542
+        ],
+        "outsideMs": [
+          388.85905659672426,
+          1000.9367086332835,
+          959.3706676110281,
+          844.4136119729786
+        ],
+        "hashMicros": [
+          20345,
+          -27428.333333333332,
+          9370,
+          23538.333333333332
+        ],
+        "transportWaitMicros": [
+          34495,
+          -47368.333333333336,
+          139386.66666666666,
+          118246.66666666667
+        ]
+      }
+    },
+    "prefill": {
+      "pairs": [
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": -2330.133195000002,
+            "inferenceMs": -3138.905000090599,
+            "outsideMs": 808.7718050905969,
+            "hashMicros": -463060,
+            "transportWaitMicros": -491235
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": -5258.534348000001,
+            "inferenceMs": -3275.805000066757,
+            "outsideMs": -1982.7293479332438,
+            "hashMicros": -322980,
+            "transportWaitMicros": -393925
+          }
+        },
+        {
+          "first": false,
+          "deltas": {
+            "wallMs": 96875.53271499995,
+            "inferenceMs": 90568.72500014305,
+            "outsideMs": 6306.807714856899,
+            "hashMicros": 3911180,
+            "transportWaitMicros": 17334805
+          }
+        },
+        {
+          "first": true,
+          "deltas": {
+            "wallMs": 52586.412440000044,
+            "inferenceMs": 17678.009999871254,
+            "outsideMs": 34908.40244012879,
+            "hashMicros": 938925,
+            "transportWaitMicros": 3212980
+          }
+        }
+      ],
+      "omitOne": {
+        "wallMs": [
+          48067.80360233333,
+          49043.937320000005,
+          14999.248299000019,
+          29762.288390666654
+        ],
+        "inferenceMs": [
+          34990.30999998251,
+          35035.9433333079,
+          3754.433333237966,
+          28051.338333328564
+        ],
+        "outsideMs": [
+          13077.493602350814,
+          14007.993986692096,
+          11244.814965762047,
+          1710.950057338084
+        ],
+        "hashMicros": [
+          1509041.6666666667,
+          1462348.3333333333,
+          50961.666666666664,
+          1041713.3333333334
+        ],
+        "transportWaitMicros": [
+          6717953.333333333,
+          6685516.666666667,
+          775940,
+          5483215
+        ]
+      }
+    }
+  },
+  "continuity": {
+    "residentDelta": 599638016,
+    "proofDelta": 61434,
+    "otherDelta": -61434,
+    "readerDelta": 599638016,
+    "priorDemand": 990068736,
+    "priorRead": 390430720,
+    "priorVerifiedAgain": 0,
+    "newDemand": 3712573440
+  }
+}
