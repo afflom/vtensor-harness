@@ -19,11 +19,14 @@ assert.equal(archives.length,1,'missing or ambiguous product evidence');
 // The support proof authenticates both new units and the complete
 // residual file before the earlier token correspondence can be used.
 const archived=name=>JSON.parse(readFileSync(archives[0]+name+'.json'));
-const proofInput=decoder.execution.equivalence.substitutions.cohort;
+const {algebra,cohort}=decoder.execution.equivalence.substitutions;
 const linked=sources();
-const recover=files=>invert(kappa,proofInput,files,archived('continuation'),archived('planning'));
+const recover=files=>{
+  const prior=invert(kappa,algebra,files,archived('continuation'),archived('planning'));
+  return invert(kappa,cohort,prior.files,prior.receipt,prior.planning);
+};
 const {files:actual,receipt}=recover(linked);
-for(const file of [...Object.keys(proofInput.bindings),...Object.keys(proofInput.projections)])
+for(const proofInput of [algebra,cohort])for(const file of [...Object.keys(proofInput.bindings),...Object.keys(proofInput.projections)])
   assert.throws(()=>recover({...linked,[file]:linked[file]+'\n'}));
 const old=readFileSync('checks/answer/products.rs','utf8');
 const {source,proof,resolution}=compile(rule.domain,kappa);

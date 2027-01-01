@@ -7,7 +7,9 @@ export function lending(bind,rule,receipt,plan,prior){
   const {adapter,unit,current,projection,domain}=rule;
   assert.equal(adapter,'src/resident.rs');
   assert.equal(unit,'.local/system/holds.rs');
-  assert.equal(receipt.artifacts[adapter],current);
+  const replacement=receipt.witness.algebra?.bindings[adapter];
+  if(replacement)assert.deepEqual(replacement,[current,receipt.artifacts[adapter]]);
+  else assert.equal(receipt.artifacts[adapter],current);
   assert.equal(receipt.artifacts[unit],projection);
   assert.equal(plan.holds.address,projection);
   assert.equal(domain.access,'immutable');

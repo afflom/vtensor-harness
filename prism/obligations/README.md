@@ -184,8 +184,32 @@ The [guest projection binding](../../bare-metal/context/system/cohort.mjs)
 specializes the resolver's evaluation leaf for finite integer corrections.
 An exact packet quotient supplies the consumers, and the resolver
 removes retained results. The support program prices only the remaining
-table allocations. The compiler preserves the cache's original authority,
-ordered delivery and retention behavior. This binding compares integer
-work under a storage constraint. It does not estimate elapsed time or
-schedule across frontiers. Other providers must supply their own verified
-primitive bindings before using this specialization.
+table allocations. The existing resolver owns result reuse, delivery and retention.
+
+## Finite indexed substitution
+
+[finite.mjs](finite.mjs) accepts integer operands with indexed support
+and inclusive bounds, a partition, an ordered reduction and an output
+layout. It uses [demand and residence](demand.mjs) to identify which
+operand varies across consumers. When only one operand varies, a finite
+table may replace its coordinates with its value. Every remaining
+coordinate stays part of the identity. The same product supplies the
+table constructor and ordered consumer. Negative origins are valid.
+
+Before emitting arithmetic, check the multiplication prefixes and each
+ordered sum with `ranges`. These checks assume that the physical reader
+actually supplies the declared intervals and extents. The guest checks
+the packet layout against the compiled geometry at link time. To use
+the shared machinery elsewhere, supply the primitive accessors, the
+indexed value domain, a tabulator, and an ordered reduction. The
+[signed tests](finite.test.mjs) exercise a change of partition and
+refuse ambiguous cuts, unaccounted axes and modified certificates.
+
+The [physical projection](../../bare-metal/context/system/algebra.mjs)
+prices measured execution after work and storage admission. It learns
+from unresolved inputs throughout the active provider lifetime. The
+provider binds each numerical relation to an executable surface, team,
+clock and representation geometry. A receipt only reports the change
+since its first eligible decision. Its measurements cover table
+construction, temporary binding, and the joined numerical kernel.
+Executable equivalence on another host still needs a verified binding.

@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
+    "modelKappa": "blake3:9486fc033e848bdd74dca35759ecd4e862eb682cfe5ecc80a2d5e55f7b0108e1",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.55.0",
+      "version": "1.56.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.55.0",
+          "version": "1.56.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -3027,7 +3027,7 @@
                 }
               }
             },
-            "implementation": "blake3:d40ed24ec69336a5fb6a9c467f8b1f5a5ff980c5f7490e0b32ece26f5bd7fd09",
+            "implementation": "blake3:6a3a996536758aa79884ac72a28a15beb23cb7e458d07bceb53b66bbaaa8f39a",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -14562,6 +14562,638 @@
                     ]
                   ],
                   "coefficient": "blake3:cde6d128e5554e1c7ecf03eced18ec36d542e38aee5d9010b69d5a6536bde2c0"
+                },
+                "algebra": {
+                  "relation": "finite indexed placement",
+                  "evidence": "blake3:dd49b372e54135a13dc9d51cb82425f6dbd0bb417f1edfa4d8a685ec2e28a75c",
+                  "contract": {
+                    "activation": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                    "settlement": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9",
+                    "formats": [
+                      12,
+                      13
+                    ],
+                    "domain": {
+                      "size": 8,
+                      "width": 32,
+                      "bound": 63
+                    },
+                    "graph": {
+                      "key": "blake3:9596adfd6e2f3853ffcf39d4d9ca12f56fa9f9b68c5a66ad4168261664f0149d",
+                      "graph": {
+                        "key": "blake3:1ae9828858d5b838f261fdc1be6af3c8fcbda6c22be69f6b79c8366842e4f62f",
+                        "manifest": {
+                          "intent": "blake3:3511b5d700c73af60cf82e64a53f56f5462e1d7630842f35e899650052c7bb32",
+                          "ports": [
+                            {
+                              "slot": 0,
+                              "type": "integer",
+                              "mode": "immutable",
+                              "axes": [
+                                1,
+                                2,
+                                3
+                              ]
+                            },
+                            {
+                              "slot": 1,
+                              "type": "integer",
+                              "mode": "immutable",
+                              "axes": [
+                                0,
+                                2,
+                                3
+                              ]
+                            }
+                          ],
+                          "steps": [
+                            {
+                              "step": 0,
+                              "op": "multiply",
+                              "law": "blake3:58eb710aa31dd96f60589d5a81018abc60f37ed667cbc03294559b8e85ad21bc",
+                              "type": "integer",
+                              "args": [
+                                {
+                                  "slot": 0
+                                },
+                                {
+                                  "slot": 1
+                                }
+                              ],
+                              "bound": [],
+                              "axes": [
+                                0,
+                                1,
+                                2,
+                                3
+                              ]
+                            },
+                            {
+                              "step": 1,
+                              "op": "sum",
+                              "law": "blake3:afe2bdc4cabfb9cdc946ec326f344cc2971e3087fed5ca83108d37a38ffd7ca7",
+                              "type": "integer",
+                              "args": [
+                                {
+                                  "step": 0
+                                }
+                              ],
+                              "bound": [
+                                3
+                              ],
+                              "axes": [
+                                0,
+                                1,
+                                2
+                              ]
+                            }
+                          ],
+                          "roots": [
+                            {
+                              "step": 1,
+                              "write": [
+                                1,
+                                2,
+                                0
+                              ]
+                            }
+                          ],
+                          "schedule": [
+                            {
+                              "axes": [
+                                0,
+                                1,
+                                2,
+                                3
+                              ],
+                              "steps": [
+                                0
+                              ]
+                            },
+                            {
+                              "axes": [
+                                0,
+                                1,
+                                2
+                              ],
+                              "steps": [
+                                1
+                              ]
+                            }
+                          ],
+                          "release": [
+                            [],
+                            [
+                              0
+                            ]
+                          ],
+                          "reads": [
+                            {
+                              "step": 0,
+                              "port": 0,
+                              "slot": 0
+                            },
+                            {
+                              "step": 0,
+                              "port": 1,
+                              "slot": 1
+                            }
+                          ]
+                        }
+                      },
+                      "region": {
+                        "program": "blake3:1ae9828858d5b838f261fdc1be6af3c8fcbda6c22be69f6b79c8366842e4f62f",
+                        "partition": [
+                          0
+                        ],
+                        "operands": [
+                          {
+                            "slot": 0,
+                            "step": 0,
+                            "port": 0,
+                            "shape": [
+                              1,
+                              2,
+                              3
+                            ],
+                            "sharedOver": [
+                              0
+                            ]
+                          },
+                          {
+                            "slot": 1,
+                            "step": 0,
+                            "port": 1,
+                            "shape": [
+                              0,
+                              2,
+                              3
+                            ],
+                            "sharedOver": [
+                              1
+                            ]
+                          }
+                        ],
+                        "carriers": [],
+                        "products": [
+                          {
+                            "step": 1,
+                            "shape": [
+                              1,
+                              2,
+                              0
+                            ]
+                          }
+                        ],
+                        "lifetimes": [
+                          {
+                            "slot": 0,
+                            "consumers": [
+                              0
+                            ],
+                            "first": 0,
+                            "last": 0
+                          },
+                          {
+                            "slot": 1,
+                            "consumers": [
+                              0
+                            ],
+                            "first": 0,
+                            "last": 0
+                          }
+                        ],
+                        "scopes": [
+                          {
+                            "axes": [],
+                            "borrow": [
+                              0
+                            ],
+                            "drain": [
+                              0
+                            ]
+                          },
+                          {
+                            "axes": [
+                              0
+                            ],
+                            "borrow": [
+                              1
+                            ],
+                            "drain": [
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      "intervals": [
+                        [
+                          -4096,
+                          4064
+                        ],
+                        [
+                          0,
+                          63
+                        ]
+                      ],
+                      "cut": {
+                        "slot": 1,
+                        "retained": [
+                          1,
+                          2,
+                          3
+                        ],
+                        "values": 64,
+                        "origin": 0,
+                        "reduce": [
+                          3
+                        ],
+                        "release": [
+                          0
+                        ]
+                      }
+                    },
+                    "proof": {
+                      "bits": 32,
+                      "stages": [
+                        [
+                          "-4096",
+                          "4064"
+                        ],
+                        [
+                          "-258048",
+                          "256032"
+                        ],
+                        [
+                          "-2064384",
+                          "2048256"
+                        ]
+                      ]
+                    }
+                  },
+                  "price": {
+                    "key": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+                    "manifest": {
+                      "intent": "blake3:b5ee4dc518b3095d2b02763a6b4be657220a0aae6ad25966dfada48d6bb55672",
+                      "steps": [
+                        {
+                          "key": "blake3:0424f5570aaed202827d2b8da811d23e310d7dd96e47bdd747d9fd30b7860727",
+                          "after": null,
+                          "operation": "multiply",
+                          "inputs": [
+                            3,
+                            1
+                          ],
+                          "results": [
+                            8
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:48eb653d4ac669c810e185c088b209a4c38d419bb8d30e904a3ff888e83347ca",
+                          "after": null,
+                          "operation": "quote",
+                          "inputs": [
+                            7,
+                            8
+                          ],
+                          "results": [
+                            9
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:c58e79975f6cd8d0e5109349b1e28b9a98d2e62cf1f830304bfba99ec3e3524b",
+                          "after": null,
+                          "operation": "multiply",
+                          "inputs": [
+                            0,
+                            1
+                          ],
+                          "results": [
+                            10
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:ba2369169251404d801f7b206c19dd77bced639e510bb70d0d15b70bdefc1f95",
+                          "after": null,
+                          "operation": "quote",
+                          "inputs": [
+                            6,
+                            10
+                          ],
+                          "results": [
+                            11
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:7084fa00a31781b8fb51bffbe044f799c7111019f5cb754d06654ec82300f5bc",
+                          "after": null,
+                          "operation": "add",
+                          "inputs": [
+                            9,
+                            11
+                          ],
+                          "results": [
+                            12
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:a94e9298eb26147925706fb69115f3fe3a219eb9f348144bef43e98ec2bdac04",
+                          "after": null,
+                          "operation": "multiply",
+                          "inputs": [
+                            10,
+                            2
+                          ],
+                          "results": [
+                            13
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:c9fb7b0372dc94752023b23d11153e83377aa6b262e453175680273212d77baa",
+                          "after": null,
+                          "operation": "quote",
+                          "inputs": [
+                            5,
+                            13
+                          ],
+                          "results": [
+                            14
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:d676d128db88a22785b6614fd8161dfdee087a7789828412d9a9de385c2aa40b",
+                          "after": null,
+                          "operation": "add",
+                          "inputs": [
+                            12,
+                            14
+                          ],
+                          "results": [
+                            15
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:d4d3b1a0081e6353baf4679661cd777877e45a30aa89535f4ec535e6f3d159f5",
+                          "after": null,
+                          "operation": "quote",
+                          "inputs": [
+                            4,
+                            13
+                          ],
+                          "results": [
+                            16
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        },
+                        {
+                          "key": "blake3:95ef3539a0a313c4f359eccd549a1c002e9027ba4c136dea1d0fea7a381975ed",
+                          "after": null,
+                          "operation": "less",
+                          "inputs": [
+                            15,
+                            16
+                          ],
+                          "results": [
+                            17
+                          ],
+                          "indices": [
+                            0
+                          ]
+                        }
+                      ],
+                      "outputs": [
+                        17
+                      ],
+                      "lifetimes": [
+                        [
+                          {
+                            "step": 2,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 0,
+                            "index": 1
+                          },
+                          {
+                            "step": 2,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 5,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 0,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 8,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 6,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 3,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 1,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 1,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 4,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 3,
+                            "index": 1
+                          },
+                          {
+                            "step": 5,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 4,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 7,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 6,
+                            "index": 1
+                          },
+                          {
+                            "step": 8,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 7,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 9,
+                            "index": 0
+                          }
+                        ],
+                        [
+                          {
+                            "step": 9,
+                            "index": 1
+                          }
+                        ],
+                        [
+                          {
+                            "step": 10,
+                            "index": 0
+                          }
+                        ]
+                      ]
+                    },
+                    "types": [
+                      "flag"
+                    ]
+                  },
+                  "scope": {
+                    "relation": "blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344",
+                    "prerequisites": {
+                      "activation": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+                      "settlement": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9",
+                      "expression": "blake3:9596adfd6e2f3853ffcf39d4d9ca12f56fa9f9b68c5a66ad4168261664f0149d",
+                      "domain": {
+                        "size": 8,
+                        "width": 32,
+                        "bound": 63
+                      },
+                      "proof": {
+                        "bits": 32,
+                        "stages": [
+                          [
+                            "-4096",
+                            "4064"
+                          ],
+                          [
+                            "-258048",
+                            "256032"
+                          ],
+                          [
+                            "-2064384",
+                            "2048256"
+                          ]
+                        ]
+                      },
+                      "pricing": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+                      "physical": [
+                        "surface",
+                        "workers",
+                        "ticksPerSecond",
+                        "directProducts",
+                        "tableBytes",
+                        "linkBytes"
+                      ],
+                      "axes": [
+                        "wireFormat",
+                        "sharedTraversal"
+                      ],
+                      "intervals": {
+                        "build": "absent blocks",
+                        "bind": "bound blocks",
+                        "direct": "products",
+                        "lookup": "products"
+                      }
+                    },
+                    "addresses": [
+                      [
+                        "blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df",
+                        "blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d"
+                      ],
+                      [
+                        "blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135",
+                        "blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c"
+                      ]
+                    ]
+                  },
+                  "bindings": {
+                    "src/partial.rs": [
+                      "blake3:6bb09963e56074fe903d5f724b9418bde43721dd71a635430aa5bd82cc27a365",
+                      "blake3:97ef59ab47a9c57cb347e5a819e38c13008b03111613500d8b73abd63c7a4d1c"
+                    ],
+                    "src/resident.rs": [
+                      "blake3:5d6af7d47e4eeb5328384956d746b5e548a802c68a5830b4bc3db9030b272002",
+                      "blake3:719d4bbd879779255e9fb6046b2efe41298879ee213f00f572131e2018917f98"
+                    ],
+                    ".local/system/cohort.rs": [
+                      "blake3:c891376ec0bc0d93af6d86eae000acb745bec3166e9348770ecf0fbdcec2c8b9",
+                      "blake3:e6b7b958997f41308e4ad4e229f160bda9e6efd718f4c7cd685cc373f430ea52"
+                    ]
+                  },
+                  "projections": {
+                    ".local/system/algebra.rs": "blake3:2bdc3e94897c2f796a9467576393578b1223762560169c6454d6a6a69ae016dc",
+                    ".local/system/economy.rs": "blake3:e6afa6f182453d6844c01de61a16043965d2308cdbc7f62d3d4ac157061f4342"
+                  }
                 }
               }
             }
@@ -14812,7 +15444,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807"
+      "modelKappa": "blake3:9486fc033e848bdd74dca35759ecd4e862eb682cfe5ecc80a2d5e55f7b0108e1"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -14821,9 +15453,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:5701d71a087473a98066280dc1008d8279c15854609867aaa5ffeac604dbe115",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZkZmE1OTc1MWUyZmJmZDVjMDMzMGJmYTZkMzVlNWI4YzlkZjMxYzI0YmQwNmYxYjc2Zjc1OTc4ZjI5NWQ4MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjZkZmE1OTc1MWUyZmJmZDVjMDMzMGJmYTZkMzVlNWI4YzlkZjMxYzI0YmQwNmYxYjc2Zjc1OTc4ZjI5NWQ4MDcAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:84edeba2f4d7359ac9f5b61bbf979cc0978c05a1955fc5b79180c5ab93885ad2",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjk0ODZmYzAzM2U4NDhiZGQ3NGRjYTM1NzU5ZWNkNGU4NjJlYjY4MmNmZTVlY2M4MGEyZDVlNTVmN2IwMTA4ZTEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjk0ODZmYzAzM2U4NDhiZGQ3NGRjYTM1NzU5ZWNkNGU4NjJlYjY4MmNmZTVlY2M4MGEyZDVlNTVmN2IwMTA4ZTEAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -14836,17 +15468,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
-      "outputBlake3": "blake3:5701d71a087473a98066280dc1008d8279c15854609867aaa5ffeac604dbe115",
+      "sourceModelKappa": "blake3:9486fc033e848bdd74dca35759ecd4e862eb682cfe5ecc80a2d5e55f7b0108e1",
+      "outputBlake3": "blake3:84edeba2f4d7359ac9f5b61bbf979cc0978c05a1955fc5b79180c5ab93885ad2",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "2f46dfdaff1408a1af5768a88654e6cca604b3d0995a575b2903cbb63a44c61f"
+      "emissionTagSha256": "5b6a8d005797a8c3fd2b1f5846fbcae16460549cbb2de5e25968269a87dfffe4"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:6dfa59751e2fbfd5c0330bfa6d35e5b8c9df31c24bd06f1b76f75978f295d807",
+    "modelKappa": "blake3:9486fc033e848bdd74dca35759ecd4e862eb682cfe5ecc80a2d5e55f7b0108e1",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

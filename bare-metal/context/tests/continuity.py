@@ -61,6 +61,84 @@ def verify_projection(trace, *, archive=None):
     return methods, affine
 
 
+def verify_history(parts, law, trace, *, native=False):
+    """Every opening balance must be the preceding settlement for the same activation."""
+    scope = law['scope']
+    keys = {(fmt, mode): key for fmt, addresses in zip(law['contract']['formats'], scope['addresses'], strict=True)
+            for mode, key in enumerate(addresses)}
+    if len(set(keys.values())) != len(keys):
+        raise ValueError('colliding economic identities')
+    workers, = re.findall(r'^SURFACE [0-9a-f]+ workers (\d+)$', trace, re.M)
+    if native:
+        # virt::ticks reports elapsed nanoseconds.
+        frequency = str(10**9)
+    else:
+        frequency, = re.findall(r'^ADMITTED [0-9a-f]+ ticks_per_second (\d+)$', trace, re.M)
+    observed = {}
+    count = 0
+    actual = None
+    for part in parts:
+        basis, = re.findall(r'^COST_SCOPE (\S+) workers (\d+) frequency (\d+) direct (\d+) table (\d+) link (\d+) reused (\d+)$', part, re.M)
+        if basis[:3] != (scope['relation'], workers, frequency) or not all(map(int, basis[3:6])):
+            raise ValueError('unbound execution scope')
+        if actual is not None and basis[:-1] != actual:
+            raise ValueError('changed physical contract')
+        actual = basis[:-1]
+        interval = r' format (\d+) shared (\d+) direct (\d+) ticks (\d+) indexed (\d+) ticks (\d+) bindings (\d+) ticks (\d+) built (\d+) ticks (\d+)$'
+        starts = re.findall('^COST_PRIOR (\\S+)'+interval, part, re.M)
+        changes = re.findall('^PLACEMENT'+interval, part, re.M)
+        if len(starts) != len(keys) or len(changes) != len(keys):
+            raise ValueError('unsettled economic coordinates')
+        inherited = False
+        for start, change, (coord, address) in zip(starts, changes, keys.items(), strict=True):
+            if start[0] != address or tuple(map(int, start[1:3])) != coord or change[:2] != start[1:3]:
+                raise ValueError('foreign economic coordinate')
+            prior = tuple(map(int, start[3:]))
+            delta = tuple(map(int, change[2:]))
+            if observed.get(coord, (0,)*len(prior)) != prior:
+                raise ValueError('lost or fabricated prior observations')
+            observed[coord] = tuple(a+b for a,b in zip(prior, delta, strict=True))
+            inherited |= bool(sum(prior) and sum(delta))
+        uses = int(basis[-1])
+        if uses and not inherited:
+            raise ValueError('reuse without evidence')
+        count += uses
+    if not count:
+        raise ValueError('continuation never consumed prior pricing evidence')
+    return count
+
+
+def placements(part, formats, *, matched=None):
+    # Final readout has its own row reducer. Every placement reported here
+    # is within a single FORMAT, including kernel and team synchronization.
+    totals = {int(f): (int(n), int(t)) for f, n, t in re.findall(
+        r'^FORMAT (\d+) rows \d+ blocks (\d+) ticks (\d+)$', part, re.M)}
+    observed = {}
+    for row in re.findall(r'^PLACEMENT format (\d+) shared (\d+) direct (\d+) ticks (\d+) indexed (\d+) ticks (\d+) bindings (\d+) ticks (\d+) built (\d+) ticks (\d+)$', part, re.M):
+        fmt, mode, direct, dt, indexed, it, bindings, bt, built, ct = map(int, row)
+        if ((fmt, mode) in observed or (not direct and dt) or (not indexed and it)
+                or bool(indexed) != bool(bindings) or not built <= bindings <= indexed
+                or (not bindings and bt) or (not built and ct)):
+            raise ValueError(('unaccounted placement', row))
+        observed[fmt, mode] = dict(direct=direct, directTicks=dt, indexed=indexed, indexedTicks=it,
+                                   bindings=bindings, bindingTicks=bt, built=built, buildTicks=ct)
+    if set(observed) != {(fmt, mode) for fmt in formats for mode in (0, 1)}:
+        raise ValueError('missing or foreign placement format')
+    result = {}
+    for fmt in formats:
+        v = {k: observed[fmt, 0][k]+observed[fmt, 1][k] for k in observed[fmt, 0]}
+        blocks, elapsed = totals.get(fmt, (0, 0))
+        covered = v['direct'] + v['indexed']
+        timed = v['directTicks'] + v['indexedTicks']
+        if matched is not None:
+            if covered != matched[fmt]:
+                raise ValueError(('different projection work',fmt,v))
+        elif covered > blocks or timed > elapsed or (covered == blocks and timed != elapsed):
+            raise ValueError(('foreign format work', fmt, v))
+        result[fmt] = v
+    return result
+
+
 def projection_blocks(part, methods, selected):
     rows = re.findall(r'^FORMAT (\d+) rows \d+ blocks (\d+) ticks \d+$', part, re.M)
     return sum(int(blocks) for key, blocks in rows if methods[int(key)] in selected)
@@ -171,6 +249,9 @@ def validate(trace, *, archive=None):
     if shared or not single or not blocks or single % blocks:
         raise ValueError('invalid single-consumer grid')
     groups_per_block = single // blocks
+    placement = execution.get('equivalence', {}).get('substitutions', {}).get('algebra')
+    if placement and 'scope' in placement:
+        verify_history(parts, placement, trace)
     geometry = None
     for i,part in enumerate(parts):
         stats, = re.findall(
@@ -198,6 +279,14 @@ def validate(trace, *, archive=None):
                 raise ValueError(('inconsistent partial geometry',i,stats))
         elif any(map(int, stats)) or i == 0:
             raise ValueError(('missing partial products',i,stats))
+        law = execution.get('equivalence', {}).get('substitutions', {}).get('algebra')
+        if law:
+            observed = placements(part, law['contract']['formats'])
+            if (sum(v['indexed'] for v in observed.values()) * groups_per_block != uses
+                    or sum(v['bindings'] for v in observed.values()) != built + reused_blocks
+                    or sum(v['built'] for v in observed.values()) != built
+                    or sum(v['bindingTicks']+v['buildTicks'] for v in observed.values()) != ticks):
+                raise ValueError(('unsettled placement', i, observed))
         added = rows[i][1]
         direct, shared, blocks = grid(part)
         applied = blocks * groups_per_block

@@ -557,15 +557,47 @@ if(decoder.execution.equivalence?.substitutions.grants){
     measured.push(kappa(readFileSync(join(directory,d,image+'.log'))));
   services.push(bind('grant.comparison',{measured,report:kappa(readFileSync(join(directory,'admission.md')))},[recovery]));
 }
-import {verifySupport} from './support-flow.mjs';
+import {verifySupport,verifyPlacement} from './support-flow.mjs';
 if(decoder.execution.equivalence?.substitutions.cohort){
-  const plan=verifySupport(bind,decoder,captured('continuation'),admitted);
+  let plan=verifySupport(bind,decoder,captured('continuation'),admitted);
   const totals=captured('support');
   const trace=readFileSync(join(directory,'board.log'),'utf8');
   const [,made,shared,,uses]=/^PARTIAL built_blocks (\d+) shared_blocks (\d+) terms (\d+) uses (\d+) /m.exec(trace);
-  assert.equal(+made + +shared,totals.bindings);
-  assert.equal(+shared,totals.blocks);
-  assert.equal(+uses,totals.row_uses);
+  const placement=decoder.execution.equivalence.substitutions.algebra;
+  if(placement){
+    plan=verifyPlacement(bind,decoder,captured('continuation'),plan);
+    const {formats,domain}=placement.contract;
+    assert.deepEqual(Object.keys(totals.placement).map(Number).sort(),formats.toSorted());
+    const count=name=>Object.values(totals.placement).reduce((n,x)=>n+x[name],0);
+    assert.equal(+made,count('built'));
+    assert.equal(+made + +shared,count('bindings'));
+    assert(count('bindings')<=totals.bindings&&+shared<=totals.blocks);
+    assert.equal(+uses,count('indexed')*domain.size);
+    assert.equal(+uses+count('direct')*domain.size,totals.row_uses);
+    const economy=captured('economy');
+    const settled=[];
+    for(const [name,file] of [['guest','board.log'],['native','economy.log']]){
+      const bytes=readFileSync(join(directory,file)),text=bytes.toString('utf8');
+      const accounts=economy[name];
+      const rows=[...text.matchAll(/^COST_SCOPE (\S+) workers (\d+) frequency (\d+) direct (\d+) table (\d+) link (\d+) reused (\d+)$/gm)];
+      assert.equal(rows.length,accounts.requests);
+      assert.deepEqual(rows.map(r=>Number(r[7])),accounts.perRequest);
+      assert.equal(accounts.perRequest.reduce((a,b)=>a+b),accounts.priorPriceDecisions);
+      assert(accounts.priorPriceDecisions>0&&accounts.perRequest[0]===0);
+      const [initial]=rows;
+      assert.equal(initial[1],placement.scope.relation);
+      assert(rows.every(row=>row.slice(1,7).every((x,i)=>x===initial[i+1])));
+      let previous=bind('finite.'+name+'.activation',{scope:initial.slice(1,7),trace:kappa(bytes)},[plan]);
+      for(const [i,used] of accounts.perRequest.entries())
+        previous=bind('finite.'+name+'.balance.'+i,{used,prior:i},[previous]);
+      settled.push(previous);
+    }
+    plan=bind('finite.continuity',economy,settled);
+  }else{
+    assert.equal(+made + +shared,totals.bindings);
+    assert.equal(+shared,totals.blocks);
+    assert.equal(+uses,totals.row_uses);
+  }
   assert(totals.up_reusing_gate>0&&totals.up_reusing_gate<=totals.up_reads);
   services.push(bind('support.observed',totals,[plan]));
 }
@@ -634,8 +666,8 @@ if(projection){
     'system/holds.mjs','src/resident.rs','tests/holds-flow.mjs','tests/holds-wasm.mjs','tests/holds.rs','tests/holds.sh',
     'tests/Holds.lean','checks/holds-axioms.log',
     'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs','tests/support-flow.mjs',
-    'system/cohort.mjs','system/resolution.mjs','tests/cohort.mjs','tests/cohort.rs','tests/exact.rs','tests/Support.lean','checks/support-axioms.log',
-    'tests/continuity.py','tests/support_report.py','tests/registers.py','../../prism/obligations/support.mjs',
+    'system/cohort.mjs','system/algebra.mjs','../../prism/obligations/finite.mjs','system/resolution.mjs','tests/cohort.mjs','tests/cohort.rs','tests/exact.rs','tests/Support.lean','checks/support-axioms.log',
+    'tests/continuity.py','tests/economy.py','tests/support_report.py','tests/registers.py','../../prism/obligations/support.mjs',
     'tests/context.sh','tests/extend.py','tests/grant_receipt.py','tests/guard.mjs','tests/issue.mjs',
     'tests/native_libraries.py','tests/run.py','tests/partials.py','tests/signed_overlap.py',
     'checks/boundary.json','tests/boundary.py','tests/origins.py',

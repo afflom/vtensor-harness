@@ -216,12 +216,12 @@ export function execution(kappa,x,evidence){
   return dispatch.instantiate(kappa,x,evidence,prior,kappa(readFileSync(dispatch.adapter)));
 }
 
-export function lending(kappa,access,evidence){
+export function lending(kappa,access,evidence,source){
   const path=precedent(evidence,kappa);
   const prior=JSON.parse(readFileSync(path)).artifacts[holds.adapter];
   const before=readFileSync(path.replace(/continuation[.]json$/,'resident.rs'));
   assert.equal(kappa(before),prior,'unbound lending origin');
-  return holds.instantiate(kappa,access,evidence,prior,readFileSync(holds.adapter));
+  return holds.instantiate(kappa,access,evidence,prior,source??readFileSync(holds.adapter));
 }
 
 function placementBinding(rule,storage,kappa,columns){
@@ -338,6 +338,7 @@ export function recordBinding(program,kappa,{plans,body,producer}){
   return {before,after:{[consumer]:address(kappa,producer),[machine]:address(kappa,body)},resolution};
 }
 
+import {derive as lowerFinite} from './algebra.mjs';
 import {derive as specialize} from './cohort.mjs';
 function extract(program,rule,kappa,target,relation,archive){
   const {domain,resolution,evidence,...law}=rule;
@@ -383,9 +384,11 @@ export function ownership(kappa,evidence){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{cohort:proof,execution:run,holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{algebra:candidate,cohort:proof,execution:run,holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const algebra=lowerFinite(program,units,kappa,candidate.evidence,precedent(candidate.evidence,kappa));
+  assert.deepEqual(candidate,algebra.witness,'unverified indexed placement');
   assert.deepEqual(run,execution(kappa,program,run.evidence),'unverified indexed computation');
-  assert.deepEqual(lease,lending(kappa,program.readiness.view.access,lease.evidence),'unverified operand scope');
+  assert.deepEqual(lease,lending(kappa,program.readiness.view.access,lease.evidence,Buffer.from(algebra.before.resident)),'unverified operand scope');
   assert.deepEqual(columns,incidence(kappa,program.continuation.wordBits,columns.evidence),'unverified finite relation');
   assert.deepEqual(directory,ownership(kappa,directory.evidence));
   const publication=journal.check(program,precedent(store.evidence,kappa),kappa);
@@ -395,7 +398,7 @@ export function equivalence(program,units,kappa,models){
   assert.equal(parent.modelKappa,program.provider);
   for(const [path,[before]] of Object.entries(cover.bindings))
     assert.equal(parent.artifacts[path],before,'foreign admission predecessor');
-  const cohort=specialize(program,kappa,proof.evidence,precedent(proof.evidence,kappa));
+  const cohort=specialize(program,kappa,proof.evidence,precedent(proof.evidence,kappa),algebra.before);
   assert.deepEqual(proof,cohort.witness,'unbound numerical support');
   const products=extract(program,demand,kappa,demandProgram,'ordered demand',cohort.before.products);
   const ancestry=extract(program,index,kappa,ancestryProgram,'interned ancestry');
@@ -426,7 +429,7 @@ export function equivalence(program,units,kappa,models){
   const abstract=factor(basis,units,kappa);
   const ordered=lift(active.source,active.evidence,units);
   assert.deepEqual(ordered,lift(abstract.source,abstract.evidence,units));
-  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,cohort,products,residency,ancestry,grant,summary,publication};
+  return {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,algebra,cohort,products,residency,ancestry,grant,summary,publication};
 }
 
 // Project the class onto its normal form. Every member is recomputed with
@@ -435,16 +438,18 @@ export function equivalence(program,units,kappa,models){
 export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program}=state;
   const artifacts={...state.artifacts};
-  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,cohort,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
+  const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,algebra,cohort,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
   const {ownership:directory,coordinates:columns}=program.equivalence.substitutions;
   const {execution:run,holds:lease}=program.equivalence.substitutions;
-  for(const [file,[before,after]] of Object.entries(cohort.witness.bindings)){
-    assert.equal(artifacts[file],after,'unbound support reader');
-    artifacts[file]=before;
-  }
-  for(const [file,key] of Object.entries(cohort.witness.projections)){
-    assert.equal(artifacts[file],key,'unbound support lowering');
-    delete artifacts[file];
+  for(const step of [algebra,cohort]){
+    for(const [file,[before,after]] of Object.entries(step.witness.bindings)){
+      assert.equal(artifacts[file],after,'unbound support reader');
+      artifacts[file]=before;
+    }
+    for(const [file,key] of Object.entries(step.witness.projections)){
+      assert.equal(artifacts[file],key,'unbound support lowering');
+      delete artifacts[file];
+    }
   }
   assert.equal(artifacts[run.adapter],run.current,'foreign execution adapter');
   assert.equal(artifacts[run.unit],run.projection,'foreign execution lowering');
@@ -595,7 +600,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={cohort:cohort.witness,execution:run,lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={algebra:algebra.witness,cohort:cohort.witness,execution:run,lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

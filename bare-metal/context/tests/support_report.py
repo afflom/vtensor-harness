@@ -98,13 +98,32 @@ def derive(path):
     check('const CORRECTION_PRODUCTS: usize = dual::PAIRS;' in (src/'packed.rs').read_text(),
           'unknown direct correction')
     group = int(once(r'    assert!\(SUMS == PAIRS \* (\d+)\);', (src/'dual.rs').read_text()))
-    savings = set()
+    # The realized mix can differ between executions of the same
+    # observation. Preserve both integer work deltas in that case.
+    law = read(path/'continuation.json')['witness'].get('algebra')
+    if law:
+        from continuity import placements
+        for pair, folder in zip(slots, (reverse, ordinary), strict=True):
+            record = pair['candidate']
+            contract = law['contract']
+            observed = placements((folder/'candidate.log').read_text(), contract['formats'])
+            def total(key):
+                return sum(v[key] for v in observed.values())
+            check(total('indexed')*contract['domain']['size'] == record['uses'], 'unpriced lookups')
+            check(total('bindings') == record['tables']+record['sharedBlocks'], 'unpriced bindings')
+            check(total('built') == record['tables'], 'unpriced constructions')
+            check(total('bindingTicks')+total('buildTicks') == record['bindTicks'], 'overlapping preparation')
+            record['placement'] = observed
+    savings = []
     for pair in slots:
         latest, prior = pair['candidate'], pair['previous']
         direct, remainder = divmod(latest['uses'] - prior['uses'], group)
         check(not remainder, 'partial paired product')
-        savings.add(direct - (latest['terms'] - prior['terms']))
-    saved, = savings
+        savings.append(direct - (latest['terms'] - prior['terms']))
+    if law:
+        saved = savings
+    else:
+        saved, = set(savings)
     return dict(previous=previous, candidate=candidate, guestLaunchSlots=slots,
                 nativeLaunchSlots=host, packedTermsPerMultiply=group,
                 derivedCorrectionProductsAvoided=saved,

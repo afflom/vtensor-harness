@@ -406,3 +406,13 @@ export function strides(units,bindings) {
     return stride;
   });
 }
+
+// Bounds come from the physical concatenation, including split planes.
+// The gain and correction need not have the same numerical range.
+export function correctionDomain(d){
+  const layout=record(d.fields);
+  const {size,bound}=join(layout,d.axis,d.correction);
+  const width=layout.extent(d.order.at(-1));
+  assert.equal(size,layout.shape(d.order.slice(0,-1)));
+  return {size,width,bound};
+}

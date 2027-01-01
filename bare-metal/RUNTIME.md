@@ -883,8 +883,56 @@ resolver and exact cache with both authorities and interleaved codecs.
 The [checkpoint audit](context/tests/partials.py) independently counts
 direct consumers, shared coefficient accesses and actual group minima.
 
-This rule minimizes neither latency nor all provider allocations. It
-does not price memory traffic against arithmetic, coalesce equivalent
-packets after their original owners expire, or derive every loop in
-the backend from the model. The Rust iteration, cache storage, numerical
-leaves and allocator still require independent verification.
+## From numerical support to physical cost
+
+The [finite compiler](../prism/obligations/finite.mjs) binds the
+correction to the ordered integer sum within each unit. The declared
+projection axis partitions output rows. The group sum depends only on
+the activation, unit and group. The minimum depends only on the row,
+unit and group. Substituting its finite value for the output row makes
+the table reusable by every compatible row with the same activation.
+The [guest binding](context/system/algebra.mjs) derives that table, the
+indexed fold, the checked numerical bounds, and a separate time quotation.
+The layout must agree with the linked packet constants. The float
+accumulator remains downstream of the ordered integer result.
+
+For each eligible unresolved invocation the provider measures elapsed
+ticks around the joined row kernels. One rate describes direct work and
+another describes indexed work, each per row, block and owner. It times
+construction per absent block separately from temporary binding and
+release per bound block. The two link arrays expire after the team joins.
+The program compares projected direct ticks against projected indexed,
+binding and construction ticks. A resident table incurs zero construction.
+Each segment rounds up to whole ticks. A tie retains the direct operation.
+The comparison applies to the current invocation. Only the preceding
+integer work admission considers subsequent guaranteed rows.
+
+The provider owns a cost history. Its [compiled identity](context/system/algebra.mjs)
+includes the exact expression, activation law, settlement, interval evidence,
+and pricing graph. The compiler addresses each wire format and single or
+shared traversal separately. Activation binds that coordinate to the
+executable surface, worker grant, clock frequency, direct multiplication
+count and physical table and link sizes. A change in those physical premises
+starts a new history. The prices are local to the active provider. No weights,
+user data or conversation state enter an economic observation.
+
+The first eligible decision takes a snapshot of the opening balances.
+Settlement publishes the differences. Replacing a receipt or starting
+a new conversation leaves the balances intact. A price reuse is counted
+only when the accumulated history supplies a complete comparison that
+this request's observations alone cannot supply. A forced direct execution
+at insufficient capacity cannot supply a price for a choice the provider
+never had. No row is visited twice for calibration.
+
+[The replay](context/tests/economy.py) checks the entire balance chain,
+format by format, on both guest and native executions. The same numerical
+readout must survive a cache hit and a conversation reset. Resetting a
+nonempty opening balance must fail verification.
+
+These measurements cannot establish a global optimum. The first observation
+can bias later decisions, and the unused alternative receives no new evidence.
+The price omits common transport, scanning for existing owners, eventual
+packet destruction and possible displacement of other demands. Worker
+scheduling, physical packet ownership, direct SIMD arithmetic, and the
+allocator still require independent verification. The [whole-runtime
+check](DERIVATION.md#whole-runtime-completion) remains authoritative.

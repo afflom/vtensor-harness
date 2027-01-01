@@ -42,6 +42,7 @@ cp "$work/host"/{host,control}.{out,log} "$records/"
 python3 tests/targets.py "$records" --replay "$records"
 python3 tests/targets.py "$records" --reverse "$control/prism-chat" "$candidate/prism.img" "$records/cpu-reverse"
 python3 tests/targets.py "$records" --replay "$records/cpu-reverse"
+python3 -B tests/economy.py "$records" --record "$candidate/prism.img" >"$records/economy.json"
 python3 tests/ordered.py "$records"
 python3 tests/integer.py "$records" system/decoder.json
 cp .local/system/{continuation,profiles}.json "$records/"

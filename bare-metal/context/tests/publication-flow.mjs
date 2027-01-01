@@ -21,9 +21,9 @@ function order(text,parts){
 import {invert as undoSupport} from './support-flow.mjs';
 export function project(kappa,decoder,files,receipt,planning){
   const {persistence,successors,platform,scope}=decoder.execution.equivalence.substitutions;
-  const {cohort}=decoder.execution.equivalence.substitutions;
+  const {cohort,algebra}=decoder.execution.equivalence.substitutions;
   const current=receipt;
-  if(cohort)({files,receipt,planning}=undoSupport(kappa,cohort,files,receipt,planning));
+  for(const proof of [algebra,cohort])if(proof)({files,receipt,planning}=undoSupport(kappa,proof,files,receipt,planning));
   let revision;
   if(scope.observations){
     // The new authority reissued a platform and result binder. Recover

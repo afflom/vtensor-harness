@@ -10,6 +10,8 @@ fi
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 ln -s "$(realpath "$HARNESS/prism")" "$root/prism"
+mkdir -p "$root/src/prism"
+ln -s "$HARNESS/src/prism/intent.mjs" "$root/src/prism/intent.mjs"
 tmp="$root/bare-metal"
 mkdir -p "$tmp/context/.local/system" "$tmp/.local"
 cp -R ../inputs ../src "$tmp/"

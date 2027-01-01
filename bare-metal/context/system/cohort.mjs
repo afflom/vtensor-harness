@@ -49,7 +49,7 @@ function admission(relation){
 `;
 }
 
-function family(region){
+export function family(region,measured=false){
   return `impl Frontier<'_> {
     ${region.source}
 
@@ -69,10 +69,22 @@ function family(region){
         };
         let absent=demanded().filter(|p|p.terms.get().is_none()).count();
         let room=self.product_budget().saturating_sub(self.db.products.charged);
-        if !Terms::admit(rows,blocks,src.len(),absent,room){
+${measured?`        if !Terms::admit(rows,blocks,src.len(),absent,room){
             return self.evaluate(op,src);
         }
-        let start=ticks();
+        let count=blocks.checked_mul(src.len()).unwrap();
+        let applied=count.checked_mul(w.rows).unwrap();
+        let stream=self.db.receipt.stream;
+        if !self.db.choose_indexed(w.fmt,src.len(),blocks,w.rows,absent){
+            let output=self.evaluate(op,src);
+            self.db.record_direct(w.fmt,src.len(),applied,self.db.receipt.stream-stream);
+            return output;
+        }
+        let mut preparation=0;
+`:`        if !Terms::admit(rows,blocks,src.len(),absent,room){
+            return self.evaluate(op,src);
+        }
+`}        let start=ticks();
         let r=&mut self.db.receipt;
         let mut links=Vec::with_capacity(blocks*src.len());
         for (key,p) in src.iter().zip(demanded()){
@@ -80,7 +92,10 @@ function family(region){
             assert_eq!(groups.len(),blocks);
             let terms=p.terms.get_or_init(||{
                 r.partial_built+=blocks;
-                groups.iter().map(Terms::new).collect()
+${measured?`                let at=ticks();
+                let table=groups.iter().map(Terms::new).collect();
+                preparation+=ticks()-at;
+                table`:'                groups.iter().map(Terms::new).collect()'}
             });
             assert_eq!(terms.len(),blocks);
             links.extend(groups.iter().zip(terms).map(|(g,t)|Bound(g,t)));
@@ -88,9 +103,22 @@ function family(region){
         let views:Vec<_>=links.chunks_exact(blocks).collect();
         r.partial_bound+=links.len();
         r.partial_rows+=links.len()*w.rows;
-        r.partial_ticks+=ticks()-start;
+${measured?`        let setup=ticks()-start;
         let projection=Self::projection(self.db,op,src.len());
-        Self::checked(w,w.kernel().partial(projection,&views))
+        let output=Self::checked(w,w.kernel().partial(projection,&views));
+        let end=ticks();
+        drop(views);
+        drop(links);
+        let binding=setup+(ticks()-end);
+        let r=&mut self.db.receipt;
+        r.partial_ticks+=binding;
+        let elapsed=r.stream-stream;
+        self.db.record_lookup(w.fmt,src.len(),applied,elapsed);
+        self.db.record_bind(w.fmt,src.len(),count,binding-preparation);
+        if absent!=0{self.db.record_build(w.fmt,src.len(),absent*blocks,preparation);}
+        output`:`        r.partial_ticks+=ticks()-start;
+        let projection=Self::projection(self.db,op,src.len());
+        Self::checked(w,w.kernel().partial(projection,&views))`}
     }
 
     fn apply<const N:usize>(&mut self,ops:[Operand;N],inputs:&[&Packet<'_>])->[Vec<V>;N]{
@@ -146,7 +174,7 @@ function family(region){
 `;
 }
 
-export function derive(x,kappa,evidence,path){
+export function derive(x,kappa,evidence,path,archive={}){
   const priceGraph=support(price);
   const region=specialize(x.equivalence.substitutions.products.domain);
   const files={cohort:family(region),support:admission(priceGraph)};
@@ -159,7 +187,7 @@ export function derive(x,kappa,evidence,path){
   ]){
     const file='src/'+name+'.rs';
     const old=readFileSync(path.replace(/continuation\.json$/,name+'.rs'),'utf8');
-    const current=readFileSync(file,'utf8');
+    const current=archive[name]??readFileSync(file,'utf8');
     const first=old.indexOf(start),last=old.indexOf(end);
     assert.ok(first>0&&last>first);
     const insertion='}\ninclude!("../.local/system/'+unit+'.rs");\n'+(name==='partial'?'impl Terms {\n':'\n');

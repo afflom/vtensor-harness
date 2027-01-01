@@ -95,7 +95,12 @@ def verify_extraction(directory, previous):
                 if old['artifacts'][file]!=prior or new['artifacts'][file]!=active or prior==active:
                     raise ValueError('unverified support reader')
                 new['artifacts'][file]=prior
-                recording.pop(file)
+                body=recording.pop(file)
+                if file.startswith('.local/system/'):
+                    name=Path(file).stem
+                    if plan[name]!=dict(address=active,bytes=len(body.encode())):
+                        raise ValueError('wrong replacement body')
+                    plan[name]=dict(address=prior,bytes=len(archived[file].encode()))
                 if file in archived:
                     recording[file]=archived[file]
             for unit,digest in evidence['projections'].items():
@@ -588,6 +593,8 @@ def verify(linked):
         if (directory/'provider.json').exists() == live or (directory/'decoder.json').exists() == live:
             raise ValueError(('invalid archived pins', directory.name))
         compare('qualification.py', [directory] if live else [directory,'--archive'], result)
+        if (directory/'continuation.json').exists() and 'algebra' in json.loads((directory/'continuation.json').read_bytes())['witness']:
+            compare('economy.py', [directory], directory/'economy.json')
         if live or (directory/'readiness.json').exists():
             compare('readiness.py', [] if live else ['--archive', directory], directory/'readiness.json')
         run = json.loads(result.read_bytes())

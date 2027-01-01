@@ -94,6 +94,9 @@ def run(root,*,boot_guest=True):
         # Preserve the workspace-relative import boundary. Share only
         # the compiler sources, never an existing guest build directory.
         (Path(tmp)/'prism').symlink_to(harness/'prism',target_is_directory=True)
+        intent = Path('src/prism/intent.mjs')
+        (Path(tmp)/intent.parent).mkdir(parents=True)
+        (Path(tmp)/intent).symlink_to(harness/intent)
         dest=Path(tmp)/'bare-metal'/'context'
         dest.mkdir(parents=True)
         for tree in ('../src','../inputs','system','src','examples','tests'):

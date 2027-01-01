@@ -2,6 +2,7 @@
 // support, table and delivery programs are linked into the guest.
 #![allow(dead_code)]
 extern crate alloc;
+macro_rules! report { ($($x:tt)*)=>{let _=format_args!($($x)*);}; }
 use std::{cell::OnceCell, rc::Rc};
 #[path = "../src/demand.rs"]
 mod demand;
@@ -34,7 +35,9 @@ mod packed {
         fn minimum(&self, header: &Self::Header) -> i32;
     }
     mod partial {
-        include!("../src/partial.rs");
+        use super::{Group, FACTOR_MASK, LANES, SUMS};
+        include!("../.local/system/algebra.rs");
+        include!("../.local/system/support.rs");
     }
     pub use partial::{Bound, Terms};
 }
@@ -82,6 +85,7 @@ impl Price {
 }
 #[derive(Default)]
 struct Receipt {
+    window: PriceWindow,
     projections: usize,
     streamed_bytes: usize,
     stream: u64,
@@ -100,10 +104,16 @@ struct Receipt {
 }
 #[derive(Default)]
 struct Store {
+    prices: PriceHistory,
     receipt: Receipt,
     products: reuse::Products,
     arena: Arena,
     price: Price,
+}
+impl Default for PriceHistory {
+    fn default() -> Self {
+        PriceHistory::activate(PriceScope::bind([0; 32], 1, 1))
+    }
 }
 struct Frontier<'a> {
     db: &'a mut Store,
@@ -117,6 +127,7 @@ struct Operand {
 }
 #[derive(Copy, Clone)]
 struct Weight {
+    fmt: u32,
     n: usize,
     rows: usize,
     len: usize,
@@ -132,12 +143,16 @@ mod projection {
         pub consumers: usize,
     }
 }
+fn fixture_format() -> u32 {
+    ContractionCosts::FORMATS[0]
+}
 fn ticks() -> u64 {
     0
 }
 fn operand(off: usize, group: bool, rows: usize) -> Operand {
     Operand {
         weight: Weight {
+            fmt: fixture_format(),
             n: 2,
             rows,
             len: rows * 2,
@@ -190,6 +205,19 @@ impl Weight {
 }
 include!("../.local/system/resolution.rs");
 include!("../.local/system/cohort.rs");
+mod owner {
+    use super::*;
+    const SURFACE_ID: [u8; 32] = [0; 32];
+    mod team {
+        pub fn width() -> usize {
+            1
+        }
+    }
+    fn frequency() -> u64 {
+        1
+    }
+    include!("../.local/system/economy.rs");
+}
 
 #[test]
 fn disclosed_misses() {
@@ -197,7 +225,7 @@ fn disclosed_misses() {
     // that are equivalent only after quantization. Force both realizations.
     for capacity in [0, usize::MAX] {
         for private in [false, true] {
-            for hits in 0..8 {
+            for hits in 0usize..8 {
                 let mut store = Store::default();
                 store.arena.0 = capacity;
                 let mut f = Frontier {
@@ -219,7 +247,8 @@ fn disclosed_misses() {
                         f.apply([operand(0, true, rows)], &[p]);
                     }
                 }
-                let before = f.db.receipt.partial_built;
+                let before = f.db.receipt.reused;
+                let built = f.db.receipt.partial_built;
                 let actual = f.apply(
                     [
                         operand(0, true, rows),
@@ -238,11 +267,38 @@ fn disclosed_misses() {
                 }
                 assert_ne!(actual[1][0], actual[1][3]);
                 assert_eq!(actual[0][0], actual[0][3]);
+                let r = &f.db.receipt;
+                let price = &f.db.prices.rates.0[0];
                 assert_eq!(
-                    f.db.receipt.partial_built,
-                    if capacity == 0 { 0 } else { 3 }
+                    price.iter().map(|p| p.lookup.count).sum::<usize>(),
+                    r.partial_rows
                 );
-                assert_eq!(f.db.receipt.reused, if private { 0 } else { before });
+                assert_eq!(
+                    price.iter().map(|p| p.bind.count).sum::<usize>(),
+                    r.partial_bound
+                );
+                assert_eq!(
+                    price.iter().map(|p| p.build.count).sum::<usize>(),
+                    r.partial_built
+                );
+                let sample: usize = price.iter().map(|p| p.lookup.count + p.direct.count).sum();
+                let expected = rows
+                    * (6 + if private || capacity == 0 {
+                        hits.count_ones() as usize
+                    } else {
+                        0
+                    });
+                assert_eq!(sample, if capacity == 0 { 0 } else { expected });
+                assert!(r.partial_built >= built && r.partial_built <= 3);
+                assert_eq!(r.partial_built == 0, capacity == 0);
+                assert_eq!(
+                    r.reused - before,
+                    if private || capacity == 0 {
+                        0
+                    } else {
+                        hits.count_ones() as usize
+                    }
+                );
             }
         }
     }
@@ -270,6 +326,104 @@ fn collective_only() {
     );
     assert_eq!(
         (f.db.receipt.partial_built, f.db.receipt.partial_bound),
-        (1, 2)
+        (1, 1)
     );
+    assert_eq!(f.db.prices.rates.0[0][0].direct.count, 1);
+}
+
+#[test]
+fn real_evidence_changes_the_schedule() {
+    let mut rates = PlacementRates::default();
+    assert!(rates.place(2, 3, 4, 0));
+    rates.lookup.observe(24, 24);
+    rates.bind.observe(6, 6);
+    assert!(!rates.place(2, 3, 4, 0));
+    rates.direct.observe(24, 48);
+    assert!(rates.place(2, 3, 4, 0));
+    assert!(!rates.place(2, 3, 1, 0)); // equal ticks, no extra storage
+    rates.build.observe(6, 60);
+    assert!(!rates.place(2, 3, 4, 2));
+    assert!(rates.place(2, 3, 4, 0));
+    rates.lookup.observe(24, 240);
+    assert!(!rates.place(2, 3, 4, 0));
+    rates.direct.observe(24, 480);
+    assert!(rates.place(2, 3, 4, 0));
+}
+
+#[test]
+fn provider_evidence_survives_receipt_and_operand_retirement() {
+    let mut db = Store::default();
+    db.arena.0 = usize::MAX;
+    let rows = packed::Terms::COUNT / packed::Terms::PER_ROW + 1;
+    let run = |db: &mut Store, values: &[f32]| {
+        let mut f = Frontier {
+            db,
+            reserve: 0,
+            history_charge: 0,
+            composing: true,
+        };
+        let p = Packet::new(values);
+        let result = f.apply([operand(0, true, rows)], &[&p]);
+        (p.terms.get().is_some(), result)
+    };
+    assert!(run(&mut db, &[1., 2.]).0);
+    assert!(!run(&mut db, &[3., 4.]).0);
+    let initial = db.prices.rates.0[0][0];
+    assert!(initial.priced(1));
+    db.receipt = Receipt::default();
+    let (made, result) = run(&mut db, &[-1., 2.]);
+    assert!(!made);
+    assert_eq!(db.receipt.window.reused, 1);
+    assert_eq!(db.receipt.partial_built, 0);
+    let before = db.receipt.window.begin.unwrap().0[0][0];
+    assert_eq!(before.lookup.count, rows);
+    assert_eq!(before.direct.count, rows);
+    assert_eq!(db.prices.rates.0[0][0].since(&before).direct.count, rows);
+    // A fresh authority may have the same model, clock and inputs.
+    let mut fresh = Store::default();
+    fresh.arena.0 = usize::MAX;
+    let (made, cold) = run(&mut fresh, &[-1., 2.]);
+    assert!(made);
+    assert_eq!(result, cold);
+    assert_eq!(fresh.receipt.window.reused, 0);
+    assert!(db.prices.rates.0.iter().skip(1).all(|p| !p[0].priced(1)));
+    assert!(!db.prices.rates.0[0][1].priced(1));
+}
+
+#[test]
+fn changes_to_physical_prerequisites_invalidate_rates() {
+    let initial = PriceScope::bind([0; 32], 1, 1);
+    for new in [
+        PriceScope {
+            surface: [1; 32],
+            ..initial
+        },
+        PriceScope {
+            workers: 2,
+            ..initial
+        },
+        PriceScope {
+            frequency: 2,
+            ..initial
+        },
+        PriceScope {
+            direct: initial.direct + 1,
+            ..initial
+        },
+        PriceScope {
+            table: initial.table + 1,
+            ..initial
+        },
+        PriceScope {
+            link: initial.link + 1,
+            ..initial
+        },
+    ] {
+        let mut bank = PriceHistory::activate(initial);
+        bank.rates.0[0][0].lookup.observe(4, 7);
+        bank.align(initial);
+        assert_eq!(bank.rates.0[0][0].lookup.ticks, 7);
+        bank.align(new);
+        assert_eq!(bank.rates.0[0][0].lookup.count, 0);
+    }
 }

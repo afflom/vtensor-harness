@@ -1,4 +1,4 @@
-import {derive as specialize} from '../system/cohort.mjs';
+import {derive as lowerFinite} from '../system/algebra.mjs';
 import {execFileSync} from 'node:child_process';
 import {linkEvents} from '../system/frontier.mjs';
 import {decoderPrograms} from '../system/scope.mjs';
@@ -92,12 +92,12 @@ for(const file of files) {
       const programs=decoderPrograms(board.execution.workloads,x.relations,scope.domain,x.runtime.sequence);
       scope.observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
     }
-    if(advance&&!x.equivalence.substitutions.cohort){
+    if(advance&&!x.equivalence.substitutions.algebra){
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
         .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
       assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
       const path=previous[0]+'continuation.json';
-      x.equivalence.substitutions.cohort=specialize(x,kappa,kappa(readFileSync(path)),path).witness;
+      x.equivalence.substitutions.algebra=lowerFinite(x,representations(x.representations,board.execution.projection).units,kappa,kappa(readFileSync(path)),path).witness;
     }
     const {scope}=equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
     const projection=await resolveProjection(resolve('../..'));

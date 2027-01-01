@@ -67,6 +67,7 @@ def audit(image,trace):
     affine={domain['wire'][wire] for wire,method in projection['binding'].items()
             if domain['consumers'][method]==domain['consumers']['AffineFour']}
     totals = Counter()
+    by_format = Counter()
     with Image(image,(base/'checks/volume.sha256').read_text().strip()) as volume:
         at=volume.info['leaves']
         assert volume.elf[at:at+len(leaves)] == leaves
@@ -83,6 +84,7 @@ def audit(image,trace):
                 assert w[3]%lanes==0
                 demand=owners*(w[3]//lanes)
                 totals.update(bindings=demand,row_uses=demand*w[4]*groups)
+                by_format[w[2]] += demand*w[4]
             if not live:
                 continue
             def singleton(role):
@@ -100,9 +102,15 @@ def audit(image,trace):
                           reads=live*(gate[4]+up[4])*(gate[3]//lanes)*groups)
     built,shared,terms,uses = map(int,re.search(
         r'PARTIAL built_blocks (\d+) shared_blocks (\d+) terms (\d+) uses (\d+)',first).groups())
-    assert shared == totals['blocks'] and terms == built*groups*(mask+1)
-    assert built + shared == totals['bindings'] and uses == totals['row_uses']
-    assert 0 < totals['reads'] <= uses and 0 < totals['up_reusing_gate'] <= totals['up_reads']
+    from continuity import placements
+    physical = placements(first, affine)
+    assert {k:v['direct']+v['indexed'] for k,v in physical.items()} == by_format
+    assert sum(v['bindings'] for v in physical.values()) == built + shared <= totals['bindings']
+    assert sum(v['indexed'] for v in physical.values())*groups == uses
+    assert shared <= totals['blocks'] and terms == built*groups*(mask+1)
+    assert uses + sum(v['direct'] for v in physical.values())*groups == totals['row_uses']
+    assert 0 < totals['reads'] <= totals['row_uses'] and 0 < totals['up_reusing_gate'] <= totals['up_reads']
+    totals['placement'] = physical
     return totals
 
 if __name__ == "__main__":

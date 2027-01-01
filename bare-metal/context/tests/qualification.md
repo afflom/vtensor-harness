@@ -2844,3 +2844,99 @@ Recompute the comparison from the linked evidence in this revision.
 cd bare-metal/context
 python3 -B tests/support_report.py checks/cohort | cmp - checks/cohort/support-report.json
 ```
+
+## Provider lifetime prices
+
+The [indexed compiler](../../../prism/obligations/finite.mjs) projects
+integer products and reductions onto a consumer partition. An independently
+defined signed ternary contraction and a finite Rust program exercise the
+ordered fold, nonzero domain origin, equivalent activation owners, mixed
+encodings and capacity refusal. The production guest and native provider
+use the same [binding](../system/algebra.mjs). The [previous executable](../checks/cohort/decoder.json)
+at `802064d` supplies the control.
+
+### Evidence across requests
+
+The [recorded replay](../checks/algebra/economy.json) accounts for 723
+guest decisions across nine inference requests and 149 native decisions
+across three requests. These decisions used prices established before
+the current receipt. The [guest](../checks/algebra/board.log) exercised
+two conversation resets. The [native trial](../checks/algebra/economy.log)
+submitted the same raw input twice, reset the conversation, then submitted
+it again. The first two requests used no prior prices. The final request
+had no retained prompt positions and used prior prices. All three readouts
+matched the guest across 248,320 scores. The choice count can vary with
+observed duration.
+
+The check reconstructs each balance from the preceding balance and the
+current per-format increments. It also removes a recorded balance and
+requires rejection. A separate provider starts with empty balances even
+when it runs the same executable. No learned price is stored in a sequence
+checkpoint. The [physical image](../checks/algebra/completion.json) still
+has [unproven obligations](../checks/algebra/obligations.md).
+
+### Execution measurements
+
+The [guest trajectories](../checks/algebra/result.json) matched all eight
+score digests, 1,986,560 scores and 222,972,263 evaluated blocks in both
+launch orders. Compare the same position in each order. The guest starts
+the control first in the ordinary pair. The native trial starts the candidate
+first. Times below are seconds from the measured request, with one run
+per implementation per slot.
+
+| Provider and launch position | Control first output | Candidate first output | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| ARM64 guest, first | 30.97 | 20.28 | 95.64 | 73.90 |
+| ARM64 guest, second | 15.98 | 15.22 | 65.26 | 93.35 |
+| Linux, first | 10.49 | 4.95 | 28.18 | 18.39 |
+| Linux, second | 4.60 | 7.63 | 21.56 | 29.01 |
+
+The first guest slot built 2,064 tables and the second built 48, against
+5,750 for either control. Preparation volumes describe cumulative work.
+The [native logs](../checks/algebra/host.log) and [reversed pair](../checks/algebra/cpu-reverse/host.log)
+also exhibit different choices. The trials establish numerical continuity,
+reduced table construction and variable elapsed time. They do not establish
+a sustained latency improvement or a globally minimal schedule.
+
+The [work reconstruction](../checks/algebra/support-report.json) found
+21,607,424 additional integer correction products in the first guest slot
+and 119,665,664 in the second. A direct evaluation trades these operations
+against the cost of building, linking and reading a table. The number of
+evaluated blocks alone cannot distinguish those costs.
+
+The recorded reuse count identifies decisions for which this request
+alone lacked a complete set of prices. It cannot establish how many
+choices changed or how much time they saved. An early measurement of a
+path can continue to influence later decisions if that path receives
+little subsequent work. The scope checks establish applicability under
+the bound physical contract. They do not establish that contention or
+execution rates remain stationary.
+
+### Independent challenge
+
+Neon High questioned whether the count could also reflect a stale price.
+The [first guest slot](../checks/algebra/stream-reverse/candidate.log)
+indexed 20,545,536 format 12 single-owner products and evaluated 98,304
+directly. The [second slot](../checks/algebra/stream/candidate.log)
+reversed those counts. Both reported zero shared table blocks. The traces
+are consistent with early measurements affecting subsequent placement.
+They cannot isolate contention or establish permanent exclusion. A
+[controlled price reversal](cohort.rs) exercises changing choices when
+both paths receive more evidence. It does not guarantee new evidence
+for an unselected path.
+
+The native reset comparison matches the entire prediction line, including
+its score-vector digest. In the guest sequence the second and fifth
+requests add no positions, explaining their lack of new decisions. The
+corruption experiment changes a recorded price balance before independent
+replay. It does not inject a fault into live provider memory.
+
+Reproduce with the [full guest comparison](#full-guest-comparison), using
+the sealed control, compatible writer `5f92fee` and negative control
+`eb36e18`. Replay the price and work evidence from this directory's parent.
+
+```bash
+python3 -B tests/economy.py checks/algebra | cmp - checks/algebra/economy.json
+python3 -B tests/support_report.py checks/algebra | cmp - checks/algebra/support-report.json
+node tests/cohort.mjs checks/algebra/continuation.json
+```

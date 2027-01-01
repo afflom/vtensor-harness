@@ -5,6 +5,7 @@ use prism_products::provider::{Activation, Kappa, NumericalHost, Provider, Work}
 
 include!("../.local/system/activation.rs");
 include!("../.local/system/holds.rs");
+include!("../.local/system/economy.rs");
 
 fn page_count() -> usize {
     let width = <Sha256 as Digest>::output_size();
@@ -57,6 +58,7 @@ impl NumericalHost for Board {
 }
 #[derive(Default)]
 pub struct Receipt {
+    pub window: PriceWindow,
     pub partial_built: usize,
     pub partial_bound: usize,
     pub partial_ticks: u64,
@@ -231,6 +233,7 @@ impl core::ops::Deref for Parameter {
 }
 
 pub struct Store {
+    prices: PriceHistory,
     pub archive: context::Archive,
     drive: virt::Drive,
     #[cfg(target_os = "none")]
@@ -291,6 +294,7 @@ impl Store {
             crate::mapping::Mapping::bind(rom, &SHARED_ID, PAGE, ROM_INTERVALS, pages * PAGE)
         };
         let mut store = Self {
+            prices: PriceHistory::activate(PriceScope::bind(SURFACE_ID, team::width(), frequency())),
             arena,
             products: Default::default(),
             paths: Default::default(),
@@ -852,6 +856,7 @@ impl Store {
             r.partial_built * size_of::<packed::Terms>(),
             r.partial_ticks
         );
+        self.prices.publish(&r.window);
         report!(
             "GRID direct_groups {} shared_groups {}",
             r.direct_groups,

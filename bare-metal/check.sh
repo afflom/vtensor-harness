@@ -18,6 +18,8 @@ export HARNESS="$(realpath ../..)"
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 ln -s "$HARNESS/prism" "$root/prism"
+mkdir -p "$root/src/prism"
+ln -s "$HARNESS/src/prism/intent.mjs" "$root/src/prism/intent.mjs"
 tmp="$root/bare-metal"
 mkdir -p "$tmp/context"
 cp -R ../inputs ../src "$tmp/"
