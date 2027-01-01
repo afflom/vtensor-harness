@@ -1,0 +1,139 @@
+{
+  "input": {
+    "rows": 16,
+    "columns": 16,
+    "kernel": "blake3:e886dce67befd24778445e8703094647f649a4a2c0d7b8451b308d6ba74ceccb",
+    "source": "blake3:f65fd47283229b9c82e256e49a921ffa4a2d10b56f4eaf80348fc6d6afae456d",
+    "selector": "blake3:905f89d86fbe2cfcd893f2ae618be6e6e3ce754b4253ac6e3cc5a0b695466fab",
+    "before": "blake3:ab47c45916254a772818eb6f3678d34a4b82ef4bd716c846ee1b05cbe3a49e9e",
+    "layout": "blake3:8454cc87357550853572ef312a7e098e4d516c74e185eef95e767f1740e1c21a",
+    "admission": "            if (gathered == 0) {\n                ggml_barrier(params->threadpool);\n                if (ith == 0) vtensor_gather(src0, pages, matrix_row_counts, sizeof(int64_t), cur_a, n_ids, n_as, 1);\n                ggml_barrier(params->threadpool);\n            }\n",
+    "invoke": "            ggml_compute_forward_mul_mat_id_one_chunk(\n                dst, src0, src1, ids, cur_a,\n                ir0_start, ir0_end, ir1_start, ir1_end,\n                src0_cur, ranks, matrix_rows + offsets[cur_a], row_size, src1_cont, wdata\n            );",
+    "claim": "            current_chunk = atomic_fetch_add_explicit(current_chunk_ctr, 1, memory_order_relaxed);"
+  },
+  "domain": {
+    "key": "blake3:7f8e23b0e18117984000cbe820fca4621beb891aa727cb208ed55df290341d19",
+    "manifest": {
+      "intent": "blake3:2978e11efe93aacb59dc2a0ee53722fc915c63974a9bb3d5007ebaa972e7e3cc",
+      "ports": [
+        {
+          "slot": 0,
+          "type": "lease",
+          "mode": "immutable",
+          "axes": [
+            0
+          ]
+        },
+        {
+          "slot": 1,
+          "type": "row",
+          "mode": "seed",
+          "axes": [
+            0,
+            1
+          ]
+        },
+        {
+          "slot": 2,
+          "type": "mapped-input",
+          "mode": "seed",
+          "axes": [
+            0,
+            2
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "op": "resolve",
+          "law": "blake3:b7c83ae5f3d6215eac9fb8b26b3e0a143ed34ccde253c59cf10cad1ac45cdfad",
+          "type": "view",
+          "args": [
+            {
+              "slot": 0
+            },
+            {
+              "slot": 1
+            }
+          ],
+          "bound": [],
+          "axes": [
+            0,
+            1
+          ]
+        },
+        {
+          "step": 1,
+          "op": "consume",
+          "law": "blake3:08e502cfb2530a0b78c6dce2cf6a99d4850615457e07815dcf637eb96ba951bc",
+          "type": "result",
+          "args": [
+            {
+              "step": 0
+            },
+            {
+              "slot": 2
+            }
+          ],
+          "bound": [],
+          "axes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ],
+      "roots": [
+        {
+          "step": 1,
+          "write": [
+            0,
+            1,
+            2
+          ]
+        }
+      ],
+      "schedule": [
+        {
+          "axes": [
+            0,
+            1,
+            2
+          ],
+          "steps": [
+            0,
+            1
+          ]
+        }
+      ],
+      "release": [
+        [],
+        [
+          0
+        ]
+      ],
+      "reads": [
+        {
+          "step": 0,
+          "port": 0,
+          "slot": 0
+        }
+      ]
+    }
+  },
+  "names": [
+    "projections",
+    "groups",
+    "experts",
+    "tiles",
+    "columns",
+    "observed",
+    "ownerUs",
+    "joinUs",
+    "gatherUs"
+  ],
+  "code": "blake3:adfa90d607ec19f3a4577e9746f1647d8d2bbd531ef0894f4126c655e434b180",
+  "original": "blake3:5644fa1b6dd2ef59645a335342ffcefd3b2eb0fae8632fc549e01d892ea15ada",
+  "target": "blake3:5eacfbe6b27e9062b7cb54508fed5fb1576b83479acb9b22c08f68bb9c1516c9"
+}

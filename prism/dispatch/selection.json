@@ -1,0 +1,100 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "97dc2944bafdb652e015d4e078f424d84a02e9d422165c5b0a036a378f3b5bfe",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 12969.7037499547,
+      "candidate": 12241.122499972582
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 21444.101917500004,
+      "candidate": 21021.2728215
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 23563.578750044107,
+      "candidate": 23622.916249990463
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 32124.257896000003,
+      "candidate": 31909.487208750004
+    }
+  ],
+  "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "costs": {
+    "generation": {
+      "control": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 74510336,
+        "otherBytes": 7802118,
+        "readerBytes": 1541414150,
+        "residentBytes": 1725362176,
+        "runtimePeakBytes": 2921497576,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      },
+      "candidate": {
+        "firstBytes": 1459101696,
+        "repeatedBytes": 85270528,
+        "otherBytes": 7802118,
+        "readerBytes": 1552174342,
+        "residentBytes": 1714601984,
+        "runtimePeakBytes": 2921494392,
+        "transportPeakBytes": 3604480,
+        "coefficients": 8053063680,
+        "macs": 8053063680,
+        "columns": 7680,
+        "products": 7680
+      }
+    },
+    "prefill": {
+      "control": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921600368,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      },
+      "candidate": {
+        "firstBytes": 4702642176,
+        "repeatedBytes": 0,
+        "otherBytes": 40669308,
+        "readerBytes": 4743311484,
+        "residentBytes": 0,
+        "runtimePeakBytes": 2921566456,
+        "transportPeakBytes": 3604480,
+        "coefficients": 11604590592,
+        "macs": 47135588352,
+        "columns": 44952,
+        "products": 11067
+      }
+    }
+  }
+}
