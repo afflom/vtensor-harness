@@ -13,6 +13,7 @@ import * as ancestryProgram from './ancestry.mjs';
 import * as residencyProgram from './residency.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
+import * as dispatch from './execution.mjs';
 import * as holds from './holds.mjs';
 import * as coordinates from './coordinates.mjs';
 import {alphabet} from './alphabet.mjs';
@@ -206,6 +207,15 @@ export function incidence(kappa,bits,evidence){
   return coordinates.instantiate(kappa,bits,evidence,prior,readFileSync(coordinates.adapter));
 }
 
+export function execution(kappa,x,evidence){
+  const path=precedent(evidence,kappa);
+  const old=JSON.parse(readFileSync(path));
+  assert.equal(old.modelKappa,x.provider);
+  const prior=old.artifacts[dispatch.adapter];
+  assert.equal(kappa(readFileSync(path.replace(/continuation[.]json$/,'projection.rs'))),prior,'unbound execution origin');
+  return dispatch.instantiate(kappa,x,evidence,prior,kappa(readFileSync(dispatch.adapter)));
+}
+
 export function lending(kappa,access,evidence){
   const path=precedent(evidence,kappa);
   const prior=JSON.parse(readFileSync(path)).artifacts[holds.adapter];
@@ -355,7 +365,8 @@ export function ownership(kappa,evidence){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{execution:run,holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.deepEqual(run,execution(kappa,program,run.evidence),'unverified indexed computation');
   assert.deepEqual(lease,lending(kappa,program.readiness.view.access,lease.evidence),'unverified operand scope');
   assert.deepEqual(columns,incidence(kappa,program.continuation.wordBits,columns.evidence),'unverified finite relation');
   assert.deepEqual(directory,ownership(kappa,directory.evidence));
@@ -406,7 +417,11 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const artifacts={...state.artifacts};
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
   const {ownership:directory,coordinates:columns}=program.equivalence.substitutions;
-  const lease=program.equivalence.substitutions.holds;
+  const {execution:run,holds:lease}=program.equivalence.substitutions;
+  assert.equal(artifacts[run.adapter],run.current,'foreign execution adapter');
+  assert.equal(artifacts[run.unit],run.projection,'foreign execution lowering');
+  artifacts[run.adapter]=run.prior;
+  delete artifacts[run.unit];
   assert.equal(artifacts[lease.adapter],lease.current,'foreign operand reader');
   assert.equal(artifacts[lease.unit],lease.projection,'foreign operand lowering');
   artifacts[lease.adapter]=lease.prior;
@@ -527,7 +542,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={execution:run,lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

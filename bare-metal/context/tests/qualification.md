@@ -2533,3 +2533,112 @@ The [reconstructed scope](../checks/holds/obligations.md) contains 163,712 ARM64
 The [Console plan](../checks/holds/physical-flow.json) covers 1,201 logical operations across ten checkpoints. The [custody workflow](../checks/holds/custody-flow.json) binds 18 more steps. [Independent physical replay](../checks/holds/custody.json) counted 4,536 leases and zero pinned bytes at settlement in the split trial. The 65,536-byte transfer term is subtracted in the accounting identity. It cannot independently establish an under-reservation. The quoted and observed remaining space differed by 189,344 bytes in this trial.
 
 Neon High challenged the attribution of the three allocations surviving shutdown. Replaying the [previous](../checks/coordinates/custody.json) and [new](../checks/holds/custody.json) complement traces gave the same live payload of 832 bytes in both the declined and split cases. The three sizes of 56, 768 and 8 bytes are consistent with the [interrupt map and bitmap](../src/irq.rs) and [CPU table](../src/team.rs). This is a size comparison. A proof of ownership still requires linking the returned addresses to the published pointers and showing that all late accesses are quiescent.
+
+## Indexed execution comparison
+
+The control is [be94897](https://github.com/afflom/vtensor-harness/commit/be94897).
+The guest changed from `a01aac13` to `1d485aa9`. The independent linear
+image retained `4b49a98b`. The [admitted region](../system/decoder.json)
+combines the numerical expression with worker, operand and output scopes.
+Removing the new projection recovers the previous 42 compiler outputs and
+nine continuation contracts. The [previous adapter](../checks/holds/projection.rs)
+is used only for verification.
+
+The [ARM64 trials](../checks/execution/result.json) and both
+[Linux](../checks/execution/host.log) [orders](../checks/execution/cpu-reverse/host.log)
+matched all eight readouts of 248,320 scores and the emitted bytes per
+trajectory. Guest times use the observed prediction intervals. Native
+totals use the CLI timer. Throughput excludes the first prediction.
+
+| Target | First to run | First text in seconds, control → candidate | Total seconds, control → candidate | Subsequent positions/s, control → candidate |
+| --- | --- | ---: | ---: | ---: |
+| ARM64 guest | Control | 14.09 → 18.58 | 75.29 → 80.30 | 0.114 → 0.113 |
+| ARM64 guest | Candidate | 12.51 → 14.38 | 62.23 → 64.02 | 0.141 → 0.141 |
+| Linux | Candidate | 7.48 → 4.44 | 27.67 → 20.91 | 0.347 → 0.425 |
+| Linux | Control | 5.62 → 5.76 | 26.22 → 24.85 | 0.340 → 0.367 |
+
+The two short guest trials favored the candidate for first text. Both
+longer guest trials regressed. All four long guest runs evaluated
+222,972,263 blocks, read 1,646,198,784 bytes and consumed 14,526,449,408
+mapped bytes. Timing includes changing host load. The samples do not
+establish a general latency improvement.
+
+[The independent host fixture](../checks/execution/workspace.json)
+counts allocator calls and live requested bytes around one projection.
+It uses the same ordered integer recurrence with both adapters. The
+fixture excludes the preexisting input and format ledger and checks
+that dropping the output restores the starting live byte count.
+
+| Inputs | Allocation calls, control → candidate | Peak bytes, control → candidate | Output bytes retained |
+| ---: | ---: | ---: | ---: |
+| 1 | 3 → 2 | 100 → 92 | 92 |
+| 2 | 4 → 3 | 208 → 192 | 192 |
+| 3 | 7 → 5 | 346 → 306 | 300 |
+
+The linked [control](../checks/execution/control-instructions.json) and
+[candidate](../checks/execution/instructions.json) contain ten numerical
+worker closures each. Static stack references fell from 2,849 to 2,815
+and instruction count rose from 17,045 to 17,209. Both contain 52 signed
+dot instructions, 156 floating products and 284 floating additions.
+The callee audit found no new direct call target per reduction. There
+are still calls to bounds checks and panic routines. The audit does
+not establish that those paths are unreachable.
+
+The [Lean laws](Execution.lean) concern arbitrary ordered partitions
+and simultaneous contiguous worker grants. The [independent checker](execution-flow.mjs)
+reconstructs the region and associates the exact numerical worker set
+with it. [Mutation tests](execution.mjs) challenge both the dependency
+claims and their matching copies. These checks leave the physical
+scheduler, trusted codec instructions and dynamic outer scheduling
+decisions within the whole-runtime verification boundary.
+
+The [independent writer](../checks/execution/transfer.json) supplied 53
+positions. The candidate and the compatible control each advanced 14
+positions, executed 310,590,243 products and verified 1,791,295,488 bytes.
+The incompatible continuation was refused. The guest split the short
+input at a private grant of 85 MiB and refused 84 MiB before use.
+The shared mapping, host process and external model remain separate.
+Fresh, repeated and divergent requests agreed at 420 MiB private RAM.
+
+The [strict inventory](../checks/execution/obligations.md) accounts for
+163,614 AArch64 words in seven images. It establishes 5,905 of 14,493
+obligations. Of the 8,588 still open, [3,394 have conditional rules](../checks/execution/antecedents.md).
+The increased number of open claims includes 19 additional relative
+returns and 19 additional return targets. Successful invocation,
+numerical agreement and Lean's conditional storage bounds do not
+discharge those machine-level premises.
+
+The final partition counters in the [first](../checks/execution/stream/previous.log)
+[order](../checks/execution/stream/candidate.log) and the
+[reverse](../checks/execution/stream-reverse/previous.log)
+[order](../checks/execution/stream-reverse/candidate.log) record 12,251 fewer
+grants per full-model ARM64 run. Allocator visits fell by 1,566,631 and
+1,466,387 respectively. The maximum occupied address span contracted by
+8,128 and 11,264 bytes. Peak live bytes were unchanged in each pair.
+Reducing temporary requests in the projection did not remove the peak
+elsewhere in the program.
+
+The [Console physical graph](../checks/execution/physical-flow.json)
+records 1,219 logical steps across ten checkpoints. The separate
+[custody graph](../checks/execution/custody-flow.json) covers 18 steps.
+Local reconstruction rejected 3,251 substitutions and omissions and
+814 adjacent transpositions. These receipts establish the recorded
+dependencies. They leave the open machine obligations above intact.
+
+Neon High challenged both the scope of generalization and the interpretation
+of allocator pressure. Summing the linked worker call sites independently
+confirms that calls targeting `panic_bounds_check` rose from 50 to 60.
+This is a static count. The [custody replay](extent_replay.py) subtracts
+the quoted transfer from the observed pressure difference. The resulting
+−65,536 term is present in both [control](../checks/holds/custody.json)
+and [candidate](../checks/execution/custody.json). It cannot establish
+a missing reservation. In the split trial the measured free suffix at
+peak fell from 666,016 to 657,952 bytes while allocator holes grew by
+8,192 bytes. Neither sample proves capacity for every future demand.
+
+The [independent calibration test](../../../prism/obligations/demand.test.mjs)
+checks two simultaneous ordered reductions, one shared correction, two
+worker orders and refusal of conflicting carry ownership. This verifies
+the compiler's scheduling decisions for a second graph. The full guest
+still resolves the outer group of projections and partial arithmetic
+admission in [the product frontier](../src/products.rs).

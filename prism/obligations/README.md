@@ -107,3 +107,42 @@ change at runtime. A new binding or topology currently needs another build.
 The adapter is available to host builds. The deployed site and installed
 service have not been rebuilt against it. The route test uses a test
 executor and makes no throughput claim.
+
+## Indexed demand
+
+[The indexed compiler](demand.mjs) takes ordered source slots, declared axes,
+typed numerical instructions and requested observations. It delegates
+dependency closure and common subexpressions to Prism's existing
+[compileIntent](../../src/prism/intent.mjs). Local names disappear.
+Port order, the addressed numerical law, state dependencies, operand
+coordinates and reduction order remain significant. The law address
+identifies a premise. Its numerical validity is a separate obligation.
+
+* `demand` computes the support of each operation, phase nesting, ordered
+  input occurrences, last dependent steps and escaping observations. It
+  refuses undeclared dependencies and unreachable definitions.
+* `residence` projects a specified independent partition onto each source.
+  It requires each simultaneous assignment to have disjoint carry and
+  output coordinates. It places each immutable borrow in the outermost
+  region that binds its partition coordinates.
+* `bindDemand` specializes the existing operand equations for the immutable
+  occurrences. It keeps distinct permission and pin facts even when several
+  ports resolve to one verified view. Bind concrete invocations to an
+  actual authority and lease generation. Structural binding identities
+  cannot authorize a read or establish the identity of an activation.
+* `realize` composes the provider's lend, fork, numerical evaluation, joined
+  publication and reverse release operations. The provider is responsible
+  for physical grants, join semantics and error handling.
+
+The [guest backend](../../bare-metal/context/system/execution.mjs)
+specializes this graph for the ordered row ABI. A batch is one symbolic
+family. Rows and numerical coefficients do not expand the compiler graph.
+The guest links the same specialization into the native reference process.
+The existing [immutable scopes](../../bare-metal/context/system/holds.mjs)
+still authorize actual coefficient transfers. This release does not
+reschedule independent requests, choose between models or turn a
+synchronous loan into an asynchronous cancellation protocol.
+
+Run `node --test prism/obligations/*.test.mjs` from the repository root.
+The calibration fixture tests graph composition and interruption.
+The ARM64 suite separately checks the emitted numerical path.

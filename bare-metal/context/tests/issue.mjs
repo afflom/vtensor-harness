@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {linkEvents} from '../system/frontier.mjs';
 import {machine} from '../system/machine.mjs';
-import {equivalence,lending,recordBinding} from '../system/equivalence.mjs';
+import {equivalence,execution,recordBinding} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -75,11 +75,11 @@ for(const file of files) {
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    if(advance&&!x.equivalence.substitutions.holds){
+    if(advance&&!x.equivalence.substitutions.execution){
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
         .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
       assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
-      x.equivalence.substitutions.holds=lending(kappa,x.readiness.view.access,kappa(readFileSync(previous[0]+'continuation.json')));
+      x.equivalence.substitutions.execution=execution(kappa,x,kappa(readFileSync(previous[0]+'continuation.json')));
     }
     const {scope}=equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
     const projection=await resolveProjection(resolve('../..'));

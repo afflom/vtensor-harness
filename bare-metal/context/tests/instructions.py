@@ -62,20 +62,27 @@ def decode():
         llvm.LLVMDisasmDispose(engine)
 
 
+# Discover the actual numerical closures by their projection namespace
+# and terminal callable shape. The adapter type and the nesting depth are
+# independent of the reduction contract. check() still requires an exact
+# per-equation multiset and rejects anonymous or foreign kernels.
+def projection_symbols(path):
+    for line in output('nm','-C','-S',path).splitlines():
+        hit=re.fullmatch(r'(\w+) (\w+) [tT] (<prism_image::projection::.+::\{closure#\d+\})',line)
+        if hit:
+            yield int(hit[1],16),int(hit[2],16),hit[3]
+
+
 def workers(path, code, instructions):
     sections = output('readelf','-SW',path)
     start, offset, size = (int(x,16) for x in re.search(
         r'\] \.text\s+PROGBITS\s+(\w+)\s+(\w+)\s+(\w+)',sections).groups())
-    for line in output('nm','-C','-S',path).splitlines():
-        hit = re.fullmatch(r'(\w+) (\w+) [tT] (<prism_image::projection::Targets<.*>::apply::.*)',line)
-        if not hit:
-            continue
-        addr, length = (int(x,16) for x in hit.groups()[:2])
+    for addr,length,symbol in projection_symbols(path):
         if not (start <= addr < addr+length <= start+size):
             raise ValueError('worker outside executable section')
         origin = offset + addr-start
         assembly = list(instructions(code[origin:origin+length],addr))
-        yield hit[3],assembly
+        yield symbol,assembly
 
 
 def dependencies(term):
@@ -86,6 +93,26 @@ def dependencies(term):
             yield from dependencies(child)
 
 
+def effects(start, assembly, symbols):
+    # The inner recurrence has no authority to dispatch a computed
+    # target, invoke a device or enter an exception deliberately. Keep
+    # direct calls visible, including compiler-inserted refusal paths.
+    calls=Counter()
+    for index,line in enumerate(assembly):
+        op,*args=line.split()
+        if op in {'br','blr','brk','hlt','hvc','smc','svc','eret','wfi','wfe','sev','sevl'}:
+            raise ValueError(('unadmitted worker transfer',line))
+        if op=='bl':
+            relative,=args
+            if not relative.startswith('#'):
+                raise ValueError(('unresolved worker target',line))
+            address=start+4*index+int(relative[1:],0)
+            if address not in symbols:
+                raise ValueError(('unbound worker callee',address))
+            calls[symbols[address]]+=1
+    return dict(sorted(calls.items()))
+
+
 def check(path, decoder_path):
     data = path.read_bytes()
     stamp = sha256(data).hexdigest()
@@ -93,6 +120,9 @@ def check(path, decoder_path):
         raise ValueError('firmware identity mismatch')
     decoder = json.loads(decoder_path.read_bytes())['admission']['prismModel']
     equations = decoder['facets']['desiredState']['execution']['contractions']['equations']
+    symbols={int(match[1],16):match[2] for match in re.finditer(
+        r'^(\w+) [tT] (.+)$',output('nm','-C',path),re.M)}
+    entries={name:addr for addr,_,name in projection_symbols(path)}
     counts = Counter()
     report = []
     with decode() as instructions:
@@ -112,6 +142,7 @@ def check(path, decoder_path):
                 raise ValueError(('missing admitted signed dot',symbol))
             counts[address] += 1
             report.append(dict(reduction=address,instructions=len(assembly),
+                               calls=effects(entries[symbol],assembly,symbols),
                                stackReferences=sum('[sp' in line for line in assembly),
                                byteLoads=ops['ldrb'],bitwiseMerges=ops['orr'],
                                signedDots=ops['sdot'],adds=ops['fadd'],products=ops['fmul'],

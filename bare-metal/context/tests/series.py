@@ -95,6 +95,11 @@ def verify_extraction(directory, previous):
         if physical:
             rules.pop(unique(rules,evidence))
             reader,output=evidence['current'],evidence['projection']
+            if adapter in recording:
+                archived=read(previous,'recording')
+                if recording[adapter]==archived[adapter]:
+                    raise ValueError('unchanged recorded adapter')
+                recording[adapter]=archived[adapter]
         else:
             changed=rules.pop(relation)
             if evidence['resolution']!=changed['resolution']:

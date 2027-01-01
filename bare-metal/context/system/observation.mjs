@@ -139,7 +139,8 @@ export function check(program,path,kappa){
   assert.equal(prior.modelKappa,program.provider);
   for(const [name,[before,after]] of Object.entries(bindings)){
     assert.equal(before,prior.artifacts[name]);
-    assert.equal(after,program.equivalence.substitutions.persistence.bindings[name]?.[0]??kappa(readFileSync(name)));
+    const {execution,persistence}=program.equivalence.substitutions;
+    assert.equal(after,name===execution.adapter?execution.prior:persistence.bindings[name]?.[0]??kappa(readFileSync(name)));
   }
   const joins=readFileSync(path.replace(/continuation[.]json$/,'joins.rs'));
   assert.equal(kappa(joins),prior.artifacts['.local/system/joins.rs']);

@@ -1,0 +1,443 @@
+{
+  "candidateOnly": [],
+  "compared": {
+    "<prism_image::Frontier>::contract": {
+      "candidate": "9b7d59df5ea0c871259f3b61ee959d4badb7655cb2348d8e49e0682db5fe9ee7",
+      "changed": [
+        [
+          "add",
+          "add",
+          5
+        ],
+        [
+          "adr",
+          "adr",
+          12
+        ],
+        [
+          "b",
+          "b",
+          1
+        ],
+        [
+          "bl",
+          "bl",
+          42
+        ]
+      ],
+      "instructions": [
+        949,
+        949
+      ],
+      "method": "Frontier::contract",
+      "previous": "f7eedcf4bba9832d6bcde1a208fd37933694aa8cc3308664373932aacc5f02cb",
+      "unpaired": 0
+    },
+    "<prism_image::Frontier>::evaluate": {
+      "candidate": "330a876c04f212834d84bf36bcd3e2ee0869bf5e65b78bd5a491bbd3c12744bd",
+      "changed": [
+        [
+          "add",
+          "add",
+          10
+        ],
+        [
+          "bl",
+          "bl",
+          41
+        ]
+      ],
+      "instructions": [
+        549,
+        549
+      ],
+      "method": "Frontier::evaluate",
+      "previous": "dd5f2213a46d3f77b168b10fd503f4501d35b1722a854796639a5b57ffdc5c1b",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Layer>::advance_state": {
+      "candidate": "8fbccdf6053196b406149a132841e867de218b95a3dc324f3c55c83728377e87",
+      "changed": [
+        [
+          "add",
+          "add",
+          40
+        ],
+        [
+          "adr",
+          "adr",
+          14
+        ],
+        [
+          "adrp",
+          "adrp",
+          5
+        ],
+        [
+          "bl",
+          "bl",
+          87
+        ],
+        [
+          "ldr",
+          "ldr",
+          6
+        ]
+      ],
+      "instructions": [
+        1585,
+        1585
+      ],
+      "method": "Layer::advance_state",
+      "previous": "0305ca5863133d107b55b9528fd988c51eea0fce7e818b53ff73ff422c28596b",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Layer>::prepare_attention": {
+      "candidate": "07fdf2344c0431313899ad599ae71abba2965882129814439d0ac00366ab0eb7",
+      "changed": [
+        [
+          "add",
+          "add",
+          22
+        ],
+        [
+          "adr",
+          "adr",
+          2
+        ],
+        [
+          "adrp",
+          "adrp",
+          2
+        ],
+        [
+          "b",
+          "b",
+          1
+        ],
+        [
+          "bl",
+          "bl",
+          48
+        ],
+        [
+          "ldr",
+          "ldr",
+          2
+        ]
+      ],
+      "instructions": [
+        1235,
+        1235
+      ],
+      "method": "Layer::prepare_attention",
+      "previous": "0d4687578c79fcee37d156f0f7ef5305a306f03b3e59bf5a5cb5f2c2bcb9c4b1",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Record>::address": {
+      "candidate": "efec06778cb9384705447e06e7b1a16c7decede97beb330079965930034604a5",
+      "changed": [
+        [
+          "add",
+          "add",
+          3
+        ],
+        [
+          "adrp",
+          "adrp",
+          3
+        ],
+        [
+          "bl",
+          "bl",
+          6
+        ]
+      ],
+      "instructions": [
+        86,
+        86
+      ],
+      "method": "Record::address",
+      "previous": "4edfa6936bcf6d550cc401de5cc2e1163739c21d8b5be3c11a868e149408e38c",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Sequence>::complete::<<prism_image::App as prism_image::Model>::execute::{closure#0}>": {
+      "candidate": "18288a2a8d097ec3476f6a5c84b61dd3eb0a7af315e047a286ef9d5ef3d1f1b6",
+      "changed": [
+        [
+          "add",
+          "add",
+          32
+        ],
+        [
+          "adr",
+          "adr",
+          22
+        ],
+        [
+          "adrp",
+          "adrp",
+          31
+        ],
+        [
+          "bl",
+          "bl",
+          75
+        ],
+        [
+          "ldr",
+          "ldr",
+          2
+        ]
+      ],
+      "instructions": [
+        1477,
+        1477
+      ],
+      "method": "Sequence::complete",
+      "previous": "cd302ee40febd10066b107e509503cec63e427f1905bdf3430c1f43f0437167e",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Sequence>::generate::<<prism_image::App as prism_image::Model>::execute::{closure#0}>": {
+      "candidate": "ff36f2a0744abe4e6d71d94bbf45d23c150fd30e715a6c71b7724e72568cf1da",
+      "changed": [
+        [
+          "add",
+          "add",
+          40
+        ],
+        [
+          "adr",
+          "adr",
+          36
+        ],
+        [
+          "adrp",
+          "adrp",
+          49
+        ],
+        [
+          "bl",
+          "bl",
+          165
+        ],
+        [
+          "ldr",
+          "ldr",
+          13
+        ],
+        [
+          "str",
+          "str",
+          5
+        ]
+      ],
+      "instructions": [
+        2860,
+        2860
+      ],
+      "method": "Sequence::generate",
+      "previous": "174e3d0c9da2c9a16c6ddc561ca3e77d551936d4f8ff6aad5333ea462fc10849",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Sequence>::new": {
+      "candidate": "d05f9d4ff34bc98bc3db95b7a1c910c870f520bba3aa20b5f15c7046e5a97ce8",
+      "changed": [
+        [
+          "bl",
+          "bl",
+          2
+        ],
+        [
+          "ldr",
+          "ldr",
+          2
+        ]
+      ],
+      "instructions": [
+        66,
+        66
+      ],
+      "method": "Sequence::new",
+      "previous": "947c9ddf47e6d5d51da991d0bb769386e6ac571eb2b769c88d15164950ba9695",
+      "unpaired": 0
+    },
+    "<prism_image::decode::Sequence>::predict::<&mut <prism_image::App as prism_image::Model>::execute::{closure#0}>": {
+      "candidate": "147823b6978c457a4e39c656e853ababc2889893d9e6b5b19a50fc0941a74d38",
+      "changed": [
+        [
+          "add",
+          "add",
+          26
+        ],
+        [
+          "adr",
+          "adr",
+          13
+        ],
+        [
+          "adrp",
+          "adrp",
+          20
+        ],
+        [
+          "bl",
+          "bl",
+          57
+        ],
+        [
+          "ldr",
+          "ldr",
+          7
+        ]
+      ],
+      "instructions": [
+        985,
+        985
+      ],
+      "method": "Sequence::predict",
+      "previous": "ffdb7e4bee40af0803cce8de95992997c8ea4822242c5fddf1b17f8c9e476d2a",
+      "unpaired": 0
+    },
+    "<prism_image::reuse::Products>::compare": {
+      "candidate": "497aabb89eed6ee4eda0e2e41fd276764288beb266c4972ea467eb10f53e2c79",
+      "changed": [],
+      "instructions": [
+        183,
+        183
+      ],
+      "method": "Products::compare",
+      "previous": "497aabb89eed6ee4eda0e2e41fd276764288beb266c4972ea467eb10f53e2c79",
+      "unpaired": 0
+    }
+  },
+  "images": {
+    "candidate": "1d485aa92b8c6747b7b278ade4c1147d60b85703bbef2d48a4c4d8af59d23a9a",
+    "previous": "a01aac130865b0b6a161bf3ed1e6fd6f075d85bccdab99cc1afd15955862ff94"
+  },
+  "previousOnly": [],
+  "units": {
+    "Extent::address": ".local/system/checkpoint.rs",
+    "Extent::authority": ".local/system/checkpoint.rs",
+    "Extent::count": ".local/system/checkpoint.rs",
+    "Extent::lane": ".local/system/checkpoint.rs",
+    "Extent::layer": ".local/system/checkpoint.rs",
+    "Extent::reference": ".local/system/checkpoint.rs",
+    "Extent::sequence": ".local/system/checkpoint.rs",
+    "Frontier::checked": ".local/system/resolution.rs",
+    "Frontier::contract": ".local/system/resolution.rs",
+    "Frontier::drop": ".local/system/resolution.rs",
+    "Frontier::evaluate": ".local/system/resolution.rs",
+    "Frontier::product_budget": ".local/system/resolution.rs",
+    "Frontier::projection": ".local/system/resolution.rs",
+    "Frontier::resolve": ".local/system/resolution.rs",
+    "Grant::width": ".local/system/grants.rs",
+    "Layer::advance_state": ".local/system/machine.rs",
+    "Layer::prepare_attention": ".local/system/machine.rs",
+    "OrderedSummary::extend": ".local/system/frontier.rs",
+    "OrderedSummary::finish": ".local/system/frontier.rs",
+    "OrderedSummary::new": ".local/system/frontier.rs",
+    "Paths::default": ".local/system/ancestry.rs",
+    "Paths::get": ".local/system/ancestry.rs",
+    "Paths::len": ".local/system/ancestry.rs",
+    "Paths::prune": ".local/system/ancestry.rs",
+    "Paths::publish": ".local/system/ancestry.rs",
+    "Paths::resolve": ".local/system/ancestry.rs",
+    "Paths::terminal": ".local/system/ancestry.rs",
+    "Paths::touch": ".local/system/ancestry.rs",
+    "Paths::trim": ".local/system/ancestry.rs",
+    "Products::compare": ".local/system/residency.rs",
+    "Products::contains": ".local/system/residency.rs",
+    "Products::get": ".local/system/residency.rs",
+    "Products::input_charge": ".local/system/residency.rs",
+    "Products::inventory": ".local/system/residency.rs",
+    "Products::ready": ".local/system/residency.rs",
+    "Products::result_charge": ".local/system/residency.rs",
+    "Products::retain": ".local/system/residency.rs",
+    "Products::settle": ".local/system/residency.rs",
+    "Record::address": ".local/system/checkpoint.rs",
+    "Record::authority": ".local/system/checkpoint.rs",
+    "Record::count": ".local/system/checkpoint.rs",
+    "Record::lane": ".local/system/checkpoint.rs",
+    "Record::layer": ".local/system/checkpoint.rs",
+    "Record::reference": ".local/system/checkpoint.rs",
+    "Record::sequence": ".local/system/checkpoint.rs",
+    "Scan::address": ".local/system/checkpoint.rs",
+    "Scan::authority": ".local/system/checkpoint.rs",
+    "Scan::count": ".local/system/checkpoint.rs",
+    "Scan::lane": ".local/system/checkpoint.rs",
+    "Scan::layer": ".local/system/checkpoint.rs",
+    "Scan::reference": ".local/system/checkpoint.rs",
+    "Scan::sequence": ".local/system/checkpoint.rs",
+    "Sequence::advance": ".local/system/frontier.rs",
+    "Sequence::complete": ".local/system/frontier.rs",
+    "Sequence::generate": ".local/system/frontier.rs",
+    "Sequence::infer": ".local/system/frontier.rs",
+    "Sequence::new": ".local/system/frontier.rs",
+    "Sequence::predict": ".local/system/frontier.rs",
+    "Sequence::restore_path": ".local/system/machine.rs",
+    "Sequence::traverse": ".local/system/machine.rs",
+    "Step::apply": ".local/system/machine.rs",
+    "Step::check": ".local/system/machine.rs",
+    "Step::record_attention": ".local/system/machine.rs",
+    "Step::record_condition": ".local/system/machine.rs",
+    "Step::record_delta": ".local/system/machine.rs"
+  },
+  "withoutMatchedBody": [
+    "Extent::address",
+    "Extent::authority",
+    "Extent::count",
+    "Extent::lane",
+    "Extent::layer",
+    "Extent::reference",
+    "Extent::sequence",
+    "Frontier::checked",
+    "Frontier::drop",
+    "Frontier::product_budget",
+    "Frontier::projection",
+    "Frontier::resolve",
+    "Grant::width",
+    "OrderedSummary::extend",
+    "OrderedSummary::finish",
+    "OrderedSummary::new",
+    "Paths::default",
+    "Paths::get",
+    "Paths::len",
+    "Paths::prune",
+    "Paths::publish",
+    "Paths::resolve",
+    "Paths::terminal",
+    "Paths::touch",
+    "Paths::trim",
+    "Products::contains",
+    "Products::get",
+    "Products::input_charge",
+    "Products::inventory",
+    "Products::ready",
+    "Products::result_charge",
+    "Products::retain",
+    "Products::settle",
+    "Record::authority",
+    "Record::count",
+    "Record::lane",
+    "Record::layer",
+    "Record::reference",
+    "Record::sequence",
+    "Scan::address",
+    "Scan::authority",
+    "Scan::count",
+    "Scan::lane",
+    "Scan::layer",
+    "Scan::reference",
+    "Scan::sequence",
+    "Sequence::advance",
+    "Sequence::infer",
+    "Sequence::restore_path",
+    "Sequence::traverse",
+    "Step::apply",
+    "Step::check",
+    "Step::record_attention",
+    "Step::record_condition",
+    "Step::record_delta"
+  ]
+}

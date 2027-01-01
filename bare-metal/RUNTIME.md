@@ -763,3 +763,58 @@ The [physical reader](context/src/resident.rs) checks the logical range against 
 The owner lends bytes only for a synchronous callback. Worker lanes share the reference under the existing join protocol. Withdrawing an unclaimed offer cannot withdraw an acquired reference. The owner must observe completion before the physical pin ends. The scope consumes its issuance permission on acquisition. The reference cannot escape through the safe callback signature. DMA completion, the physical pin implementation and correct worker joins remain premises at the unsafe boundary. This binding does not provide asynchronous request cancellation or grant revocation during an outstanding device operation.
 
 [Lean](context/tests/Holds.lean) checks the composition and cancellation laws for arbitrary finite borrower lists. The [Rust tests](context/tests/holds.rs) expand small scatter lists into individual coordinates, probe machine-word limits and exercise withdrawal with a live reader. The [negative compilation tests](context/tests/holds.sh) reject escaping references and duplicate issuance. The [WASM oracle](context/tests/holds-wasm.mjs) checks every fact assignment for this scoped use against the generated program. The [physical workflow](context/tests/holds-flow.mjs) binds the kernel and reader identities reported at activation to the measured execution. Boot evidence alone cannot prove all borrower interleavings.
+
+## Indexed execution regions
+
+A requested scalar determines an ordered product, the inputs it can
+observe, and the coordinates that can run concurrently. The [shared
+compiler](../prism/obligations/demand.mjs) resolves that closure with
+Prism's existing intent compiler. It gives each instruction its numerical
+law and ordered arguments. Moving a definition in the input document or
+renaming a coordinate leaves the program identity intact. Reversing an
+argument or changing a rounding operation changes it.
+
+For the [row binding](context/system/traversal.mjs), the column input
+depends on the independent consumer and reduction coordinate. The
+coefficient depends on the row and reduction coordinate. The state spans
+the row and consumer. Removing the input coordinates from the state
+leaves the row as the independent worker partition. A partition through
+the reduction, a carry shared by simultaneous workers and a missing
+write coordinate are all inadmissible.
+
+The [physical compiler](context/system/execution.mjs) binds input views
+outside the row assignment and verified coefficient strips within it.
+For each independent assignment the numerical body retains the exact
+ordered steps of the admitted reduction. A sink that consumes a strip
+can reuse its output cells after the workers join and the sink returns.
+An escaping output keeps all its rows. Each worker reuses its own carry
+across successive rows. The physical provider still supplies the current
+team width, the ordered stream of verified strips and the output grant.
+
+For a row grant of size `R`, team width `W` and a dynamic carry with
+`C` coordinates, the backing holds `min(R, W) × C` state elements.
+An instruction with an admitted inline state needs no such backing.
+[Execution.lean](context/tests/Execution.lean) establishes disjointness,
+coverage and tightness for simultaneous contiguous worker assignments.
+It also proves invariance under ordered partitioning for arbitrary left
+folds. These statements assume the claimed worker and row exclusivity.
+The [adapter](context/src/projection.rs) contains the remaining unsafe
+boundary for cell access and allocation recovery.
+
+The [inverse checker](context/tests/execution-flow.mjs) reconstructs
+typed dependencies, ordered support, scope boundaries, releases and joins
+from the admitted observation. The [linked audit](context/tests/instructions.py)
+finds numerical closures independently of the adapter's Rust type. It
+requires the complete reduction multiset, checks signed dots, precision
+changes and prohibited fused arithmetic, and resolves direct callees.
+The previous image bounds the set of direct call targets per reduction.
+A direct call to a panic routine still requires a proof that its refusal
+conditions are unreachable on valid inputs.
+
+The common immutable equations supply the identity of the symbolic
+operand binding. The trusted provider still establishes each actual
+lease, verifies storage and joins workers. Dynamic route disclosure,
+request scheduling, cross-request cancellation and relative costs of
+competing outer schedules remain separate obligations. The [strict
+inventory](DERIVATION.md#whole-runtime-completion) keeps them visible
+where their physical effects can be recovered.

@@ -2,6 +2,11 @@
 // A row is already bound by the worker's exclusive output grant.
 import assert from 'node:assert/strict';
 
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const {identity}=await import(pathToFileURL(resolve(process.env.HARNESS||'../..','src/prism/intent.mjs')));
+const {demand,bindDemand,residence,realize}=await import(pathToFileURL(resolve(process.env.HARNESS||'../..','prism/obligations/demand.mjs')));
+
 const signatures={
   prepare:[['bytes'],'basis'],
   advance:[['basis','state','packet'],'successor'],
@@ -16,66 +21,59 @@ const borrowed={
 };
 const fields=(x,names)=>assert.deepEqual(Object.keys(x).sort(),names.sort(),'unbound flow field');
 
-export function schedule(spec) {
-  const {flow,traversal:{ordered:[k],independent:[c],outer:[r]}}=spec;
+// Shapes and the ordered numerical contract are one program. All
+// physical rows are instances of this graph, never separate definitions.
+export function family(spec) {
+  const {flow,traversal:{ordered,independent,outer,write}}=spec;
+  const {ownership,producers,observation}=flow;
   fields(flow,['producers','observation','ownership','implementations']);
-  const {producers,observation,ownership,implementations}=flow;
   assert.deepEqual(ownership,{coefficient:'borrow',input:'borrow',previous:'exclusive',result:'publishOnce'});
-  const port=(type,axes)=>({type,axes:axes.filter(i=>i!==r)});
-  const sources=new Map([
-    ['coefficient',port('bytes',spec.coefficient.slice(1))],
-    ['input',port('packet',spec.input.slice(1))],
-    ['previous',port('state',spec.accumulator)],
-    ['initial',port('seed',spec.accumulator)]
-  ]);
-  const pending=new Set(),done=new Map();
-  for(const id of Object.keys(producers))
-    assert.ok(id.length&&!sources.has(id),'shadowed flow port');
-  function visit(id) {
-    assert.equal(typeof id,'string');
-    if(sources.has(id))return sources.get(id);
-    if(done.has(id))return done.get(id);
-    assert.ok(Object.hasOwn(producers,id)&&!pending.has(id),'unknown or cyclic producer');
-    pending.add(id);
-    assert.ok(Array.isArray(producers[id]));
-    const [op,...args]=producers[id];
-    assert.ok(Object.hasOwn(signatures,op),'unsupported traversal instruction');
-    const [types,type]=signatures[op];
-    const fold=op==='fold';
-    if(fold)assert.equal(args.shift(),k,'invalid recurrence axis');
-    const inputs=args.map(visit);
-    assert.deepEqual(inputs.map(i=>i.type),types,'invalid flow dependency');
-    const axes=new Set(inputs.flatMap(i=>i.axes));
-    if(fold)assert.ok(axes.delete(k),'unbound reduction');
-    const value={op,inputs,type,axes:[...axes]};
-    done.set(id,value);
-    pending.delete(id);
-    return value;
-  }
-  const root=visit(observation);
-  assert.equal(root.type,'scalar','unsettled observation');
-  assert.deepEqual(root.axes,[c],'missing output coordinate');
-  assert.equal(done.size,Object.keys(producers).length,'unreachable producer');
+  const instructions=Object.fromEntries(Object.entries(signatures).map(([op,[inputs,output]])=>
+    [op,{inputs,output,law:identity([op,op==='advance'||op==='finish'?
+      spec.equations:spec.settlement]),reduce:op==='fold'}]));
+  const nodes=Object.fromEntries(Object.entries(producers).map(([id,value])=>{
+    assert.ok(Array.isArray(value));
+    const [op,...args]=value;
+    if(instructions[op]?.reduce){
+      assert.deepEqual([args.shift()],ordered,'invalid recurrence axis');
+      args.unshift(ordered);
+    }
+    return [id,[op,...args]];
+  }));
+  return demand({axes:[...outer,...ordered,...independent],sources:[
+    ['coefficient','bytes','immutable',spec.coefficient.slice(1)],
+    ['input','packet','immutable',spec.input.slice(1)],
+    ['previous','state','state',spec.accumulator],
+    ['initial','seed','seed',spec.accumulator]
+  ],instructions,nodes,observations:[[observation,'scalar',write]]});
+}
+export {bindDemand,residence,realize};
 
-  // Choose the legal ordering that visits every invariant producer
-  // exactly once per addressed coordinate. Non-nested domains would
-  // require an explicit materialization instead of this loop exchange.
-  const order=[],body=[],after=[];
-  for(const v of done.values()) {
-    for(const a of v.axes)if(!order.includes(a))order.push(a);
-    const target=v.axes.includes(k)?body:after;
-    const domain=order.filter(a=>target===body||a!==k);
-    const depth=Math.max(...v.axes.map(a=>domain.indexOf(a)))+1;
-    assert.equal(depth,v.axes.length,'unresolved broadcast dependency');
-    target.push({op:v.op,depth});
-  }
-  assert.deepEqual(order,[k,c],'incompatible row provider domain');
+export function schedule(spec) {
+  const {implementations}=spec.flow;
+  const {steps,schedule,ports,roots}=family(spec).manifest;
+  const [advance,settle]=schedule;
+  assert.equal(schedule.length,2,'incomplete reduction');
+  const [row,unit,consumer]=advance.axes;
+  assert.deepEqual(advance.axes,[0,1,2]);
+  assert.deepEqual(settle.axes,[row,consumer]);
+  const region=scope=>scope.steps.map(i=>{
+    const {op,axes}=steps[i];
+    assert.deepEqual(axes,scope.axes.slice(0,axes.length),'non-nested support');
+    return {op,depth:axes.length-1};
+  });
+  const body=region(advance),after=region(settle);
+  const root=steps[roots[0].step];
+  const fold=steps[root.args[0].step];
+  assert.deepEqual(fold.bound,[unit]);
+  const update=steps[fold.args[1].step];
+  const basis=steps[update.args[0].step];
+  const input=ports[update.args[2].slot];
   const packed=Object.entries(implementations).map(([op,pattern])=>{
     assert.ok(Object.hasOwn(borrowed,op),'unsupported physical instruction');
-    const update=root.inputs[0].inputs[1];
-    assert.deepEqual(pattern,[update.op,update.inputs[0].op],'incompatible instruction composition');
+    assert.deepEqual(pattern,[update.op,basis.op],'incompatible instruction composition');
     const {ports,array}=borrowed[op];
-    assert.ok(ports.every(x=>x===update.inputs[2].type));
+    assert.ok(ports.every(x=>x===input.type));
     return {op,array,width:ports.length};
   }).sort((a,b)=>a.width-b.width);
   assert.equal(new Set(packed.map(x=>x.width)).size,packed.length,'ambiguous physical instruction');

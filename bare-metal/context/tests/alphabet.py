@@ -7,7 +7,7 @@ import argparse
 import json
 from math import prod
 import re
-from instructions import base, decode, output, workers
+from instructions import base, decode, output, workers, projection_symbols
 
 
 def need(ok, reason):
@@ -99,8 +99,7 @@ def linked(path,model,host=False):
     if host:
         return report
     need(report['firmware']==(base/'image/identity').read_text().strip(),'foreign image')
-    symbols={name:int(addr,16) for addr,name in re.findall(
-        r'^(\w+) [tT] (<prism_image::projection::Targets<.+)$',output('nm','-C',path),re.M)}
+    symbols={name:addr for addr,_,name in projection_symbols(path)}
     entries = []
     with decode() as disassemble:
         for symbol,code in workers(path,data,disassemble):

@@ -1,3 +1,4 @@
+import * as execution from './execution.mjs';
 import * as holds from './holds.mjs';
 import * as coordinates from './coordinates.mjs';
 import {physical} from './observation.mjs';
@@ -43,6 +44,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
+    execution:execution.lower(x.equivalence.substitutions.execution.domain),
     holds:holds.lower(x.equivalence.substitutions.holds.domain),
     coordinates:coordinates.lower(x.equivalence.substitutions.coordinates.domain),
     rows,kinds,joins,fields,table,values,integer:integer.source,residues:active.source,

@@ -25,6 +25,7 @@ python3 tests/boundary.py
 rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/mapping.rs -o "$tmp/test-mapping"
 "$tmp/test-mapping"
 python3 tests/test_control.py
+python3 tests/test_execution.py
 python3 tests/test_indirect.py
 python3 tests/test_custody.py
 python3 tests/test_compiler_inputs.py
@@ -62,7 +63,10 @@ if (( $# )); then
     node tests/unit.mjs
     python3 tests/grants.py
     node tests/indexed.mjs
+    node "$HARNESS/prism/obligations/demand.test.mjs"
     node tests/traversal.mjs
+    node tests/execution-allocation.mjs >target/proof/allocation.json
+    node tests/execution.mjs target/proof/allocation.json
     cat tests/stripes.rs >target/proof/precision.rs
     node tests/precision.mjs >>target/proof/precision.rs
     rustc --edition=2021 -O -Coverflow-checks=yes target/proof/precision.rs -o target/proof/precision
@@ -106,6 +110,8 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Families
     lean -DwarningAsError=true -R tests -o target/proof/Coordinates.olean tests/Coordinates.lean | cmp - checks/coordinate-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Coordinates
+    lean -DwarningAsError=true -R tests -o target/proof/Execution.olean tests/Execution.lean | cmp - checks/execution-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Execution
     lean -DwarningAsError=true -R tests -o target/proof/Holds.olean tests/Holds.lean | cmp - checks/holds-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Holds
     bash tests/holds.sh

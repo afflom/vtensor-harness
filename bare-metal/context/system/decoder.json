@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
+    "modelKappa": "blake3:aecb655c74e0f61df5204bd15712a109f7a22fb144f09d30d887b9472327c50e",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.52.0",
+      "version": "1.53.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.52.0",
+          "version": "1.53.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -3027,7 +3027,7 @@
                 }
               }
             },
-            "implementation": "blake3:ea750c2bc93c8943394aa45bf7b33c07579896f12d3847baa881a939adff5e21",
+            "implementation": "blake3:699f1d2b188a9ba0ecc7b5e5dd16d21a67cbe969554b40049a700d862c041dbb",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -13640,6 +13640,473 @@
                   "current": "blake3:5d6af7d47e4eeb5328384956d746b5e548a802c68a5830b4bc3db9030b272002",
                   "unit": ".local/system/holds.rs",
                   "projection": "blake3:ee1a69110cfac722406a1068ed80ececf8654a35ca5c7b9bf4f42131e22bd790"
+                },
+                "execution": {
+                  "domain": {
+                    "plan": {
+                      "program": "blake3:edb4be7a83d6935874194d07759f8c1f1de731adef604d71e70b879ca1ef4d74",
+                      "partition": [
+                        0
+                      ],
+                      "operands": [
+                        {
+                          "slot": 0,
+                          "step": 0,
+                          "port": 0,
+                          "shape": [
+                            0,
+                            1
+                          ],
+                          "sharedOver": [
+                            2
+                          ]
+                        },
+                        {
+                          "slot": 1,
+                          "step": 1,
+                          "port": 2,
+                          "shape": [
+                            2,
+                            1
+                          ],
+                          "sharedOver": [
+                            0
+                          ]
+                        }
+                      ],
+                      "carriers": [
+                        {
+                          "slot": 2,
+                          "update": 1,
+                          "settle": 2,
+                          "private": [
+                            2
+                          ],
+                          "ordered": [
+                            1
+                          ]
+                        }
+                      ],
+                      "products": [
+                        {
+                          "step": 3,
+                          "shape": [
+                            2,
+                            0
+                          ]
+                        }
+                      ],
+                      "lifetimes": [
+                        {
+                          "slot": 0,
+                          "consumers": [
+                            0
+                          ],
+                          "first": 0,
+                          "last": 0
+                        },
+                        {
+                          "slot": 1,
+                          "consumers": [
+                            1
+                          ],
+                          "first": 1,
+                          "last": 1
+                        },
+                        {
+                          "slot": 2,
+                          "consumers": [
+                            1
+                          ],
+                          "first": 1,
+                          "last": 1
+                        },
+                        {
+                          "slot": 3,
+                          "consumers": [
+                            2
+                          ],
+                          "first": 2,
+                          "last": 2
+                        }
+                      ],
+                      "scopes": [
+                        {
+                          "axes": [],
+                          "borrow": [
+                            1
+                          ],
+                          "drain": [
+                            1
+                          ]
+                        },
+                        {
+                          "axes": [
+                            0
+                          ],
+                          "borrow": [
+                            0
+                          ],
+                          "drain": [
+                            0
+                          ]
+                        }
+                      ]
+                    },
+                    "partition": [
+                      "completeRows",
+                      "increasing",
+                      "joined"
+                    ],
+                    "region": {
+                      "borrow": 1,
+                      "axes": [],
+                      "body": {
+                        "borrow": 0,
+                        "axes": [
+                          0
+                        ],
+                        "body": {
+                          "fork": [
+                            0
+                          ],
+                          "states": [
+                            {
+                              "slot": 2,
+                              "update": 1,
+                              "settle": 2,
+                              "private": [
+                                2
+                              ],
+                              "ordered": [
+                                1
+                              ]
+                            }
+                          ],
+                          "body": [
+                            {
+                              "axes": [
+                                0,
+                                1,
+                                2
+                              ],
+                              "steps": [
+                                0,
+                                1
+                              ]
+                            },
+                            {
+                              "axes": [
+                                0,
+                                2
+                              ],
+                              "steps": [
+                                2,
+                                3
+                              ]
+                            }
+                          ],
+                          "join": [
+                            0
+                          ],
+                          "publish": [
+                            {
+                              "step": 3,
+                              "shape": [
+                                2,
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "release": 0
+                      },
+                      "release": 1
+                    },
+                    "inline": [
+                      1,
+                      2
+                    ],
+                    "kernel": "blake3:6402e6e8d81acd9b01ec6e35cf8404a8684f9408e3e766fdc5a6c2c8481cbaa9",
+                    "graph": {
+                      "intent": "blake3:e4d1077e53f35f2a2d2c4d5c214bb04770db6cdd18bfa9504a880d347ddc474c",
+                      "ports": [
+                        {
+                          "slot": 0,
+                          "type": "bytes",
+                          "mode": "immutable",
+                          "axes": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "slot": 1,
+                          "type": "packet",
+                          "mode": "immutable",
+                          "axes": [
+                            2,
+                            1
+                          ]
+                        },
+                        {
+                          "slot": 2,
+                          "type": "state",
+                          "mode": "state",
+                          "axes": [
+                            2,
+                            0
+                          ]
+                        },
+                        {
+                          "slot": 3,
+                          "type": "seed",
+                          "mode": "seed",
+                          "axes": [
+                            2,
+                            0
+                          ]
+                        }
+                      ],
+                      "steps": [
+                        {
+                          "step": 0,
+                          "op": "prepare",
+                          "law": "blake3:ccf1310b9467f5b7c3bcc187e2bd465a7b469710e603ee1cd76a5519d86e7884",
+                          "type": "basis",
+                          "args": [
+                            {
+                              "slot": 0
+                            }
+                          ],
+                          "bound": [],
+                          "axes": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "step": 1,
+                          "op": "advance",
+                          "law": "blake3:7931244632d2c357dec824a22a2e0747f069a6c994f5799c62c0cd30a9d0cc18",
+                          "type": "successor",
+                          "args": [
+                            {
+                              "step": 0
+                            },
+                            {
+                              "slot": 2
+                            },
+                            {
+                              "slot": 1
+                            }
+                          ],
+                          "bound": [],
+                          "axes": [
+                            0,
+                            1,
+                            2
+                          ]
+                        },
+                        {
+                          "step": 2,
+                          "op": "fold",
+                          "law": "blake3:f9debb517158281f7834e70ebeeda1bac90e5ee824d044849d42eadfd2ebf5d1",
+                          "type": "settled",
+                          "args": [
+                            {
+                              "slot": 3
+                            },
+                            {
+                              "step": 1
+                            }
+                          ],
+                          "bound": [
+                            1
+                          ],
+                          "axes": [
+                            0,
+                            2
+                          ]
+                        },
+                        {
+                          "step": 3,
+                          "op": "finish",
+                          "law": "blake3:de5069d183e199daa52e6ed33a079c82692edd800556fb7da4d996754f1954a4",
+                          "type": "scalar",
+                          "args": [
+                            {
+                              "step": 2
+                            }
+                          ],
+                          "bound": [],
+                          "axes": [
+                            0,
+                            2
+                          ]
+                        }
+                      ],
+                      "roots": [
+                        {
+                          "step": 3,
+                          "write": [
+                            2,
+                            0
+                          ]
+                        }
+                      ],
+                      "schedule": [
+                        {
+                          "axes": [
+                            0,
+                            1,
+                            2
+                          ],
+                          "steps": [
+                            0,
+                            1
+                          ]
+                        },
+                        {
+                          "axes": [
+                            0,
+                            2
+                          ],
+                          "steps": [
+                            2,
+                            3
+                          ]
+                        }
+                      ],
+                      "release": [
+                        [],
+                        [
+                          0
+                        ],
+                        [
+                          1
+                        ],
+                        [
+                          2
+                        ]
+                      ],
+                      "reads": [
+                        {
+                          "step": 0,
+                          "port": 0,
+                          "slot": 0
+                        },
+                        {
+                          "step": 1,
+                          "port": 2,
+                          "slot": 1
+                        }
+                      ]
+                    },
+                    "relations": [
+                      [
+                        "use",
+                        "eligible",
+                        [
+                          "all",
+                          [
+                            "fact",
+                            "permit"
+                          ],
+                          [
+                            "every",
+                            "dependencies"
+                          ]
+                        ]
+                      ],
+                      [
+                        "use",
+                        "readable",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "eligible"
+                          ],
+                          [
+                            "view",
+                            "verified"
+                          ]
+                        ]
+                      ],
+                      [
+                        "use",
+                        "acquire",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "readable"
+                          ],
+                          [
+                            "not",
+                            [
+                              "fact",
+                              "held"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "pinned",
+                        [
+                          "anyUse",
+                          [
+                            "fact",
+                            "held"
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "demanded",
+                        [
+                          "anyUse",
+                          [
+                            "result",
+                            "eligible"
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "prepare",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "demanded"
+                          ],
+                          [
+                            "not",
+                            [
+                              "result",
+                              "pinned"
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "fact",
+                              "verified"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  },
+                  "evidence": "blake3:626c6e2ee0be78a5c66b802b4fb490cf0712a6288a74bce8f495a181284a1397",
+                  "adapter": "src/projection.rs",
+                  "prior": "blake3:61f2dc45be8d1e230cb10e2bdb40a8187a7bae21a9589fa7b81461ef1233bbc8",
+                  "current": "blake3:224d2d892269284117b5c935e4694aa6a8dfb69b10332aee7a547487bbc734e4",
+                  "unit": ".local/system/execution.rs",
+                  "projection": "blake3:5da4789c27ae169c378f1d61092a756119099a945e789b3567c938a8c59d49d5"
                 }
               }
             }
@@ -13890,7 +14357,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d"
+      "modelKappa": "blake3:aecb655c74e0f61df5204bd15712a109f7a22fb144f09d30d887b9472327c50e"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -13899,9 +14366,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:7941173634d0184f71f4ff980c4295b7a4cff8c57beba2a478fd8bff89b8b1a2",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU5OTQ0MjkwOTc3YjZlNjM5NjU3ZmQ2OWQ2NmE5YzAyMjc5M2ZkMjdmODA0MGIwNTY5MzQyOTk3Y2E3MzdkOWQAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU5OTQ0MjkwOTc3YjZlNjM5NjU3ZmQ2OWQ2NmE5YzAyMjc5M2ZkMjdmODA0MGIwNTY5MzQyOTk3Y2E3MzdkOWQAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:7526aec94613e69ac7fdacdfbbfb3b82fdfc1cd8e68eed7e9fe19cbb000c5c20",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmFlY2I2NTVjNzRlMGY2MWRmNTIwNGJkMTU3MTJhMTA5ZjdhMjJmYjE0NGYwOWQzMGQ4ODdiOTQ3MjMyN2M1MGUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOmFlY2I2NTVjNzRlMGY2MWRmNTIwNGJkMTU3MTJhMTA5ZjdhMjJmYjE0NGYwOWQzMGQ4ODdiOTQ3MjMyN2M1MGUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -13914,17 +14381,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
-      "outputBlake3": "blake3:7941173634d0184f71f4ff980c4295b7a4cff8c57beba2a478fd8bff89b8b1a2",
+      "sourceModelKappa": "blake3:aecb655c74e0f61df5204bd15712a109f7a22fb144f09d30d887b9472327c50e",
+      "outputBlake3": "blake3:7526aec94613e69ac7fdacdfbbfb3b82fdfc1cd8e68eed7e9fe19cbb000c5c20",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "040375aea8eccfb9b1075c327e8f050fcfca1892b16738fae1223f548b5b9067"
+      "emissionTagSha256": "84a968ddc73cdd4f96680050946dee6ebca92ea93275c68ef1b0267b66267882"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
+    "modelKappa": "blake3:aecb655c74e0f61df5204bd15712a109f7a22fb144f09d30d887b9472327c50e",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

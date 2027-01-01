@@ -62,7 +62,7 @@ independent.equivalence.substitutions.observation.ports=[
 ];
 if(process.argv[3])writeFileSync(process.argv[3],realizeObservation(independent,physical));
 for(const [path,needle] of [[unit,'index+at'],[unit,'self.count+=part.len()'],[unit,'Key::dense_view(input)'],
-  ['src/projection.rs','consume(next, values)'],['src/context.rs','decode::observation_extent']]){
+  ['src/projection.rs','include!("../.local/system/execution.rs")'],['src/context.rs','decode::observation_extent']]){
   const altered={...actual,[path]:actual[path].replace(needle,'missing')};
   assert.notEqual(altered[path],actual[path]);
   assert.throws(()=>reconcile(kappa,model,altered,sealed,inventory));

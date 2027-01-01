@@ -1,0 +1,94 @@
+firmware 1d485aa92b8c6747b7b278ade4c1147d60b85703bbef2d48a4c4d8af59d23a9a
+ACQUISITION e22b0d6168b374f9e7733ade87b86f89ae276641220a0677a81d663df08d6027 capacity 12 participants 12 pages 27858 peak 2322 spans 61 plan_ns 6794994 stage_ns 879468042 join_ns 1254938229 cpu_ns 9146576755
+SEALED 6d163ecadbcaabeec3e7bbe549cabd3880a655e8faf40e0f0ca645a9fa2021f5 pages 27858 bytes 1825767424 prepare_seconds 2.454744
+ATTACH 6d163ecadbcaabeec3e7bbe549cabd3880a655e8faf40e0f0ca645a9fa2021f5 pages 27858
+PHYSICAL ram_bytes 89128960 rom_bytes 1825767424 rom_base 1162870784
+boot f5ef7515f2d4680e723afd64029a51c7c091f8897da8c510582ca1cb845cba89 18551603200
+BOOT bank 1092380352 input_end 1092381296 secondary 1092381296 heap 1092708976 limit 1162870784
+TEAM cpus 6 stack_bytes 65536
+PLATFORM blake3:3f0ae2d9c7fd9368956d85c3f07a864e1bfab4a8f108f06cdcb0f178a8b0a6dc
+Prism blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999 blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c tensors 912 vocab 248320
+image blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf coefficients 18532219392
+SURFACE 51d3bb1c0da816bac7bfaf7e7a783f76460b88f57c36c3fc49e1397ee3733cbb workers 6
+DECODER blake3:aecb655c74e0f61df5204bd15712a109f7a22fb144f09d30d887b9472327c50e
+RANK blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7
+ARITHMETIC blake3:a516e746c26f0f4e281b8c73a82f1b218555e9188701b3f1002fdfc569af46cc
+EQUATIONS activation blake3:001b322329d01902b601757213acf35d2fdfd6527802792f2da106f7d5b7fcee reduction blake3:75e3f963d574a6aec56169d0b638109520ebefe4b43982e16dd94b0850d68189
+disk weights sectors 36233600
+LENDING blake3:6254bb7bcc5a906539aaadcd25e56558040e6ea219dd02807e1582bc20d3ca32
+COORDINATES domain 282780 codomain 1070 forward_bytes 565560 inverse_bytes 4280
+COORDINATE_OWNERS forward 1092744800 inverse 1093310368
+disk context sectors 28078880
+OPERANDS required 27827 resident 27827 reads 0 fills 0 io 0 verify 0 ticks 6650
+BINDINGS active 225 guarded 20 source_bytes 6793728 view_bytes 6728192 owned_bytes 131072 fills 0 io 0 verify 0 ticks 131120
+ADMITTED d9ed98ae1367fd39ff8635ca0d85c8e81c055f0907bd618d7c5f90bca3bc9651 ticks_per_second 62500000
+CONTRACT ace9f6e4ffa9e529581df347aac500714f40bb29200304fba65542fb76b56f86
+CONTEXT declared 1048576 batch 79 archive_bytes 14376386560
+PREFIX 0 positions
+Prism board ready. PREFIX 0 positions
+OWNERSHIP lines 288 ports 32 bitmap 8
+READY Ready
+boot_seconds 0.107731
+SUCCESSORS live 2 growth 3104352
+BACKING physical 66940960 unresolved 62914560
+GRANT suffix 2 available 922048 transfer 65536 scores 1024 result Ok(Grant { advance: 1, observe: 1, held: 0 })
+CONTINUATION reused 0 added 2
+frontier 0..1 stages 40 claims 1446 fills 6388
+frontier 1..2 stages 40 claims 1479 fills 12925
+prediction 1 token 585 scores 248320 blake3:85188566a34db868e463bd2e31bb8ad6c236b0a203e13269faf02891a3b8d211 bytes [32, 105]
+first_seconds 20.332312
+TEXT [32, 105]
+READOUT resolved 0
+DEPENDENCIES matched 0 reconstructed 0 detached false entries 0 bytes 0
+END length
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [69281000, 69281408, 69436944, 69443104, 69503840, 17827, 1432430, 0]
+OWNERSHIP heap_pages_returned 0 capacity_before 6 capacity_after 10
+CONTRACTIONS demands 2894 distinct 2894 streams 2894 unshared_bytes 4046886912 streamed_bytes 4046886912 fills 12925 distinct_pages 10169
+SHARING evaluated 47146319 prepared 47146319 avoided 0 borrowed_bytes 4045191972 stitched_bytes 1694940
+WORK rms_hyper_delta [4848, 160, 1920] packets 1352 consumers 2894 blocks 47146319 parameters_reused 447
+BASIS group_blocks 3661 group_bytes 296 dictionary_bytes 6144 omitted_mlp_positions 1
+TRANSPORT logical 4046889792 fills 12925 same 1321 prior 0 previous 0 capacity 10
+COVER distinct 10169 parameter_only 0 overflow 12867
+FORMAT 0 rows 20303 blocks 20303 ticks 20048609
+FORMAT 8 rows 268668 blocks 27212800 ticks 75809269
+FORMAT 12 rows 737280 blocks 5898240 ticks 135217557
+FORMAT 13 rows 491008 blocks 2957312 ticks 85199339
+FORMAT 14 rows 1425408 blocks 3268608 ticks 92464038
+FORMAT 18 rows 516096 blocks 4128768 ticks 76531049
+FORMAT 21 rows 1425408 blocks 3637248 ticks 80167256
+FORMAT 30 rows 23040 blocks 23040 ticks 19135662
+STREAM blocks 47146319 ticks 584572779
+REDUCTION scores 248320 ticks 1698319
+PRODUCTS reused 0 mixtures 0 retained 0 charge_bytes 0 skipped_matrix_bytes 0
+RETAINED inputs 0 input_charge 0 result_charge 0
+PRICING singles 134 single_ticks 12798108 runs 3248 pages 12791 run_ticks 486416221
+ORDERED terms 632 held 425 carries 79 peak_rows 8 full_rows 8 row_bytes 8192
+PARTIAL built_blocks 0 shared_blocks 0 terms 0 uses 0 bytes 0 bind_ticks 0
+GRID direct_groups 62128128 shared_groups 0
+TABLE source_bytes 2880 borrowed_bytes 2880 stitched_bytes 0
+DELTA frames 60 heads 32 initial_rows 122880 ticks 43484281
+CORRECTIONS captured_rows 0 restored_rows 0 replay_ticks 0
+GROUPS projections 2894 partitions 0 joined_reads 1076 following_pages 1998
+RESIDENCY shared_pages 27858 shared_fills 0 leased_pages 3240
+WORKSPACE transient_pages 0
+SCHEDULE waves 0 reads 0 pages 0 submissions 3382
+INTEGRITY sealed_pages 27827 checked_pages 12925
+SOURCE mapped_bytes 3242422016 raw_bytes 804467776
+READ_PLAN max_pages 65535 required_reads 3382
+DELIVERY extents 3382 pipelined 0 worker_pages 0
+EXTENTS reads 3382 verified 12925 direct_bytes 3801088 transient_bytes 843251712 resident_pages 6
+TIME ticks 1271177732 io 69615766 verify 429598563
+TEAM joined 6 worker_batches 41016 available 6
+SETTLED 1 Ready
+READY Ready
+PARTITION live_occupied_peakLive_peakOccupied_peakExtent_grants_visits_refused [3247944, 3248192, 69436944, 69443104, 69503840, 17828, 1437877, 0]
+OWNERSHIP heap_pages_returned 24 capacity_before 10 capacity_after 34
+RESET
+New conversation.
+TEAM joined 1 worker_batches 0 available 6
+SETTLED 2 Ready
+READY Ready
+TEAM offline 5
+INDEX resident_scans 0 fetched_tiles 0
+HISTORY reads 0 writes 0 received 0 sent 0 end 0
+DONE requests 2 state Cold

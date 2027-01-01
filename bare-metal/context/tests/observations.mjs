@@ -375,6 +375,7 @@ const decoderRecord=read(supplied&&existsSync(archive)?archive:'system/decoder.j
 const decoder=admit(decoderRecord);
 import {reconcile,certify} from './observation-flow.mjs';
 const captured=name=>read(join(directory,name+'.json'));
+import {executionFlow,workerFlow} from './execution-flow.mjs';
 import {lending} from './holds-flow.mjs';
 import {realization as coordinates} from './coordinate-flow.mjs';
 import {project,attest} from './publication-flow.mjs';
@@ -487,7 +488,13 @@ if(decoder.execution.equivalence?.substitutions.grants){
     const custody=captured('custody');
     const hosts=['host','cpu-reverse/host'];
     const lease=decoder.execution.equivalence.substitutions.holds;
-    const observe=lease&&lending(bind,lease,captured('continuation'),captured('planning').artifacts,relation);
+    const admittedWork=decoder.execution.equivalence.substitutions.execution
+      ?executionFlow(bind,hash,decoder,captured('continuation'),captured('planning').artifacts,relation):relation;
+    const comparisonWork=decoder.execution.equivalence.substitutions.execution
+      ?bind('execution.workspace',captured('workspace'),[admittedWork]):admittedWork;
+    const realization=decoder.execution.equivalence.substitutions.execution
+      ?workerFlow(bind,decoder,comparison,captured('control-instructions'),captured('instructions'),comparisonWork):comparisonWork;
+    const observe=lease&&lending(bind,lease,captured('continuation'),captured('planning').artifacts,realization);
     for(const name of [...traces,'save','refusal','custody-split','custody-declined',...hosts]){
       const text=readFileSync(join(directory,name+'.log'),'utf8');
       const columns=coordinates(text,rule.domain,pages,!hosts.includes(name));
@@ -581,6 +588,9 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
+    'system/execution.mjs','system/traversal.mjs','src/projection.rs','tests/execution-flow.mjs','tests/execution.mjs','tests/test_execution.py','tests/series.py','tests/row-delivery.rs',
+    'tests/execution-allocation.mjs','tests/execution-allocation.rs',
+    'tests/Execution.lean','checks/execution-axioms.log',
     'system/holds.mjs','src/resident.rs','tests/holds-flow.mjs','tests/holds-wasm.mjs','tests/holds.rs','tests/holds.sh',
     'tests/Holds.lean','checks/holds-axioms.log',
     'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs',

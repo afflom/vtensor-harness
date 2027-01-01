@@ -31,7 +31,7 @@ export function project(kappa,decoder,files,receipt,planning){
   const prior=JSON.parse(read('recording.json'));
   const source=read('checkpoint.rs'),writer=read('session.rs');
   const {artifacts,witness}=structuredClone(receipt);
-  const {lease,columns,directory,publication,...inherited}=witness;
+  const {execution,lease,columns,directory,publication,...inherited}=witness;
   const plan=structuredClone(planning);
   const {coordinates,ownership}=decoder.execution.equivalence.substitutions;
   function invert(rule,reader) {
@@ -46,7 +46,22 @@ export function project(kappa,decoder,files,receipt,planning){
     assert.equal(receipt.continuation,predecessor.continuation);
     return predecessor;
   }
-  const {holds}=decoder.execution.equivalence.substitutions;
+  const {holds,execution:dispatch}=decoder.execution.equivalence.substitutions;
+  if(execution||dispatch){
+    assert.deepEqual(execution,dispatch);
+    const {unit,adapter,projection,current}=execution;
+    assert.equal(adapter,'src/projection.rs');
+    assert.equal(unit,'.local/system/execution.rs');
+    assert.equal(artifacts[unit],projection);
+    assert.equal(plan.artifacts.execution.address,projection);
+    assert.equal(digest(kappa,files[adapter]),current);
+    delete artifacts[unit];
+    delete plan.artifacts.execution;
+    const previous=invert(execution,adapter);
+    assert.deepEqual(previous.witness.lease,lease);
+    assert.equal(digest(kappa,prior[adapter]),execution.prior);
+    files={...files,[adapter]:prior[adapter]};
+  }
   if(lease||holds){
     assert.deepEqual(lease,holds);
     assert.equal(lease.adapter,'src/resident.rs');
