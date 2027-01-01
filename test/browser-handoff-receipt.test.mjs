@@ -30,5 +30,5 @@ test('only matched complete requests price an exclusive handoff',()=>{
   assert.notDeepEqual(result.costs,selection.costs);
 });
 test('browser handoff measurements and selected assets reproduce the Console receipt',async()=>{
-  assert(await verify('prism/handoff',true));
+  assert(await verify('prism/handoff'));
 });

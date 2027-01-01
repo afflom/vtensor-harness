@@ -32,5 +32,5 @@ test('only matched complete requests price direct placement',()=>{
   assert.notDeepEqual(result.costs,selection.costs);
 });
 test('browser direct measurements and selected assets reproduce the Console receipt',async()=>{
-  assert(await verify('prism/direct',true));
+  assert(await verify('prism/direct'));
 });

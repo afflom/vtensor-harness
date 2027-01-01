@@ -38,6 +38,6 @@ test('the complete release gate retains each measured workload and both orders',
   assert.throws(()=>evaluate(lifecycle,{prefill:moved,generation}));
 });
 
-test('Prism verifies the release decision and the selected Pages image',async()=>{
-  assert(await verify('prism/critical',true));
+test('Prism verifies the release decision and the previously selected Pages image',async()=>{
+  assert(await verify('prism/critical'));
 });

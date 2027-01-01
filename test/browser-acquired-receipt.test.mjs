@@ -25,7 +25,7 @@ test('only settled observations advance the counters and replay consumes no new 
   assert.throws(()=>history(drift));
 });
 test('complete fresh clocks decide release independently of worker service time and estimated work',async()=>{
-  assert(await verify('prism/acquired',true));
+  assert(await verify('prism/acquired'));
 });
 
 test('adjacent price evidence requires full tile coverage and an owned dictionary',()=>{

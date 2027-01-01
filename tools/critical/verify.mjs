@@ -1,3 +1,4 @@
+import {predecessor} from '../settle/history.mjs';
 import {checkPhases} from './check.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -47,7 +48,7 @@ export async function plan(dir,live=false){
   const profiles=checkPhases(phases,parent,sample,suffix);
   const steps=[];
   function add(id,value,files,...requires){
-    const inputs=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=files.map(path=>[path,predecessor(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }

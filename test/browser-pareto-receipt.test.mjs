@@ -27,7 +27,7 @@ test('only settled observations advance the counters and replay consumes no new 
   assert.throws(()=>history(drift));
 });
 test('complete fresh clocks decide release independently of worker service time and estimated work',async()=>{
-  assert(await verify('prism/pareto',true));
+  assert(await verify('prism/pareto'));
 });
 
 

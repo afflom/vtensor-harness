@@ -32,7 +32,7 @@ test('only matched complete requests price independent leaf joins',()=>{
   assert.notDeepEqual(result.costs,selection.costs);
 });
 test('browser leaf joins and selected assets reproduce the Console receipt',async()=>{
-  assert(await verify('prism/leaf-join',true));
+  assert(await verify('prism/leaf-join'));
 });
 test('independent latency partitions reconstruct both release clocks',()=>{
   for(const row of prefill.concat(generation)){

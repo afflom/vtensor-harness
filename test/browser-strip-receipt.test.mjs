@@ -26,7 +26,7 @@ test('request clocks decide the selected image with bytes, occupancy and work re
     assert.equal(candidate.macs,control.macs);
     for(const r of [candidate,control])assert.equal(r.firstBytes+r.repeatedBytes+r.otherBytes,r.readerBytes);
   }
-  assert(await verify('prism/strip',true));
+  assert(await verify('prism/strip'));
 });
 
 test('a change in occupancy is credited only to matching operand and outcome evidence',()=>{

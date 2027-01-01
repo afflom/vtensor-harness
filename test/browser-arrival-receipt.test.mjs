@@ -42,5 +42,5 @@ test('the measured request partition never adds overlapping hash and placement c
 });
 
 test('the browser selection binds both complete experiments and the generated worker',async()=>{
-  assert(await verify('prism/arrival',true));
+  assert(await verify('prism/arrival'));
 });

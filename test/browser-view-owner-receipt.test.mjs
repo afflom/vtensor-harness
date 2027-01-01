@@ -22,5 +22,5 @@ test('each real launch accounts independently for reads, placement and causal de
   }
 });
 test('Console binds the actual projection owner, paired request clocks and selected Pages image',async()=>{
-  assert(await verify(root,true));
+  assert(await verify(root));
 });

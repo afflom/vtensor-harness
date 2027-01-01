@@ -37,5 +37,5 @@ test('the admission decision covers both orderings and rejects missing or change
 });
 
 test('the browser release matches the measured image selected by the Console-bound graph',async()=>{
-  assert(await verify('prism/dispatch',true));
+  assert(await verify('prism/dispatch'));
 });

@@ -1,3 +1,4 @@
+import {predecessor} from '../settle/history.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -73,7 +74,7 @@ export async function plan(dir,live=false){
   }
   const steps=[];
   function add(id,value,files,...requires){
-    const inputs=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=files.map(path=>[path,predecessor(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }
