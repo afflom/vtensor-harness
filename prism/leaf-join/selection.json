@@ -1,0 +1,258 @@
+{
+  "control": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "candidate": "4df495f53d4037b82c4644754f9ee12375f3ab27a5d36b00758a44e999c99b68",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 25900.26749998331,
+      "candidate": 31336.936250030994
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 35352.656543000005,
+      "candidate": 40842.788061
+    },
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 11889.112499982119,
+      "candidate": 12249.633749991655
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 20082.987596500003,
+      "candidate": 20911.754259499998
+    }
+  ],
+  "selected": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "costs": {
+    "prefill": {
+      "candidate": {
+        "clocks": {
+          "outsideInferenceMs": 9505.851810969005,
+          "throughLastPayloadMs": 4945.845,
+          "remainingMs": 26391.091250030993
+        },
+        "sourceBytes": 4743311484,
+        "routedMacs": 47135588352,
+        "products": 11067,
+        "columns": 44952,
+        "coefficients": 11604590592,
+        "transportWaitMicros": 4945845,
+        "hashMicros": 7849775,
+        "receiptAllocationBytes": 194760,
+        "returnedOperandBytes": 0,
+        "placedBytes": 4702654128,
+        "advanceProofBytes": 3781410816,
+        "proofJobs": 11067,
+        "sharedProofJobs": 0,
+        "transportLeadMicros": 14126908.75,
+        "advanceJobs": 8898,
+        "placementMicros": 3098654,
+        "directIssuedBytes": 4137861120,
+        "directIssuedJobs": 9738,
+        "directReadyJobs": 7693.25,
+        "directAcceptedBytes": 4137861120,
+        "directRevokedBytes": 0,
+        "directJoinMicros": 2056278.75,
+        "currentJobs": 840,
+        "currentBytes": 356450304,
+        "mixedDescriptors": 1209,
+        "capacityJoins": 0,
+        "runtimePeakBytes": 2921619992,
+        "transportPeakBytes": 3604480
+      },
+      "control": {
+        "clocks": {
+          "outsideInferenceMs": 9452.38904301669,
+          "throughLastPayloadMs": 4756.405,
+          "remainingMs": 21143.862499983312
+        },
+        "sourceBytes": 4743311484,
+        "routedMacs": 47135588352,
+        "products": 11067,
+        "columns": 44952,
+        "coefficients": 11604590592,
+        "transportWaitMicros": 4756405,
+        "hashMicros": 6548537.5,
+        "receiptAllocationBytes": 0,
+        "returnedOperandBytes": 3781410816,
+        "placedBytes": 4702654128,
+        "advanceProofBytes": 3781410816,
+        "proofJobs": 11067,
+        "sharedProofJobs": 2048.5,
+        "transportLeadMicros": 10461713.75,
+        "advanceJobs": 8898,
+        "placementMicros": 1255147.25,
+        "runtimePeakBytes": 2921600336,
+        "transportPeakBytes": 3604480
+      }
+    },
+    "generation": {
+      "candidate": {
+        "clocks": {
+          "outsideInferenceMs": 8662.120509508342,
+          "throughLastPayloadMs": 2939.1425,
+          "remainingMs": 9310.491249991655
+        },
+        "sourceBytes": 1553714438,
+        "routedMacs": 8053063680,
+        "products": 7680,
+        "columns": 7680,
+        "coefficients": 8053063680,
+        "transportWaitMicros": 2939142.5,
+        "hashMicros": 1971066.25,
+        "receiptAllocationBytes": 44870,
+        "returnedOperandBytes": 0,
+        "placedBytes": 1545914624,
+        "advanceProofBytes": 0,
+        "proofJobs": 3435,
+        "sharedProofJobs": 270.5,
+        "transportLeadMicros": 671696.25,
+        "advanceJobs": 0,
+        "placementMicros": 490426.25,
+        "directIssuedBytes": 950976512,
+        "directIssuedJobs": 2243.5,
+        "directReadyJobs": 1.25,
+        "directAcceptedBytes": 950976512,
+        "directRevokedBytes": 0,
+        "directJoinMicros": 1984995,
+        "currentJobs": 2243.5,
+        "currentBytes": 950976512,
+        "mixedDescriptors": 0,
+        "capacityJoins": 0,
+        "runtimePeakBytes": 2921497684,
+        "transportPeakBytes": 3604480
+      },
+      "control": {
+        "clocks": {
+          "outsideInferenceMs": 8193.875096517886,
+          "throughLastPayloadMs": 2817.2999999999997,
+          "remainingMs": 9071.81249998212
+        },
+        "sourceBytes": 1543685382,
+        "routedMacs": 8053063680,
+        "products": 7680,
+        "columns": 7680,
+        "coefficients": 8053063680,
+        "transportWaitMicros": 2817300,
+        "hashMicros": 1691867.5,
+        "receiptAllocationBytes": 0,
+        "returnedOperandBytes": 0,
+        "placedBytes": 1535885568,
+        "advanceProofBytes": 0,
+        "proofJobs": 3435,
+        "sharedProofJobs": 2514,
+        "transportLeadMicros": 845548.75,
+        "advanceJobs": 0,
+        "placementMicros": 383046.25,
+        "runtimePeakBytes": 2921497732,
+        "transportPeakBytes": 3604480
+      }
+    }
+  },
+  "sensitivityByTask": {
+    "prefill": {
+      "pairs": [
+        {
+          "first": true,
+          "inferenceMs": 5612.360000014305,
+          "wallMs": 6376.304163000008
+        },
+        {
+          "first": false,
+          "inferenceMs": 990.1250001192093,
+          "wallMs": 1648.524149999983
+        },
+        {
+          "first": false,
+          "inferenceMs": 6363.205000042915,
+          "wallMs": 6175.573595000005
+        },
+        {
+          "first": true,
+          "inferenceMs": 8780.985000014305,
+          "wallMs": 7760.1241639999935
+        }
+      ],
+      "omitOneMs": {
+        "inferenceMs": [
+          5378.10500005881,
+          6918.850000023842,
+          5127.8233333826065,
+          4321.896666725476
+        ],
+        "wallMs": [
+          5194.7406363333275,
+          6770.667307333336,
+          5261.650825666661,
+          4733.467302666665
+        ]
+      }
+    },
+    "generation": {
+      "pairs": [
+        {
+          "first": true,
+          "inferenceMs": 3898.0400000810623,
+          "wallMs": 4473.6462699999975
+        },
+        {
+          "first": false,
+          "inferenceMs": -1846.5500000715256,
+          "wallMs": -996.2216780000163
+        },
+        {
+          "first": false,
+          "inferenceMs": -179.74500000476837,
+          "wallMs": -365.593837000004
+        },
+        {
+          "first": true,
+          "inferenceMs": -429.6599999666214,
+          "wallMs": 203.23589699999138
+        }
+      ],
+      "omitOneMs": {
+        "inferenceMs": [
+          -818.6516666809717,
+          1096.2116667032242,
+          540.6100000143051,
+          623.9150000015894
+        ],
+        "wallMs": [
+          -386.19320600000964,
+          1437.096109999995,
+          1226.8868296666576,
+          1037.2769183333257
+        ]
+      }
+    }
+  }
+}
