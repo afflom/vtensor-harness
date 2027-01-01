@@ -10,6 +10,8 @@
 
 [Browser prefix scheduling](prism/prefix/README.md) can serve an already waiting token extension while its predecessor is still live. In two Chromium comparisons, three requests averaged 52.88 seconds together versus 75.03 seconds previously. The unrelated request waited 4.70 seconds longer on average. This result applies to explicit token inputs.
 
+[Linux v0.7.49 RC 20](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.20) lends grouped activation blocks directly to projection workers. [Release checks](prism/borrow/README.md) found zero extra packed copies and recovered all 87 saved positions across the RC 19 upgrade. Concurrent requests finished sooner in this trial. Isolated decode was slower.
+
 [Linux v0.7.49 RC 19](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.19) prepares exact input relationships while a shared predecessor is still computing. In the [active branch comparison](prism/dependencies/README.md), two independent consumers each reused 77 positions and evaluated 25 new ones. The three requests evaluated 127 fresh positions instead of 281. Each answer and score matched its independent control.
 
 [Linux v0.7.49 RC 18](https://github.com/afflom/vtensor-harness/releases/tag/native-v0.7.49-rc.18) shares live prompt computation across compatible waiting requests with independent samplers. The [two-sampler comparison](prism/rows/README.md) evaluated 48 fresh positions instead of 96. Both samples matched their uncached scores, finishing in 18.54 seconds together versus 27.91 seconds on RC 17 in one trial.

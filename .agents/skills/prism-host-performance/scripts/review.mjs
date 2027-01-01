@@ -98,6 +98,23 @@ export function branches(trial,build,validate){
   assert([readyMs,elapsedMs].every(n=>Number.isFinite(n)&&n>0));
   return {readyMs,elapsedMs,parallel,avoided,joined:joined.map(record),serial:independent.map(record)};
 }
+// A derived numerical provider can keep the same causal relation while
+// adding verification obligations. Replay its own receipt before sharing
+// any costs. Keep request, score, model and activation identities local.
+export async function dependencyEvidence(path,read){
+  const [,layer]=/^prism\/([a-z0-9-]+)\/relations\.json$/.exec(path);
+  const dir='prism/'+layer;
+  const {compare}=await import(pathToFileURL(resolve('tools/dependencies/verify.mjs')));
+  const {verify,activity}=await import(pathToFileURL(resolve('tools',layer,'verify.mjs')));
+  await verify(dir);
+  const load=name=>read(dir+'/'+name+'.json');
+  const before=load('before'),after=load('after'),{build,teams}=load('result');
+  const observation={path,...compare(before,after,load('branches'),build),
+    readyMs:[before.readyMs,after.readyMs],peakTeams:[before.parallel,after.parallel]};
+  if(activity)observation.projections=activity(teams).map(({phase,totals})=>({phase,totals}));
+  return observation;
+}
+
 export async function review(){
   assert.match(git('remote','get-url','origin'),/^(?:https:\/\/github\.com\/|git@github\.com:)afflom\/vtensor-harness(?:\.git)?$/i);
   const revision=git('rev-parse','refs/remotes/origin/main');
@@ -156,14 +173,8 @@ export async function review(){
     linuxRows.push({path,...compare(read(dir+'/control.json'),read(path),read(dir+'/result.json').build)});
   }
   const linuxDependencies=[];
-  for(const path of files.filter(f=>/^prism\/[^/]+\/relations\.json$/.test(f))){
-    const dir=path.slice(0,path.lastIndexOf('/'));
-    const {verify,compare}=await import(pathToFileURL(resolve('tools/dependencies/verify.mjs')));
-    await verify(dir);
-    const load=name=>read(dir+'/'+name+'.json');
-    const before=load('before'),after=load('after');
-    linuxDependencies.push({path,...compare(before,after,load('branches'),load('result').build),
-      readyMs:[before.readyMs,after.readyMs],peakTeams:[before.parallel,after.parallel]});
+  for(const path of files.filter(f=>/^prism\/[a-z0-9-]+\/relations\.json$/.test(f))){
+    linuxDependencies.push(await dependencyEvidence(path,read));
   }
   const shared=files.filter(path=>path==='prism/frontier/observations.json')
     .map(path=>sharedTrials(read(path)));

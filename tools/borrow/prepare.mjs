@@ -1,0 +1,13 @@
+import {extendProvider} from '../words/extend.mjs';
+import parent from '../../prism/dependencies/result.json' with {type:'json'};
+extendProvider('native/borrow',parent,'^cargo --config .*build --locked','"$repo/native/borrow/lower.sh"');
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+const path='src/native/handoff.mjs';
+const source=readFileSync(path,'utf8');
+const inputs="entries.filter(e=>e.path!=='bin/verify-stream')";
+const projection=inputs+'.map(e=>[e.path,e.kappa])';
+assert.equal(source.split(projection).length,2);
+writeFileSync(path,`import {stateEntries} from '../../native/borrow/state.mjs';
+import application from '../../prism/harness-model.json' with {type:'json'};
+`+source.replace(projection,`stateEntries(${inputs},application.facets.desiredState.execution.schedule)`));

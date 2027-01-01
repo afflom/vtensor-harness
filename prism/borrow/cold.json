@@ -1,0 +1,98 @@
+{
+  "modelKappa": "blake3:e813d4758f0b344596c0ac2c3c7c1721a7029bf7ffbe061025012cc7001b6b2f",
+  "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
+  "observations": [
+    {
+      "max": 2663305216,
+      "used": 2240262144,
+      "old": 423043072,
+      "capacity": 2451771392,
+      "stats": {
+        "file": 2051661824,
+        "shmem": 0,
+        "inactive_file": 2028994560,
+        "file_dirty": 4096,
+        "file_writeback": 0
+      }
+    },
+    {
+      "max": 2663305216,
+      "used": 2344386560,
+      "old": 318918656,
+      "capacity": 2347401216,
+      "stats": {
+        "file": 2053124096,
+        "shmem": 0,
+        "inactive_file": 2028994560,
+        "file_dirty": 4096,
+        "file_writeback": 0
+      }
+    }
+  ],
+  "task": {
+    "system": "Return one JSON object.",
+    "task": "Set the key \"n\" to the value of 2 + 3.",
+    "response_format": {
+      "type": "json_object"
+    }
+  },
+  "runs": [
+    {
+      "id": "first",
+      "modelKappa": "blake3:e813d4758f0b344596c0ac2c3c7c1721a7029bf7ffbe061025012cc7001b6b2f",
+      "providerKappa": "blake3:d2188d973a8fbedebf22d6b413ea066030c5049a4303789bb335120528c35fcd",
+      "inputKappa": "blake3:0fb704b90c9ee1eb5168c2935825c9698d5c931df50dc8106bc940ab9c117175",
+      "receiptKappa": "blake3:ee9da245f3e9c8b46c12b27aab07e7704c2608a3e8fbd753bd10bb3f6823c8d8",
+      "content": "{\"n\": 5}",
+      "usage": {
+        "prompt": 49,
+        "cached": 0,
+        "prefill": 49,
+        "generated": 7,
+        "remaining": 1048569
+      },
+      "fulfillment": {
+        "scope": "json_object",
+        "state": "Settled",
+        "reopened": 0,
+        "witness": "blake3:57ef863aeb22fd03dd986572fc45caa293951f9ed217c1a514edbeae5b128984",
+        "modelKappa": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e"
+      },
+      "reused": false,
+      "work": {
+        "prefill": 49,
+        "generated": 7
+      },
+      "elapsedMs": 36638.022515
+    },
+    {
+      "id": "again",
+      "modelKappa": "blake3:e813d4758f0b344596c0ac2c3c7c1721a7029bf7ffbe061025012cc7001b6b2f",
+      "providerKappa": "blake3:d2188d973a8fbedebf22d6b413ea066030c5049a4303789bb335120528c35fcd",
+      "inputKappa": "blake3:0fb704b90c9ee1eb5168c2935825c9698d5c931df50dc8106bc940ab9c117175",
+      "receiptKappa": "blake3:ee9da245f3e9c8b46c12b27aab07e7704c2608a3e8fbd753bd10bb3f6823c8d8",
+      "content": "{\"n\": 5}",
+      "usage": {
+        "prompt": 49,
+        "cached": 0,
+        "prefill": 49,
+        "generated": 7,
+        "remaining": 1048569
+      },
+      "fulfillment": {
+        "scope": "json_object",
+        "state": "Settled",
+        "reopened": 0,
+        "witness": "blake3:57ef863aeb22fd03dd986572fc45caa293951f9ed217c1a514edbeae5b128984",
+        "modelKappa": "blake3:fcc8389285c931699926ecfce5c4c002b6da79f1db917c5858d7e66a19ce7a2e"
+      },
+      "reused": true,
+      "work": {
+        "prefill": 0,
+        "generated": 0
+      },
+      "elapsedMs": 36673.326800999996
+    }
+  ],
+  "executableSha256": "79934d4cc4f4bce59a49039262cd26a5ee355ff1f91bf57331c4a66bd5fcb70f"
+}

@@ -1,0 +1,129 @@
+{
+  "checks": [
+    {
+      "storage": 1,
+      "patterns": 65536,
+      "rows": 32768,
+      "width": 256,
+      "lengths": 265,
+      "wallNs": [
+        42739536,
+        16772153,
+        16596614,
+        45340727
+      ]
+    },
+    {
+      "storage": 30,
+      "patterns": 65536,
+      "rows": 32768,
+      "width": 256,
+      "lengths": 265,
+      "wallNs": [
+        71051150,
+        47758200,
+        48836094,
+        63674100
+      ]
+    }
+  ],
+  "receipt": {
+    "checkpoint": {
+      "type": "uor.flow-run.v1",
+      "specVersion": "1.61.0",
+      "admissionKernelVersion": "7.9.0",
+      "flowId": "flow-default",
+      "state": "Queued",
+      "credits": 4,
+      "minCredits": 1,
+      "maxCredits": 8,
+      "consecutiveFailures": 0,
+      "circuitBreakerOpen": false,
+      "retryAfterSec": 0,
+      "stepIndex": 0,
+      "confirmedCount": 0,
+      "totalSteps": 6,
+      "steps": [
+        {
+          "id": "parent-execution",
+          "state": "Queued",
+          "requires": [],
+          "payloadKappa": "blake3:933c8bd133af39adf01fd0a5ae56e5832e1137eaf43104fea876068098457280",
+          "idempotencyKey": "blake3:5660f0f1d31b7bc1f5984cf88b444ccc0d67ede4e91b350d81e47436e354e7c3",
+          "attempts": 0
+        },
+        {
+          "id": "exhaustive-storage-equivalence",
+          "state": "Queued",
+          "requires": [
+            "parent-execution"
+          ],
+          "payloadKappa": "blake3:a297466bc14c09081d135c5f78782d1b60a2c3fec05266d92de84203867b56fb",
+          "idempotencyKey": "blake3:1b56ff7695ef46a7a1d9be6669ffcbfbac7dc10c72a9dbece5c600454475defd",
+          "attempts": 0
+        },
+        {
+          "id": "ordered-key-contraction",
+          "state": "Queued",
+          "requires": [
+            "exhaustive-storage-equivalence"
+          ],
+          "payloadKappa": "blake3:0f8385e88f06476d0d26f80f4057d364f4b2efc42e8cdd8d4e56dbddea43a1a5",
+          "idempotencyKey": "blake3:14cf18da6c2013d81badeba2277f7bc4f9008c13452543d6c4a83583c65a0efd",
+          "attempts": 0
+        },
+        {
+          "id": "native-activation",
+          "state": "Queued",
+          "requires": [
+            "ordered-key-contraction"
+          ],
+          "payloadKappa": "blake3:5146ad85cf831fa3a7f9d0748caeb42e571f578ef0e4bd97e96200860f128cfc",
+          "idempotencyKey": "blake3:245a3395f6ff2cef1f4846131b694b42a88a8f57c7bf4792c8d07b804e8cd175",
+          "attempts": 0
+        },
+        {
+          "id": "isolated-and-concurrent-delivery",
+          "state": "Queued",
+          "requires": [
+            "native-activation"
+          ],
+          "payloadKappa": "blake3:01951dbc42f629c7ec2256449b36131b99ee038e054ae52fc203391c93b807be",
+          "idempotencyKey": "blake3:492dc297f9b22c01d539626a7f25b9f513af76b4ec3eed11dc18f921536fb969",
+          "attempts": 0
+        },
+        {
+          "id": "settled-evidence",
+          "state": "Queued",
+          "requires": [
+            "isolated-and-concurrent-delivery"
+          ],
+          "payloadKappa": "blake3:740f787877634f3d2a57f3aabad8956325f6a1972e87d644649bb84871bfb6b1",
+          "idempotencyKey": "blake3:ca0b38ce9f6115f9c9a22d9b85154776e1f52e142b9b2a3870b10ccdf3f26c87",
+          "attempts": 0
+        }
+      ],
+      "dispatchedStepIds": [],
+      "blockedByBarrier": [],
+      "checkpointKappa": "blake3:6be823c75c9bf6a7419b87a3d32c864e4d724f7453b44ef1bbe2113432e9fb08",
+      "emissionReceipt": {
+        "type": "uor.emission-receipt.v1",
+        "origin": "graphql-api",
+        "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+        "admissionKernelVersion": "7.9.0",
+        "specVersion": "1.61.0",
+        "graphqlOp": "createFlowRun",
+        "mediaType": "application/json",
+        "sourceModelKappa": "blake3:6be823c75c9bf6a7419b87a3d32c864e4d724f7453b44ef1bbe2113432e9fb08",
+        "outputBlake3": "blake3:6be823c75c9bf6a7419b87a3d32c864e4d724f7453b44ef1bbe2113432e9fb08",
+        "target": "uor://uor/runtime/flow-control",
+        "emissionTagSha256": "39e44f607037ca0b4423935ba4d5fa6edc5ae00c4eff53cdb087f13026791226"
+      }
+    },
+    "verification": {
+      "verified": true,
+      "contradictions": [],
+      "admissionKernelVersion": "7.9.0"
+    }
+  }
+}
