@@ -1,0 +1,111 @@
+{
+  "checkpoint": {
+    "type": "uor.flow-run.v1",
+    "specVersion": "1.63.0",
+    "admissionKernelVersion": "7.9.0",
+    "flowId": "flow-default",
+    "state": "Queued",
+    "credits": 4,
+    "minCredits": 1,
+    "maxCredits": 8,
+    "consecutiveFailures": 0,
+    "circuitBreakerOpen": false,
+    "retryAfterSec": 0,
+    "stepIndex": 0,
+    "confirmedCount": 0,
+    "totalSteps": 7,
+    "steps": [
+      {
+        "id": "inherit",
+        "state": "Queued",
+        "requires": [],
+        "payloadKappa": "blake3:405946ff767cad8e1d872cf901526cd097bd567d164b3a3b785fe241d578b2cb",
+        "idempotencyKey": "blake3:9284e23b17ca15fa008f675d4522a5ef25d4a334f3a6d90f4aa983b6235d87dc",
+        "attempts": 0
+      },
+      {
+        "id": "lease",
+        "state": "Queued",
+        "requires": [
+          "inherit"
+        ],
+        "payloadKappa": "blake3:341f5d694120315a7694a95e0aac4a6185de7898f0dd0ca11f97ffc9fb99614d",
+        "idempotencyKey": "blake3:535e86df3d077b612aa4abfe43e770b249861b631c3ebe3a843cfe205dc7ff57",
+        "attempts": 0
+      },
+      {
+        "id": "counter",
+        "state": "Queued",
+        "requires": [
+          "inherit"
+        ],
+        "payloadKappa": "blake3:6d56ea76047653185d8be01b4657d2cfd91a2962d6c682a56b4c855fdc55a869",
+        "idempotencyKey": "blake3:77804e50c7d81b3c1f940fd1efea3760a08ddeab9497af69462248f89cb49b8d",
+        "attempts": 0
+      },
+      {
+        "id": "equivalent",
+        "state": "Queued",
+        "requires": [
+          "lease",
+          "counter"
+        ],
+        "payloadKappa": "blake3:0360ca714c751e753654f0959545d2868ff6e6eb6a6863633db14b48aa8b7c1b",
+        "idempotencyKey": "blake3:748946dc6c2f3f5989ebe09d68db5cdfdbd7ec0e98f432228f459832c601c483",
+        "attempts": 0
+      },
+      {
+        "id": "demand",
+        "state": "Queued",
+        "requires": [
+          "lease"
+        ],
+        "payloadKappa": "blake3:b8e3fda1fc0e16eb19d8408364954954e087ae4eb29cba705a473378fe8014d3",
+        "idempotencyKey": "blake3:62d950dbb8b1090ba60b4027b8667b3f208823e5df2fec4504b0073f86883cf0",
+        "attempts": 0
+      },
+      {
+        "id": "prices",
+        "state": "Queued",
+        "requires": [
+          "equivalent"
+        ],
+        "payloadKappa": "blake3:d41ddced0dc9525497bedee774aa6292aed50801af277e69783bae01b303422b",
+        "idempotencyKey": "blake3:4c971ee5f0b847f1bbb69bedea14eaf7e497a98408590bb0f23daf24f2f2da7a",
+        "attempts": 0
+      },
+      {
+        "id": "decision",
+        "state": "Queued",
+        "requires": [
+          "prices",
+          "demand"
+        ],
+        "payloadKappa": "blake3:f7b859b5f45651ad32581ee4c123cf002f74a4eece5dc838c0e75e5155108896",
+        "idempotencyKey": "blake3:b8018b5e5dc90796b9a62140c658110920c3d810452862c4a1f62df2572fd642",
+        "attempts": 0
+      }
+    ],
+    "dispatchedStepIds": [],
+    "blockedByBarrier": [],
+    "checkpointKappa": "blake3:7dfd98fcbd7ee40ef66941f2bac8556a0a29fafb38faaedf74bbf3285911adcf",
+    "emissionReceipt": {
+      "type": "uor.emission-receipt.v1",
+      "origin": "graphql-api",
+      "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
+      "admissionKernelVersion": "7.9.0",
+      "specVersion": "1.63.0",
+      "graphqlOp": "createFlowRun",
+      "mediaType": "application/json",
+      "sourceModelKappa": "blake3:7dfd98fcbd7ee40ef66941f2bac8556a0a29fafb38faaedf74bbf3285911adcf",
+      "outputBlake3": "blake3:7dfd98fcbd7ee40ef66941f2bac8556a0a29fafb38faaedf74bbf3285911adcf",
+      "target": "uor://uor/runtime/flow-control",
+      "emissionTagSha256": "80411976545eeeef157295d3d06dceab362b8204b20bebc94bb56be12265e4f8"
+    }
+  },
+  "verification": {
+    "verified": true,
+    "contradictions": [],
+    "admissionKernelVersion": "7.9.0"
+  }
+}
