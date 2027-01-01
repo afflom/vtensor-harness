@@ -34,7 +34,7 @@ const [directory,...args]=process.argv.slice(2);
 const supplied=args[0]==='--input';
 if(supplied)args.shift();
 const [mode]=args;
-assert.ok(directory&&args.length<=1&&[undefined,'--issue','--verify','--audit','--plan','--custody-plan'].includes(mode));
+assert.ok(directory&&args.length<=1&&[undefined,'--issue','--verify','--audit','--plan','--stage-plan','--custody-plan'].includes(mode));
 const platformRecord=read(supplied?0:'system/board.json');
 const board=admit(platformRecord);
 const {modelKappa:platform,execution}=board;
@@ -375,6 +375,7 @@ const decoderRecord=read(supplied&&existsSync(archive)?archive:'system/decoder.j
 const decoder=admit(decoderRecord);
 import {reconcile,certify} from './observation-flow.mjs';
 const captured=name=>read(join(directory,name+'.json'));
+import {realization as coordinates} from './coordinate-flow.mjs';
 import {project,attest} from './publication-flow.mjs';
 const projection=decoder.execution.equivalence?.substitutions.persistence
   ?project(kappa,decoder,captured('recording'),captured('continuation'),captured('planning')):null;
@@ -475,6 +476,28 @@ if(decoder.execution.equivalence?.substitutions.grants){
     const frames=disclosures(text,evidence.pageBytes,readout,peaks);
     witnessed.push(bind('grant.trace.'+name.replaceAll('/','.'),{name,frames,peaks,trace:kappa(Buffer.from(text))},[quotient]));
   }
+  const rule=decoder.execution.equivalence.substitutions.coordinates;
+  if(rule){
+    const footprint=captured('footprint');
+    assert.equal(footprint.firmware,code.firmware);
+    assert.equal(footprint.decoder,decoder.modelKappa);
+    const pages=footprint.checkpoint.pages;
+    const relation=bind('coordinates.definition',{rule,pages,product:captured('planning').artifacts.coordinates},[root]);
+    const custody=captured('custody');
+    const hosts=['host','cpu-reverse/host'];
+    for(const name of [...traces,'save','refusal','custody-split','custody-declined',...hosts]){
+      const text=readFileSync(join(directory,name+'.log'),'utf8');
+      const columns=coordinates(text,rule.domain,pages,!hosts.includes(name));
+      const evidence={name,columns,trace:kappa(Buffer.from(text))};
+      if(name.startsWith('custody-')){
+        const {coordinates:owners}=custody[name.slice('custody-'.length)];
+        assert.deepEqual(owners.map(({address,bytes,count})=>({address,bytes,extent:count})),
+          columns.filter(c=>c.bytes).map(({bound,...rest})=>rest));
+        evidence.owners=owners;
+      }
+      witnessed.push(bind('coordinates.'+name.replaceAll('/','.'),evidence,[relation]));
+    }
+  }
   const transfer=read(join(directory,'transfer.json'));
   const [producer,reference,resumed]=transfer.evaluations;
   assert.equal(resumed.firmware,code.firmware);
@@ -554,6 +577,11 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
+    'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs',
+    'tests/context.sh','tests/extend.py','tests/grant_receipt.py','tests/guard.mjs','tests/issue.mjs',
+    'tests/native_libraries.py','tests/run.py','tests/partials.py','tests/signed_overlap.py',
+    'checks/boundary.json','tests/boundary.py','tests/origins.py',
+    'tests/coordinates.rs','tests/test_custody.py','tests/Coordinates.lean','checks/coordinate-axioms.log','tests/transfer.py',
     'tests/extent_probe.rs','tests/extent_trace.py','tests/extent_replay.py','tests/custody.mjs',
     'tests/rank-oracle.rs','tests/mapping.rs','tests/test_readiness.py',
     'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
@@ -565,7 +593,7 @@ if(projection){
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/demand.py','tests/test_demand.py','tests/obligation_report.py','tests/compare.sh',
     'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
   ].map(path=>[path,kappa(readFileSync(path))]));
-  if(mode==='--issue')writeRecord(join(directory,'checker.json'),manifest);
+  if(mode==='--issue'||mode==='--stage-plan')writeRecord(join(directory,'checker.json'),manifest);
   if(!archived&&existsSync(join(directory,'checker.json')))assert.deepEqual(captured('checker'),manifest);
   const checker=bind('completeness.rules',manifest,[scope]);
   const {counts,schemas,incidence}=inventory.summary;
@@ -605,7 +633,7 @@ for(const step of plan.steps){
   edges+=step.requires.length;
   priorIds.add(step.id);
 }
-if(mode==='--plan'){
+if(mode==='--plan'||mode==='--stage-plan'){
   // A parent process can consume a plan larger than the pipe buffer.
   await new Promise((done,fail)=>process.stdout.write(JSON.stringify(plan)+'\n',err=>err?fail(err):done()));
   process.exit(0);

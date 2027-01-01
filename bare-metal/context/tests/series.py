@@ -85,24 +85,40 @@ def verify_extraction(directory, previous):
     plan=read(directory,'planning')['artifacts']
     recording=read(directory,'recording')
     for relation in sorted(added):
-        changed=after['equivalence']['substitutions'].pop(relation)
         evidence=new['witness'].pop(relation)
-        if evidence['resolution']!=changed['resolution']:
-            raise ValueError('unbound demand definition')
+        rules=after['equivalence']['substitutions']
         adapter=unique(old['artifacts'],evidence['prior'])
-        if adapter!=unique(new['artifacts'],evidence['adapter']):
+        # An addressed physical projection has its own receipt in planning.
+        # Find it by the complete relation, independently of the label used
+        # by the witness. Recorded demand graphs also carry the source text.
+        physical='projection' in evidence
+        if physical:
+            rules.pop(unique(rules,evidence))
+            reader,output=evidence['current'],evidence['projection']
+        else:
+            changed=rules.pop(relation)
+            if evidence['resolution']!=changed['resolution']:
+                raise ValueError('unbound demand definition')
+            reader,output=evidence['adapter'],evidence['unit']
+        if adapter!=unique(new['artifacts'],reader):
             raise ValueError('wrong adapter for demand extraction')
-        unit=unique(new['artifacts'],evidence['unit'])
+        unit=unique(new['artifacts'],output)
+        if physical and (adapter,unit)!=(evidence['adapter'],evidence['unit']):
+            raise ValueError('different physical bindings')
         if unit in old['artifacts'] or unit==adapter:
             raise ValueError('aliased demand projection')
         old['artifacts'].pop(adapter)
         new['artifacts'].pop(adapter)
         new['artifacts'].pop(unit)
-        body=recording.pop(unit)
-        recording.pop(adapter)
-        target=unique({k:v['address'] for k,v in plan.items()},evidence['unit'])
-        if unit!='.local/system/'+target+'.rs' or plan.pop(target)!=dict(bytes=len(body.encode()),address=evidence['unit']):
-            raise ValueError('different projected body')
+        target=unique({k:v['address'] for k,v in plan.items()},output)
+        artifact=plan.pop(target)
+        if unit!='.local/system/'+target+'.rs' or not artifact['bytes']>0:
+            raise ValueError('different projected unit')
+        if not physical:
+            body=recording.pop(unit)
+            recording.pop(adapter)
+            if artifact!=dict(bytes=len(body.encode()),address=output):
+                raise ValueError('different projected body')
     if before.pop('implementation')==after.pop('implementation') or before!=after:
         raise ValueError('undeclared change during demand extraction')
     if recording!=read(previous,'recording'):

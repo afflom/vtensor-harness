@@ -52,10 +52,10 @@ for field in ('firmware','privateBytes','sharedBytes','cpus','guestTicksPerSecon
 (records/'carriers.json').write_bytes(subprocess.check_output(
     ['node','tests/carriers.mjs','--evidence','--linked'],cwd=base))
 mapping = run('readiness.py','--records',records,'--linked')
-control = run('instructions.py','--previous',args.previous.resolve())
-if json.loads(control)['firmware'] != stream['firmware']:
+inspection = run('instructions.py','--previous',args.previous.resolve())
+if json.loads(inspection)['firmware'] != stream['firmware']:
     raise ValueError('control audit differs from the replayed image')
-(records/'control-instructions.json').write_bytes(control)
+(records/'control-instructions.json').write_bytes(inspection)
 (records/'planning.json').write_bytes(subprocess.check_output(['node','tests/planning.mjs'],cwd=base))
 (records/'processor.json').write_bytes(run('processor.py'))
 (records/'control.json').write_bytes(run('processor.py','--control'))

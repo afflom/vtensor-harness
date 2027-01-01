@@ -5,8 +5,8 @@ import hashlib,json,os,struct,subprocess,sys
 base=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(base/'system'))
 from media import Image
+from native_libraries import libraries
 
-deps=base/'target/release/deps'
 with TemporaryDirectory() as temp:
     temp=Path(temp)
     cases=temp/'rows'
@@ -36,16 +36,13 @@ with TemporaryDirectory() as temp:
     width=temp/'width.rs'
     width.write_text(str(max(widths)))
     print(len(widths),'tensors, signed row fixture SHA256',hashlib.sha256(cases.read_bytes()).hexdigest(),flush=True)
-    lib,=deps.glob('libprism_products-*.rlib')
-    libm,=deps.glob('liblibm-*.rlib')
-    half,=deps.glob('libhalf-*.rlib')
     exe=temp/'exact.elf'
     oracle=temp/'reference.rs'
     oracle.write_bytes(subprocess.check_output(['node','tests/packet-reference.mjs'],cwd=base))
     trials=temp/'precision.rs'
     trials.write_bytes(subprocess.check_output(['node','tests/precision.mjs'],cwd=base))
     env=dict(os.environ,PRECISION_TRIALS=str(trials),PACKET_ORACLE=str(oracle),TABLE_CASES=str(tables),PACKED_CASES=str(cases),PACKED_WIDTH=str(width))
-    cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native','-L','dependency='+str(deps),'--extern','libm='+str(libm),'--extern','half='+str(half),'--extern','prism_products='+str(lib),'tests/exact.rs','-o',exe]
+    cmd=['rustc','--edition=2021','-Cpanic=abort','-Copt-level=3','-Clto','-Ctarget-cpu=native',*libraries('libm','half','prism_products'),'tests/exact.rs','-o',exe]
     subprocess.run(cmd,cwd=base,env=env,check=True)
     subprocess.run([exe],check=True)
     # Replay real encoded operands through every admitted carrier, including

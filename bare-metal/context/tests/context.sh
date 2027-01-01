@@ -9,9 +9,12 @@ export PRISM_EXTENT="$tmp/extent.rs"
 sed -n '/^pub fn observation_extent(/,/^}/p' .local/system/frontier.rs >"$PRISM_EXTENT"
 export CORRELATION="$tmp/correlation.rs"
 node tests/correlation.mjs >"$CORRELATION"
-deps=target/release/deps
-rustc -O -Cpanic=abort -Ctarget-cpu=native --extern "prism_products=$(echo "$deps"/libprism_products-*.rlib)" --edition 2021 -L "dependency=$deps" --extern "libm=$(echo "$deps"/liblibm-*.rlib)" --extern "half=$(echo "$deps"/libhalf-*.rlib)" --extern "blake3=$(echo "$deps"/libblake3-*.rlib)" tests/context.rs -o "$tmp/context"
-"$tmp/context" >"$directory/context.log"
-if "$tmp/context" mismatch >"$directory/mismatch.log" 2>&1;then exit 1;fi
+# Resolve the exact dependency graph through Cargo. An existing target
+# directory can contain multiple builds with incompatible target features.
+python3 tests/native_libraries.py prism_products libm half blake3 >"$tmp/link.args"
+context="$tmp/context"
+rustc -O -Cpanic=abort -Ctarget-cpu=native --edition 2021 "@$tmp/link.args" tests/context.rs -o "$context"
+"$context" >"$directory/context.log"
+if "$context" mismatch >"$directory/mismatch.log" 2>&1;then exit 1;fi
 grep -q 'context identity mismatch' "$directory/mismatch.log"
 cat "$directory/context.log"

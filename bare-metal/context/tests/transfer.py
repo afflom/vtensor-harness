@@ -216,7 +216,15 @@ def provenance(root, folders):
                 spec = Path(__file__).resolve().parents[1]/'system/decoder.json'
             app = read(spec)['admission']['prismModel']['facets']['desiredState']['execution']
             placement_rule = app['equivalence']['substitutions']['placement']
-            actual = archived['artifacts']
+            actual = archived['artifacts'].copy()
+            columns = archived['witness'].get('columns')
+            if columns or '.local/system/coordinates.rs' in actual:
+                need(columns==app['equivalence']['substitutions']['coordinates'] and
+                     columns['adapter']=='src/arena.rs' and columns['unit']=='.local/system/coordinates.rs' and
+                     actual.pop(columns['unit'])==columns['projection']==
+                     read(linked/'planning.json')['artifacts']['coordinates']['address'] and
+                     actual[columns['adapter']]==columns['current'],'unbound directory coordinates')
+                actual[columns['adapter']]=columns['prior']
             files = placement_rule['inputs' if member['prior'] else 'linked']
             need(set(files)=={'src/arena.rs','.local/system/costs.rs'} and
                  all(actual[name]==digest for name,digest in files.items()),'wrong physical placement')

@@ -1,3 +1,4 @@
+import * as coordinates from './coordinates.mjs';
 import {physical} from './observation.mjs';
 import {linkEvents} from './frontier.mjs';
 import {equivalence,recordBinding,frontierBinding} from './equivalence.mjs';
@@ -41,6 +42,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
+    coordinates:coordinates.lower(x.equivalence.substitutions.coordinates.domain),
     rows,kinds,joins,fields,table,values,integer:integer.source,residues:active.source,
     ...activationPrograms(x.activations,projection,layouts,kappa),
     checkpoint:publish(x),

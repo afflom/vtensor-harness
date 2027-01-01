@@ -13,6 +13,7 @@ import * as ancestryProgram from './ancestry.mjs';
 import * as residencyProgram from './residency.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
+import * as coordinates from './coordinates.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
 import {factor,residues} from './residues.mjs';
@@ -196,13 +197,21 @@ function platformBinding(rule,identity,kappa){
 // A physical substitution may change only the admitted allocator and
 // the derived tariff. The historical receipt supplies their identities,
 // never an authorizing continuation key.
-function placementBinding(rule,storage,kappa){
+export function incidence(kappa,bits,evidence){
+  const path=precedent(evidence,kappa);
+  const prior=JSON.parse(readFileSync(path));
+  const before=readFileSync(path.replace(/continuation[.]json$/,'arena.rs'));
+  assert.equal(kappa(before),prior.artifacts[coordinates.adapter],'unbound coordinate origin');
+  return coordinates.instantiate(kappa,bits,evidence,prior,readFileSync(coordinates.adapter));
+}
+
+function placementBinding(rule,storage,kappa,columns){
   const {inputs,linked,evidence,...law}=rule;
   assert.deepEqual(law,{relation:'verified extent partition',preserve:[
     'authorized pages','ordered bytes','exclusive write','verified before publication','successor']});
   const charges='.local/system/costs.rs',owner='src/arena.rs';
   assert.deepEqual(linked,{[charges]:address(kappa,accounting(storage)+'\n'),
-    [owner]:kappa(readFileSync(owner))},'unauthorized placement input');
+    [owner]:columns.prior},'unauthorized placement input');
   const prior=JSON.parse(readFileSync(precedent(evidence,kappa)));
   assert.deepEqual(inputs,{[owner]:prior.artifacts[owner],[charges]:prior.artifacts[charges]},
     'foreign predecessor implementation');
@@ -337,7 +346,8 @@ export function ownership(kappa,evidence){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.deepEqual(columns,incidence(kappa,program.continuation.wordBits,columns.evidence),'unverified finite relation');
   assert.deepEqual(directory,ownership(kappa,directory.evidence));
   const publication=journal.check(program,precedent(store.evidence,kappa),kappa);
   const summary=result.check(program,precedent(terminal.evidence,kappa),kappa);
@@ -361,7 +371,7 @@ export function equivalence(program,units,kappa,models){
     'unverified traversal derivation');
   const fold=foldBinding(program,contraction,kappa);
   const platform=platformBinding(stamp,program.runtime.platform,kappa);
-  const partition=placementBinding(placement,program.runtime.storage,kappa);
+  const partition=placementBinding(placement,program.runtime.storage,kappa,columns);
   const words=alphabet(packing,units);
   const packet=integers(program.integer,units,kappa);
   const integer={...packet,source:words.source+packet.source};
@@ -385,7 +395,11 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const {program}=state;
   const artifacts={...state.artifacts};
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
-  const directory=program.equivalence.substitutions.ownership;
+  const {ownership:directory,coordinates:columns}=program.equivalence.substitutions;
+  assert.equal(artifacts[columns.adapter],columns.current,'foreign coordinate adapter');
+  assert.equal(artifacts[columns.unit],columns.projection,'foreign coordinate lowering');
+  artifacts[columns.adapter]=columns.prior;
+  delete artifacts[columns.unit];
   assert.equal(artifacts[mapping],directory.current,'unbound extent projection');
   artifacts[mapping]=directory.prior;
   assert.equal(artifacts[journal.unit],publication.current);
@@ -498,7 +512,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }

@@ -28,29 +28,56 @@ def boundaries(directory, reference):
     return [(size, 'boundary-'+str(size)) for size in range(first+1, final)]
 
 
+def covering(used):
+    return (used+MIB-1)//MIB
+
+
+def activation(directory, reference):
+    # Earlier receipts specified the pressure guest as the fixed origin.
+    # A capacity-indexed placement instead pays for its own grant.
+    if 'COORDINATES ' in reference:
+        return covering(occupied((directory/'refusal.log').read_text()))
+    return covering(occupied(reference))
+
+
 def capture(directory, launcher):
-    # Measure mandatory occupancy on this provider. Use the VM's smallest
-    # integral MiB grant covering that footprint. Never change the model.
     reference = (directory/'pressure.log').read_text()
-    size = occupied(reference)
-    ram = (size + MIB - 1) // MIB
     prompt = (ROOT/'checks/shared/raw.txt').read_text().strip()
-    fixed, final = thresholds(directory, reference)
-    probes = [(ram,'refusal'), (ram+1,'adjacent'), (fixed,'matrix'),
-              *boundaries(directory, reference), (final,'split')]
-    for size, name in probes:
-        extra = size - ram
-        test = subprocess.run([sys.executable, launcher, '--trace', '--ram', str(ram + extra),
-                               '--raw', '--tokens', '1', prompt, '/new', '/quit'],
-                              capture_output=True, text=True)
-        trace = test.stderr.split('qemu-system-')[0]
-        if name == 'split':
+    probes = {}
+
+    def measure(size):
+        if size not in probes:
+            test = subprocess.run([sys.executable, launcher, '--trace', '--ram', str(size),
+                                   '--raw', '--tokens', '1', prompt, '/new', '/quit'],
+                                  capture_output=True, text=True)
+            trace = test.stderr.split('qemu-system-')[0]
+            if int(one(r'PHYSICAL ram_bytes (\d+) .*',trace)) != size*MIB:
+                raise ValueError('unexpected grant')
+            probes[size] = test,trace
+        return probes[size]
+
+    def fit(cost):
+        size = covering(occupied(reference)+cost)
+        seen = set()
+        while size not in seen:
+            seen.add(size)
+            _, trace = measure(size)
+            next_size = covering(occupied(trace)+cost)
+            if next_size == size:
+                return size
+            size = next_size
+        raise ValueError('grant has no stable placement along the measured orbit')
+
+    ram = fit(0)
+    fixed, final = map(fit,charges(directory,reference))
+    targets = [(ram,'refusal'), (ram+1,'adjacent'), (fixed,'matrix'),
+               *((size,'boundary-'+str(size)) for size in range(fixed+1,final)), (final,'split')]
+    for size, name in targets:
+        test,trace = measure(size)
+        if size==final:
             test.check_returncode()
-            split(directory, reference, trace)
-        else:
-            if test.returncode != 1 or test.stdout:
-                raise ValueError('capacity request published output or was not refused')
-            refusal(directory, trace, extra)
+        elif test.returncode != 1 or test.stdout:
+            raise ValueError('capacity request published output or was not refused')
         with (directory/(name+'.log')).open('x') as output:
             output.write(trace)
 
@@ -93,14 +120,22 @@ def demand_bytes(directory, n):
     return max(work, readout_storage(directory))
 
 
-def thresholds(directory, reference):
+def charges(directory, reference):
     n, _, fixed, growth, page, scores = quote(reference)
     if not n or not growth or not fixed:
         raise ValueError('fixture has no initial growth')
     if scores != readout_storage(directory):
         raise ValueError('unbound readout extent')
-    minimum = occupied(reference) + page + demand_bytes(directory, n) + fixed
-    return ((minimum + MIB-1)//MIB, (minimum + growth + MIB-1)//MIB)
+    minimum = page + demand_bytes(directory, n) + fixed
+    return minimum, minimum + growth
+
+
+def thresholds(directory, reference):
+    costs = charges(directory,reference)
+    if 'COORDINATES ' in reference:
+        return tuple(covering(occupied((directory/name).read_text())+cost)
+                     for name,cost in zip(('matrix.log','split.log'),costs))
+    return tuple(covering(occupied(reference)+cost) for cost in costs)
 
 
 def split(directory, reference, trace):
@@ -143,12 +178,10 @@ def refusal(directory, trace, extra=0):
     for label in ('firmware', 'DECODER', 'CONTRACT', 'ATTACH', 'PLATFORM'):
         if one(label+' (.*)', reference) != one(label+' (.*)', trace):
             raise ValueError('different physical admission authority: '+label)
-    size = occupied(reference)
+    base = activation(directory,reference)
     ram = int(one(r'PHYSICAL ram_bytes (\d+) .*', trace))
-    if not ram - MIB < size + extra*MIB <= ram:
+    if ram != (base+extra)*MIB:
         raise ValueError('not the occupancy-derived guest')
-    if bool(int(one(r'CONTEXT declared \d+ batch (\d+) .*', trace))) != bool(extra):
-        raise ValueError('unexpected initial position capacity')
     start, end = map(int, one(r'BOOT .* heap (\d+) limit (\d+)', trace))
     n, free, page, logits = map(int, one(
         r'GRANT suffix (\d+) available (\d+) transfer (\d+) scores (\d+) result Err\("capacity"\)', trace))
@@ -156,13 +189,18 @@ def refusal(directory, trace, extra=0):
     pages, direct, transient = map(int, re.search(
         r'^EXTENTS reads \d+ verified (\d+) direct_bytes (\d+) transient_bytes (\d+) ', reference, re.M).groups())
     physical, charge = map(int, one(r'BACKING physical (\d+) unresolved (\d+)', trace))
+    declared, batch = map(int,one(r'CONTEXT declared (\d+) batch (\d+) .*',trace))
+    rate = json.loads((directory/'profiles.json').read_text())['peaks']['observe']
+    capacity = declared if not rate else min(declared,max(0,physical-page)//rate)
+    if batch != capacity:
+        raise ValueError('unexpected initial position capacity')
     expected = int(re.search(r'^BACKING physical \d+ unresolved (\d+)$', reference, re.M)[1])
     demand, _, _, growth, _, _ = quote(trace)
     if (demand != n or quote(reference)[2:] != quote(trace)[2:] or thresholds(directory, trace) != thresholds(directory, reference)):
         raise ValueError('different physical dependencies')
     if not (0 < physical <= end-start and charge == expected and
-            (physical >= charge+page+required) == (extra > 1) and
-            free == max(physical-charge-growth, 0) and (physical >= page+required) == bool(extra)):
+            (physical >= charge+page+required) == (ram >= thresholds(directory,reference)[0]*MIB) and
+            free == max(physical-charge-growth, 0)):
         raise ValueError('invalid first-write charge or pressure boundary')
     if not (pages > 0 and page * pages == direct + transient and n > 0 and 0 <= free < page + required and free <= end - start and
             logits == readout_storage(directory)):
@@ -189,7 +227,7 @@ def verify(directory):
     rejected = refusal(directory, trace)
     for old, new in [('REJECT capacity','RESET'), ('RESET',''), ('REFUSAL CancelActive','REFUSAL Reject'),
                      ('GRANT suffix','prediction 0\nGRANT suffix'), ('SOURCE mapped_bytes 0','SOURCE mapped_bytes 1'),
-                     ('batch 0','batch 1'), ('result Err','result Ok')]:
+                     ('batch ','batch 1'), ('result Err','result Ok')]:
         try:
             refusal(directory, trace.replace(old, new, 1))
         except ValueError:
@@ -204,7 +242,7 @@ def verify(directory):
             continue
         raise ValueError('unnoticed backing mutation: '+field)
     reference = (directory/'pressure.log').read_text()
-    base = (occupied(reference) + MIB - 1)//MIB
+    base = activation(directory,reference)
     rejected['matrix'] = refusal(directory, (directory/'matrix.log').read_text(), thresholds(directory, reference)[0]-base)
     for size,name in boundaries(directory, reference):
         rejected[name] = refusal(directory, (directory/(name+'.log')).read_text(), size-base)

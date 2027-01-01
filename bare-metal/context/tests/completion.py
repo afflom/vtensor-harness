@@ -59,6 +59,8 @@ def insert(table, key, value):
 
 
 def requirements():
+    # Inventory every physical source before counting any implementation claim.
+    subprocess.run([sys.executable,'-B','tests/boundary.py'],cwd=BASE,check=True,stdout=sys.stderr)
     source = json.loads(subprocess.check_output(['node','tests/obligations.mjs'],cwd=BASE))
     forms = source['terms']
     models = source['documents']

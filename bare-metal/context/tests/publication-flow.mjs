@@ -31,20 +31,36 @@ export function project(kappa,decoder,files,receipt,planning){
   const prior=JSON.parse(read('recording.json'));
   const source=read('checkpoint.rs'),writer=read('session.rs');
   const {artifacts,witness}=structuredClone(receipt);
-  const {directory,publication,...inherited}=witness;
-  const law=decoder.execution.equivalence.substitutions.ownership;
-  if(law||directory){
-    assert.deepEqual(directory,law);
-    assert.equal(directory.reader,'src/mapping.rs');
-    assert.equal(artifacts[directory.reader],directory.current);
+  const {columns,directory,publication,...inherited}=witness;
+  const plan=structuredClone(planning);
+  const {coordinates,ownership}=decoder.execution.equivalence.substitutions;
+  function invert(rule,reader) {
+    assert.equal(artifacts[reader],rule.current);
     const archives=readdirSync('checks').map(d=>'checks/'+d+'/continuation.json')
-      .filter(p=>existsSync(p)&&kappa(readFileSync(p))===directory.evidence);
+      .filter(p=>existsSync(p)&&kappa(readFileSync(p))===rule.evidence);
     assert.equal(archives.length,1);
     const predecessor=JSON.parse(readFileSync(archives[0]));
-    assert.equal(predecessor.artifacts[directory.reader],directory.prior);
-    artifacts[directory.reader]=directory.prior;
+    assert.equal(predecessor.artifacts[reader],rule.prior);
+    artifacts[reader]=rule.prior;
     assert.deepEqual(artifacts,predecessor.artifacts);
     assert.equal(receipt.continuation,predecessor.continuation);
+    return predecessor;
+  }
+  if(columns||coordinates){
+    assert.deepEqual(columns,coordinates);
+    assert.equal(columns.adapter,'src/arena.rs');
+    assert.equal(columns.unit,'.local/system/coordinates.rs');
+    assert.equal(artifacts[columns.unit],columns.projection);
+    assert.equal(plan.artifacts.coordinates.address,columns.projection);
+    delete plan.artifacts.coordinates;
+    delete artifacts[columns.unit];
+    const previous=invert(columns,columns.adapter);
+    assert.deepEqual(directory,previous.witness.directory);
+  }
+  if(ownership||directory){
+    assert.deepEqual(directory,ownership);
+    assert.equal(directory.reader,'src/mapping.rs');
+    invert(directory,directory.reader);
   }
   assert.deepEqual(publication,{domain,evidence,bindings,prior:digest(kappa,source),current:digest(kappa,files[journal])});
   assert.equal(publication.prior,old.artifacts[journal]);
@@ -93,7 +109,6 @@ export function project(kappa,decoder,files,receipt,planning){
   artifacts[journal]=publication.prior;
   const previous={...receipt,artifacts,witness:inherited};
   assert.deepEqual({...previous,surfaceId:old.surfaceId,witness:{...inherited,rule:old.witness.rule}},old);
-  const plan=structuredClone(planning);
   assert.deepEqual(plan.artifacts.checkpoint,pin(kappa,code));
   plan.artifacts.checkpoint=pin(kappa,source);
   return {recording:prior,continuation:previous,planning:plan,publication};

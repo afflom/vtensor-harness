@@ -124,6 +124,19 @@ def audit(work, inventory, linked):
         if not admitted <= actual or {name for _,name in admitted}!=set(units[unit]):
             raise ValueError('lost projection receiver')
         units[unit]=actual
+    # A substitution owning a generated unit owns all its methods. Use
+    # parsed receiver identities, even for methods repeated on other types.
+    for rule in rules.values():
+        if not isinstance(rule, dict) or not {'adapter','unit','projection'} <= rule.keys():
+            continue
+        unit = rule['unit']
+        if unit not in generated or rule['adapter'] not in sources:
+            raise ValueError(('unbound generated adapter',unit))
+        methods = {(row['receiver'],row['name']) for row in rows
+                   if row['file']==unit and row['kind']=='method'}
+        if unit in units or not methods:
+            raise ValueError(('ambiguous or empty generated adapter',unit))
+        units[unit]=methods
     protected=verify(rows,units)
     # An explicit module path can introduce a second instance without a
     # second include! or a second definition in the original file.

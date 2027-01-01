@@ -8,7 +8,7 @@ import re
 import struct
 import sys
 
-from grant_receipt import one, quote, split, refusal, thresholds, occupied, MIB
+from grant_receipt import one, quote, split, refusal, thresholds, activation, MIB
 
 
 def check(condition, why):
@@ -80,6 +80,22 @@ def replay(contract,data,trace):
     previous = None
     holes = {base}
     owners = {}
+    # Bind the reported extents to actual allocator transitions, including
+    # page capacity *before* allocating the relation itself. Only the
+    # activation owner still live at admission can witness a coordinate.
+    columns = {}
+    if 'COORDINATES ' in trace or 'COORDINATE_OWNERS ' in trace:
+        domain, bound, forward, inverse = map(int, one(
+            r'COORDINATES domain (\d+) codomain (\d+) forward_bytes (\d+) inverse_bytes (\d+)', trace))
+        addresses = list(map(int, one(r'COORDINATE_OWNERS forward (\d+) inverse (\d+)', trace)))
+        check(0 <= bound <= domain, 'foreign coordinate range')
+        for address, count, limit, amount in zip(addresses, [domain, bound], [bound, domain], [forward, inverse]):
+            width = 0 if not limit else 1 << ((limit.bit_length() + 7) // 8 - 1).bit_length()
+            check(width <= word and amount == count * width, 'unjustified coordinate width')
+            check(bool(address) == bool(amount) and address not in columns, 'missing or aliased column')
+            if amount:
+                columns[address] = dict(bytes=amount, count=count, width=width)
+    coordinates = {}
     stack = []
     peak = [0,0,0]
     live = occupied = requests = returns = 0
@@ -142,6 +158,8 @@ def replay(contract,data,trace):
         if action in ('admit','/admit','observe','/observe'):
             phase = {'admit':'admission','/admit':'evaluation','observe':'observation','/observe':'settlement'}[action]
             check(phase not in marks,'ambiguous trial observation')
+            if action == 'admit':
+                check(columns.keys()==coordinates.keys(), 'missing coordinate owner')
             marks[phase] = snapshot()
         if action in ('/alloc','/dealloc'):
             # Symmetric difference of the change points of two indicator
@@ -161,9 +179,24 @@ def replay(contract,data,trace):
                 occupied += width
                 requests += 1
                 stages[phase] += 1
+                if a in columns and size == columns[a]['bytes']:
+                    check(phase == 'activation' and previous.page, 'late coordinate allocation')
+                    free = max(0,previous.end//previous.page -
+                               (previous.published+previous.page-1)//previous.page)
+                    coordinates[a] = dict(**columns[a], address=a, occupied=width,
+                                          allocation=requests, available=free)
+
             else:
                 check(a in owners and sum(x<=a for x in holes)%2==0 and
                       not any(a<x<b for x in holes),'retiring foreign interval')
+                if a in coordinates and 'retirement' not in coordinates[a]:
+                    if phase == 'activation':
+                        del coordinates[a]
+                    else:
+                        # The directory belongs to the active provider.
+                        # Both request and reset must settle before shutdown.
+                        check(not snapshots and not pins, 'retired live coordinate owner')
+                        coordinates[a]['retirement'] = returns+1
                 size = owners.pop(a)
                 live -= size
                 occupied -= width
@@ -190,7 +223,12 @@ def replay(contract,data,trace):
     check(not stack and not pins and not snapshots,'unsettled effect or unmatched counters')
     workspaces = releases(trace,pages,physical,changes,s.page,leases)
     check((len(owners),sum(owners.values()))==(requests-returns,live),'dangling owners')
-    return dict(inline=inline,alignment=base-start,requests=requests,retirements=returns,
+    if columns:
+        check(coordinates.keys()==columns.keys(), 'unbound relation')
+        check(min(domain,coordinates[addresses[0]]['available'])==bound, 'incorrect initial grant')
+        check(all('retirement' in c for c in coordinates.values()), 'coordinate retained after shutdown')
+    return dict(**({'coordinates':[coordinates[a] for a in addresses]} if columns else {}),
+                inline=inline,alignment=base-start,requests=requests,retirements=returns,
                 **({'workspaceReleases':workspaces} if workspaces else {}),
                 final=snapshot(),leases=dict(leases),tight=tight,acquired=dict(acquisitions),phases=dict(stages),marks=marks,peaks=maxima)
 
@@ -227,7 +265,7 @@ def assess(folder, contract, case, trace, data):
     check(at==observed['marks']['evaluation'], 'allocation during quotient')
     if case=='declined':
         final = thresholds(folder,reference)[1]
-        extra = final-1-(occupied(reference)+MIB-1)//MIB
+        extra = final-1-activation(folder,reference)
         declined = refusal(folder,trace,extra)
         check(not observed['leases'] and set(observed['marks'])=={'admission','evaluation'},
               'causal effect during refusal')

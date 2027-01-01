@@ -5,6 +5,7 @@ from collections import Counter
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base / 'system'))
 from media import Image
+from native_libraries import libraries
 
 def geometry():
     # Read the same SDK definitions the linked decoder uses.
@@ -14,12 +15,9 @@ def geometry():
         println!("{} {} {} {} {} {} {}",LANES,SUMS,HALF_BYTES,SCALE_BYTES,FACTOR_BITS,FACTOR_MASK,NIB);
     }
     """
-    deps = base / 'target/release/deps'
-    lib, = deps.glob('libprism_products-*.rlib')
     with tempfile.TemporaryDirectory() as temp:
         exe = Path(temp) / 'geometry'
-        subprocess.run(['rustc', '--edition=2021', '-Cpanic=abort', '-L', 'dependency='+str(deps),
-                        '--extern', 'prism_products='+str(lib), '-', '-o', exe],
+        subprocess.run(['rustc', '--edition=2021', '-Cpanic=abort', *libraries('prism_products'), '-', '-o', exe],
                        input=program.encode(),check=True)
         return tuple(map(int,subprocess.check_output([exe]).split()))
 

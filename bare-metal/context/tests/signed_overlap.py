@@ -14,6 +14,7 @@ import tempfile
 base = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(base / 'system'))
 from media import Image
+from native_libraries import libraries
 
 
 def sdk():
@@ -34,12 +35,9 @@ def sdk():
         }
     }
     """
-    deps = base / 'target/release/deps'
-    lib, = deps.glob('libprism_products-*.rlib')
     with tempfile.TemporaryDirectory() as d:
         exe = Path(d) / 'sdk'
-        subprocess.run(['rustc', '--edition=2021', '-Cpanic=abort', '-L', 'dependency='+str(deps),
-                        '--extern', 'prism_products='+str(lib), '-', '-o', exe],
+        subprocess.run(['rustc', '--edition=2021', '-Cpanic=abort', *libraries('prism_products'), '-', '-o', exe],
                        input=program.encode(), check=True)
         dims, tables = subprocess.check_output([exe]).split(b'\n', 1)
     return tuple(map(int, dims.split())), tables

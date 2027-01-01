@@ -98,12 +98,14 @@ impl Touched {
     }
 }
 
+include!("../.local/system/coordinates.rs");
+
 pub struct Arena {
     limit: usize,
     ceiling: usize,
     shared: usize,
-    slot: Vec<usize>,
-    pages: Vec<usize>,
+    slot: Column,
+    pages: Column,
     demand: Vec<u64>,
     least: BinaryHeap<Reverse<(u64, usize)>>,
     epochs: Vec<Epoch>,
@@ -115,13 +117,14 @@ pub struct Arena {
 impl Arena {
     pub fn new(pages: usize, capacity: usize) -> Self {
         let capacity = pages.min(capacity);
+        let (slot, owners) = incidence(pages, capacity);
         Self {
             limit: capacity,
             ceiling: capacity,
             shared: 0,
-            slot: vec![usize::MAX; pages],
+            slot,
             epochs: Vec::with_capacity(capacity),
-            pages: Vec::with_capacity(capacity),
+            pages: owners,
             demand: vec![0; pages],
             least: BinaryHeap::with_capacity(capacity),
             observed: Touched::new(pages),
@@ -142,23 +145,17 @@ impl Arena {
             return None;
         }
         let end = self.shared + count;
-        for (slot, rank) in self.slot[first..first + count]
-            .iter_mut()
-            .zip((self.shared..end).rev())
-        {
-            assert_eq!(*slot, usize::MAX, "overlapping grants");
-            *slot = rank;
+        for (page, rank) in (first..first + count).zip((self.shared..end).rev()) {
+            assert_eq!(self.slot.get(page), usize::MAX, "overlapping grants");
+            self.slot.set(page, rank);
         }
         self.shared = end;
-        self.pages.resize(end, usize::MAX);
+        self.pages.length(end);
         self.epochs.resize(end, Epoch::default());
         Some(Extent {
             slot: end - 1,
             count,
         })
-    }
-    fn present(&self, slot: usize, index: usize) -> bool {
-        slot < self.capacity() && self.pages[slot] == index
     }
     #[cfg(any(test, target_os = "none"))]
     pub fn free_pages(&self) -> usize {
@@ -171,9 +168,8 @@ impl Arena {
         slot < self.shared
     }
     pub fn shared_len(&self) -> usize {
-        self.pages[..self.shared.min(self.capacity())]
-            .iter()
-            .filter(|&&page| page != usize::MAX)
+        (0..self.shared.min(self.capacity()))
+            .filter(|&i| self.pages.get(i) != usize::MAX)
             .count()
     }
     fn observe_request(&mut self, request: usize) {
@@ -203,7 +199,7 @@ impl Arena {
         // Demand is one avoided load per page, even when projections or
         // multiple activations intersect the same page. Keep all contenders
         // on the same observation horizon until the frontier is complete.
-        if self.slot[index] >= self.shared {
+        if self.slot.get(index) >= self.shared {
             self.pending.mark(index);
         }
         self.observed.mark(index)
@@ -232,13 +228,14 @@ impl Arena {
         let keep = self.capacity();
         self.borrowed = None;
         if keep < self.pages.len() {
-            for &page in &self.pages[keep.max(self.shared)..] {
-                self.slot[page] = usize::MAX;
+            for i in keep.max(self.shared)..self.pages.len() {
+                let page = self.pages.get(i);
+                self.slot.clear(page, page + 1);
             }
             if keep < self.shared {
-                self.pages[keep..self.shared].fill(usize::MAX);
+                self.pages.clear(keep, self.shared);
             }
-            self.pages.truncate(keep.max(self.shared));
+            self.pages.length(keep.max(self.shared));
             self.epochs.truncate(self.pages.len());
             self.least.retain(|&Reverse((_, slot))| slot < keep);
         }
@@ -262,7 +259,7 @@ impl Arena {
             .peek()
             .map_or(u64::MAX, |&Reverse((cost, _))| cost);
         let n = (index..index + limit)
-            .take_while(|&i| self.slot[i] >= cap && self.demand[i] <= minimum)
+            .take_while(|&i| self.slot.get(i) >= cap && self.demand[i] <= minimum)
             .count();
         let width = price.width(n, self.workspace(), physical);
         if width < 2 {
@@ -303,11 +300,7 @@ impl Arena {
     }
     #[cfg(test)]
     pub fn source(&mut self, index: usize, now: Epoch) -> Option<(usize, Epoch)> {
-        let slot = self.slot[index];
-        // Any released slot is revoked before it can become visible again.
-        if !self.present(slot, index) {
-            return None;
-        }
+        let slot = self.slot.resolve(index, &self.pages, self.capacity())?;
         let previous = core::mem::replace(&mut self.epochs[slot], now);
         Some((slot, previous))
     }
@@ -348,7 +341,7 @@ impl Arena {
                 self.least.pop();
                 continue;
             }
-            let previous = self.pages[slot];
+            let previous = self.pages.get(slot);
             let current = self.demand[previous];
             if current != old {
                 assert!(old < current);
@@ -359,21 +352,18 @@ impl Arena {
                 return None;
             }
             self.least.pop();
-            self.slot[previous] = usize::MAX;
-            self.pages[slot] = index;
+            self.slot.clear(previous, previous + 1);
+            self.pages.set(slot, index);
             return Some(slot);
         }
     }
     pub fn hit(&self, index: usize, limit: usize) -> Option<Extent> {
-        let slot = self.slot[index];
-        if !self.present(slot, index) {
-            return None;
-        }
+        let live = self.capacity();
+        let slot = self.slot.resolve(index, &self.pages, live)?;
         let mut count = 1;
         while count < limit
             && count <= slot
-            && self.slot[index + count] == slot - count
-            && self.pages[slot - count] == index + count
+            && self.slot.resolve(index + count, &self.pages, live) == Some(slot - count)
         {
             count += 1;
         }
@@ -534,14 +524,14 @@ impl Arena {
     pub fn reserve(&mut self, index: usize, limit: usize) -> Option<Extent> {
         let cap = self.capacity();
         assert!(limit > 0 && limit <= self.slot.len() - index);
-        let slot = self.slot[index];
+        let slot = self.slot.get(index);
         if slot < cap {
-            assert!(slot < self.shared && self.pages[slot] == usize::MAX);
+            assert!(slot < self.shared && self.pages.get(slot) == usize::MAX);
             let mut count = 1;
             while count < limit
                 && count <= slot
-                && self.slot[index + count] == slot - count
-                && self.pages[slot - count] == usize::MAX
+                && self.slot.get(index + count) == slot - count
+                && self.pages.get(slot - count) == usize::MAX
             {
                 count += 1;
             }
@@ -551,12 +541,11 @@ impl Arena {
             return self.displace(index).map(|slot| Extent { slot, count: 1 });
         }
         let free = (cap - self.pages.len()).min(limit);
-        let count = self.slot[index..index + free]
-            .iter()
-            .take_while(|&&s| s >= cap)
+        let count = (index..index + free)
+            .take_while(|&i| self.slot.get(i) >= cap)
             .count();
         let slot = self.pages.len() + count - 1;
-        self.pages.extend((index..index + count).rev());
+        self.pages.descending(index, count);
         self.epochs.resize(slot + 1, Epoch::default());
         Some(Extent { slot, count })
     }
@@ -569,13 +558,13 @@ impl Arena {
             let slot = extent.slot - j;
             self.epochs[slot] = now;
             if slot < self.shared {
-                assert_eq!(self.slot[page], slot);
-                assert_eq!(self.pages[slot], usize::MAX);
-                self.pages[slot] = page;
+                assert_eq!(self.slot.get(page), slot);
+                assert_eq!(self.pages.get(slot), usize::MAX);
+                self.pages.set(slot, page);
                 continue;
             }
-            assert_eq!(self.pages[slot], page);
-            self.slot[page] = slot;
+            assert_eq!(self.pages.get(slot), page);
+            self.slot.set(page, slot);
             self.least.push(Reverse((self.demand[page], slot)));
         }
     }

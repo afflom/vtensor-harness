@@ -10,6 +10,25 @@ from series import current
 
 
 class Custody(TestCase):
+    def test_coordinate_owners(self):
+        import re
+        folder = current()
+        trace = (folder/'custody-declined.log').read_text()
+        data = lzma.decompress((folder/'custody-declined.xz').read_bytes())
+        record = json.loads((folder/'custody.json').read_bytes())
+        owners = record['declined']['coordinates']
+        self.assertEqual(replay(record['contract'],data,trace)['coordinates'],owners)
+        for field in ['domain','codomain','forward_bytes','inverse_bytes','forward','inverse']:
+            def change(line):
+                return re.sub(r'\b'+field+r' (\d+)', lambda m:field+' '+str(int(m[1])+1),line)
+            altered = re.sub('^COORDINATE.*$',lambda m:change(m[0]),trace,flags=re.M)
+            self.assertNotEqual(trace,altered)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                replay(record['contract'],data,altered)
+        changed=trace.replace('inverse '+str(owners[1]['address']),'inverse '+str(owners[0]['address']))
+        with self.assertRaisesRegex(ValueError,'aliased'):
+            replay(record['contract'],data,changed)
+
     def test_publication_and_directory(self):
         from grant_receipt import quote
         import re
