@@ -1,7 +1,7 @@
 import {publishedWorker} from '../tools/worker-identity.mjs';
 import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
-import equations from '../prism/extent-team/lifecycle.json' with {type:'json'};
+import equations from '../prism/loader/lifecycle.json' with {type:'json'};
 import { modelKappa } from '../src/prism/admission.mjs';
 import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
