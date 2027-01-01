@@ -1,0 +1,76 @@
+{
+  "incumbent": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "candidate": "106421018ca7c0daa69af4c66636c026fc318903c0f7f89722de79ebe9e86696",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 10843.272500038147,
+      "candidate": 10714.567500054836
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 17910.788939000005,
+      "candidate": 18253.926315999997
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 20685.17000001669,
+      "candidate": 21488.712500035763
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 28316.6904505,
+      "candidate": 28729.681933499996
+    }
+  ],
+  "selected": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "intervals": {
+    "generation": [
+      {
+        "issueToMatchUs": 887420,
+        "matchToDispatchUs": 694010,
+        "outsidePreparedEdgesUs": 9083515
+      },
+      {
+        "issueToMatchUs": 821630,
+        "matchToDispatchUs": 643790,
+        "outsidePreparedEdgesUs": 9298770
+      }
+    ],
+    "prefill": [
+      {
+        "issueToMatchUs": 7954430,
+        "matchToDispatchUs": 2836065,
+        "outsidePreparedEdgesUs": 9663065
+      },
+      {
+        "issueToMatchUs": 8799740,
+        "matchToDispatchUs": 3142585,
+        "outsidePreparedEdgesUs": 10581540
+      }
+    ]
+  }
+}

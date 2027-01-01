@@ -1,0 +1,562 @@
+[
+  {
+    "before": {
+      "load": [
+        6.18,
+        9.17,
+        12.06
+      ],
+      "freeBytes": 17978880000
+    },
+    "after": {
+      "load": [
+        5.94,
+        8.85,
+        11.87
+      ],
+      "freeBytes": 19039399936
+    },
+    "routingWidth": 8,
+    "traffic": {
+      "expertReplies": 120,
+      "tableBytes": 983040,
+      "loadMs": 5428.055000066757,
+      "identifyMicros": 1611000,
+      "addressHits": 658,
+      "sourceRuns": 658
+    },
+    "pins": {
+      "operandReservedBytes": 4702654128,
+      "operandCommittedBytes": 4702654128,
+      "operandAbandonedBytes": 0,
+      "operandPlacedBytes": 4702654128,
+      "operandEarlyBytes": 4702642176,
+      "operandPlaceMicros": 1014208,
+      "proofLanes": 7,
+      "proofJobs": 11067,
+      "proofTransfers": 0,
+      "proofReturns": 0,
+      "proofBytes": 0,
+      "proofReturnBytes": 0,
+      "dictionaryBytes": 983040,
+      "dictionaryTransfers": 120,
+      "dictionaryReuses": 1323,
+      "dictionarySelections": 1443,
+      "operandRequests": 11731,
+      "operandPrepares": 11731,
+      "operandAcquires": 11835,
+      "operandPins": 11731,
+      "operandShares": 104,
+      "operandDrains": 11731,
+      "operandPinnedBytes": 4702654128,
+      "operandDrainedBytes": 4702654128,
+      "issuedBytes": 4295270400,
+      "joinedBytes": 4295270400,
+      "withdrawnBytes": 0,
+      "transportLeadMicros": 7452120,
+      "transportWaitMicros": 3902815,
+      "transportFrontiers": 1323,
+      "transportColumns": 44952,
+      "transportProducts": 11067,
+      "concurrentProofBytes": 3781410816,
+      "concurrentProofJobs": 8898,
+      "sharedProofJobs": 474,
+      "sharedProofBytes": 205307904,
+      "siblingIssuedBytes": 0,
+      "siblingJoinedBytes": 0,
+      "siblingWithdrawnBytes": 0,
+      "routeCoefficients": 11604590592,
+      "routeMacs": 47135588352,
+      "pricedJoins": 0,
+      "readJoins": 0,
+      "readMicros": 0,
+      "inlineJoins": 0,
+      "inlineMicros": 0,
+      "proveJoins": 0,
+      "proveMicros": 0,
+      "delegatedJobs": 8898,
+      "residualJobs": 1329,
+      "settleMicros": 578145,
+      "preparedEdges": 1323,
+      "preparedMicros": 10275610,
+      "arrivalGathers": 1443,
+      "firstJobs": 840,
+      "firstBytes": 356450304
+    },
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "b156a6e570eaa8bc9fd81d0b945a780e928630a7a4da4fec39acd2eb08e03bad",
+      "workerSha256": "ae8261661f27d3b1c733b45ce05bd1aa1e8b968b57167427b3d38cabdb9a1130"
+    },
+    "binding": "blake3:cb5fa01b1cbb50b6d0beaed7996c9932fc4e74c2315b51a1cdb7e2cc03610f26",
+    "workers": 12,
+    "wallMs": 26405.362813,
+    "elapsedMs": 19124.524999976158,
+    "readyMs": 6533.225000023842,
+    "verifyMs": 763.6800000667572,
+    "verifiedBytes": 2174280000,
+    "loaderBytes": 2162275860,
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "sourceBytes": 4743311484,
+    "localMicros": 4482235,
+    "hashMicros": 5337285,
+    "leafReads": 11067,
+    "transportPeakBytes": 3604480,
+    "verificationBytes": 7342784,
+    "rowProofBytes": 40669308,
+    "rowProofHits": 0,
+    "rowProofGroups": 662,
+    "rowProofReads": 40669308,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "runtimePeakBytes": 2921600336,
+    "waitMicros": 2117380
+  },
+  {
+    "before": {
+      "load": [
+        5.94,
+        8.85,
+        11.87
+      ],
+      "freeBytes": 19044982784
+    },
+    "after": {
+      "load": [
+        7.36,
+        8.86,
+        11.78
+      ],
+      "freeBytes": 16963145728
+    },
+    "routingWidth": 8,
+    "traffic": {
+      "expertReplies": 120,
+      "tableBytes": 983040,
+      "loadMs": 5522.330000042915,
+      "identifyMicros": 1687915,
+      "addressHits": 658,
+      "sourceRuns": 658
+    },
+    "pins": {
+      "operandReservedBytes": 4702654128,
+      "operandCommittedBytes": 4702654128,
+      "operandAbandonedBytes": 0,
+      "operandPlacedBytes": 4702654128,
+      "operandEarlyBytes": 4702642176,
+      "operandPlaceMicros": 1129534,
+      "proofLanes": 7,
+      "proofJobs": 11067,
+      "proofTransfers": 0,
+      "proofReturns": 0,
+      "proofBytes": 0,
+      "proofReturnBytes": 0,
+      "dictionaryBytes": 983040,
+      "dictionaryTransfers": 120,
+      "dictionaryReuses": 1323,
+      "dictionarySelections": 1443,
+      "operandRequests": 11731,
+      "operandPrepares": 11731,
+      "operandAcquires": 11835,
+      "operandPins": 11731,
+      "operandShares": 104,
+      "operandDrains": 11731,
+      "operandPinnedBytes": 4702654128,
+      "operandDrainedBytes": 4702654128,
+      "issuedBytes": 4295270400,
+      "joinedBytes": 4295270400,
+      "withdrawnBytes": 0,
+      "transportLeadMicros": 8291965,
+      "transportWaitMicros": 3782560,
+      "transportFrontiers": 1323,
+      "transportColumns": 44952,
+      "transportProducts": 11067,
+      "concurrentProofBytes": 3781410816,
+      "concurrentProofJobs": 8898,
+      "sharedProofJobs": 2049,
+      "sharedProofBytes": 870309888,
+      "siblingIssuedBytes": 0,
+      "siblingJoinedBytes": 0,
+      "siblingWithdrawnBytes": 0,
+      "routeCoefficients": 11604590592,
+      "routeMacs": 47135588352,
+      "pricedJoins": 0,
+      "readJoins": 0,
+      "readMicros": 0,
+      "inlineJoins": 0,
+      "inlineMicros": 0,
+      "proveJoins": 0,
+      "proveMicros": 0
+    },
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "98aae2089cc4caf2a2ebf0f7b77fa0527f214f4451370da324f281df10854349",
+      "workerSha256": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192"
+    },
+    "binding": "blake3:89debceb519cb38fb0a4ff45e3e21ad08b92bb14b37bb24b80d05e4d0521f0a7",
+    "workers": 12,
+    "wallMs": 28624.770611999997,
+    "elapsedMs": 21400.985000014305,
+    "readyMs": 6708.174999952316,
+    "verifyMs": 837.545000076294,
+    "verifiedBytes": 2174280000,
+    "loaderBytes": 2162275860,
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "sourceBytes": 4743311484,
+    "localMicros": 4762370,
+    "hashMicros": 5741815,
+    "leafReads": 11067,
+    "transportPeakBytes": 3604480,
+    "verificationBytes": 7342784,
+    "rowProofBytes": 40669308,
+    "rowProofHits": 0,
+    "rowProofGroups": 662,
+    "rowProofReads": 40669308,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "runtimePeakBytes": 2921600328,
+    "waitMicros": 2258365
+  },
+  {
+    "before": {
+      "load": [
+        7.36,
+        8.86,
+        11.78
+      ],
+      "freeBytes": 16824348672
+    },
+    "after": {
+      "load": [
+        6.98,
+        8.62,
+        11.6
+      ],
+      "freeBytes": 17747881984
+    },
+    "routingWidth": 8,
+    "traffic": {
+      "expertReplies": 120,
+      "tableBytes": 983040,
+      "loadMs": 6007.7300000190735,
+      "identifyMicros": 1816595,
+      "addressHits": 658,
+      "sourceRuns": 658
+    },
+    "pins": {
+      "operandReservedBytes": 4702654128,
+      "operandCommittedBytes": 4702654128,
+      "operandAbandonedBytes": 0,
+      "operandPlacedBytes": 4702654128,
+      "operandEarlyBytes": 4702642176,
+      "operandPlaceMicros": 1138098,
+      "proofLanes": 7,
+      "proofJobs": 11067,
+      "proofTransfers": 0,
+      "proofReturns": 0,
+      "proofBytes": 0,
+      "proofReturnBytes": 0,
+      "dictionaryBytes": 983040,
+      "dictionaryTransfers": 120,
+      "dictionaryReuses": 1323,
+      "dictionarySelections": 1443,
+      "operandRequests": 11731,
+      "operandPrepares": 11731,
+      "operandAcquires": 11835,
+      "operandPins": 11731,
+      "operandShares": 104,
+      "operandDrains": 11731,
+      "operandPinnedBytes": 4702654128,
+      "operandDrainedBytes": 4702654128,
+      "issuedBytes": 4295270400,
+      "joinedBytes": 4295270400,
+      "withdrawnBytes": 0,
+      "transportLeadMicros": 8694680,
+      "transportWaitMicros": 4049685,
+      "transportFrontiers": 1323,
+      "transportColumns": 44952,
+      "transportProducts": 11067,
+      "concurrentProofBytes": 3781410816,
+      "concurrentProofJobs": 8898,
+      "sharedProofJobs": 2048,
+      "sharedProofBytes": 869859328,
+      "siblingIssuedBytes": 0,
+      "siblingJoinedBytes": 0,
+      "siblingWithdrawnBytes": 0,
+      "routeCoefficients": 11604590592,
+      "routeMacs": 47135588352,
+      "pricedJoins": 0,
+      "readJoins": 0,
+      "readMicros": 0,
+      "inlineJoins": 0,
+      "inlineMicros": 0,
+      "proveJoins": 0,
+      "proveMicros": 0
+    },
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "98aae2089cc4caf2a2ebf0f7b77fa0527f214f4451370da324f281df10854349",
+      "workerSha256": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192"
+    },
+    "binding": "blake3:89debceb519cb38fb0a4ff45e3e21ad08b92bb14b37bb24b80d05e4d0521f0a7",
+    "workers": 12,
+    "wallMs": 29533.822886999995,
+    "elapsedMs": 21770.549999952316,
+    "readyMs": 7254.704999923706,
+    "verifyMs": 867.5599999427795,
+    "verifiedBytes": 2174280000,
+    "loaderBytes": 2162275860,
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "sourceBytes": 4743311484,
+    "localMicros": 5030195,
+    "hashMicros": 5921040,
+    "leafReads": 11067,
+    "transportPeakBytes": 3604480,
+    "verificationBytes": 7342784,
+    "rowProofBytes": 40669308,
+    "rowProofHits": 0,
+    "rowProofGroups": 662,
+    "rowProofReads": 40669308,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "runtimePeakBytes": 2921600368,
+    "waitMicros": 2519020
+  },
+  {
+    "before": {
+      "load": [
+        6.98,
+        8.62,
+        11.6
+      ],
+      "freeBytes": 17755353088
+    },
+    "after": {
+      "load": [
+        8.66,
+        8.75,
+        11.53
+      ],
+      "freeBytes": 14785130496
+    },
+    "routingWidth": 8,
+    "traffic": {
+      "expertReplies": 120,
+      "tableBytes": 983040,
+      "loadMs": 5836.495000004768,
+      "identifyMicros": 1791610,
+      "addressHits": 658,
+      "sourceRuns": 658
+    },
+    "pins": {
+      "operandReservedBytes": 4702654128,
+      "operandCommittedBytes": 4702654128,
+      "operandAbandonedBytes": 0,
+      "operandPlacedBytes": 4702654128,
+      "operandEarlyBytes": 4702642176,
+      "operandPlaceMicros": 1140106,
+      "proofLanes": 7,
+      "proofJobs": 11067,
+      "proofTransfers": 0,
+      "proofReturns": 0,
+      "proofBytes": 0,
+      "proofReturnBytes": 0,
+      "dictionaryBytes": 983040,
+      "dictionaryTransfers": 120,
+      "dictionaryReuses": 1323,
+      "dictionarySelections": 1443,
+      "operandRequests": 11731,
+      "operandPrepares": 11731,
+      "operandAcquires": 11835,
+      "operandPins": 11731,
+      "operandShares": 104,
+      "operandDrains": 11731,
+      "operandPinnedBytes": 4702654128,
+      "operandDrainedBytes": 4702654128,
+      "issuedBytes": 4295270400,
+      "joinedBytes": 4295270400,
+      "withdrawnBytes": 0,
+      "transportLeadMicros": 13046365,
+      "transportWaitMicros": 4180255,
+      "transportFrontiers": 1323,
+      "transportColumns": 44952,
+      "transportProducts": 11067,
+      "concurrentProofBytes": 3781410816,
+      "concurrentProofJobs": 8898,
+      "sharedProofJobs": 90,
+      "sharedProofBytes": 40402944,
+      "siblingIssuedBytes": 0,
+      "siblingJoinedBytes": 0,
+      "siblingWithdrawnBytes": 0,
+      "routeCoefficients": 11604590592,
+      "routeMacs": 47135588352,
+      "pricedJoins": 0,
+      "readJoins": 0,
+      "readMicros": 0,
+      "inlineJoins": 0,
+      "inlineMicros": 0,
+      "proveJoins": 0,
+      "proveMicros": 0,
+      "delegatedJobs": 8898,
+      "residualJobs": 1329,
+      "settleMicros": 719445,
+      "preparedEdges": 1323,
+      "preparedMicros": 16230645,
+      "arrivalGathers": 1443,
+      "firstJobs": 840,
+      "firstBytes": 356450304
+    },
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "b156a6e570eaa8bc9fd81d0b945a780e928630a7a4da4fec39acd2eb08e03bad",
+      "workerSha256": "ae8261661f27d3b1c733b45ce05bd1aa1e8b968b57167427b3d38cabdb9a1130"
+    },
+    "binding": "blake3:cb5fa01b1cbb50b6d0beaed7996c9932fc4e74c2315b51a1cdb7e2cc03610f26",
+    "workers": 12,
+    "wallMs": 34625.18307900001,
+    "elapsedMs": 27069.854999899864,
+    "readyMs": 7036.580000042915,
+    "verifyMs": 825.7749999761581,
+    "verifiedBytes": 2174280000,
+    "loaderBytes": 2162275860,
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "sourceBytes": 4743311484,
+    "localMicros": 4900935,
+    "hashMicros": 6206290,
+    "leafReads": 11067,
+    "transportPeakBytes": 3604480,
+    "verificationBytes": 7342784,
+    "rowProofBytes": 40669308,
+    "rowProofHits": 0,
+    "rowProofGroups": 662,
+    "rowProofReads": 40669308,
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "runtimePeakBytes": 2921600304,
+    "waitMicros": 2659230
+  }
+]

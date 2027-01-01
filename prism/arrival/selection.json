@@ -1,0 +1,100 @@
+{
+  "incumbent": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "candidate": "ae8261661f27d3b1c733b45ce05bd1aa1e8b968b57167427b3d38cabdb9a1130",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 9922.292500019073,
+      "candidate": 9965.155000001192
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 16926.821916,
+      "candidate": 17088.63604175
+    },
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 21272.308749973774,
+      "candidate": 21711.937499970198
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 28483.939179499997,
+      "candidate": 29035.74407125
+    }
+  ],
+  "selected": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "intervals": {
+    "generation": [
+      {
+        "issueToMatchUs": 697005,
+        "matchToDispatchUs": 535855,
+        "outsidePreparedEdgesUs": 8192025
+      },
+      {
+        "issueToMatchUs": 606605,
+        "matchToDispatchUs": 456830,
+        "outsidePreparedEdgesUs": 9256810
+      },
+      {
+        "issueToMatchUs": 674020,
+        "matchToDispatchUs": 523440,
+        "outsidePreparedEdgesUs": 7995120
+      },
+      {
+        "issueToMatchUs": 587475,
+        "matchToDispatchUs": 447965,
+        "outsidePreparedEdgesUs": 9887470
+      }
+    ],
+    "prefill": [
+      {
+        "issueToMatchUs": 7452120,
+        "matchToDispatchUs": 2823490,
+        "outsidePreparedEdgesUs": 8848915
+      },
+      {
+        "issueToMatchUs": 13046365,
+        "matchToDispatchUs": 3184280,
+        "outsidePreparedEdgesUs": 10839210
+      },
+      {
+        "issueToMatchUs": 8233300,
+        "matchToDispatchUs": 2981035,
+        "outsidePreparedEdgesUs": 9537695
+      },
+      {
+        "issueToMatchUs": 7977390,
+        "matchToDispatchUs": 3022390,
+        "outsidePreparedEdgesUs": 8901560
+      }
+    ]
+  }
+}
