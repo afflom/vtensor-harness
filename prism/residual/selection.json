@@ -1,0 +1,1263 @@
+{
+  "decision": {
+    "eligible": false,
+    "missing": [
+      [
+        "independent",
+        "prefill",
+        "elapsedMs"
+      ],
+      [
+        "independent",
+        "prefill",
+        "wallMs"
+      ],
+      [
+        "independent",
+        "generation",
+        "wallMs"
+      ],
+      [
+        "combined",
+        "generation",
+        "elapsedMs"
+      ],
+      [
+        "combined",
+        "generation",
+        "wallMs"
+      ]
+    ],
+    "program": "blake3:638599317b02c1bc385019d98d19f93386b213b41a96feafb7a08864c84146ab",
+    "evaluated": 13,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "selection": {
+    "commitment": "blake3:b01aaa001a98cd4f053c026132da0ae90cbc7fa9e4cab17e478b18ed466a7903",
+    "initial": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "5240430a44de8c4eac59fcbea5a1f6fbac7e4959fd845e1ac72a9ba0f942cf36",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 105052.80500000715,
+          "candidate": 77781.42999994755
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 132606.189504,
+          "candidate": 112620.02745350002
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 14297.569999933243,
+          "candidate": 18586.105000019073
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 24858.9230925,
+          "candidate": 32487.857334000004
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 265212.379008
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 155562.8599998951
+            },
+            "build": {
+              "count": 2,
+              "ms": 65734.48999989033
+            },
+            "bind": {
+              "count": 2,
+              "ms": 3942.7049072146256
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 49717.846185
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 37172.21000003815
+            },
+            "build": {
+              "count": 2,
+              "ms": 25184.06499993801
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2619.4396680238497
+            }
+          },
+          "less": false
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 4708705,
+            "memory": 99447,
+            "io": 978717
+          },
+          {
+            "cpu": 20140043,
+            "memory": 131236,
+            "io": 964127
+          },
+          {
+            "cpu": 131589473,
+            "memory": 10937769,
+            "io": 1745258
+          },
+          {
+            "cpu": 117646531,
+            "memory": 145659,
+            "io": 1198208
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 5484645,
+            "memory": 160737,
+            "io": 471189
+          },
+          {
+            "cpu": 2609327,
+            "memory": 126173,
+            "io": 190326
+          },
+          {
+            "cpu": 2673215,
+            "memory": 112215,
+            "io": 162200
+          },
+          {
+            "cpu": 4600774,
+            "memory": 34431,
+            "io": 503797
+          }
+        ]
+      }
+    },
+    "independent": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "5240430a44de8c4eac59fcbea5a1f6fbac7e4959fd845e1ac72a9ba0f942cf36",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 43908.8275000453,
+          "candidate": 53545.877499997616
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 58273.524158500004,
+          "candidate": 67940.377859
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 18066.68250000477,
+          "candidate": 17919.172500014305
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 28650.1082355,
+          "candidate": 29016.3685105
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 116547.04831700001
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 107091.75499999523
+            },
+            "build": {
+              "count": 2,
+              "ms": 25876.455000042915
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2912.545717961839
+            }
+          },
+          "less": false
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 57300.216471
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 35838.34500002861
+            },
+            "build": {
+              "count": 2,
+              "ms": 20000.799999952316
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2193.5920210190743
+            }
+          },
+          "less": false
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 19687592,
+            "memory": 14187890,
+            "io": 891799
+          },
+          {
+            "cpu": 15253288,
+            "memory": 872827,
+            "io": 921202
+          },
+          {
+            "cpu": 16313300,
+            "memory": 7011964,
+            "io": 1074973
+          },
+          {
+            "cpu": 20645134,
+            "memory": 2762302,
+            "io": 965678
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 3485686,
+            "memory": 32720,
+            "io": 316717
+          },
+          {
+            "cpu": 2672224,
+            "memory": 5,
+            "io": 301284
+          },
+          {
+            "cpu": 3715161,
+            "memory": 21944,
+            "io": 180119
+          },
+          {
+            "cpu": 3613346,
+            "memory": 77198,
+            "io": 341187
+          }
+        ]
+      }
+    },
+    "combined": {
+      "control": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "candidate": "5240430a44de8c4eac59fcbea5a1f6fbac7e4959fd845e1ac72a9ba0f942cf36",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 74480.81625002623,
+          "candidate": 65663.65374997258
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 95439.85683125,
+          "candidate": 90280.20265625001
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 16182.126249969006,
+          "candidate": 18252.63875001669
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 26754.515664,
+          "candidate": 30752.112922250002
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 381759.427325
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 262654.6149998903
+            },
+            "build": {
+              "count": 4,
+              "ms": 91610.94499993324
+            },
+            "bind": {
+              "count": 4,
+              "ms": 6855.250625176464
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 107018.062656
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 73010.55500006676
+            },
+            "build": {
+              "count": 4,
+              "ms": 45184.86499989033
+            },
+            "bind": {
+              "count": 4,
+              "ms": 4813.031689042924
+            }
+          },
+          "less": false
+        }
+      },
+      "intervals": {
+        "prefill": [
+          {
+            "cpu": 4708705,
+            "memory": 99447,
+            "io": 978717
+          },
+          {
+            "cpu": 20140043,
+            "memory": 131236,
+            "io": 964127
+          },
+          {
+            "cpu": 131589473,
+            "memory": 10937769,
+            "io": 1745258
+          },
+          {
+            "cpu": 117646531,
+            "memory": 145659,
+            "io": 1198208
+          },
+          {
+            "cpu": 19687592,
+            "memory": 14187890,
+            "io": 891799
+          },
+          {
+            "cpu": 15253288,
+            "memory": 872827,
+            "io": 921202
+          },
+          {
+            "cpu": 16313300,
+            "memory": 7011964,
+            "io": 1074973
+          },
+          {
+            "cpu": 20645134,
+            "memory": 2762302,
+            "io": 965678
+          }
+        ],
+        "generation": [
+          {
+            "cpu": 5484645,
+            "memory": 160737,
+            "io": 471189
+          },
+          {
+            "cpu": 2609327,
+            "memory": 126173,
+            "io": 190326
+          },
+          {
+            "cpu": 2673215,
+            "memory": 112215,
+            "io": 162200
+          },
+          {
+            "cpu": 4600774,
+            "memory": 34431,
+            "io": 503797
+          },
+          {
+            "cpu": 3485686,
+            "memory": 32720,
+            "io": 316717
+          },
+          {
+            "cpu": 2672224,
+            "memory": 5,
+            "io": 301284
+          },
+          {
+            "cpu": 3715161,
+            "memory": 21944,
+            "io": 180119
+          },
+          {
+            "cpu": 3613346,
+            "memory": 77198,
+            "io": 341187
+          }
+        ]
+      }
+    },
+    "promote": false,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "limits": {
+    "single": {
+      "accepted": 190464,
+      "rejected": 12
+    },
+    "shared": {
+      "accepted": 190464,
+      "rejected": 12
+    },
+    "count": 2,
+    "cases": 66048,
+    "originalBytes": 400,
+    "scaledBytes": 528
+  },
+  "sites": [
+    {
+      "symbol": "prism_compact_xxs",
+      "argument": 5,
+      "body": "blake3:a727a5896f7ee96a427932c90bb0c49a70d510545c487eaa9bcb333577ad8b26",
+      "single": {
+        "copies": 0,
+        "loads": 0,
+        "stores": 0,
+        "dots": 1
+      },
+      "other": {
+        "copies": 1,
+        "loads": 4,
+        "stores": 4,
+        "dots": 4
+      }
+    },
+    {
+      "symbol": "prism_compact_s",
+      "argument": 5,
+      "body": "blake3:ff0c52f854a2f00b8495f4fe1b118c7663c2e1b0429de8456b81518872d57442",
+      "single": {
+        "copies": 0,
+        "loads": 0,
+        "stores": 0,
+        "dots": 1
+      },
+      "other": {
+        "copies": 1,
+        "loads": 4,
+        "stores": 4,
+        "dots": 4
+      }
+    }
+  ],
+  "activity": {
+    "prefill": {
+      "prior": {
+        "relation": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+        "blocks": 20745012,
+        "prepared": 165960096,
+        "consumed": 917379136,
+        "uniformMinimum": 5310723072,
+        "dependent": 29356132352,
+        "fold": 7339033088,
+        "expand": 5310723072,
+        "before": 8298004800,
+        "after": 10953366336
+      },
+      "candidate": {
+        "relation": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+        "blocks": 22522798,
+        "prepared": 180182384,
+        "consumed": 996121136,
+        "uniformMinimum": 5765836288,
+        "dependent": 31875876352,
+        "fold": 7968969088,
+        "expand": 5765836288,
+        "before": 9009119200,
+        "after": 11892037344
+      }
+    },
+    "generation": {
+      "prior": {
+        "relation": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+        "blocks": 0,
+        "prepared": 0,
+        "consumed": 0,
+        "uniformMinimum": 0,
+        "dependent": 0,
+        "fold": 0,
+        "expand": 0,
+        "before": 0,
+        "after": 0
+      },
+      "candidate": {
+        "relation": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+        "blocks": 0,
+        "prepared": 0,
+        "consumed": 0,
+        "uniformMinimum": 0,
+        "dependent": 0,
+        "fold": 0,
+        "expand": 0,
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  "observed": {
+    "prefill": {
+      "demand": {
+        "physical": 11604590592,
+        "promised": 11604590592,
+        "extraCoordinates": 0,
+        "pricedProducts": 38525440,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 2422,
+          "publications": 232,
+          "pending": 18774,
+          "bindingCoefficients": 31064064,
+          "bindingProducts": 421816320,
+          "geometries": 232
+        },
+        "eliminatedByEquivalence": 1265448960,
+        "eliminatedByScope": 1533163520,
+        "replayedProducts": 154101760,
+        "executedProducts": 47289690112,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 1585152,
+            "products": 19980800
+          },
+          "s_direct": {
+            "coefficients": 1228878336,
+            "products": 6001504256
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 4321746432,
+            "products": 16132828672
+          },
+          "xxs_calibration": {
+            "coefficients": 1441792,
+            "products": 18544640
+          },
+          "xxs_direct": {
+            "coefficients": 1110988800,
+            "products": 5723822080
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 4939950080,
+            "products": 19238907904
+          },
+          "publish": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "borrow": {
+            "coefficients": 0,
+            "products": 0
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 3495860224,
+          "shared": 5765836288
+        },
+        "products": {
+          "linear": 3495860224,
+          "shared": 31875876352
+        }
+      },
+      "linearBlocks": 13655704,
+      "sharedBlocks": 22522798
+    },
+    "generation": {
+      "demand": {
+        "physical": 8053063680,
+        "promised": 8053063680,
+        "extraCoordinates": 0,
+        "pricedProducts": 156672,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 72,
+          "publications": 9,
+          "pending": 238,
+          "bindingCoefficients": 1474560,
+          "bindingProducts": 1474560,
+          "geometries": 9
+        },
+        "eliminatedByEquivalence": 4423680,
+        "eliminatedByScope": 5271552,
+        "replayedProducts": 626688,
+        "executedProducts": 8053690368,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 87040,
+            "products": 87040
+          },
+          "s_direct": {
+            "coefficients": 93734912,
+            "products": 93734912
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 3664274432,
+            "products": 3664274432
+          },
+          "xxs_calibration": {
+            "coefficients": 69632,
+            "products": 69632
+          },
+          "xxs_direct": {
+            "coefficients": 398168064,
+            "products": 398168064
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 1284726784,
+            "products": 1284726784
+          },
+          "publish": {
+            "coefficients": 1029701632,
+            "products": 1029701632
+          },
+          "borrow": {
+            "coefficients": 1582301184,
+            "products": 1582301184
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 4949001216,
+          "shared": 0
+        },
+        "products": {
+          "linear": 4949001216,
+          "shared": 0
+        }
+      },
+      "linearBlocks": 19332036,
+      "sharedBlocks": 0
+    }
+  },
+  "widths": {
+    "prefill": {
+      "compact": [
+        {
+          "columns": 1,
+          "coefficients": 3495860224,
+          "products": 3495860224
+        },
+        {
+          "columns": 2,
+          "coefficients": 2044530688,
+          "products": 4089061376
+        },
+        {
+          "columns": 3,
+          "coefficients": 1194348544,
+          "products": 3583045632
+        },
+        {
+          "columns": 4,
+          "coefficients": 551415808,
+          "products": 2205663232
+        },
+        {
+          "columns": 5,
+          "coefficients": 393295872,
+          "products": 1966479360
+        },
+        {
+          "columns": 6,
+          "coefficients": 288942080,
+          "products": 1733652480
+        },
+        {
+          "columns": 7,
+          "coefficients": 175476736,
+          "products": 1228337152
+        },
+        {
+          "columns": 8,
+          "coefficients": 150026240,
+          "products": 1200209920
+        },
+        {
+          "columns": 9,
+          "coefficients": 94367744,
+          "products": 849309696
+        },
+        {
+          "columns": 10,
+          "coefficients": 100265984,
+          "products": 1002659840
+        },
+        {
+          "columns": 11,
+          "coefficients": 104849408,
+          "products": 1153343488
+        },
+        {
+          "columns": 12,
+          "coefficients": 78102528,
+          "products": 937230336
+        },
+        {
+          "columns": 13,
+          "coefficients": 67708416,
+          "products": 880209408
+        },
+        {
+          "columns": 14,
+          "coefficients": 59771904,
+          "products": 836806656
+        },
+        {
+          "columns": 15,
+          "coefficients": 56960000,
+          "products": 854400000
+        },
+        {
+          "columns": 16,
+          "coefficients": 53299200,
+          "products": 852787200
+        },
+        {
+          "columns": 17,
+          "coefficients": 24705024,
+          "products": 419985408
+        },
+        {
+          "columns": 18,
+          "coefficients": 25994240,
+          "products": 467896320
+        },
+        {
+          "columns": 19,
+          "coefficients": 40979456,
+          "products": 778609664
+        },
+        {
+          "columns": 20,
+          "coefficients": 28816896,
+          "products": 576337920
+        },
+        {
+          "columns": 21,
+          "coefficients": 25464832,
+          "products": 534761472
+        },
+        {
+          "columns": 22,
+          "coefficients": 11554816,
+          "products": 254205952
+        },
+        {
+          "columns": 23,
+          "coefficients": 23613952,
+          "products": 543120896
+        },
+        {
+          "columns": 24,
+          "coefficients": 29398016,
+          "products": 705552384
+        },
+        {
+          "columns": 25,
+          "coefficients": 19534848,
+          "products": 488371200
+        },
+        {
+          "columns": 26,
+          "coefficients": 19010560,
+          "products": 494274560
+        },
+        {
+          "columns": 27,
+          "coefficients": 28014592,
+          "products": 756393984
+        },
+        {
+          "columns": 28,
+          "coefficients": 10181632,
+          "products": 285085696
+        },
+        {
+          "columns": 29,
+          "coefficients": 7665664,
+          "products": 222304256
+        },
+        {
+          "columns": 30,
+          "coefficients": 16127488,
+          "products": 483824640
+        },
+        {
+          "columns": 31,
+          "coefficients": 9017344,
+          "products": 279537664
+        },
+        {
+          "columns": 32,
+          "coefficients": 1769472,
+          "products": 56623104
+        },
+        {
+          "columns": 33,
+          "coefficients": 1107968,
+          "products": 36562944
+        },
+        {
+          "columns": 34,
+          "coefficients": 1083392,
+          "products": 36835328
+        },
+        {
+          "columns": 35,
+          "coefficients": 12380160,
+          "products": 433305600
+        },
+        {
+          "columns": 36,
+          "coefficients": 1026048,
+          "products": 36937728
+        },
+        {
+          "columns": 37,
+          "coefficients": 1054720,
+          "products": 39024640
+        },
+        {
+          "columns": 39,
+          "coefficients": 7741440,
+          "products": 301916160
+        },
+        {
+          "columns": 42,
+          "coefficients": 2847744,
+          "products": 119605248
+        },
+        {
+          "columns": 43,
+          "coefficients": 1333760,
+          "products": 57351680
+        },
+        {
+          "columns": 45,
+          "coefficients": 1072128,
+          "products": 48245760
+        },
+        {
+          "columns": 47,
+          "coefficients": 978944,
+          "products": 46010368
+        }
+      ],
+      "calibration": [
+        {
+          "columns": 1,
+          "coefficients": 156672,
+          "products": 156672
+        },
+        {
+          "columns": 2,
+          "coefficients": 147456,
+          "products": 294912
+        },
+        {
+          "columns": 3,
+          "coefficients": 147456,
+          "products": 442368
+        },
+        {
+          "columns": 4,
+          "coefficients": 147456,
+          "products": 589824
+        },
+        {
+          "columns": 5,
+          "coefficients": 147456,
+          "products": 737280
+        },
+        {
+          "columns": 6,
+          "coefficients": 147456,
+          "products": 884736
+        },
+        {
+          "columns": 7,
+          "coefficients": 147456,
+          "products": 1032192
+        },
+        {
+          "columns": 8,
+          "coefficients": 147456,
+          "products": 1179648
+        },
+        {
+          "columns": 9,
+          "coefficients": 147456,
+          "products": 1327104
+        },
+        {
+          "columns": 10,
+          "coefficients": 147456,
+          "products": 1474560
+        },
+        {
+          "columns": 11,
+          "coefficients": 147456,
+          "products": 1622016
+        },
+        {
+          "columns": 12,
+          "coefficients": 147456,
+          "products": 1769472
+        },
+        {
+          "columns": 13,
+          "coefficients": 159744,
+          "products": 2076672
+        },
+        {
+          "columns": 14,
+          "coefficients": 61440,
+          "products": 860160
+        },
+        {
+          "columns": 15,
+          "coefficients": 77824,
+          "products": 1167360
+        },
+        {
+          "columns": 16,
+          "coefficients": 98304,
+          "products": 1572864
+        },
+        {
+          "columns": 17,
+          "coefficients": 73728,
+          "products": 1253376
+        },
+        {
+          "columns": 18,
+          "coefficients": 73728,
+          "products": 1327104
+        },
+        {
+          "columns": 19,
+          "coefficients": 73728,
+          "products": 1400832
+        },
+        {
+          "columns": 20,
+          "coefficients": 73728,
+          "products": 1474560
+        },
+        {
+          "columns": 21,
+          "coefficients": 36864,
+          "products": 774144
+        },
+        {
+          "columns": 22,
+          "coefficients": 36864,
+          "products": 811008
+        },
+        {
+          "columns": 23,
+          "coefficients": 41472,
+          "products": 953856
+        },
+        {
+          "columns": 24,
+          "coefficients": 41472,
+          "products": 995328
+        },
+        {
+          "columns": 25,
+          "coefficients": 46080,
+          "products": 1152000
+        },
+        {
+          "columns": 26,
+          "coefficients": 46080,
+          "products": 1198080
+        },
+        {
+          "columns": 27,
+          "coefficients": 46080,
+          "products": 1244160
+        },
+        {
+          "columns": 28,
+          "coefficients": 46080,
+          "products": 1290240
+        },
+        {
+          "columns": 29,
+          "coefficients": 27648,
+          "products": 801792
+        },
+        {
+          "columns": 30,
+          "coefficients": 27648,
+          "products": 829440
+        },
+        {
+          "columns": 31,
+          "coefficients": 27648,
+          "products": 857088
+        },
+        {
+          "columns": 32,
+          "coefficients": 15360,
+          "products": 491520
+        },
+        {
+          "columns": 33,
+          "coefficients": 10240,
+          "products": 337920
+        },
+        {
+          "columns": 34,
+          "coefficients": 10240,
+          "products": 348160
+        },
+        {
+          "columns": 35,
+          "coefficients": 18432,
+          "products": 645120
+        },
+        {
+          "columns": 36,
+          "coefficients": 10240,
+          "products": 368640
+        },
+        {
+          "columns": 37,
+          "coefficients": 10240,
+          "products": 378880
+        },
+        {
+          "columns": 39,
+          "coefficients": 18432,
+          "products": 718848
+        },
+        {
+          "columns": 42,
+          "coefficients": 18432,
+          "products": 774144
+        },
+        {
+          "columns": 43,
+          "coefficients": 10240,
+          "products": 440320
+        },
+        {
+          "columns": 45,
+          "coefficients": 5120,
+          "products": 230400
+        },
+        {
+          "columns": 47,
+          "coefficients": 5120,
+          "products": 240640
+        }
+      ]
+    },
+    "generation": {
+      "compact": [
+        {
+          "columns": 1,
+          "coefficients": 4949001216,
+          "products": 4949001216
+        }
+      ],
+      "calibration": [
+        {
+          "columns": 1,
+          "coefficients": 156672,
+          "products": 156672
+        }
+      ]
+    }
+  },
+  "reach": {
+    "prefill": {
+      "relation": "blake3:8c58bba82fafb845fdb1219e05562d644043f35aaf8cd99cd32144adcec9fba4",
+      "factors": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+      "phases": {
+        "compact": {
+          "dependent": 31875876352,
+          "fold": 7968969088,
+          "expand": 5765836288,
+          "floor": 4444983808
+        },
+        "calibration": {
+          "dependent": 38368768,
+          "fold": 9592192,
+          "expand": 2870272,
+          "floor": 2759680
+        }
+      },
+      "total": 47289690112,
+      "exposed": 31914245120,
+      "other": 15375444992
+    },
+    "generation": {
+      "relation": "blake3:8c58bba82fafb845fdb1219e05562d644043f35aaf8cd99cd32144adcec9fba4",
+      "factors": "blake3:c059f31f67b133806b27007958c4d0b81bbf08a82a12186dc522ef4b6b0ff99b",
+      "phases": {
+        "compact": {
+          "dependent": 0,
+          "fold": 0,
+          "expand": 0,
+          "floor": 0
+        },
+        "calibration": {
+          "dependent": 0,
+          "fold": 0,
+          "expand": 0,
+          "floor": 0
+        }
+      },
+      "total": 8053690368,
+      "exposed": 0,
+      "other": 8053690368
+    }
+  }
+}

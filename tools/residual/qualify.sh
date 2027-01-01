@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+upstream=$(realpath "${1:?prepared Wllama tree}")
+work=$(realpath "${2:?empty scratch directory}")
+stage=tools/residual
+bash "$stage/control.sh" "$upstream" "$work"
+bash "$stage/build.sh" "$work"
+bash "$stage/measure.sh" "$work"
+bash "$stage/confirm.sh" "$work"
+bash "$stage/diagnose.sh" "$upstream" "$work"
+node "$stage/verify.mjs" "$work/results" issue
+node "$stage/report.mjs" "$work/results" > "$work/results/README.md"
