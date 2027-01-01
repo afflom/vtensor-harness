@@ -1,3 +1,4 @@
+import {predecessor,arithmetic} from '../interleave/history.mjs';
 // Recompute the coordinate law independently of the executable trial.
 // A Console checkpoint witnesses closure, not elapsed time or equality.
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ export function prove(layout){
   return {layout,bound:String(bound),temporaryBytes:cells*BigInt64Array.BYTES_PER_ELEMENT};
 }
 export function plan(dir,artifact=deployed()){
-  const {checks,linux,web,browser,shared,add,finish}=hostPair(dir,'subwords',previous,artifact);
+  const {checks,linux,web,browser,shared,add,finish}=hostPair(dir,'subwords',previous,arithmetic(artifact,read(dir,'browser').wasmSha256));
   assert.deepEqual(shared.lanes,reference.linux);
   for(const [child,parent] of [[linux,reference.linux],[web,reference.browser]]){
     assert.equal(child.input,parent.output);
@@ -67,7 +68,7 @@ export function plan(dir,artifact=deployed()){
   const measured=comparison(paired,[baseline,browser]);
   const traffic=overlap(read(dir,'result').teams);
   const timing=add('paired-measurements',{measured,traffic,evidence:identity(paired)},equality);
-  return finish(add('ordered-carry',[linux.reducer,...files('tools/subwords/verify.mjs')],timing));
+  return finish(add('ordered-carry',[linux.reducer,predecessor('tools/subwords/verify.mjs')],timing));
 }
 export function verify(dir){
   return check(plan(dir),read(dir,'equivalence'));

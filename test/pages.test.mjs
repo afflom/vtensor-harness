@@ -1,7 +1,7 @@
 import {publishedWorker} from '../tools/worker-identity.mjs';
 import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
-import equations from '../prism/pins/lifecycle.json' with {type:'json'};
+import equations from '../prism/interleave/lifecycle.json' with {type:'json'};
 import { modelKappa } from '../src/prism/admission.mjs';
 import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
@@ -44,7 +44,7 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.equal(browser.providerKappa,kappa(encodeHost(
     [modelKappa,product.root,browser.surface],browser.available,browser.workers)));
   assert.notEqual(browser.providerKappa,native.providerKappa);
-  // The historical comparison remains the reference for the current WASM.
+  // Check the live arithmetic image independently from the archived comparison.
   const active=equations.activation;
   assert.equal(equations.wasmSha256,createHash('sha256').update(bytes).digest('hex'));
   assert.equal(equations.weights,product.root);
