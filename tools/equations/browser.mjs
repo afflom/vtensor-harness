@@ -6,7 +6,8 @@ import {probeBrowser} from '../probe-browser.mjs';
 import {verifyModule} from '../worker-identity.mjs';
 import {compile} from '../../native/equations/compiler.mjs';
 import report from '../../prism/verification.json' with {type:'json'};
-import worker from '../../prism/worker.json' with {type:'json'};
+import base from '../../prism/activation/browser.json' with {type:'json'};
+const {worker}=base;
 
 const {vector,coding,control,scenarios,reference,modelKappa,weights}=report;
 const expected={...Object.fromEntries(Object.entries(scenarios).map(([name,x])=>[name,x.scores])),

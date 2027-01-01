@@ -1,7 +1,7 @@
 import {publishedWorker} from '../tools/worker-identity.mjs';
 import { checkLocality } from '../tools/check-locality.mjs';
 import { createHash } from 'node:crypto';
-import equations from '../prism/segments/lifecycle.json' with {type:'json'};
+import equations from '../prism/pins/lifecycle.json' with {type:'json'};
 import { modelKappa } from '../src/prism/admission.mjs';
 import { nativeHost, encodeHost } from '../src/prism/provider.mjs';
 import { kappa } from '../node_modules/prism-code/src/blake3.mjs';
@@ -32,7 +32,8 @@ test('Pages publishes relative Llama Chat assets and the strict JSPI CPU runtime
   assert.equal(report.modelKappa,modelKappa);
   const published=JSON.parse(readFileSync('prism/worker.json'));
   assert.equal(published.modelKappa,modelKappa);
-  assert.equal(published.moduleSha256,report.workerSha256);
+  assert.equal(JSON.parse(readFileSync('prism/segments/lifecycle.json')).worker.moduleSha256,report.workerSha256);
+  assert.equal(published.moduleSha256,equations.worker.moduleSha256);
   assert.equal(published.workerSha256,publishedWorker());
   assert.equal(activations.modelKappa,modelKappa);
   assert.equal(report.weights,product.root);
