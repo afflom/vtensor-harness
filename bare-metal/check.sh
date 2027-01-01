@@ -147,6 +147,7 @@ if (( $# )); then
     node tests/test-specialization.mjs target/proof/plan.json
     python3 -B tests/test_proof_families.py
     python3 -B tests/test_proof_plan.py
+    python3 -B tests/test_register_laws.py "$current"
     node ../../prism/obligations/resolution.test.mjs
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution

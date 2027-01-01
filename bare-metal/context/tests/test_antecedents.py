@@ -65,6 +65,10 @@ def check():
     subsets = [set(k for k,take in zip(keys,mask) if take)
                for mask in product((False,True),repeat=len(keys))]
     count = 0
+    required,proved={},{}
+    laws=Families(lambda k,c,v:required.__setitem__((k,c),v),
+                  lambda k,c,v:proved.__setitem__((k,c),v))
+    cases=[]
     for rows in product([None]+subsets, repeat=len(keys)):
         graph.update(zip(keys,rows))
         # Independent synchronous rounds from no prior evidence.
@@ -74,15 +78,24 @@ def check():
             if fresh == expected:
                 break
             expected = fresh
-        required, proved = {}, {}
-        laws = Families(lambda k,c,v:required.__setitem__((k,c),v),
-                        lambda k,c,v:proved.__setitem__((k,c),v))
+        # Disjoint coordinates permit one compilation of every graph.
+        case=len(cases)
+        cases.append((dict(graph),expected))
         for (kind,c),ps in graph.items():
-            laws.instance(kind,c,c,'shared',(c,ps is not None),ps or ())
-        def rule(_):
-            return lambda env:env[0] if env[1] else OPEN
-        _, joins = laws.resolve({k:rule for k,_ in keys},required,proved)
-        require(set(proved)==expected, 'rule order changed discharge')
+            edges=() if ps is None else [(k,(case,v)) for k,v in sorted(ps)]
+            laws.instance(kind,(case,c),c,'shared',(c,ps is not None),edges)
+    def rule(_):
+        return lambda env:env[0] if env[1] else OPEN
+    _, all_joins = laws.resolve({k:rule for k,_ in keys},required,proved)
+    for case,(graph,expected) in enumerate(cases):
+        observed={(k,c) for k,c in keys if (k,(case,c)) in proved}
+        require(observed==expected,'rule order changed discharge')
+        joins={}
+        for k,c in keys:
+            key=k,(case,c)
+            if key in all_joins:
+                require(all(n==case for _,(n,_) in all_joins[key]),'foreign premise')
+                joins[k,c]=[(label,v) for label,(_,v) in all_joins[key]]
         left = set(keys)-expected
         blocked = {k:set(ps)-expected for k,ps in joins.items() if k in left}
         _,cycles = frontier(left,blocked)

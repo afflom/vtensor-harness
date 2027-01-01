@@ -7,6 +7,43 @@ import sys
 from demand import placement
 
 
+def changes(before,after):
+    """Compare families only. Never carry evidence across admitted scopes."""
+    fields=('required','established','open')
+    def row(counts,key):
+        if key not in counts:
+            return (0,)*len(fields)
+        values=tuple(counts[key][f] for f in fields)
+        if (any(type(n) is not int or n<0 for n in values) or
+                values[0]!=values[1]+values[2]):
+            raise ValueError('inconsistent obligation counts')
+        return values
+    for key in sorted(before.keys()|after.keys()):
+        old,new=row(before,key),row(after,key)
+        if old!=new:
+            yield key,tuple(b-a for a,b in zip(old,new))
+
+
+def comparison(folder,summary):
+    from series import checks
+    control=json.loads((folder/'result.json').read_bytes())['previous']['firmware']
+    source,=(path.parent for path in checks.glob('*/result.json')
+             if json.loads(path.read_bytes())['candidate']['firmware']==control)
+    prior=json.loads((source/'completion.json').read_bytes())['summary']
+    lines=['','## Change against the paired control','',
+           f"Control firmware `{control}` has scope `{prior['scope']}`. "
+           "The table shows net changes in family counts. A zero change does not "
+           "establish identity or authorize reuse across scopes.",'',
+           '| Family | Required change | Established change | Open change |',
+           '|---|---:|---:|---:|']
+    for key,(total,proved,remaining) in changes(prior['counts'],summary['counts']):
+        lines.append(f"| {key} | {total:+,} | {proved:+,} | {remaining:+,} |")
+    lines+=['',f"Residual identity changed from `{prior['missing']}` to `{summary['missing']}`."
+            if prior['missing']!=summary['missing'] else
+            f"Both residuals have identity `{summary['missing']}`."]
+    return lines
+
+
 def render(directory):
     report=json.loads((directory/'completion.json').read_bytes())
     s=report['summary']
@@ -21,6 +58,8 @@ def render(directory):
            '', '| Obligation | Required | Established | Open |','|---|---:|---:|---:|']
     for key,c in s['counts'].items():
         lines.append(f"| {key} | {c['required']:,} | {c['established']:,} | {c['open']:,} |")
+    if 'resolution' in s:
+        lines+=comparison(directory,s)
     package=s['package']
     directory=s['directory']
     lines+=['','## Linked representations','',
@@ -50,6 +89,24 @@ def render(directory):
             leaf=p['finite']
             lines.append(f"| {names[key]} | {leaf['entry']:#x} | {len(bytes.fromhex(leaf['code']))} | "
                          f"{len(bytes.fromhex(leaf['data']))} |")
+    if 'resolution' in s:
+        graph=s['resolution']
+        lines+=['','## Register transformations','',
+                f"Prism scheduled {graph['required']:,} judgments from {graph['known']:,} direct facts. "
+                f"The typed graph shares {graph['conjunctions']:,} conjunction uses across "
+                f"{graph['gates']:,} gates. The independent replay reconstructed the ranked applications "
+                "and the open difference before publishing any derived judgment.",'',
+                "For each admitted register interval the constructor checks the exact linked words, "
+                "ordered dictionary bindings, register updates and outgoing state. Lean checks "
+                "the full composition over arbitrary initial register contents. This establishes "
+                "the local instruction relation. Entry, downstream behavior and resource settlement "
+                "retain separate obligations.",'',
+                '| Workload | Register intervals | Instructions |',
+                '|---|---:|---:|']
+        for key,p in sorted(report['programs'].items(),key=lambda item:names[item[0]]):
+            starts=set(p['updates'])
+            size=sum(r['words'] for r in p['regions'] if r['start'] in starts)
+            lines.append(f"| {names[key]} | {len(starts)} | {size} |")
     accesses=sum(len(r['accesses']) for b in report['programs'].values() for r in b['regions'])
     lines+=['', 'Control and exception sites, exception or system effect, external frame effect and relative '
             'return are implications under the owning program’s entry and exception authority. A proof '

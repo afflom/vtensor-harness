@@ -1,10 +1,10 @@
 # Prism on AArch64 bare metal
 
-**Runtime completion is open.** The [current inventory](context/checks/settlement/obligations.md) establishes 6,129 of 14,906 claims across seven linked images. As in the [previous inventory](context/checks/realization/obligations.md), 8,777 remain open. The [proof dependencies](context/checks/settlement/antecedents.md) identify missing premises. [Inspect the difference](DERIVATION.md#whole-runtime-completion) or run `bash bare-metal/check.sh --complete "$packet/prism-board-chat.pyz"` on a prepared build.
+**Runtime completion is open.** The [current inventory](context/checks/transfers/obligations.md) establishes 6,155 of 14,909 claims across seven linked images. The [previous inventory](context/checks/settlement/obligations.md) had 8,777 open claims. The compiler established 26 more instruction refinements and introduced three source obligations. That leaves 8,754 open claims. The [proof dependencies](context/checks/transfers/antecedents.md) identify missing premises. [Inspect the difference](DERIVATION.md#whole-runtime-completion) or run `bash bare-metal/check.sh --complete "$packet/prism-board-chat.pyz"` on a prepared build.
 
 The [placement compiler](RUNTIME.md#from-numerical-support-to-physical-cost) derives measurement counts, readiness and prior use from the same graph that prices execution. Forced direct work contributes evidence even under memory pressure. The [qualification](context/tests/qualification.md#settling-placement-costs) covers receipt replacement, constrained execution and the limits of the timing evidence.
 
-The [finite projection compiler](context/system/protocol.mjs) derives an ARM64 function from the typed observation graph. The [linked verifier](DERIVATION.md#finite-functions-in-the-linked-image) establishes instruction refinement for one complete function in each of seven images. The remaining 988 regions still require semantic evidence. See the [finite projection measurements](context/tests/qualification.md#direct-finite-projection).
+The [finite projection compiler](context/system/protocol.mjs) derives an ARM64 function from the typed observation graph. The [linked verifier](DERIVATION.md#finite-functions-in-the-linked-image) establishes instruction refinement for one complete function in each of seven images. The [register proof generator](DERIVATION.md#verification-by-family) covers 26 additional regions, leaving 962 without instruction refinement. See the [paired trials and limits](context/tests/qualification.md#register-transfer-qualification) and the [finite projection measurements](context/tests/qualification.md#direct-finite-projection).
 
 The [physical constructor](context/system/construct.py) now emits the installed ARM64 kernel from addressed transfer operands and authenticated instruction fields. The [independent comparison](context/tests/qualification.md#physical-construction-comparison) covers seven images and exposes missing register reads in the lifted semantics. This change adds build work. The paired runs showed no consistent inference improvement.
 
@@ -108,7 +108,7 @@ The [ordered fold compiler](RUNTIME.md#ordered-release-of-routed-contributions) 
 
 ## Check the recorded runs without weights
 
-From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. For firmware construction, fresh linked verification and the strict completion gate, install `python3 -m pip install pypcode==4.1.0` in the active Python environment. Archived replay does not import the translator. Linked verification uses GNU binutils and the Rust toolchain’s LLD to reconstruct the [physical execution relation](DERIVATION.md#one-execution-relation-per-linked-image) from the compiler inputs.
+From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. Firmware construction, register proof replay, `--laws` and the strict completion gate require `python3 -m pip install pypcode==4.1.0` in the active Python environment, the pinned [Lean toolchain](context/lean-toolchain) and the Rust toolchain's LLVM disassembler. Linked verification also uses GNU binutils and the Rust toolchain’s LLD to reconstruct the [physical execution relation](DERIVATION.md#one-execution-relation-per-linked-image) from the compiler inputs.
 
 ```bash
 bash bare-metal/check.sh

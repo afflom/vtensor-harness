@@ -1,0 +1,211 @@
+{
+  "root": "__main__.py",
+  "uses": {
+    "__main__.py": [
+      "boot.py",
+      "identity",
+      "firmware",
+      "firmware.sha256",
+      "prefix"
+    ],
+    "boot.py": [
+      "media.py",
+      "volume.py",
+      "immutable.py",
+      "topology.py",
+      "board.py",
+      "media.py"
+    ],
+    "media.py": [],
+    "board.py": [
+      "board.json",
+      "provider.json"
+    ],
+    "topology.py": [
+      "board.py"
+    ],
+    "immutable.py": [
+      "cover.py",
+      "media.py",
+      "board.py",
+      "decoder.json"
+    ],
+    "cover.py": [],
+    "volume.py": [
+      "board.py",
+      "decoder.json"
+    ]
+  },
+  "members": {
+    "__main__.py": {
+      "bytes": 2171,
+      "sha256": "d5162aec93ba44c4d59ea133a79fa515f7abcd4db711c5f0076c6f1350caec44"
+    },
+    "board.json": {
+      "bytes": 73465,
+      "sha256": "0728df0e6c9f06f3c25522032434ee237075b21ff376bf748e79e11f9e1e1547"
+    },
+    "board.py": {
+      "bytes": 3360,
+      "sha256": "a8ee95cd1ee190b58743cb14be9b7c00d56fb3846cc82ecd18c515c34831371c"
+    },
+    "boot.py": {
+      "bytes": 5881,
+      "sha256": "ee2c9cd8ce1a9097f0d80391692d48620fff13a14d55240120dc2903f217c466"
+    },
+    "cover.py": {
+      "bytes": 5879,
+      "sha256": "6863ec8f0a61969529a5f0129f4c43f4f0e9496f3658dcf17e3b2925ebd397e9"
+    },
+    "decoder.json": {
+      "bytes": 578507,
+      "sha256": "f0bf1e3479061f39368a304782e1ada70c3f89ba1eec270894c26303214dab1c"
+    },
+    "firmware": {
+      "bytes": 18284544,
+      "sha256": "536cc6f9809a3abdc3ed60a464344a3c994078cc5be84e201e3d3c7ed75602bf"
+    },
+    "firmware.sha256": {
+      "bytes": 64,
+      "sha256": "b3dcf0544c68441dea2462360dd98cd85acc47e9d0f48c862061870ddb113ccb"
+    },
+    "identity": {
+      "bytes": 64,
+      "sha256": "a409cc1d2db51247d3b413c4586a68abd67b7f59271f79c427f6dab460b75232"
+    },
+    "immutable.py": {
+      "bytes": 4120,
+      "sha256": "592010cbb29f0c7cd84e7c30ca40797f4eaa1038d14eeb9ef068770100d59a98"
+    },
+    "media.py": {
+      "bytes": 8922,
+      "sha256": "a94340322e23dad4d9fcfca73410d85ef21d7600c33b7041cfc11bed6e2c1d0c"
+    },
+    "prefix": {
+      "bytes": 67153183,
+      "kappa": "blake3:5e1796fa63e9841abfd463fb6c54b3b4252d5d8659c96da010229721bccdbcdf"
+    },
+    "provider.json": {
+      "bytes": 610,
+      "sha256": "fa5f59b171b2610e10a86f674641cc8fba273382ea2ae08f07cd5806577a6f76"
+    },
+    "topology.py": {
+      "bytes": 10932,
+      "sha256": "ac531910bc7244baebf3231c4bc771ce77bd94afd80208338a715791b5b58f90"
+    },
+    "volume.py": {
+      "bytes": 6386,
+      "sha256": "e7dd3f9ea5c82ec8b7342998fd7e94c78ca68540df443ac1e77c4bfc16b8135e"
+    }
+  },
+  "key": "blake3:8714948d896638ff09c8954156142a1becce8910ce20f2789c00a4ae4dbaa03f",
+  "order": [
+    "__main__.py",
+    "boot.py",
+    "media.py",
+    "volume.py",
+    "board.py",
+    "board.json",
+    "provider.json",
+    "decoder.json",
+    "immutable.py",
+    "cover.py",
+    "topology.py",
+    "identity",
+    "firmware",
+    "firmware.sha256",
+    "prefix"
+  ],
+  "layout": [
+    [
+      "__main__.py",
+      0,
+      41,
+      2212
+    ],
+    [
+      "boot.py",
+      2212,
+      2249,
+      8130
+    ],
+    [
+      "media.py",
+      8130,
+      8168,
+      17090
+    ],
+    [
+      "volume.py",
+      17090,
+      17129,
+      23515
+    ],
+    [
+      "board.py",
+      23515,
+      23553,
+      26913
+    ],
+    [
+      "board.json",
+      26913,
+      26953,
+      100418
+    ],
+    [
+      "provider.json",
+      100418,
+      100461,
+      101071
+    ],
+    [
+      "decoder.json",
+      101071,
+      101113,
+      679620
+    ],
+    [
+      "immutable.py",
+      679620,
+      679662,
+      683782
+    ],
+    [
+      "cover.py",
+      683782,
+      683820,
+      689699
+    ],
+    [
+      "topology.py",
+      689699,
+      689740,
+      700672
+    ],
+    [
+      "identity",
+      700672,
+      700710,
+      700774
+    ],
+    [
+      "firmware",
+      700774,
+      700812,
+      18985356
+    ],
+    [
+      "firmware.sha256",
+      18985356,
+      18985401,
+      18985465
+    ],
+    [
+      "prefix",
+      18985465,
+      18985501,
+      86138684
+    ]
+  ]
+}

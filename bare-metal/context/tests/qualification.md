@@ -3315,8 +3315,8 @@ evidence for inspection. Qualification never accepts it as authority.
 
 ```sh
 work=$(mktemp -d)
-python3 -B tests/arithmetic_proof.py checks/settlement --export "$work/plan.json" > "$work/receipt.json"
-cmp "$work/receipt.json" checks/settlement/arithmetic.json
+python3 -B tests/arithmetic_proof.py checks/transfers --export "$work/plan.json" > "$work/receipt.json"
+cmp "$work/receipt.json" checks/transfers/arithmetic.json
 node tests/test-specialization.mjs "$work/plan.json"
 ```
 
@@ -3325,3 +3325,88 @@ are in `rows[i].deps`. For a ranked claim, its outstanding leaf indices
 are `plan.supports[plan.references[i]]`. An empty set is established.
 A null reference has no finite derivation. The strict command still
 requires both the original and extended differences to be empty.
+
+## Register transfer qualification
+
+The [candidate](../checks/transfers/obligations.md) compiled all 14,909
+constructor judgments through the shared [Prism proof compiler](../../../prism/obligations/resolution.mjs).
+The [independent checker](proof_plan.py) reconstructed the fixed point from
+221 direct facts before publication. The program represented 19,860
+conjunction uses with 12,923 gates. These figures measure proof work.
+
+Across seven images the [register rule](register_laws.py) checked 76
+instructions in 26 regions, including 16 instructions in five regions of
+the full provider. The [falsification tests](test_register_laws.py) change
+source and destination registers, relative targets, ordered effects and
+outgoing equations. An isolated correct assignment cannot certify an
+incorrect composed successor. The verifier checks the generated Lean terms
+with the pinned toolchain during construction and again during replay.
+
+The control had seven finite functions with instruction refinements. The
+candidate retains those seven and establishes 26 more local refinements.
+The three additional source derivations cover the proof compiler interface,
+kernel runner and register generator. The constructor leaves 8,754 open.
+The [extended proof program](../checks/transfers/arithmetic.json) retains
+three more machine-input obligations, leaving 8,757 open. Neither comparison
+permits transferring proofs solely on matching family counts. The
+[dependency report](../checks/transfers/antecedents.md) retains the separate
+authority and application premises for all 440 physical transitions.
+
+Each [long run](../checks/transfers/result.json) matched eight successive
+score vectors by digest and the emitted bytes. The guest read 1,646,198,784
+bytes and streamed 222,972,263 blocks in each run. Guest totals sum the
+first and following response times. Native totals come from the
+[initial](../checks/transfers/host.log) and [reversed](../checks/transfers/cpu-reverse/host.log)
+host comparisons.
+
+| Target and order | Control seconds | Candidate seconds |
+|---|---:|---:|
+| QEMU, control first | 66.05 | 76.33 |
+| QEMU, candidate first | 90.24 | 101.23 |
+| Native, candidate first | 22.71 | 23.91 |
+| Native, control first | 21.43 | 22.06 |
+
+The candidate was slower in both orders on both targets. The comparisons
+do not isolate a cause. The additional instruction proofs run during
+construction and qualification. They grant no speed or settlement credit.
+
+The [physical workflow](../checks/transfers/physical-flow.json) binds
+1,351 relationships and 39 outputs across eleven Console checkpoints.
+The [custody workflow](../checks/transfers/custody-flow.json) adds 18 steps.
+All checkpoints passed issuer verification. Independent replay rejected
+3,849 substitutions or omissions and 1,148 adjacent transpositions.
+The [pressure runs](../checks/transfers/lease) agreed on fresh, repeated
+and divergent predictions at 420 MiB of private RAM plus the read-only
+mapping and checkpoint volume. Every exact repeat recorded zero reads and
+zero newly verified bytes. This is a QEMU result.
+
+### What the register claim establishes
+
+The proved relationship is local to a linked entry and its exact word
+sequence. The Lean comparison covers the register state through the final
+transfer. It compares two interpretations and checks the outgoing affine
+facts. It does not establish that the caller requested the right function.
+For example, a different immediate defines a different update even if
+both decoders agree on that replacement. The original word binding must
+still match. SLEIGH flag temporaries are excluded from the architectural
+ports. The checker rejects any use of those temporaries as an operand in
+an admitted equation. This leaves the imported semantics and decoder
+bindings in the trusted base.
+
+Direct interior targets exclude an interval. An indirect target remains
+a separate obligation. Three of the admitted intervals compute arguments
+from the stack pointer. Preserving the value of that pointer does not
+authorize the destination to dereference those arguments. The constructor
+retains all seven entry and exception obligations, all 918 memory
+authorities, and all 995 resource and settlement claims. The established
+total includes implications whose hypotheses still have to be met at a
+use site. The concrete plan is checked by executable replay. Lean checks
+the register equations and the general specialization theorem separately.
+
+The automated successor challenge keeps the lifted machine updates intact
+and changes one conclusion or operand after the word checks. On this
+candidate it accepted the 26 original intervals and rejected 20 changed
+branch targets, six invalid return frames, two changed W-register
+immediates and one changed ADRP page. The last case exercises page
+addressing at the linked PC. A failed kernel invocation cannot satisfy a
+negative test unless Lean reports an unsolved goal for the false equation.

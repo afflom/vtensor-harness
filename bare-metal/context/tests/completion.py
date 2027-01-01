@@ -22,6 +22,7 @@ from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
 from authority import callee_family
 import finite_machine
+import register_laws
 from demand import project as byte_demand, cover_family, constraints, placement_dependencies
 from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
@@ -148,6 +149,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     aliases = functions(image,spans)
     entry = {v['address']:k for k,v in checked['functions'].items()}
     regions = []
+    registers = []
     machine=Machine()
     execution=Effects(machine.profile,processor['firmware'],effects)
     sections={}
@@ -202,6 +204,8 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
             regions.append(dict(demand=byte_demand(continuity),retirements=project(system,continuity),effects=execution.end(),continuity=continuity,start=start,words=sum(ops.values()),names=sorted(aliases[start,stop]),
                                 code=sha256(code).hexdigest(),entry=entry.get(start),
                                 registerTransfers=dynamic,returns=returns,system=system,accesses=accesses,operations=dict(sorted(ops.items()))))
+            if register_laws.candidate(regions[-1]):
+                registers.append(register_laws.capture(machine,regions[-1],code,transfers,operands,execution.terms))
     require(sum(r['words'] for r in regions) == report['words'],'missing executable words')
     plans=constraints(regions,transfers,machine.profile['ports'])
     for r in regions:
@@ -210,7 +214,10 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
                 finite=finite_machine.extract(image,data,machine,'prism_transition',execution.terms),
                 realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
-                regions=regions)
+                regions=regions,registers=registers)
+    # Construction and independent replay both require all the selected
+    # updates to close. Never replace a failed certificate with OPEN.
+    binary['updates']=sorted(register_laws.validate(binary,transfers,sinks))
     # No installed constructor product may bypass the finite-domain proof.
     # Independently recover the ordered alphabets from the admitted UML.
     uml=load(BASE/'system/board.json')['admission']['prismModel']['facets']['uml']
@@ -296,6 +303,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
 
     laws = Families(need,prove)
     controls = {}
+    updates = {}
     protections={}
     arithmetic = load(BASE/'system/decoder.json')['admission']['prismModel']['facets']['desiredState']['execution']
     carriers = load(directory/'carriers.json')
@@ -381,6 +389,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
                     {name:r['sha256'] for name,r in receipt['processor']['functions'].items()}
                     ==captured['functions'],'auxiliary processor mismatch')
         frame,transfers,sinks=audit_control(binary,graph,receipt)
+        certificates=register_laws.validate(binary,transfers,sinks)
+        require(sorted(certificates)==binary['updates'],'changed register proof domain')
         shape=proc if program=='provider' else by_program[program]
         binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
         record=binary['finite']
@@ -422,6 +432,15 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             if start==entry:
                 laws.instance('instruction refinement',key,effect,basis,[binding,record,r['effects']],
                               [('finite image',program),('physical ownership',key)])
+            elif start in certificates:
+                kernel,steps,*witness=certificates[start]
+                # Share the ordered rule sequence, keeping every machine,
+                # effect and operand assignment in its local environment.
+                definition={'updates':[label for label,_ in steps]}
+                env=[key,binding,kernel,steps]
+                insert(updates,key,(address(env),[binding,*witness]))
+                laws.instance('instruction refinement',key,effect,definition,env,
+                              [('physical ownership',key)])
             else:
                 laws.instance('instruction refinement',key,effect,None,None)
             need('resource and settlement',key,[effect,r['retirements'],r['demand'],r['placement']])
@@ -459,6 +478,16 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         require(binary['regions'][0]['start']==first and prior==first+length,'executable endpoints')
         entries={k:r['sha256'] for k,r in receipt['processor']['functions'].items()}
         require(not difference(entries,by_entry),'missing entry realization')
+    def refinement(definition):
+        if not isinstance(definition,dict):
+            return finite_machine.refinement_family(definition)
+        def apply(env):
+            key,_,_,steps=env
+            origin,witness=updates[key]
+            require(address(env)==origin and definition=={'updates':[k for k,_ in steps]},
+                    'foreign register application')
+            return witness
+        return apply
     schemas,joins=laws.resolve({
         'packaged operand':operand_family,
         'physical ownership':ownership_family,
@@ -469,7 +498,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
         'finite image':finite_machine.relation_family,
-        'instruction refinement':finite_machine.refinement_family,
+        'instruction refinement':refinement,
         'physical transition':lifecycle_family,
         'call continuation':calls_family,
         'callee frame':callee_family,
@@ -504,7 +533,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
     # same totals cannot conceal a change of membership, order or law.
     def seal(relation):
         return digest(sorted(relation.items()))
-    return dict(scope=forms['scope'],package=package,directory=quotient,required=seal(required),verified=seal(verified),missing=seal(gaps),
+    return dict(scope=forms['scope'],resolution=laws.program,package=package,directory=quotient,required=seal(required),verified=seal(verified),missing=seal(gaps),
                 terms=len(forms['terms']),models=len(models),
                 lifecycle=sum(m['lifecycle'] for m in models.values()),
                 images=len(binaries),words=sum(r['words'] for b in binaries.values() for r in b['regions']),

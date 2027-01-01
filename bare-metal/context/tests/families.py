@@ -1,5 +1,5 @@
 """Proof schemas over indexed relations. Never transfer evidence between judgments."""
-from collections import Counter, defaultdict, deque, namedtuple
+from collections import Counter, defaultdict, namedtuple
 from hashlib import sha256
 import json
 import struct
@@ -60,10 +60,9 @@ class Families:
             require(all(h in required and h not in self.assumptions for h in context),
                     'undeclared or hypothetical authority')
         result = defaultdict(list)
-        users = defaultdict(list)
         pending = {}
         joins = {}
-        ready = deque()
+        definitions = {}
         for (kind, identity), uses in self.groups.items():
             basis = uses[0][1]
             instantiate = rules[kind](basis)
@@ -82,22 +81,38 @@ class Families:
                 premises=self.application(target,premises)
                 witness=self.qualify(target,witness)
                 require(address(witness) == address(required[target]), 'wrong conditional conclusion')
-                waiting = {p for p in premises if p not in verified}
+                require(target not in pending and target not in verified,'ambiguous rule producer')
                 joins[target] = premises
-                pending[target] = (waiting,witness)
-                for p in waiting:
-                    users[p].append(target)
-                if not waiting:
-                    ready.append(target)
-        while ready:
-            target = ready.popleft()
-            _, witness = pending.pop(target)
-            self.prove(*target,witness)
-            for use in users[target]:
-                waiting,_ = pending[use]
-                waiting.remove(target)
-                if not waiting:
-                    ready.append(use)
+                pending[target] = witness
+                definitions[target] = address([kind,identity,env])
+
+        # Every constructor application uses the same Prism proof compiler
+        # as subsequent evidence. Publish only after an independent rank,
+        # support and ordered-term replay on the exact occurrence domain.
+        from proof_plan import compile_plan, replay
+        require(verified.keys()<=required.keys(),'foreign premise')
+        keys=sorted(required)
+        index={k:i for i,k in enumerate(keys)}
+        rows=[]
+        for k in keys:
+            guards=[(p,address(required[p])) for p in self.assumptions.get(k,())]
+            if k in verified:
+                require(address(verified[k])==address(required[k]),'changed initial evidence')
+            rows.append(dict(claim=address([k,required[k],guards]),
+                             seed=address(verified[k]) if k in verified else None,
+                             deps=[index[p] for p in joins[k]] if k in joins else None,
+                             law=definitions.get(k)))
+        plan=compile_plan(rows)
+        marked=replay(rows,plan)
+        self.program=dict(program=plan['program'],execution=address(plan),graph=address(rows),
+                          required=len(rows),known=len(verified),established=len(marked),
+                          open=len(plan['residual']),gates=plan['gates'],conjunctions=plan['steps'])
+        for i in plan['order']:
+            if i in marked and keys[i] in pending:
+                target=keys[i]
+                require(all(p in verified for p in joins[target]),'missing publication prerequisite')
+                self.prove(*target,pending[target])
+        require(verified.keys()=={keys[i] for i in marked},'publication mismatch')
         for (kind, identity), uses in self.groups.items():
             resolved = [key for key,_,_,_ in uses if (kind,key) in verified]
             result[kind].append([identity, len(uses), len(resolved),

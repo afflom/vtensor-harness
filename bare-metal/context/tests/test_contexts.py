@@ -17,6 +17,9 @@ def check():
     target=('claim','use')
     keys=(source,target)
     count=0
+    required,verified,expected={},{},{}
+    laws=Families(lambda k,v,c:required.__setitem__((k,v),c),
+                  lambda k,v,c:verified.__setitem__((k,v),c))
     for local,remote,grants in product(contexts,repeat=3):
         context={source:set(local),target:set(remote)}
         for edges in product([None]+subsets(keys),repeat=len(keys)):
@@ -29,27 +32,29 @@ def check():
                 if facts==ready:
                     break
                 facts=ready
-            required=dict.fromkeys(roots,True)
-            verified=dict.fromkeys(grants,True)
-            laws=Families(lambda k,v,c:required.__setitem__((k,v),c),
-                          lambda k,v,c:verified.__setitem__((k,v),c))
-            # Declare the consumer first. Only its producer discloses
-            # further premises during specialization.
+            def bind(key):
+                return key[0],(count,key[1])
+            for root in roots:
+                required[bind(root)]=True
+            for root in grants:
+                verified[bind(root)]=expected[bind(root)]=True
             for key,parents in reversed(list(zip(keys,edges))):
-                k,v=key
-                laws.instance(k,v,v,'law',(v,parents),(parents or ()) if key==target else (),
-                              under=tuple(sorted(context[key])))
-            def rule(env):
-                v,parents=env
-                if parents is None:
-                    return OPEN
-                return Conditional(v,parents) if v==source[1] and parents else v
-            laws.resolve({'claim':lambda _:rule},required,verified)
-            require(set(verified)==facts|set(grants),'authority leaked or legitimate reuse lost')
-            for k in facts:
-                expected=dict(assuming=tuple(sorted(context[k])),consequence=k[1]) if context[k] else k[1]
-                require(verified[k]==expected,'changed proof context')
+                local_key=bind(key)
+                assumptions=tuple(map(bind,sorted(context[key])))
+                deps=None if parents is None else tuple(map(bind,parents))
+                laws.instance(*local_key,key[1],'law',(key[1],deps),
+                              (deps or ()) if key==target else (),under=assumptions)
+                if key in facts:
+                    expected[local_key]=(dict(assuming=assumptions,consequence=key[1])
+                                         if assumptions else key[1])
             count+=1
+    def rule(env):
+        v,parents=env
+        if parents is None:
+            return OPEN
+        return Conditional(v,parents) if v==source[1] and parents else v
+    laws.resolve({'claim':lambda _:rule},required,verified)
+    require(verified==expected,'authority leaked, changed context or lost legitimate reuse')
     print('Matched independent scope and cycle oracle on',count,'cases')
 
 

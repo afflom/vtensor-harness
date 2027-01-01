@@ -1,0 +1,392 @@
+{
+  "baseline": "776e5ef888d4883332bc39e5f280aa48668eddabcda310664d30cad0f4c69967",
+  "blocked": [
+    [
+      [
+        "absolute contribution bound",
+        "18"
+      ],
+      [
+        [
+          "machine operand admission",
+          "18"
+        ]
+      ]
+    ],
+    [
+      [
+        "absolute contribution bound",
+        "21"
+      ],
+      [
+        [
+          "machine operand admission",
+          "21"
+        ]
+      ]
+    ],
+    [
+      [
+        "absolute contribution bound",
+        "8"
+      ],
+      [
+        [
+          "machine operand admission",
+          "8"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "18"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "18"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "21"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "21"
+        ]
+      ]
+    ],
+    [
+      [
+        "signed prefix safety",
+        "8"
+      ],
+      [
+        [
+          "absolute contribution bound",
+          "8"
+        ]
+      ]
+    ]
+  ],
+  "certificate": {
+    "kernel": "leanprover/lean4:v4.32.1",
+    "source": "bd71a4b21ca2b30e08a46b7eee3be82f8af5577a140aa9961160bd8b6ef2b20b",
+    "terms": [
+      "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7"
+    ],
+    "theorems": [
+      "Families.discharge",
+      "Families.observations",
+      "Families.simulate",
+      "Families.stutter",
+      "Families.signedPrefix",
+      "Magnitude.sound",
+      "Magnitude.orderedPrefix",
+      "bound_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "exact_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "contributions_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "prefix_740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+      "bound_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "exact_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "contributions_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+      "prefix_b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7"
+    ],
+    "uses": {
+      "18": {
+        "count": "8",
+        "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+        "maximum": "130023424",
+        "tag": "18",
+        "width": "32"
+      },
+      "21": {
+        "count": "8",
+        "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+        "maximum": "130023424",
+        "tag": "21",
+        "width": "32"
+      },
+      "8": {
+        "count": "32",
+        "id": "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+        "maximum": "524288",
+        "tag": "8",
+        "width": "32"
+      }
+    }
+  },
+  "difference": "918cb4f41f190f5e67b56eed06ccd55d7cab75ab1595a794017083131dab3350",
+  "established": [
+    [
+      "admitted contribution bound",
+      "18"
+    ],
+    [
+      "admitted contribution bound",
+      "21"
+    ],
+    [
+      "admitted contribution bound",
+      "8"
+    ],
+    [
+      "admitted prefix safety",
+      "18"
+    ],
+    [
+      "admitted prefix safety",
+      "21"
+    ],
+    [
+      "admitted prefix safety",
+      "8"
+    ]
+  ],
+  "introduced": [
+    [
+      [
+        "machine operand admission",
+        "18"
+      ],
+      [
+        {
+          "count": "8",
+          "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+          "maximum": "130023424",
+          "tag": "18",
+          "width": "32"
+        },
+        {
+          "folds": [
+            1
+          ],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1,
+                2
+              ],
+              "gain": [
+                1
+              ],
+              "weight": [
+                1,
+                2
+              ]
+            },
+            "maximum": "130023424",
+            "shape": [
+              null,
+              8,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 256,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ],
+    [
+      [
+        "machine operand admission",
+        "21"
+      ],
+      [
+        {
+          "count": "8",
+          "id": "740f174af996a2c7666f35128a15dc660a88bbe3f6f80b84e632e52ae7f9fbbc",
+          "maximum": "130023424",
+          "tag": "21",
+          "width": "32"
+        },
+        {
+          "folds": [
+            1
+          ],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1,
+                2
+              ],
+              "gain": [
+                1
+              ],
+              "weight": [
+                1,
+                2
+              ]
+            },
+            "maximum": "130023424",
+            "shape": [
+              null,
+              8,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 256,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ],
+    [
+      [
+        "machine operand admission",
+        "8"
+      ],
+      [
+        {
+          "count": "32",
+          "id": "b7867c2f057b55943231a5d83ff575df2cb6f4e2b36f64b2a455c878fa7b15f7",
+          "maximum": "524288",
+          "tag": "8",
+          "width": "32"
+        },
+        {
+          "folds": [],
+          "free": 0,
+          "graph": {
+            "incidence": {
+              "activation": [
+                0,
+                1
+              ],
+              "weight": [
+                1
+              ]
+            },
+            "maximum": "524288",
+            "shape": [
+              null,
+              32
+            ]
+          },
+          "instructionCapacity": "131071",
+          "join": "output",
+          "lanes": 32,
+          "result": "i32",
+          "width": 32
+        }
+      ]
+    ]
+  ],
+  "outstanding": 8757,
+  "program": {
+    "conditional": 3898,
+    "conjunctions": 8295,
+    "dependentConclusions": {
+      "callee frame": 2044,
+      "entry and exception authority": 3731,
+      "exception or system effect": 368,
+      "external frame effect": 273,
+      "indirect targets": 485,
+      "live write exclusion": 1957,
+      "machine operand admission": 6,
+      "memory authority": 3068,
+      "relative return": 138,
+      "transition application": 440
+    },
+    "difference": "918cb4f41f190f5e67b56eed06ccd55d7cab75ab1595a794017083131dab3350",
+    "established": 6,
+    "execution": "c82cb8c4d4a06ddddad25419a486463cafa4b24ad1144a9374fb664d6b4e13e4",
+    "gates": 4431,
+    "graph": "9660a8162676c7e763d5e229c5a63acfc91b3fa73e1a637282129abde37dede1",
+    "kernel": "leanprover/lean4:v4.32.1",
+    "known": 3,
+    "leaves": 4859,
+    "open": 8757,
+    "program": "blake3:0d78b5fedf9475f14834ba9f8aa7fd68ea9d1a72d9cc9343a1138c8beccf7238",
+    "required": 8763,
+    "shapes": [
+      [
+        2,
+        "blake3:98946cd8a9531f5ae39ab4b0c68fee69a26e81c2c01d55cbb6e8fa4f6f34ab70"
+      ],
+      [
+        5,
+        "blake3:bc8d623c978e68017481da323230d0a42cb00a6e9f7e4c12639266d6db21b2d4"
+      ],
+      [
+        7,
+        "blake3:b098a1a1ce6900cb45140082e358ec7ebf05bf16c6048ec1abdc118174d8fcdd"
+      ],
+      [
+        4,
+        "blake3:1dd9fd749fd4001bf5c453f38048e566c493ed96064c722aeb81fe9cf013e5a3"
+      ],
+      [
+        10,
+        "blake3:909b80e8a7b5380ddefc02017bae4bb86238ab68edb8b54ab4bf13e4fa472c47"
+      ],
+      [
+        9,
+        "blake3:9dc29a3e4d80b8996d2c03afa7967a6fbb47540d0be8b8ffafca118a22ad3098"
+      ],
+      [
+        12,
+        "blake3:13263503f1b68ef622ce91384206bcdd1fa0adab827617f34a3d504b99668dea"
+      ],
+      [
+        23,
+        "blake3:cf3d917ca9c25473681d8757472b4d8212cdf6fa2aea1c9363717b6e74486396"
+      ],
+      [
+        8,
+        "blake3:95a9154c0aea6daea2b6a283f52393f5ecc69278a60786a9d09acefcb95bf11d"
+      ],
+      [
+        14,
+        "blake3:182c6ff3a351cc0190b2571fee7379ed78fe3299df77dd3eb75a64e72ddd2612"
+      ],
+      [
+        3,
+        "blake3:8eb698f2683d8c738e4890b152afd5fba4891bdc6987e287051089bd5d3d86c9"
+      ],
+      [
+        6,
+        "blake3:b1d229d9316d643b199600a0fe8d2c6c497dc6f34155593694fc4933ee5faff6"
+      ],
+      [
+        69,
+        "blake3:0f0515de32f372377d3a26b32d7e0e6c3ba3af1104f553b8eaf5c6e98562b0a3"
+      ],
+      [
+        22,
+        "blake3:55d00da3c589ef1330e09db4f838ad7ba8d1da60e94c2041572d5062df9f4076"
+      ],
+      [
+        13,
+        "blake3:6ec5342b74bde7188338c9e309fba4f9d4c1a87473d2cc8eba60989171fc28ad"
+      ],
+      [
+        21,
+        "blake3:e5ed51044ea7c6e91a8aeec067a7302a6615a853784c3554ddd74b130b4cc2b4"
+      ],
+      [
+        11,
+        "blake3:9bf44362026b9d9fd23ca83d95bbec788298613807f3ff93746a0d0a9f5b9f6a"
+      ]
+    ],
+    "supports": 736,
+    "theorem": "29e82d15318ae21fab7c10a33ea0358717cba080e67ba7308b999cd64ccccf2a",
+    "unranked": 0
+  },
+  "scope": "blake3:319aed0ed88e869ae0c05ec691561024f2c84106a4cf224f24f25bc41fbaa735"
+}

@@ -721,6 +721,7 @@ if(projection){
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/arithmetic_proof.py','tests/proof_kernel.py','tests/reduction.lean.in','tests/Magnitude.lean',
     'tests/ProofClosure.lean','tests/proof_plan.py','tests/proof-plan.mjs','tests/check-terms.mjs',
+    'tests/register_laws.py','tests/test_register_laws.py','tests/test-specialization.mjs',
     'tests/test_proof_plan.py','../../prism/obligations/resolution.mjs','../../prism/obligations/observation.mjs',
     'tests/magnitude.mjs','tests/linked_proofs.py','tests/strict.sh','tests/test_proof_families.py','lean-toolchain',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
@@ -765,6 +766,32 @@ if(projection){
   const difference=bind('completeness.difference',inventory.summary.missing,
     [checker,...witnesses,...domains.values(),...rules]);
   services.push(difference);
+  if(Object.hasOwn(manifest,'tests/register_laws.py')){
+    const program=inventory.summary.resolution;
+    const {required,established,open}=Object.values(counts).reduce((acc,row)=>({
+      required:acc.required+row.required,established:acc.established+row.established,open:acc.open+row.open
+    }),{required:0,established:0,open:0});
+    assert.deepEqual([program.required,program.established,program.open],[required,established,open]);
+    assert.equal(required,established+open);
+    assert(program.known<=established&&program.gates<=program.conjunctions);
+    const entries=images.map(([name,owner],i)=>{
+      const mapped=new Map(owner.registers.map(([pc,body,terms])=>[pc,{body,terms}]));
+      assert.equal(mapped.size,owner.registers.length);
+      assert.deepEqual([...new Set(owner.updates)].sort((a,b)=>a-b),owner.updates);
+      const updates=owner.updates.map(pc=>{
+        const region=owner.regions.find(r=>r.start===pc);
+        const record=mapped.get(pc);
+        assert.equal(record.body.length,region.words*8);
+        assert.equal(record.terms.length,region.words);
+        assert.notEqual(pc,owner.finite.entry);
+        return {pc,record,region};
+      });
+      return bind('completeness.updates.'+i,{name,updates},[checker,witnesses[i]]);
+    });
+    const updates=images.reduce((n,[,b])=>n+b.updates.length,0);
+    assert.equal(counts['instruction refinement'].established,counts['finite image'].established+updates);
+    services.push(bind('completeness.constructor',program,[...entries,difference]));
+  }
   if(Object.hasOwn(manifest,'tests/linked_proofs.py')){
     const arithmetic=captured('arithmetic'),linked=captured('linked-proofs');
     for(const proof of [arithmetic,linked]){

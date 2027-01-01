@@ -8,7 +8,7 @@ from families import Families, OPEN, system_family, bounds_family, lifecycle_fam
 
 
 def challenge(folder):
-    from obligation_report import render
+    from obligation_report import render,changes
     proof = load(folder/'completion.json')
     require(render(folder)==(folder/'obligations.md').read_text(),'stale obligation report')
     forms, required = requirements()
@@ -45,8 +45,12 @@ def challenge(folder):
     owners={key for key,claim in agenda['memory authority']}
     proved={(program,r['start']) for program,image in images.items() for r in image['regions']}
     proved.difference_update(missing['instruction refinement'])
-    require(proved=={(p,image['finite']['entry']) for p,image in images.items()} and
-            proved<=owners,'incomplete refinement or unwarranted memory authority')
+    finite={(p,image['finite']['entry']) for p,image in images.items()}
+    transfers={(p,pc) for p,image in images.items() for pc in image['updates']}
+    require(proved==finite|transfers and finite<=owners and not transfers&owners and
+            transfers.isdisjoint(finite),'incomplete refinement or unwarranted memory authority')
+    require(transfers<={tuple(k) for k in missing['resource and settlement']},
+            'register computation silently granted settlement')
     for program,image in images.items():
         for region in image['regions']:
             if region['placement']['opaque']:
@@ -63,6 +67,12 @@ def challenge(folder):
         except ValueError:
             return
         raise ValueError('unwitnessed change passed')
+
+    first=dict(required=2,established=1,open=1)
+    second=dict(required=2,established=2,open=0)
+    require(dict(changes({'a':first,'b':second},{'a':second,'c':second}))==
+            {'a':(0,1,-1),'b':(-2,-2,0),'c':(2,2,0)},'lost family difference')
+    rejects(lambda:list(changes({}, {'a':dict(first,open=0)})))
 
     from partition import authorities
     # The same call is reached by success on the fall-through edge of

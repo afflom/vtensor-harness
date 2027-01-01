@@ -15,7 +15,7 @@ ln -s "$HARNESS/src/prism/intent.mjs" "$root/src/prism/intent.mjs"
 tmp="$root/bare-metal"
 mkdir -p "$tmp/context/.local/system" "$tmp/.local"
 cp -R ../inputs ../src "$tmp/"
-cp -R checks system examples tests src Cargo.toml Cargo.lock index.py inputs.py checkpoint.json "$tmp/context/"
+cp -R checks system examples tests src Cargo.toml Cargo.lock lean-toolchain index.py inputs.py checkpoint.json "$tmp/context/"
 if [[ -d ../.local/sysroot ]]; then
     ln -s "$(realpath ../.local/sysroot)" "$tmp/.local/sysroot"
 fi
