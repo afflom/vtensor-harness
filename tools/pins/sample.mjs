@@ -29,6 +29,8 @@ export function verifyPins(p,schema=fields){
       assert(p.operandReservedBytes>=p.operandPlacedBytes&&p.operandPlacedBytes>=p.operandCommittedBytes);
       assert(p.operandEarlyBytes<=p.operandCommittedBytes);
     }
+    if(Object.hasOwn(schema,'vtensor.operand.dictionary_selections'))
+      assert.equal(p.dictionarySelections,p.dictionaryTransfers+p.dictionaryReuses);
     assert.equal(p.operandPins,p.operandDrains);
     assert.equal(p.operandPinnedBytes,p.operandDrainedBytes);
     assert.equal(p.operandAcquires,p.operandPins+p.operandShares);

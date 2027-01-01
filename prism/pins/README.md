@@ -2,6 +2,18 @@
 
 The [browser worker](../../tools/pins/lower.mjs) embeds the WebAssembly program built by the [shared compiler](../obligations/compile.mjs). Its [binding](lifecycle.json) records the manifest, Rust and WASM identities, worker identity and measured linear memory. The original arithmetic WASM remains unchanged. The provider charges the additional 1,114,112 bytes of linear memory to the verification budget.
 
+## One lookup for two consumers
+
+The [observation compiler](../obligations/observation.mjs) merges equal, pure projections before combining the grants for their observed results. The [browser binding](../../tools/pins/dictionary.mjs) derives one producer. Installation needs the payload identity and confirmation needs the coordinate identity. Equal bytes at different offsets can share an installation while retaining distinct views. The generated expression runs in the browser worker. Opening a source, reading bytes, checking integrity, publishing pointers and draining leases remain ordered effects.
+
+The first request for a tensor passes the normal page checks. The page transfers its immutable Blob slice and a packed table of verified leaf identities. The [worker](../../tools/pins/resolve.mjs) checks table length, ownership and a seal over the table contents, model, shard, offset, stride and extent. The worker owns the fixed backing for that generation. Each selection resolves its addresses locally. Newly requested leaf bytes still require verification before publication. Retirement can free a weight without discarding its source proof.
+
+The page retains its own admitted lookup. A [confirmation](../../tools/pins/receipts.mjs) references a grant within the current reader and the ordered coordinates of missing views. The page reconstructs the expected views independently and checks the worker's materialization, installation and accounting. Repeated demands for resident views use the existing lease protocol. Closing the worker ends its table ownership. This mechanism does not share process-local handles across tabs or restarts.
+
+The verification budget reserves an additional 1,007,616 bytes from the catalog's actual digest lengths. The measured workload transferred 983,040 of them for 120 tensors. The remaining 24,576 bytes cover the deferred catalog entries. The reservation covers packed backing only. A Blob handle does not authorize charging its entire logical extent as resident weight bytes. Selected payloads still compete for the shared pool.
+
+In the nine-case run, the first request opened the tables. The continuation, generation and 48-position cases then resolved 120, 687 and 1,443 new selections respectively without another dictionary transfer. In the separate fresh-worker comparison each run includes table acquisition. The [trial driver](../../tools/pins/trial.mjs) counts actual page replies at the worker boundary for both builds. The verifier reconciles worker counters with messages, bytes and score evidence.
+
 ## Scope of a read
 
 The [indexed compiler](../obligations/demand.mjs) projects a gather onto ordered occurrences. Each occurrence of the same physical offer has an independent read obligation. The [browser binding](../../tools/pins/program.mjs) derives a shared outer borrow and its matching release. Publication identity includes the live offer, payload and representation. Reusing a pointer after retirement creates a different offer.
@@ -30,7 +42,7 @@ All nine [local Chromium cases](lifecycle.json) matched the previous scores, usa
 
 In the [withdrawal check](withdraw.json), aborting one active and one queued request left no outstanding pins. The surviving request evaluated the uncached prompt, reused the 976 resident operand views without new preparation and matched the reference scores.
 
-The [paired comparison](comparison.md) reports every fresh trial in both starting orders. The release verifier rebuilds this table from [the raw observations](pairs.json) and checks every result against its reference scores, input usage and executable identities.
+The [paired comparison](comparison.md) reports every fresh trial in both starting orders. The release verifier authenticates the control's measured worker and streams the previous deployment files from the named Git revision through the recorded hash function. It checks the historical delivery and lifecycle bindings against the same Prism receipt. It rebuilds this table from [the raw observations](pairs.json) and checks every result against its reference scores, input usage and executable identities.
 
 The owner serializes changes to the lease table. Applying this reduction to workers with independent release points would require additional synchronization and a separate completion record for each consumer.
 

@@ -1,3 +1,4 @@
+import {dictionary} from './dictionary.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve,basename} from 'node:path';
@@ -112,17 +113,36 @@ function transform(path,artifact){
         'export {payloadReady};export function receiveFixed(frame,name,offset,size,role){'+
         'const view=receive(frame,name,offset,size,role);'+
         'if(!decide(typeof name==="string",Number.isSafeInteger(offset)&&offset>=0,true,false).acquire)throw Error("Unbound fixed operand");return new Uint8Array(view.buffer.transferToFixedLength());}');
+      const {source,record:{width,bytes,prefix}}=dictionary();
       change('const executable=executionViews(pool,delta=>{residentBytes+=delta;});',
+        'const catalog=resolver('+JSON.stringify({width,bytes,prefix})+',(leaf,viewAddress)=>('+source+'));'+
         'const leases=ownership(decide,pool);const executable=executionViews(pool,delta=>{residentBytes+=delta;},leases);');
-      change('pool.describe(executable.stats);','pool.describe(()=>({...executable.stats(),...leases.stats()}));');
+      change('pool.describe(executable.stats);','pool.describe(()=>({...executable.stats(),...leases.stats(),...catalog.stats}));');
+      change('import {executionViews}', 'import {resolver} from "../../tools/pins/resolve.mjs";import {executionViews}');
       change('  return async (name, base,','  return leases.run(async (name, base,');
       change('    pool.unlock();','');
       change('    const tensor = address(',`    offsets=offsets.slice();
     if(route)route=route.slice();
     if(ranks)ranks={...ranks,prices:ranks.prices.slice()};
     const tensor = address(`);
-      change('await read(name, missing, stride, role)', 'await read(name, missing.slice(), stride, role)');
-      change('    const response = missing.length','    leases.demand(tensor,selected);\n    const response = missing.length');
+      change('    const response = missing.length ? await read(name, missing, stride, role) : [];',`    leases.demand(tensor,selected);
+    let response=[],generation=sources.get(tensor);
+    if(missing.length){
+      const first=!generation;
+      if(first)response=await read(name,missing.slice(),stride,role);
+      if(role==='expert'){
+        await payloadReady;
+        if(first)generation=catalog.open(response,name,base,stride);
+        response={...catalog.select(generation,missing,name,stride,first),projection:response.projection};
+      }
+    }`);
+      const capability=text.slice(text.indexOf("        if (role !== 'expert' || !response"),text.indexOf('        if (route != null && route.length'));
+      assert(capability.includes('Unexpected expert capability'));
+      change(capability,"        if(!generation)throw Error('Unexpected expert capability');\n");
+      change('confirm({role,stride,operands,','confirm({selection:response.receipt,role,stride,operands,');
+      // View identity is now produced locally and checked independently on the page.
+      change("relative > length - stride ||\n        !equalKappa(view, viewAddress(payload,name,offset,stride,'expert'))",
+        "relative > length - stride");
       change('          payloads.set(payload,p);','          leases.publish(p,offer,payload);payloads.set(payload,p);');
       change('      const target=heap();', '      const target=heap();leases.acquire(tensor,selected,offsets,target,dest,(ranks?ranks.slots*2:offsets.length)*addressBytes);');
       change('missing, name, base, stride) {','missing, name, base, stride, place) {');
@@ -170,6 +190,8 @@ export async function bindWorker(module,artifact){
   assert.equal(body.split('PrismFrame.receive(').length,2);
   const prelude=await bundle(artifact);
   const worker=prelude+body.replace('PrismFrame.receive(','PrismFrame.receiveFixed(');
-  const next=module.replace(marker,()=> 'var LLAMA_CPP_WORKER_CODE = '+JSON.stringify(worker)+';');
+  const transfer='frame.frames ? [] : [frame.buffer]';
+  assert.equal(module.split(transfer).length,2);
+  const next=module.replace(transfer,'frame.table ? [frame.table.buffer] : [frame.buffer]').replace(marker,()=> 'var LLAMA_CPP_WORKER_CODE = '+JSON.stringify(worker)+';');
   return {next,prelude,worker,proof:{modelKappa:parent.worker.modelKappa,moduleSha256:hash(next),workerSha256:hash(worker)}};
 }

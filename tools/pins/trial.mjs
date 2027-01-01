@@ -20,10 +20,21 @@ const hook=registerHooks({load(path,ctx,next){
     assert.equal(s.split(key).length,2,key);
     s=s.replace(key,()=>value);
   }
-  change("const { Wllama } = await import('./runtime.js');","const entered=performance.now();const { Wllama } = await import('./runtime.js');");
+  change("const { Wllama } = await import('./runtime.js');",`const entered=performance.now();
+    const traffic={expertReplies:0,tableBytes:0};
+    const post=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(message){
+      if(message?.verb==='fs.read_res'){
+        const value=message.args[0];
+        if(value.frames||value.table)traffic.expertReplies++;
+        if(value.table)traffic.tableBytes+=value.table.byteLength;
+      }
+      return Reflect.apply(post,this,arguments);
+    };
+    const { Wllama } = await import('./runtime.js');`);
   change('const snapshot = await verifiedSnapshot({','const verification=performance.now();const snapshot = await verifiedSnapshot({');
   change('const plan = await planPages(snapshot, gguf);','const verified=performance.now();const plan = await planPages(snapshot, gguf);');
-  change('if (profile) return { prefill:',`if (profile) return {readyMs:performance.now()-entered,verifyMs:verified-verification,
+  change('if (profile) return { prefill:',`if (profile) return {traffic,readyMs:performance.now()-entered,verifyMs:verified-verification,
     verifiedBytes:snapshot.verifiedBytes,loaderBytes:reader.stats().sourceBytes,prefill:`);
   return {...r,source:s.replaceAll('const lease = reader.grant(','const lease = await reader.grant(')};
 }});
@@ -62,7 +73,7 @@ export async function mirror(first){
     const {readyMs,verifyMs,verifiedBytes,loaderBytes}=output;
     const schema=build===control?release.binding.operand.telemetry.fields:fields;
     const pins=Object.fromEntries(Object.values(schema).map(k=>[k,receipt.costs[k]]));
-    console.log(JSON.stringify({pins,worker:worker(build),binding:identity(inputs),workers:output.activation.workers,wallMs,elapsedMs,
+    console.log(JSON.stringify({traffic:output.traffic,pins,worker:worker(build),binding:identity(inputs),workers:output.activation.workers,wallMs,elapsedMs,
       readyMs,verifyMs,verifiedBytes,loaderBytes,usage:receipt.usage,sourceBytes,localMicros,hashMicros,leafReads,
       transportPeakBytes,verificationBytes,rowProofBytes,rowProofHits,rowProofGroups,rowProofReads,scores}));
   }

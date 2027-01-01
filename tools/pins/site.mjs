@@ -1,3 +1,5 @@
+import {dictionary} from './dictionary.mjs';
+import {receipts} from './receipts.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -11,26 +13,50 @@ import previous from '../../prism/segments/lifecycle.json' with {type:'json'};
 export async function lower(){
   const {compiled,...binding}=await parent();
   const artifact=program();
-  const {record,memory}=artifact;
+  const {record}=artifact;
+  const directory=dictionary().record;
+  const memory=artifact.memory+directory.bytes;
+  const item='units, leaf, index, consumers, family';
+  assert.equal(compiled.startup.split(item).length,2);
+  compiled.startup=compiled.startup.replace(item,item+', pack:()=>Uint8Array.fromBase64(leaves)');
   const file='weight-reader';
   let code=compiled[file];
   function change(key,value){
     assert.equal(code.split(key).length,2,String(key));
     code=code.replace(key,()=>value);
   }
+  change('entry.leaf = proof.leaf;', 'entry.leaf = proof.leaf;entry.pack=proof.pack;');
+  change('  const opened = /* @__PURE__ */ new WeakSet();','');
+  change('  const addresses = bindings();','  const addresses = bindings();const dictionaries=('+
+    receipts.toString()+')(pages,addresses,debit,payloadKappa,viewAddress);');
+  const branch=code.slice(code.indexOf('      if (offsets.length > tensor.retention)'),code.indexOf('    debit("transportBytes", budgets.transportBytes ?? bytes2'));
+  assert(branch.includes('opened.add(tensor)'));
+  change(branch,`      const issued=dictionaries.open(tensor,name,blob,offsets,stride);
+      pendingViews=issued.pending;
+      return issued.frame;
+    }
+`);
+  change('function confirm({ role, operands,','function confirm({ selection, role, operands,');
+  change('    if (failed || !["expert", "row"].includes(role)',`    try {
+      if (role==="expert" && pages.catalog && materialized!==void 0)
+        pendingViews=dictionaries.accept(pendingViews,selection,stride);
+      else if(selection!==void 0||pendingViews?.keys)throw Error("Unexpected dictionary receipt");
+    }catch(error){failed=error;throw error;}
+    if (failed || !["expert", "row"].includes(role)`);
   change('  const cells = { poolPlanMicros:', '  const cells = { '+
     Object.values(fields).map(k=>k+':0,').join('')+' poolPlanMicros:');
   change('verificationBytes: verifier_default.bytes +','verificationBytes: '+memory+' + verifier_default.bytes +');
   change('      return { ...after, ...memory, transportPeakBytes,',
-    `      if(after.operandReservedBytes!==after.operandCommittedBytes+after.operandAbandonedBytes||
+    `      if(after.dictionarySelections!==after.dictionaryTransfers+after.dictionaryReuses||
+          after.operandReservedBytes!==after.operandCommittedBytes+after.operandAbandonedBytes||
           after.operandPlacedBytes>after.operandReservedBytes||after.operandCommittedBytes>after.operandPlacedBytes||
           after.operandEarlyBytes>after.operandCommittedBytes||
           after.operandPins!==after.operandDrains||after.operandPinnedBytes!==after.operandDrainedBytes||
           after.operandAcquires!==after.operandPins+after.operandShares)throw Error('Unsettled browser operand lease');
       return { ...after, ...memory, transportPeakBytes,`);
   compiled[file]=code;
-  const modules={...binding.modules,[file]:identity(code)};
-  return {compiled,...binding,modules,operand:{record,memory,region:artifact.region,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
+  const modules={...binding.modules,startup:identity(compiled.startup),[file]:identity(code)};
+  return {compiled,...binding,modules,operand:{record,memory,directory,region:artifact.region,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
 }
 if(import.meta.main){
   const root=resolve(process.argv[2]);

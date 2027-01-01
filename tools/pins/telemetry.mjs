@@ -13,6 +13,10 @@ export const ingressFields={
   'vtensor.operand.place_us':'operandPlaceMicros'
 };
 export const fields={...ingressFields,
+  'vtensor.operand.dictionary_bytes':'dictionaryBytes',
+  'vtensor.operand.dictionary_transfers':'dictionaryTransfers',
+  'vtensor.operand.dictionary_reuses':'dictionaryReuses',
+  'vtensor.operand.dictionary_selections':'dictionarySelections',
   'vtensor.operand.requests':'operandRequests',
   'vtensor.operand.prepares':'operandPrepares',
   'vtensor.operand.acquires':'operandAcquires',

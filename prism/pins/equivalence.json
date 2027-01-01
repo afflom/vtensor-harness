@@ -13,7 +13,7 @@
     "retryAfterSec": 0,
     "stepIndex": 0,
     "confirmedCount": 0,
-    "totalSteps": 8,
+    "totalSteps": 9,
     "steps": [
       {
         "id": "history",
@@ -29,8 +29,8 @@
         "requires": [
           "history"
         ],
-        "payloadKappa": "blake3:fd33fa9048f0110d329abcd00626163cdd320fd03d5b103612583af9e83c5b28",
-        "idempotencyKey": "blake3:8f2b343192573fb6ce39d53c5b790d1903ac6c8559cf0edbb09e82751037603c",
+        "payloadKappa": "blake3:0d22c34f903952d84686810c58aacdf4befff6dc5cd22f8d96cfed8f8f3a4f12",
+        "idempotencyKey": "blake3:34a73b46d3a3c13035da7019df424ef8a96e0965a533b896d0b5a50b544140c7",
         "attempts": 0
       },
       {
@@ -39,18 +39,29 @@
         "requires": [
           "control"
         ],
-        "payloadKappa": "blake3:00e084b85b8f90edebdc8f73a068546e25f129c4894d7386e3f3c20415d92906",
-        "idempotencyKey": "blake3:39aa6671a37d0bd3daf875fb21ca09f38f23c3d4b731974e5742e92d6c760d0a",
+        "payloadKappa": "blake3:bffdb3590019a7267781c5b3be2c9f825ec7fec840102641d02c24707e3ac999",
+        "idempotencyKey": "blake3:72044e7dc4b3e12ae68234df994f90dbbc693b848d1706a3c62e4652837085c8",
+        "attempts": 0
+      },
+      {
+        "id": "dictionary",
+        "state": "Queued",
+        "requires": [
+          "control"
+        ],
+        "payloadKappa": "blake3:55e60b41d8582feac55ca9f05021282c9098b95c277e51ea0e6876aa16ce742b",
+        "idempotencyKey": "blake3:1bb72bacb31ab3e6d2693f4050f03bc6aafc02aa3ff4c9a4222de05d4e2c740e",
         "attempts": 0
       },
       {
         "id": "leases",
         "state": "Queued",
         "requires": [
-          "incidence"
+          "incidence",
+          "dictionary"
         ],
-        "payloadKappa": "blake3:764ad30e76f1ec891ec76f8883d552ee8857352163c06bd0d468ac00797fd3e0",
-        "idempotencyKey": "blake3:3e8f3687f616386c1be921dc8ac63e429c7d021089d95902e0368b49f43b3c68",
+        "payloadKappa": "blake3:01941fd1d0825ac163b3e22b35abcbce381a60c2492dda686051b28592eae8b5",
+        "idempotencyKey": "blake3:c64ebbc2a1476aeb40ee05e39352e08778e92312325392a2ce9f20c530cb5532",
         "attempts": 0
       },
       {
@@ -59,8 +70,8 @@
         "requires": [
           "leases"
         ],
-        "payloadKappa": "blake3:0ec8390f912961863d29308feca50ee8e1edcdea85c06f7a7cfdd5f1af9c86b2",
-        "idempotencyKey": "blake3:bf4d1d1332e3086b78413f213f04fb78b5b974a4033255c5e8d8e3f16bfb6f96",
+        "payloadKappa": "blake3:2a6977fbf071aff44bb2c59cce14c22d5673c911a8bd6cb49b29b5352b466677",
+        "idempotencyKey": "blake3:7ae77667bdbb966c1fe007b148b1d96513d91cf42f4260ac5241ab12a4f21041",
         "attempts": 0
       },
       {
@@ -69,8 +80,8 @@
         "requires": [
           "leases"
         ],
-        "payloadKappa": "blake3:f5a11a525c8a4cc3380b7dbe6c1841fb487304eb7ac2a3b3d15782d8b1ebef98",
-        "idempotencyKey": "blake3:ca336e7f7ea6cead1e9e49a885fb76725edd0bec3c87bd60940c57ff2f9b6a67",
+        "payloadKappa": "blake3:82932dc1ab43c3d40adbe32e0b4199ff63fdc8f67ea225cb07465951dbd437e2",
+        "idempotencyKey": "blake3:0456ee64e74853e219a4cafc043412a873f99e0344ea4f74f1c8dba7c8f92591",
         "attempts": 0
       },
       {
@@ -79,8 +90,8 @@
         "requires": [
           "leases"
         ],
-        "payloadKappa": "blake3:45eb32f5fa0c7b95f194421cff3224d8d3f2da835ec1d180bd97c19466acce56",
-        "idempotencyKey": "blake3:2b1c83719230e39e6a4615df75284d4bde9e3b62c0ef00b341c155afc8f99113",
+        "payloadKappa": "blake3:2aa153b5125b5dfb61ebe7de0b5c1035fb706fe2782c62f03211bac8f1477860",
+        "idempotencyKey": "blake3:2c125a605f9b4924e8ace8f8e338d9f1105b923d30c730edb40fca7471949137",
         "attempts": 0
       },
       {
@@ -91,14 +102,14 @@
           "orders",
           "withdrawal"
         ],
-        "payloadKappa": "blake3:6d400d580b9400a7ea3e449fc5be7cdfc00063fc900dc440152439d35141afa9",
-        "idempotencyKey": "blake3:a37cc703b39b4d303f968c381af9786cb99bf13f1d141fbe5e6bd770cf1dff73",
+        "payloadKappa": "blake3:6ad88119f4ca531f86bcefb2c36646bb5bfdf04f10c1ad2e4970d4d62d2852fe",
+        "idempotencyKey": "blake3:7b92d041ab75a49227d48fba77c805f19470c5e6dc0c746dc569955e8ced8f41",
         "attempts": 0
       }
     ],
     "dispatchedStepIds": [],
     "blockedByBarrier": [],
-    "checkpointKappa": "blake3:a204f99a36c3ce8c563fd045f5a38492cc656d05a35c4271e881a5af8838e980",
+    "checkpointKappa": "blake3:d772580ca5d8c11fb26198b2a949bc4bf766e912c06c01a2978fd6dc21e5975a",
     "emissionReceipt": {
       "type": "uor.emission-receipt.v1",
       "origin": "graphql-api",
@@ -107,10 +118,10 @@
       "specVersion": "1.61.0",
       "graphqlOp": "createFlowRun",
       "mediaType": "application/json",
-      "sourceModelKappa": "blake3:a204f99a36c3ce8c563fd045f5a38492cc656d05a35c4271e881a5af8838e980",
-      "outputBlake3": "blake3:a204f99a36c3ce8c563fd045f5a38492cc656d05a35c4271e881a5af8838e980",
+      "sourceModelKappa": "blake3:d772580ca5d8c11fb26198b2a949bc4bf766e912c06c01a2978fd6dc21e5975a",
+      "outputBlake3": "blake3:d772580ca5d8c11fb26198b2a949bc4bf766e912c06c01a2978fd6dc21e5975a",
       "target": "uor://uor/runtime/flow-control",
-      "emissionTagSha256": "449f57d9d477ebefc2938fd549e14a0344d36d855dcab8f6903de51ac2a356e0"
+      "emissionTagSha256": "400eb5cae106d394d6411639e3d4fdf828ababe818aef12b3995f13641613fe8"
     }
   },
   "verification": {

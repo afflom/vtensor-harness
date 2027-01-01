@@ -42,8 +42,18 @@ test('shared holds and ordered occurrences agree with the unsplit operand compil
 function fixture(capacity,read,confirm=()=>{}){
   const heap=new Uint8Array(new SharedArrayBuffer(128+capacity));
   const {pool}=worker.cellStore();
-  let cursor=128;
-  pool.bind(n=>{const p=cursor;cursor+=n;assert(cursor<=heap.length);return p;},p=>{assert.equal(p,128);assert.equal(cursor,heap.length);cursor=p;},()=>heap);
+  const allocated=new Map();
+  pool.bind(n=>{
+    let cursor=heap.length-capacity;
+    for(const [ptr,size] of [...allocated].sort(([a],[b])=>a-b)){
+      if(cursor+n<=ptr)break;
+      cursor=ptr+size;
+    }
+    assert(cursor+n<=heap.length);
+    assert(!allocated.has(cursor));
+    allocated.set(cursor,n);
+    return cursor;
+  },p=>assert(allocated.delete(p),'release must name a live allocation'),()=>heap);
   pool.resize(capacity);
   const gather=worker.tensorGather(read,confirm,pool);
   return {pool,heap,words:new Uint32Array(heap.buffer,0,Math.floor(heap.length/4)),
@@ -106,10 +116,8 @@ test('only a completed signed representation replaces a pinned verified source',
   for(const complete of [false,true]){
     const raw=Uint32Array.of(802,901);
     const {pool,run,words}=fixture(12,async(name,offsets,stride,role)=>{
-      const payload=kappa(new Uint8Array(raw.buffer,0,stride));
-      return {source:new Blob([raw]),start:0,length:raw.byteLength,retention:1,
-        projection:{family:'layer',index:0,consumers:1},
-        frames:[{payload,view:viewAddress(payload,name,0,stride,role)}]};
+      return {...await experts(raw)(name,offsets,stride,role),retention:1,
+        projection:{family:'layer',index:0,consumers:1}};
     });
     const claim=pool.claim;
     const writers=new Map();
@@ -315,13 +323,12 @@ test('a join callback cannot trigger release of its own enclosing join',async()=
 
 function experts(raw){
   const source=new Blob([raw]);
-  return async(name,offsets,stride,role)=>({
-    source,start:0,length:source.size,retention:offsets.length,
-    frames:offsets.map(offset=>{
-      const payload=kappa(new Uint8Array(raw.buffer,offset,stride));
-      return {payload,view:viewAddress(payload,name,offset,stride,role)};
-    })
-  });
+  return async(name,offsets,stride)=>{
+    const table=new Uint8Array(Buffer.concat(Array.from(raw.keys(),i=>
+      Buffer.from(kappa(new Uint8Array(raw.buffer,i*stride,stride)).split(':')[1],'hex'))));
+    return {source,start:0,length:source.size,retention:raw.length,authority:0,table,
+      seal:viewAddress(kappa(table),name,0,stride,'expert-catalog',source.size)};
+  };
 }
 
 test('an out-of-order arrival fills its own charged destination before the group joins',async t=>{
@@ -428,16 +435,40 @@ test('retirement keeps the immutable source proof and reacquires a fresh charged
   assert.equal(pool.stats().operandCommittedBytes,pool.stats().operandEarlyBytes);
 });
 
-test('a new source cannot inherit a retired proof even at an identical address',async()=>{
-  const raw=Uint32Array.of(432);
-  const {pool,run}=fixture(raw.byteLength,experts(raw));
-  await run([0],[1]);
-  pool.unlock();
-  pool.resize(0);
-  pool.resize(raw.byteLength);
-  await assert.rejects(run([0],[1]),/Unexpected expert capability/);
-  assert.equal(pool.stats().poolLiveBytes,0);
-  assert.equal(pool.stats().operandReservedBytes,raw.byteLength);
+test('a tensor grant survives retirement without reopening or inheriting another source',async()=>{
+  const raw=Uint32Array.of(432,543);
+  const log=[];
+  let reads=0;
+  const {pool,run,words}=fixture(4,async(...args)=>{
+    assert.equal(++reads,1);
+    return experts(raw)(...args);
+  },r=>log.push(r));
+  for(const index of [0,1,0]){
+    await run([4*index],index?[0,1]:[1,0]);
+    assert.equal(words[words[0]/4],raw[index]);
+    pool.unlock();
+    pool.resize(0);
+    pool.resize(4);
+  }
+  assert.equal(reads,1);
+  assert.deepEqual(log.map(l=>l.selection.offsets),[[0],[4],[0]]);
+  assert.deepEqual(log.map(l=>l.materialized.verified.length),[1,1,0]);
+  assert.equal(pool.stats().dictionaryReuses,2);
+});
+
+test('foreign, altered or partial dictionaries fail closed before any placement',async()=>{
+  const raw=Uint32Array.of(432,543);
+  for(const change of [r=>r.authority++,r=>r.table[0]^=1,r=>r.table=r.table.slice(1),
+      r=>r.seal=viewAddress(kappa(r.table),'other',0,4,'expert-catalog',raw.byteLength)]){
+    const {pool,run}=fixture(raw.byteLength,async(...args)=>{
+      const r=await experts(raw)(...args);
+      change(r);
+      return r;
+    },assert.fail);
+    await assert.rejects(run([0],[1,0]),/dictionary/);
+    assert.equal(pool.stats().operandReservedBytes,0);
+    assert.equal(pool.stats().poolLiveBytes,0);
+  }
 });
 
 test('an oversized group rejects before transport without displacing its resident dependency',async t=>{
@@ -460,4 +491,127 @@ test('an oversized group rejects before transport without displacing its residen
   assert.equal(pool.stats().poolLiveBytes,raw.BYTES_PER_ELEMENT);
   assert.equal(pool.stats().operandReservedBytes,charged);
   assert.equal(pool.stats().operandDrains,1);
+});
+
+import {receipts} from '../tools/pins/receipts.mjs';
+import {dictionary} from '../tools/pins/dictionary.mjs';
+
+test('the shared producer exposes both requested ports with their joint grant',()=>{
+  const {manifest,grants}=dictionary().record;
+  assert.equal(manifest.steps.length,1);
+  const [producer]=manifest.steps;
+  assert.deepEqual(producer.results,manifest.outputs);
+  assert.deepEqual(producer.indices,[0,1]);
+  assert.deepEqual(grants.invokes,['leaf','viewAddress']);
+  assert.deepEqual(grants.reads,['table','ordinal','name','offset','stride']);
+});
+
+test('a transferred table cannot supersede the independently scoped page confirmation',async()=>{
+  const raw=Uint32Array.of(301,301,212);
+  const {source,table}=await experts(raw)('projection',[0],4);
+  const tensor={start:0,stride:4,end:source.size,bytes:source.size,retention:2,pack:()=>table,
+    leaf:i=>kappa(new Uint8Array(raw.buffer,i*4,4))};
+  const page=()=>receipts({routingWidth:2,workspaceBytes:8},{
+    resolve(t,name,offset,stride,role){
+      const payload=t.leaf(offset/stride);
+      return {payload,view:viewAddress(payload,name,offset,stride,role)};
+    }
+  },(dimension,limit,n)=>assert(n<=limit),kappa,viewAddress);
+  const owner=page();
+  const {frame:issued,pending}=owner.open(tensor,'projection',source,[0,4],4);
+  const transferred=structuredClone(issued,{transfer:[issued.table.buffer]});
+  assert.equal(table.byteLength,0);
+  assert.throws(()=>owner.open(tensor,'projection',source,[0],4),/authority/);
+  assert.throws(()=>owner.accept(pending,{authority:0,offsets:[4,0]},4),/opening/);
+  const log=[];
+  const {run,pool}=fixture(8,async()=>transferred,proof=>log.push(proof));
+  await run([0,4],[1,1,0]);
+  assert.equal(transferred.table.byteLength,0);
+  assert.throws(()=>page().accept(null,log[0].selection,4),/receipt/);
+  const first=owner.accept(pending,log[0].selection,4);
+  assert.deepEqual(first.views,log[0].views);
+  assert.notEqual(first.views[0],first.views[1]);
+  assert.equal(first.keys.size,1);
+  await run([8],[0,0,1]);
+  assert.deepEqual(owner.accept(null,log[1].selection,4).views,log[1].views);
+  for(const offsets of [[1],[12],[0,0],[0,4,8],[]])
+    assert.throws(()=>owner.accept(null,{authority:0,offsets},4));
+  assert.throws(()=>owner.accept(null,log[1].selection,8),/receipt/);
+  pool.unlock();
+  assert.equal(pool.stats().dictionaryTransfers,1);
+});
+
+test('a sparse selection verifies only its own bytes and isolates a later failed leaf',async()=>{
+  const raw=Uint32Array.of(77,99);
+  const response=await experts(raw)('projection',[0],4);
+  response.source=new Blob([Uint32Array.of(raw[0],0)]);
+  const log=[];
+  const {pool,run,words}=fixture(raw.byteLength,async()=>response,r=>log.push(r));
+  await run([0],[1,0]);
+  assert.equal(words[words[0]/4],raw[0]);
+  assert.equal(pool.stats().operandReservedBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(pool.stats().poolLiveBytes,raw.BYTES_PER_ELEMENT);
+  await assert.rejects(run([4],[0,1]),/identity mismatch/);
+  assert.equal(log.length,1);
+  const closed=pool.stats();
+  assert.equal(closed.operandAbandonedBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(closed.operandDrains,closed.operandPins);
+  assert.equal(closed.poolLiveBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(words[words[0]/4],raw[0]);
+  pool.resize(0);
+  assert.equal(pool.stats().poolLiveBytes,0);
+});
+
+test('every nonempty ordered subset projects the same coordinates before and after retirement',async()=>{
+  const raw=Uint32Array.of(11,17,11);
+  const stride=raw.BYTES_PER_ELEMENT;
+  const expected=Array.from(raw.keys(),i=>{
+    const payload=kappa(new Uint8Array(raw.buffer,i*stride,stride));
+    return {payload,view:viewAddress(payload,'projection',i*stride,stride,'expert')};
+  });
+  const log=[];
+  const {pool,words,run}=fixture(raw.byteLength,experts(raw),r=>log.push(r));
+  for(let mask=1;mask<2**raw.length;mask++){
+    const route=Array.from(raw.keys(),i=>(mask>>i)&1);
+    const used=Array.from(raw.keys()).filter(i=>route[i]);
+    const offsets=used.map(i=>i*stride);
+    await run(offsets,route);
+    const result=log.at(-1);
+    assert.deepEqual(result.selection.offsets,offsets);
+    assert.deepEqual(result.views,used.map(i=>expected[i].view));
+    assert.deepEqual(result.operands,used.map(i=>expected[i].payload));
+    assert.deepEqual(used.map((_,i)=>words[words[i]/stride]),used.map(i=>raw[i]));
+    assert.equal(pool.stats().poolLiveBytes,stride*new Set(result.operands).size);
+    pool.unlock();
+    pool.resize(0);
+    pool.resize(raw.byteLength);
+  }
+  assert.equal(pool.stats().dictionaryTransfers,1);
+  assert.equal(pool.stats().dictionaryReuses,log.length-1);
+});
+
+import {resolver} from '../tools/pins/resolve.mjs';
+import catalog from '../prism/experts.json' with {type:'json'};
+
+test('compiled projection agrees with every coordinate in the admitted catalog',()=>{
+  const {source,record}=dictionary();
+  const project=Function('leaf','viewAddress','return ('+source+')');
+  const local=resolver(record,project);
+  let bytes=0;
+  for(const [shard,{entries}] of catalog.shards.entries())for(const {start,stride,leaves} of entries){
+    const table=Buffer.from(leaves,'base64');
+    const units=table.length/record.width;
+    assert(Number.isSafeInteger(units));
+    const offsets=Array.from({length:units},(_,i)=>start+stride*i);
+    const name=String(shard);
+    const {frames}=local.select({start,length:units*stride,retention:units,table},offsets,name,stride,true);
+    const hex=table.toString('hex');
+    for(const [i,offset] of offsets.entries()){
+      const payload=record.prefix+hex.slice(i*record.width*2,(i+1)*record.width*2);
+      assert.equal(frames[i].payload,payload);
+      assert.equal(frames[i].view,viewAddress(payload,name,offset,stride,'expert'));
+    }
+    bytes+=table.length;
+  }
+  assert.equal(bytes,record.bytes);
 });

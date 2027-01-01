@@ -10,7 +10,7 @@ import {publishedWorker} from '../worker-identity.mjs';
 import {deployed} from '../equations/verify.mjs';
 import {lower} from './site.mjs';
 import {fields} from './telemetry.mjs';
-import {baseline,priorSeal} from './control.mjs';
+import {baseline,verifyPreviousDelivery} from './control.mjs';
 import {program} from './program.mjs';
 import {verifySample,verifyPins} from './sample.mjs';
 import {hash,bundle} from './lower.mjs';
@@ -35,12 +35,21 @@ export function validate(pairs,browser){
     assert.equal(p.verificationBytes-pairs[1].verificationBytes,
       source.binding.operand.memory-baseline.binding.operand.memory);
     verifyPins(p.pins,source.binding.operand.telemetry.fields);
+    const {expertReplies,tableBytes}=p.traffic;
+    assert(Number.isSafeInteger(expertReplies)&&expertReplies>0);
     if(source===browser){
+      assert.equal(expertReplies,p.pins.dictionaryTransfers);
+      assert.equal(tableBytes,p.pins.dictionaryBytes);
+      assert(tableBytes>0&&tableBytes<=browser.binding.operand.directory.bytes);
+      assert(p.pins.dictionaryReuses>0);
       // In the fresh worker the only other source reads are the verified
       // embedding groups. Every expert byte must enter a private offer.
       assert.equal(p.pins.operandEarlyBytes,p.sourceBytes-p.rowProofReads);
       assert.equal(p.pins.operandCommittedBytes,p.pins.operandReservedBytes);
       assert.equal(p.pins.operandPlacedBytes,p.pins.operandCommittedBytes);
+    }else{
+      assert.equal(tableBytes,0);
+      assert.equal(expertReplies,pairs[0].pins.dictionarySelections);
     }
     for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
       assert.equal(p.pins[key],source.runs.prefill.pins[key]);
@@ -76,7 +85,8 @@ export async function plan(dir,live=false){
     const scripts=chunks.filter(s=>s.includes('Unsettled browser operand lease'));
     assert.equal(scripts.length,1);
     const [script]=scripts;
-    for(const term of ['Missing verified row binding','Indexed row identity mismatch',
+    for(const term of ['Invalid dictionary authority','Unbound expert dictionary','Invalid dictionary receipt',
+      'Missing verified row binding','Indexed row identity mismatch',
       'Invalid browser operand lease','Descriptor overlaps provider lease','transferToFixedLength',binding.operand.record.key,binding.operand.record.wasm,...Object.keys(fields)])
       assert(script.includes(term),term);
     // Recover the exact worker string. Both the new prelude and every
@@ -97,12 +107,15 @@ export async function plan(dir,live=false){
   }
   const prior=add('history',await history('prism/segments'),['tools/pins/history.mjs',
     'prism/pins/predecessor.json','tools/segments/verify.mjs','tools/equations/browser.mjs']);
-  const control=add('control',priorSeal,['tools/pins/control.mjs','prism/pins/control.json'],prior);
+  const control=add('control',await verifyPreviousDelivery(),['tools/pins/control.mjs','prism/pins/control.json'],prior);
   const guest=add('incidence',binding.operand,['prism/obligations/equations.json',
     'prism/obligations/compile.mjs','prism/obligations/instance.mjs','tools/build-obligations.mjs',
     'prism/obligations/demand.mjs','tools/pins/program.mjs'],control);
+  const projection=add('dictionary',binding.operand.directory,['prism/experts.json','src/prism/intent.mjs',
+    'prism/obligations/observation.mjs','prism/obligations/observation.test.mjs',
+    'tools/pins/dictionary.mjs','tools/pins/resolve.mjs','tools/pins/receipts.mjs'],control);
   const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs','tools/pins/ingress.mjs',
-    'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest);
+    'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest,projection);
   const inference=add('lifecycle',browser,['tools/pins/sample.mjs','tools/pins/suite.mjs'],owner);
   const release=add('withdrawal',withdrawal,['tools/pins/withdraw.mjs'],owner);
   const measurements=add('orders',{pairs,report},['tools/pins/trial.mjs','tools/pins/comparison.mjs'],owner);

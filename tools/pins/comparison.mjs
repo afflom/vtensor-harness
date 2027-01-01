@@ -12,6 +12,11 @@ export function comparison(pairs,browser){
   const current=pairs.filter(isCurrent),previous=pairs.filter(p=>!isCurrent(p));
   assert(current.length&&current.length===previous.length);
   const first=pairs[0];
+  const measured=(label,rows)=>{
+    const times=rows.map(r=>r.elapsedMs);
+    return '| '+[label,seconds(Math.min(...times)),seconds(Math.max(...times)),
+      seconds(mean(rows,r=>r.localMicros)/1000),seconds(mean(rows,r=>r.hashMicros)/1000)].join(' | ')+' |';
+  };
   for(const p of pairs){
     for(const k of ['sourceBytes','rowProofReads','workers','transportPeakBytes','leafReads'])
       assert.equal(p[k],first[k],k);
@@ -21,6 +26,10 @@ export function comparison(pairs,browser){
   const change=100*(now.elapsedMs-then.elapsedMs)/then.elapsedMs;
   const wins=current.filter((r,i)=>r.elapsedMs<previous[i].elapsedMs).length;
   const positions=first.usage.prefill;
+  const deliveries=first.traffic.expertReplies;
+  const requests=previous[0].traffic.expertReplies;
+  for(const r of current)assert.deepEqual(r.traffic,first.traffic);
+  for(const r of previous)assert.deepEqual(r.traffic,previous[0].traffic);
   const copy=mean(current,r=>r.pins.operandPlaceMicros)/1000;
   const early=first.sourceBytes-first.rowProofReads;
   return [
@@ -29,14 +38,22 @@ export function comparison(pairs,browser){
       ' token. Each adjacent pair contains both workers. The second sequence reverses the starting worker.','',
     '| Run | Ready | Inference | Launch through delivery |',
     '| --- | ---: | ---: | ---: |',
-    ...pairs.map((r,i)=>table((i+1)+' · '+(isCurrent(r)?'Early placement':'Previous'),r)),
-    table('Mean · Early placement',now),table('Mean · Previous',then),'',
-    'Mean inference time changed by '+change.toFixed(1)+'%. Early placement finished inference sooner in '+
+    ...pairs.map((r,i)=>table((i+1)+' · '+(isCurrent(r)?'Worker lookup':'Previous'),r)),
+    table('Mean · Worker lookup',now),table('Mean · Previous',then),'',
+    'Mean inference time changed by '+change.toFixed(1)+'%. Worker lookup finished inference sooner in '+
       wins+' of '+current.length+' pairs. These local Chromium measurements include host contention and exclude online model discovery and download.','',
+    '| Worker | Shortest inference | Longest inference | Mean materialization | Mean leaf hashing |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    measured('Worker lookup',current),measured('Previous',previous),'',
+    'Materialization includes leaf hashing and placement. These intervals fall inside elapsed time and should never be added to it.','',
+    'Page replies to expert selection requests fell from '+count(requests)+' to '+count(deliveries)+
+      ' per fresh worker ('+((requests-deliveries)*100/requests).toFixed(1)+'% fewer). This counts messages at the browser worker boundary. The worker received '+
+      count(first.traffic.tableBytes)+' catalog bytes against '+count(browser.binding.operand.directory.bytes)+
+      ' reserved. The page still checked the ordered confirmations.','',
     'All runs used '+first.workers+' workers, read '+count(first.sourceBytes)+' source bytes and disclosed at most '+
       count(first.transportPeakBytes)+' transport bytes at once. The candidate placed '+count(early)+
       ' expert bytes before the joins. Indexed row reads accounted for '+count(first.rowProofReads)+' source bytes.','',
-    'Copies into the pool averaged '+seconds(copy)+' per candidate run, including row placement. The expert portion is included in the candidate’s materialization timer. The previous timer excluded it. The measurements do not establish peak browser process memory.','',
+    'Copies into the pool averaged '+seconds(copy)+' per candidate run, including row placement. Both builds include expert placement in materialization time. The measurements do not establish peak browser process memory.','',
     '[Run data](pairs.json) · [Control revision and graph](control.json) · [Ownership](README.md)',''
   ].join('\n');
 }
