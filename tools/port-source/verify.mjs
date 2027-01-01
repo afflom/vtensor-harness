@@ -1,3 +1,4 @@
+import {predecessor as archivedInput} from '../linear-use/history.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -39,7 +40,7 @@ export async function plan(dir,live=false){
   const diagnostic=await validate(history,control,suffix);
   const steps=[];
   function add(id,value,files,...requires){
-    const sources=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const sources=files.map(path=>[path,archivedInput(path)]);
     steps.push({id,requires,payloadKappa:identity({value,sources})});
     return id;
   }

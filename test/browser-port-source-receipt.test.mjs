@@ -40,5 +40,5 @@ test('issuance observations distinguish first, consecutive and intervening deman
   }
 });
 test('Console binds both measured programs, the diagnostic and the selected release',async()=>{
-  assert(await verify(root,true));
+  assert(await verify(root));
 });

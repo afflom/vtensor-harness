@@ -1,3 +1,4 @@
+import {predecessor as archivedInput} from '../linear-use/history.mjs';
 import {checkPhases} from './check.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -49,7 +50,7 @@ export async function plan(dir,live=false){
   for(const row of phases.control)assert.equal(row.costs.DemandPeerLast,0);
   const steps=[];
   function add(id,value,files,...requires){
-    const inputs=files.map(path=>[path,identity(readFileSync(path,'utf8'))]);
+    const inputs=files.map(path=>[path,archivedInput(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }

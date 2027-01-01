@@ -1,3 +1,4 @@
+import {predecessor as archivedInput} from '../linear-use/history.mjs';
 import {predecessor} from '../extent-team/history.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -68,7 +69,7 @@ export async function plan(dir,live=false){
   }
   const steps=[];
   function add(id,value,paths,...requires){
-    const inputs=paths.map(path=>[path,predecessor(path)]);
+    const inputs=paths.map(path=>[path,(path==='tools/interleave/history.mjs'?archivedInput:predecessor)(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }

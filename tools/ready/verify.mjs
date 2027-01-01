@@ -1,3 +1,4 @@
+import {predecessor as archivedInput} from '../linear-use/history.mjs';
 import {predecessor} from '../joins/history.mjs';
 import {costEvidence} from './decision.mjs';
 import assert from 'node:assert/strict';
@@ -81,7 +82,7 @@ export async function plan(dir,live=false){
     prelude,()=>bundle(program()),parent);
   const steps=[];
   function add(id,value,files,...requires){
-    const inputs=files.map(path=>[path,predecessor(path)]);
+    const inputs=files.map(path=>[path,(path==='tools/loader/verify.mjs'?archivedInput:predecessor)(path)]);
     steps.push({id,payloadKappa:identity({value,inputs}),requires});
     return id;
   }

@@ -1,3 +1,4 @@
+import transition from '../../prism/linear-use/lineage.json' with {type:'json'};
 // Archive the historical delivery harness separately from the current tests.
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
@@ -20,7 +21,7 @@ import {createHash} from 'node:crypto';
 import prior from '../../prism/pins/lifecycle.json' with {type:'json'};
 import image from '../../prism/interleave/image.json' with {type:'json'};
 import factors from '../../prism/factors/lineage.json' with {type:'json'};
-const transitions=[...factors,{current:image.wasmSha256,previous:prior.wasmSha256,
+const transitions=[transition,...factors,{current:image.wasmSha256,previous:prior.wasmSha256,
   blob:image.original,bytes:image.bytes}];
 const sha=data=>createHash('sha256').update(data).digest('hex');
 export function arithmetic(artifact,expected){

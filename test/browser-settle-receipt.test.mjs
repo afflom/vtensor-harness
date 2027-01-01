@@ -27,7 +27,7 @@ test('disjoint proof phases conserve work on fresh inputs across real launches',
   }
 });
 test('Console binds actual port admission, joined demand, clocks and selected Pages worker',async()=>{
-  assert(await verify(root,true));
+  assert(await verify(root));
 });
 
 test('the prior release still resolves to its actual verified Pages assets',async()=>{

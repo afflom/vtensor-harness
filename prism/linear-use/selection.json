@@ -1,0 +1,485 @@
+{
+  "selection": {
+    "commitment": "blake3:8d0d70489952904285a2b7cd7b64565b6fd42d4da3f7cc12d9b3576dafeb224c",
+    "initial": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 38738.47500002384,
+          "candidate": 37487.127499997616
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 53480.8674015,
+          "candidate": 50151.12963250001
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 12975.974999964237,
+          "candidate": 14516.074999988079
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 22416.302184500004,
+          "candidate": 24275.850850000003
+        }
+      ],
+      "regressions": [
+        {
+          "workload": "generation",
+          "clock": "elapsedMs"
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs"
+        }
+      ],
+      "promote": false,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 106961.734803
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 74974.25499999523
+            },
+            "build": {
+              "count": 2,
+              "ms": 22762.06500005722
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2565.939264947563
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 44832.60436900001
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 29032.149999976158
+            },
+            "build": {
+              "count": 2,
+              "ms": 17252.179999947548
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2267.3717000762954
+            }
+          },
+          "less": false
+        }
+      }
+    },
+    "independent": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 33603.75749999285,
+          "candidate": 29036.905000030994
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 45424.316619499994,
+          "candidate": 39035.5494905
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 2,
+          "control": 21651.889999985695,
+          "candidate": 15525.832499980927
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 2,
+          "control": 32703.001672500002,
+          "candidate": 25582.246094000002
+        }
+      ],
+      "regressions": [],
+      "promote": true,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 90848.63323899999
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 58073.81000006199
+            },
+            "build": {
+              "count": 2,
+              "ms": 17382.729999899864
+            },
+            "bind": {
+              "count": 2,
+              "ms": 2614.55898103815
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 2,
+              "ms": 65406.003345000005
+            },
+            "lookup": {
+              "count": 2,
+              "ms": 31051.664999961853
+            },
+            "build": {
+              "count": 2,
+              "ms": 18236.83999991417
+            },
+            "bind": {
+              "count": 2,
+              "ms": 1875.9871881239815
+            }
+          },
+          "less": true
+        }
+      }
+    },
+    "combined": {
+      "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "candidate": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9",
+      "scores": 9225216,
+      "workers": 12,
+      "workspace": {
+        "peak": 1216,
+        "verification": 784,
+        "limit": 1216,
+        "verificationLimit": 1024
+      },
+      "observations": [
+        {
+          "workload": "prefill",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 36171.116250008345,
+          "candidate": 33262.016250014305
+        },
+        {
+          "workload": "prefill",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 49452.5920105,
+          "candidate": 44593.339561500004
+        },
+        {
+          "workload": "generation",
+          "clock": "elapsedMs",
+          "pairs": 4,
+          "control": 17313.932499974966,
+          "candidate": 15020.953749984503
+        },
+        {
+          "workload": "generation",
+          "clock": "wallMs",
+          "pairs": 4,
+          "control": 27559.651928500003,
+          "candidate": 24929.048472000002
+        }
+      ],
+      "regressions": [],
+      "promote": true,
+      "placement": {
+        "prefill": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 197810.368042
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 133048.06500005722
+            },
+            "build": {
+              "count": 4,
+              "ms": 40144.794999957085
+            },
+            "bind": {
+              "count": 4,
+              "ms": 5180.498245985713
+            }
+          },
+          "less": true
+        },
+        "generation": {
+          "relation": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "rate": {
+            "direct": {
+              "count": 4,
+              "ms": 110238.60771400001
+            },
+            "lookup": {
+              "count": 4,
+              "ms": 60083.81499993801
+            },
+            "build": {
+              "count": 4,
+              "ms": 35489.01999986172
+            },
+            "bind": {
+              "count": 4,
+              "ms": 4143.358888200277
+            }
+          },
+          "less": true
+        }
+      }
+    },
+    "promote": true,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "decision": {
+    "eligible": true,
+    "missing": [],
+    "program": "blake3:578784c4cca1331f7b2c26fd933ae92b6330c05a31dda02c7455c2cd76644b19",
+    "evaluated": 13,
+    "selected": "ef8cf573bb948537e394ab0641b3969cc33dbd39f7ded6338c418f9df3dee9c9"
+  },
+  "limits": {
+    "accepted": 190464,
+    "rejected": 12
+  },
+  "sites": [
+    {
+      "symbol": "prism_compact_xxs",
+      "argument": 5,
+      "body": "blake3:7973219aae81441061d53bd291b0c360516d0edd7bf6a063ca0a050b46f57843",
+      "single": {
+        "copies": 0,
+        "loads": 0,
+        "stores": 0,
+        "dots": 1
+      },
+      "other": {
+        "copies": 1,
+        "loads": 3,
+        "stores": 3,
+        "dots": 1
+      }
+    },
+    {
+      "symbol": "prism_compact_s",
+      "argument": 5,
+      "body": "blake3:c2b0c085b4bb72de54168035b86d48a2369256f235501ea01f256efa6d0eb2a0",
+      "single": {
+        "copies": 0,
+        "loads": 0,
+        "stores": 0,
+        "dots": 1
+      },
+      "other": {
+        "copies": 1,
+        "loads": 3,
+        "stores": 3,
+        "dots": 1
+      }
+    }
+  ],
+  "observed": {
+    "prefill": {
+      "demand": {
+        "physical": 11604590592,
+        "promised": 11604590592,
+        "extraCoordinates": 0,
+        "pricedProducts": 38525440,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 2422,
+          "publications": 232,
+          "pending": 15909,
+          "bindingCoefficients": 31064064,
+          "bindingProducts": 421816320,
+          "geometries": 232
+        },
+        "eliminatedByEquivalence": 1265448960,
+        "eliminatedByScope": 1533163520,
+        "replayedProducts": 154101760,
+        "executedProducts": 47289690112,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 1585152,
+            "products": 19980800
+          },
+          "s_direct": {
+            "coefficients": 1355244032,
+            "products": 6394788864
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 4195380736,
+            "products": 15739544064
+          },
+          "xxs_calibration": {
+            "coefficients": 1441792,
+            "products": 18544640
+          },
+          "xxs_direct": {
+            "coefficients": 1261625344,
+            "products": 7672170496
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 4789313536,
+            "products": 17290559488
+          },
+          "publish": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "borrow": {
+            "coefficients": 0,
+            "products": 0
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 3673971200,
+          "shared": 5310723072
+        },
+        "products": {
+          "linear": 3673971200,
+          "shared": 29356132352
+        }
+      },
+      "linearBlocks": 14351450,
+      "sharedBlocks": 20745012
+    },
+    "generation": {
+      "demand": {
+        "physical": 8053063680,
+        "promised": 8053063680,
+        "extraCoordinates": 0,
+        "pricedProducts": 156672,
+        "evaluations": 5,
+        "acquisition": {
+          "bindings": 72,
+          "publications": 9,
+          "pending": 242,
+          "bindingCoefficients": 1474560,
+          "bindingProducts": 1474560,
+          "geometries": 9
+        },
+        "eliminatedByEquivalence": 4423680,
+        "eliminatedByScope": 5271552,
+        "replayedProducts": 626688,
+        "executedProducts": 8053690368,
+        "tiles": {
+          "s_calibration": {
+            "coefficients": 87040,
+            "products": 87040
+          },
+          "s_direct": {
+            "coefficients": 677655552,
+            "products": 677655552
+          },
+          "s_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "s_compact": {
+            "coefficients": 2853861376,
+            "products": 2853861376
+          },
+          "xxs_calibration": {
+            "coefficients": 69632,
+            "products": 69632
+          },
+          "xxs_direct": {
+            "coefficients": 25126912,
+            "products": 25126912
+          },
+          "xxs_lookup": {
+            "coefficients": 0,
+            "products": 0
+          },
+          "xxs_compact": {
+            "coefficients": 1005553664,
+            "products": 1005553664
+          },
+          "publish": {
+            "coefficients": 1340080128,
+            "products": 1340080128
+          },
+          "borrow": {
+            "coefficients": 2150629376,
+            "products": 2150629376
+          }
+        }
+      },
+      "totals": {
+        "coefficients": {
+          "linear": 3859415040,
+          "shared": 0
+        },
+        "products": {
+          "linear": 3859415040,
+          "shared": 0
+        }
+      },
+      "linearBlocks": 15075840,
+      "sharedBlocks": 0
+    }
+  }
+}
