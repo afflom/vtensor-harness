@@ -468,7 +468,7 @@ if(decoder.execution.equivalence?.substitutions.scope){
   services.push(scopeFlow(bind,kappa,decoder,admit(read('system/console.json')).execution.workloads,
     decoder.execution.equivalence.substitutions.scope.observations?captured('continuation'):physical('continuation'),
     captured('planning'),readFileSync(join(directory,'workloads.rs'),'utf8'),captured('regions'),hash,
-    captured('recording')['.local/system/machine.rs'],physical('continuation')));
+    decoder.execution.equivalence.substitutions.scope.observations&&captured('recording')['.local/system/machine.rs'],physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.walk){
   services.push(walkFlow(bind,kappa,decoder,physical('recording'),

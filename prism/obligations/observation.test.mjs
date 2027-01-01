@@ -99,3 +99,31 @@ test('a selector cannot merge two distinct input bindings of the same type',()=>
   assert.deepEqual(steps.map(s=>s.indices),[[0],[1],[0]]);
   assert.notEqual(steps[0].key,steps[1].key);
 });
+
+test('extending roots cannot move an earlier effect or a checked failure',()=>{
+  // Exercise both orders of a mutation and a checked pure operation,
+  // including equivalent requests separated by different effects.
+  const sources=[['n',scalar]];
+  const producers=['write','check','write','check'].map((operation,i)=>({
+    operation,inputs:['n'],results:['result'+i],
+    signature:{args:copy,returns:copy,...(operation==='check'
+      ?{pure:true,checked:true,law:identity('checked integer')}:{})}
+  }));
+  function visit(roots,remaining){
+    const compile=ids=>observe({sources,copy,roots:ids,producers}).manifest.steps;
+    const steps=compile(roots);
+    const expected=roots.map(id=>producers.find(p=>p.results[0]===id).operation);
+    const first=expected.indexOf('check');
+    assert.deepEqual(steps.map(s=>s.operation),expected.filter((op,i)=>op!=='check'||i===first));
+    // On failure, all later actions must be unreachable. On success the
+    // same pure check on the same input cannot fail at a later occurrence.
+    assert.equal(steps.findIndex(s=>s.operation==='check'),first);
+    if(roots.length>1){
+      const prefix=compile(roots.slice(0,-1));
+      assert.deepEqual(prefix,steps.slice(0,prefix.length));
+    }
+    for(const id of remaining)visit([...roots,id],remaining.filter(v=>v!==id));
+  }
+  const ids=producers.flatMap(p=>p.results);
+  for(const id of ids)visit([id],ids.filter(v=>v!==id));
+});

@@ -2718,3 +2718,17 @@ The transfer term alone does not show a missing reservation. These
 measurements leave the general admission bound open. Independent
 verification still needs the actual ABI bodies and lifetime evidence.
 A workflow receipt or timing record alone cannot establish them.
+
+A second review proposed that renumbering intermediate occurrences could
+reorder independent effects when extending a requested prefix. The
+[intent traversal](../../../src/prism/intent.mjs) visits ordered roots
+and arguments depth first. It never sorts by occurrence digest. The
+[permutation test](../../../prism/obligations/observation.test.mjs)
+checks all 24 orders and their prefixes for two writes and two equal
+checked calls. It preserves the first failure site and earlier step
+identities in each case. Sharing the second check relies on identical
+inputs and a deterministic, pure checked operation. The emitted Rust
+propagates failure at the first check. A parallel backend would need
+separate proof that its scheduling preserves those failure boundaries.
+The generic emitter also relies on its ABI for the destruction of ignored
+non-passive results and the actual reads behind a partial tuple grant.

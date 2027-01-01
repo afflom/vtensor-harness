@@ -48,10 +48,10 @@ const sample={inputs:{input:'signal'},nodes:[
   [['y'],'calibrate','i']],observations:{sample:'answer'}};
 const source=verify(sample,contract,order);
 let refused=0;
-function deny(graph,rule,law,edit){
+function deny(graph,rule,law,edit,expected=assert.AssertionError){
   const args=structuredClone([graph,rule,law]);
   edit(...args);
-  assert.throws(()=>scheduleFold(...args),assert.AssertionError);
+  assert.throws(()=>scheduleFold(...args),expected);
   refused++;
 }
 for(const edit of [
@@ -68,9 +68,12 @@ for(const edit of [
   (g,r,l)=>l.settlement='beforeFirst',
   (g,r,l)=>l.ownership='copy',
   (g,r,l)=>l.axis='other',
-  g=>g.nodes.pop(),
-  g=>g.nodes[0][2]='undeclared'
 ])for(const args of [[model,domain,x.ordered],[sample,contract,order]])deny(...args,edit);
+
+for(const args of [[model,domain,x.ordered],[sample,contract,order]]){
+  deny(...args,g=>g.nodes.pop(),{message:'unbound dependency'});
+  deny(...args,g=>g.nodes[0][2]='undeclared',{message:'unbound dependency'});
+}
 
 // Two independent streams have identical types. Exchanging their gains
 // preserves arity, type, ownership and input counts, but breaks provenance.
