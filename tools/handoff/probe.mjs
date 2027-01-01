@@ -1,0 +1,35 @@
+import {registerHooks} from 'node:module';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {profile,counters} from './clock.mjs';
+import {stage} from '../arrival/site.mjs';
+import previous from '../../prism/joins/lifecycle.json' with {type:'json'};
+import reference from '../../prism/verification.json' with {type:'json'};
+
+const [tree,label]=process.argv.slice(2);
+assert(['candidate','control'].includes(label));
+const build=resolve(tree);
+const settings=profile(label==='candidate');
+await stage(build,settings);
+const url=new URL('../probe-browser.mjs?receipt-clock',import.meta.url);
+const hook=registerHooks({load(path,ctx,next){
+  const result=next(path,ctx);
+  if(path!==url.href)return result;
+  const source=Buffer.from(result.source).toString().replaceAll('const lease = reader.grant(','const lease = await reader.grant(');
+  return {...result,source};
+}});
+const {probeBrowser}=await import(url).finally(()=>hook.deregister());
+const artifact=readFileSync(join(build,'esm/wasm/wllama.wasm'));
+assert.equal(createHash('sha256').update(artifact).digest('hex'),previous.wasmSha256);
+const {vector,coding:{prompt:tokens}}=reference;
+const {output,unused}=await probeBrowser({build,artifact,vector,tokens,trace:()=>{}});
+assert.deepEqual(unused,[]);
+const {result,receipt,elapsedMs}=output.prefill;
+const scores=result.choices[0].logprobs.content.map(t=>[t.id,t.top_logprobs.map(p=>[p.id,p.logprob])]);
+assert.deepEqual(scores,previous.runs.prefill.scores);
+assert.deepEqual(receipt.usage,previous.runs.prefill.usage);
+const {binding,proof}=JSON.parse(readFileSync(join(build,'pins.json')));
+const pins=Object.fromEntries([...Object.values(counters),'concurrentProofJobs','routeMacs','sourceBytes'].map(k=>[k,receipt.costs[k]]));
+writeFileSync(process.argv[4],JSON.stringify({label,prelude:binding.operand.prelude,worker:proof.workerSha256,pins,scores,usage:receipt.usage,elapsedMs},null,2)+'\n');

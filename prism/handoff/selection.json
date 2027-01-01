@@ -1,0 +1,176 @@
+{
+  "control": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "candidate": "3481bfc51896a349fb01a3e37d8eacc4d1fffebfb50cd3b28ed7c66c66181ab3",
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "generation",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 25417.773750007153,
+      "candidate": 24361.03624999523
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 33578.51754425,
+      "candidate": 32475.38274575
+    },
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 4,
+      "control": 11959.658750027418,
+      "candidate": 12281.870000004768
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 4,
+      "control": 20071.7672285,
+      "candidate": 20261.248958750002
+    }
+  ],
+  "selected": "f7cdf39058e6140056abc978d169ea39b3ff97f9f72436677867e8e47bed9192",
+  "costs": {
+    "prefill": {
+      "candidate": {
+        "sourceBytes": 4743311484,
+        "routedMacs": 47135588352,
+        "placedBytes": 4702654128,
+        "proofBytes": 3781410816,
+        "dedicatedJobs": 8898,
+        "placementMicros": 1172889.75,
+        "workerReadMicros": 29981235,
+        "workerVerifyMicros": 5118982.5,
+        "workerRoundTripMicros": 70689260,
+        "runtimePeakBytes": 2921600360,
+        "transportPeakBytes": 3604480
+      },
+      "control": {
+        "sourceBytes": 4743311484,
+        "routedMacs": 47135588352,
+        "placedBytes": 4702654128,
+        "proofBytes": 3781410816,
+        "dedicatedJobs": 8898,
+        "placementMicros": 1195683.25,
+        "runtimePeakBytes": 2921600360,
+        "transportPeakBytes": 3604480
+      }
+    },
+    "generation": {
+      "candidate": {
+        "sourceBytes": 1550849286,
+        "routedMacs": 8053063680,
+        "placedBytes": 1543049472,
+        "proofBytes": 0,
+        "dedicatedJobs": 0,
+        "placementMicros": 414603.5,
+        "workerReadMicros": 0,
+        "workerVerifyMicros": 0,
+        "workerRoundTripMicros": 0,
+        "runtimePeakBytes": 2921497548,
+        "transportPeakBytes": 3604480
+      },
+      "control": {
+        "sourceBytes": 1544410374,
+        "routedMacs": 8053063680,
+        "placedBytes": 1536610560,
+        "proofBytes": 0,
+        "dedicatedJobs": 0,
+        "placementMicros": 403969,
+        "runtimePeakBytes": 2921497496,
+        "transportPeakBytes": 3604480
+      }
+    }
+  },
+  "sensitivityByTask": {
+    "prefill": {
+      "pairs": [
+        {
+          "first": true,
+          "inferenceMs": -2262.4349999427795,
+          "wallMs": -2284.5578859999987
+        },
+        {
+          "first": false,
+          "inferenceMs": 1457.3849999904633,
+          "wallMs": 1680.0609939999995
+        },
+        {
+          "first": false,
+          "inferenceMs": -7071.295000076294,
+          "wallMs": -7696.5997759999955
+        },
+        {
+          "first": true,
+          "inferenceMs": 3649.3949999809265,
+          "wallMs": 3888.557474000001
+        }
+      ],
+      "omitOneMs": {
+        "inferenceMs": [
+          -654.8383333683014,
+          -1894.778333346049,
+          948.1150000095367,
+          -2625.4483333428702
+        ],
+        "wallMs": [
+          -709.3271026666649,
+          -2030.866729333331,
+          1094.6868606666674,
+          -2767.032222666665
+        ]
+      }
+    },
+    "generation": {
+      "pairs": [
+        {
+          "first": true,
+          "inferenceMs": 1432.210000038147,
+          "wallMs": 1478.6127290000004
+        },
+        {
+          "first": false,
+          "inferenceMs": 600.2849999666214,
+          "wallMs": 1126.699971000009
+        },
+        {
+          "first": false,
+          "inferenceMs": 284.63499999046326,
+          "wallMs": -208.40215499999613
+        },
+        {
+          "first": true,
+          "inferenceMs": -1028.2850000858307,
+          "wallMs": -1638.9836240000004
+        }
+      ],
+      "omitOneMs": {
+        "inferenceMs": [
+          -47.78833337624868,
+          229.5199999809265,
+          334.7366666396459,
+          772.3766666650772
+        ],
+        "wallMs": [
+          -240.22860266666248,
+          -122.92434999999871,
+          322.109692000003,
+          798.9701816666711
+        ]
+      }
+    }
+  }
+}
