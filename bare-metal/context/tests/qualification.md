@@ -2642,3 +2642,79 @@ worker orders and refusal of conflicting carry ownership. This verifies
 the compiler's scheduling decisions for a second graph. The full guest
 still resolves the outer group of projections and partial arithmetic
 admission in [the product frontier](../src/products.rs).
+
+## Producer closure comparison
+
+This comparison uses the indexed-execution firmware at `e4b0a16` as
+control. Both orders use the same complete model, request and eight
+readouts of 248,320 scores. The [guest records](../checks/closure/result.json)
+and [native](../checks/closure/host.log) [replay](../checks/closure/cpu-reverse/host.log)
+agree on scores and output bytes. Each timing is a single observation
+in seconds. First output and total use the harness clocks.
+
+| Host | Launched first | Control first output | New first output | Control total | New total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ARM64 guest | Control | 18.09 | 18.13 | 89.57 | 73.75 |
+| ARM64 guest | Candidate | 21.48 | 17.16 | 91.74 | 108.76 |
+| Linux | Candidate | 4.67 | 4.85 | 18.64 | 18.13 |
+| Linux | Control | 5.58 | 4.39 | 20.53 | 17.28 |
+
+Guest throughput after the first output changed from 0.098 to 0.126
+positions per second in the first order and from 0.100 to 0.076 in the
+second. Both Linux totals were lower. The combined evidence does not
+establish a consistent speedup.
+
+The [binding differential](producer-closure.mjs) finds a live vector
+payload released before the next producer. The [guest control](../checks/closure/stream/previous.log)
+and [candidate](../checks/closure/stream/candidate.log) still report
+92,503 grants and a peak live payload of 153,421,168 bytes each.
+The same holds in [reverse](../checks/closure/stream-reverse/candidate.log).
+The long guest trajectories each streamed 222,972,263 numerical blocks,
+read 1,646,198,784 bytes and referenced 14,526,449,408 mapped bytes.
+These are guest counters. They do not measure host physical disk reads.
+
+The duplicate-producer counterexample demands different outputs of
+equivalent calls. Both read and delegation grants must reach the single
+producer. The previous first-use binding omitted the second grant. Tests
+cover all ordered selector pairs, distinct source bindings, repeated
+observations, effect order, failure contracts and non-copyable operands.
+The independent reader checks the generated calls against admitted
+selector lifetimes and reconstructs the previous workload. The linked
+guard rejected 161 invalid certificates and 24 substitutions of emitted
+reads. The test does not establish that every method body inside the ABI
+has the declared semantics.
+
+The [transfer replay](../checks/closure/transfer.json) preserved the
+independent writer's 53 positions, advanced 14 and refused the incompatible
+continuation without changing its bytes. The [admission report](../checks/closure/admission.md)
+includes pressure and verification measurements. The [standalone guest](../checks/closure/standalone.json)
+also recovered from refusal on an independent diskless program.
+
+Prism Console issued and verified ten linked checkpoints for
+[1,238 physical relationships](../checks/closure/physical-flow.json)
+and one for [18 custody steps](../checks/closure/custody-flow.json).
+Local replay rejected 3,303 substitutions or omissions and 828 adjacent
+dependency exchanges. The [whole-runtime gate](../checks/closure/obligations.md)
+still refused completion after the independent rebuild. It inspected
+163,699 words across seven images. The two new open source obligations
+cover the intent and observation compiler inputs. Of 14,495 requirements,
+5,905 are established. The [remaining 8,590](../checks/closure/antecedents.md)
+include 3,394 conditional conclusions.
+
+Neon High challenged the capacity and performance claims. The
+[control boot](../checks/execution/split.log) and
+[candidate boot](../checks/closure/split.log) place the heap at
+1,092,708,976 and 1,092,709,360 respectively under identical grants.
+This costs 384 bytes. The [control](../checks/execution/custody.json)
+and [candidate](../checks/closure/custody.json) each had 3,670,016
+pinned bytes at the tightest point. Available space fell from 2,592
+to 2,208 bytes. Both settled with zero pinned bytes.
+
+The [pressure reconciliation](extent_replay.py) computes the difference
+between quoted and observed suffixes. In both trials the payload delta
+of 197,600 bytes plus 5,888 bytes of rounding and 59,584 bytes of holes,
+less the already quoted 65,536 bytes of transfer, equals 197,536 bytes.
+The transfer term alone does not show a missing reservation. These
+measurements leave the general admission bound open. Independent
+verification still needs the actual ABI bodies and lifetime evidence.
+A workflow receipt or timing record alone cannot establish them.

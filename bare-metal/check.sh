@@ -55,6 +55,7 @@ if (( $# )); then
     node tests/bank.mjs
     node tests/fold.mjs
     node tests/scope.mjs
+    node tests/producer-closure.mjs
     python3 tests/origins.py
     bash tests/frontier.sh
     bash tests/walk.sh
@@ -64,6 +65,7 @@ if (( $# )); then
     python3 tests/grants.py
     node tests/indexed.mjs
     node "$HARNESS/prism/obligations/demand.test.mjs"
+    node "$HARNESS/prism/obligations/observation.test.mjs"
     node tests/traversal.mjs
     node tests/execution-allocation.mjs >target/proof/allocation.json
     node tests/execution.mjs target/proof/allocation.json

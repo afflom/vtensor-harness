@@ -9,7 +9,7 @@ const root=resolve(process.env.HARNESS||'../..');
 const load=p=>import(pathToFileURL(resolve(root,p)));
 const {compile}=await load('prism/obligations/compile.mjs');
 const {identity}=await load('src/prism/intent.mjs');
-export const inputs=['prism/obligations/compile.mjs','prism/obligations/equations.json','prism/obligations/demand.mjs'];
+export const inputs=['prism/obligations/compile.mjs','prism/obligations/equations.json','prism/obligations/demand.mjs','prism/obligations/observation.mjs','src/prism/intent.mjs'];
 export const hashes=kappa=>inputs.map(p=>[p,kappa(readFileSync(resolve(root,p)))]);
 export const adapter='src/resident.rs',unit='.local/system/holds.rs';
 

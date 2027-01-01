@@ -255,7 +255,7 @@ function foldBinding(program,rule,kappa){
 }
 
 function scopeBinding(program,rule,kappa,models){
-  const {domain,evidence,resolution,...relation}=rule;
+  const {domain,evidence,resolution,observations,...relation}=rule;
   assert.deepEqual(relation,{relation:'result demand'});
   assert.ok(program.equivalence.substitutions.platform.evidence.includes(evidence),
     'detached interface evidence');
@@ -265,9 +265,26 @@ function scopeBinding(program,rule,kappa,models){
   const programs=decoderPrograms(models,relations,domain,runtime.sequence);
   assert.equal(demandAddress(programs,domain,kappa),resolution,'different result dependencies');
   const source=emitDecoder(programs,relations.ports,relations,domain);
-  assert.equal(address(kappa,source),proof.artifacts['.local/system/workloads.rs'],
-    'unverified capability implementation');
-  return {source,programs,domain};
+  assert.deepEqual(observations,Object.fromEntries([...programs].map(([name,p])=>[name,p.observation])),
+    'different producer or consumer relationships');
+  // Reconstruct the original binding of every omitted result. The only
+  // difference allowed in a call is erasing an unobserved passive value.
+  // An omitted argument, consumer, operation or permission changes the seal.
+  let serial=0;
+  const prior=source.split('\n').map(line=>{
+    if(line.startsWith('macro_rules! '))serial=0;
+    return line.replace(/^let (.+?) = /,(_,pattern)=>{
+      const bind=pattern.replace(/_v\d+|_/g,name=>{
+        const id='_v'+serial++;
+        assert.ok(name===id||name==='_','reordered output');
+        return id;
+      });
+      return 'let '+bind+' = ';
+    });
+  }).join('\n');
+  const original=address(kappa,prior);
+  assert.equal(original,proof.artifacts['.local/system/workloads.rs'],'unverified capability implementation');
+  return {source,programs,domain,original};
 }
 
 // Rebind only the two files changed by factoring product construction.
@@ -489,11 +506,27 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   for(const [file,[,current]] of Object.entries(platform.bindings))
     assert.equal(artifacts[file],current,'unbound physical reader');
   const {delivery,...lexical}=base.runtime.lexical;
-  const archive=precedent(rule.substitutions.platform.evidence[0],kappa);
+  // Each stamp carries its actual lexical and observation ABI. Recover
+  // the input change from its evidence, independent of how many compiler
+  // substitutions have since occurred.
+  const history=rule.substitutions.platform.evidence.map((key,index)=>{
+    const path=precedent(key,kappa);
+    const receipt=JSON.parse(readFileSync(path));
+    const model=JSON.parse(readFileSync(path.replace(/continuation[.]json$/,'decoder.json'))).admission.prismModel;
+    const x=model.facets.desiredState.execution;
+    const stamp=platform.predecessors[index];
+    assert.equal(x.runtime.platform,stamp.identity);
+    assert.equal(receipt.artifacts[field('workloads')],scope.original,'different predecessor workload');
+    if(x.runtime.lexical.delivery)assert.deepEqual(x.runtime.lexical,base.runtime.lexical);
+    return {path,receipt,stamp:stamp.stamp,delivered:!!x.runtime.lexical.delivery};
+  });
+  const predecessor=history.find(h=>!h.delivered);
+  assert(predecessor,'missing lexical predecessor');
+  const archive=predecessor.path;
   const old=JSON.parse(readFileSync(archive));
   const published=JSON.parse(readFileSync(archive.replace(/continuation[.]json$/,'decoder.json'))).admission.prismModel;
   const original=published.facets.desiredState.execution;
-  assert.equal(original.runtime.platform,platform.predecessors[0].identity);
+  assert.equal(old.artifacts[field('platform')],predecessor.stamp);
   assert.deepEqual(original.runtime.lexical,lexical,'incompatible lexical contract');
   assert.deepEqual(original.relations.lexical,base.relations.lexical,'different vocabulary');
   const {domain,quotient,bindings}=delivery;
@@ -512,24 +545,33 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   readers.set(platform.linked,{});
   function instantiate(law,source,product,prior,stamp,captured=false){
     const {selection,...storage}=base.runtime.storage;
-    const current=stamp===platform.linked;
+    const current=stamp===platform.linked||history.some(row=>row.stamp===stamp&&row.delivered);
+    const workload=stamp===platform.linked?artifacts[field('workloads')]:scope.original;
     const runtime={...base.runtime,lexical:current?base.runtime.lexical:lexical,
       storage:prior?storage:base.runtime.storage};
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...logical,...(current?{}:replaced),...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...logical,[field('workloads')]:workload,...(current?{}:replaced),...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp,captured};
   }
   // Invert placement, dictionary packing and ordered coordinates successively.
   const normal=instantiate(base.residues,active.source,integer.source,false,platform.linked,true);
-  const previous=instantiate(base.residues,active.source,integer.source,false,platform.predecessors[0].stamp,true);
-  const lineage=platform.predecessors.map(({stamp})=>
-    instantiate(base.residues,active.source,integer.source,false,stamp));
+  // Earlier stamps that precede delivery supplied both the recorded
+  // boundary state and the original state-only traversal. Later stamps
+  // supplied only the recorded boundary. Never form a cartesian product
+  // of historically unrelated physical choices.
+  const lineage=history.flatMap(({stamp,delivered})=>{
+    const rows=[];
+    if(delivered||stamp===predecessor.stamp)
+      rows.push(instantiate(base.residues,active.source,integer.source,false,stamp,true));
+    if(!delivered)rows.push(instantiate(base.residues,active.source,integer.source,false,stamp));
+    return rows;
+  });
   const first=lineage.at(-1).platform;
-  const members=[normal,previous,...lineage,
+  const members=[normal,...lineage,
     instantiate(base.residues,active.source,integer.source,true,first),
     instantiate(base.residues,active.source,packet.source,true,first),
     instantiate(abstract.law,abstract.source,packet.source,true,first)];

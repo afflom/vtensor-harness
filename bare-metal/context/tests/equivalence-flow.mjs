@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // Reconstruct the complete continuation addresses from receipts. No import
 // from the decoder compiler, access lifter or continuation key generator.
-export function transferFlow(bind,hash,platform,projection,model,plan,records,receipt,alphabet){
+export function transferFlow(bind,hash,platform,projection,model,plan,records,receipt,alphabet,revision){
   const {facets,operator,modelKappa}=model;
   const {execution}=facets.desiredState;
   const {equivalence,implementation,runtime,...base}=execution;
@@ -161,6 +161,9 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     assert.equal(bindings['.local/system/partition.rs'][1],plan.artifacts.partition.address);
     dependencies.push(bind('continuity.ingress',witness.ingress,[representation,'continuity.platform.identity']));
   }
+  const priorStamps=new Map(revision?.history.map(row=>[row.stamp,row]));
+  const lexicalBoundary=revision?.history.find(row=>!row.ingress);
+  if(revision)assert(lexicalBoundary);
   for(const {contract,projection:source,dictionary,prior,platform:stamp,captured} of witness.members){
     const relations=structuredClone(original);
     const semantics=structuredClone(base);
@@ -217,7 +220,13 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
         operands['.local/system/platform.rs']=stamp;
       }
     }
-    if(delivery&&stamp!==witness.platform.linked){
+    const epoch=priorStamps.get(stamp);
+    if(revision&&stamp!==witness.platform.linked){
+      assert(epoch,'unattested predecessor');
+      operands['.local/system/workloads.rs']=epoch.workload;
+      if(epoch.ingress)assert.deepEqual(epoch.ingress,witness.ingress);
+    }
+    if(delivery&&stamp!==witness.platform.linked&&!epoch?.ingress){
       delete relations.lexical.delivery;
       for(const [path,[old,live]] of Object.entries(delivery.bindings)){
         assert.equal(operands[path],live);
@@ -226,8 +235,8 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     }
     if(recording){
       assert.equal(typeof captured,'boolean');
-      const predecessor=delivery?witness.platform.predecessors[0].stamp:'current';
-      if(captured)assert.ok(key==='current'||key===predecessor);
+      const predecessor=delivery?(revision?lexicalBoundary.stamp:witness.platform.predecessors[0].stamp):'current';
+      if(captured)assert.ok(key==='current'||key===predecessor||epoch?.ingress);
       else{
         Object.assign(operands,witness.recording.before);
         if(key===predecessor)key='previous';

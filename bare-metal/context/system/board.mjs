@@ -7,6 +7,8 @@ import {grants} from './frames.mjs';
 import {linker} from './layout.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {protocol} from './protocol.mjs';
 import {transport} from './transport.mjs';
 
@@ -50,9 +52,10 @@ export function platformIdentity(kappa){
     'src/team.rs','src/virt.rs','system/board.mjs','system/bank.mjs','system/entry.mjs','system/claims.mjs','system/observations.mjs','system/entry.py','system/transport.mjs','system/transactions.mjs','system/board.py',
     'system/contract.mjs','system/indexed.mjs','system/link.mjs','system/frames.mjs','system/operators.mjs','system/workloads.mjs',
     'system/boot.py','system/platform.mjs','system/model.py','system/unit.mjs','system/topology.py','system/layout.mjs'];
-  return kappa(Buffer.from(JSON.stringify(inputs.map(path=>[
-    path,kappa(readFileSync(new URL('../'+path,import.meta.url)))
-  ]))));
+  const physical=inputs.map(path=>[path,kappa(readFileSync(new URL('../'+path,import.meta.url)))]);
+  const shared=['prism/obligations/observation.mjs','src/prism/intent.mjs'].map(path=>
+    [path,kappa(readFileSync(resolve(process.env.HARNESS||fileURLToPath(new URL('../../../',import.meta.url)),path)))]);
+  return kappa(Buffer.from(JSON.stringify([...physical,...shared])));
 }
 
 export function bindBoard({admit,kappa},board) {

@@ -1,7 +1,8 @@
 import {execFileSync} from 'node:child_process';
 import {linkEvents} from '../system/frontier.mjs';
+import {decoderPrograms} from '../system/scope.mjs';
 import {machine} from '../system/machine.mjs';
-import {equivalence,execution,recordBinding} from '../system/equivalence.mjs';
+import {equivalence,recordBinding} from '../system/equivalence.mjs';
 import {evolution,heads} from '../system/evolution.mjs';
 import {streams} from '../system/streams.mjs';
 import {scalars} from '../system/scalars.mjs';
@@ -75,11 +76,20 @@ for(const file of files) {
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    if(advance&&!x.equivalence.substitutions.execution){
+    if(advance&&!x.equivalence.substitutions.scope.observations){
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
         .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
       assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
-      x.equivalence.substitutions.execution=execution(kappa,x,kappa(readFileSync(previous[0]+'continuation.json')));
+      const {scope,platform}=x.equivalence.substitutions;
+      const parent=previous[0];
+      const receipt=read(parent+'continuation.json');
+      const source=read(parent+'decoder.json').admission.prismModel.facets.desiredState.execution;
+      assert.notEqual(x.runtime.platform,source.runtime.platform);
+      assert.equal(source.runtime.platform,read(parent+'board.json').admission.prismModel.modelKappa);
+      platform.evidence.unshift(kappa(readFileSync(parent+'continuation.json')));
+      for(const [key,pair] of Object.entries(platform.bindings))pair[0]=receipt.artifacts[key];
+      const programs=decoderPrograms(board.execution.workloads,x.relations,scope.domain,x.runtime.sequence);
+      scope.observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
     }
     const {scope}=equivalence(x,representations(x.representations,board.execution.projection).units,kappa,board.execution.workloads);
     const projection=await resolveProjection(resolve('../..'));

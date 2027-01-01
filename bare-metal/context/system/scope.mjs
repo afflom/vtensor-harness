@@ -2,6 +2,7 @@
 // Nested observations contribute to total demand but retain their own grants.
 import assert from 'node:assert/strict';
 import {link,emit} from './operators.mjs';
+import {passiveRows} from './walk.mjs';
 
 function fields(record,keys){
   assert.ok(record&&typeof record==='object'&&!Array.isArray(record));
@@ -54,7 +55,7 @@ export function decoderABI(relations,domain){
       grants.push({reads:[...new Set(reads)],invokes});
     }
     for(const t of [...args,...returns])types.add(t);
-    operations[name(id)]={args,returns,grants};
+    operations[name(id)]={args,returns,grants,passive:passiveRows(id)};
   }
   assert.deepEqual([...accounted].sort(),Object.keys(relations.reads).sort(),'unbound result edge');
   const observations=new Map();

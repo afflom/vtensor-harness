@@ -818,3 +818,32 @@ request scheduling, cross-request cancellation and relative costs of
 competing outer schedules remain separate obligations. The [strict
 inventory](DERIVATION.md#whole-runtime-completion) keeps them visible
 where their physical effects can be recovered.
+
+## Producer and result lifetimes
+
+The [shared compiler](../prism/obligations/observation.mjs) derives a
+typed graph for each requested observation. The same lowering supplies
+the decoder, mixture and independent frame programs. An operation with
+multiple results has a single execution identity and a separate selector
+for each result. Distinct source slots remain distinct even when their
+types agree. Two uses of a linear value fail admission before common
+expressions can hide either use.
+
+For each producer the compiler derives an ordered operand list and,
+where required, a preceding effect. Sharing requires a pure operation
+on copyable values with the same admitted semantics and authority.
+A checked fold retains its checked failure convention. Results consumed
+by later calls and results returned directly to the caller both count
+toward the provider's obligations. Read and delegation rights follow
+from the union of demanded selectors. The [guest backend](context/system/workloads.mjs)
+emits the method calls and grants directly from that manifest.
+
+The layer ABI identifies owned vectors with passive destruction.
+An unused such field receives a Rust wildcard and is released at the
+end of the producing statement. Other ignored fields retain their prior
+binding. In the state-only path this changes the lifetime of two vectors.
+The producer still constructs both. Eliminating their construction
+would require an equivalence covering the producer's internal arithmetic,
+allocation failures and effects. The graph also leaves the implementation
+of individual methods and inter-request scheduling to their existing
+contracts.

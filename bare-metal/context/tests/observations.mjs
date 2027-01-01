@@ -384,6 +384,31 @@ const projection=decoder.execution.equivalence?.substitutions.persistence
 const preceding=name=>projection?structuredClone(projection[name]):captured(name);
 const reduction=decoder.execution.equivalence?.substitutions.observation
   ?reconcile(kappa,decoder,preceding('recording'),preceding('continuation'),preceding('planning')):null;
+const continuityPlan=decoder.execution.equivalence&&preceding('planning');
+function applyRevision(receipt,plan,revision){
+  // Reapply only those physical bindings changed by the latest
+  // derivation to the independently recovered numerical substrate.
+  // All older publication and placement inverses remain in force.
+  if(revision){
+    const {current,inventory,history}=revision;
+    assert.deepEqual(current.witness.members.slice(1),receipt.witness.members);
+    assert.equal(history.length,current.witness.platform.predecessors.length);
+    assert.equal(current.modelKappa,receipt.modelKappa);
+    assert.equal(current.root,receipt.root);
+    for(const key of ['platform','workloads']){
+      const path='.local/system/'+key+'.rs';
+      assert.equal(inventory[key].address,current.artifacts[path]);
+      assert.equal(plan.artifacts[key].address,receipt.artifacts[path]);
+      plan.artifacts[key]=inventory[key];
+      receipt.artifacts[path]=current.artifacts[path];
+    }
+    for(const key of ['members','normal','rule','platform','guard'])receipt.witness[key]=current.witness[key];
+    receipt.continuation=current.continuation;
+    receipt.surfaceId=current.surfaceId;
+  }
+}
+const continuity=decoder.execution.equivalence&&physical('continuation');
+if(projection?.revision)applyRevision(continuity,continuityPlan,projection.revision);
 function physical(name){
   if(!reduction)return captured(name);
   return structuredClone(name==='recording'?reduction.programs:reduction.receipt);
@@ -424,8 +449,8 @@ if(decoder.execution.equivalence){
   }
   services.push(transferFlow(bind,hash,platformRecord.admission.prismModel,
     read('system/console.json').admission.prismModel,decoderRecord.admission.prismModel,
-    preceding('planning'),read(join(directory,'residues.json')),
-    physical('continuation'),alphabet));
+    continuityPlan,read(join(directory,'residues.json')),
+    continuity,alphabet,projection?.revision));
 }
 if(decoder.execution.runtime?.lexical?.delivery){
   const {language}=await resolveProjection(harness);
@@ -437,12 +462,13 @@ if(decoder.execution.runtime?.lexical?.delivery){
 if(decoder.execution.equivalence?.substitutions.successors){
   const {plans}=await resolveProjection(harness);
   services.push(recordingFlow(bind,kappa,decoder,plans,physical('recording'),
-    physical('continuation')));
+    continuity));
 }
 if(decoder.execution.equivalence?.substitutions.scope){
   services.push(scopeFlow(bind,kappa,decoder,admit(read('system/console.json')).execution.workloads,
-    physical('continuation'),read(join(directory,'planning.json')),
-    readFileSync(join(directory,'workloads.rs'),'utf8'),read(join(directory,'regions.json'))));
+    decoder.execution.equivalence.substitutions.scope.observations?captured('continuation'):physical('continuation'),
+    captured('planning'),readFileSync(join(directory,'workloads.rs'),'utf8'),captured('regions'),hash,
+    captured('recording')['.local/system/machine.rs'],physical('continuation')));
 }
 if(decoder.execution.equivalence?.substitutions.walk){
   services.push(walkFlow(bind,kappa,decoder,physical('recording'),
@@ -588,6 +614,8 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
+    'system/workloads.mjs','system/scope.mjs','system/walk.mjs','system/equivalence.mjs',
+    'tests/equivalence-flow.mjs','tests/scope-flow.mjs','tests/producer-closure.mjs','tests/observations.mjs','tests/scope.mjs',
     'system/execution.mjs','system/traversal.mjs','src/projection.rs','tests/execution-flow.mjs','tests/execution.mjs','tests/test_execution.py','tests/series.py','tests/row-delivery.rs',
     'tests/execution-allocation.mjs','tests/execution-allocation.rs',
     'tests/Execution.lean','checks/execution-axioms.log',

@@ -89,6 +89,7 @@ export function inspectScopes(source,models,relations,domain,sequence,regions){
       assert.equal(results.length,sig.results.length);
       assert.equal(results.length,node[0].length);
       for(const [i,id] of results.entries()){
+        if(id==='_')continue;
         assert.ok(/^_v\d+$/.test(id)&&!env.has(id));
         env.set(id,[node[0][i],sig.results[i].type]);
       }
@@ -150,7 +151,7 @@ function conditions(rights,delegates){
   return Object.fromEntries([...rights].filter(([key])=>!Object.hasOwn(delegates,key)));
 }
 
-export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions){
+export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions,hash,machine,lexical){
   const {execution:x}=decoder;
   const {scope,platform}=x.equivalence.substitutions;
   const {resolution,domain,evidence}=scope;
@@ -189,18 +190,26 @@ export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions)
   const delivery=x.runtime.lexical.delivery;
   if(delivery){
     const parent=archives.get(platform.evidence[0]);
+    const ingress=platform.evidence.map(key=>archives.get(key)).find(p=>!p.witness.ingress);
+    assert.ok(ingress);
     assert.deepEqual(lineage.slice(1),parent.witness.platform.predecessors);
     for(const [name,[prior,current]] of Object.entries(delivery.bindings)){
-      assert.equal(prior,parent.artifacts[name]);
+      assert.equal(prior,ingress.artifacts[name]);
       const lift=x.equivalence.substitutions.grants?.bindings[name];
-      if(lift)assert.deepEqual(lift,[current,receipt.artifacts[name]]);
-      else assert.equal(current,receipt.artifacts[name]);
+      if(lift)assert.deepEqual(lift,[current,lexical.artifacts[name]]);
+      else assert.equal(current,lexical.artifacts[name]);
     }
     assert.deepEqual(receipt.witness.members.slice(1),parent.witness.members);
   }
   const previous=archives.get(evidence);
-  assert.equal(address,previous.artifacts['.local/system/workloads.rs']);
-  const seed=bind('scope.model',{scope,authority:decoder.modelKappa},['platform']);
+  const original=previous.artifacts['.local/system/workloads.rs'];
+  const edges=['platform'];
+  if(scope.observations){
+    assert.equal(kappa(Buffer.from(machine)),receipt.artifacts['.local/system/machine.rs']);
+    const restored=inspectResults(bind,hash,source,machine,domain,x.relations,scope.observations,edges);
+    assert.equal(kappa(Buffer.from(restored)),original);
+  }else assert.equal(address,original);
+  const seed=bind('scope.model',{scope,authority:decoder.modelKappa},edges);
   const direct=new Map();
   for(const [i,[key,types,root,calls]] of ordered.entries()){
     let step=bind('scope.entry.'+i,{key,types,root},[seed]);
@@ -221,4 +230,90 @@ export function scopeFlow(bind,kappa,decoder,models,receipt,plan,source,regions)
     assert.ok(pending.size<before,'cyclic access proof');
   }
   return bind('scope.linked',{address,resolution},[...closures.values()]);
+}
+
+// Read the active decoder's physical SSA, including the fields with no
+// binding. Recover tuple, result and effect addresses independently. The
+// prior worker ABI may be reconstructed only for passive owned rows.
+export function inspectResults(bind,hash,source,machine,domain,relations,observations,edges){
+  const entries=new Map(Object.values(domain.entries).flatMap(entry=>
+    Object.keys(entry.outputs).map(name=>[name,entry.inputs])));
+  assert.deepEqual(Object.keys(observations).sort(),[...entries.keys()].sort());
+  const [header,...macros]=source.split('macro_rules! ');
+  const recovered=[header];
+  for(const [ordinal,block] of macros.entries()){
+    const lines=block.split('\n');
+    const name=lines[0].split(' ')[0],types=entries.get(name);
+    assert(entries.delete(name),'unknown observation');
+    const prior=hash(types.map(type=>({type,copy:false})));
+    const values=types.map((_,index)=>hash({context:prior,index}));
+    const steps=[],lifetimes=types.map(()=>[]),origins=[],output=[];
+    const label='observation.'+ordinal;
+    let previous=bind(label+'.inputs',{prior,types},['platform']);
+    const slot=id=>{
+      const i=Number(id.match(/^_v(\d+)$/)[1]);
+      assert(i<values.length);
+      return i;
+    };
+    for(const [i,line] of lines.entries()){
+      const input=line.match(/^let (_v\d+) = \$p(\d+);$/);
+      if(input){assert.equal(slot(input[1]),Number(input[2]));continue;}
+      if(/^_v\d+$/.test(line)){output.push(slot(line));continue;}
+      if(!line.startsWith('let '))continue;
+      const [,pattern,operation,args]=line.match(/^let (.+?) = Layer\(.*\)\.(\w+)\(([^()]*)\);$/);
+      const sig=domain.operations[operation];
+      const fields=pattern.replace(/^\(|\)$/g,'').split(',');
+      assert.equal(fields.length,sig.results.length);
+      const inputs=args?args.split(',').map(slot):[];
+      const returns=sig.results.map(r=>r.type);
+      const grants=sig.results.map(r=>({reads:distinct(r.reads.flatMap(p=>relations.reads[p])),invokes:r.invokes}));
+      const releases=[];
+      // The physical signature is itself checked by the traversal inverse.
+      const headers=machine.split('\n').filter(s=>s.trim().startsWith('fn '+operation+'<'));
+      if(headers.length){
+        assert.equal(headers.length,1);
+        const parts=headers[0].match(/->\((.*)\)\{$/)[1].split(',');
+        assert.equal(parts.length,fields.length);
+        parts.forEach((type,j)=>{if(type==='Vec<V>')releases.push(j);});
+      }
+      const semantics=hash({definition:{operation},args:sig.args,returns,copy:returns.map(()=>false),
+        effect:true,outcome:'total',grants,authority:operation,passive:releases});
+      const operands=inputs.map((s,index)=>{
+        lifetimes[s].push({step:steps.length,index});
+        return values[s];
+      });
+      if(steps.length)operands.push(steps.at(-1).key);
+      const key=hash({operation:'produce',semantics,operands,prior});
+      const results=fields.map((id,index)=>{
+        const position=values.length;
+        if(id==='_')assert(releases.includes(index),'discarded non-passive output');
+        else assert.equal(id,'_v'+position);
+        const selector=hash({semantics,index});
+        values.push(hash({operation:'select',semantics:selector,operands:[key],prior}));
+        lifetimes.push([]);
+        origins.push([position,id,releases.includes(index)]);
+        return position;
+      });
+      const ids=results.map(k=>'_v'+k);
+      const tuple=ids.length===1?ids[0]:'('+ids.join(',')+')';
+      lines[i]=line.replace('let '+pattern+' = ','let '+tuple+' = ');
+      steps.push({key,after:steps.length?steps.length-1:null,operation,inputs,results});
+    }
+    assert.equal(output.length,1);
+    lifetimes[output[0]].push({step:steps.length,index:0});
+    for(const [position,id,passive] of origins){
+      assert.equal(id==='_',passive&&!lifetimes[position].length,'unsettled passive lifetime');
+    }
+    for(const [i,step] of steps.entries()){
+      step.indices=step.results.flatMap((v,k)=>lifetimes[v].length?[k]:[]);
+      previous=bind(label+'.producer.'+i,{step,uses:step.results.map(v=>lifetimes[v])},[previous]);
+    }
+    const intent=hash({prior,results:output.map(i=>values[i])});
+    const address=hash({intent,steps,outputs:output,lifetimes});
+    assert.equal(address,observations[name],'unbound ordered demand');
+    edges.push(bind(label+'.settle',{address,intent,output},[previous]));
+    recovered.push(lines.join('\n'));
+  }
+  assert.equal(entries.size,0);
+  return recovered.join('macro_rules! ');
 }

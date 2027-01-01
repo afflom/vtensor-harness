@@ -84,7 +84,7 @@ bash ../check.sh --complete "$packet/prism-board-chat.pyz"
 
 The first command reconstructs the inventory from the archived evidence. The second prepares and authenticates the two Sail inputs under `bare-metal/.local`. The third rebuilds the auxiliary images and decodes each A64 word at its actual address. Each output row carries the image digest, PC, word, LLVM decoding, transfer and owner start. The strict gate reopens the issued launcher and its disk, checks the clean build and laws, and requires an empty difference. The normal qualification run verifies that the recorded difference is accurate. It permits publishing measured intermediate results with outstanding obligations.
 
-Read the [current inventory](context/checks/execution/completion.json) by subject. Each image maps function addresses to names, instruction counts, byte digests, operation counts and indexed control sites. Filter the missing coordinates by the program and start address to find unproved regions. The universe includes all linked instructions, even when no measured run visited them. A branch observed in a trace can have other targets. A function name, source attribution or matching digest supplies no numerical proof.
+Read the [current inventory](context/checks/closure/completion.json) by subject. Each image maps function addresses to names, instruction counts, byte digests, operation counts and indexed control sites. Filter the missing coordinates by the program and start address to find unproved regions. The universe includes all linked instructions, even when no measured run visited them. A branch observed in a trace can have other targets. A function name, source attribution or matching digest supplies no numerical proof.
 
 The execution fields are coarse families. One family can contain many indexed computations. Claims overlap across categories, so adding the counts does not measure completion percentage. The present gate establishes model transitions, compiler input attribution, package operand identity and placement, static control boundaries, initial mappings and linked region ownership. It keeps physical transitions, semantic refinement, aliasing, result ordering, resource lifetimes, cancellation and recovery open where no independent rule proves them. It cannot yet explain every individual memory access or the effects of every possible continuation. A compiler change that deletes the corresponding verifier must never count as evidence.
 
@@ -102,16 +102,16 @@ From `bare-metal/context`, with the linked qualification environment active, cho
 
 ```sh
 run=$(mktemp -d)
-python3 -B tests/completion.py checks/execution --image image/kernel.elf --effects "$run/graph.ndjson"
-node tests/replay-effects.mjs checks/execution/completion.json "$run/graph.ndjson" "$run/images"
-python3 -B tests/test_emission.py checks/execution/completion.json "$run/graph.ndjson"
+python3 -B tests/completion.py checks/closure --image image/kernel.elf --effects "$run/graph.ndjson"
+node tests/replay-effects.mjs checks/closure/completion.json "$run/graph.ndjson" "$run/images"
+python3 -B tests/test_emission.py checks/closure/completion.json "$run/graph.ndjson"
 ```
 
 The [export](context/tests/effects.py) removes the instruction words from the emission input. It retains addressed transfer definitions, ordered operands, physical form identifiers and the remaining layout material. The [coordinate compiler](context/tests/coordinates.py) derives register numbers, immediates and PC-relative displacements from concrete transfer operands. Only a unique matching coordinate within the bound operation can replace a field. Register names require the exact register width. A match only compresses this occurrence. Physical qualifiers such as lane counts and alias choices remain explicit. Every emitted operation must decode to canonical spelling and lift at its placed address to exactly the requested transfer and operand substitution. A matching register list alone cannot justify changing addition to subtraction.
 
 The [assembler](context/tests/assemble.py) uses LLVM to encode each distinct concrete instruction once within an image. The [ELF reader](context/tests/check_emitted.py) independently reconstructs the complete load map, data references, section bounds and control graph from each emitted image. The [verifier](context/tests/replay-effects.mjs) checks the external program receipts, including binding order, control evidence, the placement and digest of the literal pool, and complete image digests. The output directory receives the seven ELF files and `frame.json` only after verification. Linked qualification runs assembly, verification and adverse substitutions automatically.
 
-The following counts refer to the [publication firmware](context/checks/publication/completion.json). The [new image inventory](context/checks/execution/obligations.md) is recomputed after linking.
+The following counts refer to the [publication firmware](context/checks/publication/completion.json). The [new image inventory](context/checks/closure/obligations.md) is recomputed after linking.
 
 | Measured scope | Count |
 |---|---:|
@@ -180,7 +180,7 @@ The preceding seven linked images used 1,038 distinct transformation shapes in t
 
 A [rule](context/tests/families.py) takes a judgment and invariant operands, then checks each occurrence in its own environment. The verifier computes independent required and witnessed relations. Each key contains the judgment and the original coordinate. A valid refusal has a result of its own. Missing evidence leaves the key unresolved. Sorting the image registry makes the report reproducible without permuting a program's operands or branches.
 
-The [inventory](context/checks/execution/obligations.md) reports the scope of each rule.
+The [inventory](context/checks/closure/obligations.md) reports the scope of each rule.
 
 * The lifecycle rule checks each complete state and event product against the admitted WASM, including every refusal. Machines with identical tables share the lookup definition. An event absent from the declared alphabet is outside this proof. The ARM64 implementation still owes simulation of its calls and effects.
 * For every image, the control rule recovers the partition from the transfer receipt, the checked entry and the declared literal pool. It checks direct branches and continuations against every linked function. Closing the local control claim additionally requires all of that region’s return, dynamic target and exception premises. Here “control and exception sites” means the static direct-transfer partition and the local register transfers and explicit system and exception instructions (A64 groups `0xd4` and `0xd5`). It excludes fetch faults, data aborts, literal-pool exclusion, behavior inside callees, transitive reachability and safe memory access. In this run 237 regions passed this local rule while their memory obligations remained open. Executable literal pools retain their own exclusion obligations.
@@ -190,6 +190,25 @@ The [inventory](context/checks/execution/obligations.md) reports the scope of ea
 * The system rule decodes each distinct word and checks the location, owner extent and operation at each use. The imported retirement domain supplies the fallthrough witness. This says nothing about reachability, fetch costs, interrupts or whether the instruction was necessary.
 * The numerical rule covers the admitted integer contraction and weighted integer contraction families. The series check compares membership against every unit emitted with the integer flag. Other representations retain their own semantic and instruction obligations. The rule reconstructs signed reduction plans from the admitted fields, gains and axes. The [Lean proof](context/tests/Families.lean) covers every prefix whose absolute contributions fit the reconstructed budget. The laws suite instantiates it once per distinct plan. The [magnitude proof](context/tests/Magnitude.lean) derives the bound compositionally for reads, products and sums. The [expression reader](context/tests/magnitude.mjs) checks the incidence of each operand and regenerates concrete theorems for the admitted reduction trees. A reduction admits any prefix up to its declared length. Equal trees need one magnitude proof even when different representations feed them. This proof applies to mathematical operands within their stated domains. The live absolute-contribution and signed-prefix claims stay open until the instruction stream, actual lane inputs, intermediate widths and observation order have been reconciled with those domains.
 
-The [outstanding proof dependencies](context/checks/execution/antecedents.md) are generated from that same difference during qualification. Run `python3 -B tests/completion.py --agenda /tmp/prism-agenda.json` from the context directory. The agenda groups every outstanding conclusion by the rule it needs, with the original coordinates and parameters. The blocked relation links conditional conclusions to outstanding premises. A queue propagates evidence only once its last independent premise is present. Cycles without evidence stay open. Reconstructing the outstanding relation must reproduce the missing digest. A new proof must cover its exact domain and retain the residual cases. A digest, shared instruction sequence or captured output cannot supply missing premises.
+The [outstanding proof dependencies](context/checks/closure/antecedents.md) are generated from that same difference during qualification. Run `python3 -B tests/completion.py --agenda /tmp/prism-agenda.json` from the context directory. The agenda groups every outstanding conclusion by the rule it needs, with the original coordinates and parameters. The blocked relation links conditional conclusions to outstanding premises. A queue propagates evidence only once its last independent premise is present. Cycles without evidence stay open. Reconstructing the outstanding relation must reproduce the missing digest. A new proof must cover its exact domain and retain the residual cases. A digest, shared instruction sequence or captured output cannot supply missing premises.
 
 The load/store domain includes literals, pair transfers, exclusives and SIMD accesses. Its coordinates are word indices relative to the owning region. Each region requires proof of admissible addresses and effects for all executions, including devices and aliases. This new coverage is counted separately from the previously disclosed system instructions. An empty agenda is necessary for the strict gate.
+
+## Reconstructing the result graph
+
+The [independent reader](context/tests/scope-flow.mjs) recovers ordered
+producer calls, operand references, selectors and final uses from the
+emitted Rust and the typed machine interface. It checks the resulting
+identities against the decoder admission. It also reconstructs the
+previous binding text and requires its digest to match the archived
+workload. The [publication reader](context/tests/publication-flow.mjs)
+checks the exact predecessor, including executable inputs unaffected by
+the change, before applying earlier inverses. Each generation is checked
+against its own reader and platform.
+
+The [allocation differential](context/tests/producer-closure.mjs)
+compiles both reconstructed and current bindings with counting test
+operations. It checks the bytes live at entry to the second producer
+and the final return to baseline. The comparison covers the generated
+bindings. The linked images and full-model measurements supply separate
+evidence about actual execution.

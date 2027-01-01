@@ -19,7 +19,56 @@ function order(text,parts){
   }
 }
 export function project(kappa,decoder,files,receipt,planning){
-  const {persistence,successors}=decoder.execution.equivalence.substitutions;
+  const {persistence,successors,platform,scope}=decoder.execution.equivalence.substitutions;
+  let revision;
+  if(scope.observations){
+    // The new authority reissued a platform and result binder. Recover
+    // their precise predecessor before applying earlier inverses. Nothing
+    // else in the executable inventory can change at this boundary.
+    const receipts=new Map();
+    for(const entry of readdirSync('checks')){
+      const path='checks/'+entry+'/continuation.json';
+      if(!existsSync(path))continue;
+      const bytes=readFileSync(path),id=kappa(bytes);
+      if(!platform.evidence.includes(id))continue;
+      assert(!receipts.has(id));
+      receipts.set(id,{entry,body:JSON.parse(bytes)});
+    }
+    const {entry,body:before}=receipts.get(platform.evidence[0]);
+    const prior=JSON.parse(readFileSync('checks/'+entry+'/planning.json'));
+    const history=platform.evidence.map((id,i)=>{
+      const {body}=receipts.get(id);
+      const stamp=body.artifacts['.local/system/platform.rs'];
+      assert.equal(stamp,receipt.witness.platform.predecessors[i].stamp);
+      return {stamp,workload:body.artifacts['.local/system/workloads.rs'],ingress:body.witness.ingress};
+    });
+    assert.equal(new Set(history.map(row=>row.stamp)).size,history.length);
+    revision={current:receipt,inventory:planning.artifacts,history};
+    const {normal,members,platform:hardware,rule,guard,...rest}=receipt.witness;
+    assert.equal(normal,receipt.continuation);
+    assert.equal(members[0].contract,normal);
+    assert.deepEqual(members.slice(1),before.witness.members);
+    assert(!before.witness.members.some(m=>m.contract===normal));
+    assert.deepEqual(hardware.predecessors.slice(1),before.witness.platform.predecessors);
+    assert.equal(hardware.predecessors[0].stamp,before.witness.platform.linked);
+    assert.equal(hardware.linked,receipt.artifacts['.local/system/platform.rs']);
+    assert.equal(receipt.root,before.root);
+    assert.equal(receipt.modelKappa,before.modelKappa);
+    for(const [key,value] of Object.entries(rest))assert.deepEqual(value,before.witness[key]);
+    assert.deepEqual(Object.keys(receipt.witness).sort(),Object.keys(before.witness).sort());
+    const artifacts={...receipt.artifacts};
+    planning=structuredClone(planning);
+    for(const key of ['platform','workloads']){
+      const path='.local/system/'+key+'.rs';
+      assert.equal(planning.artifacts[key].address,artifacts[path]);
+      assert.notEqual(artifacts[path],before.artifacts[path]);
+      assert.equal(prior.artifacts[key].address,before.artifacts[path]);
+      planning.artifacts[key]=prior.artifacts[key];
+      artifacts[path]=before.artifacts[path];
+    }
+    assert.deepEqual(artifacts,before.artifacts);
+    receipt=before;
+  }
   const {domain,evidence,bindings,relation,...extra}=persistence;
   assert.equal(relation,'borrowed ordered product');
   assert.deepEqual(extra,{});
@@ -138,7 +187,7 @@ export function project(kappa,decoder,files,receipt,planning){
   assert.deepEqual({...previous,surfaceId:old.surfaceId,witness:{...inherited,rule:old.witness.rule}},old);
   assert.deepEqual(plan.artifacts.checkpoint,pin(kappa,code));
   plan.artifacts.checkpoint=pin(kappa,source);
-  return {recording:prior,continuation:previous,planning:plan,publication};
+  return {recording:prior,continuation:previous,planning:plan,publication,revision};
 }
 
 // Invert substitutions in reverse dependency order for independent readers.

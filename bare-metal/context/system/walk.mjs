@@ -82,6 +82,18 @@ const interfaces={
   }
 };
 
+// Only owned numerical rows have a passive destructor in this ABI.
+// A handle, loan or causal frame cannot be retired by a tuple pattern.
+export function passiveRows(operation){
+  const layer=interfaces["Layer<'_, '_>"];
+  if(!Object.hasOwn(layer,operation))return [];
+  const [,result,signature]=layer[operation];
+  const physical=signature.split('->(').at(-1).slice(0,-1).split(',');
+  const types=result.split(' ');
+  assert.equal(physical.length,types.length);
+  return types.flatMap((type,i)=>type==='rows'&&physical[i]==='Vec<V>'?[i]:[]);
+}
+
 // Infer the support of the same ordered suffix consumed by execution.
 // Require the complete preimage of every downstream state update. No
 // concrete width is sampled to prove equality of two symbolic extents.

@@ -146,3 +146,27 @@ synchronous loan into an asynchronous cancellation protocol.
 Run `node --test prism/obligations/*.test.mjs` from the repository root.
 The calibration fixture tests graph composition and interruption.
 The ARM64 suite separately checks the emitted numerical path.
+
+## Demand across producers
+
+[observe](observation.mjs) accepts typed sources, producer signatures and
+an ordered list of requested values. A producer returns a tuple. Each
+selector identifies one result by position. The compiler first closes the
+unshared graph and checks linear uses, then resolves the ordered graph
+using the admitted operation or numerical law, argument bindings,
+result types, copyability, authority, grants and failure convention.
+
+Each effect depends on its preceding effect in demand order. No such
+edge becomes an extra argument to arithmetic. Pure total operations on
+copyable values can coincide. The planner unions the required selectors
+**after** sharing. It records each ordered consumer, including repeated
+roots, so a permission required by a later selector cannot disappear.
+The manifest binds the result slots, use positions and causal edges.
+
+The [Rust lowering](../../bare-metal/context/system/workloads.mjs)
+consumes this contract for each exported observation. Unused passive
+results can expire at the producing statement. The backend still owns
+the implementations of the ABI operations and must establish that their
+declared effects, failure convention and numerical law are accurate.
+Structural keys authorize neither access to live memory nor reuse of a
+numerical value across different source contents or lease generations.
