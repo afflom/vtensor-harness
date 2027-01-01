@@ -1,0 +1,55 @@
+{
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "64d6bedcb52b4dc2d0cddb8b4e76393b1c8c7868780c7d9e44562cc38438e048",
+  "geometries": 3,
+  "verifiedScores": 417792,
+  "promote": false,
+  "regressions": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "elapsedMs"
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs"
+    }
+  ],
+  "observations": [
+    {
+      "workload": "prefill",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 40548.53499996662,
+      "candidate": 40589.18999993801
+    },
+    {
+      "workload": "prefill",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 52340.715488999995,
+      "candidate": 53448.2328505
+    },
+    {
+      "workload": "generation",
+      "clock": "elapsedMs",
+      "pairs": 2,
+      "control": 13680.89249998331,
+      "candidate": 21280.01249998808
+    },
+    {
+      "workload": "generation",
+      "clock": "wallMs",
+      "pairs": 2,
+      "control": 23444.742497,
+      "candidate": 33047.767280500004
+    }
+  ]
+}

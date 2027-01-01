@@ -1,0 +1,91 @@
+{
+  "proof": {
+    "key": "blake3:4d878cbd9a1342bc34cdb3b78c8bdadd42cba5e6e7e79f7289db16cfc0e2d962",
+    "dependencies": {
+      "0": [
+        0,
+        1
+      ],
+      "1": [
+        2
+      ]
+    },
+    "coefficient": [
+      {
+        "slot": 0,
+        "axes": [
+          1,
+          2
+        ]
+      },
+      {
+        "slot": 1,
+        "axes": [
+          1
+        ]
+      }
+    ],
+    "application": {
+      "shape": [
+        1,
+        2
+      ],
+      "index": {
+        "slot": 2,
+        "axes": [
+          1,
+          2
+        ]
+      }
+    },
+    "bounds": {
+      "bits": 32,
+      "stages": [
+        [
+          "-62",
+          "62"
+        ],
+        [
+          "-1922",
+          "1922"
+        ],
+        [
+          "-246016",
+          "246016"
+        ],
+        [
+          "-7872512",
+          "7872512"
+        ],
+        [
+          "-62980096",
+          "62980096"
+        ]
+      ]
+    },
+    "words": 8,
+    "groups": 8,
+    "lanes": 32,
+    "args": {
+      "columns": [
+        "column",
+        "group",
+        "lane"
+      ],
+      "groups": 8,
+      "lanes": 32,
+      "magnitude": 62,
+      "factor": 31,
+      "activation": [
+        -128,
+        127
+      ]
+    },
+    "input": "blake3:4da3e5c975469b580b71baadb35e3e10bb433e9c1bb03591982958d668ae5ebb",
+    "grid": "blake3:d70b9f15fd7df4e80140801eb31e712045dd3e983e4d908100fdb2c1ba30da39",
+    "output": "blake3:a686cfb91c265a6b6a4a83975dd1e536f20671bd31d6c7b06ff5ee900f8f62d9"
+  },
+  "cases": 66048,
+  "originalBytes": 400,
+  "scaledBytes": 528
+}
