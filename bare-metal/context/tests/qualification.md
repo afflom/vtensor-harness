@@ -3200,11 +3200,11 @@ concurrency achieved by every run.
 
 This verification checkpoint keeps the firmware, workload and timing
 records from `9057ed6`. Its [physical workflow](../checks/settlement/physical-flow.json)
-binds 1,341 steps and 37 outputs, including an application of the numerical
+binds 1,343 steps and 38 outputs, including an application of the numerical
 certificate and one linked projection for each of seven executable images.
 The [custody workflow](../checks/settlement/custody-flow.json) binds 18 more
-steps. The local replay rejected 3,811 substitutions or dependency
-omissions and 1,130 adjacent transpositions.
+steps. The local replay rejected 3,818 substitutions or dependency
+omissions and 1,133 adjacent transpositions.
 
 The [arithmetic receipt](../checks/settlement/arithmetic.json) distinguishes
 theorems about admitted lists from their application to actual reads.
@@ -3263,3 +3263,65 @@ the original site maps, profiles and failure traceback there on error.
 A failure test injected an unsettled lane and checked that unrelated
 session data and symlinks were excluded. Both newly instrumented guest
 runs replayed successfully. The earlier unsettled lane remains unexplained.
+
+## Automating the residual proof program
+
+The settlement constructor still determines the full inventory. Its
+[linked replay](completion.py) reconstructs the executable, judgments,
+hypotheses and original premise edges. The [numerical checker](arithmetic_proof.py)
+regenerates the same relation and compares the live agenda, including
+ordered applications. It specializes the admitted arithmetic theorems
+at every carrier and adds the physical operand premises. An independent
+check binds those applications back to the theorem interfaces.
+
+[Prism](../../../prism/obligations/resolution.mjs) compiles that entire
+residual relation in one pass. This generalizes the Desktop typed
+conjunction compiler and ranked closure theorem. Every leaf without
+evidence becomes a free variable. Every rule becomes an ordered proof
+term and a set of required variables. Multiple terms can use the same
+set. Only the support is commutative. A circular dependency without an
+independent derivation has no finite rank and remains outstanding.
+
+[ProofClosure.lean](ProofClosure.lean) proves that granting any subset of
+the free variables on a fixed graph yields exactly the derivable terms.
+[Replay](proof_plan.py) checks the premises of the theorem for each
+occurrence and reconstructs the exact difference. The theorem assumes
+sound input rules and facts. It provides no machine authority. The
+bare-metal entry point takes its facts from independent kernel replay.
+A changed constructor seal or changed application requires recompilation.
+Within a program, changing evidence invalidates the dependent proof
+terms. The final difference and program digest still cover the whole graph.
+
+The [settlement receipt](../checks/settlement/arithmetic.json) covers
+8,786 judgments. The three checked inputs and three derived mathematical
+facts leave 4,882 unproved inputs and 3,898 dependent conclusions.
+Those conclusions share 736 exact prerequisite sets. The compiler
+lowered 8,295 conjunction uses to 4,431 gates. Entry and exception
+authority occurs in the support of 3,731 conclusions, often alongside
+other requirements. Solving that family alone would not settle all
+3,731 conclusions.
+
+The offline laws command generates the program in its temporary proof
+directory, checks its receipt, [withdraws and restores](test-specialization.mjs)
+each checked input and compares the changed terms with an independent
+walk of the original edges. For this image, each withdrawal changed four
+terms and raised the difference from 8,780 to 8,782. Reinstatement
+recovered the exact prior program. An unchanged evidence set regenerated
+zero terms. These are proof operations, not inference timings.
+
+For a local inspection, run the following from `bare-metal/context` with
+the normal qualification dependencies prepared. The export is generated
+evidence for inspection. Qualification never accepts it as authority.
+
+```sh
+work=$(mktemp -d)
+python3 -B tests/arithmetic_proof.py checks/settlement --export "$work/plan.json" > "$work/receipt.json"
+cmp "$work/receipt.json" checks/settlement/arithmetic.json
+node tests/test-specialization.mjs "$work/plan.json"
+```
+
+The export indexes each exact claim by `keys`. Ordered input indices
+are in `rows[i].deps`. For a ranked claim, its outstanding leaf indices
+are `plan.supports[plan.references[i]]`. An empty set is established.
+A null reference has no finite derivation. The strict command still
+requires both the original and extended differences to be empty.

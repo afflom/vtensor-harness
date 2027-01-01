@@ -3,7 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 import json,re,subprocess
 from proof_kernel import check_kernel
-from families import Families, bounds_family, require
+from families import bounds_family, require
 
 HERE=Path(__file__).resolve().parent
 
@@ -102,6 +102,15 @@ def check(directory):
     body='\n\n'.join(definitions)
     require(body==generated['body'],'different proof instantiation')
     source=[prelude,module.removeprefix('import Families\n'),'open Magnitude',body]
+    # Pin both directions of admission. An empty or weakened input
+    # predicate must not certify a numerical family vacuously.
+    interface="""
+example (n : Nat) (x : Int) : admits (.input n) x ↔ x.natAbs ≤ n := Iff.rfl
+example (a b : Expr) (v : Int) : admits (.product a b) v ↔
+    ∃ x y, admits a x ∧ admits b y ∧ v = x * y := Iff.rfl
+example (n : Nat) (a : Expr) (v : Int) : admits (.reduce n a) v ↔
+    ∃ xs : List Int, xs.length ≤ n ∧ (∀ x ∈ xs, admits a x) ∧ v = xs.sum := Iff.rfl
+"""
     proofs=['Families.discharge','Families.observations','Families.simulate','Families.stutter','Families.signedPrefix',
             'Magnitude.sound','Magnitude.orderedPrefix']
     for identity in terms:
@@ -127,14 +136,43 @@ example (xs ys : List Int) (h : (xs ++ ys).length ≤ {count})
             axioms='propext' if name in ('Families.simulate','Families.stutter') else 'propext, Quot.sound'
             expected.append(f"'{name}' depends on axioms: [{axioms}]")
     text='\n'.join(source)+'\n'
-    kernel=check_kernel(text,expected)
+    kernel=check_kernel(text+interface,expected)
     return dict(kernel=kernel,source=sha256(text.encode()).hexdigest(),
                 terms=terms,uses=uses,theorems=proofs),plans
 
 
-def resolve(directory):
+def audit_applications(certificate,plans,graph):
+    """Independently check the exact theorem interface at each carrier.
+
+    Reconstruct occurrences from the kernel bindings. No root in the image
+    inventory can be granted by the numerical kernel. In particular, a
+    circular proof cannot replace the independent machine admission.
+    """
+    keys,rows,plan=(graph[k] for k in ('keys','rows','plan'))
+    index={key:i for i,key in enumerate(keys)}
+    require(plans.keys()==certificate['uses'].keys(),'changed reduction domain')
+    for tag,use in certificate['uses'].items():
+        term=use['id']
+        require(term in certificate['terms'] and
+                all(name+'_'+term in certificate['theorems'] for name in ('contributions','prefix'))
+                and use['tag']==tag and use['maximum']==plans[tag]['graph']['maximum']
+                and 'i'+use['width']==plans[tag]['result'],'unbound numerical theorem')
+        machine,given,safe,bound,prefix=(index[kind,tag] for kind in
+            ('machine operand admission','admitted contribution bound','admitted prefix safety',
+             'absolute contribution bound','signed prefix safety'))
+        require(rows[machine]['deps'] is None and rows[machine]['seed'] is None and
+                rows[given]['seed'] and rows[safe]['deps']==[given] and
+                rows[bound]['deps']==[given,machine] and rows[prefix]['deps']==[bound,safe],
+                'changed numerical application')
+        for i in (bound,prefix):
+            ref=plan['references'][i]
+            require(ref is not None and plan['supports'][ref]==[machine],
+                    'lost concrete operand premise')
+
+
+def resolve(directory,export=None,live=None):
     """Replay the exact residual coordinates without changing a sealed inventory."""
-    from completion import account, difference, digest, insert, load, requirements
+    from completion import account, digest, insert, load, requirements
     certificate,plans=check(directory)
     inventory=load(directory/'completion.json')
     agenda,dependencies={},[]
@@ -142,51 +180,58 @@ def resolve(directory):
     require(summary==inventory['summary'],'changed completion premises')
     residual={(kind,key):claim for kind,rows in agenda.items() for key,claim in rows}
     require(digest(sorted(residual.items()))==summary['missing'],'changed proof agenda')
-    pending,verified={},{}
-    def need(kind,key,claim):
-        insert(pending,(kind,key),claim)
-    def prove(kind,key,claim):
-        insert(verified,(kind,key),claim)
-    rules=Families(need,prove)
+    if live is not None:
+        current=load(live)
+        require(current['scope']==summary['scope'] and current['missing']==summary['missing']
+                and digest(current['laws'])==digest(agenda)
+                and digest(sorted(current['blocked']))==digest(sorted(dependencies)),
+                'different linked proof applications')
+    from proof_plan import resolve as compile_proofs
+    pending,facts,applications={},{},{}
     edges=dict(dependencies)
     for tag,plan in plans.items():
         bound='absolute contribution bound',tag
         prefix='signed prefix safety',tag
         require(edges[prefix]==[bound] and bound not in edges,'changed prefix dependencies')
-        # The Lean statements quantify over admitted lists. Preserve that
-        # domain when deriving their applications to actual machine reads.
         machine='machine operand admission',tag
-        need(*machine,[certificate['uses'][tag],plan])
         abstract='admitted contribution bound',tag
-        need(*abstract,residual[bound])
-        prove(*abstract,plan['graph'])
-        rules.instance('admitted prefix safety',tag,residual[prefix],plan,plan,[abstract])
-        rules.instance(*bound,residual[bound],plan,plan,[abstract,machine])
-        rules.instance(*prefix,residual[prefix],plan,plan,[bound,('admitted prefix safety',tag)])
-    def contribution(plan):
-        check=bounds_family(plan)
-        return lambda env:check(env)['graph']
-    _,joins=rules.resolve({'admitted prefix safety':bounds_family,
-                           'absolute contribution bound':contribution,
-                           'signed prefix safety':bounds_family},pending,verified)
-    remaining=dict(residual)
-    introduced={k:v for k,v in difference(pending,verified).items() if k not in residual}
-    for key,claim in introduced.items():
-        insert(remaining,key,claim)
-    blocked=[[k,[p for p in premises if p not in verified]] for k,premises in joins.items()
+        safe='admitted prefix safety',tag
+        checked=bounds_family(plan)(residual[prefix])
+        insert(pending,machine,[certificate['uses'][tag],plan])
+        insert(pending,abstract,residual[bound])
+        insert(facts,abstract,checked['graph'])
+        insert(pending,safe,checked)
+        insert(pending,bound,checked['graph'])
+        insert(pending,prefix,checked)
+        insert(applications,safe,[abstract])
+        insert(applications,bound,[abstract,machine])
+        insert(applications,prefix,[bound,safe])
+    verified,remaining,program,graph=compile_proofs(
+        summary,residual,dependencies,pending,facts,applications,certificate)
+    audit_applications(certificate,plans,graph)
+    introduced={k:v for k,v in remaining.items() if k not in residual}
+    if export is not None:
+        with export.open('x') as f:
+            json.dump(graph,f,separators=(',',':'))
+    blocked=[[k,[p for p in premises if p not in verified]] for k,premises in applications.items()
              if k not in verified]
     require({k for k,_ in blocked}=={k for k in pending if k in residual} and
             all(ps for _,ps in blocked),'lost machine admission or incomplete arithmetic proof')
-    return dict(scope=summary['scope'],baseline=summary['missing'],certificate=certificate,
+    return dict(scope=summary['scope'],baseline=summary['missing'],certificate=certificate,program=program,
                 established=sorted(verified),introduced=sorted(introduced.items()),blocked=sorted(blocked),
                 outstanding=len(remaining),difference=digest(sorted(remaining.items())))
 
 
 if __name__=='__main__':
     import os,sys
-    directory,=sys.argv[1:]
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('directory',type=Path)
+    parser.add_argument('--export',type=Path,help='write the full ranked proof program and exact support index')
+    parser.add_argument('--live',type=Path,help='require identical applications from the linked reconstruction')
+    args=parser.parse_args()
     # Existing compiler checks and their subprocesses print diagnostics.
     # Keep their output off the machine-readable evidence stream.
     with os.fdopen(os.dup(sys.stdout.fileno()),'w') as stream:
         os.dup2(sys.stderr.fileno(),sys.stdout.fileno())
-        print(json.dumps(resolve(Path(directory)),sort_keys=True,indent=2),file=stream)
+        print(json.dumps(resolve(args.directory,args.export,args.live),sort_keys=True,indent=2),file=stream)

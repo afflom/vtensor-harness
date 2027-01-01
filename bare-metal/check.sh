@@ -143,8 +143,11 @@ if (( $# )); then
     node tests/magnitude.mjs "$current" >target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Exact.olean target/proof/Exact.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Exact
-    python3 -B tests/arithmetic_proof.py "$current" | cmp - "$current/arithmetic.json"
+    python3 -B tests/arithmetic_proof.py "$current" --export target/proof/plan.json | cmp - "$current/arithmetic.json"
+    node tests/test-specialization.mjs target/proof/plan.json
     python3 -B tests/test_proof_families.py
+    python3 -B tests/test_proof_plan.py
+    node ../../prism/obligations/resolution.test.mjs
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R tests -o target/proof/Resolution.olean tests/Resolution.lean | cmp - checks/resolution-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Resolution
     lean -DwarningAsError=true -R tests -o target/proof/SharedBacking.olean tests/SharedBacking.lean | cmp - checks/backing-axioms.log

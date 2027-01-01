@@ -38,4 +38,16 @@ python3 -B tests/linked_proofs.py "$current" "$tmp/words" "$tmp/agenda.json" \
     > "$tmp/linked-proofs.json" 2>"$tmp/linked.log" || { cat "$tmp/linked.log" >&2; exit 1; }
 cmp "$tmp/linked-proofs.json" "$current/linked-proofs.json"
 echo "Replayed linked vector dependencies, launches and transition guards"
+python3 -B tests/arithmetic_proof.py "$current" --live "$tmp/agenda.json" \
+    > "$tmp/arithmetic.json" 2>"$tmp/program.log" || { cat "$tmp/program.log" >&2; exit 1; }
+cmp "$tmp/arithmetic.json" "$current/arithmetic.json"
+python3 - "$tmp/arithmetic.json" <<'PY'
+import json,sys
+with open(sys.argv[1]) as stream:
+    proof=json.load(stream)
+program=proof['program']
+print('Replayed Prism proof program.',program['open'],'unresolved,',program['leaves'],'independent inputs')
+if proof['outstanding'] or program['open']:
+    sys.exit('Incomplete runtime. Proof program has outstanding obligations.')
+PY
 exit "$status"

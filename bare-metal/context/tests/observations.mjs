@@ -720,6 +720,8 @@ if(projection){
     'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/arithmetic_proof.py','tests/proof_kernel.py','tests/reduction.lean.in','tests/Magnitude.lean',
+    'tests/ProofClosure.lean','tests/proof_plan.py','tests/proof-plan.mjs','tests/check-terms.mjs',
+    'tests/test_proof_plan.py','../../prism/obligations/resolution.mjs','../../prism/obligations/observation.mjs',
     'tests/magnitude.mjs','tests/linked_proofs.py','tests/strict.sh','tests/test_proof_families.py','lean-toolchain',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
     'system/protocol.mjs','tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/test_linked_function.py','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
@@ -779,7 +781,18 @@ if(projection){
     const math=bind('completeness.admitted',arithmetic.certificate,[checker,difference]);
     const counts=Object.values(inventory.summary.counts);
     assert.equal(arithmetic.outstanding,counts.reduce((n,k)=>n+k.open,0)+arithmetic.introduced.length);
-    services.push(bind('completeness.applications',{arithmetic,partitions:linked.partitions},[math,...sites]));
+    const applications=bind('completeness.applications',{arithmetic,partitions:linked.partitions},[math,...sites]);
+    services.push(applications);
+    if(Object.hasOwn(manifest,'tests/proof_plan.py')){
+      const proof=arithmetic.program;
+      assert.equal(proof.required,proof.established+proof.open);
+      assert.equal(proof.open,proof.leaves+proof.conditional+proof.unranked);
+      assert.equal(proof.open,arithmetic.outstanding);
+      assert.equal(proof.difference,arithmetic.difference);
+      assert(proof.gates<=proof.conjunctions&&proof.supports<=proof.conditional);
+      const theorem=bind('completeness.specialization',[proof.kernel,proof.theorem],[checker]);
+      services.push(bind('completeness.resolution',proof,[applications,theorem,difference]));
+    }
   }
 }
 bind('sealed',{firmware:code.firmware,processor:hash(code.processor),outside:hash(code.outside)},services);
