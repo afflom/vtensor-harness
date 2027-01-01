@@ -7,7 +7,6 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {identity,missing} from '../../src/prism/intent.mjs';
 import {kappa} from '../../node_modules/prism-code/src/blake3.mjs';
-import {runtimeCompiler} from '../../bare-metal/context/system/contract.mjs';
 import {resolveProjection} from '../../bare-metal/context/system/projections.mjs';
 import {symbol} from '../../bare-metal/context/system/relations.mjs';
 import {parameterPlan,readiness} from '../../bare-metal/context/system/rows.mjs';
@@ -100,7 +99,16 @@ test('all evidence states for independent consumers of one immutable view',()=>{
   exercise(graph,cases);
 });
 
-test('admitted decoder recovers the original activation partition across every ordered use',async()=>{
+test('admitted decoder recovers the original activation partition across every ordered use',async t=>{
+  // The guest resolves the harness at import. Use this test's own checkout
+  // regardless of the launch directory, including isolated worktrees.
+  const previous=process.env.HARNESS;
+  t.after(()=>{
+    if(previous===undefined)delete process.env.HARNESS;
+    else process.env.HARNESS=previous;
+  });
+  process.env.HARNESS=root;
+  const {runtimeCompiler}=await import('../../bare-metal/context/system/contract.mjs');
   const {admit}=await runtimeCompiler(root),model=admit(decoder);
   const projection=await resolveProjection(root);
   const {plans,relations}=projection;

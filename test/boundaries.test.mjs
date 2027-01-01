@@ -24,5 +24,5 @@ test('the loader preserves all request coordinates, scores and release authority
   const broken=structuredClone(observations);
   broken[0].next.frames--;
   assert.throws(()=>validate(broken));
-  assert(await verify('prism/boundaries',true));
+  assert(await verify('prism/boundaries'));
 });
