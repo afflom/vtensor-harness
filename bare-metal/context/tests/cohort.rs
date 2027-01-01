@@ -205,7 +205,7 @@ impl Weight {
 }
 include!("../.local/system/resolution.rs");
 include!("../.local/system/cohort.rs");
-mod owner {
+mod resident {
     use super::*;
     const SURFACE_ID: [u8; 32] = [0; 32];
     mod team {
@@ -270,25 +270,25 @@ fn disclosed_misses() {
                 let r = &f.db.receipt;
                 let price = &f.db.prices.rates.0[0];
                 assert_eq!(
-                    price.iter().map(|p| p.lookup.count).sum::<usize>(),
-                    r.partial_rows
+                    price.iter().map(|p| p.lookup.count).sum::<u128>(),
+                    r.partial_rows as u128
                 );
                 assert_eq!(
-                    price.iter().map(|p| p.bind.count).sum::<usize>(),
-                    r.partial_bound
+                    price.iter().map(|p| p.bind.count).sum::<u128>(),
+                    r.partial_bound as u128
                 );
                 assert_eq!(
-                    price.iter().map(|p| p.build.count).sum::<usize>(),
-                    r.partial_built
+                    price.iter().map(|p| p.build.count).sum::<u128>(),
+                    r.partial_built as u128
                 );
-                let sample: usize = price.iter().map(|p| p.lookup.count + p.direct.count).sum();
+                let sample: u128 = price.iter().map(|p| p.lookup.count + p.direct.count).sum();
                 let expected = rows
                     * (6 + if private || capacity == 0 {
                         hits.count_ones() as usize
                     } else {
                         0
                     });
-                assert_eq!(sample, if capacity == 0 { 0 } else { expected });
+                assert_eq!(sample, expected as u128);
                 assert!(r.partial_built >= built && r.partial_built <= 3);
                 assert_eq!(r.partial_built == 0, capacity == 0);
                 assert_eq!(
@@ -334,20 +334,52 @@ fn collective_only() {
 #[test]
 fn real_evidence_changes_the_schedule() {
     let mut rates = PlacementRates::default();
-    assert!(rates.place(2, 3, 4, 0));
+    assert!(
+        rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
     rates.lookup.observe(24, 24);
     rates.bind.observe(6, 6);
-    assert!(!rates.place(2, 3, 4, 0));
+    assert!(
+        !rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
     rates.direct.observe(24, 48);
-    assert!(rates.place(2, 3, 4, 0));
-    assert!(!rates.place(2, 3, 1, 0)); // equal ticks, no extra storage
+    assert!(
+        rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
+    assert!(
+        !rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 1, 0, true)
+            .indexed
+    ); // equal ticks, no extra storage
     rates.build.observe(6, 60);
-    assert!(!rates.place(2, 3, 4, 2));
-    assert!(rates.place(2, 3, 4, 0));
+    assert!(
+        !rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 2, true)
+            .indexed
+    );
+    assert!(
+        rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
     rates.lookup.observe(24, 240);
-    assert!(!rates.place(2, 3, 4, 0));
+    assert!(
+        !rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
     rates.direct.observe(24, 480);
-    assert!(rates.place(2, 3, 4, 0));
+    assert!(
+        rates
+            .resolve(&Default::default(), fixture_format(), 2, 3, 4, 0, true)
+            .indexed
+    );
 }
 
 #[test]
@@ -369,16 +401,23 @@ fn provider_evidence_survives_receipt_and_operand_retirement() {
     assert!(run(&mut db, &[1., 2.]).0);
     assert!(!run(&mut db, &[3., 4.]).0);
     let initial = db.prices.rates.0[0][0];
-    assert!(initial.priced(1));
+    assert!(
+        initial
+            .resolve(&initial, fixture_format(), 1, 1, rows, 1, true)
+            .inherited
+    );
     db.receipt = Receipt::default();
     let (made, result) = run(&mut db, &[-1., 2.]);
     assert!(!made);
     assert_eq!(db.receipt.window.reused, 1);
     assert_eq!(db.receipt.partial_built, 0);
     let before = db.receipt.window.begin.unwrap().0[0][0];
-    assert_eq!(before.lookup.count, rows);
-    assert_eq!(before.direct.count, rows);
-    assert_eq!(db.prices.rates.0[0][0].since(&before).direct.count, rows);
+    assert_eq!(before.lookup.count, rows as u128);
+    assert_eq!(before.direct.count, rows as u128);
+    assert_eq!(
+        db.prices.rates.0[0][0].since(&before).direct.count,
+        rows as u128
+    );
     // A fresh authority may have the same model, clock and inputs.
     let mut fresh = Store::default();
     fresh.arena.0 = usize::MAX;
@@ -386,8 +425,14 @@ fn provider_evidence_survives_receipt_and_operand_retirement() {
     assert!(made);
     assert_eq!(result, cold);
     assert_eq!(fresh.receipt.window.reused, 0);
-    assert!(db.prices.rates.0.iter().skip(1).all(|p| !p[0].priced(1)));
-    assert!(!db.prices.rates.0[0][1].priced(1));
+    assert!(db
+        .prices
+        .rates
+        .0
+        .iter()
+        .skip(1)
+        .all(|p| p[0].direct.count == 0 && p[0].lookup.count == 0));
+    assert_eq!(db.prices.rates.0[0][1].lookup.count, 0);
 }
 
 #[test]
@@ -426,4 +471,122 @@ fn changes_to_physical_prerequisites_invalidate_rates() {
         bank.align(new);
         assert_eq!(bank.rates.0[0][0].lookup.count, 0);
     }
+}
+
+#[test]
+fn quote_dependencies_define_readiness_and_provenance() {
+    let observed = |id: usize, bitmap: usize| {
+        let mut result = ObservationRate::default();
+        if bitmap & (1 << id) != 0 {
+            result.observe(id + 1, (id + 1) as u64);
+        }
+        result
+    };
+    let rates = |mask| PlacementRates {
+        direct: observed(0, mask),
+        lookup: observed(1, mask),
+        bind: observed(2, mask),
+        build: observed(3, mask),
+    };
+    for absent in 0..=2 {
+        for now in 0..16 {
+            for prior in 0..16 {
+                if prior & now != prior {
+                    continue;
+                }
+                let work =
+                    rates(now).resolve(&rates(prior), fixture_format(), 2, 3, 4, absent, true);
+                let covered = now & 6 == 6 && (absent == 0 || now & 8 != 0);
+                assert_eq!(work.indexed, !covered);
+                assert_eq!(
+                    work.inherited,
+                    covered && now & 1 != 0 && (prior & 7 != 0 || absent > 0 && prior & 8 != 0)
+                );
+                assert_eq!(
+                    (work.build, work.lookup, work.bind, work.direct),
+                    (absent * 3, 24, 6, 24)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn inherited_rates_still_participate_after_local_observations() {
+    let mut book = PriceHistory::activate(PriceScope::bind([0; 32], 1, 1));
+    let mut window = PriceWindow::default();
+    for _ in 0..2 {
+        let r = book.rates.for_format(fixture_format(), 1);
+        r.direct.observe(9, 3);
+        r.lookup.observe(9, 4);
+        r.bind.observe(1, 1);
+        let plan = book.select(&mut window, fixture_format(), 1, 1, 9, 0, true);
+        assert!(plan.inherited && !plan.indexed);
+    }
+    assert_eq!(window.reused, 2);
+}
+
+#[test]
+fn high_words_survive_combination() {
+    let huge = ObservationRate {
+        count: 1,
+        ticks: u64::MAX,
+    };
+    let rates = PlacementRates {
+        direct: huge,
+        lookup: huge,
+        bind: huge,
+        build: huge,
+    };
+    let plan = rates.resolve(&rates, fixture_format(), 1, usize::MAX, 1, 1, true);
+    assert!(!plan.indexed && plan.inherited);
+}
+
+#[test]
+fn forced_direct_work_is_evidence_but_never_a_comparison() {
+    let mut db = Store::default();
+    let format = fixture_format();
+    let rates = db.prices.rates.for_format(format, 1);
+    rates.lookup.observe(1, 1);
+    rates.bind.observe(1, 1);
+    rates.direct.observe(usize::MAX, 1);
+    let plan = db.placement(format, 1, 2, 1, 0, false);
+    assert!(!plan.indexed && !plan.inherited);
+    db.settle_direct(plan, resident::DirectTime { direct: 3 });
+    assert_eq!(db.receipt.window.reused, 0);
+    let after = db.prices.rates.for_format(format, 1);
+    assert_eq!(after.direct.count, (usize::MAX as u128) + 2);
+    assert_eq!(after.direct.ticks, 4);
+    assert_eq!(after.lookup.count, 1);
+}
+
+#[test]
+fn settlement_carries_its_coordinate_and_support() {
+    let mut db = Store::default();
+    let format = fixture_format();
+    let plan = db.placement(format, 3, 5, 7, 2, true);
+    assert!(plan.indexed);
+    db.settle_indexed(
+        plan,
+        resident::IndexedTime {
+            lookup: 19,
+            bind: 13,
+            build: 11,
+        },
+    );
+    let after = db.prices.rates.for_format(format, 3);
+    assert_eq!((after.build.count, after.build.ticks), (10, 11));
+    assert_eq!((after.bind.count, after.bind.ticks), (15, 13));
+    assert_eq!((after.lookup.count, after.lookup.ticks), (105, 19));
+    assert_eq!(after.direct.count, 0);
+    assert_eq!(db.prices.rates.for_format(format, 1).lookup.count, 0);
+}
+
+#[test]
+#[should_panic]
+fn wrong_realization_cannot_settle() {
+    let mut db = Store::default();
+    let plan = db.placement(fixture_format(), 3, 5, 7, 2, true);
+    assert!(plan.indexed);
+    db.settle_direct(plan, resident::DirectTime { direct: 19 });
 }

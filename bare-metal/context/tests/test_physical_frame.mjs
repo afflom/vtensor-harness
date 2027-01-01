@@ -24,6 +24,9 @@ for(const file of ['board.log','economy.log']){
   for(const {subject} of account(different).updates.flat())assert(!observed.has(subject));
   assert.throws(()=>account(text.replace('frequency '+physical.ticksPerSecond+' ','frequency 0 ')));
   assert.throws(()=>account(text.replace('COST_PRIOR ','COST_PRIOR foreign-')));
+  assert.throws(()=>account(text.replace(/^(COST_SCOPE .* reused )0$/m,(_,p)=>p+'1')),
+    /prior decision without supporting work/);
+  assert.throws(()=>account(text.replace(/^(PLACEMENT .* bindings )([1-9]\d*)/m,(_,p)=>p+'0')));
   assert.throws(()=>account(text.replace(/^(COST_PRIOR .*? ticks )(\d+)/m,
     (_,prefix,ticks)=>prefix+(BigInt(ticks)+1n))));
 }

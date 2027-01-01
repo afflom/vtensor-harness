@@ -1,4 +1,5 @@
 import {validateHeads} from './evolution.mjs';
+import {verifyWork} from './algebra.mjs';
 import {linker} from './layout.mjs';
 import {placement} from './extent.mjs';
 import {linkRows,parameterPlan,parameterBindings} from './rows.mjs';
@@ -63,6 +64,10 @@ fs.writeFileSync(dir+'regions.json',JSON.stringify(Object.fromEntries(
   [...programs.keys()].map(key=>[key,footprint(programs,key)]))));
 for (const [key,p] of programs) console.log('Demand',key,p.calls.join(' '));
 const desired=issued.admission.prismModel.facets.desiredState;
+const contexts=[...catalog.join('\n').matchAll(/^pub const CONTEXT:usize=(\d+);$/gm)];
+assert.equal(contexts.length,1,'missing or ambiguous context domain');
+verifyWork(desired.execution.equivalence.substitutions.algebra.price,decoder.units,operands,
+  BigInt(contexts[0][1]),desired.execution.continuation.wordBits);
 const resolveExtent=reservation(desired.reservation,decoder.platform,desired.execution.continuation.wordBits);
 const {functions,scan}=desired.execution.scalars;
 const {lanes:planeCount}=planeScan(scan,functions);

@@ -98,10 +98,15 @@ for(const file of files) {
       const observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
       assert.deepEqual(scope.observations,observations,'unexpected change of observation law');
     }
-    if(advance&&!x.equivalence.substitutions.algebra){
+    if(advance){
+      // Re-project a changed compiler against its original admitted operands.
+      // Reusing the preceding output as a fresh input would charge it twice.
+      const evidence=x.equivalence.substitutions.algebra?.evidence;
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
-        .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
-      assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
+        .filter(p=>evidence
+          ?existsSync(p+'continuation.json')&&kappa(readFileSync(p+'continuation.json'))===evidence
+          :existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
+      assert.equal(previous.length,1,'missing or ambiguous placement origin');
       const path=previous[0]+'continuation.json';
       x.equivalence.substitutions.algebra=lowerFinite(x,representations(x.representations,board.execution.projection).units,kappa,kappa(readFileSync(path)),path).witness;
     }

@@ -3117,3 +3117,81 @@ The [physical graph](../checks/realization/physical-flow.json) contains 1,332 st
 Two counterexamples changed the implementation. A symbol in the middle of an output section exposed double counting of the displacement when recovering section-relative relocations. Deriving the base from the output section restored exact code and data agreement. An independent program also reached a single allocation from two separate successful affinity tests. The [authority check](partition.py) traces every direct predecessor back to a zero-result edge. Reversing one condition, redirecting one guard or adding an unproved entry makes the join fail. The proof assumes no indirect entry into the interior. Dynamic target authority remains open.
 
 Neon High challenged the wide-bound branch, symbol coverage, clobber permissions and terminal calls. A separate linked projection with an axis of length 4,097 and refusal value 65,537 exercised the register comparison and multi-instruction constant construction. All valid coordinates and the invalid interval passed. None of the six rebuilt observation images had a weak-only code interval. The imported calling convention permits writes to x18, but the seven functions actually wrote only x0, x8 and x9 among the general registers. The inline partition proof assumes the panic callees before partition entries do not resume. Interrupts, indirect entrants, possible panic returns and live data mutation still require separate authority evidence. The verifier's work accounting covers the current instruction selection, including permitted linker relaxation. A different valid instruction selection requires its own evidence.
+
+## Settling placement costs
+
+The control is [11130a5](https://github.com/afflom/vtensor-harness/commit/11130a5).
+The [comparison](../checks/settlement/result.json) includes a repeat of each
+launch order. The client clock starts after activation. First and total are
+seconds. The rate counts the seven following positions per second.
+
+| Guest pair | First image | Control first text | Candidate first text | Control total | Candidate total | Control rate | Candidate rate |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | Control | 15.32 | 13.07 | 69.13 | 61.15 | 0.130 | 0.146 |
+| Initial | Candidate | 10.46 | 51.82 | 43.20 | 188.47 | 0.214 | 0.051 |
+| Confirmation | Control | 16.59 | 21.53 | 78.25 | 87.28 | 0.114 | 0.106 |
+| Confirmation | Candidate | 12.69 | 16.94 | 62.11 | 83.86 | 0.142 | 0.105 |
+
+All four pairs matched emitted bytes and the ordered digests of eight
+248,320-score readouts per run. Each guest traversed 222,972,263 blocks
+and read 1,646,198,784 bytes. The slowest trial spent 126.24 seconds
+inside joined row execution. That interval includes waiting. The
+measurements cannot isolate its cause. In the [native comparison](../checks/settlement/admission.md)
+the candidate took 13.89 and 16.86 seconds against 13.55 and 15.20.
+There is no demonstrated speedup.
+
+The [cost graph](../system/algebra.mjs) supplies the counts for pricing
+and settling the same work. The [independent workload](cohort.rs) challenges
+each subset of available and inherited rates with and without construction.
+It covers a zero-capacity grant, invalid settlement, high-word addition
+and cumulative counts beyond a single machine word. The old readiness
+predicate omitted binding and the old reuse test ignored mixed local and
+inherited evidence after local rates became sufficient. A forced direct
+execution now contributes a sample without claiming a comparison.
+The [guest and native logs](../checks/settlement/economy.json) report
+723 and 150 comparisons using prior observations. The revised definition
+precludes a direct comparison with the control's reuse counter.
+
+The [balance replay](support-flow.mjs) checks opening and closing amounts
+by identity and bounds reuse by the work with eligible observations.
+The totals cannot reconstruct the timing of every individual decision.
+The [projection test](test_support_projection.mjs) rejects changed laws,
+origins, binding digests, code, declared lengths and overlapping readers.
+The admission and workload retain separate horizons. Future guaranteed
+consumers can justify table creation. Each execution settles only its
+own products.
+
+The first instrumented pressure trial failed the observer's lane check.
+Its temporary trace was lost on exit. A fresh diagnostic on the same
+image recorded zero errors and zero pending transfers on all six lanes.
+Another [instrumented trial](../checks/settlement/indirect.json) passed
+the unchanged observer and continuation checks. The initial failure is
+unexplained. Neither successful run proves universal transfer safety.
+The [strict check](../checks/settlement/obligations.md) remains open.
+
+To reproduce the guest confirmation, use the two prepared launchers
+and the same shared fixture. Set the request length from the recorded
+score vector count and RAM from the private grant in MiB. Run
+`tests/continuation.py` in both orders, using `--reverse` for the
+candidate-first pair. Extract the public events with `tests/receipts.py`
+and `--stream` into a fresh directory under `replicas`, with both
+`stream` and `stream-reverse` present. The [qualification reader](qualification.py)
+requires each pair to retain the same firmware identities, observations,
+ordered scores, output bytes and block counts.
+
+Neon challenged the scope of the placement ledger. In a long guest run,
+format 13 covered 20,303,872 blocks while the placement ledger covered
+4,411,392. The ordered terminal reducer is a separate consumer. Its
+1,986,560 scores each use 2,048 channels in blocks of 256, accounting
+for all 15,892,480 remaining blocks. The [independent reader](test_support_projection.mjs)
+derives the vocabulary binding and group geometry from the model. It
+reconciled 18 guest requests, including the confirmation runs, and rejected
+one additional block. Readout time remains outside the placement quote.
+
+A consumed Rust value prevents the same plan from being passed twice
+through the normal call path. It does not prove that a caller cannot
+discard a plan or pass it to another store. The synchronous binding
+relies on provider ownership and stable worker and clock grants within a
+request. These premises still need linked authority evidence. The model
+also does not independently prove that a worker grant predicts the
+concurrency achieved by every run.

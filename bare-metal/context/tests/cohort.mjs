@@ -81,7 +81,18 @@ assert.deepEqual(seen,order);
 console.log('Matched ordered signed contraction, substituted domain, interval proof and certification refusals');
 
 import {verifyPlacement} from './support-flow.mjs';
+import {verifyWork} from '../system/algebra.mjs';
 const placement=current.execution.equivalence.substitutions.algebra;
+// Recover the first unrepresentable product for different carriers,
+// independently of the actual model and its vocabulary or context.
+for(const bits of [16,32,64]){
+  const units=new Map([[0,{lanes:2,basis:'affine'}]]);
+  const verify=(positions,rows)=>verifyWork(placement.price,units,[[0,0,0,4,rows]],positions,bits);
+  const first=1n<<BigInt(bits-2);
+  verify(first-1n,2);
+  assert.throws(()=>verify(first,2),/unrepresentable/);
+  assert.throws(()=>verify(0,1),/unrepresentable/);
+}
 verifyPlacement(id=>id,current,receipt,'support');
 for(const corrupt of [
   a=>a.scope.prerequisites.physical.pop(),a=>a.scope.addresses[0].reverse(),

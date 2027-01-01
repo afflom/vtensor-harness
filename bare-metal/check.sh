@@ -67,6 +67,7 @@ if (( $# )); then
     node tests/producer-closure.mjs
     current=$(PYTHONPATH=tests python3 -c 'from series import current;print(current())')
     node tests/cohort.mjs "$current/continuation.json"
+    node tests/test_support_projection.mjs "$current"
     rustc --edition=2021 -Dwarnings --test -Coverflow-checks=yes tests/cohort.rs -o "$tmp/test-cohort"
     "$tmp/test-cohort"
     python3 tests/origins.py

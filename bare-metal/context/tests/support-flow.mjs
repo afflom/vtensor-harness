@@ -40,6 +40,7 @@ export function priceHistory(rule,surface,text){
     assert.deepEqual(binding,physical);
     const rows=lines.filter(line=>/^(COST_PRIOR|PLACEMENT) /.test(line));
     const changes=[];
+    let supported=0n;
     for(const coord of coordinates){
       const [,key,prior]=/^COST_PRIOR (\S+) (.+)$/.exec(rows.shift())??[];
       assert.equal(key,coord.key);
@@ -51,11 +52,21 @@ export function priceHistory(rule,surface,text){
       for(let i=0;i<delta.length;i+=2)if(!delta[i])assert.equal(delta[i+1],0n);
       if(!delta.some(Boolean))continue;
       const end=before.map((x,i)=>x+delta[i]);
+      // A priced comparison consumes a nonempty product and needs both
+      // kernels plus the indexed binding. Totals give a necessary bound,
+      // not the temporal order of individual comparisons within the window.
+      const [direct,,indexed,,bindings,,built]=delta;
+      assert(built<=bindings&&bindings<=indexed&&Boolean(bindings)===Boolean(indexed),
+        'impossible settlement');
+      const count=field=>end[2*Object.keys(rates).indexOf(field)];
+      if(before.some(Boolean)&&count('direct')&&count('lookup')&&count('bind'))
+        supported+=direct+indexed;
       balances.set(subject,end);
       const version=v=>identity({subject,counters:v.map(String)});
       changes.push({subject,prior:version(before),delta:delta.map(String),result:version(end)});
     }
     assert.equal(rows.length,0);
+    assert(BigInt(match.at(-1))<=supported,'prior decision without supporting work');
     return changes;
   });
   return {physical,order:Object.keys(rates),updates};

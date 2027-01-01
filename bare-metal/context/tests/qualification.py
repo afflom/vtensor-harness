@@ -146,7 +146,18 @@ def progression(trace, output, count):
 
 result = dict(platform=pins['platform'],decoder=pins['decoder'],
               checkpointPositions=saved,previous=previous,candidate=current,reverse=reverse,**runs)
-for order in ['stream', 'stream-reverse']:
+primary = ['stream', 'stream-reverse']
+orders = primary.copy()
+replicas = data/'replicas'
+if replicas.exists():
+    require(all((data/order).is_dir() for order in orders), 'replication without a complete control pair')
+    for pair in sorted(replicas.iterdir()):
+        require(pair.is_dir() and {p.name for p in pair.iterdir()} == set(primary),
+                'incomplete replicated launch orders')
+        orders_for_pair = [str((pair/name).relative_to(data)) for name in primary]
+        require(all((data/path).is_dir() for path in orders_for_pair), 'missing replicated pair')
+        orders.extend(orders_for_pair)
+for order in orders:
     if not (data/order).exists():
         continue
     extended = {}

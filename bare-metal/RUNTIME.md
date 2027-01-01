@@ -906,7 +906,7 @@ indexed fold, the checked numerical bounds, and a separate time quotation.
 The layout must agree with the linked packet constants. The float
 accumulator remains downstream of the ordered integer result.
 
-For each eligible unresolved invocation the provider measures elapsed
+For each unresolved affine invocation the provider measures elapsed
 ticks around the joined row kernels. One rate describes direct work and
 another describes indexed work, each per row, block and owner. It times
 construction per absent block separately from temporary binding and
@@ -926,20 +926,32 @@ count and physical table and link sizes. A change in those physical premises
 starts a new history. The prices are local to the active provider. No weights,
 user data or conversation state enter an economic observation.
 
-The first eligible decision takes a snapshot of the opening balances.
+The first invocation takes a snapshot of the opening balances.
 Settlement publishes the differences. Replacing a receipt or starting
-a new conversation leaves the balances intact. A price reuse is counted
-only when the accumulated history supplies a complete comparison that
-this request's observations alone cannot supply. A forced direct execution
-at insufficient capacity cannot supply a price for a choice the provider
-never had. No row is visited twice for calibration.
+a new conversation leaves the balances intact. A comparison counts as
+reuse when a required, nonempty quote includes an opening observation.
+It still counts after the current request has measured both alternatives.
+An unavailable quote and a zero-work quote are distinct. A necessary
+direct execution under pressure supplies a new measurement, but no
+comparison took place. No row is visited twice for calibration.
+
+The compiler follows the two inputs of the comparison through the
+cost graph. Each quote supplies both the amount of work to estimate and
+the denominator for recording the actual time. The selected plan carries
+its coordinate and work counts into settlement. The physical implementation
+supplies named intervals. It consumes the plan once, after the team joins.
+The [linker](context/system/emit.mjs) checks the largest per-invocation work
+products using the declared context and each coefficient layout. The
+calculation relies on positive extents and monotone multiplication.
+The rate ledger uses 128-bit work totals and 64-bit elapsed ticks.
+Checked counters reject overflow. They have no rollover protocol.
 
 [The replay](context/tests/economy.py) checks the entire balance chain,
 format by format, on both guest and native executions. The same numerical
 readout must survive a cache hit and a conversation reset. Resetting a
 nonempty opening balance must fail verification.
 
-The [balance evidence](context/checks/realization/balances.json) addresses
+The [balance evidence](context/checks/settlement/balances.json) addresses
 each economic relationship by its mathematical coordinate and physical
 binding. A change in measured work or elapsed ticks produces a new version.
 An idle interval preserves the previous version, even across unrelated

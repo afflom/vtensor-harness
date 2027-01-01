@@ -69,15 +69,14 @@ export function family(region,measured=false){
         };
         let absent=demanded().filter(|p|p.terms.get().is_none()).count();
         let room=self.product_budget().saturating_sub(self.db.products.charged);
-${measured?`        if !Terms::admit(rows,blocks,src.len(),absent,room){
-            return self.evaluate(op,src);
-        }
-        let count=blocks.checked_mul(src.len()).unwrap();
-        let applied=count.checked_mul(w.rows).unwrap();
+${measured?`        // Admission sees the disclosed horizon. Settlement covers just
+        // this projection, including mandatory direct work under pressure.
+        let eligible=Terms::admit(rows,blocks,src.len(),absent,room);
         let stream=self.db.receipt.stream;
-        if !self.db.choose_indexed(w.fmt,src.len(),blocks,w.rows,absent){
+        let plan=self.db.placement(w.fmt,src.len(),blocks,w.rows,absent,eligible);
+        if !plan.indexed{
             let output=self.evaluate(op,src);
-            self.db.record_direct(w.fmt,src.len(),applied,self.db.receipt.stream-stream);
+            self.db.settle_direct(plan,resident::DirectTime{direct:self.db.receipt.stream-stream});
             return output;
         }
         let mut preparation=0;
@@ -113,9 +112,8 @@ ${measured?`        let setup=ticks()-start;
         let r=&mut self.db.receipt;
         r.partial_ticks+=binding;
         let elapsed=r.stream-stream;
-        self.db.record_lookup(w.fmt,src.len(),applied,elapsed);
-        self.db.record_bind(w.fmt,src.len(),count,binding-preparation);
-        if absent!=0{self.db.record_build(w.fmt,src.len(),absent*blocks,preparation);}
+        self.db.settle_indexed(plan,resident::IndexedTime{lookup:elapsed,
+            bind:binding.checked_sub(preparation).expect("overlapping intervals"),build:preparation});
         output`:`        r.partial_ticks+=ticks()-start;
         let projection=Self::projection(self.db,op,src.len());
         Self::checked(w,w.kernel().partial(projection,&views))`}

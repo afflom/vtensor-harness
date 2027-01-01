@@ -93,10 +93,11 @@ impl super::ResidueInput for Bound<'_>{
 // Segment time is a physical counter delta. Distinguish the once-per-cut
 // allocation and binding from the joined per-row kernel. Transport is the
 // same ordered read on both paths and is measured independently.
+const priceInputs={owners:'extent',blocks:'extent',rows:'extent',
+  absent:'extent',direct:'rate',lookup:'rate',bind:'rate',build:'rate'};
 export function pricing(){
   const op=(result,...args)=>({args,result,pure:true});
-  return support({inputs:{owners:'extent',blocks:'extent',rows:'extent',
-    absent:'extent',direct:'rate',lookup:'rate',bind:'rate',build:'rate'},operators:{
+  return support({inputs:priceInputs,operators:{
       multiply:op('extent','extent','extent'),quote:op('ticks','rate','extent'),
       add:op('ticks','ticks','ticks'),less:op('flag','ticks','ticks')},
     expressions:{bindings:['multiply','owners','blocks'],terms:['multiply','bindings','rows'],
@@ -104,6 +105,31 @@ export function pricing(){
       overhead:['add','construct','join'],shared:['quote','lookup','terms'],placed:['add','overhead','shared'],
       original:['quote','direct','terms'],benefit:['less','placed','original']},roots:['benefit']});
 }
+// All extent operations are monotone over the admitted natural numbers.
+// A batch has at most one input per admitted position. The missing
+// partition is a subset. Check the complete upper corner before linking.
+export function verifyWork(price,units,operands,positions,wordBits){
+  assert.deepEqual(price,pricing());
+  const limit=1n<<BigInt(wordBits);
+  const check=n=>{
+    assert(n>0n&&n<limit,'unrepresentable measurement support');
+    return n;
+  };
+  for(const [,,fmt,width,rows] of operands){
+    const {lanes,basis}=units.get(fmt);
+    if(basis!=='affine')continue;
+    assert.equal(width%lanes,0);
+    const domain={owners:positions,absent:positions,blocks:width/lanes,rows};
+    const slots=Object.keys(priceInputs).map(k=>priceInputs[k]==='extent'?check(BigInt(domain[k])):null);
+    for(const {operation,inputs,results} of price.manifest.steps){
+      assert.deepEqual(results,[slots.length]);
+      const [a,b]=inputs.map(i=>slots[i]);
+      if(operation==='quote')assert.equal(typeof b,'bigint');
+      slots.push(operation==='multiply'?check(a*b):null);
+    }
+  }
+}
+
 // Scope each observation by the laws it estimates. The provider binds
 // executable surface and clock at activation. Operand contents, request
 // serials, transient population and causal state are not rate identities.
@@ -119,45 +145,85 @@ export function costScope(contract,price){
   return {relation,prerequisites,addresses};
 }
 
+// Project the work ports of each competing realization from the quoted
+// dependencies. A support may be shared by several intervals. Every
+// measured interval must have exactly one origin on its execution path.
 function costs({formats},price,scope){
-  const {lines,outputs}=lowerSupport(price,['owners','blocks','rows','absent','self.direct','self.lookup','self.bind','self.build'],{
-    multiply:(a,b)=>a+'.checked_mul('+b+')?',quote:(r,n)=>r+'.quote('+n+')?',
-    add:(a,b)=>a+'.checked_add('+b+')?',less:(a,b)=>a+'<'+b
+  const fields=Object.keys(scope.prerequisites.intervals);
+  const ports=Object.keys(priceInputs);
+  const work=new Map();
+  const {lines,outputs}=lowerSupport(price,ports,{
+    multiply:(a,b)=>a+'.checked_mul('+b+').expect("admitted work extent")',
+    quote:(r,n)=>{
+      assert(fields.includes(r)&&!work.has(r),'ambiguous measurement support');
+      work.set(r,n);
+      return 'self.'+r+'.quote('+n+',before.'+r+')';
+    },
+    add:(a,b)=>'Estimate::join('+a+','+b+')',
+    less:(a,b)=>'Estimate::select('+a+','+b+')'
   });
+  assert.equal(work.size,fields.length);
+  assert.equal(outputs.length,1);
+  const extents=[],comparison=[];
+  price.manifest.steps.forEach(({operation},i)=>
+    (operation==='multiply'?extents:comparison).push(lines[i]));
   return `#[derive(Clone,Copy,Default)]
-struct ObservationRate{count:usize,ticks:u64}
+struct ObservationRate{count:u128,ticks:u64}
 impl ObservationRate{
     fn observe(&mut self,count:usize,ticks:u64){
-        self.count+=count;self.ticks+=ticks;
+        assert!(count!=0||ticks==0);
+        *self=Self{count:self.count.checked_add(count as u128).expect("observation extent"),
+            ticks:self.ticks.checked_add(ticks).expect("observation clock")};
     }
     fn since(&self,prior:&Self)->Self{
         Self{count:self.count-prior.count,ticks:self.ticks-prior.ticks}
     }
-    fn quote(&self,count:usize)->Option<u128>{
-        if count==0{return Some(0);}
+    fn quote(&self,count:usize,prior:Self)->Option<Estimate>{
+        if count==0{return Some(Estimate::default());}
         if self.count==0{return None;}
-        Some((self.ticks as u128*count as u128).div_ceil(self.count as u128))
+        let ticks=(self.ticks as u128*count as u128).div_ceil(self.count);
+        Some(Estimate{ticks:(0,ticks),inherited:prior.count!=0})
     }
 }
+// Each quote fits the product of two machine words. Preserve carries
+// through the entire reduction, even when their sum exceeds that domain.
 #[derive(Clone,Copy,Default)]
-struct PlacementRates{direct:ObservationRate,lookup:ObservationRate,bind:ObservationRate,build:ObservationRate}
+struct Estimate{ticks:(usize,u128),inherited:bool}
+impl Estimate{
+    fn join(left:Option<Self>,right:Option<Self>)->Option<Self>{
+        let (a,b)=(left?,right?);
+        let (low,carry)=a.ticks.1.overflowing_add(b.ticks.1);
+        Some(Self{ticks:(a.ticks.0+b.ticks.0+usize::from(carry),low),
+            inherited:a.inherited||b.inherited})
+    }
+    fn select(left:Option<Self>,right:Option<Self>)->(bool,bool){
+        match (left,right){
+            (Some(a),Some(b))=>(a.ticks<b.ticks,a.inherited||b.inherited),
+            // Resolve missing measurements on demanded work in graph order.
+            (None,_)=>(true,false),
+            (_,None)=>(false,false),
+        }
+    }
+}
+#[must_use]
+struct Placement{
+    indexed:bool,inherited:bool,fmt:u32,owners:usize,
+    ${fields.map(k=>k+':usize').join(',')}
+}
+#[derive(Clone,Copy,Default)]
+struct PlacementRates{${fields.map(k=>k+':ObservationRate').join(',')}}
 impl PlacementRates{
     fn since(&self,prior:&Self)->Self{
         Self{${Object.keys(scope.prerequisites.intervals).map(k=>k+':self.'+k+'.since(&prior.'+k+')').join(',')}}
     }
-    fn priced(&self,absent:usize)->bool{
-        self.direct.count!=0&&self.lookup.count!=0&&(absent==0||self.build.count!=0)
-    }
-    fn place(&self,owners:usize,blocks:usize,rows:usize,absent:usize)->bool{
-        // The physical alternatives were already admitted by capacity and
-        // exact work. Resolve missing evidence only on real, disjoint work.
-        if self.lookup.count==0||absent>0&&self.build.count==0{return true;}
-        if self.direct.count==0{return false;}
-        let price=||{
-            ${lines.join('\n            ')}
-            Some(${outputs[0]})
-        };
-        price()==Some(true)
+    fn resolve(&self,before:&Self,fmt:u32,owners:usize,blocks:usize,rows:usize,absent:usize,eligible:bool)->Placement{
+        assert!(owners!=0&&rows!=0&&blocks!=0&&absent<=owners);
+        ${extents.join('\n        ')}
+        let (indexed,inherited)=if eligible{
+            ${comparison.join('\n            ')}
+            ${outputs[0]}
+        }else{(false,false)};
+        Placement{indexed,inherited,fmt,owners,${fields.map(k=>k+':'+work.get(k)).join(',')}}
     }
 }
 #[derive(Clone,Copy,Default)]
@@ -192,14 +258,13 @@ impl PriceHistory{
     fn align(&mut self,basis:PriceScope){
         if self.scope!=basis{*self=Self::activate(basis);}
     }
-    fn select(&mut self,window:&mut PriceWindow,fmt:u32,owners:usize,blocks:usize,rows:usize,absent:usize)->bool{
+    fn select(&mut self,window:&mut PriceWindow,fmt:u32,owners:usize,blocks:usize,rows:usize,absent:usize,eligible:bool)->Placement{
         let opening=window.begin.get_or_insert_with(||self.rates);
         let rates=self.rates.for_format(fmt,owners);
         let before=opening.for_format(fmt,owners);
-        if rates.priced(absent)&&!rates.since(before).priced(absent){
-            window.reused+=1;
-        }
-        rates.place(owners,blocks,rows,absent)
+        let plan=rates.resolve(before,fmt,owners,blocks,rows,absent,eligible);
+        window.reused+=usize::from(plan.inherited);
+        plan
     }
     fn publish(&self,window:&PriceWindow){
         let scope=self.scope;
@@ -227,17 +292,42 @@ impl PriceHistory{
 // Only the active provider can settle observations into its ledger.
 // A new reporting window cannot reset the provider or choose another
 // basis. Frequency and the worker grant are checked once on first use.
-function owner(scope){
-  const methods=Object.keys(scope.prerequisites.intervals).map(field=>
-    `    pub(super) fn record_${field}(&mut self,fmt:u32,owners:usize,work:usize,elapsed:u64){
-        self.prices.rates.for_format(fmt,owners).${field}.observe(work,elapsed);
-    }`);
-  return `impl Store{
-    pub(super) fn choose_indexed(&mut self,fmt:u32,owners:usize,blocks:usize,rows:usize,absent:usize)->bool{
+function owner(scope,price){
+  // Recover the exact quote frontier of each alternative. The physical
+  // binding supplies elapsed intervals only, never their denominators.
+  const {steps,outputs}=price.manifest;
+  const defs=new Map(steps.map(s=>[s.results[0],s]));
+  function frontier(id){
+    const {operation,inputs}=defs.get(id);
+    if(operation==='quote')return [inputs[0]];
+    assert.equal(operation,'add');
+    return inputs.flatMap(frontier);
+  }
+  const root=defs.get(outputs[0]);
+  assert.equal(root.operation,'less');
+  const groups=root.inputs.map(i=>frontier(i).map(slot=>{
+    const name=Object.keys(priceInputs)[slot];
+    assert.equal(priceInputs[name],'rate');
+    return name;
+  }));
+  const covered=groups.flat();
+  assert.deepEqual(covered.toSorted(),Object.keys(scope.prerequisites.intervals).sort());
+  const carriers=[],methods=groups.map((fields,index)=>{
+    const name=index===0?'Indexed':'Direct';
+    carriers.push('pub(super) struct '+name+'Time{'+fields.map(k=>'pub(super) '+k+':u64').join(',')+'}');
+    return `    pub(super) fn settle_${name.toLowerCase()}(&mut self,plan:Placement,time:${name}Time){
+        assert_eq!(plan.indexed,${index===0});
+        let rates=self.prices.rates.for_format(plan.fmt,plan.owners);
+        ${fields.map(k=>'rates.'+k+'.observe(plan.'+k+',time.'+k+');').join('\n        ')}
+    }`;
+  });
+  return `${carriers.join('\n')}
+impl Store{
+    pub(super) fn placement(&mut self,fmt:u32,owners:usize,blocks:usize,rows:usize,absent:usize,eligible:bool)->Placement{
         if self.receipt.window.begin.is_none(){
             self.prices.align(PriceScope::bind(SURFACE_ID,team::width(),frequency()));
         }
-        self.prices.select(&mut self.receipt.window,fmt,owners,blocks,rows,absent)
+        self.prices.select(&mut self.receipt.window,fmt,owners,blocks,rows,absent,eligible)
     }
 ${methods.join('\n')}
 }
@@ -251,7 +341,7 @@ export function derive(x,units,kappa,evidence,path){
   const contract=expression(x,units),price=pricing();
   const region=specialize(x.equivalence.substitutions.products.domain);
   const scope=costScope(contract,price);
-  const files={algebra:table(contract),economy:owner(scope),cohort:costs(contract,price,scope)+family(region,true)};
+  const files={algebra:table(contract),economy:owner(scope,price),cohort:costs(contract,price,scope)+family(region,true)};
   const before={},bindings={};
   for(const name of ['partial','resident']){
     const file='src/'+name+'.rs';

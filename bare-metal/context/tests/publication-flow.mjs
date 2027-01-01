@@ -19,6 +19,44 @@ function order(text,parts){
   }
 }
 import {invert as undoSupport} from './support-flow.mjs';
+// A compiler may realize an existing relation again without advancing
+// the platform or changing the continuation. Invert its physical edges
+// before checking the older platform step. Never rewrite either receipt.
+export function alignSupport(kappa,current,prior,modified){
+  const {files,receipt,planning,decoder}=current;
+  const normalized={...files};
+  for(const [name,proof] of Object.entries(receipt.witness)){
+    if(!proof?.price||!proof.projections||!proof.bindings)continue;
+    const before=prior.receipt.witness[name];
+    assert.deepEqual(proof,decoder.execution.equivalence.substitutions[name]);
+    assert.deepEqual(before,prior.decoder.execution.equivalence.substitutions[name]);
+    function split({bindings,projections,...law}){
+      const outputs={...projections},origins={};
+      for(const [path,[origin,value]] of Object.entries(bindings)){
+        assert(!Object.hasOwn(outputs,path));
+        outputs[path]=value;
+        origins[path]=origin;
+      }
+      return {inputs:{law,origins,paths:Object.keys(outputs).sort()},outputs};
+    }
+    const a=split(before),b=split(proof);
+    assert.deepEqual(a.inputs,b.inputs,'changed support relation');
+    for(const path of b.inputs.paths){
+      if(a.outputs[path]===b.outputs[path])continue;
+      const [,key]=/^\.local\/system\/(\w+)\.rs$/.exec(path)??[];
+      assert(key&&!modified.includes(key),'ambiguous support reader');
+      for(const [edge,frame] of [[a,prior],[b,current]]){
+        const observation=pin(kappa,frame.files[path]);
+        assert.equal(edge.outputs[path],observation.address);
+        assert.equal(frame.receipt.artifacts[path],observation.address);
+        assert.deepEqual(frame.planning.artifacts[key],observation);
+      }
+      normalized[path]=prior.files[path];
+      modified.push(key);
+    }
+  }
+  return normalized;
+}
 export function project(kappa,decoder,files,receipt,planning){
   const {persistence,successors,platform,scope}=decoder.execution.equivalence.substitutions;
   const {cohort,algebra}=decoder.execution.equivalence.substitutions;
@@ -45,13 +83,18 @@ export function project(kappa,decoder,files,receipt,planning){
     assert.equal(hardware.predecessors[0].stamp,before.witness.platform.linked);
     assert.equal(hardware.predecessors[0].identity,previous.runtime.platform);
     assert.deepEqual(platform.evidence.slice(1),previous.equivalence.substitutions.platform.evidence);
-    for(const [name,value] of Object.entries(claims))assert.deepEqual(value,before.witness[name]);
+    const modified=['platform'];
+    files=alignSupport(kappa,{files,receipt,planning,decoder},
+      {files:source,receipt:before,planning:plan,decoder:{execution:previous}},modified);
+    for(const [name,value] of Object.entries(claims)){
+      if(value?.price&&value.bindings&&value.projections)continue;
+      assert.deepEqual(value,before.witness[name]);
+    }
     assert.deepEqual(Object.keys(receipt.witness).sort(),Object.keys(before.witness).sort());
     const {[controller]:body,...other}=files;
     const hasController=Object.hasOwn(source,controller);
     const sameProtocol=body===source[controller];
     const team='src/team.rs';
-    const modified=['platform'];
     assert.deepEqual(pin(kappa,body),planning.artifacts.protocol);
     if(sameProtocol){
       assert.deepEqual(files,source);
