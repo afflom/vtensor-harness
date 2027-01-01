@@ -1,0 +1,316 @@
+{
+  "plan": {
+    "key": "blake3:fe08daad9c21ce55db2e44ba17e9a125b172b5d051b72fc9a661f95485c0e8f6",
+    "shape": [
+      "type",
+      "n",
+      "stride",
+      "row_bytes",
+      "rows",
+      "xstride",
+      "count",
+      "pitch"
+    ],
+    "programs": [
+      "direct",
+      "compact"
+    ],
+    "incumbent": "direct",
+    "rank": [
+      "true",
+      "false"
+    ],
+    "manifest": {
+      "intent": "blake3:558c93561263a74fdf79907f1f21cb24f683e9efbf87dc3cbcaa9078c3710baa",
+      "steps": [
+        {
+          "key": "blake3:d038ffafd5237b7c371b55d2b1210cba91c9c153cc812d201788776ad514ba22",
+          "after": null,
+          "operation": "direct",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            2
+          ],
+          "indices": [
+            0
+          ]
+        },
+        {
+          "key": "blake3:db7c52af1fca1f8b50532c45f5f12371158f6d9fc51946a8de9e8a0723e2d0c3",
+          "after": null,
+          "operation": "lookup",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            3
+          ],
+          "indices": [
+            0
+          ]
+        },
+        {
+          "key": "blake3:7e278695021a326d15af989b4b685cc05ce38cd79507600e281c909b75672bfc",
+          "after": null,
+          "operation": "compact",
+          "inputs": [
+            0,
+            1
+          ],
+          "results": [
+            4
+          ],
+          "indices": [
+            0
+          ]
+        }
+      ],
+      "outputs": [
+        2,
+        3,
+        4,
+        4,
+        3,
+        2
+      ],
+      "lifetimes": [
+        [
+          {
+            "step": 0,
+            "index": 0
+          },
+          {
+            "step": 1,
+            "index": 0
+          },
+          {
+            "step": 2,
+            "index": 0
+          }
+        ],
+        [
+          {
+            "step": 0,
+            "index": 1
+          },
+          {
+            "step": 1,
+            "index": 1
+          },
+          {
+            "step": 2,
+            "index": 1
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 0
+          },
+          {
+            "step": 3,
+            "index": 5
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 1
+          },
+          {
+            "step": 3,
+            "index": 4
+          }
+        ],
+        [
+          {
+            "step": 3,
+            "index": 2
+          },
+          {
+            "step": 3,
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "frontier": {
+      "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+      "trials": [
+        "blake3:40d6dd11c97d715a86ca9e63f8322530966e44d0b36554b43cad8b7f075d0c26",
+        "blake3:7ec30a6cfeb5ed1da80c9d97a826afdce843d679a22c38243c6379ab87e7a7b9"
+      ],
+      "service": "blake3:c4838f589d560f6a706dab8414c6d110696d36e9390f0227e1077c4cac303464",
+      "operation": "blake3:2d374e95826cde00a61d3625d097b7dde4333a93812e4af7ac3f62219b935f06",
+      "observations": 288,
+      "needs": {
+        "direct": [],
+        "compact": [],
+        "lookup": [
+          "prism_terms"
+        ]
+      },
+      "uses": {
+        "direct": 176646,
+        "lookup": 0,
+        "compact": 965867
+      },
+      "active": [
+        "direct",
+        "compact"
+      ],
+      "dominated": {
+        "lookup": [
+          "direct",
+          "compact"
+        ]
+      },
+      "dependencies": [],
+      "originalBytes": 4718592,
+      "grantBytes": 0
+    }
+  },
+  "demand": {
+    "key": "blake3:1abd5833b0b475e73d8eb773cd7a66af5cc9dd6a08e36ee586f3309cf1d1e06c",
+    "manifest": {
+      "intent": "blake3:3d26a7ebfdde5375e1c8024cedc8d5bca9852b16c38b494d47208c61e4f70fca",
+      "ports": [
+        {
+          "slot": 0,
+          "type": "verified-ms",
+          "mode": "immutable",
+          "axes": [
+            0,
+            1
+          ]
+        },
+        {
+          "slot": 1,
+          "type": "count",
+          "mode": "state",
+          "axes": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "slot": 2,
+          "type": "sustained-ms",
+          "mode": "state",
+          "axes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "step": 0,
+          "op": "observed",
+          "law": "blake3:544c7d8c6e1224326fa562d0029718b926d415995c520cc8cfdc68f006786563",
+          "type": "ms",
+          "args": [
+            {
+              "slot": 1
+            },
+            {
+              "slot": 2
+            },
+            {
+              "slot": 0
+            }
+          ],
+          "bound": [],
+          "axes": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "step": 1,
+          "op": "least",
+          "law": "blake3:947da60a22eabf74851d80f4077c2c40c9d5fa695b7c60e2c3391a16aae1a8ac",
+          "type": "program",
+          "args": [
+            {
+              "step": 0
+            }
+          ],
+          "bound": [
+            1
+          ],
+          "axes": [
+            0,
+            2
+          ]
+        }
+      ],
+      "roots": [
+        {
+          "step": 1,
+          "write": [
+            0,
+            2
+          ]
+        }
+      ],
+      "schedule": [
+        {
+          "axes": [
+            0,
+            1,
+            2
+          ],
+          "steps": [
+            0
+          ]
+        },
+        {
+          "axes": [
+            0,
+            2
+          ],
+          "steps": [
+            1
+          ]
+        }
+      ],
+      "release": [
+        [],
+        [
+          0
+        ]
+      ],
+      "reads": [
+        {
+          "step": 0,
+          "port": 2,
+          "slot": 0
+        }
+      ]
+    }
+  },
+  "names": [
+    "bindings",
+    "publishes",
+    "admissionMicros",
+    "pending",
+    "direct",
+    "compact",
+    "directStarts",
+    "compactStarts",
+    "directAdmissionUs",
+    "compactAdmissionUs"
+  ],
+  "source": "blake3:dd3ddf475d716325c9944d977b0825a1fcfb2bfc028dd48a91a76037ca44c0c8",
+  "admission": "blake3:ea74ae1bf5cd52ac8e1a3f3dd1f64b941f380414e6f02dad427c72ab401a753d",
+  "target": "blake3:39013448eab7f1fe74160a454459f5e19ea7428e82ba8f946acb84d494c41663",
+  "units": "blake3:3dccb840e8d6f55975b7391b87f1318e9b46d689b1872a0915c4f788ebc49946"
+}
