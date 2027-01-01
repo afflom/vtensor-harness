@@ -11,7 +11,9 @@ import {createInterface} from 'node:readline';
 const harness=resolve(process.env.HARNESS||'../..');
 const {kappa}=await import(join(harness,'node_modules/prism-code/src/blake3.mjs'));
 const {canonicalJson}=await import(join(harness,'node_modules/prism-code/src/archive.mjs'));
-const [receipt,source,destination]=process.argv.slice(2);
+const [receipt,source,output]=process.argv.slice(2);
+const capture=output==='--capture';
+const destination=capture?undefined:output;
 const scratch=mkdtempSync(join(tmpdir(),'prism-emission-'));
 try {
 const stream=join(scratch,'projection.ndjson');
@@ -85,13 +87,25 @@ for await(const [image,type,rows] of records()){
   definitions.set(image,rows);
 }
 assert.equal(definitions.size,images.size);
-execFileSync('python3',['-B',join(import.meta.dirname,'assemble.py'),stream,scratch],{stdio:'inherit'});
+execFileSync('python3',['-B',join(import.meta.dirname,'../system/assemble.py'),stream,scratch],{stdio:'inherit'});
 execFileSync('python3',['-B',join(import.meta.dirname,'check_emitted.py'),receipt,scratch],{stdio:'inherit'});
+const construction={};
+const address=value=>kappa(Buffer.from(canonicalJson(value)));
+let ports,portIndex,assembly,bindings;
 let words,offset,current=null,region,index,origin,substitutions,hits,usage,proofs,total=0;
 for await(const [image,type,item] of records()){
   if(current===null){
     assert(images.has(image));
     current=image;
+    ports=read(join(scratch,image+'.ports'));
+    portIndex=0;
+    const forms=templates.get(image);
+    assembly=construction[image]={
+      forms:address(forms.map(([id])=>id)),bindings:null,words:0,
+      coordinateFields:0,explicitFields:0,incidence:address(ports),vectorSites:ports.length,
+      reads:0,destructive:0,absentReads:0,absentBytes:0
+    };
+    bindings=digest();
     const emitted=read(join(scratch,image+'.frames'));
     const regions=images.get(image).regions;
     assert.equal(emitted.length,regions.length);
@@ -107,6 +121,8 @@ for await(const [image,type,item] of records()){
   if(type==='layout'||type==='encodings')continue;
   if(type==='definitions'){
     assert.equal(offset,words.length);
+    assert.equal(portIndex,ports.length);
+    assembly.bindings=bindings.digest('hex');
     assert.equal(index,program.regions.length);
     assert.equal(region,null);
     images.delete(image);
@@ -126,9 +142,30 @@ for await(const [image,type,item] of records()){
       proofs.get(i).push(claim);
     }
   }
-  const [pc,key,values,form]=item;
+  const [pc,key,values,form,residual]=item;
+  const [formId,[,definition,plan]]=templates.get(image)[form];
+  const [,mask,fixed,fields,vector]=definition;
+  assembly.words++;
+  assembly.coordinateFields+=plan.length-residual.length;
+  assembly.explicitFields+=residual.length;
+  bindings.update(JSON.stringify([pc,formId,values,residual])+'\n');
   assert.equal(templates.get(image)[form][1][0],definitions.get(image)[key][0]);
   const word=words.readUInt32LE(offset);
+  // Independent field ownership check against the placed machine word.
+  assert.equal((word&mask)>>>0,fixed);
+  let occupied=mask,explicit=0;
+  assert.equal(plan.length,fields.length);
+  for(const [i,[,lo,width,bits]] of fields.entries()){
+    assert(Number.isInteger(lo)&&lo>=0&&Number.isInteger(width)&&width>0);
+    assert(lo+width<=Uint32Array.BYTES_PER_ELEMENT*8);
+    assert(Number.isInteger(bits)&&bits>0&&bits<2**width);
+    const span=bits<<lo;
+    assert.equal(occupied&span,0);
+    occupied|=span;
+    if(plan[i]===null)assert.equal(((word>>>lo)&bits)>>>0,residual[explicit++]);
+  }
+  assert.equal(occupied>>>0,~0>>>0);
+  assert.equal(explicit,residual.length);
   offset+=Uint32Array.BYTES_PER_ELEMENT;
   const bytes=Buffer.alloc(Uint32Array.BYTES_PER_ELEMENT);
   assert.equal(pc,region.start+usage.words*bytes.length);
@@ -168,6 +205,36 @@ for await(const [image,type,item] of records()){
     }
     if(op==='CALLOTHER')usage.external=(usage.external||0)+1;
   }
+  if(vector){
+    const [at,mnemonic,reads,[outRole,dest]]=ports[portIndex++];
+    const [opName]=vector.at(-2);
+    const demands=vector.at(-1);
+    assert.equal(at,pc);
+    assert.equal(mnemonic,opName);
+    assert.deepEqual(demands,[[reads.map(([role])=>role),outRole]]);
+    const observed=new Set(),written=new Set();
+    function bytes([space,at,size]){
+      assert.equal(space,'register');
+      return Array.from({length:size},(_,i)=>Number(at)+i);
+    }
+    for(const [,out,args] of ops){
+      for(const ref of args)
+        if(ref?.[0]==='register')
+          for(const b of bytes(params[ref[2]]))if(!written.has(b))observed.add(b);
+      if(out?.[0]==='register')for(const b of bytes(params[out[2]]))written.add(b);
+    }
+    assert(bytes(dest).every(b=>written.has(b)));
+    for(const [role,location,missing] of reads){
+      if(role===outRole){
+        assert.deepEqual(location,dest);
+        assembly.destructive++;
+      }
+      assert.deepEqual(missing,bytes(location).filter(b=>!observed.has(b)));
+      assembly.reads++;
+      if(missing.length)assembly.absentReads++;
+      assembly.absentBytes+=missing.length;
+    }
+  }
   assert.equal(params.length,values.length);
   assert.deepEqual(occurrences,overlap);
   for(const [reason,a,width,step,store] of proofs.get(usage.words)||[]){
@@ -194,11 +261,19 @@ for await(const [image,type,item] of records()){
   }
 }
 assert.equal(images.size,0);
+// A reaching read of the same bytes cannot discharge two distinct
+// arguments. Challenge the live forms with every register alias partition.
+execFileSync('python3',['-B',join(import.meta.dirname,'test_incidence.py'),
+  ...programs.map(({image})=>join(scratch,image+'.elf'))],
+  {input:JSON.stringify(construction),stdio:['pipe','inherit','inherit']});
+const evidence=join(dirname(receipt),'construction.json');
+if(capture)writeFileSync(evidence,JSON.stringify(construction,null,2)+'\n',{flag:'wx'});
+else assert.deepEqual(construction,read(evidence));
 if(destination){
   mkdirSync(destination);
-  writeFileSync(join(destination,'frame.json'),JSON.stringify({boundary,unresolved,artifacts})+'\n',{flag:'wx'});
-  for(const {image} of programs)
-    writeFileSync(join(destination,image+'.elf'),readFileSync(join(scratch,image+'.elf')),{flag:'wx'});
+  writeFileSync(join(destination,'frame.json'),JSON.stringify({boundary,unresolved,artifacts,construction})+'\n',{flag:'wx'});
+  for(const {image} of programs)for(const suffix of ['.elf','.ports'])
+    writeFileSync(join(destination,image+suffix),readFileSync(join(scratch,image+suffix)),{flag:'wx'});
 }
 console.log('Projection',boundary,'open obligations',unresolved);
 console.log('Emitted',programs.length,'images,',total,'words from',unique.size,'transfer shapes and',encodings.size,'physical forms');

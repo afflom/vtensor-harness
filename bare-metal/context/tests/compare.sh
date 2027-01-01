@@ -63,7 +63,7 @@ python3 tests/compiler_inputs.py "$records" --record
 # before its physical claims can enter the qualification record.
 python3 -B tests/completion.py "$records" --image image/kernel.elf --launcher "$candidate/prism-board-chat.pyz" --capture \
     --agenda "$work/agenda.json" --effects "$work/effects.ndjson"
-node tests/replay-effects.mjs "$records/completion.json" "$work/effects.ndjson"
+node tests/replay-effects.mjs "$records/completion.json" "$work/effects.ndjson" --capture
 node tests/test_physical_frame.mjs "$records/completion.json"
 python3 -B tests/test_emission.py "$records/completion.json" "$work/effects.ndjson"
 rm "$work/effects.ndjson"

@@ -3,6 +3,7 @@ import argparse
 import ast
 import os
 from contextlib import nullcontext
+from tempfile import TemporaryDirectory
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
@@ -169,7 +170,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
             for i, ((word,), operation) in enumerate(zip(struct.iter_unpack('<I',code),
                                                         disassemble(recipe,start),strict=True)):
                 pc = start+i*WORD
-                if effects:execution.syntax[pc]=operation
+                if effects:execution.recipe[pc]=struct.unpack_from('<I',recipe,i*WORD)[0]
                 check_encoding(word,operation)
                 actual = transfer(pc,word,operation)
                 require(actual == transfers.get(pc),('unexplained transfer',pc))
@@ -235,7 +236,6 @@ def host(directory):
 def images(directory, image, listing, effects):
     from import_sail import verify
     verify()
-    from tempfile import TemporaryDirectory
     from programs import build
     with TemporaryDirectory() as tmp:
         archive=Path(tmp)/'objects.tar'
@@ -507,6 +507,7 @@ def main():
     directory=args.directory or current()
     dest=directory/'completion.json'
     require(not (args.words or args.effects or args.capture) or args.image,'linked executable required')
+    require(not (args.complete and args.capture),'a completion verdict needs independent receipts')
     if args.capture or args.complete:
         require(args.launcher and args.image,'physical launcher and image required')
     if args.launcher:
@@ -517,9 +518,16 @@ def main():
         require(linked(args.image)==load(directory/'directory.json'),'different linked directory')
     inventory,fields=requirements()
     if args.image:
-        with args.words.open('x') if args.words else nullcontext() as listing:
-            with args.effects.open('x') if args.effects else nullcontext() as stream:
-                programs=images(directory,args.image,listing,stream)
+        with TemporaryDirectory() as tmp:
+            path=args.effects
+            if args.complete and not path:
+                path=Path(tmp)/'bindings.ndjson'
+            with args.words.open('x') if args.words else nullcontext() as listing:
+                with path.open('x') if path else nullcontext() as stream:
+                    programs=images(directory,args.image,listing,stream)
+            if args.complete:
+                subprocess.run(['node','tests/replay-effects.mjs',dest,path],check=True)
+                subprocess.run([sys.executable,'-B','tests/test_emission.py',dest,path],check=True)
     else:
         programs=load(dest)['programs']
     agenda,dependencies={},[]

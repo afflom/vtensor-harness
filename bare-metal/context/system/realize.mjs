@@ -15,11 +15,13 @@ import {machine} from './machine.mjs';
 // identifies the exact executable sources admitted to realize that graph.
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {ordered} from './ordered.mjs';
 import {routing,sparse} from './numerics.mjs';
 
 export function providerIdentity(kappa) {
-  const files=['system/board.json','../src/boot.rs','Cargo.toml','Cargo.lock','checkpoint.json','checks/generated.json',
+  const construction=JSON.parse(execFileSync('python3',['-B','system/closure.py']));
+  const files=[...construction,'tests/retirements.json','system/board.json','../src/boot.rs','Cargo.toml','Cargo.lock','checkpoint.json','checks/generated.json',
     ...readdirSync('src').map(f=>'src/'+f),
     ...readdirSync('system').filter(f=>/\.(mjs|patch|py|sh)$/.test(f)).map(f=>'system/'+f)];
   const entries=files.sort().map(path=>[path,kappa(readFileSync(path))]);

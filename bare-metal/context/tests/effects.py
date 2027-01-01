@@ -2,7 +2,6 @@
 from collections import Counter
 from hashlib import sha256
 import json
-import re
 from base64 import b64encode
 from pathlib import Path
 import subprocess
@@ -68,7 +67,7 @@ class Effects:
         self.ports={tuple(v):n for n,v in enumerate(profile['ports'])}
         self.image=firmware
         self.listing=listing
-        self.syntax={}
+        self.recipe={}
         self.forms={}
 
     def emit(self,kind,value):
@@ -108,12 +107,7 @@ class Effects:
         item=[pc,word,key,[str(v[1]) for v in substitution]]
         self.binding.update(json.dumps(item,separators=(',',':')).encode()+b'\n')
         if self.listing:
-            # The opcode (including any numerical suffix) belongs to the law.
-            op,sep,args=self.syntax.pop(pc).partition('\t')
-            parts=re.split(r'(0x[0-9a-fA-F]+|[0-9]+)',args)
-            parts[0]=op+sep+parts[0]
-            fields=tuple(parts[::2])
-            plan,residual=self.coordinates.sources(pc,fields,parts[1::2],substitution)
+            fields,plan,residual=self.coordinates.sources(pc,self.recipe.pop(pc),substitution)
             form=(key,fields,plan)
             template=self.forms.setdefault(form,len(self.forms))
             self.emit('binding',[pc,key,item[3],template,residual])
@@ -125,7 +119,7 @@ class Effects:
         terms=list(self.terms)
         keys=catalog(terms)
         if self.listing:
-            require(not self.syntax,'unconsumed syntax')
+            require(not self.recipe,'unconsumed object')
             forms=[[keys[key],fields,plan] for key,fields,plan in self.forms]
             self.emit('encodings',list(zip(catalog(forms),forms)))
             self.emit('definitions',list(zip(keys,terms)))

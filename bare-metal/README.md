@@ -1,6 +1,8 @@
 # Prism on AArch64 bare metal
 
-**Runtime completion is open.** The [current inventory](context/checks/dispatch/obligations.md) establishes 6,102 of 14,788 obligations across seven linked images. It leaves 8,686 open. The [prior inventory](context/checks/transition/obligations.md) covered a different set of executable instructions. The [proof dependencies](context/checks/dispatch/antecedents.md) identify missing premises. [Inspect the difference](DERIVATION.md#whole-runtime-completion) or run `bash bare-metal/check.sh --complete "$packet/prism-board-chat.pyz"` on a prepared build.
+**Runtime completion is open.** The [current inventory](context/checks/construction/obligations.md) establishes 6,102 of 14,840 obligations across seven linked images. It leaves 8,738 open. The [prior inventory](context/checks/dispatch/obligations.md) predates the inclusion of 52 additional construction inputs. The [proof dependencies](context/checks/construction/antecedents.md) identify missing premises. [Inspect the difference](DERIVATION.md#whole-runtime-completion) or run `bash bare-metal/check.sh --complete "$packet/prism-board-chat.pyz"` on a prepared build.
+
+The [physical constructor](context/system/construct.py) now emits the installed ARM64 kernel from addressed transfer operands and authenticated instruction fields. The [independent comparison](context/tests/qualification.md#physical-construction-comparison) covers seven images and exposes missing register reads in the lifted semantics. This change adds build work. The paired runs showed no consistent inference improvement.
 
 The [joined demand compiler](RUNTIME.md#joined-worker-demand) binds a worker's operation at its first successful claim. [Linked checks](DERIVATION.md#borrower-resolution) separate the binding lifetime from individual ranges. The [paired comparison](context/tests/qualification.md#joined-worker-comparison) preserved the numerical results but showed slower sustained guest execution.
 
@@ -102,7 +104,7 @@ The [ordered fold compiler](RUNTIME.md#ordered-release-of-routed-contributions) 
 
 ## Check the recorded runs without weights
 
-From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. For fresh linked verification and the strict completion gate, install `python3 -m pip install pypcode==4.1.0` in the active Python environment. Archived replay does not import the translator. Linked verification uses GNU binutils and the Rust toolchain’s LLD to reconstruct the [physical execution relation](DERIVATION.md#one-execution-relation-per-linked-image) from the compiler inputs.
+From the repository root, use Python 3.10 or newer, Bash, Node 22.15+ and the pinned Node dependencies. For firmware construction, fresh linked verification and the strict completion gate, install `python3 -m pip install pypcode==4.1.0` in the active Python environment. Archived replay does not import the translator. Linked verification uses GNU binutils and the Rust toolchain’s LLD to reconstruct the [physical execution relation](DERIVATION.md#one-execution-relation-per-linked-image) from the compiler inputs.
 
 ```bash
 bash bare-metal/check.sh
@@ -112,7 +114,14 @@ The check reconstructs the operand map, verifies the pinned numerical source inp
 
 ## Build and boot from local model shards
 
-Use Linux x86-64 with AVX2, Bash, Python 3.10+, GNU patch, Node 22.15+ and Rust with the `aarch64-unknown-none` target. Install the repository's pinned Node dependencies and fetch the locked Cargo dependencies before building offline. QEMU must provide `qemu-system-aarch64` on PATH with multithreaded TCG, the virt machine, GICv3 and PSCI over HVC. The launcher reads Linux CPU affinity and sysfs topology.
+Use Linux x86-64 with AVX2, Bash, Python 3.10+, GNU patch, Node 22.15+ and Rust with the `aarch64-unknown-none` target. Install the repository's pinned Node dependencies, fetch the locked Cargo dependencies and install `pypcode==4.1.0`. Before going offline, run the following in `bare-metal/context` to authenticate the Sail decoder and Arm ACLE register declarations.
+
+```bash
+python3 -B tests/import_sail.py
+PYTHONPATH=tests:system python3 -B -c 'from encoding import acle; acle()'
+```
+
+Keep the linker archive with its Cargo target. A clean release rebuild reconstructs that archive from source. QEMU must provide `qemu-system-aarch64` on PATH with multithreaded TCG, the virt machine, GICv3 and PSCI over HVC. The launcher reads Linux CPU affinity and sysfs topology.
 
 Place both GGUF files named in [checkpoint.json](context/checkpoint.json) in the same directory and set `PRISM_SHARDS` to its absolute path. The builder verifies file lengths, shard hashes, tokenizer tables and per-page digests. It creates a new image of approximately 18.55 GB in addition to the existing input shards and build products. Use a new output directory outside the repository.
 

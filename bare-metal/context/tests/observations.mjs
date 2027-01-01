@@ -686,14 +686,24 @@ if(projection){
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
     'tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
-    'system/build.sh','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py',
-    'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
+    'system/build.sh','system/construct.py','system/closure.py','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py','tests/test_incidence.py',
+    'tests/check_emitted.py','system/encoding.py','system/coordinates.py','tests/objects.py','tests/effects.py','system/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/demand.py','tests/test_demand.py','tests/obligation_report.py','tests/compare.sh',
     'tests/control.py','tests/instructions.py','tests/antecedents.py','tests/test_antecedents.py'
   ].map(path=>[path,kappa(readFileSync(path))]));
   if(mode==='--issue'||mode==='--stage-plan')writeRecord(join(directory,'checker.json'),manifest);
   if(!archived&&existsSync(join(directory,'checker.json')))assert.deepEqual(captured('checker'),manifest);
   const checker=bind('completeness.rules',manifest,[scope]);
+  if(Object.hasOwn(manifest,'system/encoding.py')){
+    const evidence=captured('construction');
+    assert.deepEqual(Object.keys(evidence).sort(),images.map(([,p])=>p.image).sort());
+    for(const [i,[,owner]] of images.entries()){
+      const recipe=evidence[owner.image];
+      assert.equal(recipe.words,owner.regions.reduce((sum,r)=>sum+r.words,0));
+      assert(recipe.absentReads<=recipe.reads&&recipe.destructive<=recipe.reads);
+      witnesses.push(bind('completeness.construction.'+i,recipe,[checker,witnesses[i]]));
+    }
+  }
   if(execution.dispatch)services.push(joinedFlow(bind,execution,inventory,captured('indirect'),
     captured('continuation'),captured('planning'),[checker,...witnesses]));
   const {counts,schemas,incidence}=inventory.summary;

@@ -13,6 +13,8 @@ obligations = {'relationship', 'effects', 'precision', 'depends', 'evidence', 's
 actual = {str(p.relative_to(root)) for directory in ['src', 'system', 'examples']
           for p in (root/directory).rglob('*')
           if p.suffix in {'.rs','.mjs','.py','.sh','.patch','.ld','.S','.s','.c','.h'}}
+actual.update(json.loads(subprocess.check_output([sys.executable,'-B','system/closure.py'],cwd=root)))
+actual.add('tests/retirements.json')
 actual.update(['../src/boot.rs', 'tests/notifications.rs', 'index.py', 'inputs.py'])
 actual.update('sdk/'+name for name in json.loads((root/'checks/generated.json').read_text())
               if name.endswith('.rs'))

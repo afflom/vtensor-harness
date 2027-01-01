@@ -3071,3 +3071,27 @@ bash ../check.sh --laws
 The [strict difference](../checks/dispatch/obligations.md) remains open. The Console workflows verify declared dependencies. They leave unresolved the static target sets, physical authorities and other outstanding semantic obligations.
 
 Neon High's final challenge agreed on the measured dispatch reduction and rejected a completion or speed claim. The [current inventory](../checks/dispatch/obligations.md) has 417 unresolved indirect sites, 89 semantic refinements and 261 source derivations, each one higher than the [control](../checks/transition/obligations.md). An aggregate count can hide a duplicated call compensated by an omission on another job. Successful claims, individual effect ownership and joins still need a correspondence to the linked execution. The current compiler specializes the declared joined region. Publication and the typed adapter remain part of the trusted Rust boundary.
+
+## Physical construction comparison
+
+The [candidate](../checks/construction/result.json) replaces assembly-text emission with direct field construction. The [control](../checks/dispatch/decoder.json) used the same numerical model, worker rule and continuation contract. Both used the same read-only weight volume. The [build](../system/build.sh) retains the LLD object archive and makes construction a prerequisite of sealing the release kernel.
+
+The new [receipt](../checks/construction/construction.json) covers 167,415 instructions in seven independently reconstructed programs. The compiler resolved 341,130 fields through transfer coordinates. Another 375,825 fields, including opcode and mode selectors, remained explicit. These counts describe named variable fields in the imported grammar. The older decimal-token counts measured a different domain.
+
+The vector incidence reader covered 157 instruction sites with 438 ordered register arguments, including 124 destination reads. The lift lacked explicit reaching reads for 52 inputs covering 832 register bytes. Arm ACLE establishes argument incidence for the matched forms. It cannot by itself establish the numerical effects of a user operation. Selecting register aliases preserves argument multiplicity. The negative suite also changed selectors, fixed and variable bit ownership, semantic operands and reduction operations. Altered projections failed before publication.
+
+| Execution | Control first | Candidate second | Candidate first | Control second |
+|---|---:|---:|---:|---:|
+| Guest first prediction, short trial | 10.54 s | 11.19 s | 10.91 s | 11.17 s |
+| Guest eight predictions | 74.15 s | 72.00 s | 80.94 s | 68.20 s |
+| Linux eight predictions | 19.80 s | 18.62 s | 23.35 s | 19.12 s |
+
+Guest durations sum the measured prediction intervals and exclude preparation and boot. Linux times use the host's reported elapsed seconds. All eight score vectors in each long trajectory matched by digest, covering 1,986,560 scores per trajectory. Neither order establishes a throughput gain. The [provider history](../checks/construction/economy.json) influenced 723 placement decisions across nine guest requests and 35 across three native requests. These counts depend on timings within the activation. No context was clipped.
+
+A clean rebuild with the [linked checks](../../DERIVATION.md#one-execution-relation-per-linked-image) reconstructs the original objects, emits the candidate again, replays transfer and control evidence, and challenges destructive operand aliases. The strict gate repeats construction before testing the [remaining difference](../checks/construction/obligations.md). Moving the constructor into the build adds 52 named source obligations, including the conservative import closure. No arithmetic or live ownership obligation has been discharged by encoding equivalence.
+
+The [activation and rate table](../checks/construction/admission.md) records the launch order for each host separately. The [independent checkpoint handoff](../checks/construction/transfer.json) reused 53 positions, added 14, retained the earlier extents and refused the incompatible writer. The [workflow](../checks/construction/physical-flow.json) covers 1,305 physical relationships plus a [separate custody workflow](../checks/construction/custody-flow.json) of 18 steps. Every image's constructor evidence depends on both its placement and the checker definitions.
+
+Neon High challenged a register alias that hides an omitted accumulator. The [alias test](test_incidence.py) binds each matched constructor to distinct physical registers to separate the arguments, then exercises every equality partition of its register fields. Three of the 35 substitution cases masked an argument gap when measured by byte coverage alone. The actual provider has 52 unresolved argument roles and 52 physical input gaps at these sites. Neither a covered byte nor the absence of a diagnostic proves numerical equivalence. An encoding partition also cannot establish all architectural legality guards. The trusted input remains an admitted linked program.
+
+The review also compared like launch slots. In the first guest slot the candidate took 80.94 seconds against 74.15 seconds. In the second slot it took 72.00 seconds against 68.20 seconds. Both observations were slower. A single pair per slot does not isolate the cause.
