@@ -43,6 +43,10 @@ def challenge(folder):
         require(expected==[(row[0],row[-1]) for row in resumption['calls']],
                 'unbound non-return assumption')
     owners={key for key,claim in agenda['memory authority']}
+    proved={(program,r['start']) for program,image in images.items() for r in image['regions']}
+    proved.difference_update(missing['instruction refinement'])
+    require(proved=={(p,image['finite']['entry']) for p,image in images.items()} and
+            proved<=owners,'incomplete refinement or unwarranted memory authority')
     for program,image in images.items():
         for region in image['regions']:
             if region['placement']['opaque']:
@@ -59,6 +63,24 @@ def challenge(folder):
         except ValueError:
             return
         raise ValueError('unwitnessed change passed')
+
+    from partition import authorities
+    # The same call is reached by success on the fall-through edge of
+    # one affinity test and the taken edge of another. Neither path is
+    # sufficient alone when both contribute to the shared suffix.
+    owner=0
+    code={4:['bl','#-4'],8:['cbnz','x0','#32'],12:['mov','x1','x2'],
+          16:['bl','#48'],20:['bl','#-20'],24:['cbz','x0','#-12']}
+    edges={8:{(4,False)},12:{(8,False),(24,True)},16:{(12,False)},24:{(20,False)}}
+    def join(incoming=edges,instructions=code,roots={4,20}):
+        return authorities(incoming,roots,instructions,owner,{16:64})
+    require(join()=={16:([4,20],64)},'lost an alternative authority')
+    rejects(lambda:join({**edges,24:{(20,False),(4,True)}}))
+    rejects(lambda:join({**edges,12:edges[12]|{(12,True)}}))
+    rejects(lambda:join(instructions={**code,24:['cbnz','x0','#-12']}))
+    rejects(lambda:join(instructions={**code,4:['bl','#16']}))
+    rejects(lambda:join(instructions={**code,12:['str','x0','[x2]']}))
+    rejects(lambda:join(roots={4,12,20}))
 
     # Same dependencies and same arity, different position of the alias.
     offers = {('consumer',0): ['a','a','b']}
@@ -177,6 +199,10 @@ def challenge(folder):
     test(lambda table:next(c for c in frames(table) if c['calls'])['calls'].pop())
     def examples(table):
         return table['provider']['regions']
+    def projected(table):
+        return next(r for r in examples(table) if r['start']==table['provider']['finite']['entry'])
+    test(lambda t:projected(t)['effects']['uses'].update(steps=0))
+    test(lambda t:projected(t)['continuity'].update(visited=0))
     test(lambda t:next(r['demand']['spans'] for r in examples(t) if r['demand']['spans']).pop())
     test(lambda t:next(r['demand']['operands'] for r in examples(t) if r['demand']['operands']).pop())
     test(lambda t:next(c['addresses'] for c in frames(t) if c['addresses']).pop())

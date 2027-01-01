@@ -40,7 +40,9 @@ def render(directory):
             'SLEIGH lift and scalar calling convention. For each valid state and event the '
             'verifier requires exactly one read from the corresponding immutable coordinate. '
             'Every out-of-domain input must refuse without a read. These are properties of the '
-            'loaded function. The application claims retain call-site coverage, mutation on success, '
+            'loaded function. The instruction rule also reconciles the control, ordered arithmetic '
+            'and memory effects with the entire linked frame. The application claims retain '
+            'call-site coverage, mutation on success, '
             'preservation on refusal and execution authority as separate requirements.','',
             '| Workload | Entry | Code bytes | Table bytes |',
             '|---|---:|---:|---:|']

@@ -33,7 +33,10 @@ class Elf:
         self.symbols=defaultdict(set)
         syms,=[i for i,h in enumerate(self.sections) if h[1]==2]
         strings=self.bytes(self.sections[syms][6])
-        for name,info,_,index,pos,n in struct.iter_unpack('<IBBHQQ',self.bytes(syms)):
+        self.section_symbols={}
+        for key,(name,info,_,index,pos,n) in enumerate(struct.iter_unpack('<IBBHQQ',self.bytes(syms))):
+            if (info & 15)==3 and index:
+                self.section_symbols[key]=(index,pos)
             if (info & 15)==2 and index:
                 self.symbols[index,pos,n].add(scalar(strings,name))
     def bytes(self,index):
@@ -112,7 +115,7 @@ def effects(obj,index):
                 result[pos]=info & 0xffffffff
     return result
 
-def operands(path,sites):
+def operands(path,sites,record):
     # Use the independent GNU reader for LLD's retained relocation operands.
     text=subprocess.check_output(['readelf','--relocs','--wide',path],text=True,env={**os.environ,'LC_ALL':'C'})
     records={}
@@ -122,11 +125,22 @@ def operands(path,sites):
         va,id_,kind,value=parts[:4]
         sign,mag=parts[-2:]
         require(sign in ('+','-'),'unknown ELF addend')
-        target=int(value,16)+int(sign+mag,16)
         pc=int(va,16)
         if pc not in sites:continue
+        info=int(id_,16)
+        base=int(value,16)
+        # LLD rebases a retained STT_SECTION addend to the *output*
+        # section. Its input symbol can point at any contributing member.
+        # Ordinary symbols instead retain their own definition address.
+        if info>>32 in record.section_symbols:
+            section,pos=record.section_symbols[info>>32]
+            header=record.sections[section]
+            require(base==pos and header[3]<=pos<=header[3]+header[5]
+                    and parts[4]==record.names[section],'foreign retained section')
+            base=header[3]
+        target=base+int(sign+mag,16)
         require(pc not in records,'duplicate ELF address')
-        records[pc]=int(id_,16)&0xffffffff,kind.removeprefix('R_AARCH64_'),target
+        records[pc]=info&0xffffffff,kind.removeprefix('R_AARCH64_'),target
     return records
 
 def insert(word,value,shift,bits,signed=False):
@@ -161,7 +175,7 @@ def reproduce(root,placements,elf,sections):
     code,at,result=record.text()
     require(start==at and result==actual,'retained relocations changed the text')
     site_types=effects(record,code)
-    sites=operands(root/'reloc',site_types)
+    sites=operands(root/'reloc',site_types,record)
     taken=set()
     for begin,(stop,obj,index,archive) in placements.items():
         image=bytearray(obj.bytes(index))
@@ -295,7 +309,7 @@ def data_effects(root,elf):
                 require(pc not in entries and h[3]<=pc and pc+8<=h[3]+h[5] and h[1]==1,
                         'data relocation outside representation')
                 entries[pc]=kind
-    values=operands(root/'reloc',entries)
+    values=operands(root/'reloc',entries,record)
     require(entries.keys()==values.keys(),'missing data relocation')
     for pc,(number,kind,target) in values.items():
         require(number==entries[pc] and kind=='ABS64','unknown data relocation')

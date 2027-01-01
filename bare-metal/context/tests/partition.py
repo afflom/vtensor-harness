@@ -163,43 +163,94 @@ def stack_bound(result,bits,capacity):
     return dict(wordBits=bits,capacity=capacity,allocatorBytes=peak)
 
 
-def inlined_guards(data,text,names,dis,owner,helpers,entrypoints):
-    """Check every direct call to the partition when the ABI is inlined.
-    Require a single-entry fall-through from a successful affinity test.
-    Assumes ELF function boundaries and no indirect entry into a basic block.
+def authorities(incoming,roots,code,owner,calls):
+    """Prove a disjunction of successful authority edges at every join.
+
+    A test issues credit only on its zero edge and only when *all* of its
+    incoming edges are returns from the authority operation. Interior
+    branches, foreign edges and cycles cannot introduce a grant.
     """
-    targets=set()
+    from collections import defaultdict,deque
+    from control import WORD
+    resolved={}
+    pending={}
+    consumed=defaultdict(set)
+    todo=list(calls)
+    ready=deque()
+    while todo:
+        at=todo.pop()
+        if at in pending:
+            continue
+        parents=incoming.get(at)
+        require(parents and at not in roots,'unbound inline entry')
+        waiting=set()
+        pending[at]=waiting
+        resolved[at]=set()
+        for pc,jump in parents:
+            inst=code[pc]
+            op=inst[0]
+            if op in ('cbz','cbnz') and inst[1]=='x0':
+                require(jump==(op=='cbz'),'foreign inline edge')
+                guard=pc-WORD
+                require(pc not in roots and incoming.get(pc)=={(guard,False)}
+                        and code[guard][0]=='bl' and branch(guard,code[guard])==owner,
+                        'unbound affinity result')
+                resolved[at].add(guard)
+            else:
+                require(op in ('mov','adr','adrp','add','lsl','nop','b'),
+                        'unsupported effect before inline grant')
+                waiting.add(pc)
+                consumed[pc].add(at)
+                todo.append(pc)
+        if not waiting:
+            ready.append(at)
+    while ready:
+        pc=ready.popleft()
+        require(resolved[pc],'empty authority set')
+        for use in consumed[pc]:
+            resolved[use].update(resolved[pc])
+            pending[use].remove(pc)
+            if not pending[use]:
+                ready.append(use)
+    require(not any(pending.values()),'cyclic inline authority')
+    return {pc:(sorted(resolved[pc]),target) for pc,target in calls.items()}
+
+
+def inlined_guards(data,text,names,dis,owner,helpers,entrypoints):
+    """Recover every direct predecessor, assuming no indirect interior entry."""
+    from collections import defaultdict
+    from control import WORD
+    incoming=defaultdict(set)
+    roots=set()
     calls={}
+    code={}
     for row in names:
         words=row.split()
         if len(words)<4 or words[2].lower()!='t':
             continue
         start,size=int(words[0],16),int(words[1],16)
-        if start in helpers or not size:
+        if not size:
             continue
+        roots.add(start)
         at=text[4]+start-text[3]
-        ops={start+4*i:line.replace(',',' ').split()
+        ops={start+WORD*i:line.replace(',',' ').split()
              for i,line in enumerate(dis(data[at:at+size],start))}
         for pc,inst in ops.items():
+            require(code.setdefault(pc,inst)==inst,'conflicting inline operation')
             op=inst[0]
+            if op not in ('b','br','ret','brk'):
+                incoming[pc+WORD].add((pc,False))
             if op not in ('bl','b','cbz','cbnz','tbz','tbnz') and not op.startswith('b.'):
                 continue
             target=branch(pc,inst)
-            targets.add(target)
-            if target not in helpers:
+            incoming[target].add((pc,True))
+            if start in helpers or target not in helpers:
                 continue
             require(op=='bl' and target in entrypoints,'unexpected helper caller')
-            cursor=pc-4
-            while cursor in ops and ops[cursor][0] in ('mov','adr','adrp','add','lsl','nop'):
-                cursor-=4
-            require(cursor-4 in ops and ops[cursor][:2]==['cbnz','x0']
-                    and ops[cursor-4][0]=='bl' and branch(cursor-4,ops[cursor-4])==owner,
-                    'missing inline authority')
-            calls[pc]=(cursor-4,target)
-    require({v[1] for v in calls.values()}==entrypoints,'unobserved inline grant')
-    for pc,(guard,_) in calls.items():
-        require(not targets.intersection(range(guard+4,pc+4,4)),'bypassed inline authority')
-    return calls
+            calls[pc]=target
+    require(set(calls.values())==entrypoints,'unobserved inline grant')
+    return authorities(incoming,roots,code,owner,calls)
+
 
 def audit(image):
     data=image.read_bytes()

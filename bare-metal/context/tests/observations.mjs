@@ -396,10 +396,17 @@ function applyRevision(receipt,plan,revision){
     assert.equal(history.length,current.witness.platform.predecessors.length);
     assert.equal(current.modelKappa,receipt.modelKappa);
     assert.equal(current.root,receipt.root);
-    const team='src/team.rs';
-    if(current.artifacts[team]!==receipt.artifacts[team]){
-      assert.deepEqual(current.witness.platform.bindings[team],[receipt.artifacts[team],current.artifacts[team]]);
-      receipt.artifacts[team]=current.artifacts[team];
+    // The latest edge can leave a reader untouched while an earlier
+    // revision replaced it. Compose each certified edge in causal order.
+    if(revision.readers){
+      assert.equal(revision.readers.length,revision.steps-1);
+      assert.deepEqual(revision.readers.at(-1),current.witness.platform.bindings);
+      for(const bindings of revision.readers)for(const [path,[from,to]] of Object.entries(bindings)){
+        assert.equal(receipt.artifacts[path],from);
+        receipt.artifacts[path]=to;
+      }
+      for(const path of Object.keys(current.witness.platform.bindings))
+        assert.equal(receipt.artifacts[path],current.artifacts[path]);
     }
     for(const key of ['platform','workloads',...(revision.steps?['protocol']:[])]){
       const path='.local/system/'+key+'.rs';
@@ -563,7 +570,7 @@ if(decoder.execution.equivalence?.substitutions.grants){
     measured.push(kappa(readFileSync(join(directory,d,image+'.log'))));
   services.push(bind('grant.comparison',{measured,report:kappa(readFileSync(join(directory,'admission.md')))},[recovery]));
 }
-import {verifySupport,verifyPlacement} from './support-flow.mjs';
+import {verifySupport,verifyPlacement,priceHistory} from './support-flow.mjs';
 if(decoder.execution.equivalence?.substitutions.cohort){
   let plan=verifySupport(bind,decoder,captured('continuation'),admitted);
   const totals=captured('support');
@@ -582,6 +589,9 @@ if(decoder.execution.equivalence?.substitutions.cohort){
     assert.equal(+uses+count('direct')*domain.size,totals.row_uses);
     const economy=captured('economy');
     const settled=[];
+    const balances={};
+    const accountPath=join(directory,'balances.json');
+    const historical=supplied&&existsSync(archive)&&!existsSync(accountPath);
     for(const [name,file] of [['guest','board.log'],['native','economy.log']]){
       const bytes=readFileSync(join(directory,file)),text=bytes.toString('utf8');
       const accounts=economy[name];
@@ -593,10 +603,35 @@ if(decoder.execution.equivalence?.substitutions.cohort){
       const [initial]=rows;
       assert.equal(initial[1],placement.scope.relation);
       assert(rows.every(row=>row.slice(1,7).every((x,i)=>x===initial[i+1])));
-      let previous=bind('finite.'+name+'.activation',{scope:initial.slice(1,7),trace:kappa(bytes)},[plan]);
-      for(const [i,used] of accounts.perRequest.entries())
-        previous=bind('finite.'+name+'.balance.'+i,{used,prior:i},[previous]);
+      const {physical,order,updates}=priceHistory(placement,captured('continuation').surfaceId,text);
+      assert.equal(updates.length,accounts.requests);
+      // Older sealed workflows committed only per-request sums. Replay
+      // their original bytes after checking every underlying balance.
+      if(historical){
+        let previous=bind('finite.'+name+'.activation',{scope:initial.slice(1,7),trace:kappa(bytes)},[plan]);
+        for(const [i,used] of accounts.perRequest.entries())
+          previous=bind('finite.'+name+'.balance.'+i,{used,prior:i},[previous]);
+        settled.push(previous);
+        continue;
+      }
+      balances[name]={physical,order,updates};
+      let previous=bind('finite.'+name+'.activation',{physical,order,trace:kappa(bytes)},[plan]);
+      const owners=new Map();
+      for(const [i,used] of accounts.perRequest.entries()){
+        const changed=updates[i].map((step,j)=>{
+          const dependencies=new Set([previous]);
+          if(owners.has(step.subject))dependencies.add(owners.get(step.subject));
+          const next=bind('finite.'+name+'.rate.'+i+'.'+j,step,[...dependencies]);
+          owners.set(step.subject,next);
+          return next;
+        });
+        previous=bind('finite.'+name+'.balance.'+i,{used,prior:i},[previous,...changed]);
+      }
       settled.push(previous);
+    }
+    if(!historical){
+      if(mode==='--issue'||mode==='--stage-plan')writeRecord(accountPath,balances);
+      assert.deepEqual(captured('balances'),balances);
     }
     plan=bind('finite.continuity',economy,settled);
   }else{
@@ -664,7 +699,7 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
-    'tests/indirect.py','tests/observer.rs','tests/test_indirect.py','tests/joined.py',
+    'tests/indirect.py','tests/observer.rs','tests/test_indirect.py','tests/joined.py','tests/partition.py',
     'system/dispatch.mjs','tests/joined.mjs','tests/joined-flow.mjs','tests/Joined.lean','checks/joined-axioms.log',
     'system/workloads.mjs','system/scope.mjs','system/walk.mjs','system/equivalence.mjs',
     'tests/equivalence-flow.mjs','tests/scope-flow.mjs','tests/producer-closure.mjs','tests/observations.mjs','tests/scope.mjs',
@@ -685,7 +720,7 @@ if(projection){
     'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
-    'tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
+    'system/protocol.mjs','tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/test_linked_function.py','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
     'system/build.sh','system/construct.py','system/closure.py','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py','tests/test_incidence.py',
     'tests/check_emitted.py','system/encoding.py','system/coordinates.py','tests/objects.py','tests/effects.py','system/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/demand.py','tests/test_demand.py','tests/obligation_report.py','tests/compare.sh',

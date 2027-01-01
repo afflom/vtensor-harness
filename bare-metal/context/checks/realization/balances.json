@@ -1,0 +1,419 @@
+{
+  "guest": {
+    "physical": {
+      "surface": "blake3:4957ae6e412c9ee641ec2bbe75f1d2fe8dd9458d2053e366ed791b1230a714ee",
+      "workers": "6",
+      "ticksPerSecond": "62500000",
+      "directProducts": "4",
+      "tableBytes": "2048",
+      "linkBytes": "16"
+    },
+    "order": [
+      "direct",
+      "lookup",
+      "bind",
+      "build"
+    ],
+    "updates": [
+      [
+        {
+          "subject": "blake3:5abafe9eba64ad9e141ecba30ab637891204b97eeb58ad24d0df9a3bf70f97e2",
+          "prior": "blake3:daf802462553c45eb27d30b70f60d87af8c6098eef9cb63f9ce2a65b315c73d8",
+          "delta": [
+            "5308416",
+            "61529002",
+            "589824",
+            "8591870",
+            "48",
+            "30160",
+            "48",
+            "65186"
+          ],
+          "result": "blake3:afd83109fa356130a4358dfa3a5e7eaa73511fa98f816bdb95b96ff6237db9ff"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:049d560fdeb3bb351ac08be0a8fa1f09a38025b8e146518f99bd766a47771030",
+          "delta": [
+            "8192",
+            "329405",
+            "4096",
+            "299763",
+            "8",
+            "1102",
+            "8",
+            "2367"
+          ],
+          "result": "blake3:70ee7a23878730c3b3de05fd04ddc2db1a321c804db7f2f22da989016e959fce"
+        },
+        {
+          "subject": "blake3:b1c1a37f496a6f697a8fa7dadc89f95e63eba56043e568ab9b235c964f334f75",
+          "prior": "blake3:05ee0093f6084b6d3e9cf5c5d4f77258f51494d8a4041e626ae4c2adf69eb008",
+          "delta": [
+            "950272",
+            "14648461",
+            "8192",
+            "542558",
+            "16",
+            "670",
+            "16",
+            "4019"
+          ],
+          "result": "blake3:0da3b122e7bba99e04912b639e668e238408475777d0e993d7e86f1150ce6962"
+        }
+      ],
+      [],
+      [
+        {
+          "subject": "blake3:832c7bcef20a08a7e35a12729b299d1dc0dcb294cad7745a75f80825aeb6a5f2",
+          "prior": "blake3:427a83d9236472bd4303510f536babc3fa4a0b90577f9a68b2b0f08083bf7c06",
+          "delta": [
+            "2359296",
+            "29089064",
+            "589824",
+            "9148523",
+            "48",
+            "8206",
+            "48",
+            "15366"
+          ],
+          "result": "blake3:6d4665b5c8e675d0934c75bb4408d9d15ff2835f739b01fe8dd4bb711c846ef8"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:70ee7a23878730c3b3de05fd04ddc2db1a321c804db7f2f22da989016e959fce",
+          "delta": [
+            "491520",
+            "7437130",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:b1fba98f7b34f6906cf2010a091a1e6da641e25649b9fcfc29144736ca4040fa"
+        }
+      ],
+      [
+        {
+          "subject": "blake3:832c7bcef20a08a7e35a12729b299d1dc0dcb294cad7745a75f80825aeb6a5f2",
+          "prior": "blake3:6d4665b5c8e675d0934c75bb4408d9d15ff2835f739b01fe8dd4bb711c846ef8",
+          "delta": [
+            "98304",
+            "899983",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:65f6e5e0c861e118e0f8763aafff0ad4a30d9882e1e47f7b9fc619f355f4824a"
+        },
+        {
+          "subject": "blake3:5abafe9eba64ad9e141ecba30ab637891204b97eeb58ad24d0df9a3bf70f97e2",
+          "prior": "blake3:afd83109fa356130a4358dfa3a5e7eaa73511fa98f816bdb95b96ff6237db9ff",
+          "delta": [
+            "5701632",
+            "74869785",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:f6508a697635f2f9273af85ae459130080d0a0a68ca74c8584adf23a56caac5c"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:b1fba98f7b34f6906cf2010a091a1e6da641e25649b9fcfc29144736ca4040fa",
+          "delta": [
+            "12288",
+            "284373",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:88fb92ab1986180a162a9a716716ab8e0007e8b7fe94a3f8ee9338be9a1e0489"
+        },
+        {
+          "subject": "blake3:b1c1a37f496a6f697a8fa7dadc89f95e63eba56043e568ab9b235c964f334f75",
+          "prior": "blake3:0da3b122e7bba99e04912b639e668e238408475777d0e993d7e86f1150ce6962",
+          "delta": [
+            "958464",
+            "14875630",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:6aac600ff00534645c82af81886616e16d2afaee56f1f84b1a4024ba218143a7"
+        }
+      ],
+      [],
+      [
+        {
+          "subject": "blake3:832c7bcef20a08a7e35a12729b299d1dc0dcb294cad7745a75f80825aeb6a5f2",
+          "prior": "blake3:65f6e5e0c861e118e0f8763aafff0ad4a30d9882e1e47f7b9fc619f355f4824a",
+          "delta": [
+            "2949120",
+            "39530397",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:cdcdebe05daba527ca98704df1e76dc9e02adbddbae30b0e8a8dda463d50f2de"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:88fb92ab1986180a162a9a716716ab8e0007e8b7fe94a3f8ee9338be9a1e0489",
+          "delta": [
+            "491520",
+            "8552990",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:15d164e10a31f7bc56ed1aac6c55200ae1f89d82dbee4acc8950c8e1fdfc5270"
+        }
+      ],
+      [
+        {
+          "subject": "blake3:5abafe9eba64ad9e141ecba30ab637891204b97eeb58ad24d0df9a3bf70f97e2",
+          "prior": "blake3:f6508a697635f2f9273af85ae459130080d0a0a68ca74c8584adf23a56caac5c",
+          "delta": [
+            "8847360",
+            "122135231",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:347d587abcf25d1a7f5c138b6e34f9144e468b2fb50d6fca5eb76d92a1b3bb01"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:15d164e10a31f7bc56ed1aac6c55200ae1f89d82dbee4acc8950c8e1fdfc5270",
+          "delta": [
+            "12288",
+            "184202",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:eb072a8afab8b523cb839cb1ecfe917bb1a19c380231d4d53598f9efa0ba5247"
+        },
+        {
+          "subject": "blake3:b1c1a37f496a6f697a8fa7dadc89f95e63eba56043e568ab9b235c964f334f75",
+          "prior": "blake3:6aac600ff00534645c82af81886616e16d2afaee56f1f84b1a4024ba218143a7",
+          "delta": [
+            "1437696",
+            "23293553",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:49ac38c4faf50f5b220cda9f8b33142aa9c7ed83afd48d14c884c349064690dd"
+        }
+      ],
+      [
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:eb072a8afab8b523cb839cb1ecfe917bb1a19c380231d4d53598f9efa0ba5247",
+          "delta": [
+            "12288",
+            "212418",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:36f4d1954771a995227d7908cb9e1380b2c0da5f3638a798dfa24953cf9f5e93"
+        }
+      ],
+      [
+        {
+          "subject": "blake3:5abafe9eba64ad9e141ecba30ab637891204b97eeb58ad24d0df9a3bf70f97e2",
+          "prior": "blake3:347d587abcf25d1a7f5c138b6e34f9144e468b2fb50d6fca5eb76d92a1b3bb01",
+          "delta": [
+            "5898240",
+            "87738585",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:303fdc252a5ffa0ffc5f39ffde5fb026acda1a02602a867ad6e5b78db0bbe18e"
+        },
+        {
+          "subject": "blake3:340ebbe3971fa18c26a6f4be7c4145d7107f439fa8e49c69e872de807dc36f62",
+          "prior": "blake3:36f4d1954771a995227d7908cb9e1380b2c0da5f3638a798dfa24953cf9f5e93",
+          "delta": [
+            "12288",
+            "216786",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:320a1f2c5439f5cbfde42a673541f55e69aac47ce1ed547d0d105ca539bc3686"
+        },
+        {
+          "subject": "blake3:b1c1a37f496a6f697a8fa7dadc89f95e63eba56043e568ab9b235c964f334f75",
+          "prior": "blake3:49ac38c4faf50f5b220cda9f8b33142aa9c7ed83afd48d14c884c349064690dd",
+          "delta": [
+            "958464",
+            "17362588",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:ed5fd8c1374303575033b4c48d6d04e4dbe175c80a8cafce14902b021989d2b6"
+        }
+      ]
+    ]
+  },
+  "native": {
+    "physical": {
+      "surface": "blake3:4957ae6e412c9ee641ec2bbe75f1d2fe8dd9458d2053e366ed791b1230a714ee",
+      "workers": "1",
+      "ticksPerSecond": "1000000000",
+      "directProducts": "8",
+      "tableBytes": "2048",
+      "linkBytes": "16"
+    },
+    "order": [
+      "direct",
+      "lookup",
+      "bind",
+      "build"
+    ],
+    "updates": [
+      [
+        {
+          "subject": "blake3:da61b168110d831a9a4347691342fc27e50aff2ad5d166fe757301968dabc036",
+          "prior": "blake3:f5f87d92aed73c8e4868bea8db31ac4ff1df3197b7b53aa57f9dc82dc76a9b89",
+          "delta": [
+            "5308416",
+            "157025235",
+            "589824",
+            "19585570",
+            "48",
+            "4188",
+            "48",
+            "7500"
+          ],
+          "result": "blake3:dab32347be472e15e3ee670281fe34fe75fae145fde39fcd1b18ddc4c4a5c18a"
+        },
+        {
+          "subject": "blake3:c5f304252eabd322709cfa4cb5ae9f5ad4724771b3b215d725427d0949858421",
+          "prior": "blake3:8baa8b8bc94d2fab07db0d86da8715264379da41bac0c8917a9370e1223d208e",
+          "delta": [
+            "8192",
+            "281347",
+            "4096",
+            "172906",
+            "8",
+            "975",
+            "8",
+            "1713"
+          ],
+          "result": "blake3:3df8d408b9bf770278622808d85e444b8531a031b037bedcf5334236f7749525"
+        },
+        {
+          "subject": "blake3:e19a9f1d0cacf485aaca97667b382be8430664dc340ac82dba764a92eb6c0012",
+          "prior": "blake3:4a90eaa8c0fb344fde23a3a05c4d2604fffe4511561b7123d795ad8b0617b3c1",
+          "delta": [
+            "942080",
+            "32166683",
+            "16384",
+            "591040",
+            "32",
+            "1412",
+            "32",
+            "7246"
+          ],
+          "result": "blake3:090dd08ad8fc0ec811969e40d7188a7f0fc57bcb2a5adf7d43263312e9bc24ed"
+        }
+      ],
+      [],
+      [
+        {
+          "subject": "blake3:da61b168110d831a9a4347691342fc27e50aff2ad5d166fe757301968dabc036",
+          "prior": "blake3:dab32347be472e15e3ee670281fe34fe75fae145fde39fcd1b18ddc4c4a5c18a",
+          "delta": [
+            "5898240",
+            "201816821",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          "result": "blake3:f1f6467e537a052efa2e1c03d6c84bbfba8bf6f67cefbb28474caf1f4fe7bce9"
+        },
+        {
+          "subject": "blake3:c5f304252eabd322709cfa4cb5ae9f5ad4724771b3b215d725427d0949858421",
+          "prior": "blake3:3df8d408b9bf770278622808d85e444b8531a031b037bedcf5334236f7749525",
+          "delta": [
+            "8192",
+            "477237",
+            "4096",
+            "192644",
+            "2",
+            "1032",
+            "2",
+            "611"
+          ],
+          "result": "blake3:9dea7aa2c9421c245e710c4ab7cd3fb545b30d1195d4600227b19857efbf2180"
+        },
+        {
+          "subject": "blake3:e19a9f1d0cacf485aaca97667b382be8430664dc340ac82dba764a92eb6c0012",
+          "prior": "blake3:090dd08ad8fc0ec811969e40d7188a7f0fc57bcb2a5adf7d43263312e9bc24ed",
+          "delta": [
+            "950272",
+            "39978307",
+            "8192",
+            "500648",
+            "4",
+            "933",
+            "4",
+            "1820"
+          ],
+          "result": "blake3:e1ae4442282e1b04a2efd23ade604aeb6a4880bdc44e5e7b13655eb7bf9cad28"
+        }
+      ]
+    ]
+  }
+}

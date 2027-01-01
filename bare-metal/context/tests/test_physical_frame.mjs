@@ -1,9 +1,32 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {priceHistory} from './support-flow.mjs';
 import {physicalFrame} from './physical-frame.mjs';
 const source=JSON.parse(readFileSync(process.argv[2]));
 const {platform}=JSON.parse(readFileSync('checks/provider.json'));
 const base=physicalFrame(source,platform);
+const read=file=>readFileSync(join(dirname(process.argv[2]),file),'utf8');
+const {surfaceId,witness}=JSON.parse(read('continuation.json'));
+const account=text=>priceHistory(witness.algebra,surfaceId,text);
+for(const file of ['board.log','economy.log']){
+  const text=read(file);
+  const {updates,physical}=account(text);
+  const observed=new Map();
+  for(const group of updates)for(const {subject,prior,result} of group){
+    if(observed.has(subject))assert.equal(prior,observed.get(subject));
+    assert.notEqual(prior,result);
+    observed.set(subject,result);
+  }
+  assert(observed.size>0);
+  const different=text.replaceAll('frequency '+physical.ticksPerSecond+' ',
+    'frequency '+(BigInt(physical.ticksPerSecond)+1n)+' ');
+  for(const {subject} of account(different).updates.flat())assert(!observed.has(subject));
+  assert.throws(()=>account(text.replace('frequency '+physical.ticksPerSecond+' ','frequency 0 ')));
+  assert.throws(()=>account(text.replace('COST_PRIOR ','COST_PRIOR foreign-')));
+  assert.throws(()=>account(text.replace(/^(COST_PRIOR .*? ticks )(\d+)/m,
+    (_,prefix,ticks)=>prefix+(BigInt(ticks)+1n))));
+}
 for(const mutate of [
   s=>s.package.order.reverse(),
   s=>s.package.layout[0][2]++,

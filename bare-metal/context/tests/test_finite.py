@@ -1,6 +1,7 @@
 """Adversarial checks of the finite-function theorem, independent of receipts."""
 from copy import deepcopy
-from finite_machine import domain,validate
+from finite_machine import domain,validate,projection,closed_effects
+from control import WORD
 from families import require
 
 
@@ -13,6 +14,22 @@ def challenge(programs,documents):
         source=binary['finite']
         profile=binary['machine']
         validate(source,profile,*basis)
+        frame,uses=closed_effects(source,*basis[:2])
+        leaf,=[r for r in binary['regions'] if r['start']==source['entry']]
+        require(frame==leaf['continuity'] and uses==leaf['effects']['uses'],'wrong leaf cost or frame')
+        # Entering the second word bypasses a guard even if the first
+        # instruction and every in-domain result are individually valid.
+        for aliases,delta,reason in [
+            (leaf['names'],WORD,'interior finite entry'),
+            ([*leaf['names'],'other'],0,'wrong finite implementation')]:
+            forged=dict(binary,regions=[dict(leaf,names=aliases)])
+            try:
+                projection(forged,{source['entry']-WORD:('bl',source['entry']+delta)},leaf['names'][0])
+            except ValueError as error:
+                require(reason in str(error),'unrelated rejection')
+                count+=1
+            else:
+                raise ValueError('accepted a foreign entry')
         def reject(f):
             nonlocal count
             try:

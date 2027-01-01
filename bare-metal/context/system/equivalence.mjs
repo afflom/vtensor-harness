@@ -539,6 +539,11 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const cells=states.map(s=>events.map(e=>states.indexOf(transitions.find(t=>t.from===s&&t.event===e)?.to)));
   const projected=protocol({states,events,initial,cells,execution:board.desiredState.execution});
   assert.equal(artifacts[field('protocol')],digest(projected),'unbound transition implementation');
+  // Before direct instruction selection, both hosts used the same
+  // checked word projection. Recover it from the current native binding.
+  const targetStart=projected.indexOf('#[cfg('),portable=projected.indexOf('#[inline(never)]',targetStart);
+  assert.ok(targetStart>=0&&portable>targetStart);
+  const sharedProtocol=projected.slice(0,targetStart)+projected.slice(portable);
   const previousProtocol=projected.slice(0,projected.indexOf('const _:'))+
     projected.slice(projected.indexOf('impl State {')).replaceAll('*self=resolve(*self,','self.step(');
   const history=rule.substitutions.platform.evidence.map((key,index)=>{
@@ -551,7 +556,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     const workload=receipt.artifacts[field('workloads')],controller=receipt.artifacts[field('protocol')];
     assert.equal(workload,x.equivalence.substitutions.scope?.observations?digest(scope.source):scope.original,
       'different predecessor workload');
-    assert.ok(controller===digest(previousProtocol)||controller===digest(projected),'different predecessor transitions');
+    assert.ok([previousProtocol,sharedProtocol,projected].some(p=>controller===digest(p)),'different predecessor transitions');
     if(x.runtime.lexical.delivery)assert.deepEqual(x.runtime.lexical,base.runtime.lexical);
     return {path,receipt,workload,controller,stamp:stamp.stamp,delivered:!!x.runtime.lexical.delivery};
   });

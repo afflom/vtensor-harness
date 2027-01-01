@@ -156,6 +156,10 @@ The [protocol compiler](context/system/protocol.mjs) verifies activation, reques
 
 The same compiler lowers a finite partial function over ordered axes to a checked scalar entry point. A result coordinate immediately beyond the valid outputs represents refusal. The compiler chooses the smallest available unsigned integer carrier that can also represent this coordinate. Input indices use the provider word width. Rust checks each declared SDK state and event against its coordinate at build time. The scalar interface does not depend on the storage layout of an optional Rust enum.
 
+The [lowering](context/system/protocol.mjs) uses the shared observation graph for the coordinate guards, mixed-radix fold and immutable read. The law depends on the ordered ports and their uses. Binding the shape, result alphabet and contents gives the projection its own address. Renaming an entry point leaves that address unchanged. Replacing an element changes the projection address and preserves the index law.
+
+On the board the compiler selects an AArch64 leaf with register arguments and no stack. It delays the address fold until all coordinates pass. It reuses an input register only after its last use. The assembler encodes the selected instructions and the linker places the table. The register-only proof applies when the input ports fit the AAPCS64 argument registers. Stack arguments would require a different access contract. Native builds consume the same table through checked Rust indexing.
+
 Every generated lifecycle path uses this entry point, including cancellation and settlement. The function reads one immutable element for a valid coordinate and returns refusal without a table read outside the domain. The caller converts a successful coordinate back to a state. The [linked verification](DERIVATION.md#finite-functions-in-the-linked-image) checks these scalar calculations across the decoder and independent images. A separate [differential](context/tests/test_finite.mjs) checks SDK agreement and exercises the compiler with a three-axis function.
 
 [Source attribution](context/checks/boundary.json) records the computation, effects, precision, dependencies and verification programs for each source group. The [boundary check](context/tests/boundary.py) rejects unclassified, missing or duplicated inputs in the audited directories and checks the frame grants. It does not establish instruction-level proof. Trusted components include the Console verifier, UOR encoding and SDK inputs, Node and Python compilers, Rust compiler and linker, handwritten hardware and memory code, lexer storage, causal state, packed projections and decoder orchestration. QEMU emulates the processor during these checks. Lean checks the specific statements in the proof suite. The [indexed proofs](context/tests/Indexed.lean) establish the ordered two-carry identity, inclusive prefix energy in exact arithmetic and the semantics of pure invariant terms. Equivalence to the Rust and AArch64 implementations is tested independently.
@@ -934,6 +938,14 @@ never had. No row is visited twice for calibration.
 format by format, on both guest and native executions. The same numerical
 readout must survive a cache hit and a conversation reset. Resetting a
 nonempty opening balance must fail verification.
+
+The [balance evidence](context/checks/realization/balances.json) addresses
+each economic relationship by its mathematical coordinate and physical
+binding. A change in measured work or elapsed ticks produces a new version.
+An idle interval preserves the previous version, even across unrelated
+requests. The Console graph joins the last producer of each changed price
+with the current request. Version hashing and adversarial replay take
+place during qualification, outside the running contraction.
 
 These measurements cannot establish a global optimum. The first observation
 can bias later decisions, and the unused alternative receives no new evidence.

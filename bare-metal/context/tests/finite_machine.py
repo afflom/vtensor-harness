@@ -14,7 +14,7 @@ import struct
 from control import WORD, transfer
 from collections import Counter
 from effects import catalog, factor
-from families import require, address
+from families import require, address, OPEN
 from instructions import decode, output
 from transfer_law import location, forget
 from retirement import WORDS
@@ -138,6 +138,11 @@ def evaluate(op,out,inputs,values):
             return int(a+c>limit),int(b+d>limit)
         if op=='INT_LESSEQUAL':
             return int(b<=c),int(a<=d)
+        if op=='INT_LESS':
+            return int(b<c),int(a<d)
+        if op in ('INT_AND','INT_OR'):
+            require(a==b and c==d,'unresolved bit insertion')
+            return exact(a&c if op=='INT_AND' else a|c)
         if op=='INT_EQUAL':
             return int(a==b==c==d),int(a<=d and c<=b)
         if op=='INT_ADD':
@@ -230,7 +235,10 @@ def validate(program,profile,shape,extent,expected):
             extent>0 and prod(shape)==len(expected),'incomplete finite graph')
     require(all(type(x) is int and -1<=x<extent for x in expected),'invalid range')
     size,rem=divmod(len(bytes.fromhex(program['data'])),len(expected))
-    require(not rem and size>0 and extent<=maximum(size),'invalid carrier')
+    require(not rem and size in (1,2,4,8) and extent<=maximum(size)
+            and (size==1 or extent>maximum(size//2)),'invalid carrier')
+    require(program['base']>=0 and program['base']%size==0 and program['entry']%WORD==0,
+            'misaligned machine binding')
     limit=maximum(profile['ports'][0][2])
     require(max([*shape,extent])<=limit and program['base']+size*len(expected)<=limit+1,
             'unrepresentable finite domain')
@@ -261,9 +269,12 @@ def projection(binary, transfers, symbol):
     entry=record['entry']
     region,=[r for r in binary['regions'] if symbol in r['names']]
     code=bytes.fromhex(record['code'])
-    require(region['start']==entry and region['words']==len(record['rows']) and
+    require(region['names']==[symbol] and region['start']==entry and region['words']==len(record['rows']) and
             len(code)==WORD*region['words'] and sha256(code).hexdigest()==region['code'],
             'wrong finite implementation')
+    for pc,(kind,dest) in transfers.items():
+        if not entry<=pc<entry+len(code) and dest is not None:
+            require(not entry<dest<entry+len(code),'interior finite entry')
     accesses=[]
     for pc,n,rights in [(entry,len(code),'RE'),(record['base'],len(bytes.fromhex(record['data'])),'R')]:
         base,=[lo for lo,_,flags,used,_ in binary['mappings'] if lo<=pc and pc+n<=lo+used and flags==rights]
@@ -290,6 +301,79 @@ def projection(binary, transfers, symbol):
                  and not entry<=pc<entry+len(code))
     require(sites,'detached finite program')
     return accesses,sites
+
+
+def closed_effects(record,shape,extent):
+    """Reconstruct the leaf's physical effects without consulting a frame receipt.
+
+    All coordinates must be guarded before the address fold. Each guard is
+    independently exercised by the complement proof. Only integer register
+    effects, the one immutable read and ABI return may survive selection.
+    """
+    rows=record['rows']
+    words=[w for w, in struct.iter_unpack('<I',bytes.fromhex(record['code']))]
+    require(len(words)==len(rows),'incomplete scalar body')
+    uses=Counter(words=len(rows),steps=sum(map(len,rows)))
+    footprint,returns,admitted,guards,products=[],[],[],[],[]
+    for i,(word,row) in enumerate(zip(words,rows,strict=True)):
+        if not row:
+            law=WORDS.get(word)
+            require(law and not law['event'] and not law['writes'],'unclassified empty transfer')
+            admitted.append([i,word])
+        for step,(op,out,inputs) in enumerate(row):
+            if op=='LOAD':
+                uses[op]+=1
+                uses['LOAD bytes']+=out[2]
+                footprint.append([i,step,op,out[2],None])
+            elif op=='RETURN':
+                returns.append([i,True,True,[]])
+            elif op=='CBRANCH':
+                guards.append((i,inputs[0][1]))
+            elif op=='INT_MULT':
+                products.append(i)
+            else:
+                require(out and out[0] in ('register','unique'),'unclassified finite effect')
+    require(len(returns)==2 and len(footprint)==1 and len(guards)==len(shape),
+            'different control or access demand')
+    success,refusal=(row[0] for row in returns)
+    read=footprint[0][0]
+    require(read+1==success and refusal+1==len(rows) and
+            all(pc<read and dest==record['entry']+WORD*(success+1) for pc,dest in guards),
+            'incorrect guard, result or refusal path')
+    # A wide constant uses exactly its nonzero halfwords. One address
+    # pair (possibly relaxed by the linker) and one fused operation per
+    # nontrivial radix account for the entire remaining instruction span.
+    def parts(n):
+        return sum(bool(n>>i & 0xffff) for i in range(0,n.bit_length(),16))
+    cursor=0
+    for (pc,_),length in zip(guards,shape,strict=True):
+        cursor+=2+(parts(length) if length-1>0xfff else 0)
+        require(pc+1==cursor,'work before a required guard')
+    radices=[n for n in shape[1:] if n!=1]
+    require(len(products)==len(radices) and all(cursor<=pc<read for pc in products)
+            and read==cursor+2+sum(parts(n)+1 for n in radices)
+            and refusal==success+1+parts(extent),'unaccounted physical computation')
+    require(not admitted or (not radices and [i for i,_ in admitted]==[cursor]),
+            'unaccounted empty transfer')
+    return dict(admitted=admitted,calls=[],excluded=[],returns=returns,conditions=[],
+                visited=len(rows),footprint=footprint,addresses=[],outgoing=[]),dict(uses)
+
+
+def refinement_family(law):
+    """A static judgment. Neither caller entry nor continued immutability follows."""
+    if law is None:
+        return lambda _:OPEN
+    shape,extent,values=law
+    def apply(environment):
+        binding,record,effects=environment
+        frame,uses=closed_effects(record,shape,extent)
+        require(uses==effects['uses'],'different transfer cost')
+        # projection() reconstructs definitions and ordered bindings from
+        # the actual lifted operands. The finite-image premise establishes
+        # the result, read address, preserved ports and return on every path.
+        return [binding,sha256(bytes.fromhex(record['code'])).hexdigest(),
+                effects,address(frame)]
+    return apply
 
 
 def domain(doc):

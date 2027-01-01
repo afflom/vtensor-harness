@@ -1,6 +1,6 @@
 // Independent effect comparison of the physical adapter, SDK and
 // declared finite graph. No reference to Rust's enum layout or its niches.
-import {finiteFunction} from '../system/protocol.mjs';
+import {finiteFunction,projection} from '../system/protocol.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -12,6 +12,17 @@ export function challengeController({states,events,cells},sdk,controller){
   try{
     const fixture=[[[0,-1],[1,2]],[[2,1],[-1,0]]];
     const kernel=finiteFunction('sample',[2,2,2],3,fixture);
+    const law=projection([2,2,2],3,fixture);
+    const changed=structuredClone(fixture);
+    changed[1][1][1]=-1;
+    const replacement=projection([2,2,2],3,changed);
+    assert.notEqual(law.key,replacement.key);
+    assert.deepEqual(law.manifest,replacement.manifest);
+    assert.ok(kernel.includes(law.key.split(':')[1]));
+    assert.equal(kernel.replaceAll('sample','renamed'),finiteFunction('renamed',[2,2,2],3,fixture));
+    assert.equal(law.manifest.steps.filter(s=>s.operation==='bound').length,law.shape.length);
+    const [read]=law.manifest.steps.filter(s=>s.operation==='read');
+    assert.deepEqual(law.manifest.outputs,read.results);
     for(const bad of [[],[...fixture,fixture[0]],[[[0,-1]],fixture[1]],
       [[[3,-1],[1,2]],fixture[1]],[[[-2,-1],[1,2]],fixture[1]]])
       assert.throws(()=>finiteFunction('sample',[2,2,2],3,bad));

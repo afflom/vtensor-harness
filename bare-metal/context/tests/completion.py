@@ -206,11 +206,27 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     plans=constraints(regions,transfers,machine.profile['ports'])
     for r in regions:
         r['placement']=plans[r['start']]
-    return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
+    binary=dict(**({'evidence':[graph,processor]} if auxiliary else {}),
                 finite=finite_machine.extract(image,data,machine,'prism_transition',execution.terms),
                 realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
                 regions=regions)
+    # No installed constructor product may bypass the finite-domain proof.
+    # Independently recover the ordered alphabets from the admitted UML.
+    uml=load(BASE/'system/board.json')['admission']['prismModel']['facets']['uml']
+    edges={}
+    for edge in uml['transitions']:
+        insert(edges,(edge['from'],edge['event']),edge['to'])
+    events=list(dict.fromkeys(event for _,event in edges))
+    steps=[(s,e,edges.get((s,e))) for s in uml['states'] for e in events]
+    shape,extent,values=finite_machine.domain(dict(steps=steps))
+    leaf=binary['finite']
+    finite_machine.projection(binary,transfers,'prism_transition')
+    finite_machine.validate(leaf,machine.profile,shape,extent,values)
+    frame,uses=finite_machine.closed_effects(leaf,shape,extent)
+    owner,=[r for r in regions if r['start']==leaf['entry']]
+    require(frame==owner['continuity'] and uses==owner['effects']['uses'],'unproved linked frame')
+    return binary
 
 def host(directory):
     """Every packed launcher block, including nested cleanup and error paths."""
@@ -403,7 +419,11 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
             laws.instance('control and exception sites',key,prior,binary['control'],
                           [start,binary['image']],premises,under=ordinary)
             effect=[binding,r['code'],r['effects'],address(r['continuity'])]
-            need('instruction refinement',key,effect)
+            if start==entry:
+                laws.instance('instruction refinement',key,effect,basis,[binding,record,r['effects']],
+                              [('finite image',program),('physical ownership',key)])
+            else:
+                laws.instance('instruction refinement',key,effect,None,None)
             need('resource and settlement',key,[effect,r['retirements'],r['demand'],r['placement']])
             prior_access=-1
             for i,word in r['accesses']:
@@ -449,6 +469,7 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
         'finite image':finite_machine.relation_family,
+        'instruction refinement':finite_machine.refinement_family,
         'physical transition':lifecycle_family,
         'call continuation':calls_family,
         'callee frame':callee_family,

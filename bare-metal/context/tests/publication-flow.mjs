@@ -48,7 +48,8 @@ export function project(kappa,decoder,files,receipt,planning){
     for(const [name,value] of Object.entries(claims))assert.deepEqual(value,before.witness[name]);
     assert.deepEqual(Object.keys(receipt.witness).sort(),Object.keys(before.witness).sort());
     const {[controller]:body,...other}=files;
-    const sameProtocol=Object.hasOwn(source,controller);
+    const hasController=Object.hasOwn(source,controller);
+    const sameProtocol=body===source[controller];
     const team='src/team.rs';
     const modified=['platform'];
     assert.deepEqual(pin(kappa,body),planning.artifacts.protocol);
@@ -59,6 +60,20 @@ export function project(kappa,decoder,files,receipt,planning){
       assert.deepEqual(hardware.bindings,platform.bindings);
       assert.equal(hardware.predecessors[0].readers[team],before.artifacts[team]);
       assert.notEqual(receipt.artifacts[team],before.artifacts[team]);
+    }else if(hasController){
+      modified.push('protocol');
+      const {[controller]:prior,...original}=source;
+      assert.deepEqual(other,original);
+      assert.deepEqual(pin(kappa,prior),plan.artifacts.protocol);
+      assert.equal(before.artifacts[team],receipt.artifacts[team]);
+      // The ABI and every consumer, including cancellation and refusal,
+      // must survive the new instruction selection. Check both table images.
+      const prefix=prior.slice(0,prior.indexOf('#[inline(never)]'));
+      const native=prior.slice(prefix.length);
+      assert.ok(body.startsWith(prefix+'#[cfg(all(target_os="none",target_arch="aarch64"))]'));
+      assert.ok(body.endsWith('#[cfg(not(all(target_os="none",target_arch="aarch64")))]\n'+native));
+      const data=prior.split('\n').find(s=>s.startsWith('static DOMAIN:'));
+      assert.ok(data&&body.split(data).length===3);
     }else{
       modified.push('protocol');
       assert.deepEqual(other,source);
@@ -84,15 +99,21 @@ export function project(kappa,decoder,files,receipt,planning){
     const projected=project(kappa,{execution:previous,modelKappa:old.modelKappa},source,before,plan);
     const revision=projected.revision;
     assert.equal(revision.current.continuation,before.continuation);
+    const readers=Object.fromEntries(Object.keys(platform.bindings).map(path=>{
+      const edge=[before.artifacts[path],receipt.artifacts[path]];
+      assert.deepEqual(platform.bindings[path],edge);
+      assert.equal(hardware.predecessors[0].readers[path],edge[0]);
+      return [path,edge];
+    }));
     const epoch={stamp:before.witness.platform.linked,workload:before.artifacts['.local/system/workloads.rs'],
       ingress:before.witness.ingress};
     // Reverse the physical substitution only. The demand being checked
     // still belongs to the current decoder and its compilation receipt.
     return {...projected,planning:{...planning,artifacts:projected.planning.artifacts},revision:{current:receipt,
       inventory:{...revision.inventory,platform:planning.artifacts.platform,protocol:planning.artifacts.protocol},
-      history:sameProtocol?[{...epoch,protocol:before.artifacts[controller]},...revision.history]:
+      history:hasController?[{...epoch,protocol:before.artifacts[controller]},...revision.history]:
         [epoch,...revision.history].map(row=>({...row,protocol:before.artifacts[controller]})),
-      steps:(revision.steps??1)+1}};
+      readers:[...(revision.readers??[]),readers],steps:(revision.steps??1)+1}};
   }
   const current=receipt;
   for(const proof of [algebra,cohort])if(proof)({files,receipt,planning}=undoSupport(kappa,proof,files,receipt,planning));

@@ -4,6 +4,63 @@ import {readFileSync,existsSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {identity} from '../../../src/prism/intent.mjs';
 
+// Separate a price's identity from an observation of that price. Requests
+// are custody edges, never keys. Only a nonempty delta produces a new
+// balance. Keep the counters as decimal integers across the JSON boundary.
+export function priceHistory(rule,surface,text){
+  const {addresses,relation,prerequisites}=rule.scope;
+  const coordinates=addresses.flatMap((group,i)=>group.map((key,j)=>({
+    key,format:String(rule.contract.formats[i]),shared:String(j)})));
+  const active=[...text.matchAll(/^SURFACE (\S+) workers (\d+)$/gm)];
+  assert.equal(active.length,1);
+  assert.equal('blake3:'+active[0][1],surface);
+  const rates={direct:'direct',lookup:'indexed',bind:'bindings',build:'built'};
+  assert.deepEqual(Object.keys(rates).sort(),Object.keys(prerequisites.intervals).sort());
+  const pattern=new RegExp('^format (\\d+) shared (\\d+)'+Object.values(rates)
+    .map(field=>' '+field+' (\\d+) ticks (\\d+)').join('')+'$');
+  function parse(line,coord){
+    const [,fmt,shared,...counts]=pattern.exec(line)??[];
+    assert.equal(fmt,coord.format);
+    assert.equal(shared,coord.shared);
+    return counts.map(BigInt);
+  }
+  let physical;
+  const balances=new Map();
+  const requests=text.split(/^COST_SCOPE /m).slice(1);
+  assert(requests.length);
+  const updates=requests.map(part=>{
+    const [scope,...lines]=part.split('\n');
+    const match=/^(\S+) workers (\d+) frequency (\d+) direct (\d+) table (\d+) link (\d+) reused (\d+)$/.exec(scope);
+    assert(match&&match[1]===relation&&match[2]===active[0][2]);
+    const fields=[surface,...match.slice(2,-1)];
+    assert(fields.slice(1).every(x=>BigInt(x)>0n));
+    assert.equal(prerequisites.physical.length,fields.length);
+    const binding=Object.fromEntries(prerequisites.physical.map((field,i)=>[field,fields[i]]));
+    physical??=binding;
+    assert.deepEqual(binding,physical);
+    const rows=lines.filter(line=>/^(COST_PRIOR|PLACEMENT) /.test(line));
+    const changes=[];
+    for(const coord of coordinates){
+      const [,key,prior]=/^COST_PRIOR (\S+) (.+)$/.exec(rows.shift())??[];
+      assert.equal(key,coord.key);
+      const [,interval]=/^PLACEMENT (.+)$/.exec(rows.shift())??[];
+      const start=parse(prior,coord),delta=parse(interval,coord);
+      const subject=identity({key,physical});
+      const before=balances.get(subject)??start.map(()=>0n);
+      assert.deepEqual(start,before,'balance without a producing observation');
+      for(let i=0;i<delta.length;i+=2)if(!delta[i])assert.equal(delta[i+1],0n);
+      if(!delta.some(Boolean))continue;
+      const end=before.map((x,i)=>x+delta[i]);
+      balances.set(subject,end);
+      const version=v=>identity({subject,counters:v.map(String)});
+      changes.push({subject,prior:version(before),delta:delta.map(String),result:version(end)});
+    }
+    assert.equal(rows.length,0);
+    return changes;
+  });
+  return {physical,order:Object.keys(rates),updates};
+}
+
 export function invert(kappa,proof,recording,receipt,planning){
   const {evidence,bindings,projections}=proof;
   const matching=Object.keys(receipt.witness).filter(k=>receipt.witness[k]?.evidence===evidence);

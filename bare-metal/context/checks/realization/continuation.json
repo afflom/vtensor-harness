@@ -1,0 +1,2532 @@
+{
+  "continuation": "blake3:2f63035d0a771baa35041c8f4f75502654243accb489577f56e9a1e7af967a2d",
+  "modelKappa": "blake3:5462d1e4c75f82b25589e08dac154b5104d8b852d0a830542f783d3815411999",
+  "root": "blake3:9f34c6f8f2083df0cf154bcf522a8e7b87c63b5701a056cc3874dca98cb382bf",
+  "surfaceId": "blake3:4957ae6e412c9ee641ec2bbe75f1d2fe8dd9458d2053e366ed791b1230a714ee",
+  "artifacts": {
+    "Cargo.lock": "blake3:1b0a4f80b3379d8ee2146edf85593401a5ce2678ddd24194c1f7164755a9025b",
+    "Cargo.toml": "blake3:e0046a4dd999b7925e0e08efa79861b180c7b5e600a76c04fe107981adacf4e4",
+    "checks/generated.json": "blake3:59018ecef9fdf9ba6533993634612dda2e8b576dc5420a28013ff4a93b28b5b4",
+    "checkpoint.json": "blake3:afd58ad748fa47b76bb70085f0a0e617f9e8d3d685d6bac63bd308434609cf12",
+    "src/arena.rs": "blake3:a64bde6352282121d1a7cdf4dca986dacfae5a89631d1b0c973c3651f960d39f",
+    "src/chat.rs": "blake3:0287420b3701cbce84e4ee4229b53332c70e69a80c78b89491479c4140c85f83",
+    "src/chat_binding.rs": "blake3:96e77358b5d459180e5127907269251b582146951b1d39efaf74830c4bbbe1f6",
+    "src/coefficients.rs": "blake3:45332f5be6fed0372dfda75419aa0de58785c057d04d9b44de535b3dc944e256",
+    "src/common.rs": "blake3:2fbd20d816b4167b7e80dc14fbc6cf34d0a4985ab401a35aab325708d1bcdd57",
+    "src/context.rs": "blake3:eb09fc74c30d61af0a0ebf737ec36ed3a1910702f28e5e6c815f573c2a514c5d",
+    "src/decode.rs": "blake3:7a6beb0d4b58bd24f0dd3485771fe97a5178d41bab09e1781792379426e61fb7",
+    "src/demand.rs": "blake3:aad740ccfda8ec26c9b117eac82fe68da700bf9d1471995292ae687c6d671f80",
+    "src/direct.rs": "blake3:1ce99a6745371749e2836a2fc86b4c2f6e17a77badef6ed6dd0df75352716584",
+    "src/dual.rs": "blake3:3e527e82c11453068c71f855cf7ff48d53888fdc1e689bc7313cb7462d599aef",
+    "src/heap.rs": "blake3:1891e0e6232aeea530f36b845aa4c941de503572eaac9df7ad2db86402754b52",
+    "src/host.rs": "blake3:192c52a6776c78557a57f0a1a222e974f0d1298e1ade4d1883336166ff47eac3",
+    "src/host_rows.rs": "blake3:dbd3c1b2c365028e10981f32e6c226b2c7caed3fc66b2a0d5de756bbb5707377",
+    "src/image.rs": "blake3:656bd0e7fe124b127dc86b7bd8f8addb2f7a5ff8fd4e9062377b485c8148493b",
+    "src/irq.rs": "blake3:0466d8f8bb2739aa5cf77e5fee2dea947140486043aba186a9a4407812aaa950",
+    "src/lex.rs": "blake3:175da0f38b55f4de0af2f44cc3f61f7255ee6ce2b8744e1c78e8c8a7a23b84f1",
+    "src/mapping.rs": "blake3:72a5fa4ae46b3447a8070b325c0f8019123fa7a44dc97163ad460c2de57ac119",
+    "src/math.rs": "blake3:ee745f96d936017dec29b1bc153a8ae0d454b5bc75355801ed191dd119c22f83",
+    "src/origin.rs": "blake3:30f23577011e3149edad048b96ecfc25a2b668ef62ae1f57ee3d4b3201bdf07d",
+    "src/packed.rs": "blake3:22beae2313e03014379e9435b3681d2487dda71b4fd987e07edf1802be7ed29d",
+    "src/partial.rs": "blake3:97ef59ab47a9c57cb347e5a819e38c13008b03111613500d8b73abd63c7a4d1c",
+    "src/paths.rs": "blake3:8516826cc588b923f2290ccaf04bdb37265fa54962cfa7412601ca5449a5e89d",
+    "src/ports.rs": "blake3:5d562763f1dd03658ea577f636c2af2baa753a1991ec6b893e1ef091032a5bb3",
+    "src/prefix.rs": "blake3:bb0b094ba2f0d49b8c40ad4e3d64355d2b6b8746af857fcbc88b20746a205796",
+    "src/products.rs": "blake3:3ac3c50a63a15a721c07922beacc1e27bb45816f4205ff580e620cddc5faac57",
+    "src/projection.rs": "blake3:224d2d892269284117b5c935e4694aa6a8dfb69b10332aee7a547487bbc734e4",
+    "src/resident.rs": "blake3:719d4bbd879779255e9fb6046b2efe41298879ee213f00f572131e2018917f98",
+    "src/reuse.rs": "blake3:773c74614e68da34b88efd6fdf0532e30edaf459f36853a8aa54b34b75eefdd4",
+    "src/runtime.rs": "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+    "src/sdk.rs": "blake3:41af3a72821d27b4c47ab06cd4a9096b2c612a88aa86cd9c74af14eaa39b4a86",
+    "src/selection.rs": "blake3:21d839996c99e6314d19817ec02ee5978f4e668bc4ae5d3e8fe2cfdbce2d6f5f",
+    "src/session.rs": "blake3:c91b7eea37fa6a07e284342286424295e9358145334d427c654cefceee8338e4",
+    "src/strips.rs": "blake3:545514d412da963b38cdae0e0a7c91efeab475a5ea12ee8ee9cb5f256b34b21d",
+    "src/team.rs": "blake3:cbb51c55248aee9bab8093e45cf5509ef432de308af4fa3e405252942554d217",
+    "src/transition.rs": "blake3:79bd77e2dffb5e31df9ce1c867e18b16caf051866193fefb5775f47e8e4f5851",
+    "src/virt.rs": "blake3:a69540321b9b38acf90309d68c370f11b3fc01358665e3b75ef559a96d87194d",
+    ".local/system/cohort.rs": "blake3:e6b7b958997f41308e4ad4e229f160bda9e6efd718f4c7cd685cc373f430ea52",
+    ".local/system/support.rs": "blake3:42eafcea88769fea80881792c9848f4de434aa3a8e03bc1ad56a78f14854063d",
+    ".local/system/algebra.rs": "blake3:2bdc3e94897c2f796a9467576393578b1223762560169c6454d6a6a69ae016dc",
+    ".local/system/economy.rs": "blake3:e6afa6f182453d6844c01de61a16043965d2308cdbc7f62d3d4ac157061f4342",
+    ".local/system/execution.rs": "blake3:5da4789c27ae169c378f1d61092a756119099a945e789b3567c938a8c59d49d5",
+    ".local/system/holds.rs": "blake3:ee1a69110cfac722406a1068ed80ececf8654a35ca5c7b9bf4f42131e22bd790",
+    ".local/system/coordinates.rs": "blake3:46d7d7a5c301f83fdfbe237bc35eebe3942f6104acf94845c70c51cd16f10dc6",
+    ".local/system/rows.rs": "blake3:784b6edcded0ccce9a360dcd6a89ddee9678ffd07095af87e4203dd42855b7e8",
+    ".local/system/kinds.rs": "blake3:87376841760723bd23ba27a9f741b99a43c8f030f957a41c43cfc0950ca9edd2",
+    ".local/system/joins.rs": "blake3:2c1f3c871a8e6f93173565c92df3f9d3e0faa11d48770235e8d8dc214ae2b03d",
+    ".local/system/fields.rs": "blake3:98500badf6d962971471102c79aa7034ace9e83e3b1911805c9be9a47057f0b6",
+    ".local/system/table.rs": "blake3:bf965a3154751774d964b01af1efc88748e7e4bdba7071d22907f611e4504316",
+    ".local/system/values.rs": "blake3:c537ef6649f661b7a43b5acb1cd114e3e710e141d35e9eb03f73ed510a99f3f1",
+    ".local/system/integer.rs": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+    ".local/system/residues.rs": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+    ".local/system/packets.rs": "blake3:0c310c9632f4adef3c01c9c20a14451716dc53c693a7893d664c00bc25490c5a",
+    ".local/system/keys.rs": "blake3:a29d8dc7ed06f6d2c175e4a6694ffb631ddc643056bf24f01ba89494d7eaeda7",
+    ".local/system/checkpoint.rs": "blake3:d2ade36f045c00b29860a5b6f42885afd6d8775ce719d6f37e03ff210d158903",
+    ".local/system/indexed.rs": "blake3:9686901c0f3745449eab7a2e849144fd5cfe9711a6b046b4e0a89b2153b439e3",
+    ".local/system/ops.rs": "blake3:8b4bdb7066ab0f6197bffb1131f2e0c4b505193e44d25b8641c7c9db54fc7c3c",
+    ".local/system/heads.rs": "blake3:446d67060ff84ad0009c1aacb6f2e3d2a7b22c177304b6b54a09b1f171e99aaa",
+    ".local/system/stream.rs": "blake3:cb127a72d3f23687601a3d31999bd9c7800a7c3950fba5b14def027885bfe44d",
+    ".local/system/pull.rs": "blake3:bc23dea7d18ffb3ea0623375b0d3c3fea1910cbebe0b9cd2eb35ca330e1be87c",
+    ".local/system/suffix.rs": "blake3:652cd33a00a4ea0dee877cdccd279c1e2a401baa83d170e6990e48e4d23c21df",
+    ".local/system/scalars.rs": "blake3:6153bb555dba920e26e6cd9210a1f0cedf1a128eea0d0cebe9a7732030eb7043",
+    ".local/system/mixture.rs": "blake3:4d73ad45b9bbbc7033d046372ab63603bbce3daa838de4b58670e943284dfd8a",
+    ".local/system/machine.rs": "blake3:f47f789e7ff3ea3e8a1260daf2bb6b9c2b2ed5bad3526b653e8b987e141a5750",
+    ".local/system/costs.rs": "blake3:92498c2bf80a4cf3e53c45c5824035639384e3e52d21119eddff3d60427ab12f",
+    ".local/system/partition.rs": "blake3:c0387f7ab7d3c39fd1f37f9e48e00eedfb0c219b52c45ed1a907bd4314e64f4a",
+    ".local/system/platform.rs": "blake3:9d65e77696e26d917795275ede931da3299d2025033b0236f507c1b77a98f34b",
+    ".local/system/protocol.rs": "blake3:bd0525554acf9003454501ece4945630a8e126121f6ea2fd87378bb3bcaebf41",
+    ".local/system/device.rs": "blake3:cc92f75f02e1e91eb6fa4ee260ef40cc8c5b3b0ec65acb8945d9b59e68a3044a",
+    ".local/system/storage.rs": "blake3:9a2743252c0544095ee70e0c3e32e45ef807b1bd5b2da339ad27bd7cf9548ebf",
+    ".local/system/ports.rs": "blake3:cae3f5b02c5dd1f2f2d306cc3135683a90140ea2c10fe7cf2e486d2f25c5a9cd",
+    ".local/system/rank.rs": "blake3:a3f4d96ab5d8790f36b248234882eb9d5ccc7282ae8e21cc15a8adc9e44ceb01",
+    ".local/system/release.rs": "blake3:e9ad5e1e3785afd7f48c7c3592c9572446eb4a0ee2ecb04869f8f9840ac2429c",
+    ".local/system/maps.rs": "blake3:c631836ba04dc586413fdb53c3f731d9f6422c0e3232128616159d25ce283ed8",
+    ".local/system/score.rs": "blake3:29063e314e4fefb6a4342f40eff0ca90fed3699442e53f60b824211dd397bb7f",
+    ".local/system/routes.rs": "blake3:b18b39597e3382f0aa4c0b894addbbaad42ceb8cd730ac73029c171fd0abea52",
+    ".local/system/resolution.rs": "blake3:04783b0ca81e5b7fef3d8813191668aae90e39b6b1b31ba05a68b4b68a18e1c7",
+    ".local/system/residency.rs": "blake3:c79242beb760b9d03c295e4347b92b862af7503b683dd6b734aad0d4d7c54c58",
+    ".local/system/ancestry.rs": "blake3:62688724ac366b426702b565479466612b5cd5d5c9ca70d3b0934e077be2b033",
+    ".local/system/workloads.rs": "blake3:4bafb27dfbc27f4c4c716885c2f2d4c7a7dff16be4a3e59f9b49f5f5442da974",
+    ".local/system/grants.rs": "blake3:3af0a628794044fac549cc8c31335c2438e82ac11f170bc56981d081d4dda976",
+    ".local/system/frontier.rs": "blake3:c1603378650d5ee653b841d35cf75563fba9e164c4d21f5d677cb3ebc1be6fde",
+    ".local/system/winner.rs": "blake3:5ec6d833e44b33089ddce8809fbe12610055450f7a8224fec22c9197dcd5ca04",
+    ".local/system/language.rs": "blake3:2c11eaf132606077a82a581b9ccbe17509944863a5a358a805e27f491c8911d0",
+    ".local/system/provider.rs": "blake3:f9a42c86e8594400d4ff97b7862348cae3363d4840d822af137ce3370625d580",
+    ".local/system/arithmetic.rs": "blake3:77fe60f0135c8f567933c17ed0a7c52e7fbfa9923d3d0dcce96b75cee21579c0",
+    ".local/system/lifecycle.rs": "blake3:3a156c5242e093d931c32ca9976d248bba037b5b342e42730ac022867c026df7",
+    "dispatch": "blake3:c74c87556c59b124450d67004fa132e58cf4ac642c22c5af50a906c0710a2357",
+    "catalog": "blake3:1f8bc993dd340945a4be2f1192cbdf433bf56d4d896a9a868b511fbaf85fa597",
+    "substrate": "blake3:46cd7e5c689db3e602f85887b29853e47da4d7d711bc3633d50d9f06d5cd9d97"
+  },
+  "witness": {
+    "algebra": {
+      "relation": "finite indexed placement",
+      "evidence": "blake3:dd49b372e54135a13dc9d51cb82425f6dbd0bb417f1edfa4d8a685ec2e28a75c",
+      "contract": {
+        "activation": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+        "settlement": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9",
+        "formats": [
+          12,
+          13
+        ],
+        "domain": {
+          "size": 8,
+          "width": 32,
+          "bound": 63
+        },
+        "graph": {
+          "key": "blake3:9596adfd6e2f3853ffcf39d4d9ca12f56fa9f9b68c5a66ad4168261664f0149d",
+          "graph": {
+            "key": "blake3:1ae9828858d5b838f261fdc1be6af3c8fcbda6c22be69f6b79c8366842e4f62f",
+            "manifest": {
+              "intent": "blake3:3511b5d700c73af60cf82e64a53f56f5462e1d7630842f35e899650052c7bb32",
+              "ports": [
+                {
+                  "slot": 0,
+                  "type": "integer",
+                  "mode": "immutable",
+                  "axes": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "slot": 1,
+                  "type": "integer",
+                  "mode": "immutable",
+                  "axes": [
+                    0,
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "steps": [
+                {
+                  "step": 0,
+                  "op": "multiply",
+                  "law": "blake3:58eb710aa31dd96f60589d5a81018abc60f37ed667cbc03294559b8e85ad21bc",
+                  "type": "integer",
+                  "args": [
+                    {
+                      "slot": 0
+                    },
+                    {
+                      "slot": 1
+                    }
+                  ],
+                  "bound": [],
+                  "axes": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "step": 1,
+                  "op": "sum",
+                  "law": "blake3:afe2bdc4cabfb9cdc946ec326f344cc2971e3087fed5ca83108d37a38ffd7ca7",
+                  "type": "integer",
+                  "args": [
+                    {
+                      "step": 0
+                    }
+                  ],
+                  "bound": [
+                    3
+                  ],
+                  "axes": [
+                    0,
+                    1,
+                    2
+                  ]
+                }
+              ],
+              "roots": [
+                {
+                  "step": 1,
+                  "write": [
+                    1,
+                    2,
+                    0
+                  ]
+                }
+              ],
+              "schedule": [
+                {
+                  "axes": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "steps": [
+                    0
+                  ]
+                },
+                {
+                  "axes": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "steps": [
+                    1
+                  ]
+                }
+              ],
+              "release": [
+                [],
+                [
+                  0
+                ]
+              ],
+              "reads": [
+                {
+                  "step": 0,
+                  "port": 0,
+                  "slot": 0
+                },
+                {
+                  "step": 0,
+                  "port": 1,
+                  "slot": 1
+                }
+              ]
+            }
+          },
+          "region": {
+            "program": "blake3:1ae9828858d5b838f261fdc1be6af3c8fcbda6c22be69f6b79c8366842e4f62f",
+            "partition": [
+              0
+            ],
+            "operands": [
+              {
+                "slot": 0,
+                "step": 0,
+                "port": 0,
+                "shape": [
+                  1,
+                  2,
+                  3
+                ],
+                "sharedOver": [
+                  0
+                ]
+              },
+              {
+                "slot": 1,
+                "step": 0,
+                "port": 1,
+                "shape": [
+                  0,
+                  2,
+                  3
+                ],
+                "sharedOver": [
+                  1
+                ]
+              }
+            ],
+            "carriers": [],
+            "products": [
+              {
+                "step": 1,
+                "shape": [
+                  1,
+                  2,
+                  0
+                ]
+              }
+            ],
+            "lifetimes": [
+              {
+                "slot": 0,
+                "consumers": [
+                  0
+                ],
+                "first": 0,
+                "last": 0
+              },
+              {
+                "slot": 1,
+                "consumers": [
+                  0
+                ],
+                "first": 0,
+                "last": 0
+              }
+            ],
+            "scopes": [
+              {
+                "axes": [],
+                "borrow": [
+                  0
+                ],
+                "drain": [
+                  0
+                ]
+              },
+              {
+                "axes": [
+                  0
+                ],
+                "borrow": [
+                  1
+                ],
+                "drain": [
+                  1
+                ]
+              }
+            ]
+          },
+          "intervals": [
+            [
+              -4096,
+              4064
+            ],
+            [
+              0,
+              63
+            ]
+          ],
+          "cut": {
+            "slot": 1,
+            "retained": [
+              1,
+              2,
+              3
+            ],
+            "values": 64,
+            "origin": 0,
+            "reduce": [
+              3
+            ],
+            "release": [
+              0
+            ]
+          }
+        },
+        "proof": {
+          "bits": 32,
+          "stages": [
+            [
+              "-4096",
+              "4064"
+            ],
+            [
+              "-258048",
+              "256032"
+            ],
+            [
+              "-2064384",
+              "2048256"
+            ]
+          ]
+        }
+      },
+      "price": {
+        "key": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+        "manifest": {
+          "intent": "blake3:b5ee4dc518b3095d2b02763a6b4be657220a0aae6ad25966dfada48d6bb55672",
+          "steps": [
+            {
+              "key": "blake3:0424f5570aaed202827d2b8da811d23e310d7dd96e47bdd747d9fd30b7860727",
+              "after": null,
+              "operation": "multiply",
+              "inputs": [
+                3,
+                1
+              ],
+              "results": [
+                8
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:48eb653d4ac669c810e185c088b209a4c38d419bb8d30e904a3ff888e83347ca",
+              "after": null,
+              "operation": "quote",
+              "inputs": [
+                7,
+                8
+              ],
+              "results": [
+                9
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:c58e79975f6cd8d0e5109349b1e28b9a98d2e62cf1f830304bfba99ec3e3524b",
+              "after": null,
+              "operation": "multiply",
+              "inputs": [
+                0,
+                1
+              ],
+              "results": [
+                10
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:ba2369169251404d801f7b206c19dd77bced639e510bb70d0d15b70bdefc1f95",
+              "after": null,
+              "operation": "quote",
+              "inputs": [
+                6,
+                10
+              ],
+              "results": [
+                11
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:7084fa00a31781b8fb51bffbe044f799c7111019f5cb754d06654ec82300f5bc",
+              "after": null,
+              "operation": "add",
+              "inputs": [
+                9,
+                11
+              ],
+              "results": [
+                12
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:a94e9298eb26147925706fb69115f3fe3a219eb9f348144bef43e98ec2bdac04",
+              "after": null,
+              "operation": "multiply",
+              "inputs": [
+                10,
+                2
+              ],
+              "results": [
+                13
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:c9fb7b0372dc94752023b23d11153e83377aa6b262e453175680273212d77baa",
+              "after": null,
+              "operation": "quote",
+              "inputs": [
+                5,
+                13
+              ],
+              "results": [
+                14
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:d676d128db88a22785b6614fd8161dfdee087a7789828412d9a9de385c2aa40b",
+              "after": null,
+              "operation": "add",
+              "inputs": [
+                12,
+                14
+              ],
+              "results": [
+                15
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:d4d3b1a0081e6353baf4679661cd777877e45a30aa89535f4ec535e6f3d159f5",
+              "after": null,
+              "operation": "quote",
+              "inputs": [
+                4,
+                13
+              ],
+              "results": [
+                16
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:95ef3539a0a313c4f359eccd549a1c002e9027ba4c136dea1d0fea7a381975ed",
+              "after": null,
+              "operation": "less",
+              "inputs": [
+                15,
+                16
+              ],
+              "results": [
+                17
+              ],
+              "indices": [
+                0
+              ]
+            }
+          ],
+          "outputs": [
+            17
+          ],
+          "lifetimes": [
+            [
+              {
+                "step": 2,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 0,
+                "index": 1
+              },
+              {
+                "step": 2,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 5,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 0,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 8,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 6,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 3,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 1,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 1,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 4,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 3,
+                "index": 1
+              },
+              {
+                "step": 5,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 4,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 7,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 6,
+                "index": 1
+              },
+              {
+                "step": 8,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 7,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 9,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 9,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 10,
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "types": [
+          "flag"
+        ]
+      },
+      "scope": {
+        "relation": "blake3:3c368465d58194b735b091470f517271ee97b106205b3b516eb47318821cc344",
+        "prerequisites": {
+          "activation": "blake3:fd61ef98fa5f4a05d25951df1747b4a2b2804c300b95b956818a0593d49b0cb1",
+          "settlement": "blake3:bc8d44b55c56e8bfd630dfd5803f0f8d0dabb5963381037ed0982f3525029eb9",
+          "expression": "blake3:9596adfd6e2f3853ffcf39d4d9ca12f56fa9f9b68c5a66ad4168261664f0149d",
+          "domain": {
+            "size": 8,
+            "width": 32,
+            "bound": 63
+          },
+          "proof": {
+            "bits": 32,
+            "stages": [
+              [
+                "-4096",
+                "4064"
+              ],
+              [
+                "-258048",
+                "256032"
+              ],
+              [
+                "-2064384",
+                "2048256"
+              ]
+            ]
+          },
+          "pricing": "blake3:d0998d0886907f0a297eaa668942d4dcee2d55523a537a16a7f2d6c3587bf2ae",
+          "physical": [
+            "surface",
+            "workers",
+            "ticksPerSecond",
+            "directProducts",
+            "tableBytes",
+            "linkBytes"
+          ],
+          "axes": [
+            "wireFormat",
+            "sharedTraversal"
+          ],
+          "intervals": {
+            "build": "absent blocks",
+            "bind": "bound blocks",
+            "direct": "products",
+            "lookup": "products"
+          }
+        },
+        "addresses": [
+          [
+            "blake3:027509243eebfda4f4f0722756819b0f858cf2abb6084718be18f07a10cf05df",
+            "blake3:ac23ac78ae4f3e4ad61b83169737abbb4c27dcc0efe833486b9e33f7d2bb3d1d"
+          ],
+          [
+            "blake3:584be3b0e2ef84b9255ff1f7587ded9add5d0cec335e54ef19cd6038afe5d135",
+            "blake3:bc3a31dc41c9fb21bb9747fc950d794c99cfa10dbaa03943788ef0dfa811387c"
+          ]
+        ]
+      },
+      "bindings": {
+        "src/partial.rs": [
+          "blake3:6bb09963e56074fe903d5f724b9418bde43721dd71a635430aa5bd82cc27a365",
+          "blake3:97ef59ab47a9c57cb347e5a819e38c13008b03111613500d8b73abd63c7a4d1c"
+        ],
+        "src/resident.rs": [
+          "blake3:5d6af7d47e4eeb5328384956d746b5e548a802c68a5830b4bc3db9030b272002",
+          "blake3:719d4bbd879779255e9fb6046b2efe41298879ee213f00f572131e2018917f98"
+        ],
+        ".local/system/cohort.rs": [
+          "blake3:c891376ec0bc0d93af6d86eae000acb745bec3166e9348770ecf0fbdcec2c8b9",
+          "blake3:e6b7b958997f41308e4ad4e229f160bda9e6efd718f4c7cd685cc373f430ea52"
+        ]
+      },
+      "projections": {
+        ".local/system/algebra.rs": "blake3:2bdc3e94897c2f796a9467576393578b1223762560169c6454d6a6a69ae016dc",
+        ".local/system/economy.rs": "blake3:e6afa6f182453d6844c01de61a16043965d2308cdbc7f62d3d4ac157061f4342"
+      }
+    },
+    "cohort": {
+      "relation": "unresolved support",
+      "evidence": "blake3:68d4dd9511fd5c435742faed0caf72a5e5beda4b7335299121d71d88dcc8175d",
+      "bindings": {
+        "src/products.rs": [
+          "blake3:3c67d9ab6a4c9d6b8460fe9decc31abe1099288460368ec140c44dcc4947eb8a",
+          "blake3:3ac3c50a63a15a721c07922beacc1e27bb45816f4205ff580e620cddc5faac57"
+        ],
+        "src/partial.rs": [
+          "blake3:7d071c7ad572a21f4d91061dd699c02f22b02b7f317db4b2965d15cbbd1cdc48",
+          "blake3:6bb09963e56074fe903d5f724b9418bde43721dd71a635430aa5bd82cc27a365"
+        ]
+      },
+      "projections": {
+        ".local/system/cohort.rs": "blake3:c891376ec0bc0d93af6d86eae000acb745bec3166e9348770ecf0fbdcec2c8b9",
+        ".local/system/support.rs": "blake3:42eafcea88769fea80881792c9848f4de434aa3a8e03bc1ad56a78f14854063d"
+      },
+      "price": {
+        "key": "blake3:01ed142b91199cff781543b8f6b3d1511b6efb9641c49aac3ace2cdc538a0147",
+        "manifest": {
+          "intent": "blake3:74586ba47446a02cfd5d96aae94a32939f1b2f38491df59c094a6762753bb459",
+          "steps": [
+            {
+              "key": "blake3:d49454873d40dc96766137b0ef9e336bf7fc9c5bae865687e520283efa7503df",
+              "after": null,
+              "operation": "work",
+              "inputs": [
+                6,
+                3
+              ],
+              "results": [
+                7
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:71f1b7241e45a14d32c0046291d35ad98e211041d5f48ba890b9e3efa33904e0",
+              "after": null,
+              "operation": "product",
+              "inputs": [
+                0,
+                2
+              ],
+              "results": [
+                8
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:7812e9fd349cedc783c2faabf114cd4f8a09a5b333114ada11d86e8c70aa0614",
+              "after": null,
+              "operation": "work",
+              "inputs": [
+                5,
+                8
+              ],
+              "results": [
+                9
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:1edda8856bce723fcd00c8a16d0505bd98b37e03311554711df6e508723f8c2b",
+              "after": null,
+              "operation": "less",
+              "inputs": [
+                7,
+                9
+              ],
+              "results": [
+                10
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:4ccd5a16bdbc68a68042c8cf874ae69628867d806308566ad443e40ddf7aa8ac",
+              "after": null,
+              "operation": "table",
+              "inputs": [
+                1
+              ],
+              "results": [
+                11
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:a2f3a27acb68048a2761898546a9503ddebf1fbe3d0428f5e08422e1177e2e4e",
+              "after": null,
+              "operation": "storage",
+              "inputs": [
+                11,
+                3
+              ],
+              "results": [
+                12
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:56502110c4bb0666e128a4fd16c21a9a65e34f752dbe8b726aab08efe4f86ce1",
+              "after": null,
+              "operation": "product",
+              "inputs": [
+                1,
+                2
+              ],
+              "results": [
+                13
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:0d9307d68d655593328df50480071b1a19dd7a2bf7c9a3e5cdf901d7e18c8595",
+              "after": null,
+              "operation": "link",
+              "inputs": [
+                13
+              ],
+              "results": [
+                14
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:befca54338371c7dcb9775edd4bdaf56d0c7db7052af62c462631d29846b1e20",
+              "after": null,
+              "operation": "view",
+              "inputs": [
+                2
+              ],
+              "results": [
+                15
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:297e7a693d061ed5c1506c296a730b0551b8940b2f2119264b2a4c910b4e11e2",
+              "after": null,
+              "operation": "add",
+              "inputs": [
+                14,
+                15
+              ],
+              "results": [
+                16
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:def9d2fc6a9cecc851faff02cb4175feb06645edf5aa96bfc9654b0b9cbfc0e4",
+              "after": null,
+              "operation": "add",
+              "inputs": [
+                12,
+                16
+              ],
+              "results": [
+                17
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:6bbfaa9cf6859d15696d025f2c92b8199ed0b8a45f296980f15287556e9700de",
+              "after": null,
+              "operation": "fits",
+              "inputs": [
+                17,
+                4
+              ],
+              "results": [
+                18
+              ],
+              "indices": [
+                0
+              ]
+            },
+            {
+              "key": "blake3:9061614bf6cac671428c83f78ff9339cf47c29e56189d7a3a03f22e0ce496b49",
+              "after": null,
+              "operation": "both",
+              "inputs": [
+                10,
+                18
+              ],
+              "results": [
+                19
+              ],
+              "indices": [
+                0
+              ]
+            }
+          ],
+          "outputs": [
+            19
+          ],
+          "lifetimes": [
+            [
+              {
+                "step": 1,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 4,
+                "index": 0
+              },
+              {
+                "step": 6,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 1,
+                "index": 1
+              },
+              {
+                "step": 6,
+                "index": 1
+              },
+              {
+                "step": 8,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 0,
+                "index": 1
+              },
+              {
+                "step": 5,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 11,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 2,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 0,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 3,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 2,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 3,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 12,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 5,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 10,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 7,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 9,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 9,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 10,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 11,
+                "index": 0
+              }
+            ],
+            [
+              {
+                "step": 12,
+                "index": 1
+              }
+            ],
+            [
+              {
+                "step": 13,
+                "index": 0
+              }
+            ]
+          ]
+        },
+        "types": [
+          "flag"
+        ]
+      },
+      "resolution": [
+        [
+          "parameter",
+          "weight"
+        ],
+        [
+          "size",
+          "bytes"
+        ],
+        [
+          "store",
+          "store"
+        ],
+        [
+          "counters",
+          "counters"
+        ],
+        [
+          "charge",
+          "counters"
+        ],
+        [
+          "requests",
+          "extent"
+        ],
+        [
+          "increase",
+          "effect"
+        ],
+        [
+          "consumers",
+          "extent"
+        ],
+        [
+          "count",
+          "extent"
+        ],
+        [
+          "increase",
+          "effect"
+        ],
+        [
+          "required",
+          "bytes"
+        ],
+        [
+          "issue",
+          "bytes"
+        ],
+        [
+          "accumulate",
+          "effect"
+        ],
+        [
+          "composing",
+          "flag"
+        ],
+        [
+          "factor",
+          "vectors"
+        ],
+        [
+          "offset",
+          "offset"
+        ],
+        [
+          "matrix",
+          "operator"
+        ],
+        [
+          "rows",
+          "extent"
+        ],
+        [
+          "factor",
+          "vectors"
+        ],
+        [
+          "derive",
+          "function"
+        ],
+        [
+          "resolve",
+          "vectors"
+        ]
+      ],
+      "coefficient": "blake3:cde6d128e5554e1c7ecf03eced18ec36d542e38aee5d9010b69d5a6536bde2c0"
+    },
+    "execution": {
+      "domain": {
+        "plan": {
+          "program": "blake3:edb4be7a83d6935874194d07759f8c1f1de731adef604d71e70b879ca1ef4d74",
+          "partition": [
+            0
+          ],
+          "operands": [
+            {
+              "slot": 0,
+              "step": 0,
+              "port": 0,
+              "shape": [
+                0,
+                1
+              ],
+              "sharedOver": [
+                2
+              ]
+            },
+            {
+              "slot": 1,
+              "step": 1,
+              "port": 2,
+              "shape": [
+                2,
+                1
+              ],
+              "sharedOver": [
+                0
+              ]
+            }
+          ],
+          "carriers": [
+            {
+              "slot": 2,
+              "update": 1,
+              "settle": 2,
+              "private": [
+                2
+              ],
+              "ordered": [
+                1
+              ]
+            }
+          ],
+          "products": [
+            {
+              "step": 3,
+              "shape": [
+                2,
+                0
+              ]
+            }
+          ],
+          "lifetimes": [
+            {
+              "slot": 0,
+              "consumers": [
+                0
+              ],
+              "first": 0,
+              "last": 0
+            },
+            {
+              "slot": 1,
+              "consumers": [
+                1
+              ],
+              "first": 1,
+              "last": 1
+            },
+            {
+              "slot": 2,
+              "consumers": [
+                1
+              ],
+              "first": 1,
+              "last": 1
+            },
+            {
+              "slot": 3,
+              "consumers": [
+                2
+              ],
+              "first": 2,
+              "last": 2
+            }
+          ],
+          "scopes": [
+            {
+              "axes": [],
+              "borrow": [
+                1
+              ],
+              "drain": [
+                1
+              ]
+            },
+            {
+              "axes": [
+                0
+              ],
+              "borrow": [
+                0
+              ],
+              "drain": [
+                0
+              ]
+            }
+          ]
+        },
+        "partition": [
+          "completeRows",
+          "increasing",
+          "joined"
+        ],
+        "region": {
+          "borrow": 1,
+          "axes": [],
+          "body": {
+            "borrow": 0,
+            "axes": [
+              0
+            ],
+            "body": {
+              "fork": [
+                0
+              ],
+              "states": [
+                {
+                  "slot": 2,
+                  "update": 1,
+                  "settle": 2,
+                  "private": [
+                    2
+                  ],
+                  "ordered": [
+                    1
+                  ]
+                }
+              ],
+              "body": [
+                {
+                  "axes": [
+                    0,
+                    1,
+                    2
+                  ],
+                  "steps": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "axes": [
+                    0,
+                    2
+                  ],
+                  "steps": [
+                    2,
+                    3
+                  ]
+                }
+              ],
+              "join": [
+                0
+              ],
+              "publish": [
+                {
+                  "step": 3,
+                  "shape": [
+                    2,
+                    0
+                  ]
+                }
+              ]
+            },
+            "release": 0
+          },
+          "release": 1
+        },
+        "inline": [
+          1,
+          2
+        ],
+        "kernel": "blake3:6402e6e8d81acd9b01ec6e35cf8404a8684f9408e3e766fdc5a6c2c8481cbaa9",
+        "graph": {
+          "intent": "blake3:e4d1077e53f35f2a2d2c4d5c214bb04770db6cdd18bfa9504a880d347ddc474c",
+          "ports": [
+            {
+              "slot": 0,
+              "type": "bytes",
+              "mode": "immutable",
+              "axes": [
+                0,
+                1
+              ]
+            },
+            {
+              "slot": 1,
+              "type": "packet",
+              "mode": "immutable",
+              "axes": [
+                2,
+                1
+              ]
+            },
+            {
+              "slot": 2,
+              "type": "state",
+              "mode": "state",
+              "axes": [
+                2,
+                0
+              ]
+            },
+            {
+              "slot": 3,
+              "type": "seed",
+              "mode": "seed",
+              "axes": [
+                2,
+                0
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "step": 0,
+              "op": "prepare",
+              "law": "blake3:ccf1310b9467f5b7c3bcc187e2bd465a7b469710e603ee1cd76a5519d86e7884",
+              "type": "basis",
+              "args": [
+                {
+                  "slot": 0
+                }
+              ],
+              "bound": [],
+              "axes": [
+                0,
+                1
+              ]
+            },
+            {
+              "step": 1,
+              "op": "advance",
+              "law": "blake3:7931244632d2c357dec824a22a2e0747f069a6c994f5799c62c0cd30a9d0cc18",
+              "type": "successor",
+              "args": [
+                {
+                  "step": 0
+                },
+                {
+                  "slot": 2
+                },
+                {
+                  "slot": 1
+                }
+              ],
+              "bound": [],
+              "axes": [
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "step": 2,
+              "op": "fold",
+              "law": "blake3:f9debb517158281f7834e70ebeeda1bac90e5ee824d044849d42eadfd2ebf5d1",
+              "type": "settled",
+              "args": [
+                {
+                  "slot": 3
+                },
+                {
+                  "step": 1
+                }
+              ],
+              "bound": [
+                1
+              ],
+              "axes": [
+                0,
+                2
+              ]
+            },
+            {
+              "step": 3,
+              "op": "finish",
+              "law": "blake3:de5069d183e199daa52e6ed33a079c82692edd800556fb7da4d996754f1954a4",
+              "type": "scalar",
+              "args": [
+                {
+                  "step": 2
+                }
+              ],
+              "bound": [],
+              "axes": [
+                0,
+                2
+              ]
+            }
+          ],
+          "roots": [
+            {
+              "step": 3,
+              "write": [
+                2,
+                0
+              ]
+            }
+          ],
+          "schedule": [
+            {
+              "axes": [
+                0,
+                1,
+                2
+              ],
+              "steps": [
+                0,
+                1
+              ]
+            },
+            {
+              "axes": [
+                0,
+                2
+              ],
+              "steps": [
+                2,
+                3
+              ]
+            }
+          ],
+          "release": [
+            [],
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "reads": [
+            {
+              "step": 0,
+              "port": 0,
+              "slot": 0
+            },
+            {
+              "step": 1,
+              "port": 2,
+              "slot": 1
+            }
+          ]
+        },
+        "relations": [
+          [
+            "use",
+            "eligible",
+            [
+              "all",
+              [
+                "fact",
+                "permit"
+              ],
+              [
+                "every",
+                "dependencies"
+              ]
+            ]
+          ],
+          [
+            "use",
+            "readable",
+            [
+              "all",
+              [
+                "result",
+                "eligible"
+              ],
+              [
+                "view",
+                "verified"
+              ]
+            ]
+          ],
+          [
+            "use",
+            "acquire",
+            [
+              "all",
+              [
+                "result",
+                "readable"
+              ],
+              [
+                "not",
+                [
+                  "fact",
+                  "held"
+                ]
+              ]
+            ]
+          ],
+          [
+            "view",
+            "pinned",
+            [
+              "anyUse",
+              [
+                "fact",
+                "held"
+              ]
+            ]
+          ],
+          [
+            "view",
+            "demanded",
+            [
+              "anyUse",
+              [
+                "result",
+                "eligible"
+              ]
+            ]
+          ],
+          [
+            "view",
+            "prepare",
+            [
+              "all",
+              [
+                "result",
+                "demanded"
+              ],
+              [
+                "not",
+                [
+                  "result",
+                  "pinned"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "fact",
+                  "verified"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "evidence": "blake3:626c6e2ee0be78a5c66b802b4fb490cf0712a6288a74bce8f495a181284a1397",
+      "adapter": "src/projection.rs",
+      "prior": "blake3:61f2dc45be8d1e230cb10e2bdb40a8187a7bae21a9589fa7b81461ef1233bbc8",
+      "current": "blake3:224d2d892269284117b5c935e4694aa6a8dfb69b10332aee7a547487bbc734e4",
+      "unit": ".local/system/execution.rs",
+      "projection": "blake3:5da4789c27ae169c378f1d61092a756119099a945e789b3567c938a8c59d49d5"
+    },
+    "lease": {
+      "domain": {
+        "access": "immutable",
+        "axes": {
+          "consumer": "synchronous invocation",
+          "operand": "ordered logical intervals",
+          "representation": "immutable bytes",
+          "authority": "bound drive",
+          "lease": "exclusive borrow"
+        },
+        "kernel": "blake3:6254bb7bcc5a906539aaadcd25e56558040e6ea219dd02807e1582bc20d3ca32",
+        "relations": [
+          [
+            "use",
+            "eligible",
+            [
+              "all",
+              [
+                "fact",
+                "permit"
+              ],
+              [
+                "every",
+                "dependencies"
+              ]
+            ]
+          ],
+          [
+            "use",
+            "readable",
+            [
+              "all",
+              [
+                "result",
+                "eligible"
+              ],
+              [
+                "view",
+                "verified"
+              ]
+            ]
+          ],
+          [
+            "use",
+            "acquire",
+            [
+              "all",
+              [
+                "result",
+                "readable"
+              ],
+              [
+                "not",
+                [
+                  "fact",
+                  "held"
+                ]
+              ]
+            ]
+          ],
+          [
+            "view",
+            "pinned",
+            [
+              "anyUse",
+              [
+                "fact",
+                "held"
+              ]
+            ]
+          ],
+          [
+            "view",
+            "demanded",
+            [
+              "anyUse",
+              [
+                "result",
+                "eligible"
+              ]
+            ]
+          ],
+          [
+            "view",
+            "prepare",
+            [
+              "all",
+              [
+                "result",
+                "demanded"
+              ],
+              [
+                "not",
+                [
+                  "result",
+                  "pinned"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "fact",
+                  "verified"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "cover": [
+          "nonempty",
+          "ordered disjoint sources",
+          "source within grant",
+          "packed destinations",
+          "complete"
+        ],
+        "drain": "synchronous join"
+      },
+      "evidence": "blake3:e594b784ce8047f454fd89c325f130b48bbaefbcc25d03993b2689d91edd4b8e",
+      "adapter": "src/resident.rs",
+      "prior": "blake3:e6b2468fe59241c1dee0e2801931adcf7f9a353421f77d704f8a5eb49e1b506f",
+      "current": "blake3:5d6af7d47e4eeb5328384956d746b5e548a802c68a5830b4bc3db9030b272002",
+      "unit": ".local/system/holds.rs",
+      "projection": "blake3:ee1a69110cfac722406a1068ed80ececf8654a35ca5c7b9bf4f42131e22bd790"
+    },
+    "columns": {
+      "domain": {
+        "wordBits": 64,
+        "carriers": [
+          8,
+          16,
+          32,
+          64
+        ],
+        "domain": "finite partial function",
+        "absence": "zero",
+        "present": "successor",
+        "resolution": "least sufficient unsigned carrier",
+        "lifetime": "activation",
+        "access": [
+          "forward",
+          "live",
+          "published inverse"
+        ],
+        "bindings": [
+          [
+            "slot",
+            "pages",
+            "capacity",
+            "pages"
+          ],
+          [
+            "pages",
+            "capacity",
+            "pages",
+            0
+          ]
+        ]
+      },
+      "evidence": "blake3:72bc53b924deb05f4ad7a6e0a68c798b9c3d64efc5eef4b445c960d1fb886a30",
+      "adapter": "src/arena.rs",
+      "prior": "blake3:4023870aa61b0ca5b8bc7ecc37c66b6c92b7e8a144ba798059dc9d6e34a473da",
+      "current": "blake3:a64bde6352282121d1a7cdf4dca986dacfae5a89631d1b0c973c3651f960d39f",
+      "unit": ".local/system/coordinates.rs",
+      "projection": "blake3:46d7d7a5c301f83fdfbe237bc35eebe3942f6104acf94845c70c51cd16f10dc6"
+    },
+    "directory": {
+      "relation": "ordered exclusive extent stops",
+      "evidence": "blake3:14643a89bccbfcfca79c5e004eabb7d68158046fcbad754739e4e3dd877734e9",
+      "reader": "src/mapping.rs",
+      "prior": "blake3:ab09676ba45dbc4123f9e2e90f66cde3ace39d2a9dfe425e1cd39d964ed0cb51",
+      "current": "blake3:72a5fa4ae46b3447a8070b325c0f8019123fa7a44dc97163ad460c2de57ac119",
+      "lowering": "blake3:6ee39ad3f99921fceba9187e10e1396a42a6b845d66369cc9e85605a22951c85"
+    },
+    "publication": {
+      "domain": {
+        "domain": "uor://afflom/prisms/continuation/2",
+        "targets": {
+          "sequence": {
+            "state": "blake3:b8c108521a6159a968a64feb087631f9f41352cbb0c5ae7a43d5a05f3495fee4",
+            "operation": "blake3:b5aa2ee8931ebe48e66abbda691d8d1094f4293469a3c2575cc7d12bf1895305",
+            "kind": "predecessor"
+          },
+          "ple": {
+            "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+            "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+            "kind": "window"
+          },
+          "history": {
+            "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+            "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+            "kind": "window"
+          },
+          "memory": {
+            "state": "blake3:b9c13251bef3183c0e97afe503ac64116b4a09bf38adb1878b51015a22e0c666",
+            "operation": "blake3:d4396a70bbb52087a393e61cc73f4a30b2a8da4fb358c12dbadb03295e5c9769",
+            "kind": "rankUpdate"
+          },
+          "kv": {
+            "state": "blake3:49380acd2104fec61f559ea3d2a0e954a90e8fab8c935b1195736db62328caaa",
+            "operation": "blake3:f318c1674a24d1503cfe7082ecd53ea54097d77d677b481f0f0a93e7d76be572",
+            "kind": "orderedPair"
+          },
+          "partial": {
+            "state": "blake3:88ae0391fadab9737276a37f69d22c7524f39f8d74ddc7c6ae991ce36a7c448a",
+            "operation": "blake3:f30721d11e250971a6fd4924a10586818a33f87a33a44825582aaa9be9548425",
+            "kind": "indexUpdate"
+          }
+        },
+        "regions": {
+          "state": [
+            {
+              "record": "layer",
+              "fields": [
+                [
+                  "memory",
+                  "vector"
+                ],
+                [
+                  "partial",
+                  "vector"
+                ],
+                [
+                  "history",
+                  "rows"
+                ],
+                [
+                  "ple",
+                  "rows"
+                ],
+                [
+                  "pool.tail",
+                  "rows"
+                ]
+              ]
+            },
+            {
+              "record": "count",
+              "from": "tiles"
+            },
+            {
+              "record": "address",
+              "each": "tiles"
+            },
+            {
+              "record": "count",
+              "from": "kv"
+            },
+            {
+              "record": "address",
+              "each": "complete"
+            },
+            {
+              "record": "lane",
+              "each": "tail"
+            }
+          ],
+          "checkpoint": [
+            {
+              "record": "authority",
+              "fields": [
+                [
+                  "contract",
+                  "digest"
+                ],
+                [
+                  "producer",
+                  "digest"
+                ]
+              ]
+            },
+            {
+              "record": "sequence",
+              "fields": [
+                [
+                  "history",
+                  "tokens"
+                ],
+                [
+                  "pending",
+                  "tokens"
+                ]
+              ]
+            },
+            {
+              "record": "reference",
+              "each": "states"
+            }
+          ]
+        },
+        "order": [
+          "index",
+          "kv",
+          "state",
+          "checkpoint"
+        ],
+        "charge": "sum of aligned extents",
+        "visibility": "after root",
+        "ownership": "borrow"
+      },
+      "evidence": "blake3:f5f2b7aa606780d285384bff55f98c36d2922124df544b5be548fc301837f677",
+      "bindings": {
+        "src/context.rs": [
+          "blake3:87390d9b55105a00852d7a07f0c00859ad7deb9eb7fd6e9cf66c94b53205b027",
+          "blake3:eb09fc74c30d61af0a0ebf737ec36ed3a1910702f28e5e6c815f573c2a514c5d"
+        ],
+        "src/image.rs": [
+          "blake3:c47e218bab1bb424b64c6799783d2f2e8b77c81701fcd5ff29ae25f843569d68",
+          "blake3:656bd0e7fe124b127dc86b7bd8f8addb2f7a5ff8fd4e9062377b485c8148493b"
+        ],
+        "src/session.rs": [
+          "blake3:9a48cc0cfc6fd03cc1f8d32f1e7d8be8112fab484a06b96fad2b6193d1edd9b4",
+          "blake3:c91b7eea37fa6a07e284342286424295e9358145334d427c654cefceee8338e4"
+        ]
+      },
+      "prior": "blake3:226af31468291ca89f7af98bc392c2e7c697893f45dcd6805411cedd166859b8",
+      "current": "blake3:d2ade36f045c00b29860a5b6f42885afd6d8775ce719d6f37e03ff210d158903"
+    },
+    "delivery": {
+      "domain": {
+        "sites": [
+          {
+            "method": "predict",
+            "port": "resolution",
+            "chain": [
+              "evaluate",
+              "start",
+              "select",
+              "provenance",
+              "rows",
+              "duration",
+              "outcome"
+            ],
+            "source": [
+              "evaluate",
+              "f",
+              "op",
+              "inputs"
+            ],
+            "wire": {
+              "element": "f32",
+              "order": "little"
+            },
+            "observations": [
+              "results",
+              [
+                "outcome",
+                [
+                  "cardinality",
+                  "logits"
+                ],
+                "winner",
+                "digest"
+              ]
+            ]
+          }
+        ],
+        "order": {
+          "relation": "blake3:eef00f698eea03a604e3c7fb79f04a068485aef4203a0e29647e022b7c514be7",
+          "program": "blake3:93302bd2fd0e4c1aa43a6e07db7c6217c121b7988f07ca34d063cee0a6bd5130"
+        },
+        "coordinate": "coordinate",
+        "partition": [
+          "completeRows",
+          "increasing",
+          "joined"
+        ],
+        "identity": [
+          "count",
+          "coordinate",
+          "fingerprint"
+        ],
+        "publication": [
+          "finite",
+          "complete",
+          "ordered"
+        ],
+        "representation": [
+          "little",
+          "f32",
+          "blake3",
+          "chunk"
+        ]
+      },
+      "ports": [
+        {
+          "variant": "U0",
+          "kernel": "K0",
+          "view": "dense_view"
+        },
+        {
+          "variant": "U8",
+          "kernel": "K8",
+          "view": "eight_view"
+        },
+        {
+          "variant": "U12",
+          "kernel": "K12",
+          "view": "grouped_view"
+        },
+        {
+          "variant": "U13",
+          "kernel": "K13",
+          "view": "grouped_view"
+        },
+        {
+          "variant": "U14",
+          "kernel": "K14",
+          "view": "grouped_view"
+        },
+        {
+          "variant": "U18",
+          "kernel": "K18",
+          "view": "grouped_view"
+        },
+        {
+          "variant": "U21",
+          "kernel": "K21",
+          "view": "grouped_view"
+        },
+        {
+          "variant": "U30",
+          "kernel": "K30",
+          "view": "dense_view"
+        }
+      ],
+      "bindings": {
+        "src/context.rs": [
+          "blake3:0e0d7aecba4da04a6ad037101390ad2c8c3089e8d3a0c8b2826b102a3b619b99",
+          "blake3:87390d9b55105a00852d7a07f0c00859ad7deb9eb7fd6e9cf66c94b53205b027"
+        ],
+        "src/projection.rs": [
+          "blake3:e8b2f433fc84071153087da835ec8706970295a7e939ec1d8e568337d5c94439",
+          "blake3:61f2dc45be8d1e230cb10e2bdb40a8187a7bae21a9589fa7b81461ef1233bbc8"
+        ]
+      },
+      "evidence": "blake3:320935629714e3ddabec6d9de03c91b375d1d2edb13f993478f573e4256545bf",
+      "before": "blake3:5fed5135767cdcf0ea01a2d68de88dd5fdbda1d0abfbb7715e6c3621f5f1b2a6",
+      "after": "blake3:c1603378650d5ee653b841d35cf75563fba9e164c4d21f5d677cb3ebc1be6fde"
+    },
+    "grant": {
+      "domain": {
+        "resolution": "blake3:5dbbeb86cfaa3c231029f1a7ef5b258baa392a83513d2b4880104a119a9a1a5d",
+        "repeat": "advance",
+        "last": "observe",
+        "initial": [
+          {
+            "name": "Delta",
+            "selector": true,
+            "shape": [
+              "f32",
+              "inner",
+              "d"
+            ],
+            "origin": "corrections",
+            "initial": "positiveZero"
+          }
+        ],
+        "writes": [
+          {
+            "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+            "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+            "selector": "conditional",
+            "realization": {
+              "target": "ple",
+              "kind": "window",
+              "extent": [
+                "times",
+                [
+                  "past",
+                  "embeddingKernel"
+                ],
+                "ngram"
+              ]
+            },
+            "type": "f32",
+            "capacity": [
+              "mul",
+              "h",
+              "streams"
+            ]
+          },
+          {
+            "operation": "blake3:e1b8c11c9065f23be66415dd69d98ceeffe73e9ed1a8368afddd9473fd7e4e45",
+            "state": "blake3:f62f385d557fe08248fe77a481c9517265100b6155e065ac64a07bd1ea591787",
+            "selector": true,
+            "realization": {
+              "target": "history",
+              "kind": "window",
+              "extent": [
+                "past",
+                "kernel"
+              ]
+            },
+            "type": "f32",
+            "capacity": [
+              "add",
+              [
+                "add",
+                [
+                  "mul",
+                  "groups",
+                  "d"
+                ],
+                [
+                  "mul",
+                  "groups",
+                  "d"
+                ],
+                "inner"
+              ],
+              "inner"
+            ]
+          },
+          {
+            "operation": "blake3:f318c1674a24d1503cfe7082ecd53ea54097d77d677b481f0f0a93e7d76be572",
+            "state": "blake3:49380acd2104fec61f559ea3d2a0e954a90e8fab8c935b1195736db62328caaa",
+            "selector": false,
+            "realization": {
+              "target": "kv",
+              "kind": "orderedPair",
+              "boundary": "kvWidth",
+              "origin": "position",
+              "packing": "group"
+            },
+            "type": "f16",
+            "capacity": "kvPair"
+          },
+          {
+            "operation": "blake3:f30721d11e250971a6fd4924a10586818a33f87a33a44825582aaa9be9548425",
+            "state": "blake3:88ae0391fadab9737276a37f69d22c7524f39f8d74ddc7c6ae991ce36a7c448a",
+            "selector": false,
+            "realization": {
+              "target": "partial",
+              "kind": "indexUpdate",
+              "grant": "RESTORE"
+            },
+            "type": "f32",
+            "capacity": "indexWidth"
+          }
+        ],
+        "readout": "PREDICT",
+        "cuts": {
+          "advance": [
+            {
+              "fixed": [
+                "transport"
+              ],
+              "rate": [
+                "advance"
+              ]
+            }
+          ],
+          "observe": [
+            {
+              "fixed": [
+                "transport"
+              ],
+              "rate": [
+                "observe"
+              ]
+            }
+          ],
+          "predict": [
+            {
+              "fixed": [
+                "transport",
+                "scores"
+              ],
+              "rate": []
+            }
+          ]
+        },
+        "delivery": {
+          "borrow": "resolve",
+          "unresolved": "added",
+          "release": "release"
+        }
+      },
+      "evidence": "blake3:908b044a9ddb5c52054f1979d6bcdd1bc0fee37ce19d9b346660163cd036fa4e",
+      "bindings": {
+        "src/chat.rs": [
+          "blake3:f6ebda4c729553f2ad94b0142035e621f95a6376ef51eca94f9e00d7e9e33e47",
+          "blake3:0287420b3701cbce84e4ee4229b53332c70e69a80c78b89491479c4140c85f83"
+        ],
+        "src/context.rs": [
+          "blake3:cf857784aca432dcae798b6ae953957778fdf976c138e444e676780ff30a06af",
+          "blake3:0e0d7aecba4da04a6ad037101390ad2c8c3089e8d3a0c8b2826b102a3b619b99"
+        ],
+        "src/image.rs": [
+          "blake3:bb24d8016fb4acc4209216cae331f0e1db13f6f9b238da85a97b0d4b0fbbb777",
+          "blake3:c47e218bab1bb424b64c6799783d2f2e8b77c81701fcd5ff29ae25f843569d68"
+        ],
+        "src/transition.rs": [
+          "blake3:8d3f5e6570921a07ed80dbd391e0599e1defa78b2f4792309dc421ec18272bd8",
+          "blake3:79bd77e2dffb5e31df9ce1c867e18b16caf051866193fefb5775f47e8e4f5851"
+        ]
+      },
+      "unit": "blake3:3af0a628794044fac549cc8c31335c2438e82ac11f170bc56981d081d4dda976"
+    },
+    "ingress": {
+      "quotient": "blake3:deca95090cd7aa368b5ad780447615dfe4ad9a605782c747a421bdcc3d8e335b",
+      "domain": "blake3:2f5ba6159823667d8f3db456a7772bed96ec2875190204c2f9f278e4f35dc4c8",
+      "bindings": {
+        "src/chat.rs": [
+          "blake3:6139efd9425b692dc36b5f8c403aea8833023d02f74be31f79f8c15ec81733ad",
+          "blake3:f6ebda4c729553f2ad94b0142035e621f95a6376ef51eca94f9e00d7e9e33e47"
+        ],
+        "src/direct.rs": [
+          "blake3:5ac0076e8c80f281dbda83ca82565a7d1c93fad702bd0dafd4888c9b8448a34b",
+          "blake3:1ce99a6745371749e2836a2fc86b4c2f6e17a77badef6ed6dd0df75352716584"
+        ],
+        "src/image.rs": [
+          "blake3:b81d7b60976dfba607c2038b45837698587cbb91f20279bd05422bfaf9e44abb",
+          "blake3:bb24d8016fb4acc4209216cae331f0e1db13f6f9b238da85a97b0d4b0fbbb777"
+        ],
+        "src/lex.rs": [
+          "blake3:e7778a8fca42703de2193520de1325f232d330e9df1c9c9c27451948c2cf7ee0",
+          "blake3:175da0f38b55f4de0af2f44cc3f61f7255ee6ce2b8744e1c78e8c8a7a23b84f1"
+        ],
+        ".local/system/partition.rs": [
+          "blake3:723c7ecae5b4ac6a2739351ed3883cbbcd4e41ff827117232ba16c273ecfd107",
+          "blake3:c0387f7ab7d3c39fd1f37f9e48e00eedfb0c219b52c45ed1a907bd4314e64f4a"
+        ]
+      }
+    },
+    "ancestry": {
+      "resolution": "blake3:36309b4d1a9fef7328cfefa46c62cd81c64f79367dd92e6c85bb8be558f48f08",
+      "prior": "blake3:4a20374b40df63ee4f16a895b669ca73b0e5355852eeef3fe008cbf8b6e0d442",
+      "adapter": "blake3:8516826cc588b923f2290ccaf04bdb37265fa54962cfa7412601ca5449a5e89d",
+      "unit": "blake3:62688724ac366b426702b565479466612b5cd5d5c9ca70d3b0934e077be2b033",
+      "count": 857
+    },
+    "residency": {
+      "resolution": "blake3:06f5bd8417ff8f39e920344f656f6c1aeb8162edb24c57303435bacfd17ad7c0",
+      "prior": "blake3:42dff1620731dd2463182e0ce5957373111917661b5c36a74953c0910faf223f",
+      "adapter": "blake3:773c74614e68da34b88efd6fdf0532e30edaf459f36853a8aa54b34b75eefdd4",
+      "unit": "blake3:c79242beb760b9d03c295e4347b92b862af7503b683dd6b734aad0d4d7c54c58",
+      "count": 1530
+    },
+    "products": {
+      "resolution": "blake3:67e442b541e78918d2ac9c7e23ce58f1905ce59065fdd6b328cd169c84e11f7a",
+      "prior": "blake3:fed81f1be1b760901e4b78c5eba71bc1157da75f78552abc51dcc2e84bd1a6f7",
+      "adapter": "blake3:3c67d9ab6a4c9d6b8460fe9decc31abe1099288460368ec140c44dcc4947eb8a",
+      "unit": "blake3:04783b0ca81e5b7fef3d8813191668aae90e39b6b1b31ba05a68b4b68a18e1c7",
+      "count": 1079
+    },
+    "frontier": {
+      "previous": "blake3:954c3cf2b4708284d2c90fe376fe64fce08bec7d035e4e516bca510f7e054673",
+      "caller": "blake3:7a6beb0d4b58bd24f0dd3485771fe97a5178d41bab09e1781792379426e61fb7",
+      "projection": "blake3:5fed5135767cdcf0ea01a2d68de88dd5fdbda1d0abfbb7715e6c3621f5f1b2a6",
+      "count": 2160,
+      "resolution": "blake3:5dbbeb86cfaa3c231029f1a7ef5b258baa392a83513d2b4880104a119a9a1a5d",
+      "choice": {
+        "prior": "blake3:438f431fe799bd99910d7d86e7d3ef4085064cb284e067afb216ed9123ea7b29",
+        "adapter": "blake3:21d839996c99e6314d19817ec02ee5978f4e668bc4ae5d3e8fe2cfdbce2d6f5f",
+        "unit": "blake3:5ec6d833e44b33089ddce8809fbe12610055450f7a8224fec22c9197dcd5ca04",
+        "count": 43
+      },
+      "logical": "blake3:b7baa6031b7f97d1a7688271e502a5c07a6d3a13234a6e8126fc1a122b0e7fe1"
+    },
+    "recording": {
+      "before": {
+        "src/decode.rs": "blake3:4b8900b30bb6b1062f7eac1737c089c412612c3f5c7a83a41e23c323585d9865",
+        ".local/system/machine.rs": "blake3:057f76e2326b86c58790093445043d62debba20c4244aa5b6e6bc9e1564f29a8"
+      },
+      "after": {
+        "src/decode.rs": "blake3:7a6beb0d4b58bd24f0dd3485771fe97a5178d41bab09e1781792379426e61fb7",
+        ".local/system/machine.rs": "blake3:f47f789e7ff3ea3e8a1260daf2bb6b9c2b2ed5bad3526b653e8b987e141a5750"
+      },
+      "resolution": "blake3:2f07d9dcb0373b7bbb25aaaf7d2a1ea51c767ad93151c317c5b8e8802f3f5461"
+    },
+    "rule": "blake3:b1d4c787041459e4b9cb9e1cbccbde30e547e8414ad11a2556d3ce6f331db2c4",
+    "ordered": "blake3:54121bad9477add7385f2f6a7252a73bbd361472c87896890823bf5018d73416",
+    "entries": [
+      {
+        "name": "MAGNITUDES",
+        "bytes": 4,
+        "count": 768,
+        "alignment": 4
+      },
+      {
+        "name": "NEGATE",
+        "bytes": 8,
+        "count": 256,
+        "alignment": 8
+      },
+      {
+        "name": "PARITY",
+        "bytes": 8,
+        "count": 128,
+        "alignment": 8
+      }
+    ],
+    "platform": {
+      "linked": "blake3:9d65e77696e26d917795275ede931da3299d2025033b0236f507c1b77a98f34b",
+      "predecessors": [
+        {
+          "identity": "blake3:77c1fa73a30530f739e8beb76101796d040b8ac1306e680e47ae9734ee4538f6",
+          "stamp": "blake3:d8a3d2e1d74c8dd7cab572b9d4410c2fd0e25a03e699e04ed78a31e01602b04e",
+          "readers": {
+            "src/runtime.rs": "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+            "src/team.rs": "blake3:cbb51c55248aee9bab8093e45cf5509ef432de308af4fa3e405252942554d217"
+          }
+        },
+        {
+          "identity": "blake3:b1bed1d9866e9d0dd089a2ac450c88ad625afda0901b5aedd74da6c48b6866f5",
+          "stamp": "blake3:a53f9a7620f2f691df7b7a895625982edabc0829b2412b981642bcf469258af4",
+          "readers": {
+            "src/runtime.rs": "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+            "src/team.rs": "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
+          }
+        },
+        {
+          "identity": "blake3:720e0d3532fa6a291af98ebd8fdf8f00b5ef366982cddabf38adeda0a5154b93",
+          "stamp": "blake3:f3b657e80d8af4636a7bd779a8831291779c89084ab191bacc9e71b477031f24",
+          "readers": {
+            "src/runtime.rs": "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+            "src/team.rs": "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
+          }
+        },
+        {
+          "identity": "blake3:3f0ae2d9c7fd9368956d85c3f07a864e1bfab4a8f108f06cdcb0f178a8b0a6dc",
+          "stamp": "blake3:fe334a26fd90debe5a9226517817ffd47ecdd98c2a2a627551e671898c8a09a2",
+          "readers": {
+            "src/runtime.rs": "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+            "src/team.rs": "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
+          }
+        },
+        {
+          "identity": "blake3:a151f4ba275bd50b6e0a0c5c1db2f417d83360cdbb675dd54d6899996f86caba",
+          "stamp": "blake3:ce011c922f7c18f24cfc6b7549f6caed106244809e3449327df800ab0ddb0861",
+          "readers": {
+            "src/runtime.rs": "blake3:5289f898fd9df131a8f0633330b70e4c6025e1c430f31ab733d88ceec235c362",
+            "src/team.rs": "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
+          }
+        },
+        {
+          "identity": "blake3:5645567d76a3a2b7dbf11bd039e693329c13e939baa7c2c48942ea058ab051c9",
+          "stamp": "blake3:7ebdc48cdbd44d23535db4b5cde61c6b701303eaa6b03bae51f6e079ad026476",
+          "readers": {
+            "src/runtime.rs": "blake3:5289f898fd9df131a8f0633330b70e4c6025e1c430f31ab733d88ceec235c362",
+            "src/team.rs": "blake3:70d6b5208ecd00bf0beca85105c80b03ff78e58cf27076be3fccf6095c7f19fc"
+          }
+        },
+        {
+          "identity": "blake3:cc2bd5dd4d5cc4fb3a5acd41ad9371eaae770416336094d017e19315557bd7fd",
+          "stamp": "blake3:c0612d2b8836b8470524279279a1c1a18843c9c8253814b5c259953909f0bdbe",
+          "readers": {
+            "src/runtime.rs": "blake3:82a2b9fc1456fbc60eb3389761c5d187a71c09b6e0792acae5fb1d2b28c22411",
+            "src/team.rs": "blake3:ae089616c200d099aa9ec5b5b4fd8ce3c2a31c99de7f2279f82e4b3ddb6d0f3e"
+          }
+        },
+        {
+          "identity": "blake3:8206e83517b959c93d3bc166eb643d180d59bd458b72429b4e1fb945255738ac",
+          "stamp": "blake3:2a4e68a9c1d3148e5d0b03fad9984deb5173bba023784d9279a2e044b14abf23",
+          "readers": {
+            "src/runtime.rs": "blake3:82a2b9fc1456fbc60eb3389761c5d187a71c09b6e0792acae5fb1d2b28c22411",
+            "src/team.rs": "blake3:ae089616c200d099aa9ec5b5b4fd8ce3c2a31c99de7f2279f82e4b3ddb6d0f3e"
+          }
+        }
+      ],
+      "bindings": {
+        "src/runtime.rs": [
+          "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829",
+          "blake3:f0eee8eb121f50b9e46faa17e78f11395627d038d5f4bcadc6b9ed9ae8b06829"
+        ],
+        "src/team.rs": [
+          "blake3:cbb51c55248aee9bab8093e45cf5509ef432de308af4fa3e405252942554d217",
+          "blake3:cbb51c55248aee9bab8093e45cf5509ef432de308af4fa3e405252942554d217"
+        ]
+      }
+    },
+    "wire": "blake3:244c26b616fff983754dae61c34ef704862fddb0a7f6f02e55445b73becbc899",
+    "members": [
+      {
+        "contract": "blake3:2f63035d0a771baa35041c8f4f75502654243accb489577f56e9a1e7af967a2d",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:9d65e77696e26d917795275ede931da3299d2025033b0236f507c1b77a98f34b",
+        "captured": true
+      },
+      {
+        "contract": "blake3:bbeb5f95935b7f65ce29d573cda3c625616a4da23f60babc863d87321bd2c792",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:d8a3d2e1d74c8dd7cab572b9d4410c2fd0e25a03e699e04ed78a31e01602b04e",
+        "captured": true
+      },
+      {
+        "contract": "blake3:490a8b5f70f30397883f4b179d1a78d8d2a3fd96d795928034e79ba88f412828",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:a53f9a7620f2f691df7b7a895625982edabc0829b2412b981642bcf469258af4",
+        "captured": true
+      },
+      {
+        "contract": "blake3:0de9d8fb96c823da4880a04c3d9f9edc0ee6dc89c9680d26a71f22aa93b33b65",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:f3b657e80d8af4636a7bd779a8831291779c89084ab191bacc9e71b477031f24",
+        "captured": true
+      },
+      {
+        "contract": "blake3:ace9f6e4ffa9e529581df347aac500714f40bb29200304fba65542fb76b56f86",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:fe334a26fd90debe5a9226517817ffd47ecdd98c2a2a627551e671898c8a09a2",
+        "captured": true
+      },
+      {
+        "contract": "blake3:869bb7cc6c476523e322ee0ce0ee56339025b93fe471ad4dc2a9be94a993cde1",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:ce011c922f7c18f24cfc6b7549f6caed106244809e3449327df800ab0ddb0861",
+        "captured": true
+      },
+      {
+        "contract": "blake3:5f746d3e06be8b8e252ae2ba4db4779d02cd1e49bb0352f06b970ad2da266e29",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:ce011c922f7c18f24cfc6b7549f6caed106244809e3449327df800ab0ddb0861",
+        "captured": false
+      },
+      {
+        "contract": "blake3:8733b08c884a4cb2dd6a4ce22dbfc78465fbf8b9aadb5cfad43dbcab91fe67b1",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:7ebdc48cdbd44d23535db4b5cde61c6b701303eaa6b03bae51f6e079ad026476",
+        "captured": false
+      },
+      {
+        "contract": "blake3:0da54a263df655220ab44224d2411b7bd9299ecf7c49f1b44557fee476a0e46e",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:c0612d2b8836b8470524279279a1c1a18843c9c8253814b5c259953909f0bdbe",
+        "captured": false
+      },
+      {
+        "contract": "blake3:b804d12e09652527b7e16573c7dc51907612a0c408490f7ff646c39d0916174d",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": false,
+        "platform": "blake3:2a4e68a9c1d3148e5d0b03fad9984deb5173bba023784d9279a2e044b14abf23",
+        "captured": false
+      },
+      {
+        "contract": "blake3:dc40ba00394faf8af2371e6a000c9fbff149787b728efdaab1544c1bf446e4e8",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:82ee377b8c234f746ce00039683c8723d2c1a87c06c23d97227b266239ec6c8e",
+        "prior": true,
+        "platform": "blake3:2a4e68a9c1d3148e5d0b03fad9984deb5173bba023784d9279a2e044b14abf23",
+        "captured": false
+      },
+      {
+        "contract": "blake3:98e09eeb4c3c7c22223c25b673f04a4317b8e85d6ff32b5b5351c044a6ecb331",
+        "projection": "blake3:7f1535664e9f0a98177890733c31ca704b72c8794b74bba1c2999d259102a644",
+        "dictionary": "blake3:f84523c9053a9ce82c320d33b874e1e9521f1f7d11ac97ae076d35194a078c8b",
+        "prior": true,
+        "platform": "blake3:2a4e68a9c1d3148e5d0b03fad9984deb5173bba023784d9279a2e044b14abf23",
+        "captured": false
+      },
+      {
+        "contract": "blake3:8ccff4ae223fc65aa87e17d0d7413b1f27ad7fe90c884648b7bcf1685d08bd94",
+        "projection": "blake3:fe849acbacbfa1e03c7397928d86a804602016bf99f77fced6e4e69942e6add2",
+        "dictionary": "blake3:f84523c9053a9ce82c320d33b874e1e9521f1f7d11ac97ae076d35194a078c8b",
+        "prior": true,
+        "platform": "blake3:2a4e68a9c1d3148e5d0b03fad9984deb5173bba023784d9279a2e044b14abf23",
+        "captured": false
+      }
+    ],
+    "normal": "blake3:2f63035d0a771baa35041c8f4f75502654243accb489577f56e9a1e7af967a2d",
+    "guard": "blake3:d2e5cca10ae75964f532824b0f495bddee300cfd2a4d9ab300a98dc9b9c9cf54"
+  }
+}
