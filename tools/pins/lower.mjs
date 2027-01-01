@@ -43,6 +43,8 @@ function transform(path,artifact){
       change('const p={bytes,measure,retire,immutable};','const p={bytes,measure,immutable};disposers.set(p,retire);');
       change('      p.retire();',`      if(p.pinned||!entries.has(p))throw Error('Invalid retirement');
       disposers.get(p)(p);`);
+      change("import {placement}", "import {ingress} from '../../tools/pins/ingress.mjs';import {placement}");
+      change("let fence,joining=false;", "let fence,joining=false,transaction;");
       change('    afterRead(f){',`    descriptor(ptr,size,view){
       const end=ptr+size;
       if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(end)||end>view.byteLength)
@@ -52,16 +54,23 @@ function transform(path,artifact){
     fence(f){
       if(fence)throw Error('Duplicate pool owner');
       fence=f;
+      const abandon=ptr=>layout.release(ptr);
+      const retire=p=>layout.release(p.block.ptr,p);
+      function discard(p){
+        if(!p.immutable||!locks.has(p)||p.block.offer!==p)
+          throw Error('Invalid browser operand lease');
+        fence.release(p);
+        locks.delete(p);p.pinned=false;
+        release(p);
+        retire(p);
+      }
+      transaction=ingress({prepare,claim,heap:()=>heap(),abandon,retire,discard},f.costs);
       return {
-        abandon(ptr){layout.release(ptr);},
-        retire(p){layout.release(p.block.ptr,p);},
+        abandon,retire,reserve:transaction.reserve,place:transaction.place,
+        complete:transaction.complete,finish:transaction.finish,
         settle(p){
-          if(!joining||!p.immutable||!locks.has(p)||p.block.offer!==p)
-            throw Error('Invalid browser operand lease');
-          fence.release(p);
-          locks.delete(p);p.pinned=false;
-          release(p);
-          layout.release(p.block.ptr,p);
+          if(!joining)throw Error('Invalid browser operand lease');
+          discard(p);
         }
       };
     },
@@ -78,9 +87,9 @@ function transform(path,artifact){
       if(!owner)fence?.barrier();
       layout.release(ptr,owner);
     }`);
-      change('claim(src.length,()=>({restore:micros,write:0}),()=>{',
-        'claim(src.length,()=>({restore:micros,write:0}),owner=>{');
-      change('          layout.release(ptr);','          layout.release(ptr,owner);');
+      const install=text.slice(text.indexOf('    install(src,'),text.indexOf('    resize(limit)'));
+      assert(install.includes('dst.set(src,ptr);'));
+      change(install,'    install(...args){return transaction.install(...args);},\n');
       break;
     case 'executable.mjs':
       change('executionViews(pool,resize)','executionViews(pool,resize,leases)');
@@ -116,7 +125,17 @@ function transform(path,artifact){
       change('    const response = missing.length','    leases.demand(tensor,selected);\n    const response = missing.length');
       change('          payloads.set(payload,p);','          leases.publish(p,offer,payload);payloads.set(payload,p);');
       change('      const target=heap();', '      const target=heap();leases.acquire(tensor,selected,offsets,target,dest,(ranks?ranks.slots*2:offsets.length)*addressBytes);');
-      change('for (const ptr of placements) pool.vacate(ptr);','for (const ptr of placements) leases.abandon(ptr);');
+      change('missing, name, base, stride) {','missing, name, base, stride, place) {');
+      change('selected,missing,name,base,stride);','selected,missing,name,base,stride,leases.place);');
+      change('proof?.blob ?? Blob.prototype.slice.call','Blob.prototype.slice.call');
+      change('proofs.set(relative,{payload:key,stride,blob});','proofs.set(relative,{payload:key,stride});');
+      change('known.set(key, bytes);','known.set(key,place(key,bytes));');
+      change('let placements=[];', '');
+      change('placements=pool.prepare(pending.size,stride);','leases.reserve(pending,stride);');
+      change("          if (!placements.length) throw Error('Unadmitted executable view');",'');
+      change('},placements.pop());','},payload);');
+      change("if (placements.length) throw Error('Unused executable placement');","leases.complete();");
+      change('for (const ptr of placements) pool.vacate(ptr);','leases.finish();');
       change('      const refs=new Uint32Array(target.buffer','      if(!ranks){const refs=new Uint32Array(target.buffer');
       change('refs[i]=selected.get(offset).physical.ptr;','refs[i]=selected.get(offset).physical.ptr;}');
       change('    }\n  };\n}', '    }\n  });\n}');

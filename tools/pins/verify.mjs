@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {comparison} from './comparison.mjs';
 import {join} from 'node:path';
 import {identity} from '../../src/prism/intent.mjs';
 import {issue,check,writeRecord} from '../qualify-flows.mjs';
@@ -18,7 +19,7 @@ import authority from '../../prism/segments/equivalence.json' with {type:'json'}
 
 const read=(dir,key)=>JSON.parse(readFileSync(join(dir,key+'.json')));
 export function validate(pairs,browser){
-  const order=[browser,baseline,baseline,browser];
+  const order=[browser,baseline,baseline,browser,baseline,browser,browser,baseline];
   assert.equal(pairs.length,order.length);
   for(const [i,p] of pairs.entries()){
     const source=order[i];
@@ -33,7 +34,14 @@ export function validate(pairs,browser){
     assert(p.verifyMs<=p.readyMs&&p.readyMs+p.elapsedMs<=p.wallMs);
     assert.equal(p.verificationBytes-pairs[1].verificationBytes,
       source.binding.operand.memory-baseline.binding.operand.memory);
-    verifyPins(p.pins);
+    verifyPins(p.pins,source.binding.operand.telemetry.fields);
+    if(source===browser){
+      // In the fresh worker the only other source reads are the verified
+      // embedding groups. Every expert byte must enter a private offer.
+      assert.equal(p.pins.operandEarlyBytes,p.sourceBytes-p.rowProofReads);
+      assert.equal(p.pins.operandCommittedBytes,p.pins.operandReservedBytes);
+      assert.equal(p.pins.operandPlacedBytes,p.pins.operandCommittedBytes);
+    }
     for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
       assert.equal(p.pins[key],source.runs.prefill.pins[key]);
   }
@@ -45,6 +53,8 @@ export async function plan(dir,live=false){
   assert.deepEqual(browser.binding,binding);
   verifySample(browser);
   validate(pairs,browser);
+  const report=comparison(pairs,browser);
+  assert.equal(readFileSync(join(dir,'comparison.md'),'utf8'),report);
   const withdrawal=read(dir,'withdraw');
   assert.deepEqual(withdrawal.worker,browser.worker);
   assert.equal(withdrawal.aborted,true);
@@ -91,11 +101,11 @@ export async function plan(dir,live=false){
   const guest=add('incidence',binding.operand,['prism/obligations/equations.json',
     'prism/obligations/compile.mjs','prism/obligations/instance.mjs','tools/build-obligations.mjs',
     'prism/obligations/demand.mjs','tools/pins/program.mjs'],control);
-  const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs',
+  const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs','tools/pins/ingress.mjs',
     'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest);
   const inference=add('lifecycle',browser,['tools/pins/sample.mjs','tools/pins/suite.mjs'],owner);
   const release=add('withdrawal',withdrawal,['tools/pins/withdraw.mjs'],owner);
-  const measurements=add('orders',pairs,['tools/pins/trial.mjs'],owner);
+  const measurements=add('orders',{pairs,report},['tools/pins/trial.mjs','tools/pins/comparison.mjs'],owner);
   add('delivery',site,['tools/pins/verify.mjs','tools/pins/seal.mjs','test/pages.test.mjs',
     'test/delivery.test.mjs','tools/pins/package.mjs','tools/pins/reproduce.sh'],inference,measurements,release);
   return {action:'create',initialCredits:authority.checkpoint.credits,steps};
@@ -107,6 +117,7 @@ if(import.meta.main){
   const [dir,action]=process.argv.slice(2);
   if(action==='issue'){
     writeRecord(join(dir,'site.json'),current());
+    writeFileSync(join(dir,'comparison.md'),comparison(read(dir,'pairs'),read(dir,'lifecycle')));
     const graph=await plan(dir,true);
     writeRecord(join(dir,'equivalence.json'),await issue(graph));
   }

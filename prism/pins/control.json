@@ -1,5 +1,5 @@
 {
-  "revision": "4a98d27f3cf6757e644cdd943d313389520e2fac",
+  "revision": "2ae5675f152aa72bcfd011a605220a024f35c335",
   "graph": {
     "action": "create",
     "initialCredits": 4,
@@ -10,43 +10,50 @@
         "requires": []
       },
       {
-        "id": "incidence",
-        "payloadKappa": "blake3:2a292deb858a5b938d3889b9ff271861aa2d8dbdd743a6df13c8bcd4fb2bd9fb",
+        "id": "control",
+        "payloadKappa": "blake3:344f74b332bfe5dca1dcf176e9c280aea7a899131418f0ba690a391ac55b2da9",
         "requires": [
           "history"
         ]
       },
       {
+        "id": "incidence",
+        "payloadKappa": "blake3:945e19f86b73506b448328a52869017397ff4c4d0dac1d69823010847e21a719",
+        "requires": [
+          "control"
+        ]
+      },
+      {
         "id": "leases",
-        "payloadKappa": "blake3:7fa14aed160ac8c664a16d78579a8cafc95f4c7b61d06fdaecaae0f813e17739",
+        "payloadKappa": "blake3:be507ed68621dd600e8800c9149520a88b9b00aa6d944f2899782c3d870dd2eb",
         "requires": [
           "incidence"
         ]
       },
       {
         "id": "lifecycle",
-        "payloadKappa": "blake3:0d554e98121a690e7cc5c036371f21ec4c08f51580e78c37497a0336a2f82e26",
+        "payloadKappa": "blake3:4e6715650caf9ed029e2bf3f1c31f0f926e589970af641a4f0b29207e40aa03d",
         "requires": [
           "leases"
         ]
       },
       {
         "id": "withdrawal",
-        "payloadKappa": "blake3:b59c252b6130d26597a08983a045e585debab7f2f1eea5a6f77df526ea0872f0",
+        "payloadKappa": "blake3:c448bc5434b54abfc1ebf2ee9364549cdbe8fb1eab08874cef1d3bab9369487b",
         "requires": [
           "leases"
         ]
       },
       {
         "id": "orders",
-        "payloadKappa": "blake3:befae0b95f471430bdce6c43375e910f9079308ec6e94adf8cf351b8f11a7f30",
+        "payloadKappa": "blake3:d7ac785fe9e5567d3c525659dbd19cd6dd2528396e1c1c7d841657b9c6715e13",
         "requires": [
           "leases"
         ]
       },
       {
         "id": "delivery",
-        "payloadKappa": "blake3:c78dce4d0bea15d4169898e2886e6e568155fce76b93d962e16a4e756eb763a6",
+        "payloadKappa": "blake3:f5d93d51da835308390b6490b0f3d6f933c974b094b8ceffa5b66c1831a9b1fa",
         "requires": [
           "lifecycle",
           "orders",

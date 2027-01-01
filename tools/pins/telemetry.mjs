@@ -4,7 +4,15 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {identity} from '../../src/prism/intent.mjs';
 import {fields as prior} from '../segments/telemetry.mjs';
-export const fields={
+export const ingressFields={
+  'vtensor.operand.reserved_bytes':'operandReservedBytes',
+  'vtensor.operand.committed_bytes':'operandCommittedBytes',
+  'vtensor.operand.abandoned_bytes':'operandAbandonedBytes',
+  'vtensor.operand.placed_bytes':'operandPlacedBytes',
+  'vtensor.operand.early_bytes':'operandEarlyBytes',
+  'vtensor.operand.place_us':'operandPlaceMicros'
+};
+export const fields={...ingressFields,
   'vtensor.operand.requests':'operandRequests',
   'vtensor.operand.prepares':'operandPrepares',
   'vtensor.operand.acquires':'operandAcquires',

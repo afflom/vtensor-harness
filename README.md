@@ -2,7 +2,7 @@
 
 [Open browser chat](https://afflom.github.io/vtensor-harness/) · [Download the Linux x86-64 API](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism) · [SHA-256](https://github.com/afflom/vtensor-harness/releases/download/v0.7.48/prism.sha256)
 
-[Browser operand ownership](prism/pins/README.md) uses the shared indexed compiler to resolve repeated reads within a numerical call. Fixed frames transfer ownership, and weight and KV placements require the current allocation identity for release. The report includes cancellation checks and paired Chromium timings.
+[Browser operand ownership](prism/pins/README.md) charges missing weights to the shared memory pool before expert reads start. Each verified weight goes straight into its reserved destination. Numerical consumers receive the ordered views once the whole group succeeds. The report includes cancellation, memory pressure, restoration and paired Chromium tests.
 
 [Indexed embedding verification](prism/segments/README.md) removes 2.88 GB from mandatory browser startup checks. A fresh 48-position prompt verified 40.67 MB of selected groups. Paired local Chromium runs averaged 47.59 s from launch through one generated token, down from 52.06 s. This excludes model download and discovery.
 
