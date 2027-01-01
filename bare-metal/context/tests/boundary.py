@@ -4,6 +4,8 @@ from pathlib import Path
 from hashlib import sha256
 import json
 import sys
+import subprocess
+import os
 
 root = Path(__file__).resolve().parents[1]
 groups = json.loads((root/'checks/boundary.json').read_text())
@@ -14,6 +16,16 @@ actual = {str(p.relative_to(root)) for directory in ['src', 'system', 'examples'
 actual.update(['../src/boot.rs', 'tests/notifications.rs', 'index.py', 'inputs.py'])
 actual.update('sdk/'+name for name in json.loads((root/'checks/generated.json').read_text())
               if name.endswith('.rs'))
+# Include the actual compiler and relation inputs even in a relocated build.
+harness = Path(os.environ.get('HARNESS',root.parents[1])).resolve()
+external = json.loads(subprocess.check_output(
+    ['node','--input-type=module','-e',
+     "import {inputs} from './system/holds.mjs'; console.log(JSON.stringify(inputs))"], cwd=root))
+for name in external:
+    path = (harness/name).resolve(strict=True)
+    if not path.is_relative_to(harness) or not path.is_file():
+        raise ValueError(('unbound harness input',name))
+    actual.add('harness/'+name)
 counts = Counter()
 for group, contract in groups.items():
     if set(contract) != obligations or not all(contract.values()):

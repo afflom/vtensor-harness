@@ -2510,3 +2510,26 @@ At a matched 420 MiB grant, [control first](../checks/coordinates/lease/0-previo
 The [physical plan](../checks/coordinates/physical-flow.json) has 1,186 operations. Console stored 1,195 entries across ten checkpoints, including nine `import` steps for cross-checkpoint evidence. The [custody plan](../checks/coordinates/custody-flow.json) has another 18 steps. To stage just the public dependency graph and retain the verification inventory locally, run `node tests/observations.mjs checks/coordinates --stage-plan` in the prepared build. The exported steps carry operation IDs, ordered dependency IDs and content addresses. Running without a mode verifies the reconstructed graph against the recorded receipts.
 
 The total instruction count increased from 162,519 to 163,384 across the same seven images. The [new source classification](../checks/boundary.json) adds the coordinate compiler to the ownership boundary. Classification precedes obligation counting. An omitted executable source now invalidates the inventory before the verifier can report a difference.
+
+## Scoped operand comparison
+
+Use the [full guest comparison](#full-guest-comparison) with control `a600ee3`, compatible writer `5f92fee` and incompatible writer `eb36e18`. The [shared compiler](../../../prism/obligations/README.md) emits the immutable scope consumed by the [physical reader](../src/resident.rs). Its new [Console admission](../system/decoder.json) binds that scope to the decoder. Inverting the substitution recovers all 41 previous projections and nine continuation contracts.
+
+The full guest changed from `4f73501c` to `a01aac13`. The independent [diskless image](../checks/holds/diskless.json) does not consume the new binding and retained `4b49a98b`. The [eight-readout guest trials](../checks/holds/result.json) and [native](../checks/holds/host.log) [trials](../checks/holds/cpu-reverse/host.log) agreed on ordered digests of 1,986,560 scores each and emitted the same bytes. Times are in seconds. The [timing report](../checks/holds/admission.md) sums guest intervals and uses the CLI timer for native execution. Compare within a target.
+
+| Target and launch order | Control first text | Candidate first text | Control total | Candidate total |
+| --- | ---: | ---: | ---: | ---: |
+| ARM64 control first | 14.43 | 17.61 | 64.82 | 75.30 |
+| ARM64 candidate first | 11.31 | 11.83 | 53.24 | 57.12 |
+| Linux control first | 5.10 | 5.96 | 21.82 | 19.33 |
+| Linux candidate first | 4.12 | 4.82 | 16.60 | 21.17 |
+
+Guest throughput after first text fell from 0.139 to 0.121 and from 0.167 to 0.155 tokens per second. Both versions processed 222,972,263 blocks, read 1,646,198,784 bytes and consumed 14,526,449,408 mapped bytes. Both made 1,349 reads covering 25,119 verified pages. First output also regressed in both short guest comparisons. The measurements include changing host load. They establish a regression in these trials and do not isolate the contribution of each new check.
+
+[Restoration](../checks/holds/transfer.json) retained 53 positions, evaluated 14 new ones and matched the independent continuation. An incompatible predecessor was refused before readiness without changing the stored state. The [84 MiB trial](../checks/holds/boundary-84.log) refused before publication and the [85 MiB trial](../checks/holds/split.log) completed the same request in two ordered intervals. Private RAM excludes the shared mapped weights and external volume.
+
+The [reconstructed scope](../checks/holds/obligations.md) contains 163,712 ARM64 words across seven images. The strict gate rejects the remaining 8,507 obligations. [The scope tests](../tests/holds.sh) check duplicate issuance, reference escape, preparation failure and withdrawal with an active sibling. The worker protocol, DMA completion and instruction refinements still require independent evidence. These tests do not simulate withdrawing a live guest request during a device transfer.
+
+The [Console plan](../checks/holds/physical-flow.json) covers 1,201 logical operations across ten checkpoints. The [custody workflow](../checks/holds/custody-flow.json) binds 18 more steps. [Independent physical replay](../checks/holds/custody.json) counted 4,536 leases and zero pinned bytes at settlement in the split trial. The 65,536-byte transfer term is subtracted in the accounting identity. It cannot independently establish an under-reservation. The quoted and observed remaining space differed by 189,344 bytes in this trial.
+
+Neon High challenged the attribution of the three allocations surviving shutdown. Replaying the [previous](../checks/coordinates/custody.json) and [new](../checks/holds/custody.json) complement traces gave the same live payload of 832 bytes in both the declined and split cases. The three sizes of 56, 768 and 8 bytes are consistent with the [interrupt map and bitmap](../src/irq.rs) and [CPU table](../src/team.rs). This is a size comparison. A proof of ownership still requires linking the returned addresses to the published pointers and showing that all late accesses are quiescent.

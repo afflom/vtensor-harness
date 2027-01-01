@@ -106,6 +106,9 @@ if (( $# )); then
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Families
     lean -DwarningAsError=true -R tests -o target/proof/Coordinates.olean tests/Coordinates.lean | cmp - checks/coordinate-axioms.log
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Coordinates
+    lean -DwarningAsError=true -R tests -o target/proof/Holds.olean tests/Holds.lean | cmp - checks/holds-axioms.log
+    LEAN_PATH="$PWD/target/proof" leanchecker --verbose Holds
+    bash tests/holds.sh
     python3 -B tests/families.py >target/proof/Instances.lean
     LEAN_PATH="$PWD/target/proof" lean -DwarningAsError=true -R target/proof -o target/proof/Instances.olean target/proof/Instances.lean
     LEAN_PATH="$PWD/target/proof" leanchecker --verbose Instances

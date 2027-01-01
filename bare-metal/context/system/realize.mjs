@@ -1,3 +1,4 @@
+import * as holds from './holds.mjs';
 import * as coordinates from './coordinates.mjs';
 import {physical} from './observation.mjs';
 import {linkEvents} from './frontier.mjs';
@@ -21,7 +22,7 @@ export function providerIdentity(kappa) {
     ...readdirSync('src').map(f=>'src/'+f),
     ...readdirSync('system').filter(f=>/\.(mjs|patch|py|sh)$/.test(f)).map(f=>'system/'+f)];
   const entries=files.sort().map(path=>[path,kappa(readFileSync(path))]);
-  return kappa(Buffer.from(JSON.stringify(entries)));
+  return kappa(Buffer.from(JSON.stringify([...entries,...holds.hashes(kappa)])));
 }
 
 import {contractions,consumers,readiness} from './rows.mjs';
@@ -42,6 +43,7 @@ export function realize(board,arithmetic,graph,projection,identity,platform,kapp
   const {rows,kinds,joins,tags,layouts}=contractions(x.contractions,projection,units,integer.outputs);
   const uses=consumers(projection.plans),needs=readiness(x.readiness,projection.plans,relations);
   const files={
+    holds:holds.lower(x.equivalence.substitutions.holds.domain),
     coordinates:coordinates.lower(x.equivalence.substitutions.coordinates.domain),
     rows,kinds,joins,fields,table,values,integer:integer.source,residues:active.source,
     ...activationPrograms(x.activations,projection,layouts,kappa),

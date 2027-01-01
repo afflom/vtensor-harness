@@ -4,6 +4,20 @@ use alloc::rc::Rc;
 use prism_products::provider::{Activation, Kappa, NumericalHost, Provider, Work};
 
 include!("../.local/system/activation.rs");
+include!("../.local/system/holds.rs");
+
+fn page_count() -> usize {
+    let width = <Sha256 as Digest>::output_size();
+    assert_eq!(DIGESTS.len() % width, 0);
+    DIGESTS.len() / width
+}
+
+#[inline]
+fn authentic(index: usize, page: &[u8]) -> bool {
+    let digest = Sha256::digest(page);
+    let start = index * digest.len();
+    digest[..] == DIGESTS[start..][..digest.len()]
+}
 #[cfg(target_os = "linux")]
 pub use crate::virt::ticks;
 #[cfg(target_os = "linux")]
@@ -155,7 +169,7 @@ impl Receipt {
                     for j in range.clone() {
                         let i = index + first + j;
                         let page = &data[j * PAGE..][..PAGE];
-                        if Sha256::digest(page)[..] != DIGESTS[i * 32..][..32] {
+                        if !authentic(i, page) {
                             bad.fetch_min(i, Ordering::Relaxed);
                             break;
                         }
@@ -196,11 +210,6 @@ impl Receipt {
         self.extents += 1;
         assert_eq!(self.reads, self.required_reads, "unaccounted transfer");
     }
-}
-enum Source {
-    Resident,
-    Reserved(usize),
-    Transient(usize),
 }
 // A file read owns its decoded allocation. A native view borrows only
 // immutable ROM, never a lease, staging slot or replaceable arena page.
@@ -270,7 +279,9 @@ impl Store {
         )
         .expect("admission");
         let drive = virt::Drive::new(crate::context::WEIGHTS_DRIVE);
-        let pages = DIGESTS.len() / 32;
+        let pages = page_count();
+        assert_eq!(pages, WEIGHT_BYTES.div_ceil(PAGE));
+        report!("LENDING {}", holds::PROGRAM_ID);
         let arena = Arena::new(pages, virt::page_capacity(PAGE));
         #[cfg(target_os = "none")]
         let shared = {
@@ -323,7 +334,7 @@ impl Store {
                 };
                 // SAFETY: assign reserved disjoint slots. Verification
                 // finishes inside the exclusive pin before publication.
-                unsafe { self.pinned(&run, Source::Reserved(first), |_| {}) };
+                unsafe { self.pinned(&run, first, false, |_| {}) };
                 self.arena.publish(first, run, self.epoch());
             }
             self.arena.shared_len()
@@ -440,6 +451,15 @@ impl Store {
         {
             gaps.truncate(n);
             let batch = &gaps[..];
+            let mut scope = holds::Scope::open(
+                run.slot < virt::page_capacity(PAGE) && run.count <= run.slot + 1,
+                holds::cover(
+                    page_count(),
+                    run.count,
+                    batch.iter().map(|p| (p.first, p.count, p.offset)),
+                ),
+                false,
+            );
             let start = ticks();
             let mut io = 0;
             let mut waves = 0;
@@ -447,7 +467,7 @@ impl Store {
             // SAFETY: the arena assigned a distinct private destination to
             // every span. All transfers complete before a shared read and
             // the team joins before the pin ends. No slot is yet published.
-            unsafe {
+            scope.prepare(|| unsafe {
                 virt::pinned(PAGE, run.slot, run.count, |ptr, len| {
                     for wave in batch.chunks(self.drive.parallel_reads()) {
                         let t = ticks();
@@ -465,20 +485,20 @@ impl Store {
                             let span = batch[j];
                             let index = span.first + (page - span.offset);
                             let data = &bytes[page * PAGE..][..PAGE];
-                            if Sha256::digest(data)[..] != DIGESTS[index * 32..][..32] {
+                            if !authentic(index, data) {
                                 bad.fetch_min(index, Ordering::Relaxed);
                                 break;
                             }
                         }
                     });
                 });
-            }
-            let failure = bad.into_inner();
-            assert!(
-                failure == usize::MAX,
-                "invalid coefficient page {}",
-                failure
-            );
+                let failure = bad.into_inner();
+                assert!(
+                    failure == usize::MAX,
+                    "invalid coefficient page {}",
+                    failure
+                );
+            });
             let verify = ticks() - start - io;
             self.price.observe(run.count, io, verify);
             let pages = run.count;
@@ -512,18 +532,21 @@ impl Store {
     unsafe fn pinned(
         &mut self,
         run: &crate::arena::Extent,
-        load: Source,
+        index: usize,
+        verified: bool,
         visit: impl FnOnce(&[u8]),
     ) {
+        let mut scope = holds::Scope::open(
+            run.slot < virt::page_capacity(PAGE) && run.count <= run.slot + 1,
+            holds::cover(page_count(), run.count, [(index, run.count, 0)]),
+            verified,
+        );
         virt::pinned(PAGE, run.slot, run.count, |ptr, len| {
-            match load {
-                Source::Resident => (),
-                Source::Reserved(index) | Source::Transient(index) => {
-                    self.receipt
-                        .receive(&mut self.drive, &mut self.price, index, ptr, len)
-                }
-            }
-            visit(core::slice::from_raw_parts(ptr, len));
+            scope.prepare(|| {
+                self.receipt
+                    .receive(&mut self.drive, &mut self.price, index, ptr, len)
+            });
+            scope.lend(core::slice::from_raw_parts(ptr, len), visit);
         });
     }
     // Deliver a maximal contiguous verified subrange. The driver owns
@@ -541,11 +564,9 @@ impl Store {
         let mut available = through;
         let mut limit = limit.min(available);
         assert!(limit > 0);
-        if let Some((held, previous)) = self.staged {
+        if let Some((held, _)) = self.staged {
             if held == index {
-                self.receipt.revisit(now, previous);
-                self.staged = Some((held, now));
-                visit(&self.staging);
+                self.stage(index, now, visit);
                 return 1;
             }
             if held > index {
@@ -560,7 +581,7 @@ impl Store {
                 // SAFETY: the lease is above the directory ceiling, its
                 // extent is verified and its highest slot remains live.
                 unsafe {
-                    self.pinned(&run, Source::Resident, visit);
+                    self.pinned(&run, index, true, visit);
                 }
                 return run.count;
             }
@@ -571,7 +592,7 @@ impl Store {
             // SAFETY: borrow checked ownership and the current heap boundary.
             // No allocation or transfer intervenes before pinning this span.
             unsafe {
-                self.pinned(&run, Source::Resident, visit);
+                self.pinned(&run, index, true, visit);
             }
             return run.count;
         }
@@ -582,7 +603,7 @@ impl Store {
             // SAFETY: hit only returns initialized contiguous slots owned
             // by this arena. Nothing allocates before the pin.
             unsafe {
-                self.pinned(&run, Source::Resident, visit);
+                self.pinned(&run, index, true, visit);
             }
             return run.count;
         }
@@ -595,7 +616,7 @@ impl Store {
                 // SAFETY: reserve removed any displaced address. The arena
                 // cannot select this region again during the exclusive borrow.
                 unsafe {
-                    self.pinned(&run, Source::Reserved(index), visit);
+                    self.pinned(&run, index, false, visit);
                 }
                 if self.arena.shared_slot(run.slot) {
                     self.receipt.shared_fills += count;
@@ -618,7 +639,7 @@ impl Store {
                 // SAFETY: transient excluded the entire span from all
                 // live slot lookups before this DMA. Nothing escapes.
                 unsafe {
-                    self.pinned(&run, Source::Transient(index), visit);
+                    self.pinned(&run, index, false, visit);
                 }
                 let count = run.count;
                 self.receipt.overflow += count;
@@ -635,20 +656,34 @@ impl Store {
         }
         // A transient page is the destination for data with no persistent
         // raw owner. It is consumed in place and never copied into the arena.
-        self.staged = None;
-        // SAFETY: staging is exclusively owned until receive returns.
-        unsafe {
-            self.receipt.receive(
-                &mut self.drive,
-                &mut self.price,
-                index,
-                self.staging.as_mut_ptr(),
-                self.staging.len(),
-            );
-        }
-        self.staged = Some((index, now));
-        visit(&self.staging);
+        self.stage(index, now, visit);
         1
+    }
+    fn stage(&mut self, index: usize, now: Epoch, visit: impl FnOnce(&[u8])) {
+        let hit = self.staged.filter(|(i, _)| *i == index);
+        let mut scope = holds::Scope::open(
+            self.staging.len() == PAGE,
+            holds::cover(page_count(), 1, [(index, 1, 0)]),
+            hit.is_some(),
+        );
+        if let Some((_, previous)) = hit {
+            self.receipt.revisit(now, previous);
+        }
+        scope.prepare(|| {
+            self.staged = None;
+            // SAFETY: staging is exclusively owned until receive returns.
+            unsafe {
+                self.receipt.receive(
+                    &mut self.drive,
+                    &mut self.price,
+                    index,
+                    self.staging.as_mut_ptr(),
+                    self.staging.len(),
+                );
+            }
+        });
+        self.staged = Some((index, now));
+        scope.lend(&self.staging, visit);
     }
     fn read_range(
         &mut self,
@@ -659,10 +694,11 @@ impl Store {
         parameter: bool,
         mut visit: impl FnMut(&[u8]),
     ) {
-        assert!(disk == 0 && offset <= WEIGHT_BYTES && len <= WEIGHT_BYTES - offset);
+        let end = offset.checked_add(len).expect("operand extent");
+        let permit = disk == crate::context::WEIGHTS_DRIVE;
+        let bound = end <= through && through <= WEIGHT_BYTES;
+        assert!(permit && bound);
         self.receipt.bytes += len;
-        let end = offset + len;
-        assert!(end <= through && through <= WEIGHT_BYTES);
         let mut at = offset;
         while at < end {
             // Stop the driver's read-ahead at the next mapped boundary,
@@ -677,7 +713,7 @@ impl Store {
                         self.arena
                             .mapped(at / PAGE, limit.div_ceil(PAGE), self.request);
                     self.receipt.mapped_bytes += used;
-                    visit(&data[..used]);
+                    holds::Scope::open(permit, bound, true).lend(&data[..used], &mut visit);
                     at = limit;
                     continue;
                 }

@@ -375,6 +375,7 @@ const decoderRecord=read(supplied&&existsSync(archive)?archive:'system/decoder.j
 const decoder=admit(decoderRecord);
 import {reconcile,certify} from './observation-flow.mjs';
 const captured=name=>read(join(directory,name+'.json'));
+import {lending} from './holds-flow.mjs';
 import {realization as coordinates} from './coordinate-flow.mjs';
 import {project,attest} from './publication-flow.mjs';
 const projection=decoder.execution.equivalence?.substitutions.persistence
@@ -485,6 +486,8 @@ if(decoder.execution.equivalence?.substitutions.grants){
     const relation=bind('coordinates.definition',{rule,pages,product:captured('planning').artifacts.coordinates},[root]);
     const custody=captured('custody');
     const hosts=['host','cpu-reverse/host'];
+    const lease=decoder.execution.equivalence.substitutions.holds;
+    const observe=lease&&lending(bind,lease,captured('continuation'),captured('planning').artifacts,relation);
     for(const name of [...traces,'save','refusal','custody-split','custody-declined',...hosts]){
       const text=readFileSync(join(directory,name+'.log'),'utf8');
       const columns=coordinates(text,rule.domain,pages,!hosts.includes(name));
@@ -495,7 +498,8 @@ if(decoder.execution.equivalence?.substitutions.grants){
           columns.filter(c=>c.bytes).map(({bound,...rest})=>rest));
         evidence.owners=owners;
       }
-      witnessed.push(bind('coordinates.'+name.replaceAll('/','.'),evidence,[relation]));
+      const active=observe?observe(name,text,evidence.trace):relation;
+      witnessed.push(bind('coordinates.'+name.replaceAll('/','.'),evidence,[active]));
     }
   }
   const transfer=read(join(directory,'transfer.json'));
@@ -577,6 +581,8 @@ if(projection){
   });
   const archived=supplied&&existsSync(archive);
   const manifest=archived?captured('checker'):Object.fromEntries([
+    'system/holds.mjs','src/resident.rs','tests/holds-flow.mjs','tests/holds-wasm.mjs','tests/holds.rs','tests/holds.sh',
+    'tests/Holds.lean','checks/holds-axioms.log',
     'system/coordinates.mjs','src/arena.rs','tests/coordinate-flow.mjs','tests/publication-flow.mjs',
     'tests/context.sh','tests/extend.py','tests/grant_receipt.py','tests/guard.mjs','tests/issue.mjs',
     'tests/native_libraries.py','tests/run.py','tests/partials.py','tests/signed_overlap.py',

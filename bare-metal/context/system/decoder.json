@@ -17,13 +17,13 @@
     },
     "missingFacets": [],
     "contradictions": [],
-    "modelKappa": "blake3:84e26df5e712b953b3d017be5360bb9e8f41e0b52391bde97e1ea3a8c7f78d35",
+    "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
     "prismModel": {
       "prism": "prism-board-decoder",
       "uri": "uor://afflom/prisms/prism-board-decoder",
       "title": "Prism causal decoder, execution and physical provider",
       "operator": "uor://afflom/prisms/prism-board-decoder/operator",
-      "version": "1.51.0",
+      "version": "1.52.0",
       "facets": {
         "humanStakeholder": {
           "goal": "Measure a new prompt after boot with verified vocabulary scores, useful reuse and separate work and transport receipts.",
@@ -377,7 +377,7 @@
           "darkCanvas": "oklch(0.135 0.010 258)"
         },
         "desiredState": {
-          "version": "1.51.0",
+          "version": "1.52.0",
           "identity": {
             "name": "prism-board-provider"
           },
@@ -3027,7 +3027,7 @@
                 }
               }
             },
-            "implementation": "blake3:81568b8f73512722e6e9d7f011e15322d784104e4a94c5a57066de21654da416",
+            "implementation": "blake3:ea750c2bc93c8943394aa45bf7b33c07579896f12d3847baa881a939adff5e21",
             "indexed": {
               "normalize": {
                 "ports": [
@@ -13516,6 +13516,130 @@
                   "current": "blake3:a64bde6352282121d1a7cdf4dca986dacfae5a89631d1b0c973c3651f960d39f",
                   "unit": ".local/system/coordinates.rs",
                   "projection": "blake3:46d7d7a5c301f83fdfbe237bc35eebe3942f6104acf94845c70c51cd16f10dc6"
+                },
+                "holds": {
+                  "domain": {
+                    "access": "immutable",
+                    "axes": {
+                      "consumer": "synchronous invocation",
+                      "operand": "ordered logical intervals",
+                      "representation": "immutable bytes",
+                      "authority": "bound drive",
+                      "lease": "exclusive borrow"
+                    },
+                    "kernel": "blake3:6254bb7bcc5a906539aaadcd25e56558040e6ea219dd02807e1582bc20d3ca32",
+                    "relations": [
+                      [
+                        "use",
+                        "eligible",
+                        [
+                          "all",
+                          [
+                            "fact",
+                            "permit"
+                          ],
+                          [
+                            "every",
+                            "dependencies"
+                          ]
+                        ]
+                      ],
+                      [
+                        "use",
+                        "readable",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "eligible"
+                          ],
+                          [
+                            "view",
+                            "verified"
+                          ]
+                        ]
+                      ],
+                      [
+                        "use",
+                        "acquire",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "readable"
+                          ],
+                          [
+                            "not",
+                            [
+                              "fact",
+                              "held"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "pinned",
+                        [
+                          "anyUse",
+                          [
+                            "fact",
+                            "held"
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "demanded",
+                        [
+                          "anyUse",
+                          [
+                            "result",
+                            "eligible"
+                          ]
+                        ]
+                      ],
+                      [
+                        "view",
+                        "prepare",
+                        [
+                          "all",
+                          [
+                            "result",
+                            "demanded"
+                          ],
+                          [
+                            "not",
+                            [
+                              "result",
+                              "pinned"
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "fact",
+                              "verified"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "cover": [
+                      "nonempty",
+                      "ordered disjoint sources",
+                      "source within grant",
+                      "packed destinations",
+                      "complete"
+                    ],
+                    "drain": "synchronous join"
+                  },
+                  "evidence": "blake3:e594b784ce8047f454fd89c325f130b48bbaefbcc25d03993b2689d91edd4b8e",
+                  "adapter": "src/resident.rs",
+                  "prior": "blake3:e6b2468fe59241c1dee0e2801931adcf7f9a353421f77d704f8a5eb49e1b506f",
+                  "current": "blake3:5d6af7d47e4eeb5328384956d746b5e548a802c68a5830b4bc3db9030b272002",
+                  "unit": ".local/system/holds.rs",
+                  "projection": "blake3:ee1a69110cfac722406a1068ed80ececf8654a35ca5c7b9bf4f42131e22bd790"
                 }
               }
             }
@@ -13766,7 +13890,7 @@
         }
       },
       "facetBitmask": 4095,
-      "modelKappa": "blake3:84e26df5e712b953b3d017be5360bb9e8f41e0b52391bde97e1ea3a8c7f78d35"
+      "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d"
     },
     "templateGenerated": false,
     "validatedOriginalInput": true,
@@ -13775,9 +13899,9 @@
   },
   "surface": {
     "admissionKernelVersion": "7.9.0",
-    "blake3": "blake3:34c5487b49c5e902ffed9fc5624950c1aebefe54e524e11bd1562c512e0449a7",
-    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjg0ZTI2ZGY1ZTcxMmI5NTNiM2QwMTdiZTUzNjBiYjllOGY0MWUwYjUyMzkxYmRlOTdlMWVhM2E4YzdmNzhkMzUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
-    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjg0ZTI2ZGY1ZTcxMmI5NTNiM2QwMTdiZTUzNjBiYjllOGY0MWUwYjUyMzkxYmRlOTdlMWVhM2E4YzdmNzhkMzUAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "blake3": "blake3:7941173634d0184f71f4ff980c4295b7a4cff8c57beba2a478fd8bff89b8b1a2",
+    "bodyBase64": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU5OTQ0MjkwOTc3YjZlNjM5NjU3ZmQ2OWQ2NmE5YzAyMjc5M2ZkMjdmODA0MGIwNTY5MzQyOTk3Y2E3MzdkOWQAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
+    "bodyText": "AGFzbQEAAAABCwJgAAF/YAJ/fwF/AwsKAAAAAAAAAAABAQUDAQABB7QBCwZtZW1vcnkCAA1mYWNldF9iaXRtYXNrAAAPbW9kZWxfa2FwcGFfcHRyAAEPbW9kZWxfa2FwcGFfbGVuAAIRdW1sX2luaXRpYWxfc3RhdGUAAw91bWxfc3RhdGVfY291bnQABBBvcGxfb2JqZWN0X2NvdW50AAURb3BsX3Byb2Nlc3NfY291bnQABg5vcGxfbGlua19jb3VudAAHCHVtbF9zdGVwAAgKa2FwcGFfZXZhbAAJCo8CCgUAQf8fCwQAQQALBQBBxwALBABBAAsEAEEFCwQAQRILBABBBAsEAEEeC78BACAAQQBGIAFBAEZxBEBBAQ8LIABBAUYgAUEBRnEEQEECDwsgAEECRiABQQJGcQRAQQMPCyAAQQNGIAFBA0ZxBEBBAg8LIABBAkYgAUEERnEEQEEEDwsgAEECRiABQQVGcQRAQQQPCyAAQQNGIAFBBkZxBEBBBA8LIABBA0YgAUEHRnEEQEEEDwsgAEEERiABQQhGcQRAQQEPCyAAQQFGIAFBCUZxBEBBAA8LIABBBEYgAUEKRnEEQEEADwtBfwsiAQF/QQBBfyABQf8fRhtBfyAAIAFrIAAgAUgbIABBf0YbCwt6AgBBAAtHYmxha2UzOjU5OTQ0MjkwOTc3YjZlNjM5NjU3ZmQ2OWQ2NmE5YzAyMjc5M2ZkMjdmODA0MGIwNTY5MzQyOTk3Y2E3MzdkOWQAQYABCyd1b3I6Ly9hZmZsb20vcHJpc21zL3ByaXNtLWJvYXJkLWRlY29kZXI=",
     "bytes": 620,
     "conforms": true,
     "contentType": "application/wasm",
@@ -13790,17 +13914,17 @@
       "specVersion": "1.61.0",
       "graphqlOp": "prism_emit_surface",
       "mediaType": "application/wasm",
-      "sourceModelKappa": "blake3:84e26df5e712b953b3d017be5360bb9e8f41e0b52391bde97e1ea3a8c7f78d35",
-      "outputBlake3": "blake3:34c5487b49c5e902ffed9fc5624950c1aebefe54e524e11bd1562c512e0449a7",
+      "sourceModelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
+      "outputBlake3": "blake3:7941173634d0184f71f4ff980c4295b7a4cff8c57beba2a478fd8bff89b8b1a2",
       "target": "uor://afflom/prisms/prism-board-decoder",
-      "emissionTagSha256": "01380d04cd21b4a4d7f46154809517d5b9931268c49e8abfc721d0dbbd166200"
+      "emissionTagSha256": "040375aea8eccfb9b1075c327e8f050fcfca1892b16738fae1223f548b5b9067"
     },
     "emittedVia": "https://prism.uor.foundation/mcp#execute_graphql",
     "encoding": "base64",
     "generatedBy": "emit_console_surface",
     "isBinary": true,
     "mediaType": "application/wasm",
-    "modelKappa": "blake3:84e26df5e712b953b3d017be5360bb9e8f41e0b52391bde97e1ea3a8c7f78d35",
+    "modelKappa": "blake3:59944290977b6e639657fd69d66a9c022793fd27f8040b0569342997ca737d9d",
     "origin": "graphql-api",
     "refused": false,
     "rendered": true,

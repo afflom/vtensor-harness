@@ -13,6 +13,7 @@ import * as ancestryProgram from './ancestry.mjs';
 import * as residencyProgram from './residency.mjs';
 import {walk} from './walk.mjs';
 import {accounting} from './machine.mjs';
+import * as holds from './holds.mjs';
 import * as coordinates from './coordinates.mjs';
 import {alphabet} from './alphabet.mjs';
 import {integers} from './integer.mjs';
@@ -205,6 +206,14 @@ export function incidence(kappa,bits,evidence){
   return coordinates.instantiate(kappa,bits,evidence,prior,readFileSync(coordinates.adapter));
 }
 
+export function lending(kappa,access,evidence){
+  const path=precedent(evidence,kappa);
+  const prior=JSON.parse(readFileSync(path)).artifacts[holds.adapter];
+  const before=readFileSync(path.replace(/continuation[.]json$/,'resident.rs'));
+  assert.equal(kappa(before),prior,'unbound lending origin');
+  return holds.instantiate(kappa,access,evidence,prior,readFileSync(holds.adapter));
+}
+
 function placementBinding(rule,storage,kappa,columns){
   const {inputs,linked,evidence,...law}=rule;
   assert.deepEqual(law,{relation:'verified extent partition',preserve:[
@@ -346,7 +355,8 @@ export function ownership(kappa,evidence){
 }
 
 export function equivalence(program,units,kappa,models){
-  const {observation,normal,substitutions:{coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  const {observation,normal,substitutions:{holds:lease,coordinates:columns,ownership:directory,persistence:store,observation:terminal,grants:cover,ancestry:index,residency:rent,products:demand,frontier:process,walk:order,successors:record,scope:access,fold:contraction,platform:stamp,placement,alphabet:packing,...substitutions},...rest}=program.equivalence;
+  assert.deepEqual(lease,lending(kappa,program.readiness.view.access,lease.evidence),'unverified operand scope');
   assert.deepEqual(columns,incidence(kappa,program.continuation.wordBits,columns.evidence),'unverified finite relation');
   assert.deepEqual(directory,ownership(kappa,directory.evidence));
   const publication=journal.check(program,precedent(store.evidence,kappa),kappa);
@@ -396,6 +406,11 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   const artifacts={...state.artifacts};
   const {active,abstract,ordered,observation,words,packet,integer,partition,platform,fold,scope,traversal,products,residency,ancestry,grant,summary,publication}=equivalence(program,units,kappa,models);
   const {ownership:directory,coordinates:columns}=program.equivalence.substitutions;
+  const lease=program.equivalence.substitutions.holds;
+  assert.equal(artifacts[lease.adapter],lease.current,'foreign operand reader');
+  assert.equal(artifacts[lease.unit],lease.projection,'foreign operand lowering');
+  artifacts[lease.adapter]=lease.prior;
+  delete artifacts[lease.unit];
   assert.equal(artifacts[columns.adapter],columns.current,'foreign coordinate adapter');
   assert.equal(artifacts[columns.unit],columns.projection,'foreign coordinate lowering');
   artifacts[columns.adapter]=columns.prior;
@@ -512,7 +527,7 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     'assert!(matches!(observed,'+cases.join('|')+'),"different model contract");',
     'report!("PREDECESSOR {}",blake3::Hash::from_bytes(observed).to_hex());',
     'CONTINUATION_ID','}',''].join('\n');
-  const witness={columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
+  const witness={lease,columns,directory,publication,delivery:observationWitness,grant:grant.witness,ingress,ancestry:ancestry.witness,residency:residency.witness,products:products.witness,frontier,recording,rule:digest(canonicalJson(rule)),ordered:digest(canonicalJson(ordered)),
     entries:words.plans,platform,wire:digest(wire),members,normal:continuation,guard:digest(guard)};
   return {continuation,witness,guard};
 }
