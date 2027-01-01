@@ -1,0 +1,8 @@
+[
+  ["use", "eligible", ["all", ["fact", "permit"], ["every", "dependencies"]]],
+  ["use", "readable", ["all", ["result", "eligible"], ["view", "verified"]]],
+  ["use", "acquire", ["all", ["result", "readable"], ["not", ["fact", "held"]]]],
+  ["view", "pinned", ["anyUse", ["fact", "held"]]],
+  ["view", "demanded", ["anyUse", ["result", "eligible"]]],
+  ["view", "prepare", ["all", ["result", "demanded"], ["not", ["result", "pinned"]], ["not", ["fact", "verified"]]]]
+]
