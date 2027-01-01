@@ -8,14 +8,20 @@ from completion import (inspect, executable, evidence, digest, functions, interv
                         require, symbol, PROFILE, WORD)
 from objects import bindings, Elf
 from transfer_law import Machine
+from finite_machine import linked_function
 
 
 def compare(directory,owner,program,processor,machine):
     name=program['image']
     path=directory/(name+'.elf')
     data=path.read_bytes()
-    require(sha256(data).hexdigest()==name and program['machine']==machine,
+    require(sha256(data).hexdigest()==name and program['machine']==machine.profile,
             'foreign executable or processor profile')
+    # Re-read the immutable domain, the ABI and the instruction semantics
+    # from the reconstructed image independently of the saved projection.
+    leaf,_=linked_function(path,data,machine,'prism_transition')
+    require(json.loads(json.dumps(leaf))=={k:v for k,v in program['finite'].items() if k!='terms'},
+            'emitted finite program differs from the verified realization')
     checked,origin,funcs,text,outside,_,governed=inspect(data,symbol(path))
     lifted=dict(firmware=name,processor=checked,origin=origin,outside=outside)
     graph=evidence(data,text,funcs,checked,PROFILE)
@@ -57,7 +63,7 @@ if __name__=='__main__':
     receipt,output=map(Path,sys.argv[1:])
     board=json.loads(receipt.with_name('processor.json').read_bytes())
     programs=json.loads(receipt.read_bytes())['programs']
-    profile=Machine().profile
+    machine=Machine()
     for name,p in programs.items():
-        compare(output,name,p,board,profile)
+        compare(output,name,p,board,machine)
     print('Reconciled emitted load mappings, data operands and control evidence for',len(programs),'images')

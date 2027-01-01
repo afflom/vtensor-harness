@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {platformProgram,processorProgram} from './board.mjs';
+import {protocol} from './protocol.mjs';
 import {decoderPrograms,emitDecoder,demandAddress} from './scope.mjs';
 import {scheduleFold} from './fold.mjs';
 import {resolveEffects,effectIdentity} from './successors.mjs';
@@ -165,6 +166,8 @@ function platformBinding(rule,identity,kappa){
     const old=read(path.replace(/continuation[.]json$/,'board.json')).admission.prismModel;
     const {artifacts,witness}=read(path);
     assert.deepEqual(old.facets.authorization,current.facets.authorization);
+    assert.deepEqual(old.facets.uml,current.facets.uml,'different transition relation');
+    assert.deepEqual(old.facets.desiredState.execution.protocol,execution.protocol,'different protocol paths');
     assert.deepEqual(old.facets.desiredState.execution.memory,execution.memory);
     // Replay the actual projection present at each physical transition.
     // Compiler-only changes preserve the reader and the full sealed view.
@@ -525,6 +528,16 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   // Each stamp carries its actual lexical and observation ABI. Recover
   // the input change from its evidence, independent of how many compiler
   // substitutions have since occurred.
+  // Project the consumer paths independently of whether a predecessor
+  // called the SDK directly or through the verified finite ABI.
+  const board=JSON.parse(readFileSync('system/board.json')).admission.prismModel.facets;
+  const {states,initialState:initial,transitions}=board.uml;
+  const events=[...new Set(transitions.map(t=>t.event))];
+  const cells=states.map(s=>events.map(e=>states.indexOf(transitions.find(t=>t.from===s&&t.event===e)?.to)));
+  const projected=protocol({states,events,initial,cells,execution:board.desiredState.execution});
+  assert.equal(artifacts[field('protocol')],digest(projected),'unbound transition implementation');
+  const previousProtocol=projected.slice(0,projected.indexOf('const _:'))+
+    projected.slice(projected.indexOf('impl State {')).replaceAll('*self=resolve(*self,','self.step(');
   const history=rule.substitutions.platform.evidence.map((key,index)=>{
     const path=precedent(key,kappa);
     const receipt=JSON.parse(readFileSync(path));
@@ -532,9 +545,12 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
     const x=model.facets.desiredState.execution;
     const stamp=platform.predecessors[index];
     assert.equal(x.runtime.platform,stamp.identity);
-    assert.equal(receipt.artifacts[field('workloads')],scope.original,'different predecessor workload');
+    const workload=receipt.artifacts[field('workloads')],controller=receipt.artifacts[field('protocol')];
+    assert.equal(workload,x.equivalence.substitutions.scope?.observations?digest(scope.source):scope.original,
+      'different predecessor workload');
+    assert.ok(controller===digest(previousProtocol)||controller===digest(projected),'different predecessor transitions');
     if(x.runtime.lexical.delivery)assert.deepEqual(x.runtime.lexical,base.runtime.lexical);
-    return {path,receipt,stamp:stamp.stamp,delivered:!!x.runtime.lexical.delivery};
+    return {path,receipt,workload,controller,stamp:stamp.stamp,delivered:!!x.runtime.lexical.delivery};
   });
   const predecessor=history.find(h=>!h.delivered);
   assert(predecessor,'missing lexical predecessor');
@@ -562,14 +578,15 @@ export function closure(state,units,kappa,canonicalJson,models,sources){
   function instantiate(law,source,product,prior,stamp,captured=false){
     const {selection,...storage}=base.runtime.storage;
     const current=stamp===platform.linked||history.some(row=>row.stamp===stamp&&row.delivered);
-    const workload=stamp===platform.linked?artifacts[field('workloads')]:scope.original;
+    const {workload,controller}=stamp===platform.linked?
+      {workload:artifacts[field('workloads')],controller:artifacts[field('protocol')]}:history.find(row=>row.stamp===stamp);
     const runtime={...base.runtime,lexical:current?base.runtime.lexical:lexical,
       storage:prior?storage:base.runtime.storage};
     const placement=prior?partition.inputs:partition.linked;
     const dictionary=digest(product);
     const projection=digest(source);
     const contract=stateIdentity({...state,program:{...base,runtime,residues:law},
-      artifacts:{...logical,[field('workloads')]:workload,...(current?{}:replaced),...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
+      artifacts:{...logical,[field('workloads')]:workload,[field('protocol')]:controller,...(current?{}:replaced),...(captured?{}:recording.before),...readers.get(stamp),...placement,[field('platform')]:stamp,[field('checkpoint')]:digest(wire),[field('residues')]:projection,[field('integer')]:dictionary}},
       kappa,canonicalJson);
     return {contract,projection,dictionary,prior,platform:stamp,captured};
   }

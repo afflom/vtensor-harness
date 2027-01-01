@@ -110,7 +110,27 @@ assert.deepEqual(observed,projected,'different generated module inventory or rea
 console.log('Reconciled',Object.keys(projected).length,'continuation inputs with admitted projections and SDK');
 assert.equal(artifacts.dispatch,kappa(Buffer.from(contract.dispatch)));
 const sources={plans:linked.plans,body:linked.files.machine,producer:readFileSync('src/decode.rs','utf8')};
-const proof=x=>closure(x,units,kappa,canonicalJson,workloads,sources);
+// A suffix of an authentic lineage is internally consistent. Establish
+// the required prefix independently, from the actual control image.
+const trial=read(join(folder,'result.json'));
+assert.equal(trial.platform,program.runtime.platform);
+const controls=readdirSync('checks').map(name=>join('checks',name)).filter(path=>{
+  const file=join(path,'result.json');
+  return existsSync(file)&&read(file).candidate?.firmware===trial.previous.firmware;
+});
+assert.equal(controls.length,1,'missing or ambiguous control image');
+const control=read(join(controls[0],'result.json'));
+const prior=read(join(controls[0],'continuation.json')).witness.platform;
+const required=[...prior.predecessors];
+if(trial.platform!==control.platform){
+  const readers=Object.fromEntries(Object.entries(prior.bindings).map(([name,pair])=>[name,pair[1]]));
+  required.unshift({identity:control.platform,stamp:prior.linked,readers});
+}
+const proof=x=>{
+  const result=closure(x,units,kappa,canonicalJson,workloads,sources);
+  assert.deepEqual(result.witness.platform.predecessors,required,'unaccounted platform transition');
+  return result;
+};
 const {guard,witness:computed}=proof(state);
 assert.deepEqual(computed,witness);
 assert.equal(receipt.continuation,witness.normal);
@@ -303,7 +323,7 @@ const refusal=[
   b=>b.program.equivalence.substitutions.scope.domain.operations.advance_state.results[0].reads.push('terms'),
   b=>b.program.equivalence.substitutions.scope.domain.activation.pop(),
   b=>b.artifacts['.local/system/workloads.rs']=altered,
-  b=>b.program.equivalence.substitutions.platform.evidence.shift(),
+  ...required.map((_,i)=>b=>b.program.equivalence.substitutions.platform.evidence.splice(i,1)),
   b=>delete b.program.equivalence.substitutions.fold,
   b=>b.program.equivalence.substitutions.fold.evidence=altered,
   b=>b.program.equivalence.substitutions.fold.domain.reduction.domain.reverse(),

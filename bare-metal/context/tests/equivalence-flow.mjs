@@ -224,6 +224,7 @@ export function transferFlow(bind,hash,platform,projection,model,plan,records,re
     if(revision&&stamp!==witness.platform.linked){
       assert(epoch,'unattested predecessor');
       operands['.local/system/workloads.rs']=epoch.workload;
+      if(epoch.protocol)operands['.local/system/protocol.rs']=epoch.protocol;
       if(epoch.ingress)assert.deepEqual(epoch.ingress,witness.ingress);
     }
     if(delivery&&stamp!==witness.platform.linked&&!epoch?.ingress){

@@ -11,21 +11,18 @@ import {productFlow,inspectProducts,recoverProducts} from './resolution-flow.mjs
 const {admit,kappa}=await runtimeCompiler(process.env.HARNESS);
 const decoder=admit(JSON.parse(readFileSync('system/decoder.json')));
 const rule=decoder.execution.equivalence.substitutions.products;
-import {invert} from './support-flow.mjs';
+import {reviewObservation} from './publication-flow.mjs';
 const archives=readdirSync('checks').map(n=>'checks/'+n+'/').filter(path=>
   existsSync(path+'result.json')&&JSON.parse(readFileSync(path+'result.json')).decoder===decoder.modelKappa);
 assert.equal(archives.length,1,'missing or ambiguous product evidence');
-// Reconstruct the resolver's input adapter in substitution order.
-// The support proof authenticates both new units and the complete
-// residual file before the earlier token correspondence can be used.
+// Resolve the same physical history as the workflow and successor
+// verifiers. The last substitution need not concern product arithmetic.
 const archived=name=>JSON.parse(readFileSync(archives[0]+name+'.json'));
 const {algebra,cohort}=decoder.execution.equivalence.substitutions;
 const linked=sources();
-const recover=files=>{
-  const prior=invert(kappa,algebra,files,archived('continuation'),archived('planning'));
-  return invert(kappa,cohort,prior.files,prior.receipt,prior.planning);
-};
-const {files:actual,receipt}=recover(linked);
+const recover=files=>reviewObservation(kappa,decoder,files,archived('continuation'),archived('planning'));
+const {programs:actual,receipt}=recover(linked);
+assert.throws(()=>recover({...linked,['.local/system/protocol.rs']:linked['.local/system/protocol.rs']+'\n'}));
 for(const proofInput of [algebra,cohort])for(const file of [...Object.keys(proofInput.bindings),...Object.keys(proofInput.projections)])
   assert.throws(()=>recover({...linked,[file]:linked[file]+'\n'}));
 const old=readFileSync('checks/answer/products.rs','utf8');

@@ -7,6 +7,7 @@ if [[ $# == 2 && $1 == --complete ]]; then
     export HARNESS="$(realpath ../..)"
     bash ../check.sh --laws
     bash tests/rebuild.sh
+    python3 -B tests/test_linked_function.py
     exec python3 -B tests/completion.py --image image/kernel.elf --launcher "$2" --complete
 fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ $1 != --laws ]]; }; then

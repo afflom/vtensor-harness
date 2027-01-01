@@ -1,0 +1,475 @@
+{
+  "candidate": {
+    "image": "62d94a9f8999c53d2f085af359558adca72eb813ff075d52019e9e025d9e1462",
+    "indirect": {
+      "blr": 198,
+      "br": 10
+    },
+    "obligations": {
+      "absolute contribution bound": {
+        "established": 0,
+        "open": 3,
+        "required": 3
+      },
+      "access demand": {
+        "established": 285,
+        "open": 707,
+        "required": 992
+      },
+      "call continuation": {
+        "established": 691,
+        "open": 0,
+        "required": 691
+      },
+      "callee frame": {
+        "established": 0,
+        "open": 431,
+        "required": 431
+      },
+      "compiler origin": {
+        "established": 221,
+        "open": 0,
+        "required": 221
+      },
+      "control and exception sites": {
+        "established": 285,
+        "open": 707,
+        "required": 992
+      },
+      "entry and exception authority": {
+        "established": 0,
+        "open": 7,
+        "required": 7
+      },
+      "exception or system effect": {
+        "established": 2928,
+        "open": 143,
+        "required": 3071
+      },
+      "external frame effect": {
+        "established": 22,
+        "open": 69,
+        "required": 91
+      },
+      "facet realization": {
+        "established": 0,
+        "open": 96,
+        "required": 96
+      },
+      "finite image": {
+        "established": 7,
+        "open": 0,
+        "required": 7
+      },
+      "indirect targets": {
+        "established": 0,
+        "open": 416,
+        "required": 416
+      },
+      "instruction refinement": {
+        "established": 0,
+        "open": 992,
+        "required": 992
+      },
+      "launcher effects": {
+        "established": 0,
+        "open": 64,
+        "required": 64
+      },
+      "lifecycle": {
+        "established": 440,
+        "open": 0,
+        "required": 440
+      },
+      "literal exclusion": {
+        "established": 0,
+        "open": 7,
+        "required": 7
+      },
+      "live write exclusion": {
+        "established": 0,
+        "open": 355,
+        "required": 355
+      },
+      "mapped realization": {
+        "established": 28,
+        "open": 0,
+        "required": 28
+      },
+      "memory authority": {
+        "established": 0,
+        "open": 917,
+        "required": 917
+      },
+      "packaged operand": {
+        "established": 15,
+        "open": 0,
+        "required": 15
+      },
+      "physical ownership": {
+        "established": 992,
+        "open": 0,
+        "required": 992
+      },
+      "physical transition": {
+        "established": 0,
+        "open": 440,
+        "required": 440
+      },
+      "relative return": {
+        "established": 136,
+        "open": 725,
+        "required": 861
+      },
+      "resource and settlement": {
+        "established": 0,
+        "open": 992,
+        "required": 992
+      },
+      "return target": {
+        "established": 0,
+        "open": 861,
+        "required": 861
+      },
+      "semantic refinement": {
+        "established": 0,
+        "open": 88,
+        "required": 88
+      },
+      "signed prefix safety": {
+        "established": 0,
+        "open": 3,
+        "required": 3
+      },
+      "source derivation": {
+        "established": 0,
+        "open": 260,
+        "required": 260
+      },
+      "stack separation": {
+        "established": 0,
+        "open": 471,
+        "required": 471
+      },
+      "transition application": {
+        "established": 0,
+        "open": 7,
+        "required": 7
+      }
+    },
+    "words": 130516
+  },
+  "derivedCorrectionProductsAvoided": [
+    -33745920,
+    84314112
+  ],
+  "flows": {
+    "custody": {
+      "checkpointSteps": [
+        18
+      ],
+      "imports": 0,
+      "logical": 18
+    },
+    "physical": {
+      "checkpointSteps": [
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        128,
+        20
+      ],
+      "imports": 10,
+      "logical": 1290
+    }
+  },
+  "guestLaunchSlots": [
+    {
+      "candidate": {
+        "bindTicks": 127829,
+        "blocks": 222972263,
+        "cumulativeBytes": 98304,
+        "firstSeconds": 12.412963,
+        "grants": 89869,
+        "peakLive": 153421132,
+        "placement": {
+          "12": {
+            "bindingTicks": 38338,
+            "bindings": 24,
+            "buildTicks": 78641,
+            "built": 24,
+            "direct": 26247168,
+            "directTicks": 535874511,
+            "indexed": 294912,
+            "indexedTicks": 7470527
+          },
+          "13": {
+            "bindingTicks": 3667,
+            "bindings": 24,
+            "buildTicks": 7183,
+            "built": 24,
+            "direct": 4399104,
+            "directTicks": 112181863,
+            "indexed": 12288,
+            "indexedTicks": 1177164
+          }
+        },
+        "sharedBlocks": 0,
+        "streamTicks": 2490799217,
+        "tables": 48,
+        "terms": 24576,
+        "totalSeconds": 62.81256,
+        "uses": 2457600
+      },
+      "elapsedRatio": 0.403685,
+      "previous": {
+        "bindTicks": 5403389,
+        "blocks": 222972263,
+        "cumulativeBytes": 6737920,
+        "firstSeconds": 13.280408,
+        "grants": 92180,
+        "peakLive": 153407308,
+        "sharedBlocks": 2240,
+        "streamTicks": 6714946225,
+        "tables": 3290,
+        "terms": 1684480,
+        "totalSeconds": 155.597969,
+        "uses": 73269248
+      }
+    },
+    {
+      "candidate": {
+        "bindTicks": 2359294,
+        "blocks": 222972263,
+        "cumulativeBytes": 5070848,
+        "firstSeconds": 21.842305,
+        "grants": 90762,
+        "peakLive": 153421132,
+        "placement": {
+          "12": {
+            "bindingTicks": 606605,
+            "bindings": 1688,
+            "buildTicks": 833882,
+            "built": 1688,
+            "direct": 5799936,
+            "directTicks": 178869452,
+            "indexed": 20742144,
+            "indexedTicks": 480396733
+          },
+          "13": {
+            "bindingTicks": 311049,
+            "bindings": 1396,
+            "buildTicks": 607758,
+            "built": 788,
+            "direct": 3457024,
+            "directTicks": 93858560,
+            "indexed": 954368,
+            "indexedTicks": 45326819
+          }
+        },
+        "sharedBlocks": 608,
+        "streamTicks": 2915131278,
+        "tables": 2476,
+        "terms": 1267712,
+        "totalSeconds": 75.975703,
+        "uses": 173572096
+      },
+      "elapsedRatio": 1.428805,
+      "previous": {
+        "bindTicks": 162569,
+        "blocks": 222972263,
+        "cumulativeBytes": 98304,
+        "firstSeconds": 12.894344,
+        "grants": 89869,
+        "peakLive": 153421132,
+        "sharedBlocks": 0,
+        "streamTicks": 2108149706,
+        "tables": 48,
+        "terms": 24576,
+        "totalSeconds": 53.174316,
+        "uses": 2457600
+      }
+    }
+  ],
+  "nativeLaunchSlots": [
+    {
+      "candidate": {
+        "firstSeconds": 4.45,
+        "totalSeconds": 18.31
+      },
+      "elapsedRatio": 1.066395,
+      "previous": {
+        "firstSeconds": 4.32,
+        "totalSeconds": 17.17
+      }
+    },
+    {
+      "candidate": {
+        "firstSeconds": 7.06,
+        "totalSeconds": 18.27
+      },
+      "elapsedRatio": 0.983845,
+      "previous": {
+        "firstSeconds": 4.88,
+        "totalSeconds": 18.57
+      }
+    }
+  ],
+  "packedTermsPerMultiply": 2,
+  "previous": {
+    "image": "e7735da27822e3a6369ab0729f1d48c980efb53d84947d1b5e9c0a7938de6f94",
+    "indirect": {
+      "blr": 198,
+      "br": 10
+    },
+    "obligations": {
+      "absolute contribution bound": {
+        "established": 0,
+        "open": 3,
+        "required": 3
+      },
+      "access demand": {
+        "established": 287,
+        "open": 695,
+        "required": 982
+      },
+      "call continuation": {
+        "established": 686,
+        "open": 0,
+        "required": 686
+      },
+      "callee frame": {
+        "established": 0,
+        "open": 419,
+        "required": 419
+      },
+      "compiler origin": {
+        "established": 221,
+        "open": 0,
+        "required": 221
+      },
+      "control and exception sites": {
+        "established": 287,
+        "open": 695,
+        "required": 982
+      },
+      "entry and exception authority": {
+        "established": 0,
+        "open": 7,
+        "required": 7
+      },
+      "exception or system effect": {
+        "established": 2845,
+        "open": 143,
+        "required": 2988
+      },
+      "external frame effect": {
+        "established": 22,
+        "open": 69,
+        "required": 91
+      },
+      "facet realization": {
+        "established": 0,
+        "open": 96,
+        "required": 96
+      },
+      "indirect targets": {
+        "established": 0,
+        "open": 416,
+        "required": 416
+      },
+      "instruction refinement": {
+        "established": 0,
+        "open": 982,
+        "required": 982
+      },
+      "launcher effects": {
+        "established": 0,
+        "open": 64,
+        "required": 64
+      },
+      "lifecycle": {
+        "established": 440,
+        "open": 0,
+        "required": 440
+      },
+      "literal exclusion": {
+        "established": 0,
+        "open": 7,
+        "required": 7
+      },
+      "live write exclusion": {
+        "established": 0,
+        "open": 341,
+        "required": 341
+      },
+      "mapped realization": {
+        "established": 28,
+        "open": 0,
+        "required": 28
+      },
+      "memory authority": {
+        "established": 0,
+        "open": 905,
+        "required": 905
+      },
+      "packaged operand": {
+        "established": 15,
+        "open": 0,
+        "required": 15
+      },
+      "physical ownership": {
+        "established": 982,
+        "open": 0,
+        "required": 982
+      },
+      "physical transition": {
+        "established": 0,
+        "open": 440,
+        "required": 440
+      },
+      "relative return": {
+        "established": 136,
+        "open": 707,
+        "required": 843
+      },
+      "resource and settlement": {
+        "established": 0,
+        "open": 982,
+        "required": 982
+      },
+      "return target": {
+        "established": 0,
+        "open": 843,
+        "required": 843
+      },
+      "semantic refinement": {
+        "established": 0,
+        "open": 88,
+        "required": 88
+      },
+      "signed prefix safety": {
+        "established": 0,
+        "open": 3,
+        "required": 3
+      },
+      "source derivation": {
+        "established": 0,
+        "open": 260,
+        "required": 260
+      },
+      "stack separation": {
+        "established": 0,
+        "open": 459,
+        "required": 459
+      }
+    },
+    "words": 130333
+  }
+}

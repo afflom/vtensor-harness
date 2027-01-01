@@ -2940,3 +2940,87 @@ python3 -B tests/economy.py checks/algebra | cmp - checks/algebra/economy.json
 python3 -B tests/support_report.py checks/algebra | cmp - checks/algebra/support-report.json
 node tests/cohort.mjs checks/algebra/continuation.json
 ```
+
+## Linked transition comparison
+
+The [admission](../system/board.json) and [compiler](../system/protocol.mjs)
+supply an immutable function of state and event to each of seven images.
+The [inventory](../checks/transition/obligations.md) joins eight admissions
+to those images. Each checked program covers 11 successful and 44 refused
+coordinates and returns refusal outside the domain. The verifier checks
+the executable instructions, return, register effects and read coordinates
+relative to the imported semantics and loaded image.
+
+The [independent guard](guard.mjs) caught a missing premise during
+qualification. A history with the newest record deleted could still
+describe a consistent suffix. The guard now obtains the necessary lineage
+from the actual control firmware and its receipt. Deleting any one of six
+predecessors fails. The [recording](../checks/transition/continuation.json)
+retains the ten prior continuation contracts alongside the new one.
+
+### Measured results
+
+The [comparison](../checks/transition/support-report.json) pairs the same
+launch slots across reversed orders against `a64908a`. Times are seconds.
+
+| Target and slot | Control first | Candidate first | Control total | Candidate total |
+|---|---:|---:|---:|---:|
+| ARM64 first | 13.28 | 12.41 | 155.60 | 62.81 |
+| ARM64 second | 12.89 | 21.84 | 53.17 | 75.98 |
+| Linux first | 4.32 | 4.45 | 17.17 | 18.31 |
+| Linux second | 4.88 | 7.06 | 18.57 | 18.27 |
+
+The [guest receipts](../checks/transition/result.json) agree on eight
+successive score digests covering 248,320 scores each. Candidate generation
+after first output was 0.139 and 0.129 positions per second against
+0.049 and 0.174 in the control. Each long run processed 222,972,263
+blocks, read 1,646,198,784 bytes and reported 14,526,449,408 mapped bytes.
+Mapped accesses and disk reads are separate accounting quantities.
+Candidate peak live partition bytes were 153,421,132 in both slots.
+This excludes storage outside the partition. The candidate constructed
+48 and 2,476 indexed blocks. The control constructed 3,290 and 48.
+The [price replay](../checks/transition/economy.json) recorded use of
+earlier observations in 723 guest and 150 native decisions in a separate
+sequence. Neither the decision counts nor the timings establish acceleration.
+
+The [reconstruction](check_emitted.py) reconciled 165,958 instruction
+words from 1,044 transfer shapes across the seven images. Changing the
+provider's scalar argument assignment changed only that image's evidence
+among the seven. The [residual relation](../checks/transition/antecedents.md)
+keeps all 440 physical transition claims open. Each still depends on
+application of the result, memory authority, entry and exception authority
+and instruction refinement. A read-only ELF segment alone cannot establish
+runtime protection against device or processor writes.
+
+The [cross-version test](../checks/transition/transfer.json) resumed 53
+positions and advanced 14. The control and candidate produced identical
+successor bytes and score digests. The candidate rejected an unrelated
+contract without modifying the checkpoint.
+
+The [physical workflow](../checks/transition/physical-flow.json) covers
+1,290 logical steps across eleven checkpoints, and the [custody
+workflow](../checks/transition/custody-flow.json) covers 18 more.
+Console verified each checkpoint. Local replay rejected 3,463 changes
+to steps or prerequisites and 884 changes to dependency order.
+
+Neon High challenged whether saved calling conventions, table bytes
+and lifted instructions were sufficient evidence. Offline replay is
+relative to the recorded projection. Strict verification reopens the
+executable. A separate [negative check](test_linked_function.py) changed
+the saved argument order, result register, permitted clobbers, domain
+bytes, table address and instruction order. The linked reader rejected
+all six changes. Allowing an extra clobber could otherwise leave every
+numerical output unchanged.
+
+Replay the current image from `bare-metal/context` in the prepared build.
+The strict check also needs the launcher and its original volume.
+
+```bash
+python3 -B tests/test_completion.py checks/transition
+python3 -B tests/test_linked_function.py
+node tests/guard.mjs checks/transition --linked
+python3 -B tests/economy.py checks/transition | cmp - checks/transition/economy.json
+python3 -B tests/support_report.py checks/transition | cmp - checks/transition/support-report.json
+python3 -B tests/completion.py checks/transition --image image/kernel.elf \
+  --launcher "$packet/prism-board-chat.pyz" --missing "$run/missing.json" --complete
+```

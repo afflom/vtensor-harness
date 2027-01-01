@@ -480,7 +480,9 @@ for(const name of fs.readdirSync('examples').filter(f=>f.endsWith('.json')).map(
 console.log('Verified indexed fold identities, domains, effects and executable closure');
 
 import {protocol} from '../system/protocol.mjs';
+import {challengeController} from './test_finite.mjs';
 assert.equal(protocol(physical),compiled.files.protocol);
+challengeController(physical,sdk,compiled.files.protocol);
 for(const edit of [
   p=>p.begin_work=['unbind'],
   p=>p.open=['ungranted'],

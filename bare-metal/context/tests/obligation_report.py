@@ -34,6 +34,20 @@ def render(directory):
             '|---|---:|---:|---:|']
     for kind,rows in sorted(s['schemas'].items()):
         lines.append(f"| {kind} | {len(rows):,} | {sum(r[1] for r in rows):,} | {sum(r[2] for r in rows):,} |")
+    if 'finite image' in s['schemas']:
+        lines+=['','## Finite transformations','',
+            'The same transition relation was evaluated on each linked image using the pinned '
+            'SLEIGH lift and scalar calling convention. For each valid state and event the '
+            'verifier requires exactly one read from the corresponding immutable coordinate. '
+            'Every out-of-domain input must refuse without a read. These are properties of the '
+            'loaded function. The application claims retain call-site coverage, mutation on success, '
+            'preservation on refusal and execution authority as separate requirements.','',
+            '| Workload | Entry | Code bytes | Table bytes |',
+            '|---|---:|---:|---:|']
+        for key,p in sorted(report['programs'].items(),key=lambda item:names[item[0]]):
+            leaf=p['finite']
+            lines.append(f"| {names[key]} | {leaf['entry']:#x} | {len(bytes.fromhex(leaf['code']))} | "
+                         f"{len(bytes.fromhex(leaf['data']))} |")
     accesses=sum(len(r['accesses']) for b in report['programs'].values() for r in b['regions'])
     lines+=['', 'Control and exception sites, exception or system effect, external frame effect and relative '
             'return are implications under the owning program’s entry and exception authority. A proof '

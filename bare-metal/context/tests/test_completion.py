@@ -13,6 +13,8 @@ def challenge(folder):
     require(render(folder)==(folder/'obligations.md').read_text(),'stale obligation report')
     forms, required = requirements()
     images = proof['programs']
+    from test_finite import challenge as finite_challenge
+    finite_challenge(images,forms['documents'])
     agenda={}
     summary, missing = account(folder,images,forms,required,agenda)
     require(digest(sorted(((kind,key),value) for kind,rows in agenda.items()
@@ -25,6 +27,11 @@ def challenge(folder):
         expected=[('entry and exception authority',program),
                   ('instruction refinement',(program,entry))]
         require(list(claim['assuming'])==expected,'unconditional placement credit')
+    require(not missing.get('finite image') and
+            set(missing['transition application'])==set(images) and
+            set(missing['physical transition'])=={(name,s,e) for name,m in forms['documents'].items()
+                                                 for s,e,_ in m['steps']},
+            'pure result used as evidence of caller authority')
     access=set(missing.get('access demand',[]))
     require(set(missing['control and exception sites'])<=access,'unguarded return or exception')
     for prog,claim in agenda['entry and exception authority']:

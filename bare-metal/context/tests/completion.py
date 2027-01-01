@@ -20,6 +20,7 @@ from integer import precision
 from effects import Effects, substrate, mapped_family, ownership_family
 from objects import realize
 from authority import callee_family
+import finite_machine
 from demand import project as byte_demand, cover_family, constraints, placement_dependencies
 from retirement import WORDS,project,external_family
 from transfer_law import Machine, relationships, relative_family, separated_family, destination_family, calls_family
@@ -205,6 +206,7 @@ def linked(image, archive, listing=None, *, auxiliary=False, effects=None):
     for r in regions:
         r['placement']=plans[r['start']]
     return dict(**({'evidence':[graph,processor]} if auxiliary else {}),
+                finite=finite_machine.extract(image,data,machine,'prism_transition',execution.terms),
                 realization=origin_record,transformations=execution.finish(regions),
                 machine=machine.profile,image=processor['firmware'],control=digest(graph),mappings=mappings,launches=[list(pair) for pair in sorted(launches.items())],
                 regions=regions)
@@ -288,6 +290,12 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         laws.instance('signed prefix safety',tag,plan,reconstructed[tag],plan,
                       [('absolute contribution bound',tag)])
 
+    owners=finite_machine.coverage(models,programs,target['decoder'],
+        lambda name:load(BASE/name)['admission']['prismModel']['facets']['desiredState']['execution'])
+    require(len({doc['transition'] for doc in models.values()})==1,'incompatible finite programs')
+    relations={name:finite_machine.domain(doc) for name,doc in models.items()}
+    basis=next(iter(relations.values()))
+    require(all(item==basis for item in relations.values()),'unverified coordinate sharing')
     # Facet subtrees share identity, while occurrences keep ordered ports.
     # Data definitions are origin obligations, not extra runtime operations.
     for name,doc in models.items():
@@ -307,7 +315,15 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         for state,event in domain:
             result=declared.get((state,event))
             laws.instance('lifecycle',(name,state,event),result,doc['steps'],[state,event])
-            need('physical transition',(name,state,event),result)
+            # A function calculation is only one premise of a physical
+            # transition. Keep application, entry and storage guards live.
+            premises=[('lifecycle',(name,state,event))]
+            for owner in owners[name]:
+                entry=binaries[owner]['finite']['entry']
+                premises.extend([('finite image',owner),('transition application',owner),
+                                 ('entry and exception authority',owner),
+                                 ('instruction refinement',(owner,entry)),('memory authority',(owner,entry))])
+            laws.instance('physical transition',(name,state,event),result,doc['steps'],(state,event),premises)
     from launcher import unique,replay
     from directory import reconcile as check_directory
     issued=json.loads((directory/'launcher.json').read_bytes(),object_pairs_hook=unique)
@@ -351,6 +367,14 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         frame,transfers,sinks=audit_control(binary,graph,receipt)
         shape=proc if program=='provider' else by_program[program]
         binding=substrate(program,binary,PROFILE,(shape['bank'],shape['stack']),laws)
+        record=binary['finite']
+        entry=record['entry']
+        segments,sites=finite_machine.projection(binary,transfers,'prism_transition')
+        laws.instance('finite image',program,basis[2],basis,[record,binary['machine']],
+                      [('physical ownership',(program,entry)),
+                       *(('mapped realization',(program,base)) for base in segments)])
+        need('transition application',program,[binding,entry,sites,address(record),
+             sorted((name,models[name]['transition']) for name in models if program in owners[name])])
         ordinary=(('entry and exception authority',program),)
         plans=constraints(binary['regions'],transfers,binary['machine']['ports'])
         for r in binary['regions']:
@@ -424,6 +448,8 @@ def account(directory, binaries, forms, fields, agenda=None, dependencies=None):
         'external frame effect':external_family,
         'signed prefix safety':bounds_family,
         'lifecycle':lifecycle_family,
+        'finite image':finite_machine.relation_family,
+        'physical transition':lifecycle_family,
         'call continuation':calls_family,
         'callee frame':callee_family,
         'access demand':cover_family,

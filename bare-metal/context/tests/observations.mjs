@@ -391,11 +391,11 @@ function applyRevision(receipt,plan,revision){
   // All older publication and placement inverses remain in force.
   if(revision){
     const {current,inventory,history}=revision;
-    assert.deepEqual(current.witness.members.slice(1),receipt.witness.members);
+    assert.deepEqual(current.witness.members.slice(revision.steps??1),receipt.witness.members);
     assert.equal(history.length,current.witness.platform.predecessors.length);
     assert.equal(current.modelKappa,receipt.modelKappa);
     assert.equal(current.root,receipt.root);
-    for(const key of ['platform','workloads']){
+    for(const key of ['platform','workloads',...(revision.steps?['protocol']:[])]){
       const path='.local/system/'+key+'.rs';
       assert.equal(inventory[key].address,current.artifacts[path]);
       assert.equal(plan.artifacts[key].address,receipt.artifacts[path]);
@@ -677,7 +677,7 @@ if(projection){
     'tests/directory.py','tests/launcher.py','system/package.mjs','system/upgrade.py',
     'tests/Families.lean','checks/families-axioms.log','tests/families.py',
     'tests/import_sail.py','tests/retirements.json','tests/retirement.py','tests/translation.py','tests/test_contexts.py',
-    'tests/completion.py','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
+    'tests/completion.py','tests/finite_machine.py','tests/test_finite.py','tests/test_finite.mjs','tests/contract.mjs','tests/obligations.mjs','tests/integer.py','tests/test_completion.py',
     'system/build.sh','tests/physical-frame.mjs','tests/test_physical_frame.mjs','tests/test_emission.py',
     'tests/check_emitted.py','tests/coordinates.py','tests/objects.py','tests/effects.py','tests/assemble.py','tests/replay-effects.mjs','tests/relink.py','tests/rebuild.sh','tests/programs.py',
     'tests/Transfers.lean','checks/transfers-axioms.log','tests/transfer_law.py','tests/test_transfer_law.py','tests/authority.py','tests/demand.py','tests/test_demand.py','tests/obligation_report.py','tests/compare.sh',

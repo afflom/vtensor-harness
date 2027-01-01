@@ -22,6 +22,63 @@ import {invert as undoSupport} from './support-flow.mjs';
 export function project(kappa,decoder,files,receipt,planning){
   const {persistence,successors,platform,scope}=decoder.execution.equivalence.substitutions;
   const {cohort,algebra}=decoder.execution.equivalence.substitutions;
+  const controller='.local/system/protocol.rs';
+  if(Object.hasOwn(files,controller)){
+    // Restore the immediate producer before applying earlier inverses.
+    // The transition transfer can move between platforms, while every
+    // historical operand retains its own producing platform identity.
+    const paths=readdirSync('checks').map(name=>'checks/'+name+'/').filter(path=>
+      existsSync(path+'continuation.json')&&kappa(readFileSync(path+'continuation.json'))===platform.evidence[0]);
+    assert.equal(paths.length,1);
+    const read=key=>JSON.parse(readFileSync(paths[0]+key+'.json'));
+    const before=read('continuation'),plan=read('planning'),source=read('recording');
+    const old=read('decoder').admission.prismModel;
+    const previous=old.facets.desiredState.execution;
+    assert.equal(plan.decoder,old.modelKappa);
+    assert.equal(planning.decoder,decoder.modelKappa);
+    for(const key of ['lifecycle','arithmetic'])assert.equal(planning[key],plan[key]);
+    const {members,normal,platform:hardware,rule,guard,...claims}=receipt.witness;
+    assert.equal(normal,receipt.continuation);
+    assert.equal(members[0].contract,normal);
+    assert.deepEqual(members.slice(1),before.witness.members);
+    assert.deepEqual(hardware.predecessors.slice(1),before.witness.platform.predecessors);
+    assert.equal(hardware.predecessors[0].stamp,before.witness.platform.linked);
+    assert.equal(hardware.predecessors[0].identity,previous.runtime.platform);
+    assert.deepEqual(platform.evidence.slice(1),previous.equivalence.substitutions.platform.evidence);
+    for(const [name,value] of Object.entries(claims))assert.deepEqual(value,before.witness[name]);
+    assert.deepEqual(Object.keys(receipt.witness).sort(),Object.keys(before.witness).sort());
+    const {[controller]:body,...other}=files;
+    assert.deepEqual(other,source);
+    assert.deepEqual(pin(kappa,body),planning.artifacts.protocol);
+    const prior=readFileSync(paths[0]+'protocol.rs','utf8');
+    assert.deepEqual(pin(kappa,prior),plan.artifacts.protocol);
+    // Compare every caller's exact ordered event path, including errors.
+    const restore=body.slice(body.indexOf('impl State {')).replaceAll('*self=resolve(*self,','self.step(');
+    assert.equal(restore,prior.slice(prior.indexOf('impl State {')));
+    const artifacts={...receipt.artifacts},inventory={...planning.artifacts};
+    for(const key of ['platform','protocol']){
+      const path='.local/system/'+key+'.rs';
+      assert.equal(inventory[key].address,artifacts[path]);
+      assert.notEqual(artifacts[path],before.artifacts[path]);
+      assert.equal(plan.artifacts[key].address,before.artifacts[path]);
+      artifacts[path]=before.artifacts[path];
+      inventory[key]=plan.artifacts[key];
+    }
+    assert.deepEqual(inventory,plan.artifacts);
+    assert.deepEqual({...receipt,artifacts,witness:before.witness,continuation:before.continuation,
+      surfaceId:before.surfaceId},before);
+    const projected=project(kappa,{execution:previous,modelKappa:old.modelKappa},source,before,plan);
+    const revision=projected.revision;
+    assert.equal(revision.current.continuation,before.continuation);
+    const epoch={stamp:before.witness.platform.linked,workload:before.artifacts['.local/system/workloads.rs'],
+      ingress:before.witness.ingress};
+    // Reverse the physical substitution only. The demand being checked
+    // still belongs to the current decoder and its compilation receipt.
+    return {...projected,planning:{...planning,artifacts:projected.planning.artifacts},revision:{current:receipt,
+      inventory:{...revision.inventory,platform:planning.artifacts.platform,protocol:planning.artifacts.protocol},
+      history:[epoch,...revision.history].map(row=>({...row,protocol:before.artifacts[controller]})),
+      steps:(revision.steps??1)+1}};
+  }
   const current=receipt;
   for(const proof of [algebra,cohort])if(proof)({files,receipt,planning}=undoSupport(kappa,proof,files,receipt,planning));
   let revision;

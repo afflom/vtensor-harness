@@ -45,6 +45,16 @@ for(const [i,a] of changed.artifacts.entries()) {
 }
 assert.equal(changes(changed,base,'verify'),1);
 assert.equal(changes(changed,base,'transfer'),0);
+const substituted=structuredClone(source);
+substituted.programs.provider.finite.abi.inputs.reverse();
+const altered=physicalFrame(substituted,platform);
+assert.notEqual(altered.boundary,base.boundary);
+assert.equal(changes(altered,base,'reconcile'),1);
+assert.equal(changes(altered,base,'transfer'),0);
+for(const [i,a] of altered.artifacts.entries()) {
+  assert.equal(a.realization,base.artifacts[i].realization);
+  assert.equal(a.evidence===base.artifacts[i].evidence,a.workload!=='provider');
+}
 const missing=structuredClone(source);
 missing.programs.provider.realization.sections.length=0;
 assert.throws(()=>physicalFrame(missing,platform));

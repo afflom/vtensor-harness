@@ -71,7 +71,7 @@ export function physicalFrame({programs,summary},platform) {
     }
     const image=derive('compose',p.image,[...regions,operand([r.linker,r.data,r.extents])]);
     const proof=derive('reconcile',workload,[image,...grants,...checks,operand([p.control,p.launches,
-      r.stack,r.limit,p.transformations,p.evidence??null])]);
+      r.stack,r.limit,p.transformations,p.evidence??null,...(p.finite?[p.finite]:[])])]);
     outputs.push(image,proof);
     owners.push([workload,p.image]);
   }

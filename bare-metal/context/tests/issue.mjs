@@ -75,9 +75,10 @@ for(const file of files) {
   if(decoder) {
     execFileSync('python3',['-B','-c','import sys,json;sys.path.insert(0,"system");from cover import lower;lower(json.load(sys.stdin))'],
       {input:JSON.stringify(model.facets.desiredState.acquisition)});
+    const changedBoard=x.runtime.platform!==read('checks/provider.json').platform;
     x.runtime.platform=read('checks/provider.json').platform;
     x.implementation=providerIdentity(kappa);
-    if(advance&&!x.equivalence.substitutions.scope.observations){
+    if(advance&&changedBoard){
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
         .filter(p=>existsSync(p+'decoder.json')&&read(p+'decoder.json').admission.prismModel.modelKappa===old);
       assert.equal(previous.length,1,'archive the unique admitted predecessor before advancing');
@@ -90,7 +91,8 @@ for(const file of files) {
       platform.evidence.unshift(kappa(readFileSync(parent+'continuation.json')));
       for(const [key,pair] of Object.entries(platform.bindings))pair[0]=receipt.artifacts[key];
       const programs=decoderPrograms(board.execution.workloads,x.relations,scope.domain,x.runtime.sequence);
-      scope.observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
+      const observations=Object.fromEntries([...programs].map(([name,program])=>[name,program.observation]));
+      assert.deepEqual(scope.observations,observations,'unexpected change of observation law');
     }
     if(advance&&!x.equivalence.substitutions.algebra){
       const previous=readdirSync('checks').map(d=>'checks/'+d+'/')
