@@ -66,3 +66,7 @@ For a [producer with arriving branches](../../../prism/dependencies/README.md), 
 ## Distinguish fixed placement from routed verification
 
 Run `node tools/placement/verify.mjs prism/placement` against the corresponding Pages build. Check the original ordered payloads and views, ownership after detachment and reference scores. Keep activation reads, peak transport buffers and source calls separate from inference. The [verification trial](../../../prism/attest/README.md) tests another worker with both trial orders. Preserve negative comparisons. Overlapping hash work and wall time cannot be added together.
+
+## Compare computational readiness
+
+Check the [bound operand domains](../../../prism/residence/README.md), [browser frame comparison](../../../prism/boundaries/README.md) and [Linux restart proof](../../../prism/scope/README.md) before recommending more residency. The automated review provides aggregate demand, verification, loader and inference costs separately. A full use in the graph cannot establish that the provider retains an executable representation. Compare the physical reads, stage latency, score evidence and intervening consumers. Preserve adverse timings and distinguish local browser fixtures from deployed discovery.

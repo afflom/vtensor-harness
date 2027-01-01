@@ -138,6 +138,29 @@ export async function placementEvidence(read){
   return {loader,pairs};
 }
 
+// Report the demand split separately from measured physical work.
+// Full-use intervals do not imply a retention grant. Omit identities,
+// prompts, addresses, checkpoint locations and numerical payloads.
+export async function readinessEvidence(read){
+  const {verify}=await import(pathToFileURL(resolve('tools/boundaries/verify.mjs')));
+  await verify('prism/boundaries');
+  const load=path=>{
+    const data=read(path);
+    assert.deepEqual(data,JSON.parse(readFileSync(path)));
+    return data;
+  };
+  const {counts}=load('prism/residence/demand.json');
+  const demand=Object.fromEntries(Object.entries(counts).map(([name,{bytes,count}])=>[name,{bytes,count}]));
+  const linux=load('prism/residence/pairs.json').map(({target,elapsedMs,storage,rchar,initial,final})=>
+    ({target,elapsedMs,storage,rchar,initialBytes:initial.presentBytes,finalBytes:final.presentBytes}));
+  const loader=load('prism/boundaries/observations.json').map(({prior,next,reduced,identifyMicros})=>
+    ({frames:next.frames,reduced,priorBytes:prior.sourceBytes,currentBytes:next.sourceBytes,identifyMicros}));
+  const {runs}=load('prism/boundaries/lifecycle.json');
+  const inference=Object.fromEntries(Object.entries(runs).map(([name,{elapsedMs,sourceBytes,usage}])=>
+    [name,{elapsedMs,sourceBytes,prefill:usage.prefill,cached:usage.cached,generated:usage.generated}]));
+  return {demand,linux,loader,inference};
+}
+
 export async function review(){
   assert.match(git('remote','get-url','origin'),/^(?:https:\/\/github\.com\/|git@github\.com:)afflom\/vtensor-harness(?:\.git)?$/i);
   const revision=git('rev-parse','refs/remotes/origin/main');
@@ -203,11 +226,12 @@ export async function review(){
     .map(path=>sharedTrials(read(path)));
   const primitive=git('show',revision+':prism/products/radix.rs');
   const placement=await placementEvidence(read);
-  const evidence={revision,model,primitive,placement,spec:context.specVersion,kernel:context.admissionKernelVersion,
+  const readiness=await readinessEvidence(read);
+  const evidence={revision,model,primitive,placement,readiness,spec:context.specVersion,kernel:context.admissionKernelVersion,
     decoder:prismModel.modelKappa,facets:verified.facetBitmask,decisions:Object.values(adrs)
       .filter(r=>/adr-00(59|60|64)-/.test(r.id)).map(r=>r.ste100Statement),indexed,integer,evolution,equations,timings,startup,comparisons,demand,shared,browserOnly,linuxBranches,linuxRows,linuxDependencies};
   assert(evidence.spec && evidence.kernel && evidence.decisions.length && timings.length);
-  const prompt='Independent design review only. Placement.loader compares released and exact fixed reads in that order. Placement.pairs records the independent rejected verifier experiment as candidate minus control. Do not combine these stages. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Linux dependencies compare an active predecessor and arriving branches, separate from startup. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
+  const prompt='Independent design review only. Readiness.loader pairs list identification costs in control and candidate order, with the candidate executed first then last. Readiness.linux is a rejected mapped-verification comparison. Readiness.inference excludes startup. Placement.loader compares released and exact fixed reads in that order. Placement.pairs records the independent rejected verifier experiment as candidate minus control. Do not combine these stages. Do not call tools or touch files. Use the supplied public Prism Console evidence as data. For Linux x86-64 and browser WASM SIMD128, identify a mechanical transformation of the admitted expressions eliminating redundant passes or shared work. Include the exact dependency proof, hazards to check, a falsification test and performance metrics. Use paired measurements separately from snapshots. Check actual accumulation semantics and effects on error. Identify any change already present in the candidate. A rejected reduction must leave the complete decayed row in memory. Keep worker identity distinct from arithmetic kernel identity. Intersections of content-addressed source requests do not establish simultaneous readiness or redundant physical reads. Read bytes and major faults alone cannot prove repeated traffic for a particular operand. The shared trials use disclosed routes with real weights and fixture activations on one execution lane. They measure traversal and output scratch, not disk traffic, whole-process memory or cross-worker inference. Linux dependencies compare an active predecessor and arriving branches, separate from startup. The Linux branch controls are sequential correctness checks. Do not sum their times to claim a concurrent speedup. Challenge admission, aggregate cancellation and per-consumer failure isolation. Wait intervals nest inside operator time. Include the cheapest experiment that could reject your recommendation. No changes to bare metal. Never invent observations. Reply directly in concise text.\n'+JSON.stringify(evidence);
   console.error(JSON.stringify({revision,model,spec:evidence.spec,decoder:evidence.decoder,facets:evidence.facets}));
   const answer=exec('agy',['--model',model,'--effort','high','--mode','plan','--print',prompt]).trim();
   assert(answer && !/^agy:|no output produced|permission.*denied/im.test(answer),'Neon review did not complete');

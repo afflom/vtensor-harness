@@ -30,8 +30,8 @@ test('host, law, numerical outputs and both trial orders are independently bound
   paired[0].scores[0][0]++;
   assert.throws(()=>compare(paired,browser));
 });
-test('delivered browser image and exact comparison image close the issued factor graph',async()=>{
-  await verify('prism/factors',true);
+test('archived browser image and exact comparison image close the issued factor graph',async()=>{
+  await verify('prism/factors');
 });
 test('index qualification binds the previous Linux provider, runner and complete numerical output',()=>{
   const report=read('index'),host=read('factor-host');

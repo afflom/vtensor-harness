@@ -1,3 +1,4 @@
+import {historicalSource} from '../boundaries/archive.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
@@ -107,7 +108,7 @@ export async function plan(dir,live=false){
     source('tools/factors/history.mjs'),source('tools/stream/verify.mjs')],wasm,bindings);
   const inference=add('inference',[source('tools/placement/suite.mjs'),browser],image);
   const costs=add('costs',[source('tools/factors/trial.mjs'),source('tools/demand/decision.mjs'),paired,order],image);
-  add('delivery',[site,source('tools/factors/verify.mjs'),source('test/factors.test.mjs'),
+  add('delivery',[site,historicalSource('tools/factors/verify.mjs'),historicalSource('test/factors.test.mjs'),
     source('tools/factors/reproduce.sh')],inference,costs,native);
   return {action:'create',initialCredits:authority.checkpoint.credits,steps};
 }
