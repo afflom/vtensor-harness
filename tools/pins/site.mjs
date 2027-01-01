@@ -1,3 +1,4 @@
+import verifier from '../../prism/verifier.json' with {type:'json'};
 import {dictionary} from './dictionary.mjs';
 import {receipts} from './receipts.mjs';
 import assert from 'node:assert/strict';
@@ -43,11 +44,20 @@ export async function lower(){
       else if(selection!==void 0||pendingViews?.keys)throw Error("Unexpected dictionary receipt");
     }catch(error){failed=error;throw error;}
     if (failed || !["expert", "row"].includes(role)`);
+  change('function externalMemory(arenaBytes, ringBytes, pages, residentBytes) {',
+    'function proofWidth(pages,workers){return pages?.catalog?Math.min(pages.routingWidth,workers):1;}'+
+    'function externalMemory(arenaBytes, ringBytes, pages, workers, residentBytes) {');
+  change('externalMemory(arenaFootprint, capacity, indexed ? pages : null)',
+    'externalMemory(arenaFootprint, capacity, indexed ? pages : null,options.n_threads)');
+  change('externalMemory(arena.buffer.byteLength, capacity, pages, budgets.residentBytes)',
+    'externalMemory(arena.buffer.byteLength, capacity, pages, activation?.workers,budgets.residentBytes)');
+  change('      return issued.frame;', '      issued.frame.lanes=proofWidth(pages,activation.workers);return issued.frame;');
   change('  const cells = { poolPlanMicros:', '  const cells = { '+
     Object.values(fields).map(k=>k+':0,').join('')+' poolPlanMicros:');
-  change('verificationBytes: verifier_default.bytes +','verificationBytes: '+memory+' + verifier_default.bytes +');
+  change('verificationBytes: verifier_default.bytes +','verificationBytes: '+memory+' + proofWidth(pages,workers)*verifier_default.bytes +');
   change('      return { ...after, ...memory, transportPeakBytes,',
-    `      if(after.dictionarySelections!==after.dictionaryTransfers+after.dictionaryReuses||
+    `      if(after.proofTransfers!==after.proofReturns||after.proofBytes!==after.proofReturnBytes)throw Error('Unsettled verification lane');
+      if(after.dictionarySelections!==after.dictionaryTransfers+after.dictionaryReuses||
           after.operandReservedBytes!==after.operandCommittedBytes+after.operandAbandonedBytes||
           after.operandPlacedBytes>after.operandReservedBytes||after.operandCommittedBytes>after.operandPlacedBytes||
           after.operandEarlyBytes>after.operandCommittedBytes||
@@ -56,7 +66,7 @@ export async function lower(){
       return { ...after, ...memory, transportPeakBytes,`);
   compiled[file]=code;
   const modules={...binding.modules,startup:identity(compiled.startup),[file]:identity(code)};
-  return {compiled,...binding,modules,operand:{record,memory,directory,region:artifact.region,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
+  return {compiled,...binding,modules,operand:{record,memory,directory,laneBytes:verifier.bytes,region:artifact.region,prelude:hash(await bundle(artifact)),telemetry:await telemetry()}};
 }
 if(import.meta.main){
   const root=resolve(process.argv[2]);

@@ -13,6 +13,8 @@ export function verifySample(sample){
     for(const key of ['usage','scores','viewDerivations'])assert.deepEqual(run[key],control[key],name+' '+key);
     assert(run.elapsedMs>0&&Number.isSafeInteger(run.sourceBytes)&&run.sourceBytes>=0);
     verifyPins(run.pins);
+    assert(run.pins.proofJobs<=run.leafReads);
+    if(!run.leafReads)assert.equal(run.pins.proofLanes,0);
     assert.equal(run.pins.operandAbandonedBytes,0);
     assert.equal(run.pins.operandReservedBytes,run.pins.operandPlacedBytes);
     if(run.leafReads)assert(run.pins.operandEarlyBytes>0);
@@ -24,6 +26,13 @@ export function verifySample(sample){
 
 export function verifyPins(p,schema=fields){
     for(const k of Object.values(schema))assert(Number.isSafeInteger(p[k])&&p[k]>=0,k);
+    if(Object.hasOwn(schema,'vtensor.proof.jobs')){
+      assert.equal(p.proofReturns,p.proofTransfers);
+      assert.equal(p.proofReturnBytes,p.proofBytes);
+      assert(p.proofJobs>=p.proofTransfers);
+      assert.equal(p.proofTransfers===0,p.proofBytes===0);
+      assert(p.proofBytes<=p.operandPlacedBytes);
+    }
     if(Object.hasOwn(schema,'vtensor.operand.reserved_bytes')){
       assert.equal(p.operandReservedBytes,p.operandCommittedBytes+p.operandAbandonedBytes);
       assert(p.operandReservedBytes>=p.operandPlacedBytes&&p.operandPlacedBytes>=p.operandCommittedBytes);

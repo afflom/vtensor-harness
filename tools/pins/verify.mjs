@@ -23,21 +23,31 @@ export function validate(pairs,browser){
   assert.equal(pairs.length,order.length);
   for(const [i,p] of pairs.entries()){
     const source=order[i];
+    for(const snapshot of [p.before,p.after]){
+      assert(snapshot.load.length>0&&snapshot.load.every(v=>Number.isFinite(v)&&v>=0));
+      assert(Number.isSafeInteger(snapshot.freeBytes)&&snapshot.freeBytes>=0);
+    }
     assert.deepEqual(p.worker,source.worker);
     assert.equal(p.binding,identity(source.binding.modules));
     assert.deepEqual(p.scores,parent.runs.prefill.scores);
     assert.deepEqual(p.usage,parent.runs.prefill.usage);
-    for(const key of ['workers','loaderBytes','verifiedBytes','transportPeakBytes','rowProofBytes'])
+    for(const key of ['routingWidth','workers','loaderBytes','verifiedBytes','transportPeakBytes','rowProofBytes'])
       assert.equal(p[key],pairs[0][key],key);
     for(const key of ['readyMs','elapsedMs','verifyMs','wallMs','sourceBytes','leafReads'])
       assert(Number.isFinite(p[key])&&p[key]>0,key);
     assert(p.verifyMs<=p.readyMs&&p.readyMs+p.elapsedMs<=p.wallMs);
+    const peers=Math.min(p.routingWidth,p.workers)-1;
+    assert(Number.isSafeInteger(peers)&&peers>=0);
+    const extra=source===browser?peers*browser.binding.operand.laneBytes:0;
     assert.equal(p.verificationBytes-pairs[1].verificationBytes,
-      source.binding.operand.memory-baseline.binding.operand.memory);
+      source.binding.operand.memory-baseline.binding.operand.memory+extra);
     verifyPins(p.pins,source.binding.operand.telemetry.fields);
     const {expertReplies,tableBytes}=p.traffic;
     assert(Number.isSafeInteger(expertReplies)&&expertReplies>0);
     if(source===browser){
+      assert.equal(p.pins.proofJobs,p.leafReads);
+      assert(p.pins.proofLanes<=peers);
+      if(peers)assert(p.pins.proofTransfers>0);
       assert.equal(expertReplies,p.pins.dictionaryTransfers);
       assert.equal(tableBytes,p.pins.dictionaryBytes);
       assert(tableBytes>0&&tableBytes<=browser.binding.operand.directory.bytes);
@@ -48,8 +58,7 @@ export function validate(pairs,browser){
       assert.equal(p.pins.operandCommittedBytes,p.pins.operandReservedBytes);
       assert.equal(p.pins.operandPlacedBytes,p.pins.operandCommittedBytes);
     }else{
-      assert.equal(tableBytes,0);
-      assert.equal(expertReplies,pairs[0].pins.dictionarySelections);
+      assert.deepEqual(p.traffic,pairs[0].traffic);
     }
     for(const key of ['operandAcquires','operandShares','operandPins','operandDrains'])
       assert.equal(p.pins[key],source.runs.prefill.pins[key]);
@@ -68,6 +77,8 @@ export async function plan(dir,live=false){
   assert.deepEqual(withdrawal.worker,browser.worker);
   assert.equal(withdrawal.aborted,true);
   assert.equal(withdrawal.survivor.operandPrepares,0);
+  assert.equal(withdrawal.survivor.proofJobs,0);
+  assert.equal(withdrawal.survivor.proofLanes,0);
   assert.equal(withdrawal.queued,'AbortError');
   assert.equal(withdrawal.outcome,'cancelled');
   assert.deepEqual(withdrawal.scores,parent.runs.cold.scores);
@@ -85,7 +96,7 @@ export async function plan(dir,live=false){
     const scripts=chunks.filter(s=>s.includes('Unsettled browser operand lease'));
     assert.equal(scripts.length,1);
     const [script]=scripts;
-    for(const term of ['Invalid dictionary authority','Unbound expert dictionary','Invalid dictionary receipt',
+    for(const term of ['Unsettled verification lane','Invalid verification receipt','Invalid dictionary authority','Unbound expert dictionary','Invalid dictionary receipt',
       'Missing verified row binding','Indexed row identity mismatch',
       'Invalid browser operand lease','Descriptor overlaps provider lease','transferToFixedLength',binding.operand.record.key,binding.operand.record.wasm,...Object.keys(fields)])
       assert(script.includes(term),term);
@@ -114,8 +125,10 @@ export async function plan(dir,live=false){
   const projection=add('dictionary',binding.operand.directory,['prism/experts.json','src/prism/intent.mjs',
     'prism/obligations/observation.mjs','prism/obligations/observation.test.mjs',
     'tools/pins/dictionary.mjs','tools/pins/resolve.mjs','tools/pins/receipts.mjs'],control);
+  const verification=add('parallel-verify',binding.operand.laneBytes,
+    ['prism/verifier.json','src/prism/payload.mjs','tools/pins/lane.mjs','tools/pins/lanes.mjs'],projection);
   const owner=add('leases',binding,['tools/pins/lower.mjs','tools/pins/owner.mjs','tools/pins/ingress.mjs',
-    'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest,projection);
+    'tools/pins/site.mjs','tools/pins/telemetry.mjs','test/browser-pins.test.mjs'],guest,verification);
   const inference=add('lifecycle',browser,['tools/pins/sample.mjs','tools/pins/suite.mjs'],owner);
   const release=add('withdrawal',withdrawal,['tools/pins/withdraw.mjs'],owner);
   const measurements=add('orders',{pairs,report},['tools/pins/trial.mjs','tools/pins/comparison.mjs'],owner);

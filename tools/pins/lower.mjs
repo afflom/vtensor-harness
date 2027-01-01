@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto';
 
 export const hash=s=>createHash('sha256').update(s).digest('hex');
 const read=file=>readFileSync(file,'utf8');
-function transform(path,artifact){
+function transform(path,artifact,lane){
   let text=read(path);
   const change=(a,b)=>{
     assert.equal(text.split(a).length,2,String(a));
@@ -107,7 +107,7 @@ function transform(path,artifact){
       break;
     case 'gather.mjs':{
       const {record,encoded}=artifact;
-      const guest='import {guest,ownership} from "../../tools/pins/owner.mjs";'+
+      const guest='import {verification,spawn} from "../../tools/pins/lanes.mjs";'+'import {guest,ownership} from "../../tools/pins/owner.mjs";'+
         'const decide=guest('+JSON.stringify(record)+',Uint8Array.from(atob('+JSON.stringify(encoded)+'),c=>c.charCodeAt(0)),'+JSON.stringify(record.wasm)+');';
       change('export { receive, payloadReady };',guest+
         'export {payloadReady};export function receiveFixed(frame,name,offset,size,role){'+
@@ -116,8 +116,9 @@ function transform(path,artifact){
       const {source,record:{width,bytes,prefix}}=dictionary();
       change('const executable=executionViews(pool,delta=>{residentBytes+=delta;});',
         'const catalog=resolver('+JSON.stringify({width,bytes,prefix})+',(leaf,viewAddress)=>('+source+'));'+
+        'const team=verification(()=>spawn('+JSON.stringify(lane)+'));'+
         'const leases=ownership(decide,pool);const executable=executionViews(pool,delta=>{residentBytes+=delta;},leases);');
-      change('pool.describe(executable.stats);','pool.describe(()=>({...executable.stats(),...leases.stats(),...catalog.stats}));');
+      change('pool.describe(executable.stats);','pool.describe(()=>({...executable.stats(),...leases.stats(),...catalog.stats,...team.stats}));');
       change('import {executionViews}', 'import {resolver} from "../../tools/pins/resolve.mjs";import {executionViews}');
       change('  return async (name, base,','  return leases.run(async (name, base,');
       change('    pool.unlock();','');
@@ -132,7 +133,7 @@ function transform(path,artifact){
       if(first)response=await read(name,missing.slice(),stride,role);
       if(role==='expert'){
         await payloadReady;
-        if(first)generation=catalog.open(response,name,base,stride);
+        if(first){generation=catalog.open(response,name,base,stride);team.admit(response.lanes);}
         response={...catalog.select(generation,missing,name,stride,first),projection:response.projection};
       }
     }`);
@@ -145,11 +146,22 @@ function transform(path,artifact){
         "relative > length - stride");
       change('          payloads.set(payload,p);','          leases.publish(p,offer,payload);payloads.set(payload,p);');
       change('      const target=heap();', '      const target=heap();leases.acquire(tensor,selected,offsets,target,dest,(ranks?ranks.slots*2:offsets.length)*addressBytes);');
-      change('missing, name, base, stride) {','missing, name, base, stride, place) {');
-      change('selected,missing,name,base,stride);','selected,missing,name,base,stride,leases.place);');
+      change('missing, name, base, stride) {','missing, name, base, stride, place, team) {');
+      change('selected,missing,name,base,stride);','selected,missing,name,base,stride,leases.place,team);');
       change('proof?.blob ?? Blob.prototype.slice.call','Blob.prototype.slice.call');
       change('proofs.set(relative,{payload:key,stride,blob});','proofs.set(relative,{payload:key,stride});');
-      change('known.set(key, bytes);','known.set(key,place(key,bytes));');
+      change('    const verified=[];'.trim(), 'const verified=[];let lastRead=started,tail=0;'+
+        'const verify=team.batch(keys.reduce((n,k)=>n+Number(!spans.get(k).proof),0));');
+      change('      const bytes = new Uint8Array(await Blob.prototype.arrayBuffer.call(blob));',
+        '      let bytes = new Uint8Array(await Blob.prototype.arrayBuffer.call(blob));lastRead=performance.now();tail=0;');
+      const hashBody=text.slice(text.indexOf('        const begin = performance.now();'),text.indexOf('        verified.push(key);'));
+      assert(hashBody.includes('payloadKappa(bytes)'));
+      change(hashBody,'        const verifiedLeaf=await verify(key,bytes);bytes=verifiedLeaf.bytes;hashMicros+=verifiedLeaf.micros;\n');
+      change('known.set(key, bytes);','const grant=place(key,bytes);known.set(key,grant);tail+=grant.micros;');
+      change('return {keys, verified, hashMicros, micros:', 'return {keys,verified,hashMicros,restoreMicros:Math.round((lastRead-started)*1000)+tail,micros:');
+      change('Math.max(0,materialized.micros-materialized.hashMicros)','materialized.restoreMicros');
+      change('for (const read of reads) if (read.status === "rejected") throw read.reason;',
+        'for(const read of reads)if(read.status==="rejected"){team.stop(read.reason);throw read.reason;}');
       change('let placements=[];', '');
       change('placements=pool.prepare(pending.size,stride);','leases.reserve(pending,stride);');
       change("          if (!placements.length) throw Error('Unadmitted executable view');",'');
@@ -167,9 +179,11 @@ function transform(path,artifact){
 }
 export async function bundle(artifact,format='iife'){
   const edits=new Map();
+  const lane=artifact&&(await build({entryPoints:[resolve('tools/pins/lane.mjs')],
+    bundle:true,format:'iife',minify:true,write:false})).outputFiles[0].text;
   const plugins=artifact?[{name:'operand-ownership',setup(b){
     b.onLoad({filter:/\/src\/prism\/(gather|residency|executable|placement|cells)\.mjs$/},({path})=>{
-      const contents=transform(path,artifact);
+      const contents=transform(path,artifact,lane);
       edits.set(basename(path),identity(contents));
       return {contents,loader:'js'};
     });

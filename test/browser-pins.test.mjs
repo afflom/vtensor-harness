@@ -39,9 +39,9 @@ test('shared holds and ordered occurrences agree with the unsplit operand compil
   assert.throws(()=>guest(artifact.record,broken,record.wasm),/Changed operand program/);
 });
 
-function fixture(capacity,read,confirm=()=>{}){
+function fixture(capacity,read,confirm=()=>{},host=worker){
   const heap=new Uint8Array(new SharedArrayBuffer(128+capacity));
-  const {pool}=worker.cellStore();
+  const {pool}=host.cellStore();
   const allocated=new Map();
   pool.bind(n=>{
     let cursor=heap.length-capacity;
@@ -55,7 +55,7 @@ function fixture(capacity,read,confirm=()=>{}){
     return cursor;
   },p=>assert(allocated.delete(p),'release must name a live allocation'),()=>heap);
   pool.resize(capacity);
-  const gather=worker.tensorGather(read,confirm,pool);
+  const gather=host.tensorGather(read,confirm,pool);
   return {pool,heap,words:new Uint32Array(heap.buffer,0,Math.floor(heap.length/4)),
     run:(offsets,route,ranks,dest=0)=>gather('projection',0,offsets,4,route?'expert':'row',()=>heap,dest,route,ranks)};
 }
@@ -326,7 +326,7 @@ function experts(raw){
   return async(name,offsets,stride)=>{
     const table=new Uint8Array(Buffer.concat(Array.from(raw.keys(),i=>
       Buffer.from(kappa(new Uint8Array(raw.buffer,i*stride,stride)).split(':')[1],'hex'))));
-    return {source,start:0,length:source.size,retention:raw.length,authority:0,table,
+    return {lanes:1,source,start:0,length:source.size,retention:raw.length,authority:0,table,
       seal:viewAddress(kappa(table),name,0,stride,'expert-catalog',source.size)};
   };
 }
@@ -519,7 +519,7 @@ test('a transferred table cannot supersede the independently scoped page confirm
   },(dimension,limit,n)=>assert(n<=limit),kappa,viewAddress);
   const owner=page();
   const {frame:issued,pending}=owner.open(tensor,'projection',source,[0,4],4);
-  const transferred=structuredClone(issued,{transfer:[issued.table.buffer]});
+  const transferred=structuredClone({...issued,lanes:1},{transfer:[issued.table.buffer]});
   assert.equal(table.byteLength,0);
   assert.throws(()=>owner.open(tensor,'projection',source,[0],4),/authority/);
   assert.throws(()=>owner.accept(pending,{authority:0,offsets:[4,0]},4),/opening/);
@@ -614,4 +614,127 @@ test('compiled projection agrees with every coordinate in the admitted catalog',
     bytes+=table.length;
   }
   assert.equal(bytes,record.bytes);
+});
+
+import {verification} from '../tools/pins/lanes.mjs';
+import {payloadReady as ownerReady} from '../src/prism/payload.mjs';
+await ownerReady;
+
+function ports(){
+  const waiting=[],all=[];
+  function create(){
+    const lane={
+      postMessage(job,transfer){
+        const {id,bytes}=structuredClone(job,{transfer});
+        assert.equal(job.bytes.byteLength,0);
+        waiting.push(({...overrides}={})=>{
+          const payload=kappa(bytes);
+          const data=structuredClone({id,bytes,payload,micros:0,...overrides},{transfer:[bytes.buffer]});
+          assert.equal(bytes.byteLength,0);
+          lane.onmessage({data});
+        });
+      },
+      terminate(){lane.dead=true;}
+    };
+    all.push(lane);
+    return lane;
+  }
+  return {waiting,all,create};
+}
+
+test('verification is bounded by both the grant and distinct unverified publications',async()=>{
+  const inputs=[17,21,11,97].map(x=>Uint8Array.of(x));
+  for(let capacity=1;capacity<=inputs.length+1;++capacity){
+    const {waiting,all,create}=ports();
+    const team=verification(create);
+    assert.throws(()=>team.batch(1),/grant/);
+    team.admit(capacity);
+    assert.throws(()=>team.admit(capacity+1),/grant/);
+    const check=team.batch(inputs.length);
+    const pending=inputs.map(bytes=>check(kappa(bytes),bytes.slice()));
+    assert.equal(all.length,Math.min(inputs.length,capacity)-1);
+    for(const respond of waiting.reverse())respond();
+    const receipts=await Promise.all(pending);
+    assert.deepEqual(receipts.map(r=>r.bytes),inputs);
+    assert.equal(team.stats.proofJobs,inputs.length);
+    assert.equal(team.stats.proofBytes,team.stats.proofReturnBytes);
+    assert.equal(team.stats.proofTransfers,all.length);
+    assert.equal(team.stats.proofReturns,all.length);
+    await assert.rejects(check(kappa(inputs[0]),inputs[0]),/Undisclosed/);
+  }
+});
+
+test('invalid or lost transfer receipts reject every pending lane and end admission',async()=>{
+  for(const refuse of [
+    p=>p.waiting[0]({id:0}),
+    p=>p.waiting[0]({micros:NaN}),
+    p=>p.waiting[0]({bytes:new Uint8Array(0)}),
+    p=>p.all[0].onerror(),
+    p=>p.all[1].onmessageerror()
+  ]){
+    const p=ports();
+    const team=verification(p.create);
+    team.admit(3);
+    const check=team.batch(3);
+    const bytes=Uint8Array.of(5);
+    const pending=Promise.allSettled([check(kappa(bytes),bytes.slice()),check(kappa(bytes),bytes.slice())]);
+    refuse(p);
+    assert.deepEqual((await pending).map(r=>r.status),['rejected','rejected']);
+    assert(p.all.every(lane=>lane.dead));
+    assert.throws(()=>team.batch(1),/verification/i);
+  }
+});
+
+test('a lane can only return the payload identity requested on its port',async()=>{
+  const p=ports(),team=verification(p.create);
+  team.admit(2);
+  const bytes=Uint8Array.of(9);
+  const check=team.batch(2);
+  const pending=check(kappa(bytes),bytes.slice());
+  p.waiting.shift()({payload:kappa(Uint8Array.of(8))});
+  await assert.rejects(pending,/identity mismatch/);
+});
+
+test('the emitted worker drains private grants before a failed verification can escape',async()=>{
+  for(const fault of [false,true]){
+    const sent=Promise.withResolvers(),log=[];
+    const p=ports();
+    const host=Function('Worker',generated+';return PrismFrame;')(class {
+      constructor(){
+        const port=p.create();
+        const send=port.postMessage;
+        port.postMessage=(...args)=>{send(...args);sent.resolve();};
+        return port;
+      }
+    });
+    await host.payloadReady;
+    const raw=Uint32Array.of(81,26);
+    const {run,words,pool}=fixture(raw.byteLength,async(...args)=>({
+      ...await experts(raw)(...args),lanes:raw.length
+    }),value=>log.push(value),host);
+    const pending=run([0,4],[1,1]);
+    await sent.promise;
+    assert.equal(pool.stats().operandReservedBytes,raw.byteLength);
+    assert.equal(pool.stats().operandCommittedBytes,0);
+    assert.equal(pool.stats().operandPins,0);
+    assert.deepEqual([...words.subarray(0,2)],[0,0]);
+    assert.throws(()=>pool.unlock(),/lease/);
+    if(fault){
+      p.waiting[0]({id:0});
+      await assert.rejects(pending,/verification receipt/);
+      assert.equal(pool.stats().operandAbandonedBytes,raw.byteLength);
+      assert.equal(pool.stats().poolLiveBytes,0);
+      assert.equal(log.length,0);
+      assert.deepEqual([...words.subarray(0,2)],[0,0]);
+    }else{
+      p.waiting[0]();
+      await pending;
+      assert.deepEqual([...words.subarray(0,2)].map(ptr=>words[ptr/4]),[...raw]);
+      assert.equal(log.length,1);
+      assert.equal(pool.stats().operandCommittedBytes,raw.byteLength);
+      assert.equal(pool.stats().proofReturns,1);
+    }
+    pool.unlock();
+    pool.resize(0);
+  }
 });

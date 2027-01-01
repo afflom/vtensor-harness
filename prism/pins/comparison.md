@@ -4,30 +4,34 @@ Each fresh worker evaluated 48 uncached positions and generated 1 token. Each ad
 
 | Run | Ready | Inference | Launch through delivery |
 | --- | ---: | ---: | ---: |
-| 1 · Worker lookup | 14.79 s | 44.72 s | 60.61 s |
-| 2 · Previous | 15.34 s | 43.77 s | 59.87 s |
-| 3 · Previous | 15.91 s | 42.62 s | 59.18 s |
-| 4 · Worker lookup | 14.95 s | 38.14 s | 53.71 s |
-| 5 · Previous | 14.96 s | 45.27 s | 60.96 s |
-| 6 · Worker lookup | 15.46 s | 42.54 s | 58.63 s |
-| 7 · Worker lookup | 16.12 s | 53.80 s | 70.64 s |
-| 8 · Previous | 17.72 s | 48.82 s | 67.28 s |
-| Mean · Worker lookup | 15.33 s | 44.80 s | 60.90 s |
-| Mean · Previous | 15.98 s | 45.12 s | 61.83 s |
+| 1 · Concurrent verification | 22.68 s | 62.08 s | 86.58 s |
+| 2 · Previous | 22.94 s | 72.78 s | 96.80 s |
+| 3 · Previous | 25.70 s | 82.53 s | 109.48 s |
+| 4 · Concurrent verification | 33.62 s | 66.32 s | 101.43 s |
+| 5 · Previous | 25.36 s | 57.11 s | 83.46 s |
+| 6 · Concurrent verification | 22.16 s | 55.79 s | 78.83 s |
+| 7 · Concurrent verification | 19.13 s | 48.80 s | 68.71 s |
+| 8 · Previous | 16.42 s | 37.53 s | 54.72 s |
+| Mean · Concurrent verification | 24.40 s | 58.25 s | 83.89 s |
+| Mean · Previous | 22.60 s | 62.49 s | 86.11 s |
 
-Mean inference time changed by -0.7%. Worker lookup finished inference sooner in 2 of 4 pairs. These local Chromium measurements include host contention and exclude online model discovery and download.
+Mean inference time changed by -6.8%. Concurrent verification finished inference sooner in 3 of 4 pairs. These local Chromium measurements include host contention and exclude online model discovery and download.
 
-| Worker | Shortest inference | Longest inference | Mean materialization | Mean leaf hashing |
+| Worker | Shortest inference | Longest inference | Mean materialization | Mean summed hash time |
 | --- | ---: | ---: | ---: | ---: |
-| Worker lookup | 38.14 s | 53.80 s | 19.04 s | 6.05 s |
-| Previous | 42.62 s | 48.82 s | 19.27 s | 5.95 s |
+| Concurrent verification | 48.80 s | 66.32 s | 21.26 s | 8.51 s |
+| Previous | 37.53 s | 82.53 s | 25.81 s | 7.87 s |
 
-Materialization includes leaf hashing and placement. These intervals fall inside elapsed time and should never be added to it.
+Weight materialization finished sooner in 4 of 4 pairs. The final pair took 48.80 s for candidate inference and 37.53 s for the previous worker. Host load varied across trials.
 
-Page replies to expert selection requests fell from 1,443 to 120 per fresh worker (91.7% fewer). This counts messages at the browser worker boundary. The worker received 983,040 catalog bytes against 1,007,616 reserved. The page still checked the ordered confirmations.
+Materialization includes reading, verification, transfers, waiting and placement. Hash time sums measured durations on individual lanes. They can overlap and cannot be added to elapsed time.
 
-All runs used 12 workers, read 4,743,311,484 source bytes and disclosed at most 3,604,480 transport bytes at once. The candidate placed 4,702,642,176 expert bytes before the joins. Indexed row reads accounted for 40,669,308 source bytes.
+The candidate reserved 917,504 extra bytes of verifier linear memory. The number of additional verifier instances created per trial was 7, 7, 7, 7. Of 11,067 fresh checks, an average of 9,624 used another lane, transferring ownership of 4,089,446,400 bytes each way. This is logical buffer volume. Browser engine memory and internal copies were not measured.
 
-Copies into the pool averaged 1.42 s per candidate run, including row placement. Both builds include expert placement in materialization time. The measurements do not establish peak browser process memory.
+Both workers received 120 page replies to expert selections and 983,040 packed catalog bytes per run. The page checked the ordered confirmations.
+
+All runs used 12 numerical workers, read 4,743,311,484 source bytes and disclosed at most 3,604,480 transport bytes at once. The candidate placed 4,702,642,176 expert bytes before the joins. Indexed row reads accounted for 40,669,308 source bytes.
+
+Copies into the pool averaged 2.29 s per candidate run, including row placement. Both builds include expert placement in materialization time. The measurements do not establish peak browser process memory.
 
 [Run data](pairs.json) · [Control revision and graph](control.json) · [Ownership](README.md)
