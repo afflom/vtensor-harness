@@ -1,0 +1,367 @@
+[
+  {
+    "variant": "candidate",
+    "name": "prefill",
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "1c5a5ff5a99f0d99aa305b5554f1e5d6cbb0e74497ece95066553a2237b89646",
+      "workerSha256": "8c4f0fd25fc3d1f58a86ac3b8bb1232ef221a538a4a0f59847c4bf2fcb6cffab"
+    },
+    "wasmSha256": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+    "binding": "blake3:76454031a14f181641d5e826338b4d3cf0fd58d7b0f76dd4f23b21219eacc201",
+    "scores": [
+      [
+        71093,
+        [
+          [
+            71093,
+            -0.7958219647407532
+          ],
+          [
+            2,
+            -0.8778055310249329
+          ],
+          [
+            550,
+            -3.4438321590423584
+          ],
+          [
+            332,
+            -3.6616151332855225
+          ],
+          [
+            760,
+            -4.030517578125
+          ]
+        ]
+      ]
+    ],
+    "usage": {
+      "prompt": 48,
+      "cached": 0,
+      "prefill": 48,
+      "generated": 1,
+      "remaining": 0
+    },
+    "elapsedMs": 26512.424999952316,
+    "costs": {
+      "phaseSetupUs": 939375,
+      "phaseArrivalUs": 5058195,
+      "phaseSettleUs": 639055,
+      "phasePublishUs": 165335,
+      "phaseGrantUs": 1243920,
+      "phaseExperts": 1443,
+      "grantSliceUs": 4490,
+      "grantIssueUs": 1188910,
+      "grantLeaves": 10107,
+      "demandSliceUs": 188305,
+      "demandLeaves": 960,
+      "issuedLeaves": 10107,
+      "joinedLeaves": 10107,
+      "lastReadUs": 386645,
+      "lastCheckUs": 428470,
+      "allLeafUs": 5656465,
+      "AheadLast": 763,
+      "AheadTailUs": 405450,
+      "ResidentProofLast": 0,
+      "ResidentProofTailUs": 0,
+      "OwnerLast": 1,
+      "OwnerTailUs": 4065,
+      "PeerLast": 679,
+      "PeerTailUs": 405600,
+      "transportWaitMicros": 5058195,
+      "sourceBytes": 4743311484,
+      "runtimePeakBytes": 2921600320,
+      "transportPeakBytes": 3604480,
+      "routeMacs": 47135588352,
+      "routeCoefficients": 11604590592,
+      "transportColumns": 44952,
+      "transportProducts": 11067,
+      "leafReads": 11067,
+      "openedViews": 11067,
+      "requestedViews": 11067,
+      "joinedViews": 10107,
+      "rankOffers": 0,
+      "rankPublishes": 0,
+      "rankHits": 0,
+      "rankIncomplete": 0,
+      "rankReads": 0,
+      "rankSourceBytesAvoided": 0,
+      "rankClaimBytes": 0,
+      "rankReleaseBytes": 0,
+      "rankPlanningMicros": 33933,
+      "rankDisplacedBytes": 0,
+      "poolRetiredBytes": 3344613376
+    }
+  },
+  {
+    "variant": "candidate",
+    "name": "trial",
+    "worker": {
+      "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
+      "moduleSha256": "1c5a5ff5a99f0d99aa305b5554f1e5d6cbb0e74497ece95066553a2237b89646",
+      "workerSha256": "8c4f0fd25fc3d1f58a86ac3b8bb1232ef221a538a4a0f59847c4bf2fcb6cffab"
+    },
+    "wasmSha256": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+    "binding": "blake3:76454031a14f181641d5e826338b4d3cf0fd58d7b0f76dd4f23b21219eacc201",
+    "scores": [
+      [
+        49276,
+        [
+          [
+            49276,
+            -0.2909242510795593
+          ],
+          [
+            1249,
+            -3.0151710510253906
+          ],
+          [
+            2861,
+            -3.4391634464263916
+          ],
+          [
+            198,
+            -3.807813882827759
+          ],
+          [
+            1244,
+            -4.883257865905762
+          ]
+        ]
+      ],
+      [
+        320,
+        [
+          [
+            320,
+            -0.21584342420101166
+          ],
+          [
+            8960,
+            -1.903393030166626
+          ],
+          [
+            2349,
+            -4.539634704589844
+          ],
+          [
+            1665,
+            -4.572540760040283
+          ],
+          [
+            1211,
+            -4.611488342285156
+          ]
+        ]
+      ],
+      [
+        72,
+        [
+          [
+            72,
+            -0.000057102879509329796
+          ],
+          [
+            76,
+            -11.677700996398926
+          ],
+          [
+            75,
+            -12.003127098083496
+          ],
+          [
+            1911,
+            -12.245697021484375
+          ],
+          [
+            70,
+            -12.465620040893555
+          ]
+        ]
+      ],
+      [
+        15,
+        [
+          [
+            15,
+            -0.00008917252125684172
+          ],
+          [
+            16,
+            -9.572381019592285
+          ],
+          [
+            17,
+            -13.311807632446289
+          ],
+          [
+            834,
+            -13.516521453857422
+          ],
+          [
+            23,
+            -14.056547164916992
+          ]
+        ]
+      ],
+      [
+        834,
+        [
+          [
+            834,
+            -0.00001674904524406884
+          ],
+          [
+            0,
+            -12.019874572753906
+          ],
+          [
+            71,
+            -12.176534652709961
+          ],
+          [
+            304,
+            -13.16273307800293
+          ],
+          [
+            13,
+            -15.235478401184082
+          ]
+        ]
+      ],
+      [
+        79049,
+        [
+          [
+            79049,
+            -0.000004172333774477011
+          ],
+          [
+            91452,
+            -13.598703384399414
+          ],
+          [
+            79993,
+            -15.215411186218262
+          ],
+          [
+            26073,
+            -15.377005577087402
+          ],
+          [
+            79037,
+            -15.501534461975098
+          ]
+        ]
+      ],
+      [
+        65,
+        [
+          [
+            65,
+            -5.960466182841628e-7
+          ],
+          [
+            71,
+            -15.089083671569824
+          ],
+          [
+            79,
+            -15.561406135559082
+          ],
+          [
+            76,
+            -17.362628936767578
+          ],
+          [
+            66,
+            -18.35245704650879
+          ]
+        ]
+      ],
+      [
+        877,
+        [
+          [
+            877,
+            -0.00010598267544992268
+          ],
+          [
+            198,
+            -10.531167030334473
+          ],
+          [
+            834,
+            -10.569998741149902
+          ],
+          [
+            320,
+            -10.642341613769531
+          ],
+          [
+            3359,
+            -11.979302406311035
+          ]
+        ]
+      ]
+    ],
+    "usage": {
+      "prompt": 1,
+      "cached": 0,
+      "prefill": 1,
+      "generated": 8,
+      "remaining": 0
+    },
+    "elapsedMs": 16837.65999996662,
+    "costs": {
+      "phaseSetupUs": 399180,
+      "phaseArrivalUs": 3555725,
+      "phaseSettleUs": 841230,
+      "phasePublishUs": 333675,
+      "phaseGrantUs": 332765,
+      "phaseExperts": 960,
+      "grantSliceUs": 295,
+      "grantIssueUs": 303275,
+      "grantLeaves": 772,
+      "demandSliceUs": 493025,
+      "demandLeaves": 2818,
+      "issuedLeaves": 772,
+      "joinedLeaves": 772,
+      "lastReadUs": 239660,
+      "lastCheckUs": 152185,
+      "allLeafUs": 4373590,
+      "AheadLast": 0,
+      "AheadTailUs": 0,
+      "ResidentProofLast": 35,
+      "ResidentProofTailUs": 22660,
+      "OwnerLast": 159,
+      "OwnerTailUs": 326285,
+      "PeerLast": 741,
+      "PeerTailUs": 42900,
+      "transportWaitMicros": 3555725,
+      "sourceBytes": 1531677958,
+      "runtimePeakBytes": 2921497312,
+      "transportPeakBytes": 3604480,
+      "routeMacs": 8053063680,
+      "routeCoefficients": 8053063680,
+      "transportColumns": 7680,
+      "transportProducts": 7680,
+      "leafReads": 3590,
+      "openedViews": 3590,
+      "requestedViews": 3590,
+      "joinedViews": 772,
+      "rankOffers": 3776,
+      "rankPublishes": 2141,
+      "rankHits": 2944,
+      "rankIncomplete": 0,
+      "rankReads": 1688207360,
+      "rankSourceBytesAvoided": 1236992000,
+      "rankClaimBytes": 1227743604,
+      "rankReleaseBytes": 311380092,
+      "rankPlanningMicros": 234647,
+      "rankDisplacedBytes": 313182332,
+      "poolRetiredBytes": 532875388
+    }
+  }
+]
