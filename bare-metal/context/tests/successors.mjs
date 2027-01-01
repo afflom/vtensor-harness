@@ -24,19 +24,35 @@ const body='.local/system/machine.rs',caller='src/decode.rs';
 const records=readdirSync('checks').map(k=>'checks/'+k+'/').filter(dir=>
   existsSync(dir+'result.json')&&JSON.parse(readFileSync(dir+'result.json')).decoder===model.modelKappa);
 assert.equal(records.length,1,'missing or ambiguous recording evidence');
-const {receipt,programs:physical}=reconcile(kappa,model,sources(),JSON.parse(readFileSync(records[0]+'continuation.json')),
+// Recover the earlier writer implementation, but check its preservation
+// against the complete current continuation class. A later platform can
+// retain a writer without being its own predecessor.
+const lineage=JSON.parse(readFileSync(records[0]+'continuation.json'));
+const {receipt,programs:physical}=reconcile(kappa,model,sources(),lineage,
   JSON.parse(readFileSync(records[0]+'planning.json')));
-const check=(programs,files,proof)=>{
+const check=(programs,files,proof,history=lineage)=>{
   const steps=new Set(['continuity.recording']);
   const bind=(id,value,needs)=>{
     assert.ok(!steps.has(id)&&needs.every(k=>steps.has(k)));
     steps.add(id);
     return id;
   };
-  const id=recordingFlow(bind,kappa,model,programs,files,proof);
+  const id=recordingFlow(bind,kappa,model,programs,files,proof,history);
   assert.equal(id,'record.verified');
 };
 check(plans,physical,receipt);
+for(const change of [
+  x=>x.modelKappa=x.root,
+  x=>x.root=x.continuation,
+  x=>x.artifacts[caller]=x.artifacts[body],
+  x=>x.witness.recording.resolution=x.root,
+  x=>x.witness.members.reverse(),
+  x=>x.witness.members.shift()
+]){
+  const altered=structuredClone(lineage);
+  change(altered);
+  assert.throws(()=>check(plans,physical,receipt,altered),assert.AssertionError);
+}
 const prior=recordBinding(model.execution,kappa,{plans,body:physical[body],producer:physical[caller]});
 assert.deepEqual(prior,receipt.witness.recording);
 

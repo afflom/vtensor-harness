@@ -103,7 +103,7 @@ export function unpack(source,domain,runtime){
   return {old:{[body]:code.slice(0,start),[caller]:previous},calls};
 }
 
-export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
+export function recordingFlow(bind,kappa,decoder,plans,source,receipt,lineage=receipt){
   const {runtime,equivalence}=decoder.execution;
   const rule=equivalence.substitutions.successors;
   assert.equal(rule.relation,'causal product');
@@ -114,6 +114,12 @@ export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
   const digest=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,kappa(Buffer.from(v))]));
   const before=digest(old),after=digest({[body]:source[body],[caller]:source[caller]});
   assert.deepEqual(receipt.witness.recording,{before,after,resolution:rule.resolution});
+  // An independently projected writer may predate the current boot
+  // class. Bind its physical authority before consuming that lineage.
+  assert.equal(lineage.modelKappa,receipt.modelKappa);
+  assert.equal(lineage.root,receipt.root);
+  assert.deepEqual(lineage.witness.recording,receipt.witness.recording);
+  for(const path of [body,caller])assert.equal(lineage.artifacts[path],receipt.artifacts[path]);
   const files=readdirSync('checks').map(d=>'checks/'+d+'/continuation.json').filter(file=>existsSync(file));
   const byDigest=new Map(files.map(file=>[kappa(readFileSync(file)),file]));
   assert.equal(byDigest.size,files.length,'ambiguous continuation evidence');
@@ -126,11 +132,11 @@ export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
     assert.equal(before[path],origin.artifacts[path]);
     assert.equal(after[path],receipt.artifacts[path]);
   }
-  assert.deepEqual(receipt.witness.members.filter(v=>!v.captured).map(v=>v.contract),
+  assert.deepEqual(lineage.witness.members.filter(v=>!v.captured).map(v=>v.contract),
     origin.witness.members.map(v=>v.contract));
   // A platform substitution need not replace an independent state writer.
   // Recover the exact captured class from the authenticated reader lineage.
-  const expected=[receipt.continuation];
+  const expected=[lineage.continuation];
   for(const address of equivalence.substitutions.platform?.evidence??[]){
     const prior=evidence(address);
     if(!prior.witness.recording)continue;
@@ -139,7 +145,7 @@ export function recordingFlow(bind,kappa,decoder,plans,source,receipt){
     assert(!expected.includes(prior.continuation),'repeated captured predecessor');
     expected.push(prior.continuation);
   }
-  assert.deepEqual(receipt.witness.members.filter(v=>v.captured).map(v=>v.contract),expected);
+  assert.deepEqual(lineage.witness.members.filter(v=>v.captured).map(v=>v.contract),expected);
   const seed=bind('record.model',{authority:decoder.modelKappa,rule},['continuity.recording']);
   const trace=[],addresses=new Map(),operations=new Map();
   const ids=Object.keys(plans).filter(k=>plans[k].successors.length).sort();
