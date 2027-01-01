@@ -312,3 +312,152 @@ test('a join callback cannot trigger release of its own enclosing join',async()=
   pool.unlock();
   assert.equal(pool.stats().operandDrains,1);
 });
+
+function experts(raw){
+  const source=new Blob([raw]);
+  return async(name,offsets,stride,role)=>({
+    source,start:0,length:source.size,retention:offsets.length,
+    frames:offsets.map(offset=>{
+      const payload=kappa(new Uint8Array(raw.buffer,offset,stride));
+      return {payload,view:viewAddress(payload,name,offset,stride,role)};
+    })
+  });
+}
+
+test('an out-of-order arrival fills its own charged destination before the group joins',async t=>{
+  const raw=Uint32Array.of(711,922);
+  const {pool,words,run}=fixture(raw.byteLength,experts(raw));
+  const pending=Promise.withResolvers(),next=Promise.withResolvers();
+  let reads=0;
+  const read=Blob.prototype.arrayBuffer;
+  t.mock.method(Blob.prototype,'arrayBuffer',function(){
+    if(!reads++)return pending.promise;
+    return read.call(this).then(bytes=>{
+      setImmediate(next.resolve);
+      return bytes;
+    });
+  });
+  const result=run([0,4],[1,1]);
+  await next.promise;
+  const during=pool.stats();
+  assert.equal(during.poolLiveBytes,raw.byteLength);
+  assert.equal(during.operandReservedBytes,raw.byteLength);
+  assert.equal(during.operandPlacedBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(during.operandCommittedBytes,0);
+  assert.equal(during.operandAcquires,0);
+  assert.deepEqual([...words.slice(0,2)],[0,0]);
+  assert(words.includes(raw[1]));
+  assert.throws(()=>pool.resize(0),/Insufficient/);
+  assert.throws(()=>pool.claim(1,()=>({write:0,restore:0}),()=>{}),/Insufficient/);
+  pending.resolve(raw.slice(0,1).buffer);
+  await result;
+  assert.deepEqual([words[words[0]/4],words[words[1]/4]],[...raw]);
+  const after=pool.stats();
+  assert.equal(after.operandEarlyBytes,raw.byteLength);
+  assert.equal(after.operandCommittedBytes,raw.byteLength);
+  assert.equal(after.operandAbandonedBytes,0);
+  pool.unlock();
+  pool.resize(0);
+  assert.equal(pool.stats().poolLiveBytes,0);
+});
+
+test('a corrupt sibling releases all private grants only after outstanding reads settle',async t=>{
+  const raw=Uint32Array.of(252,903);
+  const {pool,words,run}=fixture(raw.byteLength,experts(raw),assert.fail);
+  let reads=0;
+  const other=Promise.withResolvers(),next=Promise.withResolvers();
+  t.mock.method(Blob.prototype,'arrayBuffer',function(){
+    if(reads++)return other.promise;
+    setImmediate(next.resolve);
+    return Promise.resolve(Uint32Array.of(0).buffer);
+  });
+  const failure=assert.rejects(run([0,4],[1,1]),/identity mismatch/);
+  await next.promise;
+  assert.equal(pool.stats().poolLiveBytes,raw.byteLength);
+  assert.throws(()=>pool.unlock(),/lease/);
+  other.resolve(raw.slice(1).buffer);
+  await failure;
+  const after=pool.stats();
+  assert.equal(after.operandReservedBytes,raw.byteLength);
+  assert.equal(after.operandPlacedBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(after.operandAbandonedBytes,raw.byteLength);
+  assert.equal(after.operandCommittedBytes,0);
+  assert.equal(after.operandAcquires,0);
+  assert.equal(after.poolLiveBytes,0);
+  assert.deepEqual([...words.slice(0,2)],[0,0]);
+  pool.resize(0);
+});
+
+test('aliased routed payloads reserve, verify and place one physical representation',async()=>{
+  const raw=Uint32Array.of(63,63);
+  const {pool,words,run}=fixture(raw.BYTES_PER_ELEMENT,experts(raw));
+  await run([0,4],[1,1]);
+  assert.equal(words[0],words[1]);
+  pool.unlock();
+  const closed=pool.stats();
+  assert.equal(closed.operandShares,1);
+  assert.equal(closed.operandReservedBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(closed.operandEarlyBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(closed.operandCommittedBytes,raw.BYTES_PER_ELEMENT);
+  await run([0,4],[1,1]);
+  pool.unlock();
+  assert.equal(pool.stats().operandPlacedBytes,closed.operandPlacedBytes);
+});
+
+test('retirement keeps the immutable source proof and reacquires a fresh charged grant',async()=>{
+  const raw=Uint32Array.of(914);
+  const read=experts(raw);
+  const confirmations=[];
+  const {pool,run,words}=fixture(raw.byteLength,async(...args)=>{
+    const response=await read(...args);
+    if(confirmations.length)delete response.source;
+    return response;
+  },r=>confirmations.push(r));
+  for(const cold of [true,false]){
+    pool.resize(raw.byteLength);
+    await run([0],[1]);
+    assert.equal(words[words[0]/4],raw[0]);
+    const observed=confirmations.at(-1).materialized;
+    assert.equal(observed.verified.length,Number(cold));
+    assert.equal(observed.keys.length,1);
+    pool.unlock();
+    pool.resize(0);
+    assert.equal(pool.stats().poolLiveBytes,0);
+  }
+  assert.equal(pool.stats().operandEarlyBytes,raw.byteLength*confirmations.length);
+  assert.equal(pool.stats().operandCommittedBytes,pool.stats().operandEarlyBytes);
+});
+
+test('a new source cannot inherit a retired proof even at an identical address',async()=>{
+  const raw=Uint32Array.of(432);
+  const {pool,run}=fixture(raw.byteLength,experts(raw));
+  await run([0],[1]);
+  pool.unlock();
+  pool.resize(0);
+  pool.resize(raw.byteLength);
+  await assert.rejects(run([0],[1]),/Unexpected expert capability/);
+  assert.equal(pool.stats().poolLiveBytes,0);
+  assert.equal(pool.stats().operandReservedBytes,raw.byteLength);
+});
+
+test('an oversized group rejects before transport without displacing its resident dependency',async t=>{
+  const raw=Uint32Array.of(178,203,441);
+  const read=experts(raw);
+  let opened=false;
+  const {pool,run,words}=fixture(raw.byteLength-raw.BYTES_PER_ELEMENT,async(...args)=>{
+    const response=await read(...args);
+    if(opened)delete response.source;
+    opened=true;
+    return response;
+  });
+  const calls=t.mock.method(Blob.prototype,'arrayBuffer');
+  await run([0],[1,0,0]);
+  const first=words[0],charged=pool.stats().operandReservedBytes;
+  await assert.rejects(run([0,4,8],[1,1,1]),/Insufficient residency/);
+  assert.equal(calls.mock.callCount(),1);
+  assert.equal(words[0],first);
+  assert.equal(words[first/4],raw[0]);
+  assert.equal(pool.stats().poolLiveBytes,raw.BYTES_PER_ELEMENT);
+  assert.equal(pool.stats().operandReservedBytes,charged);
+  assert.equal(pool.stats().operandDrains,1);
+});

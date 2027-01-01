@@ -11,8 +11,8 @@
   "weights": "blake3:a5bfe16f9af4f2981d3085eb60268354fc347222820c64ffb1fef73ae850cf5c",
   "worker": {
     "modelKappa": "blake3:93bce2317353537b2b378418756b1b5e873ada93a0d77bdacdf65f2f4b63cfe6",
-    "moduleSha256": "6c6ff6df874efccb492e9eeb978fad65f3b6a75eb16171775699cc176f5c7f2d",
-    "workerSha256": "612192f69ca99a647c22c23adcb587b42de8f47c889cdaed06bd1c6426e8a196"
+    "moduleSha256": "ff9e6a4adb8064ccde83c72c09c38a0c945c0a7fe2c66c7cc133bf457943d1f9",
+    "workerSha256": "e92c2efe2a3497ea1b633e0503569fb479f6512efc6525394e7982f223d922ef"
   },
   "activation": {
     "target": "browser",
@@ -80,7 +80,7 @@
   "binding": {
     "modules": {
       "startup": "blake3:1acda3d5770882082dd65a4c59f2cc05f1877329829fda51c682a2d734c0a298",
-      "weight-reader": "blake3:6d389f7472ba7e35b6a270231196ca75122d4d2e5cdf83ca0d04b15466f890c8"
+      "weight-reader": "blake3:31d5dc5138f8aa2b44977b6b61e93d174df1847ce20b0cfecf63d3ab32f71f73"
     },
     "law": "blake3:22c5aa3a8a22189b1f5201a100021677fd278b20ec2e769ea7573f45091e4327",
     "access": "blake3:62ef477c45b3c48b5aba3fdac82b77f3d112dce1e629d6a354bf654ea6c482e2",
@@ -351,11 +351,17 @@
           }
         ]
       },
-      "prelude": "983eefdfbb4ebcd7269ca70dcc4749ea546a4038b3a187c5032a90c1805dcb51",
+      "prelude": "372d503fda4e16512b07271d7de4e00e2d988c2af3a06dd563e81117eae5d066",
       "telemetry": {
         "original": "blake3:c6ee3ad00607df4fa717492c3c2d85edbb89a157d64265938efd9706b67a4a9a",
-        "next": "blake3:b3e7054b9de3c1a8423eb371f084139e4e878b740b4c2cd73ea16544a070a3b1",
+        "next": "blake3:04066fdc01d266b82911cc3d71d1d48c26081946aa1738db5c3ab523b0ce02f8",
         "fields": {
+          "vtensor.operand.reserved_bytes": "operandReservedBytes",
+          "vtensor.operand.committed_bytes": "operandCommittedBytes",
+          "vtensor.operand.abandoned_bytes": "operandAbandonedBytes",
+          "vtensor.operand.placed_bytes": "operandPlacedBytes",
+          "vtensor.operand.early_bytes": "operandEarlyBytes",
+          "vtensor.operand.place_us": "operandPlaceMicros",
           "vtensor.operand.requests": "operandRequests",
           "vtensor.operand.prepares": "operandPrepares",
           "vtensor.operand.acquires": "operandAcquires",
@@ -368,11 +374,17 @@
       }
     }
   },
-  "wallMs": 122317.366248,
+  "wallMs": 127242.47108700001,
   "wasmSha256": "2fa89f3bd73978e54230665786813875a46ea88c50682c49693a4eca8b9d57d9",
   "runs": {
     "cold": {
       "pins": {
+        "operandReservedBytes": 407372064,
+        "operandCommittedBytes": 407372064,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 407372064,
+        "operandEarlyBytes": 407371776,
+        "operandPlaceMicros": 204295,
         "operandRequests": 976,
         "operandPrepares": 976,
         "operandAcquires": 976,
@@ -409,7 +421,7 @@
           ]
         ]
       ],
-      "elapsedMs": 5611.164999961853,
+      "elapsedMs": 3291.0650000572205,
       "usage": {
         "prompt": 1,
         "cached": 0,
@@ -420,12 +432,18 @@
       "sourceBytes": 408354720,
       "viewReuses": 0,
       "viewDerivations": 960,
-      "hashMicros": 654475,
-      "localMicros": 1914220,
+      "hashMicros": 473240,
+      "localMicros": 1440680,
       "leafReads": 960
     },
     "repeat": {
       "pins": {
+        "operandReservedBytes": 0,
+        "operandCommittedBytes": 0,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 0,
+        "operandEarlyBytes": 0,
+        "operandPlaceMicros": 0,
         "operandRequests": 0,
         "operandPrepares": 0,
         "operandAcquires": 0,
@@ -462,7 +480,7 @@
           ]
         ]
       ],
-      "elapsedMs": 66.33499991893768,
+      "elapsedMs": 16.69000005722046,
       "usage": {
         "prompt": 1,
         "cached": 1,
@@ -479,6 +497,12 @@
     },
     "resample": {
       "pins": {
+        "operandReservedBytes": 0,
+        "operandCommittedBytes": 0,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 0,
+        "operandEarlyBytes": 0,
+        "operandPlaceMicros": 0,
         "operandRequests": 0,
         "operandPrepares": 0,
         "operandAcquires": 0,
@@ -515,7 +539,7 @@
           ]
         ]
       ],
-      "elapsedMs": 26.7150000333786,
+      "elapsedMs": 17.375,
       "usage": {
         "prompt": 1,
         "cached": 1,
@@ -532,6 +556,12 @@
     },
     "narrow": {
       "pins": {
+        "operandReservedBytes": 0,
+        "operandCommittedBytes": 0,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 0,
+        "operandEarlyBytes": 0,
+        "operandPlaceMicros": 0,
         "operandRequests": 0,
         "operandPrepares": 0,
         "operandAcquires": 0,
@@ -552,7 +582,7 @@
           ]
         ]
       ],
-      "elapsedMs": 52.09499990940094,
+      "elapsedMs": 17.100000023841858,
       "usage": {
         "prompt": 1,
         "cached": 1,
@@ -569,6 +599,12 @@
     },
     "extend": {
       "pins": {
+        "operandReservedBytes": 272941344,
+        "operandCommittedBytes": 272941344,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 272941344,
+        "operandEarlyBytes": 272941056,
+        "operandPlaceMicros": 75022,
         "operandRequests": 976,
         "operandPrepares": 658,
         "operandAcquires": 976,
@@ -605,7 +641,7 @@
           ]
         ]
       ],
-      "elapsedMs": 4070.860000014305,
+      "elapsedMs": 3164.2400000095367,
       "usage": {
         "prompt": 2,
         "cached": 1,
@@ -616,12 +652,18 @@
       "sourceBytes": 273924000,
       "viewReuses": 0,
       "viewDerivations": 642,
-      "hashMicros": 425640,
-      "localMicros": 1292035,
+      "hashMicros": 336655,
+      "localMicros": 1133680,
       "leafReads": 642
     },
     "extendedRepeat": {
       "pins": {
+        "operandReservedBytes": 0,
+        "operandCommittedBytes": 0,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 0,
+        "operandEarlyBytes": 0,
+        "operandPlaceMicros": 0,
         "operandRequests": 0,
         "operandPrepares": 0,
         "operandAcquires": 0,
@@ -658,7 +700,7 @@
           ]
         ]
       ],
-      "elapsedMs": 55.37000000476837,
+      "elapsedMs": 28.235000014305115,
       "usage": {
         "prompt": 2,
         "cached": 2,
@@ -675,14 +717,20 @@
     },
     "reference": {
       "pins": {
+        "operandReservedBytes": 0,
+        "operandCommittedBytes": 0,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 0,
+        "operandEarlyBytes": 0,
+        "operandPlaceMicros": 0,
         "operandRequests": 1952,
         "operandPrepares": 0,
         "operandAcquires": 1952,
         "operandPins": 1952,
         "operandShares": 0,
         "operandDrains": 1952,
-        "operandPinnedBytes": 982209336,
-        "operandDrainedBytes": 982209336
+        "operandPinnedBytes": 966357300,
+        "operandDrainedBytes": 966357300
       },
       "scores": [
         [
@@ -736,7 +784,7 @@
           ]
         ]
       ],
-      "elapsedMs": 4341.085000038147,
+      "elapsedMs": 5816.860000014305,
       "usage": {
         "prompt": 1,
         "cached": 0,
@@ -753,14 +801,20 @@
     },
     "trial": {
       "pins": {
+        "operandReservedBytes": 819635904,
+        "operandCommittedBytes": 819635904,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 819635904,
+        "operandEarlyBytes": 819634176,
+        "operandPlaceMicros": 248572,
         "operandRequests": 7808,
-        "operandPrepares": 1991,
+        "operandPrepares": 2025,
         "operandAcquires": 7808,
         "operandPins": 7808,
         "operandShares": 0,
         "operandDrains": 7808,
-        "operandPinnedBytes": 4027045896,
-        "operandDrainedBytes": 4027045896
+        "operandPinnedBytes": 4013037048,
+        "operandDrainedBytes": 4013037048
       },
       "scores": [
         [
@@ -964,7 +1018,7 @@
           ]
         ]
       ],
-      "elapsedMs": 31448.43999993801,
+      "elapsedMs": 32456.545000076294,
       "usage": {
         "prompt": 1,
         "cached": 0,
@@ -972,23 +1026,29 @@
         "generated": 8,
         "remaining": 0
       },
-      "sourceBytes": 810986950,
-      "viewReuses": 62,
+      "sourceBytes": 825470406,
+      "viewReuses": 96,
       "viewDerivations": 1833,
-      "hashMicros": 1437620,
-      "localMicros": 7075720,
-      "leafReads": 1895
+      "hashMicros": 1248135,
+      "localMicros": 8361310,
+      "leafReads": 1929
     },
     "prefill": {
       "pins": {
+        "operandReservedBytes": 4104408752,
+        "operandCommittedBytes": 4104408752,
+        "operandAbandonedBytes": 0,
+        "operandPlacedBytes": 4104408752,
+        "operandEarlyBytes": 4104396800,
+        "operandPlaceMicros": 1337731,
         "operandRequests": 11731,
-        "operandPrepares": 10281,
+        "operandPrepares": 10307,
         "operandAcquires": 11835,
         "operandPins": 11731,
         "operandShares": 104,
         "operandDrains": 11731,
-        "operandPinnedBytes": 4908336028,
-        "operandDrainedBytes": 4908336028
+        "operandPinnedBytes": 4910867368,
+        "operandDrainedBytes": 4910867368
       },
       "scores": [
         [
@@ -1017,7 +1077,7 @@
           ]
         ]
       ],
-      "elapsedMs": 53346.22499990463,
+      "elapsedMs": 62505.044999957085,
       "usage": {
         "prompt": 48,
         "cached": 0,
@@ -1025,12 +1085,12 @@
         "generated": 1,
         "remaining": 0
       },
-      "sourceBytes": 4131582076,
-      "viewReuses": 884,
+      "sourceBytes": 4145066108,
+      "viewReuses": 910,
       "viewDerivations": 8733,
-      "hashMicros": 5894390,
-      "localMicros": 19754430,
-      "leafReads": 9617
+      "hashMicros": 6275270,
+      "localMicros": 26674825,
+      "leafReads": 9643
     }
   }
 }

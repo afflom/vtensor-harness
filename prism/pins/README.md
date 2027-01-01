@@ -14,20 +14,23 @@ Fixed frames transfer ownership by detaching the incoming buffer after verificat
 
 This contract applies within one inference worker. Independent tabs have separate heaps. The experiment does not demonstrate shared arithmetic across simultaneous conversations.
 
+## Physical ownership during transport
+
+The [placement transaction](../../tools/pins/ingress.mjs) charges one pinned destination per distinct missing payload before starting the expert reads. A resident offer needs no new destination. While a group is waiting for I/O, the pool counts its unpublished destinations against competing claims and capacity changes.
+
+Each completed read checks the coordinate and either verifies its bytes or resolves an existing proof for that exact immutable source generation and interval. The worker reacquires the current heap view and copies those bytes into the reserved destination. Only the placement record survives the callback. This removes the need to hold the whole group's temporary byte arrays until the last read finishes. Browser I/O buffers and garbage collection still contribute to actual memory use. The provider continues to reserve capacity for the full set of in-flight reads.
+
+All issued reads settle before the worker exposes any numerical pointer. A rejected read releases the unpublished reservations. A successful group commits the same offers in coordinate order, irrespective of completion order. Retirement keeps the generation's proof and source coordinate without retaining a separate Blob handle for each verified leaf.
+
+The [OpenTelemetry counters](../../tools/pins/telemetry.mjs) reconcile reserved bytes with committed plus abandoned bytes. Placed bytes count copies, including any later abandoned. Early bytes are committed expert bytes copied before the join. The placement timer for these copies lies inside materialization time. Adding the two measurements would double count work.
+
 ## Evidence
 
 All nine [local Chromium cases](lifecycle.json) matched the previous scores, usage and view derivations. The 48-position case recorded 11,835 acquisitions, 11,731 physical pins and 104 additional uses of shared pins. All 11,731 drained. Exact replay acquired zero. Byte counters report cumulative ownership events. They cannot establish peak memory or disk traffic.
 
 In the [withdrawal check](withdraw.json), aborting one active and one queued request left no outstanding pins. The surviving request evaluated the uncached prompt, reused the 976 resident operand views without new preparation and matched the reference scores.
 
-| Fresh 48-position trial | Ready | Inference | Total |
-| --- | ---: | ---: | ---: |
-| Indexed first | 16.85 s | 43.75 s | 61.54 s |
-| Previous second | 16.69 s | 42.49 s | 59.85 s |
-| Previous first | 16.91 s | 53.12 s | 70.72 s |
-| Indexed second | 20.25 s | 61.25 s | 82.56 s |
-
-[Both orders](pairs.json) used 12 workers, 4,743,311,484 source bytes and 3,604,480 peak transport bytes. Mean inference took 52.50 s with indexed ownership and 47.80 s with the previous worker. Mean launch through delivery took 72.05 s with indexed ownership and 65.28 s with the previous worker. Two trials per worker under varying load give limited timing evidence. These measurements use local checkpoint files and exclude online discovery and download. The [control](control.json) references the exact previous release and its Console graph.
+The [paired comparison](comparison.md) reports every fresh trial in both starting orders. The release verifier rebuilds this table from [the raw observations](pairs.json) and checks every result against its reference scores, input usage and executable identities.
 
 The owner serializes changes to the lease table. Applying this reduction to workers with independent release points would require additional synchronization and a separate completion record for each consumer.
 

@@ -33,14 +33,15 @@ export function guest(record,bytes,expected){
 export function ownership(resolve,pool){
   const published=new WeakMap(),held=new Map();
   const costs={operandRequests:0,operandPrepares:0,operandAcquires:0,operandPins:0,
-    operandShares:0,operandDrains:0,operandPinnedBytes:0,operandDrainedBytes:0};
+    operandReservedBytes:0,operandCommittedBytes:0,operandAbandonedBytes:0,
+    operandPlacedBytes:0,operandEarlyBytes:0,operandPlaceMicros:0,operandShares:0,operandDrains:0,operandPinnedBytes:0,operandDrainedBytes:0};
   let active,failed;
   function check(ok){
     if(!ok)throw Error('Invalid browser operand lease');
   }
   // Unpublished placement is a transaction. A second invocation cannot
   // release a placement or race an asynchronous Blob read.
-  const {abandon,retire,settle}=pool.fence({
+  const {abandon,retire,settle,reserve,place,complete,finish}=pool.fence({costs,
     barrier(){check(!active);},
     release(offer){check(!held.has(offer));}
   });
@@ -132,5 +133,5 @@ export function ownership(resolve,pool){
       }
     };
   }
-  return {run,writer,abandon,retire,settle,publish,promote,demand,acquire,stats:()=>({...costs})};
+  return {run,writer,abandon,retire,settle,reserve,place,complete,finish,publish,promote,demand,acquire,stats:()=>({...costs})};
 }

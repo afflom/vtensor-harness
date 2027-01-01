@@ -13,13 +13,22 @@ export function verifySample(sample){
     for(const key of ['usage','scores','viewDerivations'])assert.deepEqual(run[key],control[key],name+' '+key);
     assert(run.elapsedMs>0&&Number.isSafeInteger(run.sourceBytes)&&run.sourceBytes>=0);
     verifyPins(run.pins);
+    assert.equal(run.pins.operandAbandonedBytes,0);
+    assert.equal(run.pins.operandReservedBytes,run.pins.operandPlacedBytes);
+    if(run.leafReads)assert(run.pins.operandEarlyBytes>0);
+    else assert.equal(run.pins.operandEarlyBytes,0);
   }
   for(const name of ['cold','prefill'])assert(sample.runs[name].pins.operandPinnedBytes>0);
   assert.equal(sample.runs.repeat.sourceBytes,0);
 }
 
-export function verifyPins(p){
-    for(const k of Object.values(fields))assert(Number.isSafeInteger(p[k])&&p[k]>=0,k);
+export function verifyPins(p,schema=fields){
+    for(const k of Object.values(schema))assert(Number.isSafeInteger(p[k])&&p[k]>=0,k);
+    if(Object.hasOwn(schema,'vtensor.operand.reserved_bytes')){
+      assert.equal(p.operandReservedBytes,p.operandCommittedBytes+p.operandAbandonedBytes);
+      assert(p.operandReservedBytes>=p.operandPlacedBytes&&p.operandPlacedBytes>=p.operandCommittedBytes);
+      assert(p.operandEarlyBytes<=p.operandCommittedBytes);
+    }
     assert.equal(p.operandPins,p.operandDrains);
     assert.equal(p.operandPinnedBytes,p.operandDrainedBytes);
     assert.equal(p.operandAcquires,p.operandPins+p.operandShares);

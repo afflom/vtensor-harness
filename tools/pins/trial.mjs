@@ -35,28 +35,39 @@ const binding=JSON.parse(readFileSync(join(candidate,'pins.json')));
 const {compiled,...lowered}=await lower();
 assert.deepEqual(binding.binding,lowered);
 const {modules}=lowered;
-for(const build of [candidate,control,control,candidate]){
-  assert.deepEqual(worker(build),build===control?release.worker:binding.proof);
-  const inputs=build===control?release.binding.modules:modules;
-  for(const [name,digest] of Object.entries(inputs))
-    assert.equal(identity(readFileSync(join(build,'examples/main/overlay/src/lib/wllama',name+'.mjs'),'utf8')),digest);
-  const start=performance.now();
-  const {output,unused}=await probeBrowser({build,artifact,vector,tokens,trace(message){
-    if(/qtest|[Ee]rror|[Ff]ail/.test(message))console.error(new Date().toISOString(),message.slice(0,180));
-  }});
-  const wallMs=performance.now()-start;
-  assert.deepEqual(unused,[]);
-  const {receipt,elapsedMs,result}=output.prefill;
-  const scores=result.choices[0].logprobs.content.map(t=>[t.id,t.top_logprobs.map(p=>[p.id,p.logprob])]);
-  assert.deepEqual(scores,native);
-  assert.equal(receipt.modelKappa,reference.modelKappa);
-  assert.deepEqual(receipt.usage,release.runs.prefill.usage);
-  assert.equal(receipt.costs.unconfirmed,0);
-  const {sourceBytes,localMicros,hashMicros,leafReads,transportPeakBytes,verificationBytes,
-    rowProofBytes,rowProofHits,rowProofGroups,rowProofReads}=receipt.costs;
-  const {readyMs,verifyMs,verifiedBytes,loaderBytes}=output;
-  const pins=Object.fromEntries(Object.values(fields).map(k=>[k,receipt.costs[k]]));
-  console.log(JSON.stringify({pins,worker:worker(build),binding:identity(inputs),workers:output.activation.workers,wallMs,elapsedMs,
-    readyMs,verifyMs,verifiedBytes,loaderBytes,usage:receipt.usage,sourceBytes,localMicros,hashMicros,leafReads,
-    transportPeakBytes,verificationBytes,rowProofBytes,rowProofHits,rowProofGroups,rowProofReads,scores}));
+// Mirror the full sequence, so both workers appear at each ordinal
+// position and each precedes the other equally often in adjacent pairs.
+export async function mirror(first){
+  const second=first===candidate?control:candidate;
+  if(![control,candidate].includes(first))throw Error('Unknown trial build');
+  for(const build of [first,second,second,first]){
+    assert.deepEqual(worker(build),build===control?release.worker:binding.proof);
+    const inputs=build===control?release.binding.modules:modules;
+    for(const [name,digest] of Object.entries(inputs))
+      assert.equal(identity(readFileSync(join(build,'examples/main/overlay/src/lib/wllama',name+'.mjs'),'utf8')),digest);
+    const start=performance.now();
+    const {output,unused}=await probeBrowser({build,artifact,vector,tokens,trace(message){
+      if(/qtest|[Ee]rror|[Ff]ail/.test(message))console.error(new Date().toISOString(),message.slice(0,180));
+    }});
+    const wallMs=performance.now()-start;
+    assert.deepEqual(unused,[]);
+    const {receipt,elapsedMs,result}=output.prefill;
+    const scores=result.choices[0].logprobs.content.map(t=>[t.id,t.top_logprobs.map(p=>[p.id,p.logprob])]);
+    assert.deepEqual(scores,native);
+    assert.equal(receipt.modelKappa,reference.modelKappa);
+    assert.deepEqual(receipt.usage,release.runs.prefill.usage);
+    assert.equal(receipt.costs.unconfirmed,0);
+    const {sourceBytes,localMicros,hashMicros,leafReads,transportPeakBytes,verificationBytes,
+      rowProofBytes,rowProofHits,rowProofGroups,rowProofReads}=receipt.costs;
+    const {readyMs,verifyMs,verifiedBytes,loaderBytes}=output;
+    const schema=build===control?release.binding.operand.telemetry.fields:fields;
+    const pins=Object.fromEntries(Object.values(schema).map(k=>[k,receipt.costs[k]]));
+    console.log(JSON.stringify({pins,worker:worker(build),binding:identity(inputs),workers:output.activation.workers,wallMs,elapsedMs,
+      readyMs,verifyMs,verifiedBytes,loaderBytes,usage:receipt.usage,sourceBytes,localMicros,hashMicros,leafReads,
+      transportPeakBytes,verificationBytes,rowProofBytes,rowProofHits,rowProofGroups,rowProofReads,scores}));
+  }
+}
+if(import.meta.main){
+  await mirror(candidate);
+  await mirror(control);
 }

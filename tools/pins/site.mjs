@@ -22,7 +22,10 @@ export async function lower(){
     Object.values(fields).map(k=>k+':0,').join('')+' poolPlanMicros:');
   change('verificationBytes: verifier_default.bytes +','verificationBytes: '+memory+' + verifier_default.bytes +');
   change('      return { ...after, ...memory, transportPeakBytes,',
-    `      if(after.operandPins!==after.operandDrains||after.operandPinnedBytes!==after.operandDrainedBytes||
+    `      if(after.operandReservedBytes!==after.operandCommittedBytes+after.operandAbandonedBytes||
+          after.operandPlacedBytes>after.operandReservedBytes||after.operandCommittedBytes>after.operandPlacedBytes||
+          after.operandEarlyBytes>after.operandCommittedBytes||
+          after.operandPins!==after.operandDrains||after.operandPinnedBytes!==after.operandDrainedBytes||
           after.operandAcquires!==after.operandPins+after.operandShares)throw Error('Unsettled browser operand lease');
       return { ...after, ...memory, transportPeakBytes,`);
   compiled[file]=code;
