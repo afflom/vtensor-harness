@@ -1,0 +1,1500 @@
+{
+  "initial": {
+    "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+    "candidate": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+    "geometries": 3,
+    "verifiedScores": 417792,
+    "promote": false,
+    "regressions": [
+      {
+        "workload": "generation",
+        "clock": "wallMs"
+      }
+    ],
+    "observations": [
+      {
+        "workload": "prefill",
+        "clock": "elapsedMs",
+        "pairs": 2,
+        "control": 34169.76999998093,
+        "candidate": 30150.637500047684
+      },
+      {
+        "workload": "prefill",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 46845.676101499994,
+        "candidate": 40331.0468195
+      },
+      {
+        "workload": "generation",
+        "clock": "elapsedMs",
+        "pairs": 2,
+        "control": 20303.185000002384,
+        "candidate": 20254.567500054836
+      },
+      {
+        "workload": "generation",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 30134.4692295,
+        "candidate": 31042.711950999997
+      }
+    ],
+    "costs": {
+      "prefill": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600336,
+          "capacity": 1373301424,
+          "waitUs": 4744730,
+          "elapsedMs": 33145.93500006199,
+          "wallMs": 43605.429124999995
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600256,
+          "capacity": 1373301504,
+          "waitUs": 3749810,
+          "elapsedMs": 39293.83499991894,
+          "wallMs": 52582.552879999996
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600192,
+          "capacity": 1373301568,
+          "waitUs": 4498125,
+          "elapsedMs": 29045.705000042915,
+          "wallMs": 41108.799322999985
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600168,
+          "capacity": 1373301592,
+          "waitUs": 3222910,
+          "elapsedMs": 27155.34000003338,
+          "wallMs": 37056.664514000004
+        }
+      ],
+      "generation": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1518750982,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 51847168,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497248,
+          "capacity": 1373404512,
+          "waitUs": 636260,
+          "elapsedMs": 20231.355000019073,
+          "wallMs": 31157.561414
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1541950726,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 75046912,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497524,
+          "capacity": 1373404236,
+          "waitUs": 615940,
+          "elapsedMs": 17123.81000006199,
+          "wallMs": 26528.906134999997
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1524305158,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 57401344,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497520,
+          "capacity": 1373404240,
+          "waitUs": 599485,
+          "elapsedMs": 23482.55999994278,
+          "wallMs": 33740.032324
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1548365062,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 81461248,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497516,
+          "capacity": 1373404244,
+          "waitUs": 738835,
+          "elapsedMs": 20277.7800000906,
+          "wallMs": 30927.862488
+        }
+      ]
+    },
+    "strata": [
+      {
+        "leaf": "blake3:5918c089d678919ee07f736c9fdccfa9d775b7b220cec60864b38179ef93c851",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 1.0012705000008282,
+            "candidate": 0.9625079999987065
+          },
+          {
+            "columns": 2,
+            "control": 0.7569149999999354,
+            "candidate": 0.7158840000001874
+          },
+          {
+            "columns": 3,
+            "control": 1.0039184999995996,
+            "candidate": 0.8753839999990305
+          },
+          {
+            "columns": 4,
+            "control": 0.9966594999996232,
+            "candidate": 0.9659965000000739
+          },
+          {
+            "columns": 5,
+            "control": 1.1718410000003132,
+            "candidate": 1.16764349999994
+          },
+          {
+            "columns": 6,
+            "control": 1.3444090000011784,
+            "candidate": 1.2231550000005882
+          },
+          {
+            "columns": 7,
+            "control": 1.367460999999821,
+            "candidate": 1.3151905000004263
+          },
+          {
+            "columns": 8,
+            "control": 1.6674450000000434,
+            "candidate": 1.4758419999998296
+          },
+          {
+            "columns": 9,
+            "control": 1.70914300000004,
+            "candidate": 1.6306280000007973
+          },
+          {
+            "columns": 10,
+            "control": 1.915117999999893,
+            "candidate": 1.849389500000143
+          },
+          {
+            "columns": 11,
+            "control": 2.363908000000265,
+            "candidate": 2.0329719999999725
+          },
+          {
+            "columns": 12,
+            "control": 2.006233500000235,
+            "candidate": 2.002638500000103
+          },
+          {
+            "columns": 13,
+            "control": 2.144043500000407,
+            "candidate": 2.1344975000001796
+          },
+          {
+            "columns": 14,
+            "control": 2.3589465000004566,
+            "candidate": 2.2835745000002134
+          },
+          {
+            "columns": 15,
+            "control": 2.4465124999996988,
+            "candidate": 2.4281934999999066
+          },
+          {
+            "columns": 16,
+            "control": 2.548601999999846,
+            "candidate": 2.4802755000000616
+          }
+        ],
+        "faster": 16
+      },
+      {
+        "leaf": "blake3:68450d5e2c8f048394bb48c6e52e397a363ecd336a9600e4a761b4b01c2f0100",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "xxs",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.9032310000002326,
+            "candidate": 0.9467604999999821
+          },
+          {
+            "columns": 2,
+            "control": 0.6334875000002285,
+            "candidate": 0.667023999999401
+          },
+          {
+            "columns": 3,
+            "control": 0.7979519999989861,
+            "candidate": 0.8321169999999256
+          },
+          {
+            "columns": 4,
+            "control": 0.896450499999446,
+            "candidate": 0.9515345000008892
+          },
+          {
+            "columns": 5,
+            "control": 1.0320530000008148,
+            "candidate": 1.0586744999991424
+          },
+          {
+            "columns": 6,
+            "control": 1.1728230000007898,
+            "candidate": 1.1698660000001837
+          },
+          {
+            "columns": 7,
+            "control": 1.3033834999996543,
+            "candidate": 1.3663950000000114
+          },
+          {
+            "columns": 8,
+            "control": 1.4355494999990697,
+            "candidate": 1.4745384999987436
+          },
+          {
+            "columns": 9,
+            "control": 1.5915759999998045,
+            "candidate": 1.6951439999993454
+          },
+          {
+            "columns": 10,
+            "control": 1.7005024999998568,
+            "candidate": 1.7435840000007374
+          },
+          {
+            "columns": 11,
+            "control": 1.8506624999999985,
+            "candidate": 1.9294769999996788
+          },
+          {
+            "columns": 12,
+            "control": 1.98222799999985,
+            "candidate": 2.049105999999483
+          },
+          {
+            "columns": 13,
+            "control": 2.174253000000135,
+            "candidate": 2.1670530000001236
+          },
+          {
+            "columns": 14,
+            "control": 2.331845999999132,
+            "candidate": 2.2657414999994216
+          },
+          {
+            "columns": 15,
+            "control": 2.4649355000010473,
+            "candidate": 2.3573204999993322
+          },
+          {
+            "columns": 16,
+            "control": 2.497718999999961,
+            "candidate": 2.521401500000138
+          }
+        ],
+        "faster": 4
+      },
+      {
+        "leaf": "blake3:8dff23d52c8538528c449842b3f95a55ef534f113ca1fcfe507a46be0f71a1f6",
+        "width": 512,
+        "rows": 2048,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.681026500000371,
+            "candidate": 0.5964599999997517
+          },
+          {
+            "columns": 2,
+            "control": 0.7570339999992939,
+            "candidate": 0.6962424999992436
+          },
+          {
+            "columns": 3,
+            "control": 0.8851915000004738,
+            "candidate": 0.8513904999999795
+          },
+          {
+            "columns": 4,
+            "control": 1.1148769999999786,
+            "candidate": 1.062598500000604
+          },
+          {
+            "columns": 5,
+            "control": 1.2949960000005376,
+            "candidate": 1.1474605000003066
+          },
+          {
+            "columns": 6,
+            "control": 1.3376039999993736,
+            "candidate": 1.288884999999027
+          },
+          {
+            "columns": 7,
+            "control": 1.4526609999993525,
+            "candidate": 1.4001735000001645
+          },
+          {
+            "columns": 8,
+            "control": 1.7361980000005133,
+            "candidate": 1.5549830000009024
+          },
+          {
+            "columns": 9,
+            "control": 1.7057160000003933,
+            "candidate": 1.6608445000001666
+          },
+          {
+            "columns": 10,
+            "control": 1.872964499999398,
+            "candidate": 1.8300165000000561
+          },
+          {
+            "columns": 11,
+            "control": 2.325533000001087,
+            "candidate": 1.9076020000002245
+          },
+          {
+            "columns": 12,
+            "control": 2.2338010000003123,
+            "candidate": 2.0806869999996707
+          },
+          {
+            "columns": 13,
+            "control": 2.4127180000004955,
+            "candidate": 2.137373999999909
+          },
+          {
+            "columns": 14,
+            "control": 2.3409954999997353,
+            "candidate": 2.2813114999999016
+          },
+          {
+            "columns": 15,
+            "control": 2.524003999999877,
+            "candidate": 2.5995334999997795
+          },
+          {
+            "columns": 16,
+            "control": 2.6752479999995558,
+            "candidate": 2.5931105000008756
+          }
+        ],
+        "faster": 15
+      }
+    ]
+  },
+  "independent": {
+    "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+    "candidate": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+    "geometries": 3,
+    "verifiedScores": 417792,
+    "promote": true,
+    "regressions": [],
+    "observations": [
+      {
+        "workload": "prefill",
+        "clock": "elapsedMs",
+        "pairs": 2,
+        "control": 31750.165000021458,
+        "candidate": 27568.332499980927
+      },
+      {
+        "workload": "prefill",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 41697.361833999996,
+        "candidate": 37463.9531885
+      },
+      {
+        "workload": "generation",
+        "clock": "elapsedMs",
+        "pairs": 2,
+        "control": 19906.394999980927,
+        "candidate": 19218.15999996662
+      },
+      {
+        "workload": "generation",
+        "clock": "wallMs",
+        "pairs": 2,
+        "control": 29420.239818000002,
+        "candidate": 28760.763007999994
+      }
+    ],
+    "costs": {
+      "prefill": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600304,
+          "capacity": 1373301456,
+          "waitUs": 3389755,
+          "elapsedMs": 32483.299999952316,
+          "wallMs": 43367.227317
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600288,
+          "capacity": 1373301472,
+          "waitUs": 3170595,
+          "elapsedMs": 24727.25499999523,
+          "wallMs": 34285.43900699999
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600200,
+          "capacity": 1373301560,
+          "waitUs": 3648935,
+          "elapsedMs": 38773.075000047684,
+          "wallMs": 49109.284661
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600272,
+          "capacity": 1373301488,
+          "waitUs": 2692870,
+          "elapsedMs": 22653.365000009537,
+          "wallMs": 31560.67906000001
+        }
+      ],
+      "generation": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1560628486,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 93724672,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497740,
+          "capacity": 1373404020,
+          "waitUs": 554200,
+          "elapsedMs": 20107.264999985695,
+          "wallMs": 30476.170106999998
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1541500166,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 74596352,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497404,
+          "capacity": 1373404356,
+          "waitUs": 529400,
+          "elapsedMs": 17326.644999980927,
+          "wallMs": 26943.567137000002
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1558342918,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 91439104,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497548,
+          "capacity": 1373404212,
+          "waitUs": 950225,
+          "elapsedMs": 22486.144999980927,
+          "wallMs": 31896.912499
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1512287494,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 45383680,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497444,
+          "capacity": 1373404316,
+          "waitUs": 838470,
+          "elapsedMs": 18329.054999947548,
+          "wallMs": 27045.35590899999
+        }
+      ]
+    },
+    "strata": [
+      {
+        "leaf": "blake3:5918c089d678919ee07f736c9fdccfa9d775b7b220cec60864b38179ef93c851",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 1.0012705000008282,
+            "candidate": 0.9625079999987065
+          },
+          {
+            "columns": 2,
+            "control": 0.7569149999999354,
+            "candidate": 0.7158840000001874
+          },
+          {
+            "columns": 3,
+            "control": 1.0039184999995996,
+            "candidate": 0.8753839999990305
+          },
+          {
+            "columns": 4,
+            "control": 0.9966594999996232,
+            "candidate": 0.9659965000000739
+          },
+          {
+            "columns": 5,
+            "control": 1.1718410000003132,
+            "candidate": 1.16764349999994
+          },
+          {
+            "columns": 6,
+            "control": 1.3444090000011784,
+            "candidate": 1.2231550000005882
+          },
+          {
+            "columns": 7,
+            "control": 1.367460999999821,
+            "candidate": 1.3151905000004263
+          },
+          {
+            "columns": 8,
+            "control": 1.6674450000000434,
+            "candidate": 1.4758419999998296
+          },
+          {
+            "columns": 9,
+            "control": 1.70914300000004,
+            "candidate": 1.6306280000007973
+          },
+          {
+            "columns": 10,
+            "control": 1.915117999999893,
+            "candidate": 1.849389500000143
+          },
+          {
+            "columns": 11,
+            "control": 2.363908000000265,
+            "candidate": 2.0329719999999725
+          },
+          {
+            "columns": 12,
+            "control": 2.006233500000235,
+            "candidate": 2.002638500000103
+          },
+          {
+            "columns": 13,
+            "control": 2.144043500000407,
+            "candidate": 2.1344975000001796
+          },
+          {
+            "columns": 14,
+            "control": 2.3589465000004566,
+            "candidate": 2.2835745000002134
+          },
+          {
+            "columns": 15,
+            "control": 2.4465124999996988,
+            "candidate": 2.4281934999999066
+          },
+          {
+            "columns": 16,
+            "control": 2.548601999999846,
+            "candidate": 2.4802755000000616
+          }
+        ],
+        "faster": 16
+      },
+      {
+        "leaf": "blake3:68450d5e2c8f048394bb48c6e52e397a363ecd336a9600e4a761b4b01c2f0100",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "xxs",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.9032310000002326,
+            "candidate": 0.9467604999999821
+          },
+          {
+            "columns": 2,
+            "control": 0.6334875000002285,
+            "candidate": 0.667023999999401
+          },
+          {
+            "columns": 3,
+            "control": 0.7979519999989861,
+            "candidate": 0.8321169999999256
+          },
+          {
+            "columns": 4,
+            "control": 0.896450499999446,
+            "candidate": 0.9515345000008892
+          },
+          {
+            "columns": 5,
+            "control": 1.0320530000008148,
+            "candidate": 1.0586744999991424
+          },
+          {
+            "columns": 6,
+            "control": 1.1728230000007898,
+            "candidate": 1.1698660000001837
+          },
+          {
+            "columns": 7,
+            "control": 1.3033834999996543,
+            "candidate": 1.3663950000000114
+          },
+          {
+            "columns": 8,
+            "control": 1.4355494999990697,
+            "candidate": 1.4745384999987436
+          },
+          {
+            "columns": 9,
+            "control": 1.5915759999998045,
+            "candidate": 1.6951439999993454
+          },
+          {
+            "columns": 10,
+            "control": 1.7005024999998568,
+            "candidate": 1.7435840000007374
+          },
+          {
+            "columns": 11,
+            "control": 1.8506624999999985,
+            "candidate": 1.9294769999996788
+          },
+          {
+            "columns": 12,
+            "control": 1.98222799999985,
+            "candidate": 2.049105999999483
+          },
+          {
+            "columns": 13,
+            "control": 2.174253000000135,
+            "candidate": 2.1670530000001236
+          },
+          {
+            "columns": 14,
+            "control": 2.331845999999132,
+            "candidate": 2.2657414999994216
+          },
+          {
+            "columns": 15,
+            "control": 2.4649355000010473,
+            "candidate": 2.3573204999993322
+          },
+          {
+            "columns": 16,
+            "control": 2.497718999999961,
+            "candidate": 2.521401500000138
+          }
+        ],
+        "faster": 4
+      },
+      {
+        "leaf": "blake3:8dff23d52c8538528c449842b3f95a55ef534f113ca1fcfe507a46be0f71a1f6",
+        "width": 512,
+        "rows": 2048,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.681026500000371,
+            "candidate": 0.5964599999997517
+          },
+          {
+            "columns": 2,
+            "control": 0.7570339999992939,
+            "candidate": 0.6962424999992436
+          },
+          {
+            "columns": 3,
+            "control": 0.8851915000004738,
+            "candidate": 0.8513904999999795
+          },
+          {
+            "columns": 4,
+            "control": 1.1148769999999786,
+            "candidate": 1.062598500000604
+          },
+          {
+            "columns": 5,
+            "control": 1.2949960000005376,
+            "candidate": 1.1474605000003066
+          },
+          {
+            "columns": 6,
+            "control": 1.3376039999993736,
+            "candidate": 1.288884999999027
+          },
+          {
+            "columns": 7,
+            "control": 1.4526609999993525,
+            "candidate": 1.4001735000001645
+          },
+          {
+            "columns": 8,
+            "control": 1.7361980000005133,
+            "candidate": 1.5549830000009024
+          },
+          {
+            "columns": 9,
+            "control": 1.7057160000003933,
+            "candidate": 1.6608445000001666
+          },
+          {
+            "columns": 10,
+            "control": 1.872964499999398,
+            "candidate": 1.8300165000000561
+          },
+          {
+            "columns": 11,
+            "control": 2.325533000001087,
+            "candidate": 1.9076020000002245
+          },
+          {
+            "columns": 12,
+            "control": 2.2338010000003123,
+            "candidate": 2.0806869999996707
+          },
+          {
+            "columns": 13,
+            "control": 2.4127180000004955,
+            "candidate": 2.137373999999909
+          },
+          {
+            "columns": 14,
+            "control": 2.3409954999997353,
+            "candidate": 2.2813114999999016
+          },
+          {
+            "columns": 15,
+            "control": 2.524003999999877,
+            "candidate": 2.5995334999997795
+          },
+          {
+            "columns": 16,
+            "control": 2.6752479999995558,
+            "candidate": 2.5931105000008756
+          }
+        ],
+        "faster": 15
+      }
+    ]
+  },
+  "combined": {
+    "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+    "candidate": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+    "geometries": 3,
+    "verifiedScores": 417792,
+    "promote": false,
+    "regressions": [
+      {
+        "workload": "generation",
+        "clock": "wallMs"
+      }
+    ],
+    "observations": [
+      {
+        "workload": "prefill",
+        "clock": "elapsedMs",
+        "pairs": 4,
+        "control": 32959.96750000119,
+        "candidate": 28859.485000014305
+      },
+      {
+        "workload": "prefill",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 44271.518967749995,
+        "candidate": 38897.500004
+      },
+      {
+        "workload": "generation",
+        "clock": "elapsedMs",
+        "pairs": 4,
+        "control": 20104.789999991655,
+        "candidate": 19736.36375001073
+      },
+      {
+        "workload": "generation",
+        "clock": "wallMs",
+        "pairs": 4,
+        "control": 29777.35452375,
+        "candidate": 29901.737479499996
+      }
+    ],
+    "costs": {
+      "prefill": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600336,
+          "capacity": 1373301424,
+          "waitUs": 4744730,
+          "elapsedMs": 33145.93500006199,
+          "wallMs": 43605.429124999995
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600256,
+          "capacity": 1373301504,
+          "waitUs": 3749810,
+          "elapsedMs": 39293.83499991894,
+          "wallMs": 52582.552879999996
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600192,
+          "capacity": 1373301568,
+          "waitUs": 4498125,
+          "elapsedMs": 29045.705000042915,
+          "wallMs": 41108.799322999985
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600168,
+          "capacity": 1373301592,
+          "waitUs": 3222910,
+          "elapsedMs": 27155.34000003338,
+          "wallMs": 37056.664514000004
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600304,
+          "capacity": 1373301456,
+          "waitUs": 3389755,
+          "elapsedMs": 32483.299999952316,
+          "wallMs": 43367.227317
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600288,
+          "capacity": 1373301472,
+          "waitUs": 3170595,
+          "elapsedMs": 24727.25499999523,
+          "wallMs": 34285.43900699999
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600200,
+          "capacity": 1373301560,
+          "waitUs": 3648935,
+          "elapsedMs": 38773.075000047684,
+          "wallMs": 49109.284661
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 4743311484,
+          "first": 4702642176,
+          "prior": 0,
+          "repeated": 0,
+          "proof": 40669308,
+          "other": 0,
+          "logicalProducts": 47135588352,
+          "coefficients": 11604590592,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921600272,
+          "capacity": 1373301488,
+          "waitUs": 2692870,
+          "elapsedMs": 22653.365000009537,
+          "wallMs": 31560.67906000001
+        }
+      ],
+      "generation": [
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1518750982,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 51847168,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497248,
+          "capacity": 1373404512,
+          "waitUs": 636260,
+          "elapsedMs": 20231.355000019073,
+          "wallMs": 31157.561414
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1541950726,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 75046912,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497524,
+          "capacity": 1373404236,
+          "waitUs": 615940,
+          "elapsedMs": 17123.81000006199,
+          "wallMs": 26528.906134999997
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1524305158,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 57401344,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497520,
+          "capacity": 1373404240,
+          "waitUs": 599485,
+          "elapsedMs": 23482.55999994278,
+          "wallMs": 33740.032324
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1548365062,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 81461248,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497516,
+          "capacity": 1373404244,
+          "waitUs": 738835,
+          "elapsedMs": 20277.7800000906,
+          "wallMs": 30927.862488
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1560628486,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 93724672,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497740,
+          "capacity": 1373404020,
+          "waitUs": 554200,
+          "elapsedMs": 20107.264999985695,
+          "wallMs": 30476.170106999998
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1541500166,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 74596352,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497404,
+          "capacity": 1373404356,
+          "waitUs": 529400,
+          "elapsedMs": 17326.644999980927,
+          "wallMs": 26943.567137000002
+        },
+        {
+          "module": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+          "reader": 1558342918,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 91439104,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497548,
+          "capacity": 1373404212,
+          "waitUs": 950225,
+          "elapsedMs": 22486.144999980927,
+          "wallMs": 31896.912499
+        },
+        {
+          "module": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+          "reader": 1512287494,
+          "first": 1459101696,
+          "prior": 0,
+          "repeated": 45383680,
+          "proof": 7802118,
+          "other": 0,
+          "logicalProducts": 8053063680,
+          "coefficients": 8053063680,
+          "transportPeak": 3604480,
+          "runtimePeak": 2921497444,
+          "capacity": 1373404316,
+          "waitUs": 838470,
+          "elapsedMs": 18329.054999947548,
+          "wallMs": 27045.35590899999
+        }
+      ]
+    },
+    "strata": [
+      {
+        "leaf": "blake3:5918c089d678919ee07f736c9fdccfa9d775b7b220cec60864b38179ef93c851",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 1.0012705000008282,
+            "candidate": 0.9625079999987065
+          },
+          {
+            "columns": 2,
+            "control": 0.7569149999999354,
+            "candidate": 0.7158840000001874
+          },
+          {
+            "columns": 3,
+            "control": 1.0039184999995996,
+            "candidate": 0.8753839999990305
+          },
+          {
+            "columns": 4,
+            "control": 0.9966594999996232,
+            "candidate": 0.9659965000000739
+          },
+          {
+            "columns": 5,
+            "control": 1.1718410000003132,
+            "candidate": 1.16764349999994
+          },
+          {
+            "columns": 6,
+            "control": 1.3444090000011784,
+            "candidate": 1.2231550000005882
+          },
+          {
+            "columns": 7,
+            "control": 1.367460999999821,
+            "candidate": 1.3151905000004263
+          },
+          {
+            "columns": 8,
+            "control": 1.6674450000000434,
+            "candidate": 1.4758419999998296
+          },
+          {
+            "columns": 9,
+            "control": 1.70914300000004,
+            "candidate": 1.6306280000007973
+          },
+          {
+            "columns": 10,
+            "control": 1.915117999999893,
+            "candidate": 1.849389500000143
+          },
+          {
+            "columns": 11,
+            "control": 2.363908000000265,
+            "candidate": 2.0329719999999725
+          },
+          {
+            "columns": 12,
+            "control": 2.006233500000235,
+            "candidate": 2.002638500000103
+          },
+          {
+            "columns": 13,
+            "control": 2.144043500000407,
+            "candidate": 2.1344975000001796
+          },
+          {
+            "columns": 14,
+            "control": 2.3589465000004566,
+            "candidate": 2.2835745000002134
+          },
+          {
+            "columns": 15,
+            "control": 2.4465124999996988,
+            "candidate": 2.4281934999999066
+          },
+          {
+            "columns": 16,
+            "control": 2.548601999999846,
+            "candidate": 2.4802755000000616
+          }
+        ],
+        "faster": 16
+      },
+      {
+        "leaf": "blake3:68450d5e2c8f048394bb48c6e52e397a363ecd336a9600e4a761b4b01c2f0100",
+        "width": 2048,
+        "rows": 512,
+        "suffix": "xxs",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.9032310000002326,
+            "candidate": 0.9467604999999821
+          },
+          {
+            "columns": 2,
+            "control": 0.6334875000002285,
+            "candidate": 0.667023999999401
+          },
+          {
+            "columns": 3,
+            "control": 0.7979519999989861,
+            "candidate": 0.8321169999999256
+          },
+          {
+            "columns": 4,
+            "control": 0.896450499999446,
+            "candidate": 0.9515345000008892
+          },
+          {
+            "columns": 5,
+            "control": 1.0320530000008148,
+            "candidate": 1.0586744999991424
+          },
+          {
+            "columns": 6,
+            "control": 1.1728230000007898,
+            "candidate": 1.1698660000001837
+          },
+          {
+            "columns": 7,
+            "control": 1.3033834999996543,
+            "candidate": 1.3663950000000114
+          },
+          {
+            "columns": 8,
+            "control": 1.4355494999990697,
+            "candidate": 1.4745384999987436
+          },
+          {
+            "columns": 9,
+            "control": 1.5915759999998045,
+            "candidate": 1.6951439999993454
+          },
+          {
+            "columns": 10,
+            "control": 1.7005024999998568,
+            "candidate": 1.7435840000007374
+          },
+          {
+            "columns": 11,
+            "control": 1.8506624999999985,
+            "candidate": 1.9294769999996788
+          },
+          {
+            "columns": 12,
+            "control": 1.98222799999985,
+            "candidate": 2.049105999999483
+          },
+          {
+            "columns": 13,
+            "control": 2.174253000000135,
+            "candidate": 2.1670530000001236
+          },
+          {
+            "columns": 14,
+            "control": 2.331845999999132,
+            "candidate": 2.2657414999994216
+          },
+          {
+            "columns": 15,
+            "control": 2.4649355000010473,
+            "candidate": 2.3573204999993322
+          },
+          {
+            "columns": 16,
+            "control": 2.497718999999961,
+            "candidate": 2.521401500000138
+          }
+        ],
+        "faster": 4
+      },
+      {
+        "leaf": "blake3:8dff23d52c8538528c449842b3f95a55ef534f113ca1fcfe507a46be0f71a1f6",
+        "width": 512,
+        "rows": 2048,
+        "suffix": "s",
+        "prices": [
+          {
+            "columns": 1,
+            "control": 0.681026500000371,
+            "candidate": 0.5964599999997517
+          },
+          {
+            "columns": 2,
+            "control": 0.7570339999992939,
+            "candidate": 0.6962424999992436
+          },
+          {
+            "columns": 3,
+            "control": 0.8851915000004738,
+            "candidate": 0.8513904999999795
+          },
+          {
+            "columns": 4,
+            "control": 1.1148769999999786,
+            "candidate": 1.062598500000604
+          },
+          {
+            "columns": 5,
+            "control": 1.2949960000005376,
+            "candidate": 1.1474605000003066
+          },
+          {
+            "columns": 6,
+            "control": 1.3376039999993736,
+            "candidate": 1.288884999999027
+          },
+          {
+            "columns": 7,
+            "control": 1.4526609999993525,
+            "candidate": 1.4001735000001645
+          },
+          {
+            "columns": 8,
+            "control": 1.7361980000005133,
+            "candidate": 1.5549830000009024
+          },
+          {
+            "columns": 9,
+            "control": 1.7057160000003933,
+            "candidate": 1.6608445000001666
+          },
+          {
+            "columns": 10,
+            "control": 1.872964499999398,
+            "candidate": 1.8300165000000561
+          },
+          {
+            "columns": 11,
+            "control": 2.325533000001087,
+            "candidate": 1.9076020000002245
+          },
+          {
+            "columns": 12,
+            "control": 2.2338010000003123,
+            "candidate": 2.0806869999996707
+          },
+          {
+            "columns": 13,
+            "control": 2.4127180000004955,
+            "candidate": 2.137373999999909
+          },
+          {
+            "columns": 14,
+            "control": 2.3409954999997353,
+            "candidate": 2.2813114999999016
+          },
+          {
+            "columns": 15,
+            "control": 2.524003999999877,
+            "candidate": 2.5995334999997795
+          },
+          {
+            "columns": 16,
+            "control": 2.6752479999995558,
+            "candidate": 2.5931105000008756
+          }
+        ],
+        "faster": 15
+      }
+    ]
+  },
+  "commitment": "blake3:a5bd2d72c3d8940d89b382aab120e591d215bd711a746e22874140068834af3b",
+  "control": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0",
+  "candidate": "fa4ea78e7deb40a12eda84b3f0a56009a30a2d13792dd1a05d3aef6b2f846886",
+  "promote": false,
+  "selected": "bf9c8a74c63c2b143df64f4eba7115f34b6caf5db483eb303325479a8b685bd0"
+}
